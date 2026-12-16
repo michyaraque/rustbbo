@@ -21,6 +21,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--demo` | start a local hotel that speaks the real protocol |
 | `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
+| `--stats` | show the fps, quad and atlas line at the top |
 
 In the window: left click walks, right drag pans, type and Enter to chat, Ctrl +/− changes the integer zoom.
 
@@ -52,7 +53,7 @@ load-later, autoload priority, packets, draw layer). They share a typed `State`,
 
 Working: login handshake and encryption, room entry, floors and walls with their materials, stairs, floor and wall
 furniture with animation, avatars with walking, chat with the original bubble skins, the original chat input window,
-pixel-exact text, integer zoom, tile picking and walking, the offline demo hotel.
+pixel-exact text, integer zoom, tile picking and walking, sitting, lying, gestures, dances, hand items, the avatar and
+furni menus, the in-room HUD (bottom bar with the me icon, friend bar, purse, room tools), the offline demo hotel.
 
-Not yet: landscapes and window masks, effects and dances, pets, the toolbar, navigator, catalog, inventory and the other
-windows, sound.
+Not yet: landscapes and window masks, effects, pets, navigator, catalog, inventory and the other windows, sound.

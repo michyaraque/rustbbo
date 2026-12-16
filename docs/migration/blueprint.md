@@ -38,12 +38,13 @@ Status: done, partial, missing.
 | room/renderer (sprite canvas, sorting) | client::view::Painter | done |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
-| game/avatar (structure, geometry, image cache) | avatar::* | partial: std/wlk/sit/lay, no gestures, effects, dances, items |
+| game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/freeflowchat | client::game_chat | partial: bubbles, faces; no history, no flow scrolling |
-| core/window (layouts, skins, element descriptions) | ui::* | partial: containers, borders, bitmaps, text; no events, lists, buttons states |
-| game/ui widgets (chat input, infostand, context menus, ...) | client::client_hud, game_infostand, game_avatar_menu | partial: chat input, furni infostand, own menu |
-| game/toolbar | client::client_toolbar | partial: room icons, hotel view |
+| core/window (layouts, skins, element descriptions, text styles, dynamic styles) | ui::* | partial: surfaces, box sizers, item lists, hover and disabled states, etching; no focus, caret, scroll |
+| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input, furni infostand, avatar menus, room tools |
+| game/toolbar | client::client_toolbar, game_purse | partial: bottom bar, me icon, purse; no me menu, settings, seasonal rows |
+| game/friendbar | client::game_friend_bar | partial: online friend tabs, paging, collapse; no selection controls, notifications |
 | game/navigator | client::game_navigator | partial: auto entry only |
 | game/catalog, inventory, friendlist, messenger, groups, quest, help, moderation, sound | | missing |
 | game/roomevents (wired) | | missing |
@@ -60,15 +61,18 @@ Phase B, room interaction parity
 - [x] room zoom (mouse wheel, `:zoom`, integer steps, picking aware)
 - [x] sprite picking with 1-bit alpha masks per atlas page
 - [x] own avatar context menu (modes, VIP gating) and furni infostand with preview and actions
-- [ ] context menu for other users, pets and bots
+- [x] context menu for other users and bots
+- [ ] context menu for pets
 - [x] data-driven actions: sit, lay, wave, blow, laugh, respect, idle, sign, talk, sleep
-- [ ] dances, carry items, effects (effect libraries)
+- [x] dances, carry and use items
+- [ ] effects (effect libraries)
 - [x] demo hotel: A* with collisions, chairs, beds, gestures, furni use, move, rotate, pick up
 
 Phase C, interface
 - [ ] window manager events: hover, press, focus, input caret, scroll
 - [x] toolbar (room set)
-- [ ] toolbar me icon, room info, purse
+- [x] bottom bar with me icon, friend bar, purse, room tools
+- [ ] me menu, room info popup, settings dropdown, group and event panels
 - [ ] navigator
 - [ ] inventory, catalog
 
