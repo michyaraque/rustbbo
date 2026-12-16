@@ -33,6 +33,7 @@ pub struct DemoRoom {
     furni: Vec<(i32, i32, i32, f64, i32, String)>,
     wall: Vec<(i32, &'static str, &'static str)>,
     me: (i32, i32),
+    facing: i32,
     target: Option<(i32, i32)>,
 }
 
@@ -43,7 +44,7 @@ impl DemoRoom {
             .filter_map(|&(class, x, y, z, dir, state)| furnidata.find_floor(class).map(|f| (f.id, x, y, z, dir, state.to_string())))
             .collect();
         let wall = WALL.iter().filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at, state))).collect();
-        Self { map: FloorMap::parse(MODEL, false, -1), furni, wall, me: (3, 5), target: None }
+        Self { map: FloorMap::parse(MODEL, false, -1), furni, wall, me: (3, 5), facing: 2, target: None }
     }
 
     fn z(&self, x: i32, y: i32) -> f64 {
@@ -129,7 +130,7 @@ impl DemoRoom {
         let (x, y) = self.me;
         let (dir, mv) = match next {
             Some((nx, ny)) => (direction(nx - x, ny - y), format!("/mv {nx},{ny},{}/", self.z(nx, ny))),
-            None => (2, "/".to_string()),
+            None => (self.facing, "/".to_string()),
         };
         let z = self.z(x, y);
         out.send("UserUpdate", |w| {
@@ -142,6 +143,9 @@ impl DemoRoom {
             return Ok(());
         }
         let next = self.step();
+        if let Some((nx, ny)) = next {
+            self.facing = direction(nx - self.me.0, ny - self.me.1);
+        }
         self.status(out, next)?;
         match next {
             Some(n) => self.me = n,

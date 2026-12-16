@@ -19,6 +19,7 @@ pub struct Unit {
     pub body: i32,
     pub head: i32,
     pub posture: Option<String>,
+    pub can_stand_up: bool,
 }
 
 #[derive(Default)]
@@ -55,7 +56,15 @@ impl Units {
                     let body = info.direction;
                     self.map.insert(
                         info.index,
-                        Unit { figure: parse_figure(&info.figure), motion: Motion::at(at), body, head: body, posture: None, info },
+                        Unit {
+                            figure: parse_figure(&info.figure),
+                            motion: Motion::at(at),
+                            body,
+                            head: body,
+                            posture: None,
+                            can_stand_up: false,
+                            info,
+                        },
                     );
                 }
             }
@@ -72,6 +81,7 @@ impl Units {
                     }
                     u.body = s.body;
                     u.head = s.head;
+                    u.can_stand_up = s.sit_can_stand_up;
                     u.posture = s.posture.map(|p| p.0);
                 }
             }

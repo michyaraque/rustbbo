@@ -369,6 +369,7 @@ pub struct UnitStatus {
     pub body: i32,
     pub target: Option<(i32, i32, f64)>,
     pub posture: Option<(String, f64)>,
+    pub sit_can_stand_up: bool,
     pub actions: Vec<(String, String)>,
 }
 
@@ -384,6 +385,7 @@ impl UnitStatus {
         r.int()?;
         let mut target = None;
         let mut posture = None;
+        let mut sit_can_stand_up = false;
         let mut actions = Vec::new();
         for part in status.split('/').filter(|p| !p.is_empty()) {
             let mut words = part.split(' ');
@@ -397,11 +399,14 @@ impl UnitStatus {
                         target = Some((tx as i32, ty as i32, tz));
                     }
                 }
-                "sit" | "lay" => posture = Some((key.to_string(), float(param).abs())),
+                "sit" | "lay" => {
+                    sit_can_stand_up = key == "sit" && words.next() == Some("1");
+                    posture = Some((key.to_string(), float(param).abs()));
+                }
                 _ => actions.push((key.to_string(), param.to_string())),
             }
         }
-        Ok(Self { index, x, y, z, head, body, target, posture, actions })
+        Ok(Self { index, x, y, z, head, body, target, posture, sit_can_stand_up, actions })
     }
 }
 
@@ -467,6 +472,7 @@ mod tests {
         assert_eq!((s.index, s.x, s.y, s.body), (3, 5, 6, 90));
         assert_eq!(s.target, Some((6, 7, 0.0)));
         assert_eq!(s.posture, Some(("sit".to_string(), 0.5)));
+        assert!(s.sit_can_stand_up);
     }
 
     #[test]

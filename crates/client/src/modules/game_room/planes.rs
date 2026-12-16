@@ -50,7 +50,7 @@ impl PlanePainter<'_> {
 
     fn solid(&mut self, shape: &PlaneShape, color: u32) {
         let fill = PlaneFill { tex: self.white, color, repeat: [1.0, 1.0], offset: [0.0, 0.0] };
-        self.painter.plane(shape, self.center, fill);
+        self.emit(shape, fill, [1.0, 1.0]);
     }
 
     fn textured(&mut self, shape: &PlaneShape, tex: TexRect, color: u32, unit: f32, layer_offset: i32) {
@@ -60,6 +60,27 @@ impl PlanePainter<'_> {
             PlaneKind::Floor => [-(shape.floor_offset[0] as f32) * unit / tw, -(shape.floor_offset[1] as f32) * unit / th],
             _ => [0.0, layer_offset as f32 / th],
         };
-        self.painter.plane(shape, self.center, PlaneFill { tex, color, repeat: [w / tw, h / th], offset });
+        let repeat = [w / tw, h / th];
+        self.emit(shape, PlaneFill { tex, color, repeat, offset }, repeat);
+    }
+
+    fn emit(&mut self, shape: &PlaneShape, fill: PlaneFill, tiles: [f32; 2]) {
+        let Some([x0, y0, x1, y1]) = self.view.door_hole(shape.index) else {
+            self.painter.plane(shape, self.center, fill);
+            return;
+        };
+        let parts = [[0.0, 0.0, x0, 1.0], [x1, 0.0, 1.0, 1.0], [x0, 0.0, x1, y0], [x0, y1, x1, 1.0]];
+        for [u0, v0, u1, v1] in parts {
+            if u1 - u0 <= 0.0 || v1 - v0 <= 0.0 {
+                continue;
+            }
+            let part = shape.part(u0, v0, u1, v1);
+            let fill = PlaneFill {
+                repeat: [tiles[0] * (u1 - u0), tiles[1] * (v1 - v0)],
+                offset: [fill.offset[0] + tiles[0] * u0, fill.offset[1] + tiles[1] * v0],
+                ..fill
+            };
+            self.painter.plane(&part, self.center, fill);
+        }
     }
 }

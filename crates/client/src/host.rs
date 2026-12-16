@@ -33,6 +33,7 @@ pub enum Event {
     Disconnected { reason: String },
     LocalServer { url: String },
     Click { x: f32, y: f32 },
+    Hover { x: f32, y: f32 },
     Drag { dx: f32, dy: f32 },
     Text(String),
     RoomEntered { room_id: i32 },

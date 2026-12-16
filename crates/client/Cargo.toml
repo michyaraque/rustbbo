@@ -12,7 +12,6 @@ ahash = "0.8.17"
 bytes = "1.12.2"
 crossbeam-channel = "0.5.17"
 env_logger = "0.11.13"
-fontdue = "0.9.5"
 glam = "0.34.3"
 log = "0.4.35"
 assets = { version = "0.1.0", path = "../assets" }
@@ -28,3 +27,4 @@ wgpu = "31.0.1"
 winit = "0.30"
 avatar = { version = "0.1.0", path = "../avatar" }
 ui = { version = "0.1.0", path = "../ui" }
+swash = "0.2.11"

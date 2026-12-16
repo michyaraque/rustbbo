@@ -74,6 +74,12 @@ impl Module<Client> for Login {
                         log::warn!("font {}: {e}", face.asset());
                     }
                 }
+                for include in &booted.content.includes {
+                    match crate::engine::assets::decode_parts(include.name, &include.json, include.png.clone()) {
+                        Ok(decoded) => ctx.state.assets.adopt(include.name, decoded),
+                        Err(e) => log::warn!("{}: {e}", include.name),
+                    }
+                }
                 ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata, content: booted.content });
                 self.connect(ctx);
             }

@@ -10,10 +10,15 @@ use room::heightmap::FloorMap;
 use crate::host::{Client, Ctx, Event, Frame};
 pub use state::RoomView;
 
+const CURSOR: &str = "TileCursor";
+
 #[derive(Default)]
 pub struct Room {
     pan: [f32; 2],
     layers: Vec<room::materials::PlaneLayer>,
+    hover: Option<(i32, i32)>,
+    cursor: room::furni::Visualizer,
+    cursor_layers: Vec<room::furni::Layer>,
 }
 
 impl ModuleDef<Client> for Room {
@@ -108,6 +113,12 @@ impl Module<Client> for Room {
                 self.pan[0] += dx;
                 self.pan[1] += dy;
             }
+            Event::Hover { x, y } => {
+                let center = ctx.state.screen.center();
+                let local = DVec2::new((x - center[0]) as f64, (y - center[1]) as f64);
+                self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
+            }
+            Event::RoomEntered { .. } => self.hover = None,
             Event::Click { x, y } => {
                 let center = ctx.state.screen.center();
                 let local = DVec2::new((x - center[0]) as f64, (y - center[1]) as f64);
@@ -133,5 +144,15 @@ impl Module<Client> for Room {
             center: state.screen.center(),
         }
         .paint(&mut self.layers);
+        if let (Some((x, y)), Some(cursor)) = (self.hover, state.assets.peek(CURSOR)) {
+            let center = state.screen.center();
+            let loc = glam::DVec3::new(x as f64, y as f64, view.floor_z(x, y));
+            if let (Some(sheet), Some((sx, sy, depth))) = (cursor.sheet, view.screen(loc)) {
+                self.cursor_layers.clear();
+                let state = room::furni::FurniState::new(0, 0, 0);
+                self.cursor.layers("tile_cursor", &cursor.library, view.geometry.scale() as u16, &state, &mut self.cursor_layers);
+                frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.cursor_layers);
+            }
+        }
     }
 }
