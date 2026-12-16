@@ -91,8 +91,8 @@ fn full_handshake_with_rc4_both_ways() {
     let mut r = hello.reader();
     assert_eq!(r.str().unwrap(), "R");
     assert_eq!(r.str().unwrap(), "FLASH34");
-    assert_eq!((r.int().unwrap(), r.int().unwrap(), r.int().unwrap()), (8, 4, 1));
-    assert_eq!(r.str().unwrap(), "cap");
+    assert_eq!((r.int().unwrap(), r.int().unwrap()), (8, 4));
+    assert_eq!(r.remaining(), 0, "text capabilities are filtered out like the reference client");
     assert_eq!(read_plain(&s.poll_transmit().unwrap()).id, 2401);
 
     s.compose("MoveAvatar", |w| {

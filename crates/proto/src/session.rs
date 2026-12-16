@@ -65,6 +65,8 @@ pub struct Session {
     started: Instant,
 }
 
+const PLATFORM_HTML: i32 = 8;
+const DEVICE_DESKTOP: i32 = 4;
 const PRE_ENCRYPTION: [&str; 3] = ["ClientHello", "InitDiffieHandshake", "CompleteDiffieHandshake"];
 
 impl Session {
@@ -98,14 +100,12 @@ impl Session {
     pub fn open(&mut self) -> Result<(), SessionError> {
         let hello = self.protocol.hello.clone();
         self.compose("ClientHello", |w| {
-            w.str(&hello.release).str(&hello.kind).int(8).int(4);
-            if !hello.capabilities.is_empty() {
-                w.int(hello.capabilities.len() as i32);
-                for c in &hello.capabilities {
-                    match c {
-                        Capability::Text(s) => w.str(s),
-                        Capability::Int(i) => w.int(*i),
-                    };
+            w.str(&hello.release).str(&hello.kind).int(PLATFORM_HTML).int(DEVICE_DESKTOP);
+            let numeric: Vec<i32> = hello.capabilities.iter().filter_map(|c| if let Capability::Int(i) = c { Some(*i) } else { None }).collect();
+            if !numeric.is_empty() {
+                w.int(numeric.len() as i32);
+                for i in numeric {
+                    w.int(i);
                 }
             }
         })?;
