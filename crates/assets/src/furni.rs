@@ -269,6 +269,10 @@ impl FurniModel {
         })
     }
 
+    pub fn icon(&self) -> Option<&SizeData> {
+        self.sizes.iter().find(|s| s.size == 1)
+    }
+
     pub fn size(&self, scale: u16) -> Option<&SizeData> {
         let mut best: Option<&SizeData> = None;
         for s in self.sizes.iter().filter(|s| s.size > 1) {
