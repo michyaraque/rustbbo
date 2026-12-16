@@ -1,25 +1,30 @@
+mod window;
+
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
+use ui::layout::Node;
 
 use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Frame, Link};
 
 const STATUS: Style = Style::new(FontFace::Volter, 9, 0xFFFFFF);
-const INPUT: Style = Style::new(FontFace::Ubuntu, 13, 0x000000);
-const HINT: Style = Style::new(FontFace::Ubuntu, 13, 0x8A8A8A);
+const CHAT_WIDTH: i32 = 471;
+const CHAT_HEIGHT: i32 = 100;
+const HIDDEN: [&str; 2] = ["chatstyles_menu", "habbicon_menu"];
 
 #[derive(Default)]
-pub struct Hud;
-
-impl ModuleDef<Client> for Hud {
-    const MANIFEST: Manifest = Manifest::new("client_hud").describe("Status line and chat input").autoload(20).layer(100);
+pub struct Hud {
+    chat_input: Option<Node>,
+    placeholder: String,
 }
 
-impl Module<Client> for Hud {
-    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let state = &mut *ctx.state;
+impl ModuleDef<Client> for Hud {
+    const MANIFEST: Manifest = Manifest::new("client_hud").describe("Status line and the room chat input window").autoload(20).layer(100);
+}
+
+impl Hud {
+    fn status(state: &mut crate::host::State, frame: &mut Frame) {
         let white = state.screen.white;
-        let (w, h) = (state.screen.width as f32, state.screen.height as f32);
         let link = match state.net.link {
             Link::Offline => "offline",
             Link::Connecting => "connecting",
@@ -29,27 +34,47 @@ impl Module<Client> for Hud {
         let room = state.room.as_ref().map_or(String::from("no room"), |r| format!("room {} ({})", r.room_id, r.model));
         let s = state.stats;
         let status = format!(
-            "Rustbbo  {link}  {room}  {:.0} fps  {} quads  {} draws  atlas {} KiB/{} pages  glyphs {}",
+            "Rustbbo  {link}  {room}  {:.0} fps  {} quads  {} draws  atlas {} KiB/{} pages",
             s.fps,
             s.quads,
             s.draw_calls,
             s.atlas_bytes / 1024,
-            s.atlas_pages,
-            state.text.glyph_count()
+            s.atlas_pages
         );
-        frame.overlay.push(Quad::sprite(white, 0.0, 0.0, false).scaled(w, 18.0).tint(0x000000, 170));
-        state.text.draw(&mut frame.overlay, STATUS, 8.0, 4.0, &status);
-        if state.room.is_none() {
-            return;
+        frame.overlay.push(Quad::sprite(white, 0.0, 0.0, false).scaled(state.screen.width as f32, 14.0).tint(0x000000, 170));
+        state.text.draw(&mut frame.overlay, STATUS, 6.0, 2.0, &status);
+    }
+}
+
+impl Module<Client> for Hud {
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let state = &mut *ctx.state;
+        Self::status(state, frame);
+        let (Some(boot), true) = (state.boot.as_ref(), state.room.is_some()) else { return };
+        let ui = &boot.content.ui;
+        let node = self.chat_input.get_or_insert_with(|| {
+            let mut root = ui.chat_input.root.clone();
+            for name in HIDDEN {
+                if let Some(n) = root.find_mut(name) {
+                    n.visible = false;
+                }
+            }
+            root.resize(CHAT_WIDTH, CHAT_HEIGHT);
+            root
+        });
+        if let Some(input) = node.find_mut("chat_input") {
+            if self.placeholder.is_empty() {
+                self.placeholder = input.caption.clone();
+            }
+            let typing = !state.input.is_empty();
+            input.caption = if typing { state.input.clone() } else { self.placeholder.clone() };
+            input.vars.insert("text_color".into(), if typing { "0x000000".into() } else { "0x777777".into() });
         }
-        let (bx, by, bw) = ((w - 420.0).max(0.0) / 2.0, h - 44.0, 420.0f32.min(w));
-        frame.overlay.push(Quad::sprite(white, bx - 1.0, by - 1.0, false).scaled(bw + 2.0, 30.0).tint(0x000000, 255));
-        frame.overlay.push(Quad::sprite(white, bx, by, false).scaled(bw, 28.0).tint(0xFFFFFF, 255));
-        if state.input.is_empty() {
-            state.text.draw(&mut frame.overlay, HINT, bx + 10.0, by + 6.0, "Click to talk...");
-        } else {
-            let pen = state.text.draw(&mut frame.overlay, INPUT, bx + 10.0, by + 6.0, &state.input);
-            frame.overlay.push(Quad::sprite(white, bx + 11.0 + pen, by + 6.0, false).scaled(1.0, 16.0).tint(0x000000, 255));
-        }
+        let origin = (((state.screen.width as i32) - CHAT_WIDTH) / 2, state.screen.height as i32 - CHAT_HEIGHT - 6);
+        window::WindowPainter { ui, assets: &mut state.assets, text: &mut state.text, out: &mut frame.overlay }.paint(
+            node,
+            origin,
+            &ui.descriptions,
+        );
     }
 }
