@@ -1,0 +1,200 @@
+use glam::{DVec2, DVec3};
+
+use crate::geometry::RoomGeometry;
+use crate::planes::{PlaneData, PlaneKind};
+
+#[derive(Debug, Clone, Copy)]
+pub struct PlaneShape {
+    pub index: usize,
+    pub kind: PlaneKind,
+    pub origin: [f32; 2],
+    pub axis_u: [f32; 2],
+    pub axis_v: [f32; 2],
+    pub width: f32,
+    pub height: f32,
+    pub sort: f64,
+    pub color: u32,
+    pub normal: DVec3,
+    pub left_len: f64,
+    pub right_len: f64,
+    pub floor_offset: [f64; 2],
+}
+
+pub fn plane_color(p: &PlaneData) -> u32 {
+    let n = p.normal;
+    match p.kind {
+        PlaneKind::Floor if n.z != 0.0 => 0xFFFFFF,
+        PlaneKind::Floor if n.x != 0.0 => 0xBBBBBB,
+        PlaneKind::Floor => 0xDDDDDD,
+        _ if n.x == 0.0 && n.y == 0.0 => 0x999999,
+        _ if n.y > 0.0 => 0xFFFFFF,
+        _ if n.y == 0.0 => 0xCCCCCC,
+        _ => 0x999999,
+    }
+}
+
+pub fn visible(geometry: &RoomGeometry, p: &PlaneData) -> bool {
+    let axis = geometry.direction_axis();
+    let faces = |n: DVec3| n.length() > 0.0 && axis.dot(n) / (axis.length() * n.length()) <= -0.001;
+    faces(p.normal) && p.secondary.iter().all(|&n| faces(n))
+}
+
+fn round(p: DVec2) -> DVec2 {
+    DVec2::new(p.x.round(), p.y.round())
+}
+
+pub fn plane_shape(geometry: &RoomGeometry, index: usize, p: &PlaneData) -> Option<PlaneShape> {
+    if !visible(geometry, p) {
+        return None;
+    }
+    let corners = [p.loc, p.loc + p.right, p.loc + p.left + p.right, p.loc + p.left];
+    let depths: Vec<f64> = corners.iter().map(|&c| geometry.depth(c)).collect();
+    let [_, b, c, d] = corners.map(|w| round(geometry.screen_point(w)));
+    let mut sort = depths.iter().copied().fold(f64::MIN, f64::max) - geometry.depth(DVec3::ZERO);
+    match p.kind {
+        PlaneKind::Floor => sort -= (p.loc.z + 0f64.min(p.left.z).min(p.right.z)) * 8.0 - 1000.1,
+        PlaneKind::Wall => sort += 1000.5,
+        PlaneKind::Landscape => sort += 1000.52,
+    }
+    let thin = p.left.length() < 1.0 || p.right.length() < 1.0;
+    if thin && p.kind != PlaneKind::Floor {
+        sort += 500.0;
+    }
+    let (u, v) = (b - c, d - c);
+    Some(PlaneShape {
+        index,
+        kind: p.kind,
+        origin: [c.x as f32, c.y as f32],
+        axis_u: [u.x as f32, u.y as f32],
+        axis_v: [v.x as f32, v.y as f32],
+        width: u.length() as f32,
+        height: v.length() as f32,
+        sort,
+        color: plane_color(p),
+        normal: p.normal,
+        left_len: p.left.length(),
+        right_len: p.right.length(),
+        floor_offset: [(p.loc.x + p.left.x + 0.5).rem_euclid(1.0), (p.loc.y + p.right.y + 0.5).rem_euclid(1.0)],
+    })
+}
+
+pub fn plane_shapes(geometry: &RoomGeometry, planes: &[PlaneData]) -> Vec<PlaneShape> {
+    let mut shapes: Vec<PlaneShape> = planes
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.kind != PlaneKind::Landscape)
+        .filter_map(|(i, p)| plane_shape(geometry, i, p))
+        .collect();
+    shapes.sort_by(|a, b| b.sort.total_cmp(&a.sort));
+    shapes
+}
+
+pub fn object_depth(geometry: &RoomGeometry, loc: DVec3, accurate_z: bool) -> Option<(f64, f64, f64)> {
+    let mut s = geometry.screen(loc)?;
+    if !accurate_z && (loc.x.round() != loc.x || loc.y.round() != loc.y) {
+        s.depth = geometry.screen(DVec3::new(loc.x.round(), loc.y.round(), loc.z))?.depth;
+    }
+    Some((s.x.round(), s.y.round(), s.depth + s.x.round().abs() * 12e-8))
+}
+
+pub fn tile_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> Option<(i32, i32, f64)> {
+    let mut best: Option<(f64, i32, i32, f64)> = None;
+    for p in planes.iter().filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0) {
+        let Some(uv) = geometry.plane_position(screen, p.loc, p.left, p.right) else {
+            continue;
+        };
+        if uv.x < 0.0 || uv.y < 0.0 || uv.x >= p.left.length() || uv.y >= p.right.length() {
+            continue;
+        }
+        let hit = p.loc + p.left * (uv.x / p.left.length()) + p.right * (uv.y / p.right.length());
+        let depth = geometry.depth(hit);
+        if best.is_none_or(|b| depth < b.0) {
+            best = Some((depth, (hit.x + 0.499).trunc() as i32, (hit.y + 0.499).trunc() as i32, hit.z));
+        }
+    }
+    best.map(|(_, x, y, z)| (x, y, z))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::heightmap::FloorMap;
+
+    #[test]
+    fn picks_tiles_through_the_floor() {
+        let m = FloorMap::parse("xxxxx\rx000x\r0000x\rx100x\rxxxxx\r", false, -1);
+        let planes = m.planes(1.0, 1.0);
+        let mut g = RoomGeometry::new(64.0);
+        g.set_location(DVec3::new(2.0, 2.0, 0.0));
+        for (x, y, z) in [(1, 1, 0.0), (2, 2, 0.0), (3, 1, 0.0), (1, 3, 1.0), (3, 3, 0.0)] {
+            let s = g.screen_point(DVec3::new(x as f64, y as f64, z));
+            assert_eq!(tile_at(&g, &planes.planes, s).map(|t| (t.0, t.1)), Some((x, y)));
+        }
+        assert!(tile_at(&g, &planes.planes, DVec2::new(5000.0, 0.0)).is_none());
+        let shapes = plane_shapes(&g, &planes.planes);
+        assert!(shapes.iter().any(|s| s.kind == PlaneKind::Wall));
+        assert!(shapes.windows(2).all(|w| w[0].sort >= w[1].sort));
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WallSpot {
+    pub wall_x: i32,
+    pub wall_y: i32,
+    pub local_x: i32,
+    pub local_y: i32,
+    pub right: bool,
+}
+
+impl WallSpot {
+    pub fn parse(location: &str) -> Option<Self> {
+        let rest = location.trim().strip_prefix(':')?;
+        let mut parts = rest.split_whitespace();
+        let pair = |p: Option<&str>, key: &str| -> Option<(i32, i32)> {
+            let (a, b) = p?.strip_prefix(key)?.split_once(',')?;
+            Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
+        };
+        let (wall_x, wall_y) = pair(parts.next(), "w=")?;
+        let (local_x, local_y) = pair(parts.next(), "l=")?;
+        let right = parts.next()? == "r";
+        Some(Self { wall_x, wall_y, local_x, local_y, right })
+    }
+
+    pub fn direction(&self) -> i32 {
+        if self.right { 180 } else { 90 }
+    }
+
+    pub fn location(&self, scale: f64, tile_height: impl Fn(i32, i32) -> f64) -> DVec3 {
+        let half = scale / 2.0;
+        let (lx, ly) = (self.local_x as f64, self.local_y as f64);
+        let mut x = self.wall_x as f64;
+        let mut y = self.wall_y as f64;
+        let mut z = tile_height(self.wall_x, self.wall_y);
+        if self.right {
+            x += lx / half - 0.5;
+            y += 0.5;
+            z -= (ly - lx / 2.0) / half;
+        } else {
+            y += (half - lx) / half - 0.5;
+            x += 0.5;
+            z -= (ly - (half - lx) / 2.0) / half;
+        }
+        DVec3::new(x, y, z)
+    }
+}
+
+#[cfg(test)]
+mod wall_tests {
+    use super::*;
+
+    #[test]
+    fn parses_and_places_wall_spots() {
+        let s = WallSpot::parse(":w=3,1 l=12,40 r").unwrap();
+        assert_eq!((s.wall_x, s.wall_y, s.local_x, s.local_y, s.right), (3, 1, 12, 40, true));
+        assert_eq!(s.direction(), 180);
+        let at = s.location(64.0, |_, _| 3.6);
+        assert!((at.x - (3.0 + 12.0 / 32.0 - 0.5)).abs() < 1e-9 && (at.y - 1.5).abs() < 1e-9);
+        assert!((at.z - (3.6 - (40.0 - 6.0) / 32.0)).abs() < 1e-9);
+        assert!(WallSpot::parse("frontwall 1.2").is_none());
+    }
+}

@@ -1,0 +1,234 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use rustbbo_client::engine::Engine;
+use rustbbo_client::host::{Event, Settings};
+use rustbbo_client::modules;
+use rustbbo_render::Renderer;
+use winit::application::ApplicationHandler;
+use winit::dpi::PhysicalSize;
+use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{Key, NamedKey};
+use winit::window::{Window, WindowId};
+
+struct Options {
+    settings: Settings,
+    snapshot: Option<PathBuf>,
+    seconds: f32,
+    walk: Option<(i32, i32)>,
+    say: Option<String>,
+}
+
+fn options() -> Options {
+    let mut settings = Settings {
+        gamedata: rustbbo_assets::gamedata::DEFAULT_COPY.into(),
+        client_assets: rustbbo_client::content::DEFAULT_CLIENT_ASSETS.into(),
+        cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(PathBuf::from("cache"))),
+        ticket: std::env::var("OC_TICKET").ok(),
+        ..Default::default()
+    };
+    let mut o = Options { settings: Settings::default(), snapshot: None, seconds: 6.0, walk: None, say: None };
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--ticket" => settings.ticket = args.next(),
+            "--hotel" => settings.hotel = args.next(),
+            "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
+            "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
+            "--demo" => settings.demo = true,
+            "--no-cache" => settings.cache_dir = None,
+            "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
+            "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
+            "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
+            "--say" => o.say = args.next(),
+            other => log::warn!("unknown argument {other}"),
+        }
+    }
+    o.settings = settings;
+    o
+}
+
+fn snapshot(o: Options) {
+    let path = o.snapshot.clone().expect("snapshot path");
+    let mut renderer = rustbbo_render::headless().expect("no gpu adapter");
+    let mut engine = Engine::new(o.settings, modules::register);
+    engine.start();
+    let size = (1100, 720);
+    let step = 1.0 / 60.0;
+    let start = Instant::now();
+    let mut acted = false;
+    let mut simulated = 0.0;
+    while simulated < o.seconds {
+        engine.frame(&mut renderer, size, step);
+        simulated += step;
+        if !acted && engine.state.room.as_ref().is_some_and(|r| r.is_ready()) && simulated > o.seconds / 3.0 {
+            acted = true;
+            if let Some((x, y)) = o.walk {
+                engine.emit(Event::TileClicked { x, y });
+            }
+            if let Some(text) = o.say.clone() {
+                engine.emit(Event::Text(text));
+            }
+        }
+        std::thread::sleep(Duration::from_secs_f32(step));
+    }
+    let rgba = renderer.render_to_rgba(size, [0.0, 0.0], &engine.list);
+    let file = std::fs::File::create(&path).expect("create png");
+    let mut enc = png::Encoder::new(std::io::BufWriter::new(file), size.0, size.1);
+    enc.set_color(png::ColorType::Rgba);
+    enc.set_depth(png::BitDepth::Eight);
+    enc.write_header().and_then(|mut w| w.write_image_data(&rgba)).expect("write png");
+    let (ready, total) = engine.state.assets.stats();
+    log::info!(
+        "snapshot {} after {:.1}s: {} quads, {} draw calls, libraries {ready}/{total}, atlas {} KiB in {} pages",
+        path.display(),
+        start.elapsed().as_secs_f32(),
+        engine.list.quads.len(),
+        renderer.last_draw_calls(),
+        renderer.atlas.used_bytes() / 1024,
+        renderer.atlas.page_count()
+    );
+    engine.shutdown();
+}
+
+struct Gpu {
+    window: Arc<Window>,
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    renderer: Renderer,
+}
+
+struct App {
+    engine: Engine,
+    gpu: Option<Gpu>,
+    last: Instant,
+    cursor: (f32, f32),
+    dragging: Option<(f32, f32)>,
+}
+
+impl App {
+    fn create_gpu(event_loop: &ActiveEventLoop) -> Gpu {
+        let window = Arc::new(
+            event_loop
+                .create_window(Window::default_attributes().with_title("Rustbbo").with_inner_size(PhysicalSize::new(1280, 800)))
+                .expect("create window"),
+        );
+        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+        let surface = instance.create_surface(window.clone()).expect("create surface");
+        let adapter = rustbbo_render::pollster_block(
+            instance.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() }),
+        )
+        .expect("gpu adapter");
+        let (device, queue) = rustbbo_render::pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("gpu device");
+        let size = window.inner_size();
+        let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
+        let caps = surface.get_capabilities(&adapter);
+        if let Some(f) = caps.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f) {
+            config.format = f;
+        }
+        config.present_mode = wgpu::PresentMode::AutoVsync;
+        surface.configure(&device, &config);
+        let mut renderer = Renderer::new(device, queue, config.format);
+        renderer.clear_color = wgpu::Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
+        Gpu { window, surface, config, renderer }
+    }
+
+    fn redraw(&mut self) {
+        let Some(gpu) = self.gpu.as_mut() else { return };
+        let now = Instant::now();
+        let dt = (now - self.last).as_secs_f32().min(0.25);
+        self.last = now;
+        let size = (gpu.config.width, gpu.config.height);
+        self.engine.frame(&mut gpu.renderer, size, dt);
+        let texture = match gpu.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+                return;
+            }
+            _ => return,
+        };
+        let view = texture.texture.create_view(&Default::default());
+        gpu.renderer.render(&view, size, [0.0, 0.0], &self.engine.list);
+        gpu.window.pre_present_notify();
+        gpu.renderer.queue.present(texture);
+        gpu.window.request_redraw();
+    }
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.gpu.is_none() {
+            let gpu = Self::create_gpu(event_loop);
+            gpu.window.request_redraw();
+            self.gpu = Some(gpu);
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => {
+                self.engine.shutdown();
+                event_loop.exit();
+            }
+            WindowEvent::Resized(size) => {
+                if let Some(gpu) = self.gpu.as_mut() {
+                    gpu.config.width = size.width.max(1);
+                    gpu.config.height = size.height.max(1);
+                    gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+                }
+            }
+            WindowEvent::RedrawRequested => self.redraw(),
+            WindowEvent::CursorMoved { position, .. } => {
+                let p = (position.x as f32, position.y as f32);
+                if let Some(last) = self.dragging {
+                    self.engine.emit(Event::Drag { dx: p.0 - last.0, dy: p.1 - last.1 });
+                    self.dragging = Some(p);
+                }
+                self.cursor = p;
+            }
+            WindowEvent::MouseInput { state, button, .. } => match (button, state) {
+                (MouseButton::Left, ElementState::Pressed) => self.engine.emit(Event::Click { x: self.cursor.0, y: self.cursor.1 }),
+                (MouseButton::Right, ElementState::Pressed) => self.dragging = Some(self.cursor),
+                (MouseButton::Right, ElementState::Released) => self.dragging = None,
+                _ => {}
+            },
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key
+            {
+                Key::Named(NamedKey::Enter) => {
+                    let line = std::mem::take(&mut self.engine.state.input);
+                    self.engine.emit(Event::Text(line));
+                }
+                Key::Named(NamedKey::Backspace) => {
+                    self.engine.state.input.pop();
+                }
+                _ => {
+                    if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
+                        self.engine.state.input.push_str(&t);
+                    }
+                }
+            },
+            _ => {}
+        }
+    }
+}
+
+fn main() {
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,wgpu_core=warn,wgpu_hal=warn,naga=warn")).init();
+    let o = options();
+    if let Some(dir) = &o.settings.cache_dir {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if o.snapshot.is_some() {
+        snapshot(o);
+        return;
+    }
+    let mut engine = Engine::new(o.settings, modules::register);
+    engine.start();
+    let event_loop = EventLoop::new().expect("event loop");
+    event_loop.set_control_flow(ControlFlow::Poll);
+    let mut app = App { engine, gpu: None, last: Instant::now(), cursor: (0.0, 0.0), dragging: None };
+    event_loop.run_app(&mut app).expect("run app");
+}

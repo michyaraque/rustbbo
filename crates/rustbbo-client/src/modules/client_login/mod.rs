@@ -1,0 +1,90 @@
+mod boot;
+pub mod hotel;
+
+use std::sync::Arc;
+
+use crossbeam_channel::Receiver;
+use rustbbo_core::{Manifest, Module, ModuleDef};
+use rustbbo_proto::session::Credentials;
+
+use crate::engine::net::Endpoint;
+use crate::host::{Boot, Client, Ctx, Event, NetCommand};
+
+#[derive(Default)]
+pub struct Login {
+    pending: Option<Receiver<Result<boot::Booted, String>>>,
+    hotel: String,
+    ticket: String,
+}
+
+impl ModuleDef<Client> for Login {
+    const MANIFEST: Manifest = Manifest::new("client_login")
+        .describe("Resolves the hotel, loads the protocol and gamedata, and connects")
+        .autoload(10)
+        .fixed()
+        .later(&["game_navigator", "game_room", "game_chat"]);
+}
+
+impl Login {
+    fn connect(&self, ctx: &mut Ctx) {
+        let Some(boot) = ctx.state.boot.clone() else {
+            return;
+        };
+        let local = ctx.state.local_server.clone();
+        if self.ticket.is_empty() && local.is_none() {
+            return;
+        }
+        let (machine_id, fingerprint) = boot::identity(ctx.state.settings.cache_dir.as_deref());
+        let endpoint = Endpoint {
+            url: local.clone().unwrap_or_else(|| hotel::websocket_url(&self.hotel)),
+            subprotocol: boot.protocol.subprotocol.clone(),
+            origin: local.is_none().then(|| hotel::origin(&self.hotel)),
+        };
+        let credentials = Credentials { ticket: self.ticket.clone(), machine_id, fingerprint };
+        ctx.state.net.commands.push(NetCommand::Connect { endpoint, protocol: boot.protocol, credentials });
+    }
+}
+
+impl Module<Client> for Login {
+    fn load(&mut self, ctx: &mut Ctx) {
+        let settings = ctx.state.settings.clone();
+        let parsed = settings.ticket.as_deref().and_then(hotel::parse_ticket);
+        self.hotel = parsed.as_ref().and_then(|t| t.hotel.clone()).or(settings.hotel).unwrap_or_else(|| "com".into());
+        self.ticket = parsed.map(|t| t.sso).or(settings.ticket).unwrap_or_default();
+        if self.ticket.is_empty() && !settings.demo {
+            log::warn!("no ticket: pass --ticket <sso ticket> or --demo");
+        }
+        log::info!("hotel {}: loading protocol and gamedata", self.hotel);
+        self.pending = Some(boot::start(ctx.state.assets.http.clone(), settings.gamedata, settings.client_assets, self.hotel.clone()));
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        let Some(Ok(result)) = self.pending.as_ref().map(Receiver::try_recv) else {
+            return;
+        };
+        self.pending = None;
+        match result {
+            Ok(booted) => {
+                let mut protocol = booted.protocol;
+                if ctx.state.settings.demo {
+                    protocol.key = Some(String::new());
+                }
+                for (face, bytes) in &booted.content.fonts {
+                    if let Err(e) = ctx.state.text.add_font(*face, bytes) {
+                        log::warn!("font {}: {e}", face.asset());
+                    }
+                }
+                ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata, content: booted.content });
+                self.connect(ctx);
+            }
+            Err(e) => log::error!("boot failed: {e}"),
+        }
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::LocalServer { url } = event {
+            ctx.state.local_server = Some(url.clone());
+            self.connect(ctx);
+        }
+    }
+}
