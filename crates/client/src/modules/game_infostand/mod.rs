@@ -1,11 +1,10 @@
-mod preview;
-
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::Window;
 
 use crate::engine::pick::Target;
 use crate::engine::text::{FontFace, Style};
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::furni_image::FurniImages;
+use crate::host::{Client, Ctx, Event, Frame, Placement};
 use crate::windows::WindowPainter;
 
 const MARGIN: i32 = 10;
@@ -36,7 +35,8 @@ const WALL_ACTIONS: [&str; 2] = ["pickup", "use"];
 pub struct Infostand {
     window: Option<Window>,
     target: Option<Target>,
-    preview: preview::Preview,
+    images: FurniImages,
+    quads: Vec<render::Quad>,
 }
 
 impl ModuleDef<Client> for Infostand {
@@ -124,7 +124,7 @@ impl Infostand {
                     });
                 }
             }
-            ("move", Target::Furni(id)) => ctx.state.placing = Some(id),
+            ("move", Target::Furni(id)) => ctx.state.placing = Some(Placement::Move(id)),
             ("pickup", Target::Furni(id)) => {
                 ctx.send("PickupObject", |w| {
                     w.int(2).int(id).bool(false);
@@ -148,7 +148,8 @@ impl Module<Client> for Infostand {
             Event::Selected(Some(t @ (Target::Furni(_) | Target::WallItem(_)))) => self.open(ctx, t),
             Event::Selected(_) | Event::RoomEntered { .. } => self.close(),
             Event::TileClicked { x, y } => {
-                let Some(id) = ctx.state.placing.take() else { return };
+                let Some(Placement::Move(id)) = ctx.state.placing else { return };
+                ctx.state.placing = None;
                 if let Some(f) = ctx.state.furni.floor.get(&id) {
                     let dir = f.object.direction / 45;
                     ctx.send("MoveObject", |w| {
@@ -196,7 +197,19 @@ impl Module<Client> for Infostand {
                 WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                     .window(window, &mut state.ui_rects);
                 if let Some(f) = state.furni.floor.get(&id) {
-                    self.preview.draw(&mut state.assets, &boot.gamedata, f, center, &mut frame.overlay);
+                    self.quads.clear();
+                    self.images.preview(
+                        &mut state.assets,
+                        &boot.gamedata,
+                        &f.class,
+                        f.state.state,
+                        f.state.color_id,
+                        center,
+                        &mut self.quads,
+                    );
+                    for q in &self.quads {
+                        frame.overlay.push(*q);
+                    }
                 }
                 return;
             }

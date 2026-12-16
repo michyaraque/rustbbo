@@ -8,6 +8,7 @@ pub mod game_chat;
 pub mod game_friend_bar;
 pub mod game_furni;
 pub mod game_infostand;
+pub mod game_inventory;
 pub mod game_navigator;
 pub mod game_purse;
 pub mod game_room;
@@ -33,6 +34,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room_event::RoomEvent>()
         .register::<game_furni::FurniLayer>()
         .register::<game_infostand::Infostand>()
+        .register::<game_inventory::Inventory>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar_menu::AvatarMenu>()
         .register::<game_session::Session>()

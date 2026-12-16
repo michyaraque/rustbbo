@@ -1,0 +1,63 @@
+use assets::furni::Ink;
+use assets::gamedata::{Gamedata, base_class};
+use render::{Blend, Quad, TexRect};
+use room::furni::{FurniState, Layer, Visualizer};
+
+use crate::engine::assets::AssetStore;
+
+const PREVIEW_SIZE: u16 = 64;
+const PREVIEW_DIRECTION: i32 = 90;
+const SHADOW_DEPTH: f64 = 0.7;
+
+#[derive(Default)]
+pub struct FurniImages {
+    visualizer: Visualizer,
+    layers: Vec<Layer>,
+}
+
+fn layer_quad(sheet: TexRect, l: &Layer, origin: [f32; 2]) -> Option<Quad> {
+    let tex = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)?;
+    let quad = Quad::sprite(tex, origin[0] + l.x as f32, origin[1] + l.y as f32, l.frame.flip_h);
+    Some(if l.ink == Ink::Add { quad.blend(Blend::Add).tint(0xFFFFFF, l.alpha) } else { quad.tint(l.color, l.alpha) })
+}
+
+impl FurniImages {
+    fn centered(&self, center: [f32; 2]) -> Option<[f32; 2]> {
+        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+        for l in &self.layers {
+            (x0, y0) = (x0.min(l.x), y0.min(l.y));
+            (x1, y1) = (x1.max(l.x + l.frame.w as i32), y1.max(l.y + l.frame.h as i32));
+        }
+        (!self.layers.is_empty()).then(|| [(center[0] - ((x0 + x1) / 2) as f32).round(), (center[1] - ((y0 + y1) / 2) as f32).round()])
+    }
+
+    pub fn preview(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        class: &str,
+        state: i32,
+        color: u16,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) {
+        let key = base_class(class);
+        let Some(lib) = assets.library(key, || gamedata.furni_url(class)) else { return };
+        let Some(sheet) = lib.sheet else { return };
+        self.layers.clear();
+        self.visualizer.layers(key, &lib.library, PREVIEW_SIZE, &FurniState::new(PREVIEW_DIRECTION, state, color), &mut self.layers);
+        self.layers.retain(|l| l.relative_depth < SHADOW_DEPTH);
+        self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
+        let Some(origin) = self.centered(center) else { return };
+        out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, l, origin)));
+    }
+
+    pub fn icon(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, class: &str, color: u16, center: [f32; 2], out: &mut Vec<Quad>) {
+        let key = base_class(class);
+        let Some(lib) = assets.library(key, || gamedata.furni_url(class)) else { return };
+        let Some(sheet) = lib.sheet else { return };
+        self.visualizer.icon_layers(key, &lib.library, color, &mut self.layers);
+        let Some(origin) = self.centered(center) else { return };
+        out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, l, origin)));
+    }
+}
