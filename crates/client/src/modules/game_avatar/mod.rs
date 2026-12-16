@@ -1,14 +1,17 @@
 mod motion;
 mod render;
+mod rotation;
 
 use ahash::AHashMap;
 use avatar::compose::{Composer, Gesture, Placed};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{RoomUnit, parse_statuses, parse_units};
+use proto::messages::{RoomUnit, UnitKind, parse_statuses, parse_units};
 use proto::wire::{Reader, WireResult};
 
+use self::rotation::DragRotation;
+use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 use motion::Motion;
 
@@ -42,6 +45,17 @@ impl Units {
 pub struct Avatars {
     composer: Composer,
     parts: Vec<Placed>,
+    rotation: Option<(i32, DragRotation)>,
+}
+
+fn own_unit(state: &crate::host::State) -> Option<i32> {
+    let me = state.me.as_ref()?.id;
+    state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == UnitKind::User).map(|(&i, _)| i)
+}
+
+fn tile_of(unit: &Unit) -> (i32, i32) {
+    let p = unit.motion.position();
+    (p.x.round() as i32, p.y.round() as i32)
 }
 
 impl ModuleDef<Client> for Avatars {
@@ -159,8 +173,53 @@ impl Module<Client> for Avatars {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::RoomEntered { .. } = event {
-            ctx.state.units.map.clear();
+        match *event {
+            Event::RoomEntered { .. } => ctx.state.units.map.clear(),
+            Event::Selected(Some(Target::Unit(index))) if Some(index) != own_unit(ctx.state) => {
+                if let Some(unit) = ctx.state.units.get(index) {
+                    let (x, y) = tile_of(unit);
+                    ctx.send("LookTo", |w| {
+                        w.int(x).int(y);
+                    });
+                }
+            }
+            Event::Press { x, y } if ctx.state.modifiers.none() && !ctx.state.over_ui(x, y) => {
+                self.rotation = None;
+                let own = own_unit(ctx.state);
+                let picked = crate::modules::game_room::picked_at(ctx.state, x, y);
+                if let (Some(index), Some(Target::Unit(hit))) = (own, picked)
+                    && index == hit
+                    && let Some(unit) = ctx.state.units.get(index)
+                {
+                    let posture = unit.posture.as_deref();
+                    if posture.is_none() || posture == Some("std") || (posture == Some("sit") && unit.can_stand_up) {
+                        self.rotation = Some((index, DragRotation::new((x, y), ctx.time() * 1000.0, unit.body)));
+                    }
+                }
+            }
+            Event::Hover { x, y } => {
+                let now = ctx.time() * 1000.0;
+                let Some((index, rotation)) = self.rotation.as_mut() else { return };
+                let direction = rotation.moved((x, y), now);
+                if rotation.cancelled {
+                    self.rotation = None;
+                    return;
+                }
+                if let (Some(direction), Some(unit)) = (direction, ctx.state.units.map.get_mut(index)) {
+                    unit.body = direction * 45;
+                    unit.head = direction * 45;
+                    ctx.state.pointer_captured = true;
+                }
+            }
+            Event::Release { .. } => {
+                let Some((index, rotation)) = self.rotation.take() else { return };
+                let (Some(direction), Some(unit)) = (rotation.direction, ctx.state.units.get(index)) else { return };
+                let (x, y) = DragRotation::look_at(direction, tile_of(unit));
+                ctx.send("DragRotateAvatar", |w| {
+                    w.int(x).int(y);
+                });
+            }
+            _ => {}
         }
     }
 

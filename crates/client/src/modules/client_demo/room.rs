@@ -227,6 +227,14 @@ impl DemoRoom {
         self.status(out, None)
     }
 
+    pub fn look_at(&mut self, out: &mut impl Sink, x: i32, y: i32) -> Result<(), String> {
+        if !self.path.is_empty() || (x, y) == self.me {
+            return Ok(());
+        }
+        self.facing = direction(x - self.me.0, y - self.me.1);
+        self.status(out, None)
+    }
+
     pub fn show_sign(&mut self, out: &mut impl Sink, sign: i32) -> Result<(), String> {
         self.sign = Some(sign);
         self.status(out, None)?;

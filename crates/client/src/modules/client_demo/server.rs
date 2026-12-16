@@ -136,6 +136,10 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                 }
                 "ChangePosture" => room.set_posture(&mut out, r.int().unwrap_or(0) == 1)?,
                 "Sign" => room.show_sign(&mut out, r.int().unwrap_or(0))?,
+                "LookTo" | "DragRotateAvatar" => {
+                    let (x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    room.look_at(&mut out, x, y)?;
+                }
                 "Dance" => {
                     let style = r.int().unwrap_or(0);
                     out.send("Dance", |w| {
