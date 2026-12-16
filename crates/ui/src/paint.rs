@@ -97,6 +97,11 @@ pub enum Command<'a> {
         dest: Rect,
         effect: Effect,
     },
+    Fill {
+        rect: Rect,
+        color: u32,
+        effect: Effect,
+    },
     Text {
         rect: Rect,
         text: &'a str,
@@ -172,7 +177,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
         match &*node.kind {
-            "text" | "input" => {
+            "text" | "input" | "label" => {
                 if !node.caption.is_empty() {
                     out.push(Command::Text { rect, text: &node.caption, spec: text_spec(node, &self.theme.text) });
                 }
@@ -197,6 +202,11 @@ impl<'a, S: Skins> Painter<'a, S> {
                 }
             }
             kind => {
+                if node.background
+                    && let Some(color) = node.color
+                {
+                    out.push(Command::Fill { rect, color, effect: local });
+                }
                 self.skinned(node, kind, rect, local, out);
                 if kind == "button" && !node.caption.is_empty() {
                     out.push(Command::Text {

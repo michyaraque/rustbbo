@@ -62,7 +62,9 @@ impl Hud {
 impl Module<Client> for Hud {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
-        Self::status(state, frame);
+        if state.settings.stats {
+            Self::status(state, frame);
+        }
         let (Some(boot), true) = (state.boot.as_ref(), state.room.is_some()) else { return };
         let ui = &boot.content.ui;
         let node = self.chat_input.get_or_insert_with(|| {

@@ -173,6 +173,8 @@ pub struct UiContent {
     pub friend_bar: Layout,
     pub friend_tab: Layout,
     pub find_tab: Layout,
+    pub purse: Layout,
+    pub room_tools: Layout,
 }
 
 impl UiContent {
@@ -191,7 +193,9 @@ impl UiContent {
             (layout("chatinput_window_new")?, layout("own_avatar_menu")?, layout("furni_view")?);
         let avatar_menu = layout("avatar_menu_widget")?;
         let toolbar = |name: &str| Layout::parse(&bundles[2].text(http, name)?, texts).map_err(|e| e.to_string());
-        let (bottom_border, bottom_bar) = (toolbar("bottom_background_border_xml")?, toolbar("bottom_bar_left_xml")?);
+        let (bottom_border, bottom_bar, purse) =
+            (toolbar("bottom_background_border_xml")?, toolbar("bottom_bar_left_xml")?, toolbar("purse_xml")?);
+        let room_tools = layout("room_tools_toolbar_xml")?;
         let friends = |name: &str| Layout::parse(&bundles[3].text(http, name)?, texts).map_err(|e| e.to_string());
         let (friend_bar, friend_tab, find_tab) =
             (friends("new_bar_xml")?, friends("new_friend_entity_xml")?, friends("add_friends_tab_xml")?);
@@ -207,6 +211,8 @@ impl UiContent {
             friend_bar,
             friend_tab,
             find_tab,
+            purse,
+            room_tools,
         })
     }
 

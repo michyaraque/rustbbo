@@ -139,6 +139,10 @@ impl<'a> WindowPainter<'a> {
                         };
                         push(self.out, quad, color.unwrap_or(0xFFFFFF), &effect);
                     }
+                    Command::Fill { rect, color, effect } => {
+                        let quad = Quad::sprite(self.text.white, rect.x as f32, rect.y as f32, false).scaled(rect.w as f32, rect.h as f32);
+                        push(self.out, quad, color, &effect);
+                    }
                     Command::Text { rect, text, spec } => draw_text(self.text, self.out, rect, text, &spec),
                 }
             }

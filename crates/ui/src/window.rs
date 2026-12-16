@@ -3,6 +3,7 @@ use crate::skin::{Rect, State};
 
 const INPUT_PROCESSOR: u32 = 1;
 const EXPAND_TO_CHILDREN: u32 = 1 << 17;
+const H_CENTER: u32 = 192;
 const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
 
 fn interactive(node: &Node) -> bool {
@@ -10,8 +11,13 @@ fn interactive(node: &Node) -> bool {
 }
 
 fn arrange(node: &mut Node) {
+    let width = node.rect.w;
     for child in &mut node.children {
         arrange(child);
+        if &*child.kind == "label" && child.params & H_CENTER == H_CENTER && child.rect.w > width {
+            child.rect.x = 0;
+            child.rect.w = width;
+        }
     }
     let spacing = node.var("spacing").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
     match &*node.kind {

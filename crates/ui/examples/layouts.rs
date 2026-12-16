@@ -43,6 +43,7 @@ fn main() {
             Command::Image { asset, dest, .. } => println!("image {asset} {dest:?}"),
             Command::Text { text, rect, spec } => println!("text {text:?} {rect:?} {} {}", spec.face, spec.size),
             Command::Bitmap { name, dest, .. } => println!("bitmap {name} {dest:?}"),
+            Command::Fill { rect, color, .. } => println!("fill {rect:?} {color:06x}"),
         }
     }
     println!("missing skins: {:?}", folder.0.borrow());

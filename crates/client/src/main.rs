@@ -43,6 +43,7 @@ fn options() -> Options {
             "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
             "--demo" => settings.demo = true,
             "--no-cache" => settings.cache_dir = None,
+            "--stats" => settings.stats = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),

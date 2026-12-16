@@ -101,6 +101,14 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                         }
                     })?;
                 }
+                "GetCreditsInfo" => {
+                    out.send("CreditBalance", |w| {
+                        w.str("1337.0");
+                    })?;
+                    out.send("ActivityPoints", |w| {
+                        w.int(2).int(0).int(250).int(5).int(42);
+                    })?;
+                }
                 "OpenFlatConnection" => room.enter(&mut out)?,
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
