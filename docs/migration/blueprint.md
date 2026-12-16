@@ -76,7 +76,10 @@ Phase C, interface
 - [ ] me menu, room info popup, settings dropdown, group and event panels
 - [x] navigator (rows mode, search, room info)
 - [ ] navigator tiles, quick links, saved searches
-- [ ] inventory, catalog
+- [x] inventory furni tab: grouping, icons, preview, floor and wall placement
+- [x] me menu
+- [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use, drag to rotate the own avatar, look at users, system cursors
+- [ ] inventory pets, badges, bots; catalog
 
 Phase D, the rest of the hotel
 - [ ] friends, messenger, groups, achievements, quests, help, moderation, sound, wired
