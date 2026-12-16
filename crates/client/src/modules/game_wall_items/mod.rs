@@ -31,7 +31,7 @@ impl ModuleDef<Client> for WallItems {
 }
 
 impl WallItems {
-    fn add(&mut self, ctx: &Ctx, item: WallItem) {
+    fn add(&mut self, ctx: &mut Ctx, item: WallItem) {
         let Some(spot) = WallSpot::parse(&item.location) else { return };
         let class: Box<str> = ctx
             .state
@@ -40,6 +40,7 @@ impl WallItems {
             .and_then(|b| b.gamedata.furnidata.wall(item.type_id))
             .map_or_else(|| "".into(), |f| f.classname.clone());
         let state = FurniState::new(spot.direction(), item.data.trim().parse().unwrap_or(0), color_index(&class));
+        ctx.state.furni.wall.insert(item.id, crate::modules::game_furni::WallFurni { class: class.clone(), type_id: item.type_id });
         self.items.insert(item.id, Item { spot, class, state });
     }
 
@@ -59,7 +60,9 @@ impl WallItems {
             }
             "ItemAdd" | "ItemUpdate" => self.add(ctx, WallItem::parse(r)?),
             "ItemRemove" => {
-                self.items.remove(&r.str()?.trim().parse().unwrap_or(-1));
+                let id = r.str()?.trim().parse().unwrap_or(-1);
+                self.items.remove(&id);
+                ctx.state.furni.wall.remove(&id);
             }
             "ItemStateUpdate" => {
                 let id = r.int()?;

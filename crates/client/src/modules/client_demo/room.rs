@@ -164,9 +164,7 @@ impl DemoRoom {
             w.int(1).int(1).str("demo");
             w.int(self.furni.len() as i32);
             for (i, f) in self.furni.iter().enumerate() {
-                w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
-                w.int(0).str(&f.state);
-                w.int(-1).int(0).int(1);
+                Self::object(w, i, f);
             }
         })?;
         out.send("Items", |w| {
@@ -254,6 +252,47 @@ impl DemoRoom {
             self.status(out, None)?;
         }
         Ok(())
+    }
+
+    fn object(w: &mut Writer, i: usize, f: &Furni) {
+        w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
+        w.int(0).str(&f.state);
+        w.int(-1).int(0).int(1);
+    }
+
+    fn index(id: i32) -> usize {
+        (id - 1000).max(0) as usize
+    }
+
+    pub fn use_furni(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {
+        let Some(f) = self.furni.get_mut(Self::index(id)) else { return Ok(()) };
+        f.state = if f.state == "0" { "1".into() } else { "0".into() };
+        let state = f.state.clone();
+        out.send("ObjectDataUpdate", |w| {
+            w.str(&id.to_string()).int(0).str(&state);
+        })
+    }
+
+    pub fn move_furni(&mut self, out: &mut impl Sink, id: i32, x: i32, y: i32, dir: i32) -> Result<(), String> {
+        let i = Self::index(id);
+        let Some(f) = self.furni.get(i) else { return Ok(()) };
+        let moved = Furni { x, y, dir, z: self.floor(x, y), ..f.clone() };
+        let blocked =
+            self.map.get(x, y) < 0 || self.me == (x, y) || self.furni.iter().enumerate().any(|(j, o)| j != i && o.covers(x, y) && !o.stand);
+        if blocked {
+            return Ok(());
+        }
+        self.furni[i] = moved;
+        let f = &self.furni[i];
+        out.send("ObjectUpdate", |w| Self::object(w, i, f))
+    }
+
+    pub fn pickup(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {
+        let Some(f) = self.furni.get_mut(Self::index(id)) else { return Ok(()) };
+        f.x = -100;
+        out.send("ObjectRemove", |w| {
+            w.str(&id.to_string()).bool(false).int(1).int(0).bool(false);
+        })
     }
 
     pub fn reply(&mut self, text: &str, out: &mut impl Sink) -> Result<(), String> {

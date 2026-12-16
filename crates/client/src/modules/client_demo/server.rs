@@ -101,6 +101,15 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                         w.int(0).int(style);
                     })?;
                 }
+                "UseFurniture" => room.use_furni(&mut out, r.int().unwrap_or(0))?,
+                "MoveObject" => {
+                    let (id, x, y, dir) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    room.move_furni(&mut out, id, x, y, dir)?;
+                }
+                "PickupObject" => {
+                    let (_, id) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    room.pickup(&mut out, id)?;
+                }
                 "MoveAvatar" => {
                     let (x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
                     room.walk_to(x, y);

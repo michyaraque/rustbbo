@@ -53,6 +53,12 @@ pub struct SkinEntity {
 }
 
 #[derive(Debug, Clone)]
+struct SkinLayout {
+    entities: Vec<SkinEntity>,
+    size: (i32, i32),
+}
+
+#[derive(Debug, Clone)]
 struct Template {
     asset: Box<str>,
     sources: AHashMap<Box<str>, Rect>,
@@ -63,7 +69,7 @@ pub struct Skin {
     pub asset: Box<str>,
     states: AHashMap<Box<str>, (Box<str>, Box<str>)>,
     templates: AHashMap<Box<str>, Template>,
-    layouts: AHashMap<Box<str>, (Vec<SkinEntity>, (i32, i32))>,
+    layouts: AHashMap<Box<str>, SkinLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -147,14 +153,14 @@ impl Skin {
                         })
                     })
                     .collect();
-                Some((l.attr("name")?.into(), (entities, size)))
+                Some((l.attr("name")?.into(), SkinLayout { entities, size }))
             })
             .collect();
         let asset = templates.values().next().map(|t| t.asset.clone()).unwrap_or_default();
         Ok(Self { asset, states, templates, layouts })
     }
 
-    fn resolve(&self, state: State) -> Option<(&Template, &(Vec<SkinEntity>, (i32, i32)))> {
+    fn resolve(&self, state: State) -> Option<(&Template, &SkinLayout)> {
         let (layout, template) =
             self.states.get(state.name()).or_else(|| self.states.get("default")).or_else(|| self.states.values().next())?;
         Some((self.templates.get(template)?, self.layouts.get(layout)?))
@@ -165,11 +171,11 @@ impl Skin {
     }
 
     pub fn size(&self) -> (i32, i32) {
-        self.resolve(State::Default).map_or((0, 0), |(_, (_, s))| *s)
+        self.resolve(State::Default).map_or((0, 0), |(_, l)| l.size)
     }
 
     pub fn layout(&self, state: State, target: Rect, out: &mut Vec<Piece>) {
-        let Some((template, (entities, size))) = self.resolve(state) else { return };
+        let Some((template, SkinLayout { entities, size })) = self.resolve(state) else { return };
         let (dw, dh) = (target.w - size.0, target.h - size.1);
         for e in entities {
             let Some(&source) = template.sources.get(&e.name) else { continue };
