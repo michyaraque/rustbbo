@@ -92,6 +92,7 @@ pub struct DemoRoom {
     facing: i32,
     posture: Posture,
     path: VecDeque<(i32, i32)>,
+    arriving: bool,
     sign: Option<i32>,
 }
 
@@ -126,6 +127,7 @@ impl DemoRoom {
             facing: 2,
             posture: Posture::Stand,
             path: VecDeque::new(),
+            arriving: false,
             sign: None,
         }
     }
@@ -209,6 +211,7 @@ impl DemoRoom {
     pub fn walk_to(&mut self, x: i32, y: i32) {
         if let Some(path) = find(self, self.me, (x, y)) {
             self.path = path.into();
+            self.arriving = false;
             self.posture = Posture::Stand;
         }
     }
@@ -264,14 +267,17 @@ impl DemoRoom {
     }
 
     pub fn tick(&mut self, out: &mut impl Sink) -> Result<(), String> {
-        let Some(next) = self.path.pop_front() else { return Ok(()) };
+        let Some(next) = self.path.pop_front() else {
+            if std::mem::take(&mut self.arriving) {
+                self.arrive();
+                self.status(out, None)?;
+            }
+            return Ok(());
+        };
         self.facing = direction(next.0 - self.me.0, next.1 - self.me.1);
         self.status(out, Some(next))?;
         self.me = next;
-        if self.path.is_empty() {
-            self.arrive();
-            self.status(out, None)?;
-        }
+        self.arriving = self.path.is_empty();
         Ok(())
     }
 
