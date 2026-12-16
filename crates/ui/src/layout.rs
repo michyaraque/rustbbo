@@ -211,6 +211,19 @@ impl Node {
         self.children.iter_mut().find_map(|c| c.find_mut(name))
     }
 
+    pub fn set_caption(&mut self, text: &str) {
+        fn inherited(node: &mut Node, text: &str) {
+            for child in &mut node.children {
+                if child.params & param::INHERIT_CAPTION != 0 {
+                    child.caption = text.to_string();
+                }
+                inherited(child, text);
+            }
+        }
+        self.caption = text.to_string();
+        inherited(self, text);
+    }
+
     pub fn resize(&mut self, width: i32, height: i32) {
         let (dw, dh) = (width - self.rect.w, height - self.rect.h);
         self.rect.w = width;
@@ -219,21 +232,25 @@ impl Node {
             return;
         }
         for c in &mut self.children {
-            let (mut w, mut h) = (c.rect.w, c.rect.h);
-            match c.params & H_CENTER {
-                H_MOVE => c.rect.x += dw,
-                H_STRETCH => w += dw,
-                H_CENTER => c.rect.x += dw / 2,
-                _ => {}
-            }
-            match c.params & V_CENTER {
-                V_MOVE => c.rect.y += dh,
-                V_STRETCH => h += dh,
-                V_CENTER => c.rect.y += dh / 2,
-                _ => {}
-            }
-            c.resize(w, h);
+            c.follow_parent(dw, dh);
         }
+    }
+
+    pub fn follow_parent(&mut self, dw: i32, dh: i32) {
+        let (mut w, mut h) = (self.rect.w, self.rect.h);
+        match self.params & H_CENTER {
+            H_MOVE => self.rect.x += dw,
+            H_STRETCH => w += dw,
+            H_CENTER => self.rect.x += dw / 2,
+            _ => {}
+        }
+        match self.params & V_CENTER {
+            V_MOVE => self.rect.y += dh,
+            V_STRETCH => h += dh,
+            V_CENTER => self.rect.y += dh / 2,
+            _ => {}
+        }
+        self.resize(w, h);
     }
 }
 

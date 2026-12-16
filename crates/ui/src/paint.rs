@@ -104,6 +104,7 @@ pub enum Command<'a> {
         dest: Rect,
         tiled: bool,
         mirrored: bool,
+        zoom: u8,
         pivot: (bool, bool),
         greyscale: bool,
         color: Option<u32>,
@@ -196,14 +197,14 @@ impl<'a, S: Skins> Painter<'a, S> {
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
-        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input");
+        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text");
         let clip = if node.clipping && !sized_by_text { Some(inherited.clip.map_or(rect, |c| c.intersect(rect))) } else { inherited.clip };
         if out.is_empty() || self.clip != clip {
             self.clip = clip;
             out.push(Command::Clip(clip));
         }
         match &*node.kind {
-            "text" | "input" | "label" => {
+            "text" | "input" | "label" | "formatted_text" => {
                 if node.background && node.alpha > 0 {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND), effect: local });
                 }
@@ -216,6 +217,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             }
             "static_bitmap" | "bitmap" => {
                 let mirrored = node.var("zoom_x") == Some("-1");
+                let zoom = node.var("zoom_x").and_then(|z| z.parse::<i32>().ok()).map_or(1, |z| z.unsigned_abs().clamp(1, 8) as u8);
                 let pivot = node.var("pivot_point").unwrap_or_default();
                 let centered =
                     (pivot.contains("center"), matches!(pivot, "center" | "center left" | "center right" | "center_left" | "center_right"));
@@ -227,6 +229,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                         dest: rect,
                         tiled: false,
                         mirrored,
+                        zoom,
                         pivot: centered,
                         greyscale: node.var("greyscale") == Some("true"),
                         color: node.color,
@@ -271,6 +274,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 dest: p.dest,
                 tiled: p.tiled,
                 mirrored: false,
+                zoom: 1,
                 pivot: (false, false),
                 greyscale: false,
                 color: node.color.or(description.color).filter(|_| p.colorize),

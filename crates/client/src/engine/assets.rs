@@ -1,5 +1,5 @@
 use ::assets::fetch::{Decode, Fetcher, Http};
-use ::assets::image::{Rgba, decode_png_premultiplied};
+use ::assets::image::{Rgba, decode_png_premultiplied, decode_premultiplied};
 use ::assets::library::{AssetFrame, Library};
 use ahash::AHashMap;
 use bytes::Bytes;
@@ -26,7 +26,7 @@ fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
 }
 
 fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
-    Ok(Decoded::Image(decode_png_premultiplied(&bytes).map_err(|e| e.to_string())?))
+    Ok(Decoded::Image(decode_premultiplied(&bytes).map_err(|e| e.to_string())?))
 }
 
 fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {

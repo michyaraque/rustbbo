@@ -48,10 +48,12 @@ fn push(out: &mut DrawList, quad: Quad, color: u32, effect: &Effect) {
     out.push(quad.tint(rgb, (255.0 * effect.mul[3]).round() as u8).brighten(u32::from_be_bytes([0, r, g, b])));
 }
 
-fn pivoted(tex: TexRect, dest: Rect, mirrored: bool, pivot: (bool, bool)) -> Quad {
-    let x = if pivot.0 { dest.x + (dest.w - tex.w as i32) / 2 } else { dest.x };
-    let y = if pivot.1 { dest.y + (dest.h - tex.h as i32) / 2 } else { dest.y };
-    Quad::sprite(tex, x as f32, y as f32, mirrored)
+fn pivoted(tex: TexRect, dest: Rect, mirrored: bool, zoom: u8, pivot: (bool, bool)) -> Quad {
+    let (w, h) = (tex.w as i32 * zoom as i32, tex.h as i32 * zoom as i32);
+    let x = if pivot.0 { dest.x + (dest.w - w) / 2 } else { dest.x };
+    let y = if pivot.1 { dest.y + (dest.h - h) / 2 } else { dest.y };
+    let quad = Quad::sprite(tex, x as f32, y as f32, mirrored);
+    if zoom > 1 { quad.scaled(w as f32, h as f32) } else { quad }
 }
 
 fn face(name: &str, bold: bool) -> FontFace {
@@ -237,7 +239,7 @@ impl<'a> WindowPainter<'a> {
                             }
                         }
                     }
-                    Command::Image { asset, source, dest, tiled, mirrored, pivot, greyscale, color, effect } => {
+                    Command::Image { asset, source, dest, tiled, mirrored, zoom, pivot, greyscale, color, effect } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             wanted_images.push(asset.to_string());
                             continue;
@@ -248,7 +250,7 @@ impl<'a> WindowPainter<'a> {
                         };
                         let Some(tex) = tex else { continue };
                         let quad = match source {
-                            None => pivoted(tex, dest, mirrored, pivot),
+                            None => pivoted(tex, dest, mirrored, zoom, pivot),
                             Some(_) => {
                                 let mut q = Quad::sprite(tex, dest.x as f32, dest.y as f32, false).scaled(dest.w as f32, dest.h as f32);
                                 if tiled {
