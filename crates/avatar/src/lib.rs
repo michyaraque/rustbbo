@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod actions;
 pub mod animation;
 pub mod compose;
 pub mod data;

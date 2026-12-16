@@ -1,5 +1,5 @@
 use assets::library::AssetFrame;
-use avatar::compose::{AssetSource, Composer, Inputs, Placed, Pose, Posture};
+use avatar::compose::{AssetSource, Composer, Gesture, Placed, Pose, Posture};
 use proto::messages::UnitKind;
 use render::{Quad, TexRect};
 
@@ -30,6 +30,10 @@ pub struct AvatarPainter<'a> {
     pub white: TexRect,
 }
 
+pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
+    unit.gesture.filter(|(_, until)| until.is_none_or(|t| time_ms < t)).map(|(g, _)| g)
+}
+
 pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     let posture = match unit.posture.as_deref() {
         Some("sit") => Posture::Sit,
@@ -39,6 +43,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     };
     Pose {
         posture,
+        gesture: gesture(unit, time_ms),
         body: (unit.body / 45).rem_euclid(8) as u8,
         head: (unit.head / 45).rem_euclid(8) as u8,
         counter: (time_ms / FRAME_MS) as u32,
@@ -51,7 +56,7 @@ impl AvatarPainter<'_> {
             self.placeholder(at, depth);
             return;
         }
-        let inputs = Inputs { data: &self.content.figure, map: &self.content.map, animations: &self.content.animations };
+        let inputs = self.content.inputs();
         let (gamedata, map) = (self.gamedata, &self.content.map);
         let assets = &mut *self.assets;
         composer.libraries(&inputs, &unit.figure, |lib| {

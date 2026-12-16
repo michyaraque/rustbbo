@@ -34,6 +34,8 @@ pub enum Event {
     LocalServer { url: String },
     Click { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
+    Wheel { steps: i32 },
+    Zoom { level: i32 },
     Drag { dx: f32, dy: f32 },
     Text(String),
     RoomEntered { room_id: i32 },
@@ -76,19 +78,26 @@ pub struct Screen {
     pub width: u32,
     pub height: u32,
     pub zoom: u32,
+    pub room_zoom: u32,
     pub white: TexRect,
     pub camera: [f32; 2],
 }
 
 impl Default for Screen {
     fn default() -> Self {
-        Self { width: 0, height: 0, zoom: 1, white: TexRect::default(), camera: [0.0, 0.0] }
+        Self { width: 0, height: 0, zoom: 1, room_zoom: 1, white: TexRect::default(), camera: [0.0, 0.0] }
     }
 }
 
 impl Screen {
     pub fn center(&self) -> [f32; 2] {
         [((self.width / 2) as f32 + self.camera[0]).round(), ((self.height / 2) as f32 + self.camera[1]).round()]
+    }
+
+    pub fn room_point(&self, x: f32, y: f32) -> (f64, f64) {
+        let c = self.center();
+        let z = self.room_zoom.max(1) as f32;
+        (((x - c[0]) / z) as f64, ((y - c[1]) / z) as f64)
     }
 
     pub fn logical(&self, physical: (f32, f32)) -> (f32, f32) {

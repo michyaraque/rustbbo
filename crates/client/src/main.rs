@@ -194,6 +194,15 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::RedrawRequested => self.redraw(),
+            WindowEvent::MouseWheel { delta, .. } => {
+                let steps = match delta {
+                    winit::event::MouseScrollDelta::LineDelta(_, y) => y.signum() as i32,
+                    winit::event::MouseScrollDelta::PixelDelta(p) => p.y.signum() as i32,
+                };
+                if steps != 0 {
+                    self.engine.emit(Event::Wheel { steps });
+                }
+            }
             WindowEvent::ModifiersChanged(m) => self.ctrl = m.state().control_key(),
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.engine.state.screen.zoom = (scale_factor.floor() as u32).max(1);
