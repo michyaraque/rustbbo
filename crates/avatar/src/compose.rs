@@ -5,6 +5,7 @@ use assets::library::AssetFrame;
 use crate::actions::{ActionDef, Actions};
 use crate::animation::Animations;
 use crate::data::{BodyPart, Geometry, flipped_kind, items, keeps_direction_when_flipped, paint_order};
+use crate::effects::{EffectAnimation, Override};
 use crate::figure::{FigureData, FigureEntry, FigureMap, LibraryId};
 use crate::kind;
 use crate::kind::PartKind;
@@ -101,6 +102,7 @@ impl Posture {
 pub struct Pose {
     pub posture: Posture,
     pub gesture: Option<Gesture>,
+    pub dance: Option<u8>,
     pub body: u8,
     pub head: u8,
     pub counter: u32,
@@ -162,6 +164,7 @@ pub struct Inputs<'a> {
     pub map: &'a FigureMap,
     pub animations: &'a Animations,
     pub actions: &'a Actions,
+    pub dances: &'a [EffectAnimation],
 }
 
 fn arm_exception(kind: PartKind, apd: &str) -> bool {
@@ -229,7 +232,7 @@ impl Composer {
         scale: Scale,
         out: &mut Vec<Placed>,
     ) {
-        let pose = Pose { posture: Posture::Stand, gesture: None, body: 2, head: 2, counter: 0 };
+        let pose = Pose { posture: Posture::Stand, gesture: None, dance: None, body: 2, head: 2, counter: 0 };
         self.compose_parts(inputs, source, Request { figure, pose, scale, only: Some(BodyPart::Head) }, out);
     }
 
@@ -264,15 +267,23 @@ impl Composer {
         let room_x = -SCALE / 2 + t0 - (canvas.width - SCALE) / 2;
         let room_y = -canvas.height + SCALE / 4 + t1 + lift;
 
+        let dance: &[Override] = match pose.dance.filter(|_| pose.posture == Posture::Stand) {
+            Some(d) => inputs.dances.get(d as usize - 1).map_or(&[], |e| e.frame(pose.counter)),
+            None => &[],
+        };
         for &part in paint_order(geometry, body_dir).iter().filter(|&&p| only.is_none_or(|o| o == p)) {
-            let dir = if part == BodyPart::Head { head_dir } else { body_dir };
+            let step = dance.iter().find(|o| o.part == part);
+            let base_dir = if part == BodyPart::Head { head_dir } else { body_dir };
+            let dir = step.map_or(base_dir, |o| (base_dir as i32 + o.dd).rem_euclid(8) as u8);
             let action = active
                 .iter()
                 .rev()
                 .find(|a| inputs.actions.active_parts(&a.part_set).is_some_and(|set| items(part, geometry).iter().any(|i| set.contains(i))))
                 .or(active.first())
                 .copied();
+            let action = step.and_then(|o| inputs.actions.by_id(&o.action)).or(action);
             let Some(action) = action else { continue };
+            let (shift_x, shift_y) = step.map_or((0, 0), |o| (o.dx, o.dy));
             let action_apd: &str = match (&action.lay_apd, horizontal) {
                 (Some(lay), true) => lay,
                 _ => &action.apd,
@@ -293,9 +304,10 @@ impl Composer {
                         (true, false) => (flipped_kind(kind), 6 - dir, true),
                         _ => (kind, dir, false),
                     };
+                    let frame_index = step.map_or(pose.counter as usize, |o| o.frame as usize);
                     let (number, apd) = match inputs.animations.frames(&action.id, kind) {
                         Some(frames) if !frames.is_empty() => {
-                            let f = &frames[pose.counter as usize % frames.len()];
+                            let f = &frames[frame_index % frames.len()];
                             (f.number, f.apd.as_deref().unwrap_or(action_apd))
                         }
                         _ => (0, action_apd),
@@ -317,7 +329,7 @@ impl Composer {
                         (true, false) => canvas.reg_x + canvas.dx + k + ox - w,
                         (true, true) => canvas.reg_x + canvas.dx + k - 65 - ox,
                     };
-                    out.push(Placed { library, frame, x: room_x + x, y: room_y + y, mirrored, tint });
+                    out.push(Placed { library, frame, x: room_x + x + shift_x, y: room_y + y + shift_y, mirrored, tint });
                 }
             }
         }
@@ -380,8 +392,14 @@ mod tests {
         let mut c = Composer::default();
         let mut out = Vec::new();
         let actions = actions();
-        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions };
-        c.compose(&inputs, &Fake, &figure, Pose { posture: Posture::Stand, gesture: None, body: 2, head: 2, counter: 0 }, &mut out);
+        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions, dances: &[] };
+        c.compose(
+            &inputs,
+            &Fake,
+            &figure,
+            Pose { posture: Posture::Stand, gesture: None, dance: None, body: 2, head: 2, counter: 0 },
+            &mut out,
+        );
         let libs: Vec<&str> = out.iter().map(|p| map.name(p.library)).collect();
         assert_eq!(libs, vec!["hh_human_body", "hh_human_body", "hh_human_body", "hair", "hh_human_body"]);
         let bd = out[1];
@@ -400,11 +418,23 @@ mod tests {
         let mut c = Composer::default();
         let mut out = Vec::new();
         let actions = actions();
-        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions };
-        c.compose(&inputs, &Fake, &figure, Pose { posture: Posture::Stand, gesture: None, body: 4, head: 4, counter: 0 }, &mut out);
+        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions, dances: &[] };
+        c.compose(
+            &inputs,
+            &Fake,
+            &figure,
+            Pose { posture: Posture::Stand, gesture: None, dance: None, body: 4, head: 4, counter: 0 },
+            &mut out,
+        );
         let bd = out.iter().find(|p| p.mirrored && p.frame.w == 20).unwrap();
         assert_eq!(bd.x, -45 + 13 + 67 - 22 - 20);
-        c.compose(&inputs, &Fake, &figure, Pose { posture: Posture::Walk, gesture: None, body: 2, head: 2, counter: 1 }, &mut out);
+        c.compose(
+            &inputs,
+            &Fake,
+            &figure,
+            Pose { posture: Posture::Walk, gesture: None, dance: None, body: 2, head: 2, counter: 1 },
+            &mut out,
+        );
         assert!(!out.is_empty());
     }
 
@@ -421,7 +451,7 @@ mod tests {
     fn wave_moves_only_the_left_arm() {
         let (data, map, animations) = inputs();
         let actions = actions();
-        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions };
+        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions, dances: &[] };
         let figure = crate::figure::parse_figure("hd-180-1");
         let rec = Recorder::default();
         let mut out = Vec::new();
@@ -429,7 +459,7 @@ mod tests {
             &inputs,
             &rec,
             &figure,
-            Pose { posture: Posture::Stand, gesture: Some(Gesture::Wave), body: 2, head: 2, counter: 0 },
+            Pose { posture: Posture::Stand, gesture: Some(Gesture::Wave), dance: None, body: 2, head: 2, counter: 0 },
             &mut out,
         );
         let asked = rec.0.borrow();

@@ -4,5 +4,6 @@ pub mod actions;
 pub mod animation;
 pub mod compose;
 pub mod data;
+pub mod effects;
 pub mod figure;
 pub mod kind;

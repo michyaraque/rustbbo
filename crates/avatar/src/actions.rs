@@ -19,6 +19,7 @@ pub struct ActionDef {
 #[derive(Debug, Default)]
 pub struct Actions {
     by_state: AHashMap<Box<str>, ActionDef>,
+    state_by_id: AHashMap<Box<str>, Box<str>>,
     part_sets: AHashMap<Box<str>, AHashSet<PartKind>>,
 }
 
@@ -56,6 +57,7 @@ impl Actions {
                         apd: a.get("assetpartdefinition").map_or("std", String::as_str).into(),
                         lay_apd: a.get("lay").map(|l| l.as_str().into()),
                     };
+                    out.state_by_id.insert(def.id.clone(), def.state.clone());
                     out.by_state.insert(def.state.clone(), def);
                 }
                 Event::Eof => break,
@@ -88,6 +90,10 @@ impl Actions {
 
     pub fn get(&self, state: &str) -> Option<&ActionDef> {
         self.by_state.get(state)
+    }
+
+    pub fn by_id(&self, id: &str) -> Option<&ActionDef> {
+        self.by_state.get(self.state_by_id.get(id)?)
     }
 
     pub fn active_parts(&self, set: &str) -> Option<&AHashSet<PartKind>> {
