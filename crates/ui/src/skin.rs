@@ -15,6 +15,12 @@ impl Rect {
         Self { x, y, w, h }
     }
 
+    pub fn intersect(self, other: Rect) -> Rect {
+        let (x0, y0) = (self.x.max(other.x), self.y.max(other.y));
+        let (x1, y1) = ((self.x + self.w).min(other.x + other.w), (self.y + self.h).min(other.y + other.h));
+        Rect::new(x0, y0, (x1 - x0).max(0), (y1 - y0).max(0))
+    }
+
     fn from_element(e: &Element) -> Option<Self> {
         let r = e.child("region")?.child("Rectangle")?;
         Some(Self::new(r.num("x")? as i32, r.num("y")? as i32, r.num("width")? as i32, r.num("height")? as i32))
