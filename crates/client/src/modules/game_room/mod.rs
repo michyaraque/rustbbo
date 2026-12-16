@@ -19,7 +19,7 @@ pub struct Room {
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_avatar", "game_walk"])
+        .later(&["game_furni", "game_wall_items", "game_avatar", "game_walk"])
         .packets(&[
             "RoomReady",
             "RoomProperty",
