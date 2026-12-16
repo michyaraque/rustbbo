@@ -25,7 +25,7 @@ pub struct Room {
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_wall_items", "game_avatar", "game_walk"])
+        .later(&["game_furni", "game_wall_items", "game_avatar", "game_avatar_menu", "game_walk"])
         .packets(&[
             "RoomReady",
             "RoomProperty",
@@ -119,6 +119,8 @@ impl Module<Client> for Room {
                 ctx.state.screen.room_zoom = zoom as u32;
             }
             Event::Zoom { level } => ctx.state.screen.room_zoom = 1u32 << (level - 1).clamp(0, 2),
+            Event::Hover { x, y } if ctx.state.over_ui(x, y) => self.hover = None,
+            Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
             Event::Hover { x, y } => {
                 let (lx, ly) = ctx.state.screen.room_point(x, y);
                 let local = DVec2::new(lx, ly);
@@ -126,6 +128,16 @@ impl Module<Client> for Room {
             }
             Event::RoomEntered { .. } => self.hover = None,
             Event::Click { x, y } => {
+                let (px, py) = ctx.state.screen.unzoom(x, y);
+                let picked =
+                    ctx.state.assets.masks.as_ref().and_then(|m| ctx.state.hits.iter().find(|h| m.test(h, px, py))).map(|h| h.target);
+                if picked.is_some() || ctx.state.selected.is_some() {
+                    ctx.state.selected = picked;
+                    ctx.emit(Event::Selected(picked));
+                }
+                if picked.is_some() {
+                    return;
+                }
                 let (lx, ly) = ctx.state.screen.room_point(x, y);
                 let local = DVec2::new(lx, ly);
                 if let Some((tx, ty)) = ctx.state.room.as_ref().and_then(|v| v.pick(local)) {
@@ -157,7 +169,7 @@ impl Module<Client> for Room {
                 self.cursor_layers.clear();
                 let state = room::furni::FurniState::new(0, 0, 0);
                 self.cursor.layers("tile_cursor", &cursor.library, view.geometry.scale() as u16, &state, &mut self.cursor_layers);
-                frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.cursor_layers);
+                frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.cursor_layers, None);
             }
         }
     }

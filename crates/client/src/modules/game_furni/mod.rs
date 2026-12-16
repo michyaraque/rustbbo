@@ -6,18 +6,28 @@ use proto::messages::{FloorObject, parse_object_data_update, parse_object_remove
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, Layer, Visualizer};
 
+use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 
-struct Furni {
-    object: FloorObject,
-    class: Box<str>,
-    state: FurniState,
+pub struct Furni {
+    pub object: FloorObject,
+    pub class: Box<str>,
+    pub state: FurniState,
     applied: bool,
+}
+
+pub struct WallFurni {
+    pub class: Box<str>,
+}
+
+#[derive(Default)]
+pub struct FurniRegistry {
+    pub floor: AHashMap<i32, Furni>,
+    pub wall: AHashMap<i32, WallFurni>,
 }
 
 #[derive(Default)]
 pub struct FurniLayer {
-    items: AHashMap<i32, Furni>,
     visualizer: Visualizer,
     layers: Vec<Layer>,
 }
@@ -31,43 +41,43 @@ impl ModuleDef<Client> for FurniLayer {
 }
 
 impl FurniLayer {
-    fn add(&mut self, ctx: &Ctx, object: FloorObject) {
+    fn add(ctx: &mut Ctx, object: FloorObject) {
         let class: Box<str> = match (&object.static_class, &ctx.state.boot) {
             (Some(c), _) => c.as_str().into(),
             (None, Some(b)) => b.gamedata.furnidata.floor(object.type_id).map_or_else(|| "".into(), |f| f.classname.clone()),
             (None, None) => "".into(),
         };
         let state = FurniState::new(object.direction, object.data.state_number(), color_index(&class));
-        self.items.insert(object.id, Furni { object, class, state, applied: false });
+        ctx.state.furni.floor.insert(object.id, Furni { object, class, state, applied: false });
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "Objects" => {
-                self.items.clear();
+                ctx.state.furni.floor.clear();
                 for o in parse_objects(r)? {
-                    self.add(ctx, o);
+                    Self::add(ctx, o);
                 }
-                log::info!("{} floor items", self.items.len());
+                log::info!("{} floor items", ctx.state.furni.floor.len());
             }
-            "ObjectAdd" | "ObjectUpdate" => self.add(ctx, FloorObject::parse(r)?),
+            "ObjectAdd" | "ObjectUpdate" => Self::add(ctx, FloorObject::parse(r)?),
             "ObjectRemove" => {
-                self.items.remove(&parse_object_remove(r)?);
+                ctx.state.furni.floor.remove(&parse_object_remove(r)?);
             }
             "ObjectRemoveMultiple" => {
                 for _ in 0..r.int()?.max(0) {
-                    self.items.remove(&r.int()?);
+                    ctx.state.furni.floor.remove(&r.int()?);
                 }
             }
             "ObjectDataUpdate" => {
                 let (id, data) = parse_object_data_update(r)?;
-                self.set_state(ctx, id, data.state_number());
+                Self::set_state(ctx, id, data.state_number());
             }
             "ObjectsDataUpdate" => {
                 for _ in 0..r.int()?.max(0) {
                     let id = r.int()?;
                     let data = proto::messages::StuffData::parse(r)?;
-                    self.set_state(ctx, id, data.state_number());
+                    Self::set_state(ctx, id, data.state_number());
                 }
             }
             _ => {}
@@ -75,11 +85,12 @@ impl FurniLayer {
         Ok(())
     }
 
-    fn set_state(&mut self, ctx: &Ctx, id: i32, state: i32) {
-        let Some(f) = self.items.get_mut(&id) else {
+    fn set_state(ctx: &mut Ctx, id: i32, state: i32) {
+        let state_ref = &mut *ctx.state;
+        let Some(f) = state_ref.furni.floor.get_mut(&id) else {
             return;
         };
-        if let Some(model) = ctx.state.assets.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) {
+        if let Some(model) = state_ref.assets.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) {
             f.state.set_state(model, state);
         } else {
             f.state.state = state;
@@ -95,15 +106,16 @@ impl Module<Client> for FurniLayer {
         }
     }
 
-    fn event(&mut self, _ctx: &mut Ctx, event: &Event) {
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::RoomEntered { .. } = event {
-            self.items.clear();
+            ctx.state.furni.floor.clear();
         }
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
-        let store = &ctx.state.assets;
-        for f in self.items.values_mut() {
+        let state = &mut *ctx.state;
+        let store = &state.assets;
+        for f in state.furni.floor.values_mut() {
             let Some(model) = store.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) else {
                 continue;
             };
@@ -126,7 +138,7 @@ impl Module<Client> for FurniLayer {
         }
         let center = state.screen.center();
         let scale = view.geometry.scale() as u16;
-        for f in self.items.values() {
+        for (&id, f) in &state.furni.floor {
             let key = base_class(&f.class);
             if key.is_empty() {
                 continue;
@@ -141,7 +153,7 @@ impl Module<Client> for FurniLayer {
             };
             self.layers.clear();
             self.visualizer.layers(key, &lib.library, scale, &f.state, &mut self.layers);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers);
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, Some(Target::Furni(id)));
         }
     }
 }

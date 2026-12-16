@@ -114,6 +114,14 @@ pub struct FurniType {
     pub canstandon: bool,
     #[serde(default)]
     pub height: f64,
+    #[serde(default, deserialize_with = "text")]
+    pub name: Box<str>,
+    #[serde(default, deserialize_with = "text")]
+    pub description: Box<str>,
+}
+
+fn text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Box<str>, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.unwrap_or_default().into_boxed_str())
 }
 
 fn one() -> u8 {

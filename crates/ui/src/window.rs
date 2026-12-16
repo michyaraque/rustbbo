@@ -1,0 +1,157 @@
+use crate::layout::Node;
+use crate::skin::{Rect, State};
+
+const INPUT_PROCESSOR: u32 = 1;
+const EXPAND_TO_CHILDREN: u32 = 1 << 17;
+const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
+
+fn interactive(node: &Node) -> bool {
+    INTERACTIVE.contains(&&*node.kind) || (&*node.kind == "region" && node.params & INPUT_PROCESSOR != 0)
+}
+
+fn arrange(node: &mut Node) {
+    for child in &mut node.children {
+        arrange(child);
+    }
+    let spacing = node.var("spacing").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+    match &*node.kind {
+        "itemlist" | "itemlist_vertical" => {
+            let mut y = 0;
+            for c in node.children.iter_mut().filter(|c| c.visible) {
+                c.rect.y = y;
+                y += c.rect.h + spacing;
+            }
+            node.rect.h = (y - spacing).max(0);
+        }
+        "itemlist_horizontal" => {
+            let mut x = 0;
+            for c in node.children.iter_mut().filter(|c| c.visible) {
+                c.rect.x = x;
+                x += c.rect.w + spacing;
+            }
+            node.rect.w = (x - spacing).max(0);
+        }
+        _ if node.params & EXPAND_TO_CHILDREN != 0 => {
+            let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
+            let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
+            node.rect.h = node.rect.h.max(bottom);
+            node.rect.w = node.rect.w.max(right);
+        }
+        _ => {}
+    }
+}
+
+fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<&'a str>) -> bool {
+    if !node.visible {
+        return false;
+    }
+    let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+    let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
+    path.push(&node.name);
+    for child in node.children.iter().rev() {
+        if find(child, (r.x, r.y), point, path) {
+            return true;
+        }
+    }
+    if inside && interactive(node) {
+        return true;
+    }
+    path.pop();
+    false
+}
+
+fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: State) {
+    let on_path = target.is_some_and(|t| t.get(depth).is_some_and(|n| *n == *node.name));
+    node.state = if on_path && target.is_some_and(|t| t.len() == depth + 1) { state } else { State::Default };
+    for c in &mut node.children {
+        set_states(c, if on_path { target } else { None }, depth + 1, state);
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Window {
+    pub root: Node,
+    pub origin: (i32, i32),
+    pub visible: bool,
+}
+
+impl Window {
+    pub fn new(root: Node) -> Self {
+        Self { root, origin: (0, 0), visible: true }
+    }
+
+    pub fn node_mut(&mut self, name: &str) -> Option<&mut Node> {
+        self.root.find_mut(name)
+    }
+
+    pub fn show(&mut self, name: &str, visible: bool) {
+        if let Some(n) = self.root.find_mut(name) {
+            n.visible = visible;
+        }
+    }
+
+    pub fn caption(&mut self, name: &str, text: impl Into<String>) {
+        if let Some(n) = self.root.find_mut(name) {
+            n.caption = text.into();
+        }
+    }
+
+    pub fn arrange(&mut self) {
+        arrange(&mut self.root);
+    }
+
+    pub fn bounds(&self) -> Rect {
+        Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h)
+    }
+
+    pub fn contains(&self, x: i32, y: i32) -> bool {
+        let b = self.bounds();
+        self.visible && x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h
+    }
+
+    pub fn hit(&self, x: i32, y: i32) -> Option<Vec<String>> {
+        if !self.visible {
+            return None;
+        }
+        let mut path = Vec::new();
+        find(&self.root, self.origin, (x, y), &mut path).then(|| path.into_iter().map(str::to_string).collect())
+    }
+
+    pub fn hover(&mut self, x: i32, y: i32, pressed: bool) {
+        let target = self.hit(x, y);
+        let state = if pressed { State::Pressed } else { State::Hovering };
+        set_states(&mut self.root, target.as_deref(), 0, state);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::layout::Layout;
+
+    const XML: &str = r#"<layout name="menu"><window><container x="0" y="0" width="100" height="200" params="0" style="0" name="root"><children>
+        <itemlist x="0" y="10" width="100" height="150" params="0" style="0" name="buttons"><children>
+          <container x="0" y="0" width="100" height="26" params="0" style="0" name="sit"><children>
+            <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
+          <container x="0" y="27" width="100" height="26" params="0" style="0" name="stand"><children>
+            <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
+          <container x="0" y="54" width="100" height="26" params="0" style="0" name="wave"><children>
+            <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
+        </children></itemlist></children></container></window></layout>"#;
+
+    #[test]
+    fn stacks_visible_items_and_hits_named_buttons() {
+        let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+        w.origin = (50, 50);
+        w.show("stand", false);
+        w.arrange();
+        assert_eq!(w.root.find_mut("wave").unwrap().rect.y, 26);
+        assert_eq!(w.root.find_mut("buttons").unwrap().rect.h, 52);
+        let path = w.hit(60, 50 + 10 + 30).unwrap();
+        assert_eq!(path, vec!["root", "buttons", "wave", "button"]);
+        assert!(w.hit(60, 50 + 5).is_none());
+        w.hover(60, 50 + 10 + 30, false);
+        assert_eq!(w.root.find_mut("wave").unwrap().children[0].state, State::Hovering);
+        assert_eq!(w.root.find_mut("sit").unwrap().children[0].state, State::Default);
+    }
+}

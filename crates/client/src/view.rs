@@ -1,5 +1,7 @@
 use assets::furni::Ink;
 use render::{Blend, DrawList, Quad, TexRect};
+
+use crate::engine::pick::{Hit, Target};
 use room::furni::Layer;
 use room::scene::PlaneShape;
 
@@ -19,11 +21,24 @@ pub struct PlaneFill {
 #[derive(Default)]
 pub struct Painter {
     items: Vec<(f64, Quad)>,
+    hits: Vec<(f64, Hit)>,
 }
 
 impl Painter {
     pub fn clear(&mut self) {
         self.items.clear();
+        self.hits.clear();
+    }
+
+    pub fn hit(&mut self, sort: f64, target: Target, quad: &Quad) {
+        let mirrored = quad.repeat[0] < 0.0;
+        self.hits.push((sort, Hit { target, x: quad.origin[0], y: quad.origin[1], tex: quad.tex, mirrored }));
+    }
+
+    pub fn take_hits(&mut self, out: &mut Vec<Hit>) {
+        self.hits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        out.clear();
+        out.extend(self.hits.drain(..).map(|(_, h)| h));
     }
 
     pub fn plane(&mut self, shape: &PlaneShape, center: [f32; 2], fill: PlaneFill) {
@@ -41,7 +56,7 @@ impl Painter {
         self.items.push((shape.sort, quad));
     }
 
-    pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer]) {
+    pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer], target: Option<Target>) {
         for l in layers {
             let Some(tex) = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h) else {
                 continue;
@@ -49,6 +64,9 @@ impl Painter {
             let blend = if l.ink == Ink::Add { Blend::Add } else { Blend::Normal };
             let color = if blend == Blend::Add { 0xFFFFFF } else { l.color };
             let quad = Quad::sprite(tex, at[0] + l.x as f32, at[1] + l.y as f32, l.frame.flip_h).tint(color, l.alpha).blend(blend);
+            if let (Some(t), false) = (target, l.ignore_mouse) {
+                self.hit(depth + l.relative_depth, t, &quad);
+            }
             self.items.push((depth + l.relative_depth, quad));
         }
     }

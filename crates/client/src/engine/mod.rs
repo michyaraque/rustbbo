@@ -1,5 +1,6 @@
 pub mod assets;
 pub mod net;
+pub mod pick;
 pub mod text;
 
 use ::assets::cache::DiskCache;
@@ -50,6 +51,12 @@ impl Engine {
             text: Default::default(),
             input: String::new(),
             stats: Default::default(),
+            hits: Vec::new(),
+            selected: None,
+            ui_rects: Vec::new(),
+            me: None,
+            furni: Default::default(),
+            placing: None,
         };
         let mut modules = Modules::new();
         register(&mut modules);
@@ -164,9 +171,11 @@ impl Engine {
         self.flush_outbox();
 
         self.frame.clear();
+        self.state.ui_rects.clear();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.list.clear();
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
+        self.frame.painter.take_hits(&mut self.state.hits);
         self.list.quads.append(&mut self.frame.overlay.quads);
         self.state.text.upload(renderer);
         let stats = &mut self.state.stats;

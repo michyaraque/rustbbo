@@ -21,6 +21,7 @@ struct Options {
     seconds: f32,
     walk: Option<(i32, i32)>,
     hover: Option<(i32, i32)>,
+    select_unit: Option<i32>,
     say: Option<String>,
 }
 
@@ -32,7 +33,8 @@ fn options() -> Options {
         ticket: std::env::var("OC_TICKET").ok(),
         ..Default::default()
     };
-    let mut o = Options { settings: Settings::default(), snapshot: None, seconds: 6.0, walk: None, hover: None, say: None };
+    let mut o =
+        Options { settings: Settings::default(), snapshot: None, seconds: 6.0, walk: None, hover: None, select_unit: None, say: None };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -46,6 +48,7 @@ fn options() -> Options {
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--hover" => o.hover = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
+            "--select-unit" => o.select_unit = args.next().and_then(|s| s.parse().ok()),
             "--say" => o.say = args.next(),
             other => log::warn!("unknown argument {other}"),
         }
@@ -78,6 +81,11 @@ fn snapshot(o: Options) {
             {
                 let c = engine.state.screen.center();
                 engine.emit(Event::Hover { x: sx as f32 + c[0], y: sy as f32 + c[1] });
+            }
+            if let Some(index) = o.select_unit {
+                let target = Some(client::engine::pick::Target::Unit(index));
+                engine.state.selected = target;
+                engine.emit(Event::Selected(target));
             }
             if let Some(text) = o.say.clone() {
                 engine.emit(Event::Text(text));

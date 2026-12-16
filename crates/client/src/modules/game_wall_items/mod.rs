@@ -6,6 +6,7 @@ use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, Layer, Visualizer};
 use room::scene::WallSpot;
 
+use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 
 struct Item {
@@ -106,7 +107,7 @@ impl Module<Client> for WallItems {
         let (Some(view), Some(boot)) = (state.room.as_ref().filter(|v| v.is_ready()), state.boot.as_ref()) else { return };
         let center = state.screen.center();
         let scale = view.geometry.scale() as u16;
-        for item in self.items.values() {
+        for (&id, item) in &self.items {
             let key = base_class(&item.class);
             if key.is_empty() {
                 continue;
@@ -116,7 +117,7 @@ impl Module<Client> for WallItems {
             let Some((sx, sy, depth)) = view.wall_location(&item.spot).and_then(|loc| view.wall_screen(loc)) else { continue };
             self.layers.clear();
             self.visualizer.layers(key, &lib.library, scale, &item.state, &mut self.layers);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers);
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, Some(Target::WallItem(id)));
         }
     }
 }

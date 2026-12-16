@@ -159,3 +159,17 @@ pub fn parse_statuses(r: &mut Reader) -> WireResult<Vec<UnitStatus>> {
     }
     Ok(out)
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct UserObject {
+    pub id: i32,
+    pub name: String,
+    pub figure: String,
+    pub sex: String,
+}
+
+impl UserObject {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { id: r.int()?, name: r.string()?, figure: r.string()?, sex: r.string()? })
+    }
+}

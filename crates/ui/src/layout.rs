@@ -1,7 +1,7 @@
 use ahash::AHashMap;
 
 use crate::dom::{self, Element};
-use crate::skin::Rect;
+use crate::skin::{Rect, State};
 
 const H_MASK: u32 = 192;
 const H_MOVE: u32 = 64;
@@ -22,6 +22,7 @@ pub struct Node {
     pub color: Option<u32>,
     pub vars: AHashMap<Box<str>, Box<str>>,
     pub children: Vec<Node>,
+    pub state: State,
 }
 
 fn percent_decode(s: &str) -> String {
@@ -72,6 +73,7 @@ impl Node {
             color: e.num("color").map(|c| (c & 0xFFFFFF) as u32),
             vars,
             children,
+            state: State::Default,
         }
     }
 

@@ -1,5 +1,3 @@
-mod window;
-
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
 use ui::layout::Node;
@@ -10,6 +8,7 @@ use crate::host::{Client, Ctx, Frame, Link};
 const STATUS: Style = Style::new(FontFace::Volter, 9, 0xFFFFFF);
 const CHAT_WIDTH: i32 = 471;
 const CHAT_HEIGHT: i32 = 100;
+const INPUT_TOP: i32 = 60;
 const HIDDEN: [&str; 2] = ["chatstyles_menu", "habbicon_menu"];
 
 #[derive(Default)]
@@ -71,7 +70,8 @@ impl Module<Client> for Hud {
             input.vars.insert("text_color".into(), if typing { "0x000000".into() } else { "0x777777".into() });
         }
         let origin = (((state.screen.width as i32) - CHAT_WIDTH) / 2, state.screen.height as i32 - CHAT_HEIGHT - 6);
-        window::WindowPainter { ui, assets: &mut state.assets, text: &mut state.text, out: &mut frame.overlay }.paint(
+        state.ui_rects.push(ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP));
+        crate::windows::WindowPainter { ui, assets: &mut state.assets, text: &mut state.text, out: &mut frame.overlay }.paint(
             node,
             origin,
             &ui.descriptions,

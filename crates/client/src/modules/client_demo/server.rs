@@ -75,6 +75,13 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                     out.send("AuthenticationOK", |w| {
                         w.int(1).int(0).int(1);
                     })?;
+                    out.send("UserObject", |w| {
+                        w.int(1).str("Demo").str("hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62").str("M").str("").str("Demo");
+                        w.bool(false).int(0).int(3).int(3).bool(false).str("").bool(false).bool(false);
+                    })?;
+                    out.send("UserRights", |w| {
+                        w.int(2).int(1).bool(false);
+                    })?;
                     out.send("NavigatorSettings", |w| {
                         w.int(1).int(1);
                     })?;
