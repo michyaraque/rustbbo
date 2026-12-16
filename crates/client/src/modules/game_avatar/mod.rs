@@ -12,6 +12,8 @@ use proto::wire::{Reader, WireResult};
 use crate::host::{Client, Ctx, Event, Frame};
 use motion::Motion;
 
+const USE_MS: f64 = 1500.0;
+
 pub struct Unit {
     pub info: RoomUnit,
     pub figure: Vec<FigureEntry>,
@@ -22,6 +24,7 @@ pub struct Unit {
     pub can_stand_up: bool,
     pub gesture: Option<(Gesture, Option<f64>)>,
     pub dance: Option<u8>,
+    pub carry: Option<(u32, Option<f64>)>,
 }
 
 #[derive(Default)]
@@ -45,7 +48,7 @@ impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
         .describe("Users, pets and bots in the room")
         .deps(&["game_room"])
-        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep", "Dance"])
+        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep", "Dance", "CarryObject", "UseObject"])
         .layer(20);
 }
 
@@ -56,6 +59,18 @@ impl Units {
                 let (index, kind) = (r.int()?, r.int()?);
                 if let (Some(u), Some((g, ms))) = (self.map.get_mut(&index), Gesture::from_expression(kind)) {
                     u.gesture = Some((g, ms.map(|ms| now_ms + ms as f64)));
+                }
+            }
+            "CarryObject" => {
+                let (index, item) = (r.int()?, r.int()?);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.carry = (item > 0).then_some((item as u32, None));
+                }
+            }
+            "UseObject" => {
+                let (index, item) = (r.int()?, r.int()?);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.carry = (item > 0).then_some((item as u32, Some(now_ms + USE_MS)));
                 }
             }
             "Dance" => {
@@ -85,6 +100,7 @@ impl Units {
                             can_stand_up: false,
                             gesture: None,
                             dance: None,
+                            carry: None,
                             info,
                         },
                     );

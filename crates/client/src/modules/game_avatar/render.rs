@@ -1,5 +1,5 @@
 use assets::library::AssetFrame;
-use avatar::compose::{AssetSource, Composer, Gesture, Placed, Pose, Posture};
+use avatar::compose::{AssetSource, Carry, Composer, Gesture, Placed, Pose, Posture};
 use proto::messages::UnitKind;
 use render::{Quad, TexRect};
 
@@ -46,6 +46,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
         posture,
         gesture: gesture(unit, time_ms),
         dance: unit.dance.filter(|_| !unit.motion.is_moving()),
+        carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
         body: (unit.body / 45).rem_euclid(8) as u8,
         head: (unit.head / 45).rem_euclid(8) as u8,
         counter: (time_ms / FRAME_MS) as u32,
@@ -61,11 +62,11 @@ impl AvatarPainter<'_> {
         let inputs = self.content.inputs();
         let (gamedata, map) = (self.gamedata, &self.content.map);
         let assets = &mut *self.assets;
-        composer.libraries(&inputs, &unit.figure, |lib| {
+        let pose = pose(unit, time_ms);
+        composer.libraries(&inputs, &unit.figure, pose, |lib| {
             let (name, rev) = (map.name(lib), map.revision(lib));
             let _ = assets.library(name, || gamedata.figure_url(name, rev));
         });
-        let pose = pose(unit, time_ms);
         composer.compose(&inputs, &StoreSource(self.assets), &unit.figure, pose, parts);
         if parts.is_empty() {
             self.placeholder(at, depth);
