@@ -11,6 +11,7 @@ pub mod game_infostand;
 pub mod game_navigator;
 pub mod game_purse;
 pub mod game_room;
+pub mod game_room_event;
 pub mod game_room_tools;
 pub mod game_session;
 pub mod game_walk;
@@ -29,6 +30,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::Room>()
         .register::<game_room_tools::RoomTools>()
         .register::<game_purse::Purse>()
+        .register::<game_room_event::RoomEvent>()
         .register::<game_furni::FurniLayer>()
         .register::<game_infostand::Infostand>()
         .register::<game_avatar::Avatars>()

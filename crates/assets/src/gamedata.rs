@@ -38,6 +38,10 @@ impl Variables {
         self.raw(key).map(|v| self.interpolate(v, 0))
     }
 
+    pub fn expand(&self, value: &str) -> String {
+        self.interpolate(value, 0)
+    }
+
     pub fn set(&mut self, key: &str, value: &str) {
         self.map.insert(key.into(), value.into());
     }
