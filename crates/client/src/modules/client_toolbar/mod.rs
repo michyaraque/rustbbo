@@ -98,7 +98,7 @@ impl Module<Client> for Toolbar {
         let ui = &boot.content.ui;
         state.ui_rects.push(bar.border.bounds());
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.paint(&bar.border.root, bar.border.origin, &ui.descriptions);
+        painter.paint(&bar.border.root, bar.border.origin);
         let slots = [(ME_ICON, self.head.as_slice())];
         painter.with_bitmaps(&slots).window(&bar.bar, &mut state.ui_rects);
     }

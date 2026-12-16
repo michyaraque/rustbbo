@@ -8,7 +8,9 @@ use avatar::effects::EffectAnimation;
 use avatar::figure::{FigureData, FigureMap};
 use room::materials::RoomMaterials;
 use ui::layout::Layout;
+use ui::paint::Theme;
 use ui::skin::Descriptions;
+use ui::text::TextStyles;
 
 use crate::engine::text::FontFace;
 use serde::Deserialize;
@@ -160,7 +162,7 @@ impl ChatSkins {
 }
 
 pub struct UiContent {
-    pub descriptions: Descriptions,
+    pub theme: Theme,
     bundles: Vec<Bundle>,
     pub chat_input: Layout,
     pub own_avatar_menu: Layout,
@@ -179,6 +181,7 @@ impl UiContent {
             Bundle::load(http, root, "friend-bar-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
+        let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
         let texts = |key: &str| gamedata.texts.get(key);
         let layout = |name: &str| Layout::parse(&bundles[1].text(http, name)?, texts).map_err(|e| e.to_string());
         let (chat_input, own_avatar_menu, furni_view) =
@@ -186,7 +189,7 @@ impl UiContent {
         let avatar_menu = layout("avatar_menu_widget")?;
         let toolbar = |name: &str| Layout::parse(&bundles[2].text(http, name)?, texts).map_err(|e| e.to_string());
         let (bottom_border, bottom_bar) = (toolbar("bottom_background_border_xml")?, toolbar("bottom_bar_left_xml")?);
-        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, avatar_menu, furni_view, bottom_border, bottom_bar })
+        Ok(Self { theme, bundles, chat_input, own_avatar_menu, avatar_menu, furni_view, bottom_border, bottom_bar })
     }
 
     pub fn url(&self, name: &str) -> Option<String> {

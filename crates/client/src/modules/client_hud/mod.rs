@@ -85,10 +85,6 @@ impl Module<Client> for Hud {
         }
         let origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         state.ui_rects.push(ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP));
-        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(
-            node,
-            origin,
-            &ui.descriptions,
-        );
+        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(node, origin);
     }
 }

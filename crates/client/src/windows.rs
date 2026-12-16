@@ -1,8 +1,8 @@
 use render::atlas::TexRect;
 use render::{DrawList, Quad};
 use ui::layout::Node;
-use ui::paint::{Command, Painter, Skins};
-use ui::skin::{Descriptions, Rect, Skin};
+use ui::paint::{Align, Command, Painter, Skins, TextSpec};
+use ui::skin::{Rect, Skin};
 use ui::style::Effect;
 
 use crate::content::UiContent;
@@ -63,6 +63,26 @@ fn face(name: &str, bold: bool) -> FontFace {
     }
 }
 
+fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
+    let style = Style::new(face(spec.face, spec.bold), spec.size, spec.color);
+    let width = cache.width(style, text);
+    let y = (rect.y as f32 + ((rect.h as f32 - cache.line_height(style)) / 2.0).max(0.0)).round();
+    let x = match spec.align {
+        Align::Left => rect.x as f32,
+        Align::Center => rect.x as f32 + ((rect.w as f32 - width) / 2.0).floor(),
+        Align::Right => (rect.x + rect.w) as f32 - width,
+    }
+    .round();
+    if let Some(e) = spec.etching {
+        let shadow = Style { alpha: (e.argb >> 24) as u8, ..Style::new(style.face, style.size, e.argb & 0xFF_FFFF) };
+        cache.draw(out, shadow, x + e.dx as f32, y + e.dy as f32, text);
+    }
+    cache.draw(out, style, x, y, text);
+    if spec.underline {
+        cache.underline(out, style, x, y, width);
+    }
+}
+
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
         Self { ui, assets, text, out, bitmaps: &[] }
@@ -76,16 +96,16 @@ impl<'a> WindowPainter<'a> {
     pub fn window(&mut self, window: &ui::window::Window, rects: &mut Vec<Rect>) {
         if window.visible {
             rects.push(window.bounds());
-            self.paint(&window.root, window.origin, &self.ui.descriptions);
+            self.paint(&window.root, window.origin);
         }
     }
 
-    pub fn paint(&mut self, root: &Node, origin: (i32, i32), descriptions: &Descriptions) {
+    pub fn paint(&mut self, root: &Node, origin: (i32, i32)) {
         let mut wanted_images = Vec::new();
         let missing_skins = {
             let skins = StoreSkins { assets: self.assets, missing: Default::default() };
             let mut commands = Vec::new();
-            Painter::new(descriptions, &skins).paint(root, origin, &mut commands);
+            Painter::new(&self.ui.theme, &skins).paint(root, origin, &mut commands);
             for c in commands {
                 match c {
                     Command::Bitmap { name, dest, effect } => {
@@ -96,7 +116,7 @@ impl<'a> WindowPainter<'a> {
                             }
                         }
                     }
-                    Command::Image { asset, source, dest, tiled, mirrored, color, effect } => {
+                    Command::Image { asset, source, dest, tiled, mirrored, centered: pivot, color, effect } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             wanted_images.push(asset.to_string());
                             continue;
@@ -107,7 +127,8 @@ impl<'a> WindowPainter<'a> {
                         };
                         let Some(tex) = tex else { continue };
                         let quad = match source {
-                            None => centered(tex, dest, mirrored),
+                            None if pivot => centered(tex, dest, mirrored),
+                            None => Quad::sprite(tex, dest.x as f32, dest.y as f32, mirrored),
                             Some(_) => {
                                 let mut q = Quad::sprite(tex, dest.x as f32, dest.y as f32, false).scaled(dest.w as f32, dest.h as f32);
                                 if tiled {
@@ -118,16 +139,7 @@ impl<'a> WindowPainter<'a> {
                         };
                         push(self.out, quad, color.unwrap_or(0xFFFFFF), &effect);
                     }
-                    Command::Text { rect, text, face: name, size, color, bold, centered } => {
-                        let style = Style::new(face(name, bold), size, color);
-                        let y = rect.y as f32 + ((rect.h as f32 - self.text.line_height(style)) / 2.0).max(0.0);
-                        let x = if centered {
-                            rect.x as f32 + ((rect.w as f32 - self.text.width(style, text)) / 2.0).max(0.0)
-                        } else {
-                            rect.x as f32
-                        };
-                        self.text.draw(self.out, style, x.round(), y.round(), text);
-                    }
+                    Command::Text { rect, text, spec } => draw_text(self.text, self.out, rect, text, &spec),
                 }
             }
             skins.missing.into_inner()
