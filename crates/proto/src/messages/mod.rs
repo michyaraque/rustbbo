@@ -1,11 +1,13 @@
 mod chat;
 mod friends;
+mod navigator;
 mod objects;
 mod room;
 mod units;
 
 pub use chat::*;
 pub use friends::*;
+pub use navigator::*;
 pub use objects::*;
 pub use room::*;
 pub use units::*;
@@ -78,6 +80,39 @@ mod tests {
         let changes = parse_friend_update(&mut Reader::new(&b)).unwrap();
         assert_eq!(changes[0], FriendChange::Removed(5));
         assert!(matches!(&changes[1], FriendChange::Added(f) if f.id == 7 && f.online));
+    }
+
+    #[test]
+    fn navigator_blocks_round_trip_guest_rooms() {
+        let room = GuestRoom {
+            id: 7,
+            name: "Lobby".into(),
+            owner_id: 1,
+            owner_name: "Demo".into(),
+            door: DoorMode::Doorbell,
+            users: 3,
+            max_users: 25,
+            description: "hi".into(),
+            trade_mode: 2,
+            score: 5,
+            ranking: 0,
+            category: 1,
+            tags: vec!["rust".into()],
+            thumbnail: None,
+            group: Some(RoomGroup { id: 4, name: "G".into(), badge: "b0".into() }),
+            ad: None,
+            show_owner: true,
+        };
+        let b = body(|w| {
+            w.str("hotel_view").str("owner:demo").int(1);
+            w.str("popular").str("").int(1).bool(false).int(0).int(1);
+            room.write(w);
+        });
+        let results = parse_search_results(&mut Reader::new(&b)).unwrap();
+        assert_eq!((results.code.as_str(), results.filter.as_str()), ("hotel_view", "owner:demo"));
+        let block = &results.blocks[0];
+        assert_eq!((block.action, block.view), (BlockAction::ShowMore, ViewMode::Rows));
+        assert_eq!(block.rooms[0], room);
     }
 
     #[test]
