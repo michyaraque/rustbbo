@@ -10,8 +10,21 @@ const UNIT_PX: f64 = 32.0;
 const DOOR_MASK_PX: (f64, f64) = (32.0, 86.0);
 const DOOR_BELOW: f64 = 0.0;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct RoomRights {
+    pub owner: bool,
+    pub controller: i32,
+}
+
+impl RoomRights {
+    pub fn can_control(self) -> bool {
+        self.owner || self.controller > 0
+    }
+}
+
 pub struct RoomView {
     pub room_id: i32,
+    pub rights: RoomRights,
     pub model: String,
     pub geometry: RoomGeometry,
     pub door: Option<Door>,
@@ -34,6 +47,7 @@ impl RoomView {
     pub fn new(room_id: i32, model: String) -> Self {
         Self {
             room_id,
+            rights: RoomRights::default(),
             model,
             geometry: RoomGeometry::new(RoomGeometry::ZOOMED_IN),
             door: None,

@@ -160,6 +160,12 @@ impl DemoRoom {
         out.send("FloorHeightMap", |w| {
             w.bool(false).int(-1).str(MODEL).int(0).int(-1).int(-1).float(0.0);
         })?;
+        out.send("YouAreOwner", |w| {
+            w.int(1);
+        })?;
+        out.send("YouAreController", |w| {
+            w.int(1).int(4);
+        })?;
         out.send("Objects", |w| {
             w.int(1).int(1).str("demo");
             w.int(self.furni.len() as i32);

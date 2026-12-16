@@ -203,9 +203,10 @@ impl<'a, S: Skins> Painter<'a, S> {
             }
             kind => {
                 if node.background
+                    && node.alpha > 0
                     && let Some(color) = node.color
                 {
-                    out.push(Command::Fill { rect, color, effect: local });
+                    out.push(Command::Fill { rect, color, effect: local.fade(node.alpha as f32 / 255.0) });
                 }
                 self.skinned(node, kind, rect, local, out);
                 if kind == "button" && !node.caption.is_empty() {

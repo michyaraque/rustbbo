@@ -34,6 +34,9 @@ impl ModuleDef<Client> for Room {
             "HeightMapUpdate",
             "RoomVisualizationSettings",
             "RoomEntryTile",
+            "YouAreOwner",
+            "YouAreController",
+            "YouAreNotController",
             "CloseConnection",
         ])
         .layer(0);
@@ -84,6 +87,12 @@ impl Room {
                 let t = RoomEntryTile::parse(r)?;
                 view.set_entry(t.x, t.y);
             }
+            "YouAreOwner" => view.rights.owner = true,
+            "YouAreController" => {
+                r.int()?;
+                view.rights.controller = r.int()?;
+            }
+            "YouAreNotController" => view.rights.controller = 0,
             _ => {}
         }
         Ok(())

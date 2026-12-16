@@ -161,9 +161,13 @@ impl ChatSkins {
     }
 }
 
+const IMAGE_LIBRARY: &str = "image.library.url";
+const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
+
 pub struct UiContent {
     pub theme: Theme,
     bundles: Vec<Bundle>,
+    image_library: String,
     pub chat_input: Layout,
     pub own_avatar_menu: Layout,
     pub avatar_menu: Layout,
@@ -175,6 +179,7 @@ pub struct UiContent {
     pub find_tab: Layout,
     pub purse: Layout,
     pub room_tools: Layout,
+    pub event_info: Layout,
 }
 
 impl UiContent {
@@ -184,6 +189,7 @@ impl UiContent {
             Bundle::load(http, root, "room-ui-com")?,
             Bundle::load(http, root, "toolbar-com")?,
             Bundle::load(http, root, "friend-bar-com")?,
+            Bundle::load(http, root, "navigator-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -199,9 +205,13 @@ impl UiContent {
         let friends = |name: &str| Layout::parse(&bundles[3].text(http, name)?, texts).map_err(|e| e.to_string());
         let (friend_bar, friend_tab, find_tab) =
             (friends("new_bar_xml")?, friends("new_friend_entity_xml")?, friends("add_friends_tab_xml")?);
+        let event_info = Layout::parse(&bundles[4].text(http, "iro_event_info_xml")?, texts).map_err(|e| e.to_string())?;
+        let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
             bundles,
+            image_library,
+            event_info,
             chat_input,
             own_avatar_menu,
             avatar_menu,
@@ -217,7 +227,10 @@ impl UiContent {
     }
 
     pub fn url(&self, name: &str) -> Option<String> {
-        self.bundles.iter().find_map(|b| b.url(name))
+        match name.strip_prefix(IMAGE_LIBRARY_REF) {
+            Some(path) => Some(format!("{}/{}", self.image_library.trim_end_matches('/'), path.trim_start_matches('/'))),
+            None => self.bundles.iter().find_map(|b| b.url(name)),
+        }
     }
 }
 
