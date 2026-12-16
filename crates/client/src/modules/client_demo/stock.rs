@@ -62,6 +62,19 @@ impl DemoRoom {
         })
     }
 
+    pub fn receive(&mut self, out: &mut impl Sink, kind: &FurniType, wall: bool, count: usize) -> Result<(), String> {
+        let first = self.stock.iter().map(|s| s.id + 1).max().unwrap_or(FIRST_ID);
+        let added: Vec<Stocked> = (0..count).map(|i| Stocked { id: first + i as i32, kind: kind.clone(), wall }).collect();
+        out.send("FurniListAddOrUpdate", |w| {
+            w.int(added.len() as i32);
+            for s in &added {
+                item(s.id, &s.kind, s.wall).write(w);
+            }
+        })?;
+        self.stock.extend(added);
+        Ok(())
+    }
+
     pub fn place_from_stock(&mut self, out: &mut impl Sink, command: &str) -> Result<(), String> {
         if let Some((id, location)) = command.split_once(' ').filter(|(_, rest)| rest.starts_with(WALL_LOCATION)) {
             return self.hang_from_stock(out, id.parse().unwrap_or(-1), location);

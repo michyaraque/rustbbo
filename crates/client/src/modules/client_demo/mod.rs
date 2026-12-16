@@ -1,3 +1,4 @@
+mod catalog;
 mod navigator;
 mod path;
 mod room;
@@ -28,7 +29,8 @@ impl Module<Client> for Demo {
             return;
         };
         self.started = true;
-        match server::spawn(boot.protocol.clone(), room::DemoRoom::new(&boot.gamedata.furnidata)) {
+        let furnidata = &boot.gamedata.furnidata;
+        match server::spawn(boot.protocol.clone(), room::DemoRoom::new(furnidata), catalog::DemoCatalog::new(furnidata)) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });
