@@ -106,6 +106,14 @@ pub struct FurniType {
     pub xdim: u8,
     #[serde(default = "one")]
     pub ydim: u8,
+    #[serde(default)]
+    pub cansiton: bool,
+    #[serde(default)]
+    pub canlayon: bool,
+    #[serde(default)]
+    pub canstandon: bool,
+    #[serde(default)]
+    pub height: f64,
 }
 
 fn one() -> u8 {
@@ -226,6 +234,10 @@ impl Gamedata {
         let template = self.variables.get("flash.dynamic.avatar.download.name.template")?;
         let name = template.replace("%libname%", library).replace("%revision%", revision);
         Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.avatar.download.url")?)))
+    }
+
+    pub fn avatar_actions_url(&self) -> Option<String> {
+        self.variables.get("flash.dynamic.avatar.download.url").map(|u| crate::fetch::absolute(&format!("{u}HabboAvatarActions.xml")))
     }
 
     pub fn figure_map_url(&self) -> Option<String> {

@@ -57,9 +57,17 @@ impl Painter {
         self.items.push((sort, quad));
     }
 
-    pub fn finish(&mut self, list: &mut DrawList) {
+    pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], zoom: u32) {
         self.items.sort_by(|a, b| b.0.total_cmp(&a.0));
-        list.quads.extend(self.items.drain(..).map(|(_, q)| q));
+        let z = zoom.max(1) as f32;
+        list.quads.extend(self.items.drain(..).map(|(_, mut q)| {
+            if zoom > 1 {
+                q.origin = [pivot[0] + (q.origin[0] - pivot[0]) * z, pivot[1] + (q.origin[1] - pivot[1]) * z];
+                q.axis_x = [q.axis_x[0] * z, q.axis_x[1] * z];
+                q.axis_y = [q.axis_y[0] * z, q.axis_y[1] * z];
+            }
+            q
+        }));
     }
 }
 

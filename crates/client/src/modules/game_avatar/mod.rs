@@ -2,7 +2,7 @@ mod motion;
 mod render;
 
 use ahash::AHashMap;
-use avatar::compose::{Composer, Placed};
+use avatar::compose::{Composer, Gesture, Placed};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
@@ -20,6 +20,7 @@ pub struct Unit {
     pub head: i32,
     pub posture: Option<String>,
     pub can_stand_up: bool,
+    pub gesture: Option<(Gesture, Option<f64>)>,
 }
 
 #[derive(Default)]
@@ -43,13 +44,25 @@ impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
         .describe("Users, pets and bots in the room")
         .deps(&["game_room"])
-        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange"])
+        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep"])
         .layer(20);
 }
 
 impl Units {
-    fn handle(&mut self, name: &str, r: &mut Reader) -> WireResult<()> {
+    fn handle(&mut self, name: &str, r: &mut Reader, now_ms: f64) -> WireResult<()> {
         match name {
+            "Expression" => {
+                let (index, kind) = (r.int()?, r.int()?);
+                if let (Some(u), Some((g, ms))) = (self.map.get_mut(&index), Gesture::from_expression(kind)) {
+                    u.gesture = Some((g, ms.map(|ms| now_ms + ms as f64)));
+                }
+            }
+            "Sleep" => {
+                let (index, asleep) = (r.int()?, r.bool()?);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.gesture = asleep.then_some((Gesture::Sleep, None));
+                }
+            }
             "Users" => {
                 for info in parse_units(r)? {
                     let at = DVec3::new(info.x as f64, info.y as f64, info.z);
@@ -63,6 +76,7 @@ impl Units {
                             head: body,
                             posture: None,
                             can_stand_up: false,
+                            gesture: None,
                             info,
                         },
                     );
@@ -82,6 +96,11 @@ impl Units {
                     u.body = s.body;
                     u.head = s.head;
                     u.can_stand_up = s.sit_can_stand_up;
+                    if s.actions.iter().any(|(k, _)| k == "wav") {
+                        u.gesture = Some((Gesture::Wave, Some(now_ms + 5000.0)));
+                    } else if s.actions.iter().any(|(k, _)| k == "sign") {
+                        u.gesture = Some((Gesture::Sign, Some(now_ms + 5000.0)));
+                    }
                     u.posture = s.posture.map(|p| p.0);
                 }
             }
@@ -109,7 +128,8 @@ impl Module<Client> for Avatars {
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
-        if let Err(e) = ctx.state.units.handle(name, r) {
+        let now_ms = ctx.time() * 1000.0;
+        if let Err(e) = ctx.state.units.handle(name, r, now_ms) {
             log::warn!("{name}: {e}");
         }
     }

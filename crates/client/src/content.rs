@@ -1,7 +1,9 @@
 use ahash::AHashMap;
 use assets::fetch::Http;
 use assets::gamedata::Gamedata;
+use avatar::actions::Actions;
 use avatar::animation::Animations;
+use avatar::compose::Inputs;
 use avatar::figure::{FigureData, FigureMap};
 use room::materials::RoomMaterials;
 use ui::layout::Layout;
@@ -51,6 +53,13 @@ pub struct AvatarContent {
     pub figure: FigureData,
     pub map: FigureMap,
     pub animations: Animations,
+    pub actions: Actions,
+}
+
+impl AvatarContent {
+    pub fn inputs(&self) -> Inputs<'_> {
+        Inputs { data: &self.figure, map: &self.map, animations: &self.animations, actions: &self.actions }
+    }
 }
 
 impl AvatarContent {
@@ -61,8 +70,11 @@ impl AvatarContent {
         let map = FigureMap::parse(&http.get_text(&map_url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let lib = Bundle::load(http, root, "avatar-render-lib")?;
         let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation")?).map_err(|e| e.to_string())?;
-        log::info!("avatar data: {} sets, {} figure libraries", figure.set_count(), map.len());
-        Ok(Self { figure, map, animations })
+        let actions_url = gamedata.avatar_actions_url().ok_or("no avatar actions url")?;
+        let actions_xml = http.get_text(&actions_url).map_err(|e| e.to_string())?;
+        let actions = Actions::parse(&actions_xml, &lib.text(http, "HabboAvatarPartSets")?).map_err(|e| e.to_string())?;
+        log::info!("avatar data: {} sets, {} figure libraries, {} actions", figure.set_count(), map.len(), actions.len());
+        Ok(Self { figure, map, animations, actions })
     }
 }
 

@@ -11,6 +11,7 @@ use crate::host::{Client, Ctx, Event, Frame};
 pub use state::RoomView;
 
 const CURSOR: &str = "TileCursor";
+const MAX_ZOOM: i32 = 4;
 
 #[derive(Default)]
 pub struct Room {
@@ -113,15 +114,20 @@ impl Module<Client> for Room {
                 self.pan[0] += dx;
                 self.pan[1] += dy;
             }
+            Event::Wheel { steps } => {
+                let zoom = (ctx.state.screen.room_zoom as i32 + steps).clamp(1, MAX_ZOOM);
+                ctx.state.screen.room_zoom = zoom as u32;
+            }
+            Event::Zoom { level } => ctx.state.screen.room_zoom = 1u32 << (level - 1).clamp(0, 2),
             Event::Hover { x, y } => {
-                let center = ctx.state.screen.center();
-                let local = DVec2::new((x - center[0]) as f64, (y - center[1]) as f64);
+                let (lx, ly) = ctx.state.screen.room_point(x, y);
+                let local = DVec2::new(lx, ly);
                 self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
             }
             Event::RoomEntered { .. } => self.hover = None,
             Event::Click { x, y } => {
-                let center = ctx.state.screen.center();
-                let local = DVec2::new((x - center[0]) as f64, (y - center[1]) as f64);
+                let (lx, ly) = ctx.state.screen.room_point(x, y);
+                let local = DVec2::new(lx, ly);
                 if let Some((tx, ty)) = ctx.state.room.as_ref().and_then(|v| v.pick(local)) {
                     ctx.emit(Event::TileClicked { x: tx, y: ty });
                 }

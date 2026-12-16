@@ -166,7 +166,7 @@ impl Engine {
         self.frame.clear();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.list.clear();
-        self.frame.painter.finish(&mut self.list);
+        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
         self.list.quads.append(&mut self.frame.overlay.quads);
         self.state.text.upload(renderer);
         let stats = &mut self.state.stats;

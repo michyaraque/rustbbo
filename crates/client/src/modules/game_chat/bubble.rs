@@ -1,4 +1,4 @@
-use avatar::compose::{AssetSource, Composer, Inputs, Placed, Scale};
+use avatar::compose::{AssetSource, Composer, Placed, Scale};
 use avatar::figure::FigureEntry;
 use avatar::kind;
 use render::{Blend, DrawList, Quad, TexRect};
@@ -108,7 +108,7 @@ impl BubblePainter<'_> {
     }
 
     fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {
-        let inputs = Inputs { data: &self.avatar.figure, map: &self.avatar.map, animations: &self.avatar.animations };
+        let inputs = self.avatar.inputs();
         composer.compose_head(&inputs, &StoreSource(self.assets), figure, Scale::Large, parts);
         if parts.is_empty() {
             return;

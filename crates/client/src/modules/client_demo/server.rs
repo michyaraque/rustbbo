@@ -80,6 +80,20 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                     })?;
                 }
                 "OpenFlatConnection" => room.enter(&mut out)?,
+                "AvatarExpression" => {
+                    let kind = r.int().unwrap_or(0);
+                    out.send("Expression", |w| {
+                        w.int(0).int(kind);
+                    })?;
+                }
+                "ChangePosture" => room.set_posture(&mut out, r.int().unwrap_or(0) == 1)?,
+                "Sign" => room.show_sign(&mut out, r.int().unwrap_or(0))?,
+                "Dance" => {
+                    let style = r.int().unwrap_or(0);
+                    out.send("Dance", |w| {
+                        w.int(0).int(style);
+                    })?;
+                }
                 "MoveAvatar" => {
                     let (x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
                     room.walk_to(x, y);

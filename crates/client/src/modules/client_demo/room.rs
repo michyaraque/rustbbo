@@ -1,18 +1,23 @@
+use std::collections::VecDeque;
+
 use assets::gamedata::Furnidata;
 use proto::wire::Writer;
 use room::heightmap::FloorMap;
+
+use super::path::{Grid, find};
 
 pub trait Sink {
     fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String>;
 }
 
 pub const MODEL: &str = "xxxxxxxxxxxxx\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxx0000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx111100000\rxxxx222200000\rxxxx222200000\rxxxxxxxxxxxxx\r";
+const DOOR: (i32, i32) = (3, 5);
+const FLOOR_SIT: f64 = 0.5;
 
 const FURNI: &[(&str, i32, i32, f64, i32, &str)] = &[
     ("chair_norja", 6, 3, 0.0, 2, "0"),
     ("chair_norja*2", 8, 3, 0.0, 6, "0"),
     ("table_norja_med", 7, 3, 0.0, 0, "0"),
-    ("sofa_norja", 10, 6, 0.0, 6, "0"),
     ("bed_polyfon", 5, 1, 0.0, 4, "0"),
     ("plant_big_cactus", 12, 1, 0.0, 0, "0"),
     ("rare_dragonlamp*1", 4, 4, 0.0, 2, "1"),
@@ -28,48 +33,120 @@ const WALL: &[(&str, &str, &str)] = &[
 ];
 
 #[derive(Clone)]
+struct Furni {
+    type_id: i32,
+    x: i32,
+    y: i32,
+    z: f64,
+    dir: i32,
+    state: String,
+    width: i32,
+    length: i32,
+    sit: bool,
+    lay: bool,
+    stand: bool,
+    height: f64,
+}
+
+impl Furni {
+    fn covers(&self, x: i32, y: i32) -> bool {
+        let (w, l) = if self.dir % 4 == 2 { (self.length, self.width) } else { (self.width, self.length) };
+        (self.x..self.x + w).contains(&x) && (self.y..self.y + l).contains(&y)
+    }
+}
+
+#[derive(Clone, Default)]
+enum Posture {
+    #[default]
+    Stand,
+    Sit(f64, bool),
+    Lay(f64),
+}
+
+#[derive(Clone)]
 pub struct DemoRoom {
     map: FloorMap,
-    furni: Vec<(i32, i32, i32, f64, i32, String)>,
+    furni: Vec<Furni>,
     wall: Vec<(i32, &'static str, &'static str)>,
     me: (i32, i32),
     facing: i32,
-    target: Option<(i32, i32)>,
+    posture: Posture,
+    path: VecDeque<(i32, i32)>,
+    sign: Option<i32>,
+}
+
+impl Grid for DemoRoom {
+    fn height(&self, x: i32, y: i32) -> Option<f64> {
+        let h = self.map.get(x, y);
+        (h >= 0).then_some(h as f64)
+    }
+
+    fn walkable(&self, x: i32, y: i32, goal: (i32, i32)) -> bool {
+        if self.map.get(x, y) < 0 {
+            return false;
+        }
+        self.furni.iter().filter(|f| f.covers(x, y)).all(|f| f.stand || ((f.sit || f.lay) && goal == (x, y)))
+    }
 }
 
 impl DemoRoom {
     pub fn new(furnidata: &Furnidata) -> Self {
         let furni = FURNI
             .iter()
-            .filter_map(|&(class, x, y, z, dir, state)| furnidata.find_floor(class).map(|f| (f.id, x, y, z, dir, state.to_string())))
+            .filter_map(|&(class, x, y, z, dir, state)| {
+                let f = furnidata.find_floor(class)?;
+                Some(Furni {
+                    type_id: f.id,
+                    x,
+                    y,
+                    z,
+                    dir,
+                    state: state.to_string(),
+                    width: f.xdim.max(1) as i32,
+                    length: f.ydim.max(1) as i32,
+                    sit: f.cansiton,
+                    lay: f.canlayon,
+                    stand: f.canstandon,
+                    height: f.height,
+                })
+            })
             .collect();
         let wall = WALL.iter().filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at, state))).collect();
-        Self { map: FloorMap::parse(MODEL, false, -1), furni, wall, me: (3, 5), facing: 2, target: None }
+        Self {
+            map: FloorMap::parse(MODEL, false, -1),
+            furni,
+            wall,
+            me: DOOR,
+            facing: 2,
+            posture: Posture::Stand,
+            path: VecDeque::new(),
+            sign: None,
+        }
     }
 
-    fn z(&self, x: i32, y: i32) -> f64 {
+    fn floor(&self, x: i32, y: i32) -> f64 {
         self.map.get(x, y).max(0) as f64
     }
 
-    fn walkable(&self, x: i32, y: i32) -> bool {
-        self.map.get(x, y) >= 0 && !self.furni.iter().any(|f| f.1 == x && f.2 == y)
+    fn seat(&self, x: i32, y: i32) -> Option<&Furni> {
+        self.furni.iter().find(|f| f.covers(x, y) && (f.sit || f.lay))
     }
 
     pub fn enter(&mut self, out: &mut impl Sink) -> Result<(), String> {
-        self.me = (3, 5);
-        self.target = None;
+        self.me = DOOR;
+        self.path.clear();
+        self.posture = Posture::Stand;
         out.send("OpenConnection", |w| {
             w.int(1);
         })?;
         out.send("RoomReady", |w| {
             w.str("model_demo").int(1);
         })?;
-        out.send("RoomProperty", |w| {
-            w.str("floor").str("111");
-        })?;
-        out.send("RoomProperty", |w| {
-            w.str("wallpaper").str("201");
-        })?;
+        for (key, value) in [("floor", "111"), ("wallpaper", "201")] {
+            out.send("RoomProperty", |w| {
+                w.str(key).str(value);
+            })?;
+        }
         let (width, height) = (self.map.width as i32, self.map.height as i32);
         out.send("HeightMap", |w| {
             w.int(width).int(width * height);
@@ -86,9 +163,9 @@ impl DemoRoom {
         out.send("Objects", |w| {
             w.int(1).int(1).str("demo");
             w.int(self.furni.len() as i32);
-            for (i, (type_id, x, y, z, dir, state)) in self.furni.iter().enumerate() {
-                w.int(1000 + i as i32).int(*type_id).int(*x).int(*y).int(*dir).str(&z.to_string()).str("1.0").int(0);
-                w.int(0).str(state);
+            for (i, f) in self.furni.iter().enumerate() {
+                w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
+                w.int(0).str(&f.state);
                 w.int(-1).int(0).int(1);
             }
         })?;
@@ -101,55 +178,80 @@ impl DemoRoom {
         })?;
         out.send("Users", |w| {
             w.int(2);
-            unit(w, 1, "Demo", "Rustbbo", "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62", 0, self.me, 2, 1);
+            let figure = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
+            unit(w, UnitSpec { id: 1, name: "Demo", motto: "Rust", figure, index: 0, at: self.me, dir: 2, kind: 1 });
             w.str("M").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(0).int(0);
-            unit(w, -2, "Bot", "beep", "hr-890-42.hd-600-1.ch-635-73.lg-716-66.sh-735-68", 1, (9, 8), 6, 3);
+            let figure = "hr-890-42.hd-600-1.ch-635-73.lg-716-66.sh-735-68";
+            unit(w, UnitSpec { id: -2, name: "Bot", motto: "beep", figure, index: 1, at: (9, 8), dir: 6, kind: 3 });
         })?;
         self.status(out, None)
     }
 
     pub fn walk_to(&mut self, x: i32, y: i32) {
-        self.target = self.walkable(x, y).then_some((x, y));
+        if let Some(path) = find(self, self.me, (x, y)) {
+            self.path = path.into();
+            self.posture = Posture::Stand;
+        }
     }
 
-    fn step(&self) -> Option<(i32, i32)> {
-        let (tx, ty) = self.target?;
-        let (x, y) = self.me;
-        if (x, y) == (tx, ty) {
-            return None;
+    pub fn set_posture(&mut self, out: &mut impl Sink, sit: bool) -> Result<(), String> {
+        if !self.path.is_empty() || self.seat(self.me.0, self.me.1).is_some() {
+            return Ok(());
         }
-        let (dx, dy) = ((tx - x).signum(), (ty - y).signum());
-        [(dx, dy), (dx, 0), (0, dy), (dx, -dy), (-dx, dy)]
-            .into_iter()
-            .filter(|&(a, b)| (a, b) != (0, 0))
-            .map(|(a, b)| (x + a, y + b))
-            .find(|&(nx, ny)| self.walkable(nx, ny) && (self.z(nx, ny) - self.z(x, y)).abs() <= 1.5)
+        self.posture = if sit { Posture::Sit(FLOOR_SIT, true) } else { Posture::Stand };
+        if sit {
+            self.facing -= self.facing % 2;
+        }
+        self.status(out, None)
+    }
+
+    pub fn show_sign(&mut self, out: &mut impl Sink, sign: i32) -> Result<(), String> {
+        self.sign = Some(sign);
+        self.status(out, None)?;
+        self.sign = None;
+        Ok(())
     }
 
     fn status(&self, out: &mut impl Sink, next: Option<(i32, i32)>) -> Result<(), String> {
         let (x, y) = self.me;
-        let (dir, mv) = match next {
-            Some((nx, ny)) => (direction(nx - x, ny - y), format!("/mv {nx},{ny},{}/", self.z(nx, ny))),
-            None => (self.facing, "/".to_string()),
+        let mut status = String::from("/");
+        let dir = match next {
+            Some((nx, ny)) => {
+                status.push_str(&format!("mv {nx},{ny},{}/", self.floor(nx, ny)));
+                direction(nx - x, ny - y)
+            }
+            None => self.facing,
         };
-        let z = self.z(x, y);
+        match self.posture {
+            Posture::Sit(h, up) => status.push_str(&format!("sit {h}{}/", if up { " 1" } else { "" })),
+            Posture::Lay(h) => status.push_str(&format!("lay {h}/")),
+            Posture::Stand => {}
+        }
+        if let Some(sign) = self.sign {
+            status.push_str(&format!("sign {sign}/"));
+        }
+        let z = self.floor(x, y);
         out.send("UserUpdate", |w| {
-            w.int(1).int(0).int(x).int(y).str(&z.to_string()).int(dir).int(dir).int(0).str(&mv).int(0);
+            w.int(1).int(0).int(x).int(y).str(&z.to_string()).int(dir).int(dir).int(0).str(&status).int(0);
         })
     }
 
+    fn arrive(&mut self) {
+        let (x, y) = self.me;
+        let Some(seat) = self.seat(x, y) else { return };
+        let (facing, sit, height, z) = (seat.dir, seat.sit, seat.height, seat.z);
+        self.facing = facing;
+        self.posture = if sit { Posture::Sit(z + height - self.floor(x, y), false) } else { Posture::Lay(z + height - self.floor(x, y)) };
+    }
+
     pub fn tick(&mut self, out: &mut impl Sink) -> Result<(), String> {
-        if self.target.is_none() {
-            return Ok(());
-        }
-        let next = self.step();
-        if let Some((nx, ny)) = next {
-            self.facing = direction(nx - self.me.0, ny - self.me.1);
-        }
-        self.status(out, next)?;
-        match next {
-            Some(n) => self.me = n,
-            None => self.target = None,
+        let Some(next) = self.path.pop_front() else { return Ok(()) };
+        self.facing = direction(next.0 - self.me.0, next.1 - self.me.1);
+        self.status(out, Some(next))?;
+        self.me = next;
+        if self.path.is_empty() {
+            self.arrive();
+            self.status(out, None)?;
         }
         Ok(())
     }
@@ -157,14 +259,24 @@ impl DemoRoom {
     pub fn reply(&mut self, text: &str, out: &mut impl Sink) -> Result<(), String> {
         let answer = format!("You said: {text}");
         out.send("Chat", |w| {
-            w.int(1).str(&answer).int(0).int(0).int(0).int(0);
+            w.int(1).str(&answer).int(0).int(2).int(0).int(0);
         })
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn unit(w: &mut Writer, id: i32, name: &str, motto: &str, figure: &str, index: i32, at: (i32, i32), dir: i32, kind: i32) {
-    w.int(id).str(name).str(motto).str(figure).int(index).int(at.0).int(at.1).str("0.0").int(dir).int(kind);
+struct UnitSpec<'a> {
+    id: i32,
+    name: &'a str,
+    motto: &'a str,
+    figure: &'a str,
+    index: i32,
+    at: (i32, i32),
+    dir: i32,
+    kind: i32,
+}
+
+fn unit(w: &mut Writer, u: UnitSpec) {
+    w.int(u.id).str(u.name).str(u.motto).str(u.figure).int(u.index).int(u.at.0).int(u.at.1).str("0.0").int(u.dir).int(u.kind);
 }
 
 fn direction(dx: i32, dy: i32) -> i32 {

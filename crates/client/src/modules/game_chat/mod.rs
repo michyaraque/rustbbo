@@ -1,4 +1,5 @@
 mod bubble;
+mod commands;
 
 use std::collections::VecDeque;
 
@@ -63,13 +64,22 @@ impl Module<Client> for Chat {
                 self.tracking = 0;
                 self.lines.clear();
             }
-            Event::Text(text) if !text.trim().is_empty() => {
-                let tracking = self.tracking;
-                self.tracking += 1;
-                ctx.send("Chat", |w| {
-                    w.str(text.trim()).int(0).int(tracking);
-                });
-            }
+            Event::Text(text) if !text.trim().is_empty() => match commands::parse(text.trim()) {
+                Some(commands::Command::Expression(kind)) => ctx.send("AvatarExpression", |w| {
+                    w.int(kind);
+                }),
+                Some(commands::Command::Sign(sign)) => ctx.send("Sign", |w| {
+                    w.int(sign);
+                }),
+                Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
+                None => {
+                    let tracking = self.tracking;
+                    self.tracking += 1;
+                    ctx.send("Chat", |w| {
+                        w.str(text.trim()).int(0).int(tracking);
+                    });
+                }
+            },
             _ => {}
         }
     }
