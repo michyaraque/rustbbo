@@ -1,0 +1,32 @@
+# rustbbo
+
+Rust + wgpu port of the Habbo HTML5 client. The original JS lives in `reference/html5` (gitignored, clone it there if missing). Specs extracted from it are in `docs/specs/`.
+
+## Standing rules
+
+Everything the user asks for once becomes a rule here; never make them repeat it. When the user gives a new instruction that applies beyond the current task, add it to this list in the same turn.
+
+1. No comments in code. Only a comment that is truly critical (a non-obvious invariant or a workaround that would otherwise be undone) is allowed. No doc comments that explain the obvious.
+2. Good software engineering: clear module boundaries, small types with one responsibility, design patterns where they fit (sans-IO protocol state machines, registries, builders, services), tests for logic.
+3. Commits: exactly one English ASCII title line in conventional form, e.g. `feat(room): …`, `fix(net): …`, `refactor(core): …`. No body. No AI attribution or Co-Authored-By lines. Commit at each working milestone.
+4. Bump versions only when asked.
+5. Use memory well: bounded caches by bytes, atlas-packed GPU textures, free CPU pixels after upload, zero-copy parsing, reused buffers, no unbounded growth.
+6. Features are modules, compact and split in parts:
+   - engine pieces are crates (`oc-proto`, `oc-assets`, `oc-room`, `oc-render`, `oc-core`);
+   - each feature is a folder `crates/oc-client/src/modules/<prefix>_<name>/` (`client_`, `game_`, …) with a `ModuleDef` whose `MANIFEST` declares name, dependencies, load-later, autoload priority, packets and draw layer;
+   - registering a module is one line in `crates/oc-client/src/modules/mod.rs`;
+   - modules share state only through `World` services, events and the outbox.
+7. The user writes in Spanish; reply in Spanish.
+
+## Layout
+
+- `crates/oc-proto`: wire codec, protocol files, crypto, handshake session, message parsers.
+- `crates/oc-assets`: `.hab` bundles, gamedata, HTTP + disk cache, byte-budgeted LRU.
+- `crates/oc-room`: room geometry, planes, furni and avatar visualization (no GPU).
+- `crates/oc-render`: wgpu instanced quad renderer with atlas pages.
+- `crates/oc-core`: module system (`Manifest`, `Module`, `Modules`, `World`).
+- `crates/oc-client`: the executable and its modules.
+
+## Checks
+
+`cargo test --workspace` must pass before every commit. `cargo clippy --workspace` should stay clean.
