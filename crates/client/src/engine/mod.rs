@@ -1,0 +1,184 @@
+pub mod assets;
+pub mod net;
+pub mod text;
+
+use ::assets::cache::DiskCache;
+use ::assets::fetch::Http;
+use proto::crypto::OsRandom;
+use proto::session::{Incoming, Notice, Session};
+use render::{DrawList, Renderer};
+
+use self::assets::AssetStore;
+use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Screen, Settings, State};
+use net::{NetEvent, Transport};
+
+const GPU_BUDGET: u64 = 192 << 20;
+
+struct Connection {
+    session: Session,
+    transport: Transport,
+}
+
+pub struct Engine {
+    pub state: State,
+    pub modules: Modules,
+    connection: Option<Connection>,
+    rng: OsRandom,
+    frame: Frame,
+    pub list: DrawList,
+}
+
+enum Pumped {
+    Opened,
+    Notice(Notice),
+    Message(Incoming),
+    Closed(String),
+}
+
+impl Engine {
+    pub fn new(settings: Settings, register: impl FnOnce(&mut Modules)) -> Self {
+        let disk = settings.cache_dir.clone().map(DiskCache::new);
+        let state = State {
+            assets: AssetStore::new(Http::new(disk), 4, GPU_BUDGET),
+            settings,
+            net: Net::default(),
+            screen: Screen::default(),
+            boot: None,
+            local_server: None,
+            room: None,
+            units: Default::default(),
+            text: Default::default(),
+            input: String::new(),
+            stats: Default::default(),
+        };
+        let mut modules = Modules::new();
+        register(&mut modules);
+        Self { state, modules, connection: None, rng: OsRandom, frame: Frame::default(), list: DrawList::default() }
+    }
+
+    pub fn start(&mut self) {
+        self.modules.autoload(&mut self.state);
+    }
+
+    pub fn emit(&mut self, event: Event) {
+        self.modules.emit(&mut self.state, event);
+    }
+
+    fn commands(&mut self) {
+        for command in std::mem::take(&mut self.state.net.commands) {
+            match command {
+                NetCommand::Connect { endpoint, protocol, credentials } => {
+                    log::info!("connecting to {}", endpoint.url);
+                    self.connection =
+                        Some(Connection { session: Session::new(protocol, credentials), transport: Transport::connect(endpoint) });
+                    self.state.net.link = Link::Connecting;
+                }
+                NetCommand::Disconnect => {
+                    self.connection = None;
+                    self.state.net.link = Link::Offline;
+                }
+            }
+        }
+    }
+
+    fn collect(&mut self) -> Vec<Pumped> {
+        let Some(conn) = self.connection.as_mut() else {
+            return Vec::new();
+        };
+        let mut out = Vec::new();
+        while let Ok(event) = conn.transport.events.try_recv() {
+            let failure = match event {
+                NetEvent::Opened => {
+                    out.push(Pumped::Opened);
+                    conn.session.open().err().map(|e| e.to_string())
+                }
+                NetEvent::Data(bytes) => conn.session.receive(&bytes, &mut self.rng).err().map(|e| e.to_string()),
+                NetEvent::Closed(reason) => Some(reason),
+            };
+            while let Some(n) = conn.session.poll_notice() {
+                out.push(Pumped::Notice(n));
+            }
+            while let Some(m) = conn.session.poll_incoming() {
+                out.push(Pumped::Message(m));
+            }
+            if let Some(reason) = failure {
+                out.push(Pumped::Closed(reason));
+                break;
+            }
+        }
+        out
+    }
+
+    fn pump_network(&mut self) {
+        for item in self.collect() {
+            match item {
+                Pumped::Opened => {
+                    self.state.net.link = Link::Handshaking;
+                    self.emit(Event::Connected);
+                }
+                Pumped::Notice(Notice::Authenticated { account_id }) => {
+                    self.state.net.link = Link::Online;
+                    self.state.net.account_id = account_id;
+                    self.emit(Event::Authenticated { account_id });
+                }
+                Pumped::Notice(Notice::MachineId(_)) => {}
+                Pumped::Message(m) => self.modules.packet(&mut self.state, m.name, &m.frame.body),
+                Pumped::Closed(reason) => {
+                    log::warn!("disconnected: {reason}");
+                    self.connection = None;
+                    self.state.net.link = Link::Offline;
+                    self.emit(Event::Disconnected { reason });
+                    return;
+                }
+            }
+        }
+    }
+
+    fn flush_outbox(&mut self) {
+        let outbox = &mut self.modules.bus.outbox;
+        let Some(conn) = self.connection.as_mut() else {
+            outbox.drain(|_, _| {});
+            return;
+        };
+        let session = &mut conn.session;
+        outbox.drain(|name, frame| {
+            if let Err(e) = session.send_frame(name, frame) {
+                log::debug!("not sent: {e}");
+            }
+        });
+        while let Some(bytes) = conn.session.poll_transmit() {
+            conn.transport.send(bytes);
+        }
+    }
+
+    pub fn frame(&mut self, renderer: &mut Renderer, size: (u32, u32), dt: f32) {
+        let zoom = self.state.screen.zoom.max(1);
+        self.state.screen.width = size.0 / zoom;
+        self.state.screen.height = size.1 / zoom;
+        self.state.screen.white = renderer.white();
+        self.commands();
+        self.pump_network();
+        self.state.assets.pump(renderer);
+        self.modules.update(&mut self.state, dt);
+        self.commands();
+        self.flush_outbox();
+
+        self.frame.clear();
+        self.modules.draw(&mut self.state, &mut self.frame);
+        self.list.clear();
+        self.frame.painter.finish(&mut self.list);
+        self.list.quads.append(&mut self.frame.overlay.quads);
+        self.state.text.upload(renderer);
+        let stats = &mut self.state.stats;
+        stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
+        stats.quads = self.list.quads.len();
+        stats.draw_calls = renderer.last_draw_calls();
+        stats.atlas_bytes = renderer.atlas.used_bytes();
+        stats.atlas_pages = renderer.atlas.page_count();
+    }
+
+    pub fn shutdown(&mut self) {
+        self.modules.unload_all(&mut self.state);
+        self.connection = None;
+    }
+}

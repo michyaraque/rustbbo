@@ -165,6 +165,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "assets"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "bytes",
+ "crossbeam-channel",
+ "flate2",
+ "log",
+ "png",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -349,6 +365,30 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "rand_core",
+]
+
+[[package]]
+name = "client"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "assets",
+ "bytes",
+ "crossbeam-channel",
+ "env_logger",
+ "fontdue",
+ "framework",
+ "glam",
+ "log",
+ "png",
+ "proto",
+ "render",
+ "room",
+ "serde",
+ "serde_json",
+ "tungstenite",
+ "wgpu",
+ "winit",
 ]
 
 [[package]]
@@ -695,6 +735,15 @@ name = "foreign-types-shared"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
+
+[[package]]
+name = "framework"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "log",
+ "proto",
+]
 
 [[package]]
 name = "futures-core"
@@ -1739,6 +1788,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5"
 
 [[package]]
+name = "proto"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "bytes",
+ "getrandom 0.4.4",
+ "num-bigint",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "quick-xml"
 version = "0.41.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1869,6 +1932,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "etagere",
+ "glam",
+ "log",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
 name = "renderdoc-sys"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1889,89 +1964,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "rustbbo-assets"
+name = "room"
 version = "0.1.0"
 dependencies = [
  "ahash",
- "bytes",
- "crossbeam-channel",
- "flate2",
- "log",
- "png",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "rustbbo-client"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "bytes",
- "crossbeam-channel",
- "env_logger",
- "fontdue",
+ "assets",
  "glam",
- "log",
- "png",
- "rustbbo-assets",
- "rustbbo-core",
- "rustbbo-proto",
- "rustbbo-render",
- "rustbbo-room",
- "serde",
- "serde_json",
- "tungstenite",
- "wgpu",
- "winit",
-]
-
-[[package]]
-name = "rustbbo-core"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "log",
- "rustbbo-proto",
-]
-
-[[package]]
-name = "rustbbo-proto"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "bytes",
- "getrandom 0.4.4",
- "num-bigint",
- "num-traits",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "rustbbo-render"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "etagere",
- "glam",
- "log",
- "wgpu",
- "winit",
-]
-
-[[package]]
-name = "rustbbo-room"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "glam",
+ "proto",
  "quick-xml 0.42.0",
- "rustbbo-assets",
- "rustbbo-proto",
 ]
 
 [[package]]

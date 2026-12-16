@@ -12,22 +12,23 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 4. Bump versions only when asked.
 5. Use memory well: bounded caches by bytes, atlas-packed GPU textures, free CPU pixels after upload, zero-copy parsing, reused buffers, no unbounded growth.
 6. Features are modules, compact and split in parts:
-   - engine pieces are crates (`rustbbo-proto`, `rustbbo-assets`, `rustbbo-room`, `rustbbo-render`, `rustbbo-core`);
-   - each feature is a folder `crates/rustbbo-client/src/modules/<prefix>_<name>/` (`client_`, `game_`, …) with a `ModuleDef` whose `MANIFEST` declares name, dependencies, load-later, autoload priority, packets and draw layer;
-   - registering a module is one line in `crates/rustbbo-client/src/modules/mod.rs`;
+   - engine pieces are crates in `crates/`: `proto`, `assets`, `room`, `render`, `core` (package `framework`, since `core` is Rust's own crate), `client`;
+   - each feature is a folder `crates/client/src/modules/<prefix>_<name>/` (`client_`, `game_`, …) with a `ModuleDef` whose `MANIFEST` declares name, dependencies, load-later, autoload priority, packets and draw layer;
+   - registering a module is one line in `crates/client/src/modules/mod.rs`;
    - modules share state only through the host's typed `State` struct, its `Event` enum and the outbox.
 7. Strong, explicit types everywhere. No `dyn Any`, type maps or downcasting to pass data around: shared state is a typed struct with named fields, events are enums, messages are typed structs. Generics and traits over type erasure.
 8. Pixel art must be razor sharp: nearest sampling, every sprite, glyph and camera position snapped to whole pixels, zoom only by integer factors, no filtering or fractional scaling. Fonts, HUD, windows and chat bubbles follow the original client's design 1:1, built from its own skins, layouts and fonts rather than lookalikes.
-9. The user writes in Spanish; reply in Spanish.
+9. The project name (Rustbbo) appears only where the product is named: the binary, the window title, the README. Never in crate, folder, module, type or variable names; use plain descriptive names.
+10. The user writes in Spanish; reply in Spanish.
 
 ## Layout
 
-- `crates/rustbbo-proto`: wire codec, protocol files, crypto, handshake session, message parsers.
-- `crates/rustbbo-assets`: `.hab` bundles, gamedata, HTTP + disk cache, byte-budgeted LRU.
-- `crates/rustbbo-room`: room geometry, planes, furni and avatar visualization (no GPU).
-- `crates/rustbbo-render`: wgpu instanced quad renderer with atlas pages.
-- `crates/rustbbo-core`: module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
-- `crates/rustbbo-client`: the executable and its modules.
+- `crates/proto`: wire codec, protocol files, crypto, handshake session, message parsers.
+- `crates/assets`: `.hab` bundles, gamedata, HTTP + disk cache, byte-budgeted LRU.
+- `crates/room`: room geometry, planes, furni and avatar visualization (no GPU).
+- `crates/render`: wgpu instanced quad renderer with atlas pages.
+- `crates/core` (package `framework`): module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
+- `crates/client`: the executable and its modules.
 
 ## Checks
 
