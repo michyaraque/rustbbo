@@ -165,6 +165,7 @@ impl Engine {
         self.state.screen.width = size.0 / zoom;
         self.state.screen.height = size.1 / zoom;
         self.state.screen.white = renderer.white();
+        self.state.text.white = renderer.white();
         self.commands();
         self.pump_network();
         self.state.assets.pump(renderer);

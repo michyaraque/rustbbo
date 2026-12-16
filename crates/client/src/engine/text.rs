@@ -78,6 +78,7 @@ pub struct TextCache {
     pending: Vec<(GlyphKey, u32, u32, Vec<u8>)>,
     regions: Vec<Region>,
     context: ScaleContext,
+    pub white: TexRect,
 }
 
 const CONTRAST: f32 = 2.4;
@@ -174,6 +175,11 @@ impl TextCache {
             pen += g.advance;
         }
         pen - x.round()
+    }
+
+    pub fn underline(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, width: f32) {
+        let line = (y + self.ascent(style)).round() + 1.0;
+        out.push(Quad::sprite(self.white, x.round(), line, false).scaled(width.round(), 1.0).tint(style.color, style.alpha));
     }
 
     pub fn glyph_count(&self) -> usize {
