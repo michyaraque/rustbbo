@@ -87,6 +87,43 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     }
 }
 
+const DROP_ITEM_HEIGHT: i32 = 18;
+const DROP_BACKGROUND: u32 = 0xFFFFFF;
+
+pub fn drop_list(ui: &UiContent, menu: &Node, selected: usize) -> ui::window::Window {
+    let width = menu.rect.w;
+    let items: Vec<Node> = menu
+        .items
+        .iter()
+        .enumerate()
+        .map(|(i, caption)| {
+            let mut item = Node {
+                kind: "dropmenu_item".into(),
+                name: format!("item_{i}").into(),
+                rect: ui::skin::Rect::new(0, i as i32 * DROP_ITEM_HEIGHT, width, DROP_ITEM_HEIGHT),
+                params: ui::param::INPUT_PROCESSOR,
+                style: menu.style,
+                caption: caption.clone(),
+                ..Node::default()
+            };
+            ui::expand::expand(&mut item, &ui.theme.descriptions, &ui.templates);
+            if i == selected {
+                item.state = ui::skin::State::Selected;
+            }
+            item
+        })
+        .collect();
+    let height = items.len() as i32 * DROP_ITEM_HEIGHT;
+    let root = Node {
+        rect: ui::skin::Rect::new(0, 0, width, height),
+        background: true,
+        color: Some(DROP_BACKGROUND),
+        children: items,
+        ..Node::default()
+    };
+    ui::window::Window::new(root)
+}
+
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
     window.autosize(&ui.theme.text, &mut |caption, spec| {
         text.width(Style::new(face(spec.face, spec.bold), spec.size, 0), caption).round() as i32

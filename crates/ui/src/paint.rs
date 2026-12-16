@@ -190,7 +190,9 @@ impl<'a, S: Skins> Painter<'a, S> {
             "text" | "input" | "label" => {
                 let spec = text_spec(node, &self.theme.text);
                 if !node.caption.is_empty() || spec.caret {
-                    out.push(Command::Text { rect, text: &node.caption, spec });
+                    let [left, top, right, bottom] = node.margins;
+                    let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
+                    out.push(Command::Text { rect: inner, text: &node.caption, spec });
                 }
             }
             "static_bitmap" | "bitmap" => {

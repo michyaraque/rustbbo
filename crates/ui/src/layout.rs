@@ -30,6 +30,7 @@ pub struct Node {
     pub extent: i32,
     pub items: Vec<String>,
     pub width_limits: (i32, i32),
+    pub margins: [i32; 4],
 }
 
 impl Default for Node {
@@ -56,6 +57,7 @@ impl Default for Node {
             extent: 0,
             items: Vec::new(),
             width_limits: (0, 0),
+            margins: [0; 4],
         }
     }
 }
@@ -109,6 +111,24 @@ impl Node {
             .flat_map(|a| a.children_named("var"))
             .filter_map(|v| v.attr("value").map(|t| localize(t, lookup)))
             .collect();
+        let mut margins = [0; 4];
+        for side in e
+            .child("variables")
+            .into_iter()
+            .flat_map(|v| v.children_named("var"))
+            .filter(|v| v.attr("key") == Some("margins"))
+            .flat_map(|v| v.child("value").and_then(|v| v.child("Map")).into_iter())
+            .flat_map(|m| m.children_named("var"))
+        {
+            let index = match side.attr("key") {
+                Some("left") => 0,
+                Some("top") => 1,
+                Some("right") => 2,
+                Some("bottom") => 3,
+                _ => continue,
+            };
+            margins[index] = side.num("value").unwrap_or(0) as i32;
+        }
         let children = e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
         let named =
             e.child("params").map(|p| p.children_named("param").filter_map(|p| p.attr("name")).fold(0, |acc, n| acc | param::named(n)));
@@ -139,6 +159,7 @@ impl Node {
             extent: 0,
             items,
             width_limits: (num("width_min") as i32, num("width_max") as i32),
+            margins,
         }
     }
 
