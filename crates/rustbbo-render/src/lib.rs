@@ -258,7 +258,7 @@ impl Renderer {
         self.atlas.remove(region);
     }
 
-    pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), camera: [f32; 2], list: &DrawList) {
+    pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), zoom: u32, list: &DrawList) {
         let page_size = self.atlas.page_size;
         self.staging.clear();
         self.batches.clear();
@@ -290,7 +290,8 @@ impl Renderer {
             self.queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.staging));
         }
         let (w, h) = (size.0.max(1) as f32, size.1.max(1) as f32);
-        let g = Globals { scale: [2.0 / w, 2.0 / h], offset: camera };
+        let z = zoom.max(1) as f32;
+        let g = Globals { scale: [2.0 * z / w, 2.0 * z / h], offset: [0.0, 0.0] };
         self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
 
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
@@ -328,7 +329,7 @@ impl Renderer {
         self.batches.len()
     }
 
-    pub fn render_to_rgba(&mut self, size: (u32, u32), camera: [f32; 2], list: &DrawList) -> Vec<u8> {
+    pub fn render_to_rgba(&mut self, size: (u32, u32), zoom: u32, list: &DrawList) -> Vec<u8> {
         let texture = self.device.create_texture(&wgpu::TextureDescriptor {
             label: Some("offscreen"),
             size: wgpu::Extent3d { width: size.0, height: size.1, depth_or_array_layers: 1 },
@@ -341,7 +342,7 @@ impl Renderer {
             texture_binding_view_dimension: None,
         });
         let view = texture.create_view(&Default::default());
-        self.render(&view, size, camera, list);
+        self.render(&view, size, zoom, list);
         let row = (size.0 * 4).div_ceil(256) * 256;
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("readback"),

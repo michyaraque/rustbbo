@@ -70,17 +70,29 @@ pub struct Net {
     pub account_id: i32,
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy)]
 pub struct Screen {
     pub width: u32,
     pub height: u32,
+    pub zoom: u32,
     pub white: TexRect,
     pub camera: [f32; 2],
 }
 
+impl Default for Screen {
+    fn default() -> Self {
+        Self { width: 0, height: 0, zoom: 1, white: TexRect::default(), camera: [0.0, 0.0] }
+    }
+}
+
 impl Screen {
     pub fn center(&self) -> [f32; 2] {
-        [(self.width / 2) as f32 + self.camera[0], (self.height / 2) as f32 + self.camera[1]]
+        [((self.width / 2) as f32 + self.camera[0]).round(), ((self.height / 2) as f32 + self.camera[1]).round()]
+    }
+
+    pub fn logical(&self, physical: (f32, f32)) -> (f32, f32) {
+        let z = self.zoom.max(1) as f32;
+        ((physical.0 / z).floor(), (physical.1 / z).floor())
     }
 }
 

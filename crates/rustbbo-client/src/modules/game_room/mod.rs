@@ -98,7 +98,7 @@ impl Module<Client> for Room {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
             let o = view.center_offset();
-            ctx.state.screen.camera = [o[0] + self.pan[0], o[1] + self.pan[1]];
+            ctx.state.screen.camera = [(o[0] + self.pan[0]).round(), (o[1] + self.pan[1]).round()];
         }
     }
 
