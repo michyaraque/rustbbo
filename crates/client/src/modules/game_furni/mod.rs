@@ -1,3 +1,5 @@
+pub mod actions;
+
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
@@ -7,7 +9,7 @@ use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, Layer, Visualizer};
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, Placement};
 
 pub struct Furni {
     pub object: FloorObject,
@@ -139,6 +141,11 @@ impl Module<Client> for FurniLayer {
         }
         let center = state.screen.center();
         let scale = view.geometry.scale() as u16;
+        let ghost_tile = state.hover_tile.map(|(x, y)| DVec3::new(x as f64, y as f64, view.floor_z(x, y)));
+        let moving = match state.placing {
+            Some(Placement::Move(id)) => ghost_tile.map(|t| (id, t)),
+            _ => None,
+        };
         for (&id, f) in &state.furni.floor {
             let key = base_class(&f.class);
             if key.is_empty() {
@@ -148,13 +155,29 @@ impl Module<Client> for FurniLayer {
                 continue;
             };
             let Some(sheet) = lib.sheet else { continue };
-            let loc = DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z);
+            let (loc, target) = match moving {
+                Some((moved, tile)) if moved == id => (tile, None),
+                _ => (DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z), Some(Target::Furni(id))),
+            };
             let Some((sx, sy, depth)) = view.screen(loc) else {
                 continue;
             };
             self.layers.clear();
             self.visualizer.layers(key, &lib.library, scale, &f.state, &mut self.layers);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, Some(Target::Furni(id)));
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target);
+        }
+        if let (Some(Placement::Inventory { type_id, wall: false, .. }), Some(tile)) = (state.placing, ghost_tile)
+            && let Some(kind) = boot.gamedata.furnidata.floor(type_id)
+        {
+            let key = base_class(&kind.classname);
+            if let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&kind.classname))
+                && let (Some(sheet), Some((sx, sy, depth))) = (lib.sheet, view.screen(tile))
+            {
+                let look = FurniState::new(0, 0, color_index(&kind.classname));
+                self.layers.clear();
+                self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+                frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
+            }
         }
     }
 }

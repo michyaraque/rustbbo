@@ -24,7 +24,8 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--stats` | show the fps, quad and atlas line at the top |
 
 In the window: left click walks, left drag pans the room (15 px threshold), the wheel zooms the room, type and Enter to chat, Ctrl +/− changes the
-interface zoom, F11 or `:fs` toggles fullscreen.
+interface zoom, F11 or `:fs` toggles fullscreen. On furniture: double click uses it, Shift + click rotates, Ctrl + click picks it
+up, Alt + press starts moving it (it follows the cursor until the next click), Escape cancels moving or placing.
 
 ## Layout
 
