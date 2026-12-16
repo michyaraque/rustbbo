@@ -131,18 +131,20 @@ fn arrange(node: &mut Node) {
             node.extent = (y + row - top).max(0);
         }
         "scrollable_itemlist_vertical" | "scrollable_itemgrid_vertical" => sync_scrollbar(node),
-        _ if node.params & EXPAND_TO_CHILDREN != 0 => {
-            let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
-            let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
-            if node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN && right > 0 {
-                node.rect.w = right;
-                node.rect.h = bottom;
-            } else {
-                node.rect.h = node.rect.h.max(bottom);
-                node.rect.w = node.rect.w.max(right);
-            }
-        }
         _ => {}
+    }
+    let accommodates =
+        !matches!(&*node.kind, "itemlist" | "itemlist_vertical" | "itemlist_horizontal" | "tab_selector" | "itemgrid_vertical");
+    if accommodates && node.params & EXPAND_TO_CHILDREN != 0 {
+        let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
+        let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
+        if node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN && right > 0 {
+            node.rect.w = right;
+            node.rect.h = bottom;
+        } else {
+            node.rect.h = node.rect.h.max(bottom);
+            node.rect.w = node.rect.w.max(right);
+        }
     }
     realign(node, old);
 }
@@ -300,9 +302,11 @@ impl Window {
             let width = width.max(min);
             let width = if max > 0 { width.min(max) } else { width };
             let old = node.rect.w;
+            let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
             let anchor = match node.params & ALIGN_CENTER {
                 ALIGN_CENTER => Some("center"),
                 ALIGN_RIGHT => Some("right"),
+                _ if centered_label => Some("center"),
                 _ => node.var("auto_size"),
             };
             match anchor {

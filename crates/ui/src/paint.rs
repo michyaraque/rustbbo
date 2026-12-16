@@ -93,7 +93,8 @@ pub enum Command<'a> {
         dest: Rect,
         tiled: bool,
         mirrored: bool,
-        centered: bool,
+        pivot: (bool, bool),
+        greyscale: bool,
         color: Option<u32>,
         effect: Effect,
     },
@@ -204,7 +205,9 @@ impl<'a, S: Skins> Painter<'a, S> {
             }
             "static_bitmap" | "bitmap" => {
                 let mirrored = node.var("zoom_x") == Some("-1");
-                let centered = node.var("pivot_point") == Some("center");
+                let pivot = node.var("pivot_point").unwrap_or_default();
+                let centered =
+                    (pivot.contains("center"), matches!(pivot, "center" | "center left" | "center right" | "center_left" | "center_right"));
                 let local = Effect { etching: local.etching.or_else(|| bitmap_etching(node)), ..local };
                 match node.var("asset_uri") {
                     Some(asset) => out.push(Command::Image {
@@ -213,7 +216,8 @@ impl<'a, S: Skins> Painter<'a, S> {
                         dest: rect,
                         tiled: false,
                         mirrored,
-                        centered,
+                        pivot: centered,
+                        greyscale: node.var("greyscale") == Some("true"),
                         color: node.color,
                         effect: local,
                     }),
@@ -256,7 +260,8 @@ impl<'a, S: Skins> Painter<'a, S> {
                 dest: p.dest,
                 tiled: p.tiled,
                 mirrored: false,
-                centered: false,
+                pivot: (false, false),
+                greyscale: false,
                 color: node.color.or(description.color).filter(|_| p.colorize),
                 effect: Effect { etching: None, ..effect },
             });

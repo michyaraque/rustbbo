@@ -71,3 +71,16 @@ fn clips_to_circle_and_rect_and_brightens() {
     assert_eq!(px(&img, 40, 26, 5), [0x50, 0x50, 0x50, 255]);
     assert_eq!(px(&img, 40, 31, 5), [0, 0, 0, 255]);
 }
+
+#[test]
+fn greyscale_uses_flash_luminance() {
+    let Some(mut r) = headless() else {
+        return;
+    };
+    let owned = r.upload(1, 1, &[255, 0, 0, 255]).unwrap();
+    let mut list = DrawList::default();
+    list.push(Quad { axis_x: [4.0, 0.0], axis_y: [0.0, 4.0], ..Quad::sprite(owned.rect, 0.0, 0.0, false) }.greyscale());
+    let img = r.render_to_rgba((4, 4), 1, &list);
+    let p = px(&img, 4, 1, 1);
+    assert!((53..=55).contains(&p[0]) && p[0] == p[1] && p[1] == p[2], "{p:?}");
+}
