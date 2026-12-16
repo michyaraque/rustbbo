@@ -1,13 +1,11 @@
 use crate::layout::Node;
+use crate::param::{DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR};
 use crate::skin::{Rect, State};
 
-const INPUT_PROCESSOR: u32 = 1;
-const EXPAND_TO_CHILDREN: u32 = 1 << 17;
-const H_CENTER: u32 = 192;
 const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
 
 fn interactive(node: &Node) -> bool {
-    INTERACTIVE.contains(&&*node.kind) || (&*node.kind == "region" && node.params & INPUT_PROCESSOR != 0)
+    INTERACTIVE.contains(&&*node.kind) || node.params & INPUT_PROCESSOR != 0
 }
 
 fn arrange(node: &mut Node) {
@@ -130,6 +128,18 @@ impl Window {
             node.children.iter().find_map(|c| walk(c, (r.x, r.y), name))
         }
         walk(&self.root, self.origin, name)
+    }
+
+    pub fn drag_handle(&self, x: i32, y: i32) -> bool {
+        fn walk(node: &Node, origin: (i32, i32), point: (i32, i32)) -> bool {
+            if !node.visible {
+                return false;
+            }
+            let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+            let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
+            (inside && node.params & DRAG_TRIGGER == DRAG_TRIGGER) || node.children.iter().any(|c| walk(c, (r.x, r.y), point))
+        }
+        self.visible && walk(&self.root, self.origin, (x, y))
     }
 
     pub fn arrange(&mut self) {

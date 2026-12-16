@@ -1,13 +1,9 @@
 use crate::layout::Node;
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
 use crate::text::{TextStyle, TextStyles};
 
-const BUTTON_MARGIN: (i32, i32) = (8, 4);
-const PARENT_CONTEXT: u32 = 16;
-const POINTER: (i32, i32) = (13, 9);
-const ALIGN_RIGHT: u32 = 1 << 18;
-const ALIGN_CENTER: u32 = 1 << 19 | 1 << 18;
 const DEFAULT_BITMAP_ETCHING: (i32, i32) = (0, -1);
 
 #[derive(Debug, Default)]
@@ -55,7 +51,9 @@ fn etching_offset(position: &str) -> Option<(i32, i32)> {
 fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
     static PLAIN: std::sync::LazyLock<TextStyle> = std::sync::LazyLock::new(TextStyle::default);
     let base = node.var("text_style").and_then(|n| styles.get(n)).unwrap_or(&PLAIN);
+    let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
     let align = match (node.var("auto_size"), node.params & ALIGN_CENTER) {
+        _ if centered_label => Align::Center,
         (Some("center"), _) | (_, ALIGN_CENTER) => Align::Center,
         (Some("right"), _) | (_, ALIGN_RIGHT) => Align::Right,
         _ => Align::Left,
@@ -219,30 +217,6 @@ impl<'a, S: Skins> Painter<'a, S> {
                     out.push(Command::Fill { rect, color, effect: local.fade(node.alpha as f32 / 255.0) });
                 }
                 self.skinned(node, kind, rect, local, out);
-                if kind == "bubble" {
-                    let pointer = Rect::new(rect.x + (rect.w - POINTER.0) / 2, rect.y + rect.h - POINTER.1, POINTER.0, POINTER.1);
-                    self.skinned(node, "bubble_pointer_down", pointer, local, out);
-                }
-                if kind == "button" && !node.caption.is_empty() {
-                    out.push(Command::Text {
-                        rect: Rect::new(
-                            rect.x + BUTTON_MARGIN.0,
-                            rect.y + BUTTON_MARGIN.1,
-                            rect.w - 2 * BUTTON_MARGIN.0,
-                            rect.h - 2 * BUTTON_MARGIN.1,
-                        ),
-                        text: &node.caption,
-                        spec: TextSpec {
-                            face: "Volter",
-                            size: 9,
-                            bold: false,
-                            underline: false,
-                            color: if node.style == 1 { 0xFFFFFF } else { 0x000000 },
-                            align: Align::Center,
-                            etching: None,
-                        },
-                    });
-                }
             }
         }
         let passed = Inherited { clip, effect: Effect { etching: None, ..local }, style };
@@ -256,7 +230,7 @@ impl<'a, S: Skins> Painter<'a, S> {
     }
 
     fn skinned(&mut self, node: &'a Node, kind: &str, rect: Rect, effect: Effect, out: &mut Vec<Command<'a>>) {
-        let Some(description) = self.theme.descriptions.get(kind, node.style) else { return };
+        let Some(description) = self.theme.descriptions.get(kind, node.style).filter(|d| !d.asset.is_empty()) else { return };
         let Some(skin) = self.skins.skin(&description.asset) else {
             self.skins.request(&description.asset);
             return;
@@ -271,7 +245,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 tiled: p.tiled,
                 mirrored: false,
                 centered: false,
-                color: node.color.filter(|_| p.colorize),
+                color: node.color.or(description.color).filter(|_| p.colorize),
                 effect: Effect { etching: None, ..effect },
             });
         }

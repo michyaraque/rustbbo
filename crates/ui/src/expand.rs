@@ -1,0 +1,127 @@
+use ahash::AHashMap;
+
+use crate::layout::{INHERIT_STYLE, Layout, Node};
+use crate::param::INHERIT_CAPTION;
+use crate::skin::{Descriptions, Rect};
+
+const CONTENT: &str = "_CONTENT";
+const COLORIZE: &str = "_COLORIZE";
+
+#[derive(Debug, Clone)]
+pub struct WindowTemplate {
+    size: Rect,
+    nodes: Vec<Node>,
+}
+
+#[derive(Debug, Default)]
+pub struct Templates {
+    templates: AHashMap<Box<str>, WindowTemplate>,
+}
+
+impl Templates {
+    pub fn insert(&mut self, name: &str, xml: &str) -> Result<(), quick_xml::Error> {
+        let (size, nodes) = Layout::nodes(xml)?;
+        self.templates.insert(name.into(), WindowTemplate { size, nodes });
+        Ok(())
+    }
+
+    pub fn contains(&self, name: &str) -> bool {
+        self.templates.contains_key(name)
+    }
+
+    pub fn kinds(&self) -> impl Iterator<Item = (&str, i32)> {
+        fn walk<'a>(nodes: &'a [Node], out: &mut Vec<(&'a str, i32)>) {
+            for n in nodes {
+                out.push((&n.kind, n.style));
+                walk(&n.children, out);
+            }
+        }
+        let mut out = Vec::new();
+        for t in self.templates.values() {
+            walk(&t.nodes, &mut out);
+        }
+        out.into_iter()
+    }
+}
+
+fn inherit(node: &mut Node, style: i32, caption: &str, color: Option<u32>) {
+    if node.style == INHERIT_STYLE {
+        node.style = style;
+    }
+    if node.params & INHERIT_CAPTION != 0 {
+        node.caption = caption.to_string();
+    }
+    if node.has_tag(COLORIZE) && color.is_some() {
+        node.color = color;
+    }
+    for child in &mut node.children {
+        inherit(child, style, caption, color);
+    }
+}
+
+fn margin(node: &Node, key: &str) -> Option<i32> {
+    node.var(key).and_then(|v| v.parse().ok())
+}
+
+pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Templates) {
+    for child in &mut node.children {
+        expand(child, descriptions, templates);
+    }
+    let Some(description) = descriptions.get(&node.kind, node.style) else { return };
+    let Some(template) = description.window_layout.as_deref().and_then(|n| templates.templates.get(n)) else { return };
+    let color = node.color.or(description.color);
+    let mut shell = Node { rect: template.size, children: template.nodes.clone(), ..Node::default() };
+    for internal in &mut shell.children {
+        inherit(internal, node.style, &node.caption, color);
+        expand(internal, descriptions, templates);
+    }
+    shell.resize(node.rect.w, node.rect.h);
+    let originals = std::mem::take(&mut node.children);
+    match shell.children.iter_mut().find_map(|c| c.find_tag_mut(CONTENT)) {
+        Some(content) => {
+            if let (Some(left), Some(top), Some(right), Some(bottom)) =
+                (margin(node, "margin_left"), margin(node, "margin_top"), margin(node, "margin_right"), margin(node, "margin_bottom"))
+            {
+                content.rect = Rect::new(left, top, node.rect.w - left - right, node.rect.h - top - bottom);
+            }
+            content.children = originals;
+        }
+        None => shell.children.extend(originals),
+    }
+    node.children = shell.children;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const DESCRIPTIONS: &str = r#"<skin><windows>
+        <window type="frame" style="3" renderer="skin" asset="frame_skin" window_layout="frame_layout" color="0xff418db0"/>
+        <window type="label" style="0" renderer="skin" asset="label_skin"/>
+    </windows></skin>"#;
+    const FRAME: &str = r#"<layout width="64" height="64"><window>
+        <label name="title" x="4" y="2" width="12" height="15" tags="_TITLE, _COLORIZE"><params><param name="relative_horizontal_scale_center"/><param name="inherit_caption"/></params></label>
+        <container name="content_area" x="3" y="36" width="58" height="25" tags="_CONTENT"><params><param name="relative_horizontal_scale_strech"/><param name="relative_vertical_scale_strech"/></params></container>
+    </window></layout>"#;
+
+    #[test]
+    fn frames_get_internal_children_and_hold_content() {
+        let descriptions = Descriptions::parse(DESCRIPTIONS).unwrap();
+        let mut templates = Templates::default();
+        templates.insert("frame_layout", FRAME).unwrap();
+        let mut root = Layout::parse(
+            r#"<layout><window><frame x="0" y="0" width="200" height="100" params="0" style="3" caption="Navigator"><children>
+                <text x="1" y="2" width="10" height="10" params="0" style="0" name="inner"/></children></frame></window></layout>"#,
+            |_| None,
+        )
+        .unwrap()
+        .root;
+        expand(&mut root, &descriptions, &templates);
+        let title = root.find("title").unwrap();
+        assert_eq!((title.caption.as_str(), title.style, title.color), ("Navigator", 3, Some(0x418db0)));
+        assert_eq!(title.rect.x, 4 + (200 - 64) / 2);
+        let content = root.find("content_area").unwrap();
+        assert_eq!(content.rect, Rect::new(3, 36, 194, 61));
+        assert_eq!(&*content.children[0].name, "inner");
+    }
+}

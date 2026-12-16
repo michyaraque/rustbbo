@@ -81,7 +81,8 @@ impl Infostand {
         if let Some(list) = window.node_mut("button_list") {
             for b in list.children.iter_mut().filter(|b| b.visible) {
                 let label = Style::new(FontFace::Volter, 9, 0);
-                b.rect.w = ctx.state.text.width(label, &b.caption).round() as i32 + BUTTON_PADDING;
+                let (width, height) = (ctx.state.text.width(label, &b.caption).round() as i32 + BUTTON_PADDING, b.rect.h);
+                b.resize(width, height);
             }
             list.vars.insert("spacing".into(), BUTTON_SPACING.to_string().into());
         }
