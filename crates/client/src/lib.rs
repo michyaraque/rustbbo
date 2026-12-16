@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod content;
 pub mod engine;
 pub mod host;

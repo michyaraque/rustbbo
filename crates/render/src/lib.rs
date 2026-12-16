@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod atlas;
 
 use atlas::Atlas;
@@ -412,17 +414,10 @@ pub fn headless() -> Option<Renderer> {
 }
 
 pub fn pollster_block<F: std::future::Future>(f: F) -> F::Output {
-    use std::task::{Context, Poll, RawWaker, RawWakerVTable, Waker};
-    fn noop(_: *const ()) {}
-    fn clone(p: *const ()) -> RawWaker {
-        RawWaker::new(p, &VTABLE)
-    }
-    static VTABLE: RawWakerVTable = RawWakerVTable::new(clone, noop, noop, noop);
-    let waker = unsafe { Waker::from_raw(RawWaker::new(std::ptr::null(), &VTABLE)) };
-    let mut cx = Context::from_waker(&waker);
+    let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
     let mut f = std::pin::pin!(f);
     loop {
-        if let Poll::Ready(v) = f.as_mut().poll(&mut cx) {
+        if let std::task::Poll::Ready(v) = f.as_mut().poll(&mut cx) {
             return v;
         }
         std::thread::yield_now();

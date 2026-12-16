@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod ctx;
 pub mod manager;
 pub mod module;

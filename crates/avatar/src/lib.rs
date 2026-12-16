@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod animation;
 pub mod compose;
 pub mod data;
