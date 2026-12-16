@@ -91,12 +91,11 @@ impl Atlas {
         }
         let mut found = None;
         for (i, page) in self.pages.iter_mut().enumerate() {
-            if let Some(page) = page {
-                if let Some(a) = page.alloc.allocate(size2(pw, ph)) {
+            if let Some(page) = page
+                && let Some(a) = page.alloc.allocate(size2(pw, ph)) {
                     found = Some((i, a));
                     break;
                 }
-            }
         }
         let (index, alloc) = match found {
             Some(f) => f,
@@ -154,7 +153,7 @@ impl Atlas {
 }
 
 pub fn premultiply(rgba: &mut [u8]) {
-    for px in rgba.chunks_exact_mut(4) {
+    for px in rgba.as_chunks_mut::<4>().0 {
         let a = px[3] as u16;
         if a == 255 {
             continue;

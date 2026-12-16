@@ -162,11 +162,10 @@ pub fn keep_for(url: &str) -> Option<Duration> {
     }
     let path = rest.find('/').map(|i| &rest[i..]).unwrap_or("/");
     let forever = Some(Duration::MAX);
-    if let Some(after) = path.split("/gordon/").nth(1) {
-        if after.split('/').next().is_some_and(|seg| seg.bytes().any(|b| b.is_ascii_digit())) && after.contains('/') {
+    if let Some(after) = path.split("/gordon/").nth(1)
+        && after.split('/').next().is_some_and(|seg| seg.bytes().any(|b| b.is_ascii_digit())) && after.contains('/') {
             return forever;
         }
-    }
     if let Some(after) = path.split("/dcr/hof_furni/").nth(1) {
         let mut parts = after.splitn(2, '/');
         if parts.next().is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())) && parts.next().is_some() {
