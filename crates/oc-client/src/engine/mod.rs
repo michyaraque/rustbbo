@@ -1,5 +1,6 @@
 pub mod assets;
 pub mod net;
+pub mod text;
 
 use oc_assets::cache::DiskCache;
 use oc_assets::fetch::Http;
@@ -45,6 +46,10 @@ impl Engine {
             boot: None,
             local_server: None,
             room: None,
+            units: Default::default(),
+            text: Default::default(),
+            input: String::new(),
+            stats: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);
@@ -162,6 +167,13 @@ impl Engine {
         self.list.clear();
         self.frame.painter.finish(&mut self.list);
         self.list.quads.append(&mut self.frame.overlay.quads);
+        self.state.text.upload(renderer);
+        let stats = &mut self.state.stats;
+        stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
+        stats.quads = self.list.quads.len();
+        stats.draw_calls = renderer.last_draw_calls();
+        stats.atlas_bytes = renderer.atlas.used_bytes();
+        stats.atlas_pages = renderer.atlas.page_count();
     }
 
     pub fn shutdown(&mut self) {
