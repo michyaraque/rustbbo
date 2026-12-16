@@ -64,11 +64,82 @@ impl AvatarContent {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BubbleSkin {
+    pub slice: [u16; 4],
+    pub pointer_y: i32,
+    pub face: Option<[i32; 2]>,
+    pub margins: [i32; 4],
+    pub text_color: u32,
+    pub font_size: u16,
+}
+
+impl BubbleSkin {
+    pub fn parse(text: &str) -> Self {
+        let mut skin = Self { font_size: 12, ..Self::default() };
+        for line in text.lines() {
+            let Some((key, value)) = line.split_once('=') else { continue };
+            let nums: Vec<i64> = value
+                .split(',')
+                .filter_map(|v| {
+                    let v = v.trim();
+                    v.strip_prefix("0x").map_or_else(|| v.parse().ok(), |h| i64::from_str_radix(h, 16).ok())
+                })
+                .collect();
+            let n = |i: usize| nums.get(i).copied().unwrap_or(0);
+            match key.trim() {
+                "9sliceXY" => (skin.slice[0], skin.slice[1]) = (n(0) as u16, n(1) as u16),
+                "9sliceWH" => (skin.slice[2], skin.slice[3]) = (n(0) as u16, n(1) as u16),
+                "pointerY" => skin.pointer_y = n(0) as i32,
+                "faceXY" => skin.face = Some([n(0) as i32, n(1) as i32]),
+                "textFieldMargins" => skin.margins = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],
+                "textColorRGB" => skin.text_color = n(0) as u32,
+                "fontSize" => skin.font_size = n(0).max(1) as u16,
+                _ => {}
+            }
+        }
+        skin
+    }
+}
+
+pub struct ChatSkins {
+    pub bundle: Bundle,
+    styles: AHashMap<i32, Box<str>>,
+    skins: AHashMap<Box<str>, BubbleSkin>,
+}
+
+impl ChatSkins {
+    pub fn load(http: &Http, root: &str) -> Result<Self, String> {
+        let bundle = Bundle::load(http, root, "free-flow-chat-com")?;
+        let xml = bundle.text(http, "chatstyles_xml")?;
+        let mut styles = AHashMap::new();
+        for tag in xml.split("<style ").skip(1) {
+            let attr = |name: &str| tag.split(&format!("{name}=\"")).nth(1).and_then(|v| v.split('"').next());
+            if let (Some(id), Some(asset)) = (attr("id").and_then(|i| i.parse().ok()), attr("assetId")) {
+                styles.insert(id, asset.into());
+            }
+        }
+        let mut skins = AHashMap::new();
+        for asset in ["normal", "bot", "generic"] {
+            if let Ok(text) = bundle.text(http, &format!("style_{asset}_regpoints")) {
+                skins.insert(asset.into(), BubbleSkin::parse(&text));
+            }
+        }
+        Ok(Self { bundle, styles, skins })
+    }
+
+    pub fn style(&self, id: i32) -> (&str, BubbleSkin) {
+        let asset = self.styles.get(&id).map(|a| &**a).filter(|a| self.skins.contains_key(*a)).unwrap_or("normal");
+        (asset, self.skins.get(asset).copied().unwrap_or_default())
+    }
+}
+
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
     pub fonts: Vec<(FontFace, bytes::Bytes)>,
     pub avatar: AvatarContent,
+    pub chat: ChatSkins,
 }
 
 impl ClientContent {
@@ -87,6 +158,7 @@ impl ClientContent {
             })
             .collect();
         let avatar = AvatarContent::load(http, root, gamedata)?;
-        Ok(Self { room, materials, fonts, avatar })
+        let chat = ChatSkins::load(http, root)?;
+        Ok(Self { room, materials, fonts, avatar, chat })
     }
 }

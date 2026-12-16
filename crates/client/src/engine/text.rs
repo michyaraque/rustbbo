@@ -7,16 +7,18 @@ pub enum FontFace {
     Volter,
     VolterBold,
     Ubuntu,
+    UbuntuBold,
 }
 
 impl FontFace {
-    pub const ALL: [FontFace; 3] = [FontFace::Volter, FontFace::VolterBold, FontFace::Ubuntu];
+    pub const ALL: [FontFace; 4] = [FontFace::Volter, FontFace::VolterBold, FontFace::Ubuntu, FontFace::UbuntuBold];
 
     pub fn asset(self) -> &'static str {
         match self {
             FontFace::Volter => "volter",
             FontFace::VolterBold => "volterb",
             FontFace::Ubuntu => "ubuntu_regular",
+            FontFace::UbuntuBold => "ubuntu_bold",
         }
     }
 

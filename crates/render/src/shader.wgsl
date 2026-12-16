@@ -55,3 +55,15 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let texel = textureSampleLevel(page, page_sampler, uv, 0.0);
     return vec4(texel.rgb * in.color.rgb, texel.a) * in.color.a;
 }
+
+@fragment
+fn fs_darken(in: VsOut) -> @location(0) vec4<f32> {
+    let size = vec2<f32>(textureDimensions(page));
+    let half_texel = 0.5 / size;
+    let f = clamp(fract(in.t), vec2(0.0), vec2(1.0));
+    let uv = clamp(in.uv_rect.xy + f * in.uv_rect.zw, in.uv_rect.xy + half_texel, in.uv_rect.xy + in.uv_rect.zw - half_texel);
+    let texel = textureSampleLevel(page, page_sampler, uv, 0.0);
+    let a = texel.a * in.color.a;
+    let straight = select(vec3(1.0), texel.rgb / max(texel.a, 1e-5), texel.a > 0.0);
+    return vec4(vec3(1.0) - a * (vec3(1.0) - straight * in.color.rgb), 1.0);
+}

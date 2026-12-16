@@ -31,3 +31,21 @@ fn draws_sprites_tiles_and_frees_pages() {
     r.free(owned);
     assert_eq!(r.atlas.page_count(), pages, "white texel keeps page 0 alive");
 }
+
+#[test]
+fn darken_keeps_minimum_and_ignores_transparency() {
+    let Some(mut r) = headless() else {
+        return;
+    };
+    let owned = r.upload(2, 1, &[255, 255, 255, 255, 0, 0, 0, 0]).unwrap();
+    let mut list = DrawList::default();
+    list.push(r.solid([0.0, 0.0], [20.0, 0.0], [0.0, 10.0], 0x80C0FF, 255));
+    list.push(
+        Quad { axis_x: [20.0, 0.0], axis_y: [0.0, 10.0], ..Quad::sprite(owned.rect, 0.0, 0.0, false) }
+            .tint(0xFF4020, 255)
+            .blend(Blend::Darken),
+    );
+    let img = r.render_to_rgba((32, 16), 1, &list);
+    assert_eq!(px(&img, 32, 5, 5), [0x80, 0x40, 0x20, 255]);
+    assert_eq!(px(&img, 32, 15, 5), [0x80, 0xC0, 0xFF, 255]);
+}

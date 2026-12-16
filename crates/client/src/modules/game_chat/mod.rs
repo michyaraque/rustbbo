@@ -1,25 +1,26 @@
+mod bubble;
+
 use std::collections::VecDeque;
+
+use avatar::compose::{Composer, Placed};
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
 use proto::wire::Reader;
 
-use render::Quad;
-
-use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Frame};
 
 const HISTORY: usize = 64;
 const BUBBLE_SECONDS: f64 = 14.0;
-const BUBBLE_RISE: f32 = 26.0;
-const NAME: Style = Style::new(FontFace::VolterBold, 9, 0x000000);
-const BODY: Style = Style::new(FontFace::Volter, 9, 0x000000);
+const BUBBLE_TOP: f32 = 40.0;
+const BUBBLE_GAP: f32 = 2.0;
 
 #[derive(Debug, Clone)]
 pub struct Line {
     pub index: i32,
     pub text: String,
     pub kind: &'static str,
+    pub style: i32,
     pub at: f64,
 }
 
@@ -27,6 +28,8 @@ pub struct Line {
 pub struct Chat {
     lines: VecDeque<Line>,
     tracking: i32,
+    composer: Composer,
+    parts: Vec<Placed>,
 }
 
 impl ModuleDef<Client> for Chat {
@@ -51,7 +54,7 @@ impl Module<Client> for Chat {
         if self.lines.len() == HISTORY {
             self.lines.pop_front();
         }
-        self.lines.push_back(Line { index: m.index, text: m.text, kind, at: ctx.time() });
+        self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -72,31 +75,30 @@ impl Module<Client> for Chat {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let state = &mut *ctx.state;
-        let Some(view) = state.room.as_ref() else { return };
         let now = ctx.bus.time;
+        let state = &mut *ctx.state;
+        let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let center = state.screen.center();
-        let white = state.screen.white;
+        let mut painter = bubble::BubblePainter {
+            skins: &boot.content.chat,
+            avatar: &boot.content.avatar,
+            assets: &mut state.assets,
+            text: &mut state.text,
+            out: &mut frame.overlay,
+        };
         let recent: Vec<&Line> = self.lines.iter().rev().take_while(|l| now - l.at < BUBBLE_SECONDS).collect();
-        for (i, line) in recent.iter().enumerate() {
+        let mut top = BUBBLE_TOP;
+        for line in recent.iter().rev() {
             let unit = state.units.get(line.index);
-            let name = unit.map_or("?", |u| u.info.name.as_str());
-            let x = unit.and_then(|u| view.screen(u.motion.position())).map_or(center[0], |(sx, _, _)| sx as f32 + center[0]);
-            let y = 70.0 + (recent.len() - 1 - i) as f32 * BUBBLE_RISE;
-            let label = format!("{name}: ");
-            let w = state.text.width(NAME, &label) + state.text.width(BODY, &line.text) + 16.0;
-            let left = (x - w / 2.0).round();
-            let fill = if line.kind == "whisper" {
-                0xD8E6F0
-            } else if line.kind == "shout" {
-                0xFFF3C4
-            } else {
-                0xFFFFFF
+            let user_x = unit.and_then(|u| view.screen(u.motion.position())).map_or(center[0], |(sx, _, _)| sx as f32 + center[0]);
+            let bubble = bubble::Bubble {
+                name: unit.map_or("", |u| u.info.name.as_str()),
+                text: &line.text,
+                style: line.style,
+                figure: unit.map(|u| u.figure.as_slice()),
+                user_x,
             };
-            frame.overlay.push(Quad::sprite(white, left - 1.0, y - 1.0, false).scaled(w + 2.0, 21.0).tint(0x000000, 255));
-            frame.overlay.push(Quad::sprite(white, left, y, false).scaled(w, 19.0).tint(fill, 255));
-            let pen = state.text.draw(&mut frame.overlay, NAME, left + 8.0, y + 4.0, &label);
-            state.text.draw(&mut frame.overlay, BODY, left + 8.0 + pen, y + 4.0, &line.text);
+            top += painter.paint(bubble, top, &mut self.composer, &mut self.parts) + BUBBLE_GAP;
         }
     }
 }

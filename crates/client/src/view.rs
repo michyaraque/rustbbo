@@ -62,3 +62,22 @@ impl Painter {
         list.quads.extend(self.items.drain(..).map(|(_, q)| q));
     }
 }
+
+pub fn nine_slice(out: &mut DrawList, tex: TexRect, cut: [u16; 4], rect: [f32; 4], color: u32, blend: Blend) {
+    let [cx, cy, cw, ch] = cut.map(|v| v as f32);
+    let (tw, th) = (tex.w as f32, tex.h as f32);
+    let (right, bottom) = (tw - cx - cw, th - cy - ch);
+    let [x, y, w, h] = rect;
+    let (mw, mh) = ((w - cx - right).max(0.0), (h - cy - bottom).max(0.0));
+    let cols = [(0.0, cx, x, cx), (cx, cw, x + cx, mw), (cx + cw, right, x + cx + mw, right)];
+    let rows = [(0.0, cy, y, cy), (cy, ch, y + cy, mh), (cy + ch, bottom, y + cy + mh, bottom)];
+    for (sy, sh, dy, dh) in rows {
+        for (sx, sw, dx, dw) in cols {
+            if sw <= 0.0 || sh <= 0.0 || dw <= 0.0 || dh <= 0.0 {
+                continue;
+            }
+            let Some(sub) = tex.sub(sx as u16, sy as u16, sw as u16, sh as u16) else { continue };
+            out.push(Quad::sprite(sub, dx, dy, false).scaled(dw, dh).tint(color, 255).blend(blend));
+        }
+    }
+}

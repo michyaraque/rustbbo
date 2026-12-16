@@ -115,6 +115,12 @@ impl FigureData {
         self.palettes.get(&palette)?.get(&id).copied()
     }
 
+    pub fn part_color(&self, figure: &[FigureEntry], kind: PartKind) -> Option<u32> {
+        let entry = figure.iter().find(|e| e.kind == kind)?;
+        let settype = self.types.get(&kind)?;
+        self.color(settype.palette, *entry.colors.first()?)
+    }
+
     pub fn set_count(&self) -> usize {
         self.types.values().map(|t| t.sets.len()).sum()
     }
