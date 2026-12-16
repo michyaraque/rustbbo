@@ -3,7 +3,8 @@ mod view;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    NavigatorSettings, SearchResults, parse_collapsed_categories, parse_guest_room_result, parse_navigator_metadata, parse_search_results,
+    NavigatorSettings, SavedSearch, SearchResults, parse_collapsed_categories, parse_guest_room_result, parse_navigator_metadata,
+    parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
@@ -33,6 +34,7 @@ pub struct Navigator {
     drag: Option<(i32, i32)>,
     filter_popup: Option<Window>,
     room_popup: Option<RoomInfoPopup>,
+    saved: Vec<SavedSearch>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -43,6 +45,7 @@ impl ModuleDef<Client> for Navigator {
         "NavigatorMetaData",
         "NavigatorSearchResultBlocks",
         "NavigatorCollapsedCategories",
+        "NavigatorSavedSearches",
         "GetGuestRoomResult",
     ]);
 }
@@ -87,6 +90,7 @@ impl Navigator {
         view.set_filter(0, "");
         self.view = Some(view);
         self.refresh_tabs(ctx);
+        self.refresh_links(ctx);
     }
 
     fn refresh_tabs(&mut self, ctx: &mut Ctx) {
@@ -155,6 +159,23 @@ impl Navigator {
         self.filter_popup = Some(popup);
     }
 
+    fn refresh_links(&mut self, ctx: &mut Ctx) {
+        let captions: Vec<String> = self
+            .saved
+            .iter()
+            .map(|s| {
+                let title = match s.code.strip_prefix("category__") {
+                    Some(category) => category.to_string(),
+                    None => text(ctx, &format!("navigator.searchcode.title.{}", s.code), &s.code),
+                };
+                if s.filter.is_empty() { title } else { format!("{title} - {}", s.filter) }
+            })
+            .collect();
+        if let Some(view) = self.view.as_mut() {
+            view.set_quick_links(&captions);
+        }
+    }
+
     fn toggle_info(&mut self, ctx: &mut Ctx, id: i32) {
         if self.room_popup.take().is_some_and(|p| p.room_id == id) {
             return;
@@ -207,6 +228,31 @@ impl Navigator {
                 self.visible = false;
             }
             Click::Info(id) => self.toggle_info(ctx, id),
+            Click::TogglePane => {
+                let visible = !view.left_pane_visible();
+                view.set_left_pane(visible);
+            }
+            Click::QuickLink(i) => {
+                if let Some(saved) = self.saved.get(i).cloned() {
+                    self.search(ctx, &saved.code, &saved.filter);
+                }
+            }
+            Click::RemoveQuickLink(i) => {
+                if let Some(id) = self.saved.get(i).map(|s| s.id) {
+                    ctx.send("NavigatorDeleteSavedSearch", |w| {
+                        w.int(id);
+                    });
+                }
+            }
+            Click::AddQuickLink(i) => {
+                if let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(i)).map(|b| b.code.clone()) {
+                    let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
+                    ctx.send("NavigatorAddSavedSearch", |w| {
+                        w.str(&code).str(&filter);
+                    });
+                    view.set_left_pane(true);
+                }
+            }
             Click::Collapse(i) => self.set_collapsed(ctx, i, true),
             Click::Expand(i) => self.set_collapsed(ctx, i, false),
             Click::ShowMore(i) => {
@@ -264,6 +310,10 @@ impl Module<Client> for Navigator {
                 }
             }
             "NavigatorCollapsedCategories" => self.collapsed = parse_collapsed_categories(r).unwrap_or_default(),
+            "NavigatorSavedSearches" => {
+                self.saved = parse_saved_searches(r).unwrap_or_default();
+                self.refresh_links(ctx);
+            }
             "NavigatorSearchResultBlocks" => {
                 if let Ok(results) = parse_search_results(r) {
                     self.last = Some((results.code.clone(), results.filter.clone()));

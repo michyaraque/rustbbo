@@ -162,11 +162,9 @@ impl ChatSkins {
     }
 }
 
-const WINDOW_LAYOUT_PREFIX: &str = "habbo_window_layout";
-
 fn load_templates(http: &Http, bundle: &Bundle, descriptions: &Descriptions) -> Templates {
     let mut templates = Templates::default();
-    let mut names: Vec<&str> = descriptions.window_layouts().filter(|n| n.starts_with(WINDOW_LAYOUT_PREFIX)).collect();
+    let mut names: Vec<&str> = descriptions.window_layouts().filter(|n| bundle.url(n).is_some()).collect();
     names.sort_unstable();
     names.dedup();
     for name in names {

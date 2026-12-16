@@ -64,6 +64,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
     let mut deframer = Deframer::default();
     let mut out = Out { socket: &mut socket, protocol, buf: Vec::new() };
     let mut last_tick = Instant::now();
+    let mut saved = navigator::SavedSearches::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -111,6 +112,11 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                     })?;
                 }
                 "NewNavigatorInit" => navigator::init(&mut out)?,
+                "NavigatorAddSavedSearch" => {
+                    let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
+                    saved.add(&mut out, code, filter)?;
+                }
+                "NavigatorDeleteSavedSearch" => saved.delete(&mut out, r.int().unwrap_or(0))?,
                 "NewNavigatorSearch" => {
                     let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
                     navigator::search(&mut out, &code, &filter)?;
