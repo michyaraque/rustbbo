@@ -28,6 +28,8 @@ pub struct Node {
     pub state: State,
     pub scroll: i32,
     pub extent: i32,
+    pub items: Vec<String>,
+    pub width_limits: (i32, i32),
 }
 
 impl Default for Node {
@@ -52,6 +54,8 @@ impl Default for Node {
             state: State::Default,
             scroll: 0,
             extent: 0,
+            items: Vec::new(),
+            width_limits: (0, 0),
         }
     }
 }
@@ -96,6 +100,15 @@ impl Node {
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| Some((v.attr("key")?.into(), v.attr("value")?.into())))
             .collect();
+        let items = e
+            .child("variables")
+            .into_iter()
+            .flat_map(|v| v.children_named("var"))
+            .filter(|v| v.attr("key") == Some("item_array"))
+            .flat_map(|v| v.child("value").and_then(|v| v.child("Array")).into_iter())
+            .flat_map(|a| a.children_named("var"))
+            .filter_map(|v| v.attr("value").map(|t| localize(t, lookup)))
+            .collect();
         let children = e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
         let named =
             e.child("params").map(|p| p.children_named("param").filter_map(|p| p.attr("name")).fold(0, |acc, n| acc | param::named(n)));
@@ -124,6 +137,8 @@ impl Node {
             state: State::Default,
             scroll: 0,
             extent: 0,
+            items,
+            width_limits: (num("width_min") as i32, num("width_max") as i32),
         }
     }
 
@@ -140,6 +155,13 @@ impl Node {
             return Some(self);
         }
         self.children.iter().find_map(|c| c.find(name))
+    }
+
+    pub fn take(&mut self, name: &str) -> Option<Node> {
+        if let Some(i) = self.children.iter().position(|c| &*c.name == name) {
+            return Some(self.children.remove(i));
+        }
+        self.children.iter_mut().find_map(|c| c.take(name))
     }
 
     pub fn find_tag_mut(&mut self, tag: &str) -> Option<&mut Node> {

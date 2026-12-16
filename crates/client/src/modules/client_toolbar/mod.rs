@@ -6,7 +6,7 @@ use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
 
 use self::bar::{BarState, BottomBar, Features};
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 
@@ -51,7 +51,10 @@ impl Toolbar {
                 ctx.state.room = None;
                 bar.set_state(BarState::Hotel);
             }
-            other => log::info!("toolbar: {other} is not ported yet"),
+            other => match ToolbarIcon::from_region(other) {
+                Some(icon) => ctx.emit(Event::Toolbar(icon)),
+                None => log::info!("toolbar: {other} is not ported yet"),
+            },
         }
     }
 

@@ -83,11 +83,8 @@ impl GuestRoom {
         let bits = r.int()?;
         let thumbnail = if bits & THUMBNAIL != 0 { Some(r.string()?) } else { None };
         let group = if bits & GROUP != 0 { Some(RoomGroup { id: r.int()?, name: r.string()?, badge: r.string()? }) } else { None };
-        let ad = if bits & ROOM_AD != 0 {
-            Some(RoomAd { name: r.string()?, description: r.string()?, expires_in_min: r.int()? })
-        } else {
-            None
-        };
+        let ad =
+            if bits & ROOM_AD != 0 { Some(RoomAd { name: r.string()?, description: r.string()?, expires_in_min: r.int()? }) } else { None };
         Ok(Self {
             id,
             name,
@@ -118,10 +115,11 @@ impl GuestRoom {
         for tag in &self.tags {
             w.str(tag);
         }
-        let bits = i32::from(self.thumbnail.is_some()) * THUMBNAIL
-            | i32::from(self.group.is_some()) * GROUP
-            | i32::from(self.ad.is_some()) * ROOM_AD
-            | i32::from(self.show_owner) * SHOW_OWNER;
+        let flag = |on: bool, bit: i32| if on { bit } else { 0 };
+        let bits = flag(self.thumbnail.is_some(), THUMBNAIL)
+            | flag(self.group.is_some(), GROUP)
+            | flag(self.ad.is_some(), ROOM_AD)
+            | flag(self.show_owner, SHOW_OWNER);
         w.int(bits);
         if let Some(t) = &self.thumbnail {
             w.str(t);

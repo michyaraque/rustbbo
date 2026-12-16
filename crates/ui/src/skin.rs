@@ -111,6 +111,7 @@ pub enum State {
     Hovering,
     Pressed,
     Disabled,
+    Selected,
 }
 
 impl State {
@@ -120,6 +121,7 @@ impl State {
             State::Hovering => "hovering",
             State::Pressed => "pressed",
             State::Disabled => "disabled",
+            State::Selected => "selected",
         }
     }
 }

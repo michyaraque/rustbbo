@@ -49,7 +49,7 @@ fn etching_offset(position: &str) -> Option<(i32, i32)> {
     })
 }
 
-fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
+pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
     static PLAIN: std::sync::LazyLock<TextStyle> = std::sync::LazyLock::new(TextStyle::default);
     let base = node.var("text_style").and_then(|n| styles.get(n)).unwrap_or(&PLAIN);
     let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;

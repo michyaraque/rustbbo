@@ -202,6 +202,7 @@ pub struct UiContent {
     pub purse: Layout,
     pub room_tools: Layout,
     pub event_info: Layout,
+    pub navigator: Layout,
 }
 
 impl UiContent {
@@ -212,6 +213,7 @@ impl UiContent {
             Bundle::load(http, root, "toolbar-com")?,
             Bundle::load(http, root, "friend-bar-com")?,
             Bundle::load(http, root, "navigator-com")?,
+            Bundle::load(http, root, "new-navigator")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -230,6 +232,7 @@ impl UiContent {
         let (friend_bar, friend_tab, find_tab) =
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
         let event_info = parse(4, "iro_event_info_xml")?;
+        let navigator = parse(5, "navigator_frame_2_xml")?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -237,6 +240,7 @@ impl UiContent {
             bundles,
             image_library,
             event_info,
+            navigator,
             chat_input,
             own_avatar_menu,
             avatar_menu,

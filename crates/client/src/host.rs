@@ -42,6 +42,7 @@ pub enum Event {
     Drag { dx: f32, dy: f32 },
     Text(String),
     Submit { focus: Focus },
+    Toolbar(ToolbarIcon),
     RoomEntered { room_id: i32 },
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
@@ -147,6 +148,40 @@ pub struct State {
     pub whisper: Option<String>,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToolbarIcon {
+    Home,
+    Navigator,
+    Progression,
+    Games,
+    Stories,
+    Catalogue,
+    Builder,
+    Inventory,
+    MeMenu,
+    WiredMenu,
+    Camera,
+}
+
+impl ToolbarIcon {
+    pub fn from_region(name: &str) -> Option<Self> {
+        Some(match name {
+            "HOME" => Self::Home,
+            "NAVIGATOR" => Self::Navigator,
+            "PROGRESSION" => Self::Progression,
+            "GAMES" => Self::Games,
+            "STORIES" => Self::Stories,
+            "CATALOGUE" => Self::Catalogue,
+            "BUILDER" => Self::Builder,
+            "INVENTORY" => Self::Inventory,
+            "MEMENU" => Self::MeMenu,
+            "WIRED_MENU" => Self::WiredMenu,
+            "CAMERA" => Self::Camera,
+            _ => return None,
+        })
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

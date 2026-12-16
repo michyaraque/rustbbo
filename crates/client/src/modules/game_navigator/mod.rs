@@ -1,19 +1,44 @@
+mod view;
+
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::NavigatorSettings;
+use proto::messages::{
+    NavigatorSettings, SearchResults, parse_collapsed_categories, parse_guest_room_result, parse_navigator_metadata, parse_search_results,
+};
 use proto::wire::Reader;
 
-use crate::host::{Client, Ctx};
+use self::view::{Click, NavigatorView};
+use crate::engine::text::{FontFace, Style};
+use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
+use crate::windows::WindowPainter;
+
+const NAME: &str = "game_navigator";
+const SEARCH_FIELD: &str = "search";
+const DEFAULT_CODE: &str = "official_view";
+const WHEEL_STEP: i32 = 20;
+const TAB_FONT: Style = Style::new(FontFace::Ubuntu, 12, 0);
 
 #[derive(Default)]
 pub struct Navigator {
     entered: bool,
+    view: Option<NavigatorView>,
+    visible: bool,
+    placed: bool,
+    contexts: Vec<String>,
+    collapsed: Vec<String>,
+    last: Option<(String, String)>,
+    results: Option<SearchResults>,
+    drag: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for Navigator {
-    const MANIFEST: Manifest = Manifest::new("game_navigator").describe("Enters the start room and follows forwards").packets(&[
+    const MANIFEST: Manifest = Manifest::new(NAME).describe("Room navigator window and start room entry").layer(110).packets(&[
         "NavigatorSettings",
         "RoomEntryInfo",
         "RoomForward",
+        "NavigatorMetaData",
+        "NavigatorSearchResultBlocks",
+        "NavigatorCollapsedCategories",
+        "GetGuestRoomResult",
     ]);
 }
 
@@ -24,13 +49,137 @@ pub fn open_room(ctx: &mut Ctx, room_id: i32) {
     });
 }
 
+fn text(ctx: &Ctx, key: &str, fallback: &str) -> String {
+    ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| fallback.to_string())
+}
+
+impl Navigator {
+    fn search(&mut self, ctx: &mut Ctx, code: &str, filter: &str) {
+        ctx.send("NewNavigatorSearch", |w| {
+            w.str(code).str(filter);
+        });
+        self.last = Some((code.to_string(), filter.to_string()));
+    }
+
+    fn toggle(&mut self, ctx: &mut Ctx) {
+        self.visible = !self.visible;
+        if self.visible {
+            let (code, filter) = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
+            self.search(ctx, &code, &filter);
+        }
+    }
+
+    fn ensure_view(&mut self, ctx: &mut Ctx) {
+        if self.view.is_some() {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(mut view) = NavigatorView::new(boot.content.ui.navigator.root.clone()) else {
+            log::warn!("navigator layout is missing templates");
+            return;
+        };
+        view.set_placeholder(text(ctx, "navigator.filter.input.placeholder", "filter rooms by..."));
+        view.set_filter(0, "");
+        self.view = Some(view);
+        self.refresh_tabs(ctx);
+    }
+
+    fn refresh_tabs(&mut self, ctx: &mut Ctx) {
+        let codes = self.contexts.clone();
+        let captions: Vec<String> = codes.iter().map(|c| text(ctx, &format!("navigator.toplevelview.{c}"), c)).collect();
+        let Some(view) = self.view.as_mut() else { return };
+        let text = &mut ctx.state.text;
+        let widths: Vec<i32> = captions.iter().map(|c| text.width(TAB_FONT, c).round() as i32).collect();
+        view.set_tabs(
+            codes,
+            |c| captions[self.contexts.iter().position(|x| x == c).unwrap_or(0)].clone(),
+            |t| captions.iter().position(|c| c == t).map_or(0, |i| widths[i]),
+        );
+    }
+
+    fn render(&mut self, ctx: &mut Ctx) {
+        let (Some(view), Some(results)) = (self.view.as_mut(), self.results.as_ref()) else { return };
+        let texts = ctx.state.boot.as_ref().map(|b| b.gamedata.clone());
+        view.show_results(results, &self.collapsed, |b| {
+            if b.text.is_empty() {
+                texts
+                    .as_ref()
+                    .and_then(|t| t.texts.get(&format!("navigator.searchcode.title.{}", b.code)))
+                    .unwrap_or_else(|| b.code.clone())
+            } else {
+                b.text.clone()
+            }
+        });
+        if let Some(boot) = ctx.state.boot.clone() {
+            crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
+        }
+    }
+
+    fn set_collapsed(&mut self, ctx: &mut Ctx, index: usize, collapse: bool) {
+        let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(index)).map(|b| b.code.clone()) else { return };
+        let composer = if collapse { "NavigatorAddCollapsedCategory" } else { "NavigatorRemoveCollapsedCategory" };
+        ctx.send(composer, |w| {
+            w.str(&code);
+        });
+        self.collapsed.retain(|c| *c != code);
+        if collapse {
+            self.collapsed.push(code);
+        }
+        self.render(ctx);
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
+        if !view.window.contains(x, y) {
+            return;
+        }
+        if view.window.drag_handle(x, y) {
+            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+        }
+        let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };
+        let current = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
+        match click {
+            Click::Close => self.visible = false,
+            Click::Tab(i) => {
+                if let Some(code) = view.tabs.get(i).cloned() {
+                    self.search(ctx, &code, "");
+                }
+            }
+            Click::Room(id) => {
+                ctx.send("GetGuestRoom", |w| {
+                    w.int(id).int(0).int(1);
+                });
+                self.visible = false;
+            }
+            Click::Collapse(i) => self.set_collapsed(ctx, i, true),
+            Click::Expand(i) => self.set_collapsed(ctx, i, false),
+            Click::ShowMore(i) => {
+                if let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(i)).map(|b| b.code.clone()) {
+                    let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
+                    self.search(ctx, &code, &filter);
+                }
+            }
+            Click::Back => self.search(ctx, &current.0, ""),
+            Click::SearchField => {
+                let text = NavigatorView::parse_filter(&current.1).1.to_string();
+                ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, text));
+            }
+            Click::ClearSearch => view.set_search_text("", false),
+            Click::Refresh => self.search(ctx, &current.0, &current.1),
+            Click::Filter => {
+                let next = (view.filter_index + 1) % 5;
+                let text = NavigatorView::parse_filter(&current.1).1.to_string();
+                view.set_filter(next, &text);
+            }
+        }
+    }
+}
+
 impl Module<Client> for Navigator {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "NavigatorSettings" if !self.entered => {
-                let Ok(s) = NavigatorSettings::parse(r) else {
-                    return;
-                };
+                let Ok(s) = NavigatorSettings::parse(r) else { return };
                 let target = if s.room_to_enter > 0 { s.room_to_enter } else { s.home_room };
                 if target > 0 {
                     self.entered = true;
@@ -49,7 +198,82 @@ impl Module<Client> for Navigator {
                     open_room(ctx, id);
                 }
             }
+            "GetGuestRoomResult" => {
+                if let Ok(result) = parse_guest_room_result(r)
+                    && result.forward
+                {
+                    open_room(ctx, result.room.id);
+                }
+            }
+            "NavigatorMetaData" => {
+                if let Ok(contexts) = parse_navigator_metadata(r) {
+                    self.contexts = contexts.into_iter().map(|c| c.code).collect();
+                    self.refresh_tabs(ctx);
+                }
+            }
+            "NavigatorCollapsedCategories" => self.collapsed = parse_collapsed_categories(r).unwrap_or_default(),
+            "NavigatorSearchResultBlocks" => {
+                if let Ok(results) = parse_search_results(r) {
+                    self.last = Some((results.code.clone(), results.filter.clone()));
+                    self.results = Some(results);
+                    self.ensure_view(ctx);
+                    self.render(ctx);
+                    self.visible = true;
+                }
+            }
             _ => {}
         }
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match event {
+            Event::Authenticated { .. } => ctx.send("NewNavigatorInit", |_| {}),
+            Event::Toolbar(ToolbarIcon::Navigator) => self.toggle(ctx),
+            Event::RoomEntered { .. } => self.visible = false,
+            &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Release { .. } => self.drag = None,
+            &Event::Hover { x, y } => {
+                let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
+                if let Some((dx, dy)) = self.drag {
+                    view.window.origin = (x as i32 - dx, y as i32 - dy);
+                }
+                view.window.hover(x as i32, y as i32, false);
+            }
+            &Event::Wheel { steps, x, y } => {
+                if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
+                    view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
+                }
+            }
+            Event::Submit { focus } if focus.is(NAME, SEARCH_FIELD) => {
+                let code = self.last.as_ref().map_or(DEFAULT_CODE.to_string(), |l| l.0.clone());
+                let prefix = self.view.as_ref().map_or("", |v| v.filter_prefix());
+                self.search(ctx, &code, &format!("{prefix}{}", focus.text));
+                ctx.state.focus = None;
+            }
+            _ => {}
+        }
+    }
+
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if !self.visible {
+            return;
+        }
+        self.ensure_view(ctx);
+        let state = &mut *ctx.state;
+        let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.as_ref()) else { return };
+        if !self.placed {
+            let b = view.window.root.rect;
+            view.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
+            self.placed = true;
+        }
+        match state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)) {
+            Some(focus) => view.set_search_text(&focus.text, true),
+            None => {
+                let typed = self.last.as_ref().map(|l| NavigatorView::parse_filter(&l.1).1.to_string()).unwrap_or_default();
+                view.set_search_text(&typed, false);
+            }
+        }
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .window(&view.window, &mut state.ui_rects);
     }
 }
