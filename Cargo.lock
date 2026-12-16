@@ -1554,92 +1554,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "oc-assets"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "bytes",
- "crossbeam-channel",
- "flate2",
- "log",
- "png",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "ureq",
-]
-
-[[package]]
-name = "oc-client"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "bytes",
- "crossbeam-channel",
- "env_logger",
- "fontdue",
- "glam",
- "log",
- "oc-assets",
- "oc-core",
- "oc-proto",
- "oc-render",
- "oc-room",
- "png",
- "serde",
- "serde_json",
- "tungstenite",
- "wgpu",
- "winit",
-]
-
-[[package]]
-name = "oc-core"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "log",
- "oc-proto",
-]
-
-[[package]]
-name = "oc-proto"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "bytes",
- "getrandom 0.4.4",
- "num-bigint",
- "num-traits",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "oc-render"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "etagere",
- "glam",
- "log",
- "wgpu",
- "winit",
-]
-
-[[package]]
-name = "oc-room"
-version = "0.1.0"
-dependencies = [
- "ahash",
- "glam",
- "oc-assets",
- "oc-proto",
- "quick-xml 0.42.0",
-]
-
-[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1972,6 +1886,92 @@ dependencies = [
  "libc",
  "untrusted",
  "windows-sys 0.52.0",
+]
+
+[[package]]
+name = "rustbbo-assets"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "bytes",
+ "crossbeam-channel",
+ "flate2",
+ "log",
+ "png",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ureq",
+]
+
+[[package]]
+name = "rustbbo-client"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "bytes",
+ "crossbeam-channel",
+ "env_logger",
+ "fontdue",
+ "glam",
+ "log",
+ "png",
+ "rustbbo-assets",
+ "rustbbo-core",
+ "rustbbo-proto",
+ "rustbbo-render",
+ "rustbbo-room",
+ "serde",
+ "serde_json",
+ "tungstenite",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
+name = "rustbbo-core"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "log",
+ "rustbbo-proto",
+]
+
+[[package]]
+name = "rustbbo-proto"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "bytes",
+ "getrandom 0.4.4",
+ "num-bigint",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rustbbo-render"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "etagere",
+ "glam",
+ "log",
+ "wgpu",
+ "winit",
+]
+
+[[package]]
+name = "rustbbo-room"
+version = "0.1.0"
+dependencies = [
+ "ahash",
+ "glam",
+ "quick-xml 0.42.0",
+ "rustbbo-assets",
+ "rustbbo-proto",
 ]
 
 [[package]]

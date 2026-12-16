@@ -1,0 +1,34 @@
+mod room;
+mod server;
+
+use rustbbo_core::{Manifest, Module, ModuleDef};
+
+use crate::host::{Client, Ctx, Event};
+
+#[derive(Default)]
+pub struct Demo {
+    started: bool,
+}
+
+impl ModuleDef<Client> for Demo {
+    const MANIFEST: Manifest = Manifest::new("client_demo").describe("Offline demo hotel on localhost").autoload(5);
+}
+
+impl Module<Client> for Demo {
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        if self.started || !ctx.state.settings.demo {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.clone() else {
+            return;
+        };
+        self.started = true;
+        match server::spawn(boot.protocol.clone(), room::DemoRoom::new(&boot.gamedata.furnidata)) {
+            Ok(url) => {
+                log::info!("demo hotel listening on {url}");
+                ctx.emit(Event::LocalServer { url });
+            }
+            Err(e) => log::error!("demo hotel: {e}"),
+        }
+    }
+}
