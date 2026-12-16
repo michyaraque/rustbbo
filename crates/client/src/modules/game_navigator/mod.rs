@@ -9,7 +9,8 @@ use proto::wire::Reader;
 use self::view::{Click, NavigatorView};
 use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
-use crate::windows::WindowPainter;
+use crate::windows::{WindowPainter, drop_list};
+use ui::window::Window;
 
 const NAME: &str = "game_navigator";
 const SEARCH_FIELD: &str = "search";
@@ -28,6 +29,7 @@ pub struct Navigator {
     last: Option<(String, String)>,
     results: Option<SearchResults>,
     drag: Option<(i32, i32)>,
+    filter_popup: Option<Window>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -128,7 +130,32 @@ impl Navigator {
         self.render(ctx);
     }
 
+    fn pick_filter(&mut self, x: i32, y: i32) -> bool {
+        let Some(popup) = self.filter_popup.take() else { return false };
+        let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
+        if let (Some(index), Some(view)) = (picked, self.view.as_mut()) {
+            let text = NavigatorView::parse_filter(&self.last.as_ref().map(|l| l.1.clone()).unwrap_or_default()).1.to_string();
+            view.set_filter(index, &text);
+        }
+        popup.contains(x, y)
+    }
+
+    fn open_filter(&mut self, ctx: &Ctx) {
+        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.as_ref()) else { return };
+        let (Some(menu), Some(rect)) = (view.window.root.find("filter_type_drop_menu"), view.window.rect_of("filter_type_drop_menu"))
+        else {
+            return;
+        };
+        let mut popup = drop_list(&boot.content.ui, menu, view.filter_index);
+        popup.origin = (rect.x, rect.y + rect.h);
+        popup.arrange();
+        self.filter_popup = Some(popup);
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.pick_filter(x, y) {
+            return;
+        }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if !view.window.contains(x, y) {
             return;
@@ -166,11 +193,7 @@ impl Navigator {
             }
             Click::ClearSearch => view.set_search_text("", false),
             Click::Refresh => self.search(ctx, &current.0, &current.1),
-            Click::Filter => {
-                let next = (view.filter_index + 1) % 5;
-                let text = NavigatorView::parse_filter(&current.1).1.to_string();
-                view.set_filter(next, &text);
-            }
+            Click::Filter => self.open_filter(ctx),
         }
     }
 }
@@ -238,6 +261,9 @@ impl Module<Client> for Navigator {
                     view.window.origin = (x as i32 - dx, y as i32 - dy);
                 }
                 view.window.hover(x as i32, y as i32, false);
+                if let Some(popup) = self.filter_popup.as_mut() {
+                    popup.hover(x as i32, y as i32, false);
+                }
             }
             &Event::Wheel { steps, x, y } => {
                 if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
@@ -273,7 +299,10 @@ impl Module<Client> for Navigator {
                 view.set_search_text(&typed, false);
             }
         }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-            .window(&view.window, &mut state.ui_rects);
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        painter.window(&view.window, &mut state.ui_rects);
+        if let Some(popup) = self.filter_popup.as_ref() {
+            painter.window(popup, &mut state.ui_rects);
+        }
     }
 }
