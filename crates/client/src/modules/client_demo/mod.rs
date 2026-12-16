@@ -3,6 +3,8 @@ mod path;
 mod room;
 mod server;
 mod stock;
+#[cfg(test)]
+mod tests;
 
 use framework::{Manifest, Module, ModuleDef};
 
