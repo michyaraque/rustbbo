@@ -18,6 +18,7 @@ const TEXT_COLOR: &str = "0x000000";
 const FILTERS: [&str; 5] = ["", "roomname:", "owner:", "tag:", "group:"];
 
 pub struct Templates {
+    quick_link: Node,
     category: Node,
     collapsed: Node,
     row: Node,
@@ -46,10 +47,14 @@ pub enum Click {
     ClearSearch,
     Refresh,
     Filter,
+    TogglePane,
+    QuickLink(usize),
+    RemoveQuickLink(usize),
+    AddQuickLink(usize),
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
-    path.iter().find_map(|p| p.strip_prefix(prefix)).and_then(|i| i.parse().ok())
+    path.iter().find_map(|p| p.strip_prefix(prefix).and_then(|i| i.parse().ok()))
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
@@ -64,12 +69,18 @@ pub fn classify(path: &[String]) -> Option<Click> {
         }
         "category_expand" => Click::Expand(block?),
         "category_show_more" => Click::ShowMore(block?),
+        "category_add_quick_link" => Click::AddQuickLink(block?),
+        "temp_back" => Click::TogglePane,
+        "remove_quick_link" => Click::RemoveQuickLink(index_in(path, "link_")?),
         "category_back" => Click::Back,
         "search_input" => Click::SearchField,
         "clear_search_button" => Click::ClearSearch,
         "refreshButton" => Click::Refresh,
         "_DROPLIST_REGION" | "filter_type_drop_menu" => Click::Filter,
-        _ => Click::Tab(index_in(path, "tab_")?),
+        _ => match index_in(path, "link_") {
+            Some(i) => Click::QuickLink(i),
+            None => Click::Tab(index_in(path, "tab_")?),
+        },
     })
 }
 
@@ -98,13 +109,17 @@ impl NavigatorView {
         let (category, collapsed, no_results) =
             (take("category_container")?, take("category_container_collapsed")?, take("no_results_container")?);
         let tab = take("top_view_select_tab_button")?;
+        let mut quick_link = take("quick_link")?;
+        if let Some(text) = quick_link.find_mut("quick_link_text") {
+            text.caption.clear();
+        }
         let mut category = category;
         let row = category.take("navigator_entry_row_container")?;
         category.take("navigator_entry_tile_container");
         let list_width = root.find("block_results").map_or(407, |b| b.rect.w) - LIST_INSET;
         let mut view = Self {
             window: Window::new(root),
-            templates: Templates { category, collapsed, row, no_results, tab },
+            templates: Templates { quick_link, category, collapsed, row, no_results, tab },
             tabs: Vec::new(),
             filter_index: 0,
             list_width,
@@ -136,6 +151,32 @@ impl NavigatorView {
         self.window.show("left_show_container", !visible);
         if let Some(tabs) = self.window.node_mut("top_view_select_tab_context") {
             tabs.rect.x = if visible { TAB_START } else { TAB_START - shift / 2 };
+        }
+        self.window.arrange();
+    }
+
+    pub fn left_pane_visible(&self) -> bool {
+        self.window.root.find("left_pane").is_some_and(|p| p.visible)
+    }
+
+    pub fn set_quick_links(&mut self, captions: &[String]) {
+        let links: Vec<Node> = captions
+            .iter()
+            .enumerate()
+            .map(|(i, caption)| {
+                let mut link = self.templates.quick_link.clone();
+                link.name = format!("link_{i}").into();
+                if let Some(text) = link.find_mut("quick_link_text") {
+                    text.caption = caption.clone();
+                }
+                link
+            })
+            .collect();
+        if let Some(list) = self.window.root.find_mut("quicklinks_list") {
+            match list.find_tag_mut("_ITEMLIST") {
+                Some(items) => items.children = links,
+                None => list.children = links,
+            }
         }
         self.window.arrange();
     }
@@ -308,7 +349,7 @@ mod tests {
         assert_eq!(usercount_color(13, 25), 0xFFB11B);
         assert_eq!(usercount_color(1, 25), 0x63B162);
         assert_eq!(usercount_color(0, 25), 0xCBCAC1);
-        let path: Vec<String> = ["root", "block_2", "room_7", "go_to_room_region"].iter().map(|s| s.to_string()).collect();
+        let path: Vec<String> = ["root", "block_results", "block_2", "room_7", "go_to_room_region"].iter().map(|s| s.to_string()).collect();
         assert!(matches!(classify(&path), Some(Click::Room(7))));
     }
 }

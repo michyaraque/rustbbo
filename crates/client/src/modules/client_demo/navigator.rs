@@ -107,3 +107,31 @@ pub fn guest_room_result(out: &mut impl Sink, id: i32, forward: bool) -> Result<
         w.bool(forward).bool(false).bool(false).bool(false).int(0).int(0).int(0).bool(true).int(1).bool(false);
     })
 }
+
+#[derive(Default)]
+pub struct SavedSearches {
+    next: i32,
+    items: Vec<(i32, String, String)>,
+}
+
+impl SavedSearches {
+    pub fn add(&mut self, out: &mut impl Sink, code: String, filter: String) -> Result<(), String> {
+        self.next += 1;
+        self.items.push((self.next, code, filter));
+        self.send(out)
+    }
+
+    pub fn delete(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {
+        self.items.retain(|(i, _, _)| *i != id);
+        self.send(out)
+    }
+
+    fn send(&self, out: &mut impl Sink) -> Result<(), String> {
+        out.send("NavigatorSavedSearches", |w| {
+            w.int(self.items.len() as i32);
+            for (id, code, filter) in &self.items {
+                w.int(*id).str(code).str(filter).str("");
+            }
+        })
+    }
+}
