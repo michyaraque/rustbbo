@@ -11,11 +11,11 @@ fn draws_sprites_tiles_and_frees_pages() {
         eprintln!("no GPU adapter; skipping");
         return;
     };
-    let region = r.upload(2, 1, &[255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
+    let owned = r.upload(2, 1, &[255, 0, 0, 255, 0, 255, 0, 255]).unwrap();
     let mut list = DrawList::default();
-    list.push(Quad { axis_x: [20.0, 0.0], axis_y: [0.0, 10.0], ..Quad::sprite(region, 0.0, 0.0, false) });
-    list.push(Quad { axis_x: [20.0, 0.0], axis_y: [0.0, 10.0], ..Quad::sprite(region, 0.0, 10.0, true) });
-    list.push(Quad { axis_x: [40.0, 0.0], axis_y: [0.0, 10.0], repeat: [2.0, 1.0], ..Quad::sprite(region, 0.0, 20.0, false) });
+    list.push(Quad { axis_x: [20.0, 0.0], axis_y: [0.0, 10.0], ..Quad::sprite(owned.rect, 0.0, 0.0, false) });
+    list.push(Quad { axis_x: [20.0, 0.0], axis_y: [0.0, 10.0], ..Quad::sprite(owned.rect, 0.0, 10.0, true) });
+    list.push(Quad { axis_x: [40.0, 0.0], axis_y: [0.0, 10.0], repeat: [2.0, 1.0], ..Quad::sprite(owned.rect, 0.0, 20.0, false) });
     list.push(r.solid([0.0, 30.0], [10.0, 0.0], [0.0, 10.0], 0xffffff, 128).blend(Blend::Add));
     let img = r.render_to_rgba((64, 64), [0.0, 0.0], &list);
     assert_eq!(px(&img, 64, 5, 5), [255, 0, 0, 255]);
@@ -28,6 +28,6 @@ fn draws_sprites_tiles_and_frees_pages() {
     assert_eq!(px(&img, 64, 60, 60), [0, 0, 0, 255]);
 
     let pages = r.atlas.page_count();
-    r.free(region);
+    r.free(owned);
     assert_eq!(r.atlas.page_count(), pages, "white texel keeps page 0 alive");
 }
