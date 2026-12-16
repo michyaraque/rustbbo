@@ -1,3 +1,4 @@
+mod catalog;
 mod chat;
 mod friends;
 mod inventory;
@@ -6,6 +7,7 @@ mod objects;
 mod room;
 mod units;
 
+pub use catalog::*;
 pub use chat::*;
 pub use friends::*;
 pub use inventory::*;
@@ -153,6 +155,53 @@ mod tests {
         assert_eq!(list.items[0], chair);
         assert_eq!(list.items[1], poster);
         assert!(!list.items[0].rented());
+    }
+
+    #[test]
+    fn catalog_index_and_page_round_trip() {
+        let leaf = CatalogNode {
+            visible: true,
+            icon: 7,
+            page_id: 12,
+            page_name: "chairs".into(),
+            localization: "Chairs".into(),
+            offer_ids: vec![100],
+            children: vec![],
+        };
+        let root = CatalogNode { page_id: -1, page_name: "root".into(), localization: "".into(), children: vec![leaf], ..CatalogNode::clone(&CatalogNode {
+            visible: true, icon: 0, page_id: 0, page_name: String::new(), localization: String::new(), offer_ids: vec![], children: vec![] }) };
+        let b = body(|w| {
+            root.write(w);
+            w.bool(false).str("NORMAL");
+        });
+        let index = parse_catalog_index(&mut Reader::new(&b)).unwrap();
+        assert_eq!(index.root, root);
+        let page = CatalogPage {
+            page_id: 12,
+            catalog_type: "NORMAL".into(),
+            layout: "default_3x3".into(),
+            images: vec!["header".into()],
+            texts: vec!["Sit down".into()],
+            offers: vec![CatalogOffer {
+                id: 100,
+                localization: "chair_norja".into(),
+                rent: false,
+                credits: 3,
+                points: 0,
+                points_type: 0,
+                silver: 0,
+                giftable: true,
+                products: vec![CatalogProduct { kind: "s".into(), class_id: 30, extra: String::new(), count: 1, limited: None }],
+                club_level: 0,
+                bundle_allowed: true,
+                preview_image: String::new(),
+            }],
+            offer_id: -1,
+            season_currency_as_credits: false,
+            front_page: vec![],
+        };
+        let b = body(|w| page.write(w));
+        assert_eq!(parse_catalog_page(&mut Reader::new(&b)).unwrap(), page);
     }
 
     #[test]

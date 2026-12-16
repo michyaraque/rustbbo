@@ -1,0 +1,208 @@
+use crate::wire::{Reader, WireResult, Writer};
+
+const BADGE: &str = "b";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogNode {
+    pub visible: bool,
+    pub icon: i32,
+    pub page_id: i32,
+    pub page_name: String,
+    pub localization: String,
+    pub offer_ids: Vec<i32>,
+    pub children: Vec<CatalogNode>,
+}
+
+impl CatalogNode {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (visible, icon, page_id, page_name, localization) = (r.bool()?, r.int()?, r.int()?, r.string()?, r.string()?);
+        let offer_ids = (0..r.int()?.max(0)).map(|_| r.int()).collect::<WireResult<_>>()?;
+        let children = (0..r.int()?.max(0)).map(|_| CatalogNode::parse(r)).collect::<WireResult<_>>()?;
+        Ok(Self { visible, icon, page_id, page_name, localization, offer_ids, children })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.bool(self.visible).int(self.icon).int(self.page_id).str(&self.page_name).str(&self.localization);
+        w.int(self.offer_ids.len() as i32);
+        for id in &self.offer_ids {
+            w.int(*id);
+        }
+        w.int(self.children.len() as i32);
+        for child in &self.children {
+            child.write(w);
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogIndex {
+    pub root: CatalogNode,
+    pub new_additions: bool,
+    pub catalog_type: String,
+}
+
+pub fn parse_catalog_index(r: &mut Reader) -> WireResult<CatalogIndex> {
+    Ok(CatalogIndex { root: CatalogNode::parse(r)?, new_additions: r.bool()?, catalog_type: r.string()? })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LimitedEdition {
+    pub series_size: i32,
+    pub items_left: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogProduct {
+    pub kind: String,
+    pub class_id: i32,
+    pub extra: String,
+    pub count: i32,
+    pub limited: Option<LimitedEdition>,
+}
+
+impl CatalogProduct {
+    fn parse(r: &mut Reader) -> WireResult<Self> {
+        let kind = r.string()?;
+        if kind == BADGE {
+            return Ok(Self { kind, class_id: 0, extra: r.string()?, count: 1, limited: None });
+        }
+        let (class_id, extra, count) = (r.int()?, r.string()?, r.int()?);
+        let limited = if r.bool()? { Some(LimitedEdition { series_size: r.int()?, items_left: r.int()? }) } else { None };
+        Ok(Self { kind, class_id, extra, count, limited })
+    }
+
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.kind);
+        if self.kind == BADGE {
+            w.str(&self.extra);
+            return;
+        }
+        w.int(self.class_id).str(&self.extra).int(self.count).bool(self.limited.is_some());
+        if let Some(l) = &self.limited {
+            w.int(l.series_size).int(l.items_left);
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogOffer {
+    pub id: i32,
+    pub localization: String,
+    pub rent: bool,
+    pub credits: i32,
+    pub points: i32,
+    pub points_type: i32,
+    pub silver: i32,
+    pub giftable: bool,
+    pub products: Vec<CatalogProduct>,
+    pub club_level: i32,
+    pub bundle_allowed: bool,
+    pub preview_image: String,
+}
+
+impl CatalogOffer {
+    fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (id, localization, rent) = (r.int()?, r.string()?, r.bool()?);
+        let (credits, points, points_type, silver, giftable) = (r.int()?, r.int()?, r.int()?, r.int()?, r.bool()?);
+        let products = (0..r.int()?.max(0)).map(|_| CatalogProduct::parse(r)).collect::<WireResult<_>>()?;
+        let (club_level, bundle_allowed) = (r.int()?, r.bool()?);
+        r.bool()?;
+        let preview_image = r.string()?;
+        Ok(Self { id, localization, rent, credits, points, points_type, silver, giftable, products, club_level, bundle_allowed, preview_image })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.id).str(&self.localization).bool(self.rent);
+        w.int(self.credits).int(self.points).int(self.points_type).int(self.silver).bool(self.giftable);
+        w.int(self.products.len() as i32);
+        for p in &self.products {
+            p.write(w);
+        }
+        w.int(self.club_level).bool(self.bundle_allowed).bool(false).str(&self.preview_image);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FrontPageTarget {
+    Page(String),
+    Offer(i32),
+    Product(String),
+    Unknown(i32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrontPageItem {
+    pub position: i32,
+    pub name: String,
+    pub image: String,
+    pub target: FrontPageTarget,
+    pub expires_in: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CatalogPage {
+    pub page_id: i32,
+    pub catalog_type: String,
+    pub layout: String,
+    pub images: Vec<String>,
+    pub texts: Vec<String>,
+    pub offers: Vec<CatalogOffer>,
+    pub offer_id: i32,
+    pub season_currency_as_credits: bool,
+    pub front_page: Vec<FrontPageItem>,
+}
+
+fn strings(r: &mut Reader) -> WireResult<Vec<String>> {
+    (0..r.int()?.max(0)).map(|_| r.string()).collect()
+}
+
+pub fn parse_catalog_page(r: &mut Reader) -> WireResult<CatalogPage> {
+    let (page_id, catalog_type, layout) = (r.int()?, r.string()?, r.string()?);
+    let (images, texts) = (strings(r)?, strings(r)?);
+    let offers = (0..r.int()?.max(0)).map(|_| CatalogOffer::parse(r)).collect::<WireResult<_>>()?;
+    let (offer_id, season_currency_as_credits) = (r.int()?, r.bool()?);
+    let mut front_page = Vec::new();
+    if r.remaining() > 0 {
+        for _ in 0..r.int()?.max(0) {
+            let (position, name, image, kind) = (r.int()?, r.string()?, r.string()?, r.int()?);
+            let target = match kind {
+                0 => FrontPageTarget::Page(r.string()?),
+                1 => FrontPageTarget::Offer(r.int()?),
+                2 => FrontPageTarget::Product(r.string()?),
+                other => FrontPageTarget::Unknown(other),
+            };
+            front_page.push(FrontPageItem { position, name, image, target, expires_in: r.int()? });
+        }
+    }
+    Ok(CatalogPage { page_id, catalog_type, layout, images, texts, offers, offer_id, season_currency_as_credits, front_page })
+}
+
+impl CatalogPage {
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.page_id).str(&self.catalog_type).str(&self.layout);
+        for list in [&self.images, &self.texts] {
+            w.int(list.len() as i32);
+            for s in list {
+                w.str(s);
+            }
+        }
+        w.int(self.offers.len() as i32);
+        for o in &self.offers {
+            o.write(w);
+        }
+        w.int(self.offer_id).bool(self.season_currency_as_credits).int(0);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NotEnoughBalance {
+    pub credits: bool,
+    pub points: bool,
+    pub points_type: Option<i32>,
+}
+
+pub fn parse_not_enough_balance(r: &mut Reader) -> WireResult<NotEnoughBalance> {
+    let (credits, points) = (r.bool()?, r.bool()?);
+    let points_type = if r.remaining() > 0 { Some(r.int()?) } else { None };
+    Ok(NotEnoughBalance { credits, points, points_type })
+}
