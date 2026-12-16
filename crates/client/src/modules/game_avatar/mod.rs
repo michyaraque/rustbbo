@@ -21,6 +21,7 @@ pub struct Unit {
     pub posture: Option<String>,
     pub can_stand_up: bool,
     pub gesture: Option<(Gesture, Option<f64>)>,
+    pub dance: Option<u8>,
 }
 
 #[derive(Default)]
@@ -44,7 +45,7 @@ impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
         .describe("Users, pets and bots in the room")
         .deps(&["game_room"])
-        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep"])
+        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep", "Dance"])
         .layer(20);
 }
 
@@ -55,6 +56,12 @@ impl Units {
                 let (index, kind) = (r.int()?, r.int()?);
                 if let (Some(u), Some((g, ms))) = (self.map.get_mut(&index), Gesture::from_expression(kind)) {
                     u.gesture = Some((g, ms.map(|ms| now_ms + ms as f64)));
+                }
+            }
+            "Dance" => {
+                let (index, style) = (r.int()?, r.int()?);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.dance = (1..=4).contains(&style).then_some(style as u8);
                 }
             }
             "Sleep" => {
@@ -77,6 +84,7 @@ impl Units {
                             posture: None,
                             can_stand_up: false,
                             gesture: None,
+                            dance: None,
                             info,
                         },
                     );

@@ -45,6 +45,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     Pose {
         posture,
         gesture: gesture(unit, time_ms),
+        dance: unit.dance.filter(|_| !unit.motion.is_moving()),
         body: (unit.body / 45).rem_euclid(8) as u8,
         head: (unit.head / 45).rem_euclid(8) as u8,
         counter: (time_ms / FRAME_MS) as u32,

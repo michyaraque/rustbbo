@@ -4,6 +4,7 @@ use assets::gamedata::Gamedata;
 use avatar::actions::Actions;
 use avatar::animation::Animations;
 use avatar::compose::Inputs;
+use avatar::effects::EffectAnimation;
 use avatar::figure::{FigureData, FigureMap};
 use room::materials::RoomMaterials;
 use ui::layout::Layout;
@@ -54,11 +55,12 @@ pub struct AvatarContent {
     pub map: FigureMap,
     pub animations: Animations,
     pub actions: Actions,
+    pub dances: Vec<EffectAnimation>,
 }
 
 impl AvatarContent {
     pub fn inputs(&self) -> Inputs<'_> {
-        Inputs { data: &self.figure, map: &self.map, animations: &self.animations, actions: &self.actions }
+        Inputs { data: &self.figure, map: &self.map, animations: &self.animations, actions: &self.actions, dances: &self.dances }
     }
 }
 
@@ -73,8 +75,17 @@ impl AvatarContent {
         let actions_url = gamedata.avatar_actions_url().ok_or("no avatar actions url")?;
         let actions_xml = http.get_text(&actions_url).map_err(|e| e.to_string())?;
         let actions = Actions::parse(&actions_xml, &lib.text(http, "HabboAvatarPartSets")?).map_err(|e| e.to_string())?;
-        log::info!("avatar data: {} sets, {} figure libraries, {} actions", figure.set_count(), map.len(), actions.len());
-        Ok(Self { figure, map, animations, actions })
+        let dances = (1..=4)
+            .map(|n| Include::json(http, root, &format!("Dance{n}")).and_then(|j| EffectAnimation::parse(&j).map_err(|e| e.to_string())))
+            .collect::<Result<Vec<_>, _>>()?;
+        log::info!(
+            "avatar data: {} sets, {} figure libraries, {} actions, {} dances",
+            figure.set_count(),
+            map.len(),
+            actions.len(),
+            dances.len()
+        );
+        Ok(Self { figure, map, animations, actions, dances })
     }
 }
 
@@ -186,13 +197,28 @@ pub struct Include {
     pub png: bytes::Bytes,
 }
 
+fn include_bundle(http: &Http, root: &str, name: &str) -> Result<Bundle, String> {
+    let base = root.trim_end_matches('/').trim_end_matches("assets").to_string() + "include";
+    Bundle::load(http, &base, name)
+}
+
+fn bundle_bytes(http: &Http, bundle: &Bundle, entry: &str) -> Result<bytes::Bytes, String> {
+    bundle.url(entry).ok_or(format!("{entry} missing")).and_then(|u| http.get(&u).map_err(|e| e.to_string()))
+}
+
 impl Include {
     pub fn load(http: &Http, root: &str, name: &'static str) -> Result<Self, String> {
-        let base = root.trim_end_matches('/').trim_end_matches("assets").to_string() + "include";
-        let bundle = Bundle::load(http, &base, name)?;
-        let get =
-            |entry: String| bundle.url(&entry).ok_or(format!("{entry} missing")).and_then(|u| http.get(&u).map_err(|e| e.to_string()));
-        Ok(Self { name, json: get(format!("{name}.json"))?, png: get(format!("{name}.png"))? })
+        let bundle = include_bundle(http, root, name)?;
+        Ok(Self {
+            name,
+            json: bundle_bytes(http, &bundle, &format!("{name}.json"))?,
+            png: bundle_bytes(http, &bundle, &format!("{name}.png"))?,
+        })
+    }
+
+    pub fn json(http: &Http, root: &str, name: &str) -> Result<String, String> {
+        let bundle = include_bundle(http, root, name)?;
+        String::from_utf8(bundle_bytes(http, &bundle, &format!("{name}.json"))?.to_vec()).map_err(|e| e.to_string())
     }
 }
 
