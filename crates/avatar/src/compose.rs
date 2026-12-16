@@ -20,6 +20,22 @@ pub enum Posture {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Scale {
+    #[default]
+    Large,
+    Small,
+}
+
+impl Scale {
+    fn prefix(self) -> &'static str {
+        match self {
+            Scale::Large => "h",
+            Scale::Small => "sh",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Pose {
     pub posture: Posture,
     pub body: u8,
@@ -71,7 +87,16 @@ fn action_for(posture: Posture, part: BodyPart) -> Action {
 }
 
 #[derive(Clone, Copy)]
+struct Request<'a> {
+    figure: &'a [FigureEntry],
+    pose: Pose,
+    scale: Scale,
+    only: Option<BodyPart>,
+}
+
+#[derive(Clone, Copy)]
 struct AssetKey<'a> {
+    scale: Scale,
     apd: &'a str,
     base: &'a str,
     kind: PartKind,
@@ -130,10 +155,11 @@ impl Composer {
     }
 
     fn resolve(&mut self, source: &impl AssetSource, library: &str, key: AssetKey) -> Option<AssetFrame> {
-        let AssetKey { apd, base, kind, id, dir, frame } = key;
+        let AssetKey { scale, apd, base, kind, id, dir, frame } = key;
+        let prefix = scale.prefix();
         for (action, f) in [(apd, frame), (apd, 0), (base, frame), (base, 0)] {
             self.name.clear();
-            let _ = write!(self.name, "h_{action}_{kind}_{id}_{dir}_{f}");
+            let _ = write!(self.name, "{prefix}_{action}_{kind}_{id}_{dir}_{f}");
             if let Some(found) = source.frame(library, &self.name) {
                 return Some(found);
             }
@@ -142,6 +168,23 @@ impl Composer {
     }
 
     pub fn compose(&mut self, inputs: &Inputs, source: &impl AssetSource, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Placed>) {
+        self.compose_parts(inputs, source, Request { figure, pose, scale: Scale::Large, only: None }, out);
+    }
+
+    pub fn compose_head(
+        &mut self,
+        inputs: &Inputs,
+        source: &impl AssetSource,
+        figure: &[FigureEntry],
+        scale: Scale,
+        out: &mut Vec<Placed>,
+    ) {
+        let pose = Pose { posture: Posture::Stand, body: 2, head: 2, counter: 0 };
+        self.compose_parts(inputs, source, Request { figure, pose, scale, only: Some(BodyPart::Head) }, out);
+    }
+
+    fn compose_parts(&mut self, inputs: &Inputs, source: &impl AssetSource, request: Request, out: &mut Vec<Placed>) {
+        let Request { figure, pose, scale, only } = request;
         out.clear();
         self.collect(inputs, figure);
         let geometry = match pose.posture {
@@ -167,7 +210,7 @@ impl Composer {
         let room_x = -SCALE / 2 + t0 - (canvas.width - SCALE) / 2;
         let room_y = -canvas.height + SCALE / 4 + t1 + lift;
 
-        for &part in paint_order(geometry, body_dir) {
+        for &part in paint_order(geometry, body_dir).iter().filter(|&&p| only.is_none_or(|o| o == p)) {
             let dir = if part == BodyPart::Head { head_dir } else { body_dir };
             let action = action_for(pose.posture, part);
             let flipped = (4..=6).contains(&dir);
@@ -199,7 +242,7 @@ impl Composer {
                     let Some(frame) = self.resolve(
                         source,
                         inputs.map.name(library),
-                        AssetKey { apd, base, kind: asset_kind, id, dir: asset_dir, frame: number },
+                        AssetKey { scale, apd, base, kind: asset_kind, id, dir: asset_dir, frame: number },
                     ) else {
                         continue;
                     };

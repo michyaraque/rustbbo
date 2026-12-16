@@ -11,6 +11,7 @@ pub enum Blend {
     #[default]
     Normal,
     Add,
+    Darken,
 }
 
 #[repr(C)]
@@ -102,6 +103,7 @@ pub struct Renderer {
     pub format: wgpu::TextureFormat,
     normal: wgpu::RenderPipeline,
     add: wgpu::RenderPipeline,
+    darken: wgpu::RenderPipeline,
     globals: wgpu::Buffer,
     globals_bg: wgpu::BindGroup,
     instances: wgpu::Buffer,
@@ -156,7 +158,7 @@ impl Renderer {
         let attributes = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2
         ];
-        let make = |label: &str, blend: wgpu::BlendState| {
+        let make = |label: &str, blend: wgpu::BlendState, fragment: &str| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(&layout),
@@ -172,7 +174,7 @@ impl Renderer {
                 },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
-                    entry_point: Some("fs_main"),
+                    entry_point: Some(fragment),
                     compilation_options: Default::default(),
                     targets: &[Some(wgpu::ColorTargetState { format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL })],
                 }),
@@ -183,7 +185,23 @@ impl Renderer {
                 cache: None,
             })
         };
-        let normal = make("quad normal", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING);
+        let normal = make("quad normal", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main");
+        let darken = make(
+            "quad darken",
+            wgpu::BlendState {
+                color: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::One,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Min,
+                },
+                alpha: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::Zero,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
+            },
+            "fs_darken",
+        );
         let add = make(
             "quad add",
             wgpu::BlendState {
@@ -198,6 +216,7 @@ impl Renderer {
                     operation: wgpu::BlendOperation::Add,
                 },
             },
+            "fs_main",
         );
         let globals = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("globals"),
@@ -221,6 +240,7 @@ impl Renderer {
             format,
             normal,
             add,
+            darken,
             globals,
             globals_bg,
             instances,
@@ -313,7 +333,11 @@ impl Renderer {
                 pass.set_bind_group(0, &self.globals_bg, &[]);
                 pass.set_vertex_buffer(0, self.instances.slice(..));
                 for b in &self.batches {
-                    pass.set_pipeline(if b.blend == Blend::Add { &self.add } else { &self.normal });
+                    pass.set_pipeline(match b.blend {
+                        Blend::Normal => &self.normal,
+                        Blend::Add => &self.add,
+                        Blend::Darken => &self.darken,
+                    });
                     pass.set_bind_group(1, self.atlas.bind_group(b.page).unwrap(), &[]);
                     pass.draw(0..6, b.range.clone());
                 }
