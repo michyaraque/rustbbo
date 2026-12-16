@@ -295,6 +295,7 @@ impl ApplicationHandler for App {
                 (MouseButton::Left, ElementState::Pressed) => {
                     let (x, y) = self.cursor;
                     self.engine.state.focus = None;
+                    self.engine.state.pointer_captured = false;
                     let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
                     self.pointer.press(self.cursor, !room);
                     self.engine.emit(Event::Press { x, y });

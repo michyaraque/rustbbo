@@ -101,7 +101,7 @@ impl Room {
     }
 }
 
-fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
+pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
     state.hits.iter().find(|h| masks.test(h, px, py)).map(|h| h.target)
@@ -144,6 +144,7 @@ impl Module<Client> for Room {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
             Event::Drag { dx, dy } => {
                 self.pan[0] += dx;
                 self.pan[1] += dy;

@@ -62,6 +62,7 @@ impl Engine {
             focus: None,
             modifiers: Default::default(),
             hover_tile: None,
+            pointer_captured: false,
         };
         let mut modules = Modules::new();
         register(&mut modules);
