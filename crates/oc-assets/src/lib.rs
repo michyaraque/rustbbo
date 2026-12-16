@@ -1,5 +1,7 @@
 pub mod cache;
+pub mod fetch;
 pub mod furni;
+pub mod gamedata;
 pub mod hab;
 pub mod image;
 pub mod library;
