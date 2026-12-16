@@ -34,6 +34,7 @@ pub enum Event {
     Authenticated { account_id: i32 },
     Disconnected { reason: String },
     LocalServer { url: String },
+    Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
@@ -141,7 +142,7 @@ pub struct State {
     pub stats: Stats,
     pub hits: Vec<Hit>,
     pub selected: Option<Target>,
-    pub ui_rects: Vec<ui::skin::Rect>,
+    pub ui: ui::window::Frame,
     pub me: Option<Me>,
     pub furni: FurniRegistry,
     pub placing: Option<Placement>,
@@ -239,8 +240,7 @@ impl State {
     }
 
     pub fn over_ui(&self, x: f32, y: f32) -> bool {
-        let (x, y) = (x as i32, y as i32);
-        self.ui_rects.iter().any(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)
+        self.ui.covers(x as i32, y as i32)
     }
 }
 

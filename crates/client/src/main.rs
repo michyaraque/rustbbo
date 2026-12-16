@@ -107,6 +107,7 @@ fn snapshot(o: Options) {
             next_click = simulated + CLICK_INTERVAL;
             if let Some((x, y)) = clicks.next() {
                 engine.state.focus = None;
+                engine.emit(Event::Press { x, y });
                 engine.emit(Event::Click { x, y });
                 engine.emit(Event::Release { x, y });
             }
@@ -169,8 +170,9 @@ struct App {
     gpu: Option<Gpu>,
     last: Instant,
     cursor: (f32, f32),
-    dragging: Option<(f32, f32)>,
+    pointer: client::input::PointerInput,
     ctrl: bool,
+    cursor_icon: winit::window::CursorIcon,
 }
 
 impl App {
@@ -207,6 +209,15 @@ impl App {
         self.last = now;
         let size = (gpu.config.width, gpu.config.height);
         self.engine.frame(&mut gpu.renderer, size, dt);
+        let icon = match self.engine.state.ui.pointer {
+            ui::window::Pointer::Arrow => winit::window::CursorIcon::Default,
+            ui::window::Pointer::Hand => winit::window::CursorIcon::Pointer,
+            ui::window::Pointer::Text => winit::window::CursorIcon::Text,
+        };
+        if icon != self.cursor_icon {
+            self.cursor_icon = icon;
+            gpu.window.set_cursor(icon);
+        }
         let wanted = self.engine.state.screen.fullscreen;
         if wanted != gpu.window.fullscreen().is_some() {
             gpu.window.set_fullscreen(wanted.then_some(winit::window::Fullscreen::Borderless(None)));
@@ -266,21 +277,27 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
+                self.engine.state.ui.mouse = (p.0 as i32, p.1 as i32);
                 self.engine.emit(Event::Hover { x: p.0, y: p.1 });
-                if let Some(last) = self.dragging {
-                    self.engine.emit(Event::Drag { dx: p.0 - last.0, dy: p.1 - last.1 });
-                    self.dragging = Some(p);
+                if let Some((dx, dy)) = self.pointer.moved(p) {
+                    self.engine.emit(Event::Drag { dx, dy });
                 }
                 self.cursor = p;
             }
             WindowEvent::MouseInput { state, button, .. } => match (button, state) {
                 (MouseButton::Left, ElementState::Pressed) => {
+                    let (x, y) = self.cursor;
                     self.engine.state.focus = None;
-                    self.engine.emit(Event::Click { x: self.cursor.0, y: self.cursor.1 });
+                    self.pointer.press(self.cursor, self.engine.state.over_ui(x, y));
+                    self.engine.emit(Event::Press { x, y });
                 }
-                (MouseButton::Left, ElementState::Released) => self.engine.emit(Event::Release { x: self.cursor.0, y: self.cursor.1 }),
-                (MouseButton::Right, ElementState::Pressed) => self.dragging = Some(self.cursor),
-                (MouseButton::Right, ElementState::Released) => self.dragging = None,
+                (MouseButton::Left, ElementState::Released) => {
+                    let (x, y) = self.cursor;
+                    if self.pointer.release() {
+                        self.engine.emit(Event::Click { x, y });
+                    }
+                    self.engine.emit(Event::Release { x, y });
+                }
                 _ => {}
             },
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key
@@ -331,6 +348,14 @@ fn main() {
     engine.start();
     let event_loop = EventLoop::new().expect("event loop");
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App { engine, gpu: None, last: Instant::now(), cursor: (0.0, 0.0), dragging: None, ctrl: false };
+    let mut app = App {
+        engine,
+        gpu: None,
+        last: Instant::now(),
+        cursor: (0.0, 0.0),
+        pointer: Default::default(),
+        ctrl: false,
+        cursor_icon: winit::window::CursorIcon::Default,
+    };
     event_loop.run_app(&mut app).expect("run app");
 }

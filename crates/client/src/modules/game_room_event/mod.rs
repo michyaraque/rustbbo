@@ -61,6 +61,6 @@ impl Module<Client> for RoomEvent {
         }
         let state = &mut *ctx.state;
         window.origin = (state.screen.width as i32 - COLUMN_WIDTH - MARGIN, PURSE_TOP + PURSE_HEIGHT + SPACING);
-        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui_rects);
+        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

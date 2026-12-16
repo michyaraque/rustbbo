@@ -7,6 +7,7 @@ use proto::messages::{FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, Ro
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
+use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 pub use state::RoomView;
 
@@ -99,6 +100,22 @@ impl Room {
     }
 }
 
+const BUTTON_LOGICS: [&str; 2] = ["furniture_multistate", "furniture_present"];
+
+fn pointer_wanted(state: &crate::host::State) -> bool {
+    let (x, y) = state.ui.mouse;
+    let (px, py) = state.screen.unzoom(x as f32, y as f32);
+    let Some(masks) = state.assets.masks.as_ref() else { return false };
+    match state.hits.iter().find(|h| masks.test(h, px, py)).map(|h| h.target) {
+        Some(Target::Unit(_)) => true,
+        Some(Target::Furni(id)) => state.furni.floor.get(&id).is_some_and(|f| {
+            let library = state.assets.peek(assets::gamedata::base_class(&f.class));
+            library.and_then(|l| l.library.furni.as_ref()).is_some_and(|m| BUTTON_LOGICS.contains(&&*m.logic_type))
+        }),
+        _ => false,
+    }
+}
+
 impl Module<Client> for Room {
     fn unload(&mut self, ctx: &mut Ctx) {
         ctx.state.room = None;
@@ -160,6 +177,9 @@ impl Module<Client> for Room {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
+        if pointer_wanted(state) {
+            state.ui.pointer = ui::window::Pointer::Hand;
+        }
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
             return;
         };

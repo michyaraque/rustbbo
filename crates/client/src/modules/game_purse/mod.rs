@@ -107,6 +107,6 @@ impl Module<Client> for Purse {
         let state = &mut *ctx.state;
         let Some(window) = self.window.as_mut() else { return };
         window.origin = (state.screen.width as i32 - COLUMN_WIDTH - MARGIN, MARGIN + PURSE_OFFSET);
-        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui_rects);
+        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

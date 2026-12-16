@@ -195,9 +195,9 @@ impl<'a> WindowPainter<'a> {
         self
     }
 
-    pub fn window(&mut self, window: &ui::window::Window, rects: &mut Vec<Rect>) {
+    pub fn window(&mut self, window: &ui::window::Window, frame: &mut ui::window::Frame) {
         if window.visible {
-            rects.push(window.bounds());
+            frame.claim(window);
             self.paint(&window.root, window.origin);
         }
     }

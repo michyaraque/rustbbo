@@ -199,8 +199,7 @@ impl Module<Client> for Infostand {
             if let (Some((border, Some(list))), Some(image)) = (list, image) {
                 let center =
                     [(left + border.x + list.x + image.x + image.w / 2) as f32, (top + border.y + list.y + image.y + image.h / 2) as f32];
-                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-                    .window(window, &mut state.ui_rects);
+                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
                 if let Some(f) = state.furni.floor.get(&id) {
                     self.quads.clear();
                     self.images.preview(
@@ -217,6 +216,6 @@ impl Module<Client> for Infostand {
                 return;
             }
         }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui_rects);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

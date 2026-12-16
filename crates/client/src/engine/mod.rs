@@ -53,7 +53,7 @@ impl Engine {
             stats: Default::default(),
             hits: Vec::new(),
             selected: None,
-            ui_rects: Vec::new(),
+            ui: Default::default(),
             me: None,
             furni: Default::default(),
             placing: None,
@@ -180,7 +180,7 @@ impl Engine {
         self.flush_outbox();
 
         self.frame.clear();
-        self.state.ui_rects.clear();
+        self.state.ui.begin();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.list.clear();
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
