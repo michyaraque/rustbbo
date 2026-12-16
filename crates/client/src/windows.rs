@@ -1,7 +1,7 @@
 use render::{DrawList, Quad};
 use ui::layout::Node;
 use ui::paint::{Command, Painter, Skins};
-use ui::skin::{Descriptions, Skin};
+use ui::skin::{Descriptions, Rect, Skin};
 
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
@@ -39,6 +39,13 @@ fn face(name: &str, bold: bool) -> FontFace {
 }
 
 impl WindowPainter<'_> {
+    pub fn window(&mut self, window: &ui::window::Window, rects: &mut Vec<Rect>) {
+        if window.visible {
+            rects.push(window.bounds());
+            self.paint(&window.root, window.origin, &self.ui.descriptions);
+        }
+    }
+
     pub fn paint(&mut self, root: &Node, origin: (i32, i32), descriptions: &Descriptions) {
         let mut wanted_images = Vec::new();
         let missing_skins = {
@@ -47,7 +54,7 @@ impl WindowPainter<'_> {
             Painter::new(descriptions, &skins).paint(root, origin, &mut commands);
             for c in commands {
                 match c {
-                    Command::Image { asset, source, dest, tiled, .. } => {
+                    Command::Image { asset, source, dest, tiled, color } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             wanted_images.push(asset.to_string());
                             continue;
@@ -72,7 +79,7 @@ impl WindowPainter<'_> {
                                 q
                             }
                         };
-                        self.out.push(quad);
+                        self.out.push(quad.tint(color.unwrap_or(0xFFFFFF), 255));
                     }
                     Command::Text { rect, text, face: name, size, color, bold } => {
                         let style = Style::new(face(name, bold), size, color);

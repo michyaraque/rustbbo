@@ -45,17 +45,25 @@ impl Scale {
 
 #[derive(Debug, Clone)]
 pub struct SkinEntity {
-    pub source: Rect,
+    pub name: Box<str>,
+    pub colorize: bool,
     pub region: Rect,
     pub horizontal: Scale,
     pub vertical: Scale,
 }
 
 #[derive(Debug, Clone)]
+struct Template {
+    asset: Box<str>,
+    sources: AHashMap<Box<str>, Rect>,
+}
+
+#[derive(Debug, Clone)]
 pub struct Skin {
     pub asset: Box<str>,
-    pub entities: Vec<SkinEntity>,
-    pub size: (i32, i32),
+    states: AHashMap<Box<str>, (Box<str>, Box<str>)>,
+    templates: AHashMap<Box<str>, Template>,
+    layouts: AHashMap<Box<str>, (Vec<SkinEntity>, (i32, i32))>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -63,6 +71,27 @@ pub struct Piece {
     pub source: Rect,
     pub dest: Rect,
     pub tiled: bool,
+    pub colorize: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum State {
+    #[default]
+    Default,
+    Hovering,
+    Pressed,
+    Disabled,
+}
+
+impl State {
+    fn name(self) -> &'static str {
+        match self {
+            State::Default => "default",
+            State::Hovering => "hovering",
+            State::Pressed => "pressed",
+            State::Disabled => "disabled",
+        }
+    }
 }
 
 impl Skin {
@@ -74,43 +103,76 @@ impl Skin {
             .flat_map(|v| v.children_named("variable"))
             .filter_map(|v| Some((v.attr("key")?, v.attr("value")?)))
             .collect();
-        let state = root.child("states").and_then(|s| s.children_named("state").find(|s| s.attr("name") == Some("default")));
-        let (layout_name, template_name) = (state.and_then(|s| s.attr("layout")), state.and_then(|s| s.attr("template")));
-        let template = root
-            .child("templates")
-            .and_then(|t| t.children_named("template").find(|t| template_name.is_none_or(|n| t.attr("name") == Some(n))));
-        let asset = template
-            .and_then(|t| t.attr("asset"))
-            .map(|a| a.strip_prefix('$').map_or(a, |k| variables.get(k).copied().unwrap_or(a)))
-            .unwrap_or_default();
-        let sources: AHashMap<&str, Rect> = template
-            .and_then(|t| t.child("entities"))
+        let resolve = |a: &str| a.strip_prefix('$').map_or(a, |k| variables.get(k).copied().unwrap_or(a)).to_string();
+        let states = root
+            .child("states")
             .into_iter()
-            .flat_map(|e| e.children_named("entity"))
-            .filter_map(|e| Some((e.attr("name")?, Rect::from_element(e)?)))
+            .flat_map(|s| s.children_named("state"))
+            .filter_map(|s| Some((s.attr("name")?.into(), (s.attr("layout")?.into(), s.attr("template")?.into()))))
             .collect();
-        let layout =
-            root.child("layouts").and_then(|l| l.children_named("layout").find(|l| layout_name.is_none_or(|n| l.attr("name") == Some(n))));
-        let mut entities = Vec::new();
-        let mut size = (0, 0);
-        for e in layout.and_then(|l| l.child("entities")).into_iter().flat_map(|e| e.children_named("entity")) {
-            let (Some(name), Some(region)) = (e.attr("name"), Rect::from_element(e)) else { continue };
-            let Some(&source) = sources.get(name) else { continue };
-            let scale = e.child("scale");
-            size = (size.0.max(region.x + region.w), size.1.max(region.y + region.h));
-            entities.push(SkinEntity {
-                source,
-                region,
-                horizontal: Scale::parse(scale.and_then(|s| s.attr("horizontal"))),
-                vertical: Scale::parse(scale.and_then(|s| s.attr("vertical"))),
-            });
-        }
-        Ok(Self { asset: asset.into(), entities, size })
+        let templates: AHashMap<Box<str>, Template> = root
+            .child("templates")
+            .into_iter()
+            .flat_map(|t| t.children_named("template"))
+            .filter_map(|t| {
+                let sources = t
+                    .child("entities")
+                    .into_iter()
+                    .flat_map(|e| e.children_named("entity"))
+                    .filter_map(|e| Some((e.attr("name")?.into(), Rect::from_element(e)?)))
+                    .collect();
+                Some((t.attr("name")?.into(), Template { asset: resolve(t.attr("asset").unwrap_or_default()).into(), sources }))
+            })
+            .collect();
+        let layouts = root
+            .child("layouts")
+            .into_iter()
+            .flat_map(|l| l.children_named("layout"))
+            .filter_map(|l| {
+                let mut size = (0, 0);
+                let entities = l
+                    .child("entities")
+                    .into_iter()
+                    .flat_map(|e| e.children_named("entity"))
+                    .filter_map(|e| {
+                        let region = Rect::from_element(e)?;
+                        size = (size.0.max(region.x + region.w), size.1.max(region.y + region.h));
+                        let scale = e.child("scale");
+                        Some(SkinEntity {
+                            name: e.attr("name")?.into(),
+                            colorize: e.attr("colorize") != Some("false"),
+                            region,
+                            horizontal: Scale::parse(scale.and_then(|s| s.attr("horizontal"))),
+                            vertical: Scale::parse(scale.and_then(|s| s.attr("vertical"))),
+                        })
+                    })
+                    .collect();
+                Some((l.attr("name")?.into(), (entities, size)))
+            })
+            .collect();
+        let asset = templates.values().next().map(|t| t.asset.clone()).unwrap_or_default();
+        Ok(Self { asset, states, templates, layouts })
     }
 
-    pub fn layout(&self, target: Rect, out: &mut Vec<Piece>) {
-        let (dw, dh) = (target.w - self.size.0, target.h - self.size.1);
-        for e in &self.entities {
+    fn resolve(&self, state: State) -> Option<(&Template, &(Vec<SkinEntity>, (i32, i32)))> {
+        let (layout, template) =
+            self.states.get(state.name()).or_else(|| self.states.get("default")).or_else(|| self.states.values().next())?;
+        Some((self.templates.get(template)?, self.layouts.get(layout)?))
+    }
+
+    pub fn asset_for(&self, state: State) -> &str {
+        self.resolve(state).map_or(&self.asset, |(t, _)| &t.asset)
+    }
+
+    pub fn size(&self) -> (i32, i32) {
+        self.resolve(State::Default).map_or((0, 0), |(_, (_, s))| *s)
+    }
+
+    pub fn layout(&self, state: State, target: Rect, out: &mut Vec<Piece>) {
+        let Some((template, (entities, size))) = self.resolve(state) else { return };
+        let (dw, dh) = (target.w - size.0, target.h - size.1);
+        for e in entities {
+            let Some(&source) = template.sources.get(&e.name) else { continue };
             let mut r = Rect::new(e.region.x + target.x, e.region.y + target.y, e.region.w, e.region.h);
             match e.horizontal {
                 Scale::Move => r.x += dw,
@@ -125,7 +187,12 @@ impl Skin {
                 Scale::Fixed => {}
             }
             if r.w >= 1 && r.h >= 1 {
-                out.push(Piece { source: e.source, dest: r, tiled: e.horizontal == Scale::Tiled || e.vertical == Scale::Tiled });
+                out.push(Piece {
+                    source,
+                    dest: r,
+                    tiled: e.horizontal == Scale::Tiled || e.vertical == Scale::Tiled,
+                    colorize: e.colorize,
+                });
             }
         }
     }
@@ -186,9 +253,9 @@ mod tests {
     fn lays_out_fixed_stretch_and_move() {
         let skin = Skin::parse(SKIN).unwrap();
         assert_eq!(&*skin.asset, "sheet_png");
-        assert_eq!(skin.size, (34, 10));
+        assert_eq!(skin.size(), (34, 10));
         let mut out = Vec::new();
-        skin.layout(Rect::new(100, 50, 100, 10), &mut out);
+        skin.layout(State::Hovering, Rect::new(100, 50, 100, 10), &mut out);
         assert_eq!(out[0].dest, Rect::new(100, 50, 10, 10));
         assert_eq!(out[1].dest, Rect::new(110, 50, 80, 10));
         assert_eq!(out[2].dest, Rect::new(190, 50, 10, 10));

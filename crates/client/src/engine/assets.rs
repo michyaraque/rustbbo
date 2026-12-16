@@ -6,6 +6,8 @@ use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
 use ui::skin::Skin;
 
+use super::pick::HitMasks;
+
 const IDLE_FRAMES: u64 = 1800;
 
 pub enum Decoded {
@@ -66,6 +68,7 @@ pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, Stri
 }
 
 pub struct AssetStore {
+    pub masks: Option<HitMasks>,
     fetcher: Fetcher<Decoded>,
     adopted: Vec<(Box<str>, Decoded)>,
     slots: AHashMap<Box<str>, Slot>,
@@ -76,7 +79,15 @@ pub struct AssetStore {
 
 impl AssetStore {
     pub fn new(http: Http, workers: usize, gpu_budget: u64) -> Self {
-        Self { fetcher: Fetcher::new(http.clone(), workers), adopted: Vec::new(), slots: AHashMap::new(), frame: 0, gpu_budget, http }
+        Self {
+            masks: None,
+            fetcher: Fetcher::new(http.clone(), workers),
+            adopted: Vec::new(),
+            slots: AHashMap::new(),
+            frame: 0,
+            gpu_budget,
+            http,
+        }
     }
 
     fn touch(&mut self, key: &str, url: impl FnOnce() -> Option<String>, decode: Decode<Decoded>) -> Option<&Content> {
@@ -161,6 +172,9 @@ impl AssetStore {
                     let (content, region) = match decoded {
                         Decoded::Library(library, pixels) => {
                             let region = pixels.as_ref().and_then(|p| upload(p, renderer));
+                            if let (Some(r), Some(p)) = (&region, &pixels) {
+                                self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
+                            }
                             (Content::Library(Box::new(Loaded { library, sheet: region.as_ref().map(|r| r.rect) })), region)
                         }
                         Decoded::Image(pixels) => {

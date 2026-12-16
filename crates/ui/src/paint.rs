@@ -51,14 +51,14 @@ impl<'a, S: Skins> Painter<'a, S> {
                     match self.skins.skin(skin_asset) {
                         Some(skin) => {
                             self.pieces.clear();
-                            skin.layout(rect, &mut self.pieces);
+                            skin.layout(node.state, rect, &mut self.pieces);
                             for p in &self.pieces {
                                 out.push(Command::Image {
-                                    asset: &skin.asset,
+                                    asset: skin.asset_for(node.state),
                                     source: Some(p.source),
                                     dest: p.dest,
                                     tiled: p.tiled,
-                                    color: node.color,
+                                    color: node.color.filter(|_| p.colorize),
                                 });
                             }
                         }

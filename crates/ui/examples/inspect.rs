@@ -20,19 +20,18 @@ fn main() {
     let d = Descriptions::parse(&std::fs::read_to_string(ui.join("habbo_element_description.xml")).unwrap()).unwrap();
     println!("descriptions: {}", d.len());
     let mut skins = ahash::AHashMap::new();
-    for (kind, style) in [("border", 8), ("closebutton", 4)] {
+    for (kind, style) in [("border", 8), ("closebutton", 4), ("container_button", 3), ("bubble", 0)] {
         if let Some(asset) = d.skin_asset(kind, style) {
             let file = ui.join(asset.trim_end_matches("_xml").to_string() + ".xml");
             if let Ok(text) = std::fs::read_to_string(&file) {
                 let skin = Skin::parse(&text).unwrap();
-                println!("{kind}/{style} -> {asset}: sheet {} size {:?} entities {}", skin.asset, skin.size, skin.entities.len());
+                println!("{kind}/{style} -> {asset}: sheet {} size {:?}", skin.asset, skin.size());
                 skins.insert(asset.to_string(), skin);
             }
         }
     }
     let folder = Folder(Default::default(), skins);
     let mut layout = Layout::parse(&std::fs::read_to_string(layout_path).unwrap(), |k| Some(format!("<{k}>"))).unwrap();
-    layout.root.resize(471, 100);
     let mut painter = Painter::new(&d, &folder);
     let mut out = Vec::new();
     painter.paint(&layout.root, (0, 0), &mut out);

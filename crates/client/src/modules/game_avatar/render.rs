@@ -6,6 +6,7 @@ use render::{Quad, TexRect};
 use super::Unit;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
+use crate::engine::pick::Target;
 use crate::view::Painter;
 use assets::gamedata::Gamedata;
 
@@ -81,7 +82,9 @@ impl AvatarPainter<'_> {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255);
-            self.painter.push(depth - 0.01 + (count - i) as f64 * 1e-7, quad);
+            let sort = depth - 0.01 + (count - i) as f64 * 1e-7;
+            self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
+            self.painter.push(sort, quad);
         }
     }
 

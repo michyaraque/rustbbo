@@ -2,10 +2,12 @@ pub mod client_demo;
 pub mod client_hud;
 pub mod client_login;
 pub mod game_avatar;
+pub mod game_avatar_menu;
 pub mod game_chat;
 pub mod game_furni;
 pub mod game_navigator;
 pub mod game_room;
+pub mod game_session;
 pub mod game_walk;
 pub mod game_wall_items;
 
@@ -20,6 +22,8 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::Room>()
         .register::<game_furni::FurniLayer>()
         .register::<game_avatar::Avatars>()
+        .register::<game_avatar_menu::AvatarMenu>()
+        .register::<game_session::Session>()
         .register::<game_walk::Walk>()
         .register::<game_wall_items::WallItems>()
         .register::<game_chat::Chat>();

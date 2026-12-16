@@ -10,8 +10,10 @@ use render::{DrawList, TexRect};
 use crate::content::ClientContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::net::Endpoint;
+use crate::engine::pick::{Hit, Target};
 use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
+use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
 use crate::view::Painter;
 
@@ -40,6 +42,7 @@ pub enum Event {
     Text(String),
     RoomEntered { room_id: i32 },
     TileClicked { x: i32, y: i32 },
+    Selected(Option<Target>),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -94,6 +97,12 @@ impl Screen {
         [((self.width / 2) as f32 + self.camera[0]).round(), ((self.height / 2) as f32 + self.camera[1]).round()]
     }
 
+    pub fn unzoom(&self, x: f32, y: f32) -> (f32, f32) {
+        let c = self.center();
+        let z = self.room_zoom.max(1) as f32;
+        (c[0] + (x - c[0]) / z, c[1] + (y - c[1]) / z)
+    }
+
     pub fn room_point(&self, x: f32, y: f32) -> (f64, f64) {
         let c = self.center();
         let z = self.room_zoom.max(1) as f32;
@@ -125,6 +134,33 @@ pub struct State {
     pub text: TextCache,
     pub input: String,
     pub stats: Stats,
+    pub hits: Vec<Hit>,
+    pub selected: Option<Target>,
+    pub ui_rects: Vec<ui::skin::Rect>,
+    pub me: Option<Me>,
+    pub furni: FurniRegistry,
+    pub placing: Option<i32>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Me {
+    pub id: i32,
+    pub name: String,
+    pub figure: String,
+    pub club_level: i32,
+}
+
+impl Me {
+    pub fn has_vip(&self) -> bool {
+        self.club_level >= 2
+    }
+}
+
+impl State {
+    pub fn over_ui(&self, x: f32, y: f32) -> bool {
+        let (x, y) = (x as i32, y as i32);
+        self.ui_rects.iter().any(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default)]
