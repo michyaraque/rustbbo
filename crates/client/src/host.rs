@@ -140,6 +140,7 @@ pub struct State {
     pub me: Option<Me>,
     pub furni: FurniRegistry,
     pub placing: Option<i32>,
+    pub whisper: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -148,6 +149,7 @@ pub struct Me {
     pub name: String,
     pub figure: String,
     pub club_level: i32,
+    pub respect_left: i32,
 }
 
 impl Me {

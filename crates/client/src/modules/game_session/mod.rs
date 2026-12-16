@@ -19,7 +19,7 @@ impl Module<Client> for Session {
                 if let Ok(u) = UserObject::parse(r) {
                     log::info!("logged in as {} ({})", u.name, u.id);
                     let club_level = ctx.state.me.as_ref().map_or(0, |m| m.club_level);
-                    ctx.state.me = Some(Me { id: u.id, name: u.name, figure: u.figure, club_level });
+                    ctx.state.me = Some(Me { id: u.id, name: u.name, figure: u.figure, club_level, respect_left: u.respect_left });
                 }
             }
             "UserRights" => {

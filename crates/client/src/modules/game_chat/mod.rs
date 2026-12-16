@@ -72,13 +72,18 @@ impl Module<Client> for Chat {
                     w.int(sign);
                 }),
                 Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
-                None => {
-                    let tracking = self.tracking;
-                    self.tracking += 1;
-                    ctx.send("Chat", |w| {
-                        w.str(text.trim()).int(0).int(tracking);
-                    });
-                }
+                None => match ctx.state.whisper.take() {
+                    Some(to) => ctx.send("Whisper", |w| {
+                        w.str(&format!("{to} {}", text.trim())).int(0);
+                    }),
+                    None => {
+                        let tracking = self.tracking;
+                        self.tracking += 1;
+                        ctx.send("Chat", |w| {
+                            w.str(text.trim()).int(0).int(tracking);
+                        });
+                    }
+                },
             },
             _ => {}
         }
