@@ -2,6 +2,10 @@
 pub enum ImageError {
     #[error("png: {0}")]
     Png(#[from] png::DecodingError),
+    #[error("gif: {0}")]
+    Gif(#[from] gif::DecodingError),
+    #[error("gif has no frames")]
+    EmptyGif,
     #[error("unsupported png layout")]
     Layout,
 }
@@ -10,6 +14,34 @@ pub struct Rgba {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
+}
+
+const GIF_SIGNATURE: &[u8] = b"GIF8";
+
+pub fn decode_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
+    if bytes.starts_with(GIF_SIGNATURE) { decode_gif_premultiplied(bytes) } else { decode_png_premultiplied(bytes) }
+}
+
+fn decode_gif_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
+    let mut options = gif::DecodeOptions::new();
+    options.set_color_output(gif::ColorOutput::RGBA);
+    let mut decoder = options.read_info(std::io::Cursor::new(bytes))?;
+    let (width, height) = (decoder.width() as u32, decoder.height() as u32);
+    let frame = decoder.read_next_frame()?.ok_or(ImageError::EmptyGif)?;
+    let mut pixels = vec![0; width as usize * height as usize * 4];
+    let (left, top, w) = (frame.left as usize, frame.top as usize, frame.width as usize);
+    for (row, line) in frame.buffer.chunks_exact(w * 4).enumerate() {
+        let y = top + row;
+        if y >= height as usize {
+            break;
+        }
+        let start = (y * width as usize + left) * 4;
+        let end = (start + line.len()).min((y + 1) * width as usize * 4);
+        pixels[start..end].copy_from_slice(&line[..end - start]);
+    }
+    let mut out = Rgba { width, height, pixels };
+    premultiply(&mut out.pixels);
+    Ok(out)
 }
 
 pub fn decode_png_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {

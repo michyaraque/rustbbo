@@ -1,7 +1,8 @@
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
 use crate::param::{
-    ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR, RESIZE_TO_CHILDREN,
+    ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR, REFLECT_H,
+    REFLECT_V, RESIZE_TO_CHILDREN,
 };
 use crate::skin::{Rect, State};
 use crate::text::TextStyles;
@@ -75,11 +76,24 @@ fn realign(node: &mut Node, old: (i32, i32)) {
 fn arrange(node: &mut Node) {
     let old = (node.rect.w, node.rect.h);
     let width = node.rect.w;
-    for child in &mut node.children {
+    for i in 0..node.children.len() {
+        let child = &mut node.children[i];
+        let before = (child.rect.w, child.rect.h);
         arrange(child);
         if &*child.kind == "label" && child.params & H_CENTER == H_CENTER && child.rect.w > width {
             child.rect.x = 0;
             child.rect.w = width;
+        }
+        let dw = if child.params & REFLECT_H != 0 { child.rect.w - before.0 } else { 0 };
+        let dh = if child.params & REFLECT_V != 0 && child.visible { child.rect.h - before.1 } else { 0 };
+        if dw != 0 || dh != 0 {
+            node.rect.w += dw;
+            node.rect.h += dh;
+            for (j, sibling) in node.children.iter_mut().enumerate() {
+                if j != i {
+                    sibling.follow_parent(dw, dh);
+                }
+            }
         }
     }
     let spacing = node.var("spacing").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
@@ -102,7 +116,9 @@ fn arrange(node: &mut Node) {
                 c.rect.x = x;
                 x += c.rect.w + spacing;
             }
-            node.rect.w = (x - spacing).max(0);
+            if &*node.kind == "itemlist_horizontal" {
+                node.rect.w = (x - spacing).max(0);
+            }
         }
         "boxsizer" => {
             let pad_x = node.var("padding_horizontal").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
@@ -279,8 +295,8 @@ impl Window {
             for child in &mut node.children {
                 walk(child, styles, measure);
             }
-            let sized =
-                &*node.kind == "label" || (&*node.kind == "text" && matches!(node.var("auto_size"), Some("left" | "right" | "center")));
+            let sized = &*node.kind == "label"
+                || (matches!(&*node.kind, "text" | "formatted_text") && matches!(node.var("auto_size"), Some("left" | "right" | "center")));
             if !sized || node.caption.is_empty() {
                 return;
             }
