@@ -9,6 +9,13 @@ const PREVIEW_SIZE: u16 = 64;
 const PREVIEW_DIRECTION: i32 = 90;
 const SHADOW_DEPTH: f64 = 0.7;
 
+#[derive(Debug, Clone, Copy)]
+pub struct FurniLook<'a> {
+    pub class: &'a str,
+    pub state: i32,
+    pub color: u16,
+}
+
 #[derive(Default)]
 pub struct FurniImages {
     visualizer: Visualizer,
@@ -31,16 +38,8 @@ impl FurniImages {
         (!self.layers.is_empty()).then(|| [(center[0] - ((x0 + x1) / 2) as f32).round(), (center[1] - ((y0 + y1) / 2) as f32).round()])
     }
 
-    pub fn preview(
-        &mut self,
-        assets: &mut AssetStore,
-        gamedata: &Gamedata,
-        class: &str,
-        state: i32,
-        color: u16,
-        center: [f32; 2],
-        out: &mut Vec<Quad>,
-    ) {
+    pub fn preview(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, center: [f32; 2], out: &mut Vec<Quad>) {
+        let FurniLook { class, state, color } = look;
         let key = base_class(class);
         let Some(lib) = assets.library(key, || gamedata.furni_url(class)) else { return };
         let Some(sheet) = lib.sheet else { return };

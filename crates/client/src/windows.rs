@@ -63,11 +63,13 @@ fn face(name: &str, bold: bool) -> FontFace {
     }
 }
 
+const GUTTER: f32 = 2.0;
+
 fn line_x(rect: Rect, align: Align, width: f32) -> f32 {
     match align {
-        Align::Left => rect.x as f32,
-        Align::Center => rect.x as f32 + ((rect.w as f32 - width) / 2.0).floor(),
-        Align::Right => (rect.x + rect.w) as f32 - width,
+        Align::Left => rect.x as f32 + GUTTER,
+        Align::Center => rect.x as f32 + ((rect.w as f32 - width - 2.0 * GUTTER) / 2.0).floor() + GUTTER,
+        Align::Right => (rect.x + rect.w) as f32 - width - GUTTER,
     }
     .round()
 }
@@ -106,8 +108,8 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     let style = Style::new(face(spec.face, spec.bold), spec.size, spec.color);
     let line_height = cache.line_height(style);
     if spec.wrap {
-        let mut y = rect.y as f32;
-        for line in wrap_lines(cache, style, text, rect.w as f32) {
+        let mut y = rect.y as f32 + GUTTER;
+        for line in wrap_lines(cache, style, text, rect.w as f32 - 2.0 * GUTTER) {
             if y >= (rect.y + rect.h) as f32 {
                 break;
             }
@@ -118,7 +120,7 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
         return;
     }
     let width = cache.width(style, text);
-    let y = (rect.y as f32 + ((rect.h as f32 - line_height) / 2.0).max(0.0)).round();
+    let y = rect.y as f32 + GUTTER;
     let x = line_x(rect, spec.align, width);
     draw_line(cache, out, style, spec, (x, y), text);
     if spec.caret {
@@ -163,10 +165,23 @@ pub fn drop_list(ui: &UiContent, menu: &Node, selected: usize) -> ui::window::Wi
     ui::window::Window::new(root)
 }
 
+pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
+    let spec = ui::paint::text_spec(node, &ui.theme.text);
+    let style = Style::new(face(spec.face, spec.bold), spec.size, 0);
+    let [left, _, right, _] = node.margins;
+    let width = (node.rect.w - left - right) as f32 - 2.0 * GUTTER;
+    let lines = if spec.wrap { wrap_lines(cache, style, &node.caption, width).len() } else { 1 };
+    (lines as f32 * cache.line_height(style)).round() as i32
+}
+
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
-    window.autosize(&ui.theme.text, &mut |caption, spec| {
+    window.autosize(&ui.theme.text, &mut |caption, spec, wrap| {
         let style = Style::new(face(spec.face, spec.bold), spec.size, 0);
-        (text.width(style, caption).round() as i32, text.line_height(style).round() as i32)
+        let line = text.line_height(style);
+        match wrap {
+            Some(width) => (width, (wrap_lines(text, style, caption, width as f32).len() as f32 * line).round() as i32),
+            None => (text.width(style, caption).round() as i32, line.round() as i32),
+        }
     });
 }
 
