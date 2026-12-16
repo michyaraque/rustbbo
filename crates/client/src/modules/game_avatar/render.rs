@@ -1,0 +1,82 @@
+use assets::library::AssetFrame;
+use avatar::compose::{AssetSource, Composer, Inputs, Placed, Pose, Posture};
+use proto::messages::UnitKind;
+use render::{Quad, TexRect};
+
+use super::Unit;
+use crate::content::AvatarContent;
+use crate::engine::assets::AssetStore;
+use crate::view::Painter;
+use assets::gamedata::Gamedata;
+
+const FRAME_MS: f64 = 82.0;
+const SHADOW: &str = "h_std_sd_1_0_0";
+
+struct StoreSource<'a>(&'a AssetStore);
+
+impl AssetSource for StoreSource<'_> {
+    fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
+        self.0.peek(library)?.library.asset(asset).copied()
+    }
+}
+
+pub struct AvatarPainter<'a> {
+    pub content: &'a AvatarContent,
+    pub gamedata: &'a Gamedata,
+    pub assets: &'a mut AssetStore,
+    pub painter: &'a mut Painter,
+    pub white: TexRect,
+}
+
+pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
+    let posture = match unit.posture.as_deref() {
+        Some("sit") => Posture::Sit,
+        Some("lay") => Posture::Lay,
+        _ if unit.motion.is_moving() => Posture::Walk,
+        _ => Posture::Stand,
+    };
+    Pose {
+        posture,
+        body: (unit.body / 45).rem_euclid(8) as u8,
+        head: (unit.head / 45).rem_euclid(8) as u8,
+        counter: (time_ms / FRAME_MS) as u32,
+    }
+}
+
+impl AvatarPainter<'_> {
+    pub fn paint(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, unit: &Unit, at: [f32; 2], depth: f64, time_ms: f64) {
+        if matches!(unit.info.kind, UnitKind::Pet | UnitKind::Unknown(_)) || unit.figure.is_empty() {
+            self.placeholder(at, depth);
+            return;
+        }
+        let inputs = Inputs { data: &self.content.figure, map: &self.content.map, animations: &self.content.animations };
+        let (gamedata, map) = (self.gamedata, &self.content.map);
+        let assets = &mut *self.assets;
+        composer.libraries(&inputs, &unit.figure, |lib| {
+            let (name, rev) = (map.name(lib), map.revision(lib));
+            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        });
+        let pose = pose(unit, time_ms);
+        composer.compose(&inputs, &StoreSource(self.assets), &unit.figure, pose, parts);
+        if parts.is_empty() {
+            self.placeholder(at, depth);
+        }
+        if matches!(pose.posture, Posture::Stand | Posture::Walk)
+            && let Some(lib) = self.assets.peek("hh_human_body")
+            && let Some((tex, _)) = lib.sprite(SHADOW)
+        {
+            self.painter.push(depth + 1.0, Quad::sprite(tex, at[0] - 17.0, at[1] + 10.0, false).tint(0xFFFFFF, 50));
+        }
+        let count = parts.len();
+        for (i, p) in parts.iter().enumerate() {
+            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255);
+            self.painter.push(depth - 0.01 + (count - i) as f64 * 1e-7, quad);
+        }
+    }
+
+    fn placeholder(&mut self, at: [f32; 2], depth: f64) {
+        self.painter.push(depth - 0.01, Quad::sprite(self.white, at[0] - 11.0, at[1] - 70.0, false).scaled(22.0, 70.0).tint(0x8A8A8A, 255));
+    }
+}

@@ -36,7 +36,7 @@ fn boot(http: &Http, copy: &str, client_assets: &str, hotel: &str) -> Result<Boo
     let protocol = Protocol::from_json(&http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
     let gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
-    let content = ClientContent::load(http, client_assets)?;
+    let content = ClientContent::load(http, client_assets, &gamedata)?;
     log::info!("release {release}: protocol and gamedata ready");
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
 }

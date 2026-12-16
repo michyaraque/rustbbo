@@ -1,5 +1,8 @@
 use ahash::AHashMap;
 use assets::fetch::Http;
+use assets::gamedata::Gamedata;
+use avatar::animation::Animations;
+use avatar::figure::{FigureData, FigureMap};
 use room::materials::RoomMaterials;
 
 use crate::engine::text::FontFace;
@@ -42,14 +45,34 @@ impl Bundle {
     }
 }
 
+pub struct AvatarContent {
+    pub figure: FigureData,
+    pub map: FigureMap,
+    pub animations: Animations,
+}
+
+impl AvatarContent {
+    pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
+        let figure_url = gamedata.figure_data_url().ok_or("gamedata has no figurepartlist_json")?;
+        let figure = FigureData::parse_json(&http.get_text(figure_url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let map_url = gamedata.figure_map_url().ok_or("no figure map url")?;
+        let map = FigureMap::parse(&http.get_text(&map_url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let lib = Bundle::load(http, root, "avatar-render-lib")?;
+        let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation")?).map_err(|e| e.to_string())?;
+        log::info!("avatar data: {} sets, {} figure libraries", figure.set_count(), map.len());
+        Ok(Self { figure, map, animations })
+    }
+}
+
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
     pub fonts: Vec<(FontFace, bytes::Bytes)>,
+    pub avatar: AvatarContent,
 }
 
 impl ClientContent {
-    pub fn load(http: &Http, root: &str) -> Result<Self, String> {
+    pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
         let room = Bundle::load(http, root, "room-content")?;
         let materials = RoomMaterials::parse(&room.text(http, "room_visualization")?).map_err(|e| e.to_string())?;
         let ui = Bundle::load(http, root, "window-manager-com")?;
@@ -63,6 +86,7 @@ impl ClientContent {
                 Some((face, bytes?))
             })
             .collect();
-        Ok(Self { room, materials, fonts })
+        let avatar = AvatarContent::load(http, root, gamedata)?;
+        Ok(Self { room, materials, fonts, avatar })
     }
 }
