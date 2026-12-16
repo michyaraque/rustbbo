@@ -173,6 +173,10 @@ impl App {
         self.last = now;
         let size = (gpu.config.width, gpu.config.height);
         self.engine.frame(&mut gpu.renderer, size, dt);
+        let wanted = self.engine.state.screen.fullscreen;
+        if wanted != gpu.window.fullscreen().is_some() {
+            gpu.window.set_fullscreen(wanted.then_some(winit::window::Fullscreen::Borderless(None)));
+        }
         let texture = match gpu.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
@@ -248,6 +252,10 @@ impl ApplicationHandler for App {
                 }
                 Key::Character(ref c) if self.ctrl && c == "-" => {
                     self.engine.state.screen.zoom = self.engine.state.screen.zoom.saturating_sub(1).max(1);
+                }
+                Key::Named(NamedKey::F11) => {
+                    let screen = &mut self.engine.state.screen;
+                    screen.fullscreen = !screen.fullscreen;
                 }
                 Key::Named(NamedKey::Enter) => {
                     let line = std::mem::take(&mut self.engine.state.input);
