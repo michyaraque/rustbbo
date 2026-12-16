@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod crypto;
 pub mod messages;
 pub mod protocol;

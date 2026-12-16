@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod dom;
 pub mod layout;
 pub mod paint;

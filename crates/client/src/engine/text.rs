@@ -80,11 +80,17 @@ pub struct TextCache {
     context: ScaleContext,
 }
 
+const CONTRAST: f32 = 2.4;
+
+fn sharpen(a: u8) -> u8 {
+    (((a as f32 / 255.0 - 0.5) * CONTRAST + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
 fn coverage_to_rgba(content: Content, data: &[u8], pixel_font: bool) -> Vec<u8> {
-    let alpha = |a: u8| if pixel_font { if a >= 128 { 255 } else { 0 } } else { a };
+    let alpha = |a: u8| if pixel_font { if a >= 128 { 255 } else { 0 } } else { sharpen(a) };
     match content {
         Content::Mask => data.iter().flat_map(|&a| [alpha(a); 4]).collect(),
-        Content::SubpixelMask => data.chunks_exact(4).flat_map(|p| [alpha(p[1]); 4]).collect(),
+        Content::SubpixelMask => data.as_chunks::<4>().0.iter().flat_map(|p| [alpha(p[1]); 4]).collect(),
         Content::Color => data.to_vec(),
     }
 }

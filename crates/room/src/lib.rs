@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 pub mod furni;
 pub mod geometry;
 pub mod heightmap;
