@@ -126,6 +126,10 @@ impl<'a> Writer<'a> {
         self.out.push(v as u8);
         self
     }
+    pub fn float(&mut self, v: f32) -> &mut Self {
+        self.out.extend_from_slice(&v.to_be_bytes());
+        self
+    }
     pub fn long(&mut self, v: i64) -> &mut Self {
         self.out.extend_from_slice(&v.to_be_bytes());
         self

@@ -1,0 +1,55 @@
+use std::path::Path;
+use std::sync::Arc;
+
+use crossbeam_channel::{Receiver, bounded};
+use oc_assets::fetch::Http;
+use oc_assets::gamedata::Gamedata;
+use oc_proto::crypto::{OsRandom, Random, hex_encode};
+use oc_proto::protocol::Protocol;
+use serde_json::Value;
+
+use super::hotel::code;
+
+pub struct Booted {
+    pub protocol: Protocol,
+    pub gamedata: Arc<Gamedata>,
+}
+
+pub fn start(http: Http, copy: String, hotel: String) -> Receiver<Result<Booted, String>> {
+    let (tx, rx) = bounded(1);
+    std::thread::Builder::new()
+        .name("boot".into())
+        .spawn(move || {
+            let _ = tx.send(boot(&http, &copy, &hotel));
+        })
+        .expect("spawn boot");
+    rx
+}
+
+fn boot(http: &Http, copy: &str, hotel: &str) -> Result<Booted, String> {
+    let copy = copy.trim_end_matches('/');
+    let versions: Value = serde_json::from_str(&http.get_text(&format!("{copy}/versions.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let release = versions["hotels"][code(hotel)].as_str().ok_or("hotel missing from versions.json")?;
+    let protocol = Protocol::from_json(&http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
+    log::info!("release {release}: protocol and gamedata ready");
+    Ok(Booted { protocol, gamedata: Arc::new(gamedata) })
+}
+
+pub fn identity(dir: Option<&Path>) -> (String, String) {
+    let path = dir.map(|d| d.join("identity"));
+    if let Some(text) = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok()) {
+        let mut lines = text.lines();
+        if let (Some(m), Some(f)) = (lines.next(), lines.next()) {
+            return (m.to_string(), f.to_string());
+        }
+    }
+    let mut raw = [0u8; 16];
+    OsRandom.fill(&mut raw);
+    let fingerprint = hex_encode(&raw);
+    if let Some(p) = path {
+        let _ = std::fs::write(p, format!("\n{fingerprint}\n"));
+    }
+    (String::new(), fingerprint)
+}
+

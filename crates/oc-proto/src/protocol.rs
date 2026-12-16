@@ -133,6 +133,14 @@ impl Protocol {
         self.composers.get(name).copied()
     }
 
+    pub fn event_id(&self, name: &str) -> Option<u16> {
+        self.events.iter().find(|(_, n)| **n == name).map(|(id, _)| *id)
+    }
+
+    pub fn composer_name(&self, id: u16) -> Option<&'static str> {
+        self.composers.iter().find(|(_, i)| **i == id).map(|(n, _)| *n)
+    }
+
     pub fn exchange_enabled(&self) -> bool {
         self.key.as_deref().is_some_and(|k| !k.is_empty())
     }

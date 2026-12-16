@@ -57,30 +57,31 @@ impl Http {
     }
 }
 
-pub struct Done {
-    pub url: String,
-    pub result: Result<Bytes, FetchError>,
+pub struct Done<T> {
+    pub key: String,
+    pub result: Result<T, FetchError>,
 }
 
-pub struct Fetcher {
-    jobs: Sender<String>,
-    done: Receiver<Done>,
+type Decode<T> = fn(Bytes) -> Result<T, String>;
+
+pub struct Fetcher<T> {
+    jobs: Sender<(String, String)>,
+    done: Receiver<Done<T>>,
     inflight: AHashSet<String>,
 }
 
-impl Fetcher {
-    pub fn new(http: Http, workers: usize) -> Self {
-        let (jobs, job_rx) = unbounded::<String>();
+impl<T: Send + 'static> Fetcher<T> {
+    pub fn new(http: Http, workers: usize, decode: Decode<T>) -> Self {
+        let (jobs, job_rx) = unbounded::<(String, String)>();
         let (done_tx, done) = unbounded();
         for i in 0..workers.max(1) {
             let (rx, tx, http) = (job_rx.clone(), done_tx.clone(), http.clone());
             std::thread::Builder::new()
                 .name(format!("fetch-{i}"))
-                .stack_size(256 << 10)
                 .spawn(move || {
-                    for url in rx {
-                        let result = http.get(&url);
-                        if tx.send(Done { url, result }).is_err() {
+                    for (key, url) in rx {
+                        let result = http.get(&url).and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
+                        if tx.send(Done { key, result }).is_err() {
                             break;
                         }
                     }
@@ -90,21 +91,20 @@ impl Fetcher {
         Self { jobs, done, inflight: AHashSet::new() }
     }
 
-    pub fn request(&mut self, url: &str) -> bool {
-        if self.inflight.contains(url) {
+    pub fn request(&mut self, key: &str, url: &str) -> bool {
+        if !self.inflight.insert(key.to_string()) {
             return false;
         }
-        self.inflight.insert(url.to_string());
-        self.jobs.send(url.to_string()).is_ok()
+        self.jobs.send((key.to_string(), url.to_string())).is_ok()
     }
 
-    pub fn is_pending(&self, url: &str) -> bool {
-        self.inflight.contains(url)
+    pub fn is_pending(&self, key: &str) -> bool {
+        self.inflight.contains(key)
     }
 
-    pub fn poll(&mut self) -> Option<Done> {
+    pub fn poll(&mut self) -> Option<Done<T>> {
         let done = self.done.try_recv().ok()?;
-        self.inflight.remove(&done.url);
+        self.inflight.remove(&done.key);
         Some(done)
     }
 }

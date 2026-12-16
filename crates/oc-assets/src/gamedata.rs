@@ -167,6 +167,10 @@ impl Furnidata {
         self.wall.get(&id)
     }
 
+    pub fn find_floor(&self, class: &str) -> Option<&FurniType> {
+        self.floor.values().find(|f| &*f.classname == class)
+    }
+
     pub fn revision(&self, class: &str) -> u32 {
         self.revisions.get(base_class(class)).copied().unwrap_or(0)
     }

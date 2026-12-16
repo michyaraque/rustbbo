@@ -1,9 +1,12 @@
-use std::any::Any;
-
 use oc_proto::wire::Reader;
-use oc_render::DrawList;
 
-use crate::world::Ctx;
+use crate::ctx::Ctx;
+
+pub trait Host: 'static {
+    type State;
+    type Event;
+    type Output;
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct Manifest {
@@ -64,15 +67,15 @@ impl Manifest {
 }
 
 #[allow(unused_variables)]
-pub trait Module: Any {
-    fn load(&mut self, ctx: &mut Ctx) {}
-    fn unload(&mut self, ctx: &mut Ctx) {}
-    fn update(&mut self, ctx: &mut Ctx, dt: f32) {}
-    fn packet(&mut self, ctx: &mut Ctx, name: &str, msg: &mut Reader) {}
-    fn event(&mut self, ctx: &mut Ctx, event: &dyn Any) {}
-    fn draw(&mut self, ctx: &mut Ctx, out: &mut DrawList) {}
+pub trait Module<H: Host> {
+    fn load(&mut self, ctx: &mut Ctx<H>) {}
+    fn unload(&mut self, ctx: &mut Ctx<H>) {}
+    fn update(&mut self, ctx: &mut Ctx<H>, dt: f32) {}
+    fn packet(&mut self, ctx: &mut Ctx<H>, name: &str, msg: &mut Reader) {}
+    fn event(&mut self, ctx: &mut Ctx<H>, event: &H::Event) {}
+    fn draw(&mut self, ctx: &mut Ctx<H>, out: &mut H::Output) {}
 }
 
-pub trait ModuleDef: Module + Default {
+pub trait ModuleDef<H: Host>: Module<H> + Default + 'static {
     const MANIFEST: Manifest;
 }

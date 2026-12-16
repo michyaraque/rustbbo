@@ -106,7 +106,7 @@ mod tests {
         let planes = m.planes(1.0, 1.0);
         let count = |k| planes.planes.iter().filter(|p| p.kind == k).count();
         assert!(count(PlaneKind::Floor) >= 2, "room floor plus door tile");
-        assert_eq!(count(PlaneKind::Wall) > 0, true);
+        assert!(count(PlaneKind::Wall) > 0);
         assert_eq!(count(PlaneKind::Landscape), 4);
         let top = planes.planes.iter().filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0).count();
         assert!(top >= 2);

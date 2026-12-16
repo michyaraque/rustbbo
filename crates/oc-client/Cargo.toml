@@ -16,6 +16,7 @@ oc-proto = { version = "0.1.0", path = "../oc-proto" }
 oc-render = { version = "0.1.0", path = "../oc-render" }
 oc-room = { version = "0.1.0", path = "../oc-room" }
 png = "0.18.1"
+serde_json = "1.0.157"
 tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 wgpu = "31.0.1"
 winit = "0.30"

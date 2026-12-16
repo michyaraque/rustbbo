@@ -48,6 +48,12 @@ impl Quad {
         }
     }
 
+    pub fn scaled(mut self, w: f32, h: f32) -> Self {
+        self.axis_x = [w, 0.0];
+        self.axis_y = [0.0, h];
+        self
+    }
+
     pub fn tint(mut self, rgb: u32, alpha: u8) -> Self {
         self.color = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, alpha];
         self
