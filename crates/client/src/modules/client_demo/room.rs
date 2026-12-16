@@ -20,10 +20,18 @@ const FURNI: &[(&str, i32, i32, f64, i32, &str)] = &[
     ("chair_norja*5", 7, 10, 2.0, 2, "0"),
 ];
 
+const WALL: &[(&str, &str, &str)] = &[
+    ("window_skyscraper", ":w=3,2 l=6,58 l", "0"),
+    ("hc_wall_lamp", ":w=7,0 l=14,52 r", "1"),
+    ("wallmirror", ":w=10,0 l=8,46 r", "0"),
+    ("industrialfan", ":w=3,7 l=10,50 l", "1"),
+];
+
 #[derive(Clone)]
 pub struct DemoRoom {
     map: FloorMap,
     furni: Vec<(i32, i32, i32, f64, i32, String)>,
+    wall: Vec<(i32, &'static str, &'static str)>,
     me: (i32, i32),
     target: Option<(i32, i32)>,
 }
@@ -34,7 +42,8 @@ impl DemoRoom {
             .iter()
             .filter_map(|&(class, x, y, z, dir, state)| furnidata.find_floor(class).map(|f| (f.id, x, y, z, dir, state.to_string())))
             .collect();
-        Self { map: FloorMap::parse(MODEL, false, -1), furni, me: (3, 5), target: None }
+        let wall = WALL.iter().filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at, state))).collect();
+        Self { map: FloorMap::parse(MODEL, false, -1), furni, wall, me: (3, 5), target: None }
     }
 
     fn z(&self, x: i32, y: i32) -> f64 {
@@ -80,6 +89,13 @@ impl DemoRoom {
                 w.int(1000 + i as i32).int(*type_id).int(*x).int(*y).int(*dir).str(&z.to_string()).str("1.0").int(0);
                 w.int(0).str(state);
                 w.int(-1).int(0).int(1);
+            }
+        })?;
+        out.send("Items", |w| {
+            w.int(1).int(1).str("demo");
+            w.int(self.wall.len() as i32);
+            for (i, (type_id, at, state)) in self.wall.iter().enumerate() {
+                w.str(&(2000 + i).to_string()).int(*type_id).str(at).str(state).int(-1).int(0).int(1);
             }
         })?;
         out.send("Users", |w| {

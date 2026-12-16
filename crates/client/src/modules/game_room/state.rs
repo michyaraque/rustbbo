@@ -2,7 +2,8 @@ use glam::{DVec2, DVec3};
 use proto::messages::HeightMap;
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
-use room::planes::PlaneData;
+use room::planes::{PlaneData, RoomPlanes};
+use room::scene::WallSpot;
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
 pub struct RoomView {
@@ -15,6 +16,7 @@ pub struct RoomView {
     pub floor_type: String,
     pub wall_type: String,
     planes: Vec<PlaneData>,
+    parser: Option<RoomPlanes>,
     shapes: Vec<PlaneShape>,
     map: Option<FloorMap>,
     entry: Option<(i32, i32)>,
@@ -36,6 +38,7 @@ impl RoomView {
             floor_type: "111".into(),
             wall_type: "201".into(),
             planes: Vec::new(),
+            parser: None,
             shapes: Vec::new(),
             map: None,
             entry: None,
@@ -93,8 +96,9 @@ impl RoomView {
     fn rebuild(&mut self) {
         let Some(map) = &self.map else { return };
         self.door = map.door(self.entry);
-        let planes = map.planes(thickness(self.wall_thickness), thickness(self.floor_thickness));
-        self.planes = planes.planes;
+        let mut parser = map.planes(thickness(self.wall_thickness), thickness(self.floor_thickness));
+        self.planes = std::mem::take(&mut parser.planes);
+        self.parser = Some(parser);
         if self.walls_hidden {
             self.planes.retain(|p| p.kind == room::planes::PlaneKind::Floor);
         }
@@ -124,6 +128,22 @@ impl RoomView {
 
     pub fn screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {
         room::scene::object_depth(&self.geometry, loc, false)
+    }
+
+    pub fn wall_location(&self, spot: &WallSpot) -> Option<DVec3> {
+        let parser = self.parser.as_ref()?;
+        let door = self.door.map(|d| {
+            let tile = if d.direction == 90 { ((d.x - 0.5) as i32, d.y as i32) } else { (d.x as i32, (d.y - 0.5) as i32) };
+            (tile, d.z + parser.wall_height())
+        });
+        Some(spot.location(self.geometry.scale(), |x, y| match door {
+            Some((tile, h)) if tile == (x, y) => h,
+            _ => parser.legacy_height(x, y),
+        }))
+    }
+
+    pub fn wall_screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {
+        room::scene::object_depth(&self.geometry, loc, true)
     }
 
     pub fn pick(&self, local: DVec2) -> Option<(i32, i32)> {

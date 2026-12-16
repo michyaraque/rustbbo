@@ -7,6 +7,7 @@ pub mod game_furni;
 pub mod game_navigator;
 pub mod game_room;
 pub mod game_walk;
+pub mod game_wall_items;
 
 use crate::host::Modules;
 
@@ -20,5 +21,6 @@ pub fn register(modules: &mut Modules) {
         .register::<game_furni::FurniLayer>()
         .register::<game_avatar::Avatars>()
         .register::<game_walk::Walk>()
+        .register::<game_wall_items::WallItems>()
         .register::<game_chat::Chat>();
 }
