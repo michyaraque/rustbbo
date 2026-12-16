@@ -3,11 +3,12 @@ use ui::window::Window;
 
 use crate::engine::pick::Target;
 use crate::engine::text::{FontFace, Style};
-use crate::furni_image::FurniImages;
+use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Frame, Placement};
 use crate::windows::WindowPainter;
 
 const MARGIN: i32 = 10;
+const NAME_SPACER: i32 = 5;
 const PANEL_COLOR: u32 = 0x3D3D3D;
 const BUTTON_PADDING: i32 = 16;
 const BUTTON_SPACING: i32 = 6;
@@ -61,8 +62,12 @@ impl Infostand {
             window.show(name, false);
         }
         window.caption("name_text", info.name.to_string());
-        window.caption("name_extra_text", info.description.to_string());
-        window.show("name_extra_text", !info.description.is_empty());
+        window.show("name_extra_text", false);
+        if let Some(boot) = ctx.state.boot.clone()
+            && let Some(name) = window.node_mut("name_text")
+        {
+            name.rect.h = crate::windows::text_height(&boot.content.ui, &mut ctx.state.text, name) + NAME_SPACER;
+        }
         window.caption("owner_name", "");
         window.show("owner_region", false);
         window.show("owner_spacer", false);
@@ -201,9 +206,7 @@ impl Module<Client> for Infostand {
                     self.images.preview(
                         &mut state.assets,
                         &boot.gamedata,
-                        &f.class,
-                        f.state.state,
-                        f.state.color_id,
+                        FurniLook { class: &f.class, state: f.state.state, color: f.state.color_id },
                         center,
                         &mut self.quads,
                     );

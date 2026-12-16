@@ -129,6 +129,11 @@ impl Node {
             };
             margins[index] = side.num("value").unwrap_or(0) as i32;
         }
+        for (index, key) in ["margin_left", "margin_top", "margin_right", "margin_bottom"].into_iter().enumerate() {
+            if let Some(value) = vars.get(key).and_then(|v| v.parse::<i32>().ok()) {
+                margins[index] = value;
+            }
+        }
         let children = e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
         let named =
             e.child("params").map(|p| p.children_named("param").filter_map(|p| p.attr("name")).fold(0, |acc, n| acc | param::named(n)));

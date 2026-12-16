@@ -1,6 +1,8 @@
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR};
+use crate::param::{
+    ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR, RESIZE_TO_CHILDREN,
+};
 use crate::skin::{Rect, State};
 use crate::text::TextStyles;
 
@@ -132,8 +134,13 @@ fn arrange(node: &mut Node) {
         _ if node.params & EXPAND_TO_CHILDREN != 0 => {
             let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
             let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
-            node.rect.h = node.rect.h.max(bottom);
-            node.rect.w = node.rect.w.max(right);
+            if node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN && right > 0 {
+                node.rect.w = right;
+                node.rect.h = bottom;
+            } else {
+                node.rect.h = node.rect.h.max(bottom);
+                node.rect.w = node.rect.w.max(right);
+            }
         }
         _ => {}
     }
@@ -221,19 +228,28 @@ impl Window {
         walk(&self.root, self.origin, name)
     }
 
-    pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> (i32, i32)) {
-        fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> (i32, i32)) {
+    pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
+        fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
             for child in &mut node.children {
                 walk(child, styles, measure);
             }
-            let sized = matches!(&*node.kind, "text" | "label") && matches!(node.var("auto_size"), Some("left" | "right" | "center"));
-            if !sized || node.var("word_wrap") == Some("true") || node.caption.is_empty() {
+            let sized =
+                &*node.kind == "label" || (&*node.kind == "text" && matches!(node.var("auto_size"), Some("left" | "right" | "center")));
+            if !sized || node.caption.is_empty() {
                 return;
             }
+            if node.var("word_wrap") == Some("true") {
+                let spec = text_spec(node, styles);
+                let [left, top, right, bottom] = node.margins;
+                let (_, h) = measure(&node.caption, &spec, Some(node.rect.w - left - right - TEXT_GUTTER));
+                node.rect.h = h + TEXT_GUTTER + top + bottom;
+                return;
+            }
+            let [left, top, right, bottom] = node.margins;
             let (width, height) = {
                 let spec = text_spec(node, styles);
-                let (w, h) = measure(&node.caption, &spec);
-                (w + TEXT_GUTTER, h + TEXT_GUTTER)
+                let (w, h) = measure(&node.caption, &spec, None);
+                (w + TEXT_GUTTER + left + right, h + TEXT_GUTTER + top + bottom)
             };
             node.rect.h = node.rect.h.max(height);
             let (min, max) = node.width_limits;

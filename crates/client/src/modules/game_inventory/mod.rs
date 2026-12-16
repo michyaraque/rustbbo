@@ -8,7 +8,7 @@ use render::Quad;
 
 use self::model::{Group, group};
 use self::view::{Click, InventoryView, Phase, Thumb, classify, icon_slot};
-use crate::furni_image::FurniImages;
+use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Frame, Placement, ToolbarIcon};
 use crate::windows::WindowPainter;
 
@@ -143,7 +143,7 @@ impl Inventory {
         if let Some(rect) = view.window.rect_of("furni_preview_widget") {
             let center = [(rect.x + rect.w / 2) as f32, (rect.y + rect.h / 2) as f32];
             let state = self.groups.get(self.selected).and_then(|g| g.first().data.state.parse().ok()).unwrap_or(0);
-            self.images.preview(&mut ctx.state.assets, gamedata, &class, state, color, center, &mut self.preview);
+            self.images.preview(&mut ctx.state.assets, gamedata, FurniLook { class: &class, state, color }, center, &mut self.preview);
         }
     }
 }
