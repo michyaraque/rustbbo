@@ -26,6 +26,8 @@ struct Instance {
     uv_repeat: [f32; 2],
     color: [u8; 4],
     uv_offset: [f32; 2],
+    add: [u8; 4],
+    clip: [f32; 4],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -37,7 +39,27 @@ pub struct Quad {
     pub repeat: [f32; 2],
     pub offset: [f32; 2],
     pub color: [u8; 4],
+    pub add: [u8; 3],
+    pub clip: Clip,
     pub blend: Blend,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Clip {
+    #[default]
+    None,
+    Rect { x: f32, y: f32, w: f32, h: f32 },
+    Circle { cx: f32, cy: f32, r: f32 },
+}
+
+impl Clip {
+    fn encode(self) -> ([f32; 4], u8) {
+        match self {
+            Clip::None => ([0.0; 4], 0),
+            Clip::Rect { x, y, w, h } => ([x, y, x + w, y + h], 1),
+            Clip::Circle { cx, cy, r } => ([cx, cy, r, 0.0], 2),
+        }
+    }
 }
 
 impl Quad {
@@ -50,6 +72,8 @@ impl Quad {
             repeat: [if flip { -1.0 } else { 1.0 }, 1.0],
             offset: [0.0, 0.0],
             color: [255; 4],
+            add: [0; 3],
+            clip: Clip::None,
             blend: Blend::Normal,
         }
     }
@@ -62,6 +86,26 @@ impl Quad {
 
     pub fn tint(mut self, rgb: u32, alpha: u8) -> Self {
         self.color = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, alpha];
+        self
+    }
+
+    pub fn brighten(mut self, rgb: u32) -> Self {
+        self.add = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8];
+        self
+    }
+
+    pub fn translated(mut self, dx: f32, dy: f32) -> Self {
+        self.origin = [self.origin[0] + dx, self.origin[1] + dy];
+        self.clip = match self.clip {
+            Clip::None => Clip::None,
+            Clip::Rect { x, y, w, h } => Clip::Rect { x: x + dx, y: y + dy, w, h },
+            Clip::Circle { cx, cy, r } => Clip::Circle { cx: cx + dx, cy: cy + dy, r },
+        };
+        self
+    }
+
+    pub fn clip(mut self, clip: Clip) -> Self {
+        self.clip = clip;
         self
     }
 
@@ -158,7 +202,7 @@ impl Renderer {
             immediate_size: 0,
         });
         let attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4
         ];
         let make = |label: &str, blend: wgpu::BlendState, fragment: &str| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -268,7 +312,7 @@ impl Renderer {
     }
 
     pub fn solid(&self, origin: [f32; 2], axis_x: [f32; 2], axis_y: [f32; 2], rgb: u32, alpha: u8) -> Quad {
-        Quad { origin, axis_x, axis_y, tex: self.white, repeat: [1.0, 1.0], offset: [0.0, 0.0], color: [0; 4], blend: Blend::Normal }
+        Quad { origin, axis_x, axis_y, tex: self.white, repeat: [1.0, 1.0], offset: [0.0, 0.0], color: [0; 4], add: [0; 3], clip: Clip::None, blend: Blend::Normal }
             .tint(rgb, alpha)
     }
 
@@ -289,6 +333,7 @@ impl Renderer {
                 continue;
             }
             let i = self.staging.len() as u32;
+            let (clip, clip_mode) = q.clip.encode();
             self.staging.push(Instance {
                 origin: q.origin,
                 axis_x: q.axis_x,
@@ -297,6 +342,8 @@ impl Renderer {
                 uv_repeat: q.repeat,
                 color: q.color,
                 uv_offset: q.offset,
+                add: [q.add[0], q.add[1], q.add[2], clip_mode],
+                clip,
             });
             match self.batches.last_mut() {
                 Some(b) if b.page == q.tex.page && b.blend == q.blend => b.range.end = i + 1,

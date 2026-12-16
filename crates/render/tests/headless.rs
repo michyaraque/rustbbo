@@ -1,4 +1,4 @@
-use render::{Blend, DrawList, Quad, headless};
+use render::{Blend, Clip, DrawList, Quad, headless};
 
 fn px(img: &[u8], w: u32, x: u32, y: u32) -> [u8; 4] {
     let i = ((y * w + x) * 4) as usize;
@@ -48,4 +48,21 @@ fn darken_keeps_minimum_and_ignores_transparency() {
     let img = r.render_to_rgba((32, 16), 1, &list);
     assert_eq!(px(&img, 32, 5, 5), [0x80, 0x40, 0x20, 255]);
     assert_eq!(px(&img, 32, 15, 5), [0x80, 0xC0, 0xFF, 255]);
+}
+
+#[test]
+fn clips_to_circle_and_rect_and_brightens() {
+    let Some(mut r) = headless() else {
+        return;
+    };
+    let mut list = DrawList::default();
+    list.push(r.solid([0.0, 0.0], [20.0, 0.0], [0.0, 20.0], 0x404040, 255).clip(Clip::Circle { cx: 10.0, cy: 10.0, r: 5.0 }));
+    list.push(r.solid([20.0, 0.0], [20.0, 0.0], [0.0, 20.0], 0x404040, 255).brighten(0x101010).clip(Clip::Rect { x: 25.0, y: 0.0, w: 5.0, h: 20.0 }));
+    let img = r.render_to_rgba((40, 20), 1, &list);
+    assert_eq!(px(&img, 40, 10, 10), [0x40, 0x40, 0x40, 255]);
+    assert_eq!(px(&img, 40, 15, 10), [0x40, 0x40, 0x40, 255]);
+    assert_eq!(px(&img, 40, 16, 10), [0, 0, 0, 255]);
+    assert_eq!(px(&img, 40, 2, 2), [0, 0, 0, 255]);
+    assert_eq!(px(&img, 40, 26, 5), [0x50, 0x50, 0x50, 255]);
+    assert_eq!(px(&img, 40, 31, 5), [0, 0, 0, 255]);
 }

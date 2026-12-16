@@ -166,7 +166,8 @@ pub struct UiContent {
     pub own_avatar_menu: Layout,
     pub avatar_menu: Layout,
     pub furni_view: Layout,
-    pub toolbar: Layout,
+    pub bottom_border: Layout,
+    pub bottom_bar: Layout,
 }
 
 impl UiContent {
@@ -175,6 +176,7 @@ impl UiContent {
             Bundle::load(http, root, "window-manager-com")?,
             Bundle::load(http, root, "room-ui-com")?,
             Bundle::load(http, root, "toolbar-com")?,
+            Bundle::load(http, root, "friend-bar-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let texts = |key: &str| gamedata.texts.get(key);
@@ -182,8 +184,9 @@ impl UiContent {
         let (chat_input, own_avatar_menu, furni_view) =
             (layout("chatinput_window_new")?, layout("own_avatar_menu")?, layout("furni_view")?);
         let avatar_menu = layout("avatar_menu_widget")?;
-        let toolbar = Layout::parse(&bundles[2].text(http, "toolbar_view_xml")?, texts).map_err(|e| e.to_string())?;
-        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, avatar_menu, furni_view, toolbar })
+        let toolbar = |name: &str| Layout::parse(&bundles[2].text(http, name)?, texts).map_err(|e| e.to_string());
+        let (bottom_border, bottom_bar) = (toolbar("bottom_background_border_xml")?, toolbar("bottom_bar_left_xml")?);
+        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, avatar_menu, furni_view, bottom_border, bottom_bar })
     }
 
     pub fn url(&self, name: &str) -> Option<String> {

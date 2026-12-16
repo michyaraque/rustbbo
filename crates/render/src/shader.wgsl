@@ -15,6 +15,8 @@ struct Instance {
     @location(4) uv_repeat: vec2<f32>,
     @location(5) color: vec4<f32>,
     @location(6) uv_offset: vec2<f32>,
+    @location(7) add: vec4<f32>,
+    @location(8) clip: vec4<f32>,
 };
 
 struct VsOut {
@@ -22,6 +24,10 @@ struct VsOut {
     @location(0) t: vec2<f32>,
     @location(1) @interpolate(flat) uv_rect: vec4<f32>,
     @location(2) color: vec4<f32>,
+    @location(3) add: vec3<f32>,
+    @location(4) local: vec2<f32>,
+    @location(5) @interpolate(flat) clip: vec4<f32>,
+    @location(6) @interpolate(flat) clip_mode: f32,
 };
 
 @vertex
@@ -41,11 +47,29 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.t = t + inst.uv_offset;
     out.uv_rect = inst.uv_rect;
     out.color = inst.color;
+    out.add = inst.add.rgb;
+    out.local = inst.origin + inst.axis_x * c.x + inst.axis_y * c.y;
+    out.clip = inst.clip;
+    out.clip_mode = round(inst.add.a * 255.0);
     return out;
+}
+
+fn clipped(in: VsOut) -> bool {
+    if (in.clip_mode == 1.0) {
+        return any(in.local < in.clip.xy) || any(in.local >= in.clip.zw);
+    }
+    if (in.clip_mode == 2.0) {
+        let q = floor(in.local) - in.clip.xy;
+        return dot(q, q) > in.clip.z * in.clip.z;
+    }
+    return false;
 }
 
 @fragment
 fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    if (clipped(in)) {
+        discard;
+    }
     let size = vec2<f32>(textureDimensions(page));
     let half_texel = 0.5 / size;
     var f = fract(in.t);
@@ -53,7 +77,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (in.t.y >= 1.0 && f.y == 0.0) { f.y = 1.0; }
     let uv = clamp(in.uv_rect.xy + f * in.uv_rect.zw, in.uv_rect.xy + half_texel, in.uv_rect.xy + in.uv_rect.zw - half_texel);
     let texel = textureSampleLevel(page, page_sampler, uv, 0.0);
-    return vec4(texel.rgb * in.color.rgb, texel.a) * in.color.a;
+    return vec4(min(texel.rgb * in.color.rgb + in.add * texel.a, vec3(texel.a)), texel.a) * in.color.a;
 }
 
 @fragment

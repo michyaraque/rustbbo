@@ -141,6 +141,15 @@ pub struct State {
     pub furni: FurniRegistry,
     pub placing: Option<i32>,
     pub whisper: Option<String>,
+    pub hud: HudLayout,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct HudLayout {
+    pub toolbar_right: i32,
+    pub toolbar_area: i32,
+    pub friend_bar: i32,
+    pub room_tools_right: i32,
 }
 
 #[derive(Debug, Clone)]

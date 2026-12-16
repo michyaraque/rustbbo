@@ -154,6 +154,18 @@ struct AssetKey<'a> {
     frame: u8,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Portrait {
+    pub scale: Scale,
+    pub dir: u8,
+    pub head_only: bool,
+}
+
+pub fn standing_origin() -> (i32, i32) {
+    let canvas = Geometry::Vertical.canvas();
+    (-SCALE / 2 - (canvas.width - SCALE) / 2, -canvas.height + SCALE / 4)
+}
+
 pub struct Composer {
     name: String,
     collected: Vec<Collected>,
@@ -238,16 +250,11 @@ impl Composer {
         self.compose_parts(inputs, source, Request { figure, pose, scale: Scale::Large, only: None }, out);
     }
 
-    pub fn compose_head(
-        &mut self,
-        inputs: &Inputs,
-        source: &impl AssetSource,
-        figure: &[FigureEntry],
-        scale: Scale,
-        out: &mut Vec<Placed>,
-    ) {
-        let pose = Pose { posture: Posture::Stand, gesture: None, dance: None, carry: None, body: 2, head: 2, counter: 0 };
-        self.compose_parts(inputs, source, Request { figure, pose, scale, only: Some(BodyPart::Head) }, out);
+    pub fn compose_portrait(&mut self, inputs: &Inputs, source: &impl AssetSource, figure: &[FigureEntry], portrait: Portrait, out: &mut Vec<Placed>) {
+        let Portrait { scale, dir, head_only } = portrait;
+        let pose = Pose { body: dir, head: dir, ..Pose::default() };
+        let only = head_only.then_some(BodyPart::Head);
+        self.compose_parts(inputs, source, Request { figure, pose, scale, only }, out);
     }
 
     fn compose_parts(&mut self, inputs: &Inputs, source: &impl AssetSource, request: Request, out: &mut Vec<Placed>) {

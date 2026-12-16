@@ -3,13 +3,27 @@ use render::Quad;
 use ui::layout::Node;
 
 use crate::engine::text::{FontFace, Style};
-use crate::host::{Client, Ctx, Frame, Link};
+use crate::host::{Client, Ctx, Frame, HudLayout, Link};
 
 const STATUS: Style = Style::new(FontFace::Volter, 9, 0xFFFFFF);
 const CHAT_WIDTH: i32 = 471;
 const CHAT_HEIGHT: i32 = 100;
 const INPUT_TOP: i32 = 60;
 const HIDDEN: [&str; 2] = ["chatstyles_menu", "habbicon_menu"];
+const GAP: i32 = 12;
+const MIN_ROOM: i32 = 100;
+const BOTTOM_DOCKED: i32 = 104;
+const BOTTOM_RAISED: i32 = 160;
+
+fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
+    let (area, friends) = (hud.toolbar_area, hud.friend_bar);
+    let centered = width / 2 - CHAT_WIDTH / 2;
+    if width - area - friends > CHAT_WIDTH + GAP && centered >= area + GAP + MIN_ROOM && centered + CHAT_WIDTH <= width - friends {
+        (centered, height - BOTTOM_DOCKED)
+    } else {
+        (centered.max(hud.room_tools_right + GAP), height - BOTTOM_RAISED)
+    }
+}
 
 #[derive(Default)]
 pub struct Hud {
@@ -69,9 +83,9 @@ impl Module<Client> for Hud {
             input.caption = if typing { state.input.clone() } else { self.placeholder.clone() };
             input.vars.insert("text_color".into(), if typing { "0x000000".into() } else { "0x777777".into() });
         }
-        let origin = (((state.screen.width as i32) - CHAT_WIDTH) / 2, state.screen.height as i32 - CHAT_HEIGHT - 6);
+        let origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         state.ui_rects.push(ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP));
-        crate::windows::WindowPainter { ui, assets: &mut state.assets, text: &mut state.text, out: &mut frame.overlay }.paint(
+        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(
             node,
             origin,
             &ui.descriptions,

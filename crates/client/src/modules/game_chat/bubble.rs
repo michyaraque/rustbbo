@@ -1,10 +1,11 @@
-use avatar::compose::{AssetSource, Composer, Placed, Scale};
+use avatar::compose::{Composer, Placed, Portrait, Scale};
 use avatar::figure::FigureEntry;
 use avatar::kind;
 use render::{Blend, DrawList, Quad, TexRect};
 
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
+use crate::portrait::StoreSource;
 use crate::engine::text::{FontFace, Style, TextCache};
 use crate::view::nine_slice;
 
@@ -27,14 +28,6 @@ pub struct BubblePainter<'a> {
     pub assets: &'a mut AssetStore,
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
-}
-
-struct StoreSource<'a>(&'a AssetStore);
-
-impl AssetSource for StoreSource<'_> {
-    fn frame(&self, library: &str, asset: &str) -> Option<assets::library::AssetFrame> {
-        self.0.peek(library)?.library.asset(asset).copied()
-    }
 }
 
 fn wrap(text: &mut TextCache, style: Style, first_indent: f32, words: &str, width: f32) -> Vec<(String, f32)> {
@@ -109,7 +102,7 @@ impl BubblePainter<'_> {
 
     fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {
         let inputs = self.avatar.inputs();
-        composer.compose_head(&inputs, &StoreSource(self.assets), figure, Scale::Large, parts);
+        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, Portrait { scale: Scale::Large, dir: 2, head_only: true }, parts);
         if parts.is_empty() {
             return;
         }
