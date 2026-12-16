@@ -59,6 +59,7 @@ impl Engine {
             placing: None,
             whisper: None,
             hud: Default::default(),
+            focus: None,
         };
         let mut modules = Modules::new();
         register(&mut modules);

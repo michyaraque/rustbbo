@@ -78,6 +78,10 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
         cache.draw(out, shadow, x + e.dx as f32, y + e.dy as f32, text);
     }
     cache.draw(out, style, x, y, text);
+    if spec.caret {
+        let height = cache.line_height(style);
+        out.push(Quad::sprite(cache.white, x + width, y, false).scaled(1.0, height).tint(spec.color, 255));
+    }
     if spec.underline {
         cache.underline(out, style, x, y, width);
     }

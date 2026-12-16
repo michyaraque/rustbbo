@@ -6,6 +6,7 @@ use crate::skin::{Descriptions, Rect};
 
 const CONTENT: &str = "_CONTENT";
 const COLORIZE: &str = "_COLORIZE";
+const ITEMLIST: &str = "_ITEMLIST";
 
 #[derive(Debug, Clone)]
 pub struct WindowTemplate {
@@ -77,7 +78,8 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
     }
     shell.resize(node.rect.w, node.rect.h);
     let originals = std::mem::take(&mut node.children);
-    match shell.children.iter_mut().find_map(|c| c.find_tag_mut(CONTENT)) {
+    let target = if shell.children.iter().any(|c| c.find_tag(CONTENT).is_some()) { CONTENT } else { ITEMLIST };
+    match shell.children.iter_mut().find_map(|c| c.find_tag_mut(target)) {
         Some(content) => {
             if let (Some(left), Some(top), Some(right), Some(bottom)) =
                 (margin(node, "margin_left"), margin(node, "margin_top"), margin(node, "margin_right"), margin(node, "margin_bottom"))

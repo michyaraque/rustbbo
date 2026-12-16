@@ -26,6 +26,8 @@ pub struct Node {
     pub clipping: bool,
     pub children: Vec<Node>,
     pub state: State,
+    pub scroll: i32,
+    pub extent: i32,
 }
 
 impl Default for Node {
@@ -48,6 +50,8 @@ impl Default for Node {
             clipping: true,
             children: Vec::new(),
             state: State::Default,
+            scroll: 0,
+            extent: 0,
         }
     }
 }
@@ -118,6 +122,8 @@ impl Node {
             clipping: e.attr("clipping") != Some("false"),
             children,
             state: State::Default,
+            scroll: 0,
+            extent: 0,
         }
     }
 
