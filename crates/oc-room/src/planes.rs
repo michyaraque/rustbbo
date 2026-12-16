@@ -618,10 +618,9 @@ fn expand(e: &[Vec<i32>]) -> Vec<Vec<i32>> {
     let t = e.len();
     let r = e.first().map_or(0, Vec::len);
     let mut a = vec![vec![0i32; r * 4]; t * 4];
-    for o in 0..t {
-        for c in 0..r {
+    for (o, row) in e.iter().enumerate().take(t) {
+        for (c, &f) in row.iter().enumerate().take(r) {
             let (s, d) = (o * 4, c * 4);
-            let f = e[o][c];
             if f <= 255 {
                 for row in a.iter_mut().skip(s).take(4) {
                     for cell in row.iter_mut().skip(d).take(4) {

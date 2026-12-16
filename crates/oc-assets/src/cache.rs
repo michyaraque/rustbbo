@@ -156,9 +156,7 @@ impl<K: Hash + Eq + Clone, V: Weigh> ByteLru<K, V> {
 }
 
 pub fn keep_for(url: &str) -> Option<Duration> {
-    let Some(rest) = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")) else {
-        return None;
-    };
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
     if rest.contains('?') {
         return None;
     }
