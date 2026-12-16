@@ -1,0 +1,219 @@
+use proto::messages::CatalogNode;
+
+pub type Path = Vec<usize>;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RowStyle {
+    Top,
+    Sub,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Row {
+    pub path: Path,
+    pub depth: usize,
+    pub style: RowStyle,
+    pub branch: bool,
+    pub open: bool,
+    pub active: bool,
+}
+
+pub struct Navigation {
+    pub root: CatalogNode,
+    deep: bool,
+    tab: Option<usize>,
+    chain: Vec<Path>,
+    open: Vec<Path>,
+    active: Option<Path>,
+}
+
+pub fn node_at<'a>(root: &'a CatalogNode, path: &[usize]) -> Option<&'a CatalogNode> {
+    path.iter().try_fold(root, |node, &i| node.children.get(i))
+}
+
+fn has_page(node: &CatalogNode) -> bool {
+    node.page_id >= 0
+}
+
+fn path_to_layout(node: &CatalogNode, base: &Path) -> Vec<Path> {
+    for (i, child) in node.children.iter().enumerate().filter(|(_, c)| c.visible) {
+        let mut path = base.clone();
+        path.push(i);
+        if has_page(child) {
+            return vec![path];
+        }
+        if !child.children.is_empty() {
+            let mut rest = path_to_layout(child, &path);
+            if !rest.is_empty() {
+                rest.insert(0, path);
+                return rest;
+            }
+        }
+    }
+    Vec::new()
+}
+
+fn find_page(node: &CatalogNode, page_id: i32, base: &mut Path) -> bool {
+    for (i, child) in node.children.iter().enumerate() {
+        base.push(i);
+        if child.page_id == page_id || find_page(child, page_id, base) {
+            return true;
+        }
+        base.pop();
+    }
+    false
+}
+
+impl Navigation {
+    pub fn new(root: CatalogNode, deep: bool) -> Self {
+        Self { root, deep, tab: None, chain: Vec::new(), open: Vec::new(), active: None }
+    }
+
+    pub fn tabs(&self) -> impl Iterator<Item = (usize, &CatalogNode)> {
+        self.root.children.iter().enumerate().filter(|(_, c)| c.visible)
+    }
+
+    pub fn tab(&self) -> Option<usize> {
+        self.tab
+    }
+
+    pub fn node(&self, path: &[usize]) -> Option<&CatalogNode> {
+        node_at(&self.root, path)
+    }
+
+    pub fn select_tab(&mut self, tab: usize) -> Option<i32> {
+        let node = self.root.children.get(tab).filter(|n| n.visible)?;
+        self.tab = Some(tab);
+        let base = vec![tab];
+        let path = path_to_layout(node, &base);
+        if path.is_empty() {
+            return has_page(node).then_some(node.page_id);
+        }
+        let last = path.len() - 1;
+        let mut page = None;
+        for (i, p) in path.into_iter().enumerate() {
+            if i == last || !self.chain.contains(&p) {
+                page = self.activate(&p).or(page);
+            }
+        }
+        page
+    }
+
+    pub fn activate(&mut self, path: &[usize]) -> Option<i32> {
+        let node = node_at(&self.root, path)?;
+        let page = has_page(node).then_some(node.page_id);
+        let was_current = self.chain.iter().any(|p| p == path);
+        let was_open = self.open.iter().any(|p| p == path);
+        self.chain.retain(|p| p.len() < path.len());
+        let chain = &self.chain;
+        self.open.retain(|p| chain.contains(p));
+        if !(was_current && was_open) {
+            self.open.push(path.to_vec());
+        }
+        if !self.chain.iter().any(|p| p == path) {
+            self.chain.push(path.to_vec());
+        }
+        self.active = Some(path.to_vec());
+        page
+    }
+
+    pub fn page_node(&self, page_id: i32) -> Option<&CatalogNode> {
+        let mut path = Path::new();
+        find_page(&self.root, page_id, &mut path).then(|| node_at(&self.root, &path)).flatten()
+    }
+
+    fn style(&self, depth: usize) -> RowStyle {
+        let top = if self.deep { depth <= 2 } else { depth == 1 };
+        if top { RowStyle::Top } else { RowStyle::Sub }
+    }
+
+    pub fn rows(&self) -> Vec<Row> {
+        let mut rows = Vec::new();
+        if let Some(tab) = self.tab
+            && let Some(node) = self.root.children.get(tab)
+        {
+            self.push_children(node, &vec![tab], &mut rows);
+        }
+        rows
+    }
+
+    fn push_children(&self, node: &CatalogNode, base: &Path, rows: &mut Vec<Row>) {
+        for (i, child) in node.children.iter().enumerate().filter(|(_, c)| c.visible) {
+            let mut path = base.clone();
+            path.push(i);
+            let open = self.open.contains(&path);
+            let depth = path.len();
+            rows.push(Row {
+                depth,
+                style: self.style(depth),
+                branch: !child.children.is_empty(),
+                open,
+                active: self.active.as_ref() == Some(&path),
+                path: path.clone(),
+            });
+            if open {
+                self.push_children(child, &path, rows);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn n(page_id: i32, name: &str, children: Vec<CatalogNode>) -> CatalogNode {
+        CatalogNode { visible: true, icon: 1, page_id, page_name: name.into(), localization: name.into(), offer_ids: vec![], children }
+    }
+
+    fn tree() -> CatalogNode {
+        n(
+            -1,
+            "root",
+            vec![
+                n(-1, "furni", vec![n(-1, "shop", vec![n(10, "norja", vec![]), n(11, "plants", vec![])]), n(12, "lights", vec![])]),
+                n(1, "front", vec![]),
+            ],
+        )
+    }
+
+    fn names(nav: &Navigation) -> Vec<(String, RowStyle, bool, bool)> {
+        nav.rows().iter().map(|r| (nav.node(&r.path).unwrap().page_name.clone(), r.style, r.open, r.active)).collect()
+    }
+
+    #[test]
+    fn selecting_a_tab_opens_the_first_page_and_its_branch() {
+        let mut nav = Navigation::new(tree(), true);
+        assert_eq!(nav.select_tab(0), Some(10));
+        assert_eq!(
+            names(&nav),
+            vec![
+                ("shop".into(), RowStyle::Top, true, false),
+                ("norja".into(), RowStyle::Sub, true, true),
+                ("plants".into(), RowStyle::Sub, false, false),
+                ("lights".into(), RowStyle::Top, false, false),
+            ]
+        );
+        assert_eq!(nav.select_tab(1), Some(1));
+        assert!(nav.rows().is_empty());
+    }
+
+    #[test]
+    fn activating_an_open_branch_again_closes_it() {
+        let mut nav = Navigation::new(tree(), true);
+        nav.select_tab(0);
+        assert_eq!(nav.activate(&[0, 0]), None);
+        assert_eq!(names(&nav).len(), 2);
+        nav.activate(&[0, 0]);
+        assert_eq!(names(&nav).len(), 4);
+        assert_eq!(nav.activate(&[0, 1]), Some(12));
+        assert_eq!(names(&nav).last().unwrap(), &("lights".into(), RowStyle::Top, true, true));
+    }
+
+    #[test]
+    fn finds_the_node_of_a_page() {
+        let nav = Navigation::new(tree(), false);
+        assert_eq!(nav.page_node(11).map(|n| n.page_name.as_str()), Some("plants"));
+        assert!(nav.page_node(99).is_none());
+    }
+}

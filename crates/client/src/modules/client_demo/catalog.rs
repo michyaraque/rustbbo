@@ -155,11 +155,8 @@ impl DemoCatalog {
             }
             tabs.push(node(true, tab.icon, -1, tab.name, tab.title, Vec::new(), children));
         }
-        let index = CatalogIndex {
-            root: node(true, 0, -1, "root", "", Vec::new(), tabs),
-            new_additions: false,
-            catalog_type: CATALOG_TYPE.into(),
-        };
+        let index =
+            CatalogIndex { root: node(true, 0, -1, "root", "", Vec::new(), tabs), new_additions: false, catalog_type: CATALOG_TYPE.into() };
         Self { index: index.into(), pages: pages.into(), offers: offers.into(), credits: 1337 }
     }
 

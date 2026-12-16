@@ -1,0 +1,89 @@
+use ui::layout::Node;
+use ui::window::Window;
+
+use super::price::{Price, fill_price};
+use crate::content::CatalogLayouts;
+
+pub const IMAGE_SLOT: &str = "product_image";
+const REMOVED: [&str; 3] = ["quantity", "freeQuantity", "disclaimer"];
+const HIDDEN: [&str; 2] = ["nft_image", "raffle_container"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Answer {
+    Buy,
+    Cancel,
+}
+
+pub fn classify(path: &[String]) -> Option<Answer> {
+    path.iter().find_map(|p| match p.as_str() {
+        "buy_button" => Some(Answer::Buy),
+        "cancel_button" | "header_button_close" => Some(Answer::Cancel),
+        _ => None,
+    })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Purchase {
+    pub page_id: i32,
+    pub offer_id: i32,
+    pub extra: String,
+    pub quantity: i32,
+    pub class: String,
+    pub color: u16,
+}
+
+pub struct Confirmation {
+    pub window: Window,
+    pub purchase: Purchase,
+    pub pending: bool,
+}
+
+fn remove(node: &mut Node, name: &str) {
+    if node.take(name).is_none() {
+        log::debug!("purchase confirmation has no {name}");
+    }
+}
+
+impl Confirmation {
+    pub fn new(layouts: &CatalogLayouts, purchase: Purchase, name: &str, price: Price, screen: (i32, i32)) -> Self {
+        let mut root = layouts.confirmation.root.clone();
+        for name in REMOVED {
+            remove(&mut root, name);
+        }
+        for name in HIDDEN {
+            if let Some(n) = root.find_mut(name) {
+                n.visible = false;
+            }
+        }
+        if let Some(n) = root.find_mut("product_name") {
+            n.caption = name.to_string();
+        }
+        if let Some(holder) = root.find_mut("purchase_cost_box") {
+            holder.children = vec![fill_price(&layouts.price.root, &price.times(purchase.quantity))];
+        }
+        let mut window = Window::new(root);
+        window.arrange();
+        let rect = window.root.rect;
+        window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+        Self { window, purchase, pending: false }
+    }
+
+    pub fn send(&mut self) {
+        self.pending = true;
+        self.window.enable("buy_button", false);
+        self.window.enable("cancel_button", false);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn buttons_map_to_answers() {
+        let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(classify(&path(&["frame", "buttons", "buy_button"])), Some(Answer::Buy));
+        assert_eq!(classify(&path(&["frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["frame", "content"])), None);
+    }
+}

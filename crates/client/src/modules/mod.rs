@@ -5,6 +5,7 @@ pub mod client_me_menu;
 pub mod client_toolbar;
 pub mod game_avatar;
 pub mod game_avatar_menu;
+pub mod game_catalog;
 pub mod game_chat;
 pub mod game_friend_bar;
 pub mod game_furni;
@@ -36,6 +37,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room_event::RoomEvent>()
         .register::<game_furni::FurniLayer>()
         .register::<game_infostand::Infostand>()
+        .register::<game_catalog::Catalog>()
         .register::<game_inventory::Inventory>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar_menu::AvatarMenu>()

@@ -35,10 +35,9 @@ fn arrival_status_comes_one_tick_after_the_last_step() {
 
 #[test]
 fn purchase_charges_credits_and_fills_the_inventory() {
-    let furnidata = Furnidata::parse(
-        br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja"}]},"wallitemtypes":{"furnitype":[]}}"#,
-    )
-    .unwrap();
+    let furnidata =
+        Furnidata::parse(br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja"}]},"wallitemtypes":{"furnitype":[]}}"#)
+            .unwrap();
     let mut room = DemoRoom::new(&furnidata);
     let mut catalog = DemoCatalog::new(&furnidata);
     let stock = room.stock.len();

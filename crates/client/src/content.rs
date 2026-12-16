@@ -183,6 +183,20 @@ fn load_templates(http: &Http, bundle: &Bundle, descriptions: &Descriptions) -> 
 const IMAGE_LIBRARY: &str = "image.library.url";
 const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
 
+pub struct CatalogLayouts {
+    pub window: Layout,
+    pub page: Layout,
+    pub product_view: Layout,
+    pub item_grid: Layout,
+    pub purchase: Layout,
+    pub price_badge: Layout,
+    pub price: Layout,
+    pub grid_item: Layout,
+    pub grid_item_single: Layout,
+    pub grid_item_multi: Layout,
+    pub confirmation: Layout,
+}
+
 pub struct UiContent {
     pub theme: Theme,
     pub templates: Templates,
@@ -207,6 +221,7 @@ pub struct UiContent {
     pub room_info: Layout,
     pub room_tag: Layout,
     pub room_property: Layout,
+    pub catalog: CatalogLayouts,
 }
 
 impl UiContent {
@@ -219,6 +234,7 @@ impl UiContent {
             Bundle::load(http, root, "navigator-com")?,
             Bundle::load(http, root, "new-navigator")?,
             Bundle::load(http, root, "inventory-com")?,
+            Bundle::load(http, root, "catalog-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -242,6 +258,19 @@ impl UiContent {
         let (inventory, inventory_thumb) = (parse(6, "inventory_xml")?, parse(6, "inventory_thumb_xml")?);
         let (room_info, room_tag, room_property) =
             (parse(5, "room_info_popup_bubble_xml")?, parse(5, "tag_xml")?, parse(5, "property_xml")?);
+        let catalog = CatalogLayouts {
+            window: parse(7, "catalog_ubuntu_with_tabs")?,
+            page: parse(7, "layout_default_3x3")?,
+            product_view: parse(7, "productViewWidget")?,
+            item_grid: parse(7, "itemGridWidget")?,
+            purchase: parse(7, "purchaseWidget")?,
+            price_badge: parse(7, "priceDisplayWidget")?,
+            price: parse(7, "price_display")?,
+            grid_item: parse(7, "gridItem")?,
+            grid_item_single: parse(7, "grid_item_with_price_single")?,
+            grid_item_multi: parse(7, "grid_item_with_price_multi")?,
+            confirmation: parse(7, "purchase_confirmation")?,
+        };
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -267,10 +296,17 @@ impl UiContent {
             find_tab,
             purse,
             room_tools,
+            catalog,
         })
     }
 
     pub fn url(&self, name: &str) -> Option<String> {
+        if name.starts_with("http://") || name.starts_with("https://") {
+            return Some(name.to_string());
+        }
+        if name.starts_with("//") {
+            return Some(format!("https:{name}"));
+        }
         match name.strip_prefix(IMAGE_LIBRARY_REF) {
             Some(path) => Some(format!("{}/{}", self.image_library.trim_end_matches('/'), path.trim_start_matches('/'))),
             None => self.bundles.iter().find_map(|b| b.url(name)),
