@@ -4,3 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+glam = "0.34.3"
+oc-assets = { version = "0.1.0", path = "../oc-assets" }
+oc-proto = { version = "0.1.0", path = "../oc-proto" }
