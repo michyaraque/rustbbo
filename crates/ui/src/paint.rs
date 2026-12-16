@@ -231,16 +231,16 @@ impl<'a, S: Skins> Painter<'a, S> {
     }
 
     fn skinned(&mut self, node: &'a Node, kind: &str, rect: Rect, effect: Effect, out: &mut Vec<Command<'a>>) {
-        let Some(skin_asset) = self.theme.descriptions.skin_asset(kind, node.style) else { return };
-        let Some(skin) = self.skins.skin(skin_asset) else {
-            self.skins.request(skin_asset);
+        let Some(description) = self.theme.descriptions.get(kind, node.style) else { return };
+        let Some(skin) = self.skins.skin(&description.asset) else {
+            self.skins.request(&description.asset);
             return;
         };
         self.pieces.clear();
-        skin.layout(node.state, rect, &mut self.pieces);
+        skin.layout(Some(description), node.state, rect, &mut self.pieces);
         for p in &self.pieces {
             out.push(Command::Image {
-                asset: skin.asset_for(node.state),
+                asset: skin.asset_for(Some(description), node.state),
                 source: Some(p.source),
                 dest: p.dest,
                 tiled: p.tiled,

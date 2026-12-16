@@ -170,6 +170,9 @@ pub struct UiContent {
     pub furni_view: Layout,
     pub bottom_border: Layout,
     pub bottom_bar: Layout,
+    pub friend_bar: Layout,
+    pub friend_tab: Layout,
+    pub find_tab: Layout,
 }
 
 impl UiContent {
@@ -189,7 +192,22 @@ impl UiContent {
         let avatar_menu = layout("avatar_menu_widget")?;
         let toolbar = |name: &str| Layout::parse(&bundles[2].text(http, name)?, texts).map_err(|e| e.to_string());
         let (bottom_border, bottom_bar) = (toolbar("bottom_background_border_xml")?, toolbar("bottom_bar_left_xml")?);
-        Ok(Self { theme, bundles, chat_input, own_avatar_menu, avatar_menu, furni_view, bottom_border, bottom_bar })
+        let friends = |name: &str| Layout::parse(&bundles[3].text(http, name)?, texts).map_err(|e| e.to_string());
+        let (friend_bar, friend_tab, find_tab) =
+            (friends("new_bar_xml")?, friends("new_friend_entity_xml")?, friends("add_friends_tab_xml")?);
+        Ok(Self {
+            theme,
+            bundles,
+            chat_input,
+            own_avatar_menu,
+            avatar_menu,
+            furni_view,
+            bottom_border,
+            bottom_bar,
+            friend_bar,
+            friend_tab,
+            find_tab,
+        })
     }
 
     pub fn url(&self, name: &str) -> Option<String> {

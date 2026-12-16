@@ -64,10 +64,26 @@ struct Template {
     sources: AHashMap<Box<str>, Rect>,
 }
 
+type StateMap = AHashMap<Box<str>, (Box<str>, Box<str>)>;
+
+fn state_map(e: &Element) -> StateMap {
+    e.child("states")
+        .into_iter()
+        .flat_map(|s| s.children_named("state"))
+        .filter_map(|s| Some((s.attr("name")?.into(), (s.attr("layout")?.into(), s.attr("template")?.into()))))
+        .collect()
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Description {
+    pub asset: Box<str>,
+    states: StateMap,
+}
+
 #[derive(Debug, Clone)]
 pub struct Skin {
     pub asset: Box<str>,
-    states: AHashMap<Box<str>, (Box<str>, Box<str>)>,
+    states: StateMap,
     templates: AHashMap<Box<str>, Template>,
     layouts: AHashMap<Box<str>, SkinLayout>,
 }
@@ -110,12 +126,7 @@ impl Skin {
             .filter_map(|v| Some((v.attr("key")?, v.attr("value")?)))
             .collect();
         let resolve = |a: &str| a.strip_prefix('$').map_or(a, |k| variables.get(k).copied().unwrap_or(a)).to_string();
-        let states = root
-            .child("states")
-            .into_iter()
-            .flat_map(|s| s.children_named("state"))
-            .filter_map(|s| Some((s.attr("name")?.into(), (s.attr("layout")?.into(), s.attr("template")?.into()))))
-            .collect();
+        let states = state_map(&root);
         let templates: AHashMap<Box<str>, Template> = root
             .child("templates")
             .into_iter()
@@ -160,22 +171,23 @@ impl Skin {
         Ok(Self { asset, states, templates, layouts })
     }
 
-    fn resolve(&self, state: State) -> Option<(&Template, &SkinLayout)> {
+    fn resolve(&self, description: Option<&Description>, state: State) -> Option<(&Template, &SkinLayout)> {
+        let pick = |map: &'_ StateMap| map.get(state.name()).or_else(|| map.get("default")).map(|(l, t)| (l.clone(), t.clone()));
         let (layout, template) =
-            self.states.get(state.name()).or_else(|| self.states.get("default")).or_else(|| self.states.values().next())?;
-        Some((self.templates.get(template)?, self.layouts.get(layout)?))
+            description.and_then(|d| pick(&d.states)).or_else(|| pick(&self.states)).or_else(|| self.states.values().next().cloned())?;
+        Some((self.templates.get(&template)?, self.layouts.get(&layout)?))
     }
 
-    pub fn asset_for(&self, state: State) -> &str {
-        self.resolve(state).map_or(&self.asset, |(t, _)| &t.asset)
+    pub fn asset_for(&self, description: Option<&Description>, state: State) -> &str {
+        self.resolve(description, state).map_or(&self.asset, |(t, _)| &t.asset)
     }
 
     pub fn size(&self) -> (i32, i32) {
-        self.resolve(State::Default).map_or((0, 0), |(_, l)| l.size)
+        self.resolve(None, State::Default).map_or((0, 0), |(_, l)| l.size)
     }
 
-    pub fn layout(&self, state: State, target: Rect, out: &mut Vec<Piece>) {
-        let Some((template, SkinLayout { entities, size })) = self.resolve(state) else { return };
+    pub fn layout(&self, description: Option<&Description>, state: State, target: Rect, out: &mut Vec<Piece>) {
+        let Some((template, SkinLayout { entities, size })) = self.resolve(description, state) else { return };
         let (dw, dh) = (target.w - size.0, target.h - size.1);
         for e in entities {
             let Some(&source) = template.sources.get(&e.name) else { continue };
@@ -206,19 +218,19 @@ impl Skin {
 
 #[derive(Debug, Default)]
 pub struct Descriptions {
-    skins: AHashMap<(Box<str>, i32), Box<str>>,
+    skins: AHashMap<(Box<str>, i32), Description>,
 }
 
 impl Descriptions {
     pub fn parse(xml: &str) -> Result<Self, quick_xml::Error> {
         let root = dom::parse(xml)?;
         let mut skins = AHashMap::new();
-        fn walk(e: &Element, out: &mut AHashMap<(Box<str>, i32), Box<str>>) {
+        fn walk(e: &Element, out: &mut AHashMap<(Box<str>, i32), Description>) {
             if e.name == "window"
                 && e.attr("renderer") == Some("skin")
                 && let (Some(kind), Some(asset)) = (e.attr("type"), e.attr("asset"))
             {
-                out.insert((kind.into(), e.num("style").unwrap_or(0) as i32), asset.into());
+                out.insert((kind.into(), e.num("style").unwrap_or(0) as i32), Description { asset: asset.into(), states: state_map(e) });
             }
             e.children.iter().for_each(|c| walk(c, out));
         }
@@ -226,8 +238,12 @@ impl Descriptions {
         Ok(Self { skins })
     }
 
+    pub fn get(&self, kind: &str, style: i32) -> Option<&Description> {
+        self.skins.get(&(Box::from(kind), style)).or_else(|| self.skins.get(&(Box::from(kind), 0)))
+    }
+
     pub fn skin_asset(&self, kind: &str, style: i32) -> Option<&str> {
-        self.skins.get(&(Box::from(kind), style)).or_else(|| self.skins.get(&(Box::from(kind), 0))).map(|s| &**s)
+        self.get(kind, style).map(|d| &*d.asset)
     }
 
     pub fn len(&self) -> usize {
@@ -261,7 +277,7 @@ mod tests {
         assert_eq!(&*skin.asset, "sheet_png");
         assert_eq!(skin.size(), (34, 10));
         let mut out = Vec::new();
-        skin.layout(State::Hovering, Rect::new(100, 50, 100, 10), &mut out);
+        skin.layout(None, State::Hovering, Rect::new(100, 50, 100, 10), &mut out);
         assert_eq!(out[0].dest, Rect::new(100, 50, 10, 10));
         assert_eq!(out[1].dest, Rect::new(110, 50, 80, 10));
         assert_eq!(out[2].dest, Rect::new(190, 50, 10, 10));
