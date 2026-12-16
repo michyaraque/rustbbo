@@ -9,6 +9,7 @@ use room::heightmap::FloorMap;
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::modules::game_furni::actions;
 pub use state::RoomView;
 
 const CURSOR: &str = "TileCursor";
@@ -100,6 +101,12 @@ impl Room {
     }
 }
 
+fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
+    let (px, py) = state.screen.unzoom(x, y);
+    let masks = state.assets.masks.as_ref()?;
+    state.hits.iter().find(|h| masks.test(h, px, py)).map(|h| h.target)
+}
+
 const BUTTON_LOGICS: [&str; 2] = ["furniture_multistate", "furniture_present"];
 
 fn pointer_wanted(state: &crate::host::State) -> bool {
@@ -128,6 +135,7 @@ impl Module<Client> for Room {
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        ctx.state.hover_tile = self.hover;
         if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
             let o = view.center_offset();
             ctx.state.screen.camera = [(o[0] + self.pan[0]).round(), (o[1] + self.pan[1]).round()];
@@ -154,10 +162,26 @@ impl Module<Client> for Room {
                 self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
             }
             Event::RoomEntered { .. } => self.hover = None,
+            Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
+                if let Some(Target::Furni(id)) = picked_at(ctx.state, x, y) {
+                    actions::start_move(ctx, id);
+                }
+            }
+            Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {
+                if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
+                    actions::use_object(ctx, target);
+                }
+            }
             Event::Click { x, y } => {
-                let (px, py) = ctx.state.screen.unzoom(x, y);
-                let picked =
-                    ctx.state.assets.masks.as_ref().and_then(|m| ctx.state.hits.iter().find(|h| m.test(h, px, py))).map(|h| h.target);
+                let picked = if ctx.state.placing.is_some() { None } else { picked_at(ctx.state, x, y) };
+                let modifiers = ctx.state.modifiers;
+                match picked {
+                    Some(Target::Furni(id)) if modifiers.only_shift() => return actions::rotate(ctx, id),
+                    Some(target @ (Target::Furni(_) | Target::WallItem(_))) if modifiers.only_ctrl() => {
+                        return actions::pickup(ctx, target);
+                    }
+                    _ => {}
+                }
                 if picked.is_some() || ctx.state.selected.is_some() {
                     ctx.state.selected = picked;
                     ctx.emit(Event::Selected(picked));

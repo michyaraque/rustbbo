@@ -5,6 +5,7 @@ use crate::engine::pick::Target;
 use crate::engine::text::{FontFace, Style};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::modules::game_furni::actions;
 use crate::windows::WindowPainter;
 
 const MARGIN: i32 = 10;
@@ -118,28 +119,11 @@ impl Infostand {
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
         let Some(target) = self.target else { return };
         match (button, target) {
-            ("use", Target::Furni(id) | Target::WallItem(id)) => ctx.send("UseFurniture", |w| {
-                w.int(id).int(0);
-            }),
-            ("rotate", Target::Furni(id)) => {
-                if let Some(f) = ctx.state.furni.floor.get(&id) {
-                    let (x, y, dir) = (f.object.x, f.object.y, (f.object.direction / 45 + 2) % 8);
-                    ctx.send("MoveObject", |w| {
-                        w.int(id).int(x).int(y).int(dir);
-                    });
-                }
-            }
-            ("move", Target::Furni(id)) => ctx.state.placing = Some(Placement::Move(id)),
-            ("pickup", Target::Furni(id)) => {
-                ctx.send("PickupObject", |w| {
-                    w.int(2).int(id).bool(false);
-                });
-                self.close();
-            }
-            ("pickup", Target::WallItem(id)) => {
-                ctx.send("PickupObject", |w| {
-                    w.int(1).int(id).bool(false);
-                });
+            ("use", t) => actions::use_object(ctx, t),
+            ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
+            ("move", Target::Furni(id)) => actions::start_move(ctx, id),
+            ("pickup", t) => {
+                actions::pickup(ctx, t);
                 self.close();
             }
             _ => {}

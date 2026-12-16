@@ -60,6 +60,8 @@ impl Engine {
             whisper: None,
             hud: Default::default(),
             focus: None,
+            modifiers: Default::default(),
+            hover_tile: None,
         };
         let mut modules = Modules::new();
         register(&mut modules);

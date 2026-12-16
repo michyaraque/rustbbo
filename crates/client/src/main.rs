@@ -107,6 +107,8 @@ fn snapshot(o: Options) {
             next_click = simulated + CLICK_INTERVAL;
             if let Some((x, y)) = clicks.next() {
                 engine.state.focus = None;
+                engine.state.ui.mouse = (x as i32, y as i32);
+                engine.emit(Event::Hover { x, y });
                 engine.emit(Event::Press { x, y });
                 engine.emit(Event::Click { x, y });
                 engine.emit(Event::Release { x, y });
@@ -271,7 +273,12 @@ impl ApplicationHandler for App {
                     self.engine.emit(Event::Wheel { steps, x: self.cursor.0, y: self.cursor.1 });
                 }
             }
-            WindowEvent::ModifiersChanged(m) => self.ctrl = m.state().control_key(),
+            WindowEvent::ModifiersChanged(m) => {
+                let state = m.state();
+                self.ctrl = state.control_key();
+                self.engine.state.modifiers =
+                    client::host::Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
+            }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
                 self.engine.state.screen.zoom = (scale_factor.floor() as u32).max(1);
             }
@@ -288,13 +295,17 @@ impl ApplicationHandler for App {
                 (MouseButton::Left, ElementState::Pressed) => {
                     let (x, y) = self.cursor;
                     self.engine.state.focus = None;
-                    self.pointer.press(self.cursor, self.engine.state.over_ui(x, y));
+                    let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
+                    self.pointer.press(self.cursor, !room);
                     self.engine.emit(Event::Press { x, y });
                 }
                 (MouseButton::Left, ElementState::Released) => {
                     let (x, y) = self.cursor;
                     if self.pointer.release() {
                         self.engine.emit(Event::Click { x, y });
+                        if self.pointer.double_click((x, y), Instant::now()) {
+                            self.engine.emit(Event::DoubleClick { x, y });
+                        }
                     }
                     self.engine.emit(Event::Release { x, y });
                 }
@@ -319,7 +330,10 @@ impl ApplicationHandler for App {
                         self.engine.emit(Event::Text(line));
                     }
                 },
-                Key::Named(NamedKey::Escape) => self.engine.state.focus = None,
+                Key::Named(NamedKey::Escape) => {
+                    self.engine.state.focus = None;
+                    self.engine.state.placing = None;
+                }
                 Key::Named(NamedKey::Backspace) => {
                     self.engine.state.typing().pop();
                 }

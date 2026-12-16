@@ -36,6 +36,7 @@ pub enum Event {
     LocalServer { url: String },
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
+    DoubleClick { x: f32, y: f32 },
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
     Wheel { steps: i32, x: f32, y: f32 },
@@ -44,6 +45,7 @@ pub enum Event {
     Text(String),
     Submit { focus: Focus },
     Toolbar(ToolbarIcon),
+    NavigatorSearch { code: &'static str },
     RoomEntered { room_id: i32 },
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
@@ -149,6 +151,33 @@ pub struct State {
     pub whisper: Option<String>,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
+    pub modifiers: Modifiers,
+    pub hover_tile: Option<(i32, i32)>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Modifiers {
+    pub ctrl: bool,
+    pub shift: bool,
+    pub alt: bool,
+}
+
+impl Modifiers {
+    pub fn none(self) -> bool {
+        !self.ctrl && !self.shift && !self.alt
+    }
+
+    pub fn only_shift(self) -> bool {
+        self.shift && !self.ctrl && !self.alt
+    }
+
+    pub fn only_ctrl(self) -> bool {
+        self.ctrl && !self.shift && !self.alt
+    }
+
+    pub fn only_alt(self) -> bool {
+        self.alt && !self.ctrl && !self.shift
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
