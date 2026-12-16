@@ -66,7 +66,9 @@ mod tests {
 
     #[test]
     fn parses_named_blocks() {
-        let s = TextStyles::parse("u_bold {\n font-family: Ubuntu;\n font-size: 12;\n font-weight: bold;\n}\nwhite {\n\tfont-size: 11;\n    color: #ffffff;\n}");
+        let s = TextStyles::parse(
+            "u_bold {\n font-family: Ubuntu;\n font-size: 12;\n font-weight: bold;\n}\nwhite {\n\tfont-size: 11;\n    color: #ffffff;\n}",
+        );
         assert_eq!(s.get("u_bold").unwrap(), &TextStyle { size: 12, bold: true, ..TextStyle::default() });
         assert_eq!(s.get("white").unwrap().color, Some(0xFFFFFF));
         assert!(s.get("missing").is_none());

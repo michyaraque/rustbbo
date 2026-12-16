@@ -67,7 +67,9 @@ impl Effect {
             (LiftedHover, Icon, Pressed) => Effect { etching: etch(0x4800_0000, -1, -1), ..n },
             (LiftedHover, Icon, _) => Effect { etching: etch(0x4800_0000, 1, 1), ..n },
             (BrightnessAndShadowUnder, Icon | Background, Hovering) => Effect { add: [77; 3], ..n },
-            (BrightnessAndShadowUnder, Icon, Pressed) => Effect { dy: 1, mul: [0.7, 0.7, 0.7, 1.0], etching: etch(0x8000_0000, 0, -1), ..n },
+            (BrightnessAndShadowUnder, Icon, Pressed) => {
+                Effect { dy: 1, mul: [0.7, 0.7, 0.7, 1.0], etching: etch(0x8000_0000, 0, -1), ..n }
+            }
             (BrightnessAndShadowUnder, Icon, _) => Effect { etching: etch(0x4800_0000, 0, 1), ..n },
             (BrightnessAndShadowUnder, Background, Pressed) => Effect { mul: [0.9, 0.9, 0.9, 1.0], ..n },
             (BrightnessAndShadowUnder, Background, Disabled) => Effect { mul: [0.5, 0.5, 0.5, 0.7], ..n },

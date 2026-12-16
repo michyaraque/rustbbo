@@ -200,7 +200,6 @@ impl Module<Client> for Infostand {
                 return;
             }
         }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-            .window(window, &mut state.ui_rects);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui_rects);
     }
 }
