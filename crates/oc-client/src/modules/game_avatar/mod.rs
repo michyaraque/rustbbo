@@ -1,0 +1,112 @@
+mod motion;
+
+use ahash::AHashMap;
+use glam::DVec3;
+use oc_core::{Manifest, Module, ModuleDef};
+use oc_proto::messages::{RoomUnit, UnitKind, parse_statuses, parse_units};
+use oc_proto::wire::{Reader, WireResult};
+use oc_render::Quad;
+
+use crate::host::{Client, Ctx, Event, Frame};
+use motion::Motion;
+
+pub struct Unit {
+    pub info: RoomUnit,
+    pub motion: Motion,
+    pub body: i32,
+    pub head: i32,
+    pub posture: Option<String>,
+}
+
+#[derive(Default)]
+pub struct Avatars {
+    units: AHashMap<i32, Unit>,
+}
+
+impl ModuleDef<Client> for Avatars {
+    const MANIFEST: Manifest = Manifest::new("game_avatar")
+        .describe("Users, pets and bots in the room")
+        .deps(&["game_room"])
+        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange"])
+        .layer(20);
+}
+
+impl Avatars {
+    fn handle(&mut self, name: &str, r: &mut Reader) -> WireResult<()> {
+        match name {
+            "Users" => {
+                for info in parse_units(r)? {
+                    let at = DVec3::new(info.x as f64, info.y as f64, info.z);
+                    let body = info.direction;
+                    self.units.insert(info.index, Unit { motion: Motion::at(at), body, head: body, posture: None, info });
+                }
+            }
+            "UserUpdate" => {
+                for s in parse_statuses(r)? {
+                    let Some(u) = self.units.get_mut(&s.index) else { continue };
+                    let lift = s.posture.as_ref().map_or(0.0, |p| p.1);
+                    let here = DVec3::new(s.x as f64, s.y as f64, s.z + lift);
+                    match s.target {
+                        Some((tx, ty, tz)) => u.motion.walk(here, DVec3::new(tx as f64, ty as f64, tz)),
+                        None => u.motion.place(here),
+                    }
+                    u.body = s.body;
+                    u.head = s.head;
+                    u.posture = s.posture.map(|p| p.0);
+                }
+            }
+            "UserRemove" => {
+                let index: i32 = r.str()?.trim().parse().unwrap_or(-1);
+                self.units.remove(&index);
+            }
+            "UserChange" => {
+                let index = r.int()?;
+                let figure = r.string()?;
+                if let Some(u) = self.units.get_mut(&index) {
+                    u.info.figure = figure;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+impl Module<Client> for Avatars {
+    fn packet(&mut self, _ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if let Err(e) = self.handle(name, r) {
+            log::warn!("{name}: {e}");
+        }
+    }
+
+    fn event(&mut self, _ctx: &mut Ctx, event: &Event) {
+        if let Event::RoomEntered { .. } = event {
+            self.units.clear();
+        }
+    }
+
+    fn update(&mut self, _ctx: &mut Ctx, dt: f32) {
+        for u in self.units.values_mut() {
+            u.motion.advance(dt as f64 * 1000.0);
+        }
+    }
+
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) else { return };
+        let screen = ctx.state.screen;
+        let center = screen.center();
+        let s = view.geometry.scale() as f32;
+        for u in self.units.values() {
+            let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
+            let (x, y) = (sx as f32 + center[0], sy as f32 + center[1]);
+            let color = match u.info.kind {
+                UnitKind::User => 0x3D7FD1,
+                UnitKind::Pet => 0xD19A3D,
+                _ => 0x8A8A8A,
+            };
+            let (w, h) = (s * 0.34, s * 1.2);
+            frame.painter.push(depth + 1.0, Quad::sprite(screen.white, x - s * 0.25, y - s * 0.12, false).tint(0x000000, 60).scaled(s * 0.5, s * 0.25));
+            frame.painter.push(depth - 0.01, Quad::sprite(screen.white, x - w / 2.0, y - h, false).tint(color, 255).scaled(w, h));
+        }
+    }
+}

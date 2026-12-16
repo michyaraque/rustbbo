@@ -8,4 +8,3 @@ license.workspace = true
 ahash = "0.8.17"
 log = "0.4.35"
 oc-proto = { version = "0.1.0", path = "../oc-proto" }
-oc-render = { version = "0.1.0", path = "../oc-render" }

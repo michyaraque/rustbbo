@@ -1,0 +1,22 @@
+pub mod client_demo;
+pub mod client_login;
+pub mod game_avatar;
+pub mod game_chat;
+pub mod game_furni;
+pub mod game_navigator;
+pub mod game_room;
+pub mod game_walk;
+
+use crate::host::Modules;
+
+pub fn register(modules: &mut Modules) {
+    modules
+        .register::<client_demo::Demo>()
+        .register::<client_login::Login>()
+        .register::<game_navigator::Navigator>()
+        .register::<game_room::Room>()
+        .register::<game_furni::FurniLayer>()
+        .register::<game_avatar::Avatars>()
+        .register::<game_walk::Walk>()
+        .register::<game_chat::Chat>();
+}

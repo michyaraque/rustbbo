@@ -1,16 +1,13 @@
-use std::any::Any;
-
 use ahash::{AHashMap, AHashSet};
 use oc_proto::wire::Reader;
-use oc_render::DrawList;
 
-use crate::module::{Manifest, Module, ModuleDef};
-use crate::world::{Ctx, Request, World};
+use crate::ctx::{Bus, Ctx, Request};
+use crate::module::{Host, Manifest, Module, ModuleDef};
 
-struct Entry {
+struct Entry<H: Host> {
     manifest: Manifest,
-    create: fn() -> Box<dyn Module>,
-    instance: Option<Box<dyn Module>>,
+    create: fn() -> Box<dyn Module<H>>,
+    instance: Option<Box<dyn Module<H>>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -36,27 +33,46 @@ impl std::fmt::Display for ModuleError {
 
 impl std::error::Error for ModuleError {}
 
-#[derive(Default)]
-pub struct Modules {
-    entries: Vec<Entry>,
+pub struct Modules<H: Host> {
+    entries: Vec<Entry<H>>,
     by_name: AHashMap<&'static str, usize>,
     order: Vec<usize>,
     drawers: Vec<usize>,
     routes: AHashMap<&'static str, Vec<usize>>,
     disabled: AHashSet<String>,
     loading: Vec<usize>,
+    pub bus: Bus<H>,
 }
 
-impl Modules {
+impl<H: Host> Default for Modules<H> {
+    fn default() -> Self {
+        Self {
+            entries: Vec::new(),
+            by_name: AHashMap::new(),
+            order: Vec::new(),
+            drawers: Vec::new(),
+            routes: AHashMap::new(),
+            disabled: AHashSet::new(),
+            loading: Vec::new(),
+            bus: Bus::default(),
+        }
+    }
+}
+
+fn create<H: Host, M: ModuleDef<H>>() -> Box<dyn Module<H>> {
+    Box::new(M::default())
+}
+
+impl<H: Host> Modules<H> {
     pub fn new() -> Self {
         Self::default()
     }
 
-    pub fn register<M: ModuleDef>(&mut self) -> &mut Self {
+    pub fn register<M: ModuleDef<H>>(&mut self) -> &mut Self {
         let m = M::MANIFEST;
         assert!(!self.by_name.contains_key(m.name), "module {} registered twice", m.name);
         self.by_name.insert(m.name, self.entries.len());
-        self.entries.push(Entry { manifest: m, create: || Box::new(M::default()), instance: None });
+        self.entries.push(Entry { manifest: m, create: create::<H, M>, instance: None });
         self
     }
 
@@ -82,7 +98,7 @@ impl Modules {
         self.by_name.get(name).is_some_and(|&i| self.entries[i].instance.is_some())
     }
 
-    pub fn autoload(&mut self, world: &mut World) {
+    pub fn autoload(&mut self, state: &mut H::State) {
         let mut list: Vec<usize> = (0..self.entries.len()).filter(|&i| self.entries[i].manifest.autoload).collect();
         list.sort_by_key(|&i| (self.entries[i].manifest.priority, i));
         for i in list {
@@ -90,14 +106,14 @@ impl Modules {
             if self.disabled.contains(name) {
                 continue;
             }
-            if let Err(e) = self.load(world, name) {
+            if let Err(e) = self.load(state, name) {
                 log::warn!("autoload: {e}");
             }
         }
-        self.settle(world);
+        self.settle(state);
     }
 
-    pub fn load(&mut self, world: &mut World, name: &str) -> Result<(), ModuleError> {
+    pub fn load(&mut self, state: &mut H::State, name: &str) -> Result<(), ModuleError> {
         let &i = self.by_name.get(name).ok_or_else(|| ModuleError::Unknown(name.into()))?;
         if self.entries[i].instance.is_some() {
             return Ok(());
@@ -110,19 +126,19 @@ impl Modules {
         }
         self.loading.push(i);
         let manifest = self.entries[i].manifest;
-        let deps = manifest.dependencies.iter().try_for_each(|d| self.load(world, d));
+        let deps = manifest.dependencies.iter().try_for_each(|d| self.load(state, d));
         self.loading.pop();
         deps?;
 
         let mut module = (self.entries[i].create)();
-        module.load(&mut Ctx { world, module: manifest.name });
+        module.load(&mut Ctx { state, bus: &mut self.bus, module: manifest.name });
         self.entries[i].instance = Some(module);
         self.order.push(i);
         self.rebuild();
         log::info!("loaded module {}", manifest.name);
 
         for later in manifest.load_later {
-            if let Err(e) = self.load(world, later) {
+            if let Err(e) = self.load(state, later) {
                 log::warn!("{}: load-later: {e}", manifest.name);
             }
         }
@@ -138,7 +154,16 @@ impl Modules {
             .collect()
     }
 
-    pub fn unload(&mut self, world: &mut World, name: &str) -> Result<(), ModuleError> {
+    fn drop_instance(&mut self, state: &mut H::State, i: usize) {
+        let name = self.entries[i].manifest.name;
+        if let Some(mut module) = self.entries[i].instance.take() {
+            module.unload(&mut Ctx { state, bus: &mut self.bus, module: name });
+        }
+        self.order.retain(|&j| j != i);
+        log::info!("unloaded module {name}");
+    }
+
+    pub fn unload(&mut self, state: &mut H::State, name: &str) -> Result<(), ModuleError> {
         let &i = self.by_name.get(name).ok_or_else(|| ModuleError::Unknown(name.into()))?;
         if self.entries[i].instance.is_none() {
             return Ok(());
@@ -147,34 +172,23 @@ impl Modules {
         if !needed.is_empty() {
             return Err(ModuleError::Needed(name.into(), needed));
         }
-        let manifest = self.entries[i].manifest;
-        if let Some(mut module) = self.entries[i].instance.take() {
-            module.unload(&mut Ctx { world, module: manifest.name });
-        }
-        world.drop_owned(manifest.name);
-        self.order.retain(|&j| j != i);
+        self.drop_instance(state, i);
         self.rebuild();
-        log::info!("unloaded module {}", manifest.name);
         Ok(())
     }
 
-    pub fn reload(&mut self, world: &mut World, name: &str) -> Result<(), ModuleError> {
+    pub fn reload(&mut self, state: &mut H::State, name: &str) -> Result<(), ModuleError> {
         let &i = self.by_name.get(name).ok_or_else(|| ModuleError::Unknown(name.into()))?;
         if !self.entries[i].manifest.reloadable {
             return Err(ModuleError::NotReloadable(name.into()));
         }
-        self.unload(world, name)?;
-        self.load(world, name)
+        self.unload(state, name)?;
+        self.load(state, name)
     }
 
-    pub fn unload_all(&mut self, world: &mut World) {
+    pub fn unload_all(&mut self, state: &mut H::State) {
         while let Some(&i) = self.order.last() {
-            let name = self.entries[i].manifest.name;
-            if let Some(mut module) = self.entries[i].instance.take() {
-                module.unload(&mut Ctx { world, module: name });
-            }
-            world.drop_owned(name);
-            self.order.pop();
+            self.drop_instance(state, i);
         }
         self.rebuild();
     }
@@ -194,62 +208,61 @@ impl Modules {
         self.routes.contains_key(packet)
     }
 
-    pub fn packet(&mut self, world: &mut World, name: &str, body: &[u8]) {
+    pub fn packet(&mut self, state: &mut H::State, name: &str, body: &[u8]) {
         let Some(targets) = self.routes.get(name) else { return };
         for &i in targets {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {
-                let mut reader = Reader::new(body);
-                m.packet(&mut Ctx { world, module: entry.manifest.name }, name, &mut reader);
+                m.packet(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, name, &mut Reader::new(body));
             }
         }
-        self.settle(world);
+        self.settle(state);
     }
 
-    pub fn update(&mut self, world: &mut World, dt: f32) {
-        world.time += dt as f64;
+    pub fn update(&mut self, state: &mut H::State, dt: f32) {
+        self.bus.time += dt as f64;
         for &i in &self.order {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {
-                m.update(&mut Ctx { world, module: entry.manifest.name }, dt);
+                m.update(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, dt);
             }
         }
-        self.settle(world);
+        self.settle(state);
     }
 
-    pub fn draw(&mut self, world: &mut World, out: &mut DrawList) {
+    pub fn draw(&mut self, state: &mut H::State, out: &mut H::Output) {
         for &i in &self.drawers {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {
-                m.draw(&mut Ctx { world, module: entry.manifest.name }, out);
+                m.draw(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, out);
             }
         }
     }
 
-    pub fn emit<E: Any>(&mut self, world: &mut World, event: E) {
-        world.events.push(Box::new(event));
-        self.settle(world);
+    pub fn emit(&mut self, state: &mut H::State, event: H::Event) {
+        self.bus.events.push(event);
+        self.settle(state);
     }
 
-    fn settle(&mut self, world: &mut World) {
+    fn settle(&mut self, state: &mut H::State) {
         for _ in 0..64 {
-            if world.events.is_empty() && world.requests.is_empty() {
+            if self.bus.events.is_empty() && self.bus.requests.is_empty() {
                 return;
             }
-            let events = std::mem::take(&mut world.events);
+            let events = std::mem::take(&mut self.bus.events);
             for event in &events {
                 for &i in &self.order {
                     let entry = &mut self.entries[i];
                     if let Some(m) = entry.instance.as_mut() {
-                        m.event(&mut Ctx { world, module: entry.manifest.name }, event.as_ref());
+                        m.event(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, event);
                     }
                 }
             }
-            for request in std::mem::take(&mut world.requests) {
-                let result = match &request {
-                    Request::Load(n) => self.load(world, n),
-                    Request::Unload(n) => self.unload(world, n),
-                    Request::Reload(n) => self.reload(world, n),
+            for request in std::mem::take(&mut self.bus.requests) {
+                let result = match request {
+                    Request::Load(n) => self.load(state, n),
+                    Request::Unload(n) => self.unload(state, n),
+                    Request::Reload(n) => self.reload(state, n),
                 };
                 if let Err(e) = result {
                     log::warn!("module request: {e}");
@@ -257,6 +270,6 @@ impl Modules {
             }
         }
         log::warn!("events kept emitting more events; dropped the rest");
-        world.events.clear();
+        self.bus.events.clear();
     }
 }

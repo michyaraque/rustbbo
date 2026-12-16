@@ -15,8 +15,9 @@ Everything the user asks for once becomes a rule here; never make them repeat it
    - engine pieces are crates (`oc-proto`, `oc-assets`, `oc-room`, `oc-render`, `oc-core`);
    - each feature is a folder `crates/oc-client/src/modules/<prefix>_<name>/` (`client_`, `game_`, …) with a `ModuleDef` whose `MANIFEST` declares name, dependencies, load-later, autoload priority, packets and draw layer;
    - registering a module is one line in `crates/oc-client/src/modules/mod.rs`;
-   - modules share state only through `World` services, events and the outbox.
-7. The user writes in Spanish; reply in Spanish.
+   - modules share state only through the host's typed `State` struct, its `Event` enum and the outbox.
+7. Strong, explicit types everywhere. No `dyn Any`, type maps or downcasting to pass data around: shared state is a typed struct with named fields, events are enums, messages are typed structs. Generics and traits over type erasure.
+8. The user writes in Spanish; reply in Spanish.
 
 ## Layout
 
@@ -24,7 +25,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 - `crates/oc-assets`: `.hab` bundles, gamedata, HTTP + disk cache, byte-budgeted LRU.
 - `crates/oc-room`: room geometry, planes, furni and avatar visualization (no GPU).
 - `crates/oc-render`: wgpu instanced quad renderer with atlas pages.
-- `crates/oc-core`: module system (`Manifest`, `Module`, `Modules`, `World`).
+- `crates/oc-core`: module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
 - `crates/oc-client`: the executable and its modules.
 
 ## Checks

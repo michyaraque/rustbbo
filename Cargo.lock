@@ -1549,6 +1549,7 @@ dependencies = [
  "oc-render",
  "oc-room",
  "png",
+ "serde_json",
  "tungstenite",
  "wgpu",
  "winit",
@@ -1561,7 +1562,6 @@ dependencies = [
  "ahash",
  "log",
  "oc-proto",
- "oc-render",
 ]
 
 [[package]]
