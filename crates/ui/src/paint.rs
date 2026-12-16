@@ -29,6 +29,7 @@ pub struct TextSpec<'a> {
     pub align: Align,
     pub etching: Option<Etching>,
     pub caret: bool,
+    pub wrap: bool,
 }
 
 fn hex(value: &str) -> Option<u32> {
@@ -72,6 +73,7 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         align,
         etching,
         caret: node.var("caret") == Some("true"),
+        wrap: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
     }
 }
 

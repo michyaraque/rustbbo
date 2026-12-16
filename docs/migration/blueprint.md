@@ -41,11 +41,11 @@ Status: done, partial, missing.
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/freeflowchat | client::game_chat | partial: bubbles, faces; no history, no flow scrolling |
-| core/window (layouts, skins, element descriptions, text styles, dynamic styles) | ui::* | partial: surfaces, box sizers, item lists, hover and disabled states, etching; no focus, caret, scroll |
+| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, surfaces, clipping, box sizers, item lists, scroll viewports, drop lists, text focus and caret, word wrap, autosize, drag handles |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input, furni infostand, avatar menus, room tools |
 | game/toolbar | client::client_toolbar, game_purse | partial: bottom bar, me icon, purse; no me menu, settings, seasonal rows |
 | game/friendbar | client::game_friend_bar | partial: online friend tabs, paging, collapse; no selection controls, notifications |
-| game/navigator | client::game_navigator | partial: auto entry only |
+| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup; no tiles, quick links, saved searches, preferences |
 | game/catalog, inventory, friendlist, messenger, groups, quest, help, moderation, sound | | missing |
 | game/roomevents (wired) | | missing |
 | room zoom, camera follow | client::game_room | partial: pan, integer zoom |
@@ -69,11 +69,13 @@ Phase B, room interaction parity
 - [x] demo hotel: A* with collisions, chairs, beds, gestures, furni use, move, rotate, pick up
 
 Phase C, interface
-- [ ] window manager events: hover, press, focus, input caret, scroll
+- [x] window manager events: hover, focus, input caret, scroll, drag
+- [ ] window manager: press states, tooltips, text selection
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
 - [ ] me menu, room info popup, settings dropdown, group and event panels
-- [ ] navigator
+- [x] navigator (rows mode, search, room info)
+- [ ] navigator tiles, quick links, saved searches
 - [ ] inventory, catalog
 
 Phase D, the rest of the hotel

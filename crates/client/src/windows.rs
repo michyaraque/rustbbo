@@ -63,27 +63,66 @@ fn face(name: &str, bold: bool) -> FontFace {
     }
 }
 
-fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
-    let style = Style::new(face(spec.face, spec.bold), spec.size, spec.color);
-    let width = cache.width(style, text);
-    let y = (rect.y as f32 + ((rect.h as f32 - cache.line_height(style)) / 2.0).max(0.0)).round();
-    let x = match spec.align {
+fn line_x(rect: Rect, align: Align, width: f32) -> f32 {
+    match align {
         Align::Left => rect.x as f32,
         Align::Center => rect.x as f32 + ((rect.w as f32 - width) / 2.0).floor(),
         Align::Right => (rect.x + rect.w) as f32 - width,
     }
-    .round();
+    .round()
+}
+
+fn draw_line(cache: &mut TextCache, out: &mut DrawList, style: Style, spec: &TextSpec, at: (f32, f32), text: &str) -> f32 {
+    let (x, y) = at;
     if let Some(e) = spec.etching {
         let shadow = Style { alpha: (e.argb >> 24) as u8, ..Style::new(style.face, style.size, e.argb & 0xFF_FFFF) };
         cache.draw(out, shadow, x + e.dx as f32, y + e.dy as f32, text);
     }
-    cache.draw(out, style, x, y, text);
-    if spec.caret {
-        let height = cache.line_height(style);
-        out.push(Quad::sprite(cache.white, x + width, y, false).scaled(1.0, height).tint(spec.color, 255));
-    }
+    let width = cache.draw(out, style, x, y, text);
     if spec.underline {
         cache.underline(out, style, x, y, width);
+    }
+    width
+}
+
+fn wrap_lines(cache: &mut TextCache, style: Style, text: &str, width: f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    for paragraph in text.split('\n') {
+        let mut line = String::new();
+        for word in paragraph.split(' ') {
+            let candidate = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
+            if !line.is_empty() && cache.width(style, &candidate) > width {
+                lines.push(std::mem::replace(&mut line, word.to_string()));
+            } else {
+                line = candidate;
+            }
+        }
+        lines.push(line);
+    }
+    lines
+}
+
+fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
+    let style = Style::new(face(spec.face, spec.bold), spec.size, spec.color);
+    let line_height = cache.line_height(style);
+    if spec.wrap {
+        let mut y = rect.y as f32;
+        for line in wrap_lines(cache, style, text, rect.w as f32) {
+            if y >= (rect.y + rect.h) as f32 {
+                break;
+            }
+            let x = line_x(rect, spec.align, cache.width(style, &line));
+            draw_line(cache, out, style, spec, (x, y), &line);
+            y += line_height;
+        }
+        return;
+    }
+    let width = cache.width(style, text);
+    let y = (rect.y as f32 + ((rect.h as f32 - line_height) / 2.0).max(0.0)).round();
+    let x = line_x(rect, spec.align, width);
+    draw_line(cache, out, style, spec, (x, y), text);
+    if spec.caret {
+        out.push(Quad::sprite(cache.white, x + width, y, false).scaled(1.0, line_height).tint(spec.color, 255));
     }
 }
 

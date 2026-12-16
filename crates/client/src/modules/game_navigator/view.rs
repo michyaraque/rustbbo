@@ -37,6 +37,7 @@ pub enum Click {
     Close,
     Tab(usize),
     Room(i32),
+    Info(i32),
     Collapse(usize),
     Expand(usize),
     ShowMore(usize),
@@ -57,6 +58,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     Some(match last {
         "header_button_close" => Click::Close,
         "go_to_room_region" => Click::Room(index_in(path, "room_")? as i32),
+        "info_popup_click_region" => Click::Info(index_in(path, "room_")? as i32),
         "category_collapse" | "category_name_region" if path.iter().any(|p| p.starts_with("block_")) => {
             if path.iter().any(|p| p == "category_expand") { Click::Expand(block?) } else { Click::Collapse(block?) }
         }

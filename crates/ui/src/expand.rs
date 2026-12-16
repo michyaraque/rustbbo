@@ -1,13 +1,14 @@
 use ahash::AHashMap;
 
 use crate::layout::{INHERIT_STYLE, Layout, Node};
-use crate::param::INHERIT_CAPTION;
+use crate::param::{INHERIT_CAPTION, PARENT_CONTEXT};
 use crate::skin::{Descriptions, Rect};
 
 const CONTENT: &str = "_CONTENT";
 const COLORIZE: &str = "_COLORIZE";
 const ITEMLIST: &str = "_ITEMLIST";
 const SELECTOR: &str = "_SELECTOR";
+const POINTER: &str = "_POINTER";
 
 #[derive(Debug, Clone)]
 pub struct WindowTemplate {
@@ -56,6 +57,9 @@ fn inherit(node: &mut Node, style: i32, caption: &str, color: Option<u32>) {
     if node.has_tag(COLORIZE) && color.is_some() {
         node.color = color;
     }
+    if node.params & PARENT_CONTEXT != 0 {
+        node.clipping = false;
+    }
     for child in &mut node.children {
         inherit(child, style, caption, color);
     }
@@ -97,6 +101,11 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         None => shell.children.extend(originals),
     }
     node.children = shell.children;
+    if let Some(direction) = node.var("direction").map(str::to_string) {
+        for pointer in node.children.iter_mut().filter(|c| c.has_tag(POINTER)) {
+            pointer.visible = *pointer.name == *direction;
+        }
+    }
 }
 
 #[cfg(test)]
