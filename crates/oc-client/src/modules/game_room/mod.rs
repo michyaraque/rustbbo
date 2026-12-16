@@ -1,3 +1,4 @@
+mod planes;
 mod state;
 
 use glam::DVec2;
@@ -12,6 +13,7 @@ pub use state::RoomView;
 #[derive(Default)]
 pub struct Room {
     pan: [f32; 2],
+    layers: Vec<oc_room::materials::PlaneLayer>,
 }
 
 impl ModuleDef<Client> for Room {
@@ -45,7 +47,9 @@ impl Room {
             ctx.state.room = None;
             return Ok(());
         }
-        let Some(view) = ctx.state.room.as_mut() else { return Ok(()) };
+        let Some(view) = ctx.state.room.as_mut() else {
+            return Ok(());
+        };
         match name {
             "RoomProperty" => {
                 let p = RoomProperty::parse(r)?;
@@ -116,11 +120,18 @@ impl Module<Client> for Room {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let Some(view) = ctx.state.room.as_ref() else { return };
-        let screen = ctx.state.screen;
-        let center = screen.center();
-        for shape in view.shapes() {
-            frame.painter.plane(screen.white, shape, center);
+        let state = &mut *ctx.state;
+        let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
+            return;
+        };
+        planes::PlanePainter {
+            view,
+            content: &boot.content,
+            assets: &mut state.assets,
+            painter: &mut frame.painter,
+            white: state.screen.white,
+            center: state.screen.center(),
         }
+        .paint(&mut self.layers);
     }
 }

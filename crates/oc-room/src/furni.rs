@@ -97,20 +97,30 @@ impl Default for Visualizer {
 
 impl Visualizer {
     pub fn layers(&mut self, kind: &str, library: &Library, scale: u16, state: &FurniState, out: &mut Vec<Layer>) {
-        let Some(model) = library.furni.as_ref() else { return };
-        let Some(size) = model.size(scale) else { return };
+        let Some(model) = library.furni.as_ref() else {
+            return;
+        };
+        let Some(size) = model.size(scale) else {
+            return;
+        };
         let direction = size.direction(state.direction_degrees);
         let animation = size.animation(state.animation_id());
         for index in 0..size.layer_count() {
-            let Some(data) = size.layer(direction, index) else { continue };
+            let Some(data) = size.layer(direction, index) else {
+                continue;
+            };
             let mut frame_id = 0;
             let (mut ox, mut oy) = (0, 0);
-            if let Some((f, _)) = animation.and_then(|a| a.layers.iter().find(|l| l.layer as usize == index)).and_then(|l| l.frame(state.counter)) {
+            if let Some((f, _)) =
+                animation.and_then(|a| a.layers.iter().find(|l| l.layer as usize == index)).and_then(|l| l.frame(state.counter))
+            {
                 frame_id = f.id.max(0);
                 ox = f.x as i32;
                 oy = f.y as i32;
             }
-            let Some(frame) = self.lookup(library, kind, size, Letter::Index(index), direction, frame_id) else { continue };
+            let Some(frame) = self.lookup(library, kind, size, Letter::Index(index), direction, frame_id) else {
+                continue;
+            };
             let (ax, ay) = frame.draw_offset();
             out.push(Layer {
                 frame,
@@ -125,14 +135,25 @@ impl Visualizer {
         }
         if let Some(frame) = self.lookup(library, kind, size, Letter::Shadow, direction, 0) {
             let (ax, ay) = frame.draw_offset();
-            out.push(Layer { frame, x: ax, y: ay, relative_depth: SQRT_HALF, alpha: 48, color: 0xFFFFFF, ink: Ink::Normal, ignore_mouse: true });
+            out.push(Layer {
+                frame,
+                x: ax,
+                y: ay,
+                relative_depth: SQRT_HALF,
+                alpha: 48,
+                color: 0xFFFFFF,
+                ink: Ink::Normal,
+                ignore_mouse: true,
+            });
         }
     }
 
     fn lookup(&mut self, library: &Library, kind: &str, size: &SizeData, letter: Letter, direction: u16, frame: i32) -> Option<AssetFrame> {
         self.name.clear();
         let _ = match letter {
-            Letter::Index(i) => write!(self.name, "{kind}_{}_{}_{direction}_{frame}", size.size, LETTERS.get(i).map_or('a', |&c| c as char)),
+            Letter::Index(i) => {
+                write!(self.name, "{kind}_{}_{}_{direction}_{frame}", size.size, LETTERS.get(i).map_or('a', |&c| c as char))
+            }
             Letter::Shadow => write!(self.name, "{kind}_{}_sd_{direction}_{frame}", size.size),
         };
         library.asset(&self.name).copied()

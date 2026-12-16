@@ -64,7 +64,8 @@ impl Engine {
             match command {
                 NetCommand::Connect { endpoint, protocol, credentials } => {
                     log::info!("connecting to {}", endpoint.url);
-                    self.connection = Some(Connection { session: Session::new(protocol, credentials), transport: Transport::connect(endpoint) });
+                    self.connection =
+                        Some(Connection { session: Session::new(protocol, credentials), transport: Transport::connect(endpoint) });
                     self.state.net.link = Link::Connecting;
                 }
                 NetCommand::Disconnect => {
@@ -76,7 +77,9 @@ impl Engine {
     }
 
     fn collect(&mut self) -> Vec<Pumped> {
-        let Some(conn) = self.connection.as_mut() else { return Vec::new() };
+        let Some(conn) = self.connection.as_mut() else {
+            return Vec::new();
+        };
         let mut out = Vec::new();
         while let Ok(event) = conn.transport.events.try_recv() {
             let failure = match event {

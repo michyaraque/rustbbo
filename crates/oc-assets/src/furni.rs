@@ -216,10 +216,8 @@ fn parse_size(v: &Value) -> Option<SizeData> {
     let colors = sorted(v.get("colors"))
         .into_iter()
         .map(|(id, cv)| {
-            let entries = sorted(cv.get("layers"))
-                .into_iter()
-                .filter_map(|(lid, lv)| Some((lid as u8, num(lv.get("color"))? as u32)))
-                .collect();
+            let entries =
+                sorted(cv.get("layers")).into_iter().filter_map(|(lid, lv)| Some((lid as u8, num(lv.get("color"))? as u32))).collect();
             (id as u16, entries)
         })
         .collect();
@@ -240,8 +238,13 @@ impl FurniModel {
     pub fn from_json(json: FurniJson) -> Option<Self> {
         let vis = json.visualization_type?;
         let kind = match vis.as_str() {
-            "furniture_static" | "furniture_label" | "furniture_region" | "furniture_gift_wrapped" | "furniture_billboard"
-            | "furniture_background" | "furniture_stickie" => VisualizationKind::Static,
+            "furniture_static"
+            | "furniture_label"
+            | "furniture_region"
+            | "furniture_gift_wrapped"
+            | "furniture_billboard"
+            | "furniture_background"
+            | "furniture_stickie" => VisualizationKind::Static,
             "pet_animated" => VisualizationKind::Pet,
             "room" => VisualizationKind::Room,
             v if v.starts_with("furniture_") || v == "tile_cursor" => VisualizationKind::Animated,
@@ -272,7 +275,9 @@ impl FurniModel {
             best = match best {
                 None => Some(s),
                 Some(b) => {
-                    let ratio = |a: u16| if a > scale { a as f32 / scale as f32 } else { scale as f32 / a as f32 };
+                    let ratio = |a: u16| {
+                        if a > scale { a as f32 / scale as f32 } else { scale as f32 / a as f32 }
+                    };
                     if ratio(s.size) < ratio(b.size) { Some(s) } else { Some(b) }
                 }
             };
@@ -317,12 +322,7 @@ impl SizeData {
     }
 
     pub fn layer(&self, direction: u16, index: usize) -> Option<&Layer> {
-        self.directions
-            .iter()
-            .find(|(d, _)| *d == direction)
-            .map(|(_, l)| l)
-            .unwrap_or(&self.layers)
-            .get(index)
+        self.directions.iter().find(|(d, _)| *d == direction).map(|(_, l)| l).unwrap_or(&self.layers).get(index)
     }
 
     pub fn color(&self, color_id: u16, layer: usize) -> u32 {

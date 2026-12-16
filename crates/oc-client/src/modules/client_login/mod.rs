@@ -27,7 +27,9 @@ impl ModuleDef<Client> for Login {
 
 impl Login {
     fn connect(&self, ctx: &mut Ctx) {
-        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(boot) = ctx.state.boot.clone() else {
+            return;
+        };
         let local = ctx.state.local_server.clone();
         if self.ticket.is_empty() && local.is_none() {
             return;
@@ -53,11 +55,13 @@ impl Module<Client> for Login {
             log::warn!("no ticket: pass --ticket <sso ticket> or --demo");
         }
         log::info!("hotel {}: loading protocol and gamedata", self.hotel);
-        self.pending = Some(boot::start(ctx.state.assets.http.clone(), settings.gamedata, self.hotel.clone()));
+        self.pending = Some(boot::start(ctx.state.assets.http.clone(), settings.gamedata, settings.client_assets, self.hotel.clone()));
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        let Some(Ok(result)) = self.pending.as_ref().map(Receiver::try_recv) else { return };
+        let Some(Ok(result)) = self.pending.as_ref().map(Receiver::try_recv) else {
+            return;
+        };
         self.pending = None;
         match result {
             Ok(booted) => {
@@ -65,7 +69,7 @@ impl Module<Client> for Login {
                 if ctx.state.settings.demo {
                     protocol.key = Some(String::new());
                 }
-                ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata });
+                ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata, content: booted.content });
                 self.connect(ctx);
             }
             Err(e) => log::error!("boot failed: {e}"),

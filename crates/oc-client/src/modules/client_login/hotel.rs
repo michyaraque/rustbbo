@@ -28,10 +28,14 @@ fn split_core(rest: &str) -> Option<String> {
 pub fn parse_ticket(raw: &str) -> Option<Ticket> {
     let s = raw.trim();
     let lower = s.to_ascii_lowercase();
-    if lower.len() > 5 && lower.starts_with("hh") && lower.as_bytes()[4] == b'.' && lower[2..4].bytes().all(|b| b.is_ascii_lowercase())
-        && let Some(sso) = split_core(&s[5..]) {
-            return Some(Ticket { hotel: Some(hotel_for_code(&lower[2..4])), sso });
-        }
+    if lower.len() > 5
+        && lower.starts_with("hh")
+        && lower.as_bytes()[4] == b'.'
+        && lower[2..4].bytes().all(|b| b.is_ascii_lowercase())
+        && let Some(sso) = split_core(&s[5..])
+    {
+        return Some(Ticket { hotel: Some(hotel_for_code(&lower[2..4])), sso });
+    }
     split_core(s).map(|sso| Ticket { hotel: None, sso })
 }
 

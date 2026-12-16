@@ -156,16 +156,20 @@ impl<K: Hash + Eq + Clone, V: Weigh> ByteLru<K, V> {
 }
 
 pub fn keep_for(url: &str) -> Option<Duration> {
-    let Some(rest) = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")) else { return None };
+    let Some(rest) = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://")) else {
+        return None;
+    };
     if rest.contains('?') {
         return None;
     }
     let path = rest.find('/').map(|i| &rest[i..]).unwrap_or("/");
     let forever = Some(Duration::MAX);
     if let Some(after) = path.split("/gordon/").nth(1)
-        && after.split('/').next().is_some_and(|seg| seg.bytes().any(|b| b.is_ascii_digit())) && after.contains('/') {
-            return forever;
-        }
+        && after.split('/').next().is_some_and(|seg| seg.bytes().any(|b| b.is_ascii_digit()))
+        && after.contains('/')
+    {
+        return forever;
+    }
     if let Some(after) = path.split("/dcr/hof_furni/").nth(1) {
         let mut parts = after.splitn(2, '/');
         if parts.next().is_some_and(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())) && parts.next().is_some() {
@@ -182,6 +186,9 @@ pub fn keep_for(url: &str) -> Option<Duration> {
         {
             return forever;
         }
+    }
+    if rest.starts_with("raw.githubusercontent.com/") {
+        return Some(Duration::from_secs(24 * 3600));
     }
     if path.contains("/c_images/") {
         return Some(Duration::from_secs(14 * 24 * 3600));

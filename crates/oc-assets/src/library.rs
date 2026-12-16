@@ -143,10 +143,7 @@ impl Library {
     fn from_doc(name: String, image_base: &str, doc: DocJson, sheet: Option<Bytes>) -> Self {
         let frames = &doc.spritesheet.frames;
         let find = |src: &str| {
-            frames
-                .get(&format!("{}_{src}", doc.name))
-                .or_else(|| frames.get(&format!("{image_base}_{src}")))
-                .or_else(|| frames.get(src))
+            frames.get(&format!("{}_{src}", doc.name)).or_else(|| frames.get(&format!("{image_base}_{src}"))).or_else(|| frames.get(src))
         };
         let mut assets = AHashMap::with_capacity(doc.assets.len() + doc.aliases.len());
         for (key, def) in &doc.assets {

@@ -76,7 +76,9 @@ impl FurniLayer {
     }
 
     fn set_state(&mut self, ctx: &Ctx, id: i32, state: i32) {
-        let Some(f) = self.items.get_mut(&id) else { return };
+        let Some(f) = self.items.get_mut(&id) else {
+            return;
+        };
         if let Some(model) = ctx.state.assets.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) {
             f.state.set_state(model, state);
         } else {
@@ -102,7 +104,9 @@ impl Module<Client> for FurniLayer {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         let store = &ctx.state.assets;
         for f in self.items.values_mut() {
-            let Some(model) = store.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) else { continue };
+            let Some(model) = store.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) else {
+                continue;
+            };
             if !f.applied {
                 let state = f.state.state;
                 f.state.set_state(model, state);
@@ -114,7 +118,9 @@ impl Module<Client> for FurniLayer {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
-        let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
+        let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
+            return;
+        };
         if !view.is_ready() {
             return;
         }
@@ -125,10 +131,14 @@ impl Module<Client> for FurniLayer {
             if key.is_empty() {
                 continue;
             }
-            let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&f.class)) else { continue };
+            let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&f.class)) else {
+                continue;
+            };
             let Some(sheet) = lib.sheet else { continue };
             let loc = DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z);
-            let Some((sx, sy, depth)) = view.screen(loc) else { continue };
+            let Some((sx, sy, depth)) = view.screen(loc) else {
+                continue;
+            };
             self.layers.clear();
             self.visualizer.layers(key, &lib.library, scale, &f.state, &mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers);

@@ -29,11 +29,7 @@ pub struct Http {
 
 impl Http {
     pub fn new(disk: Option<DiskCache>) -> Self {
-        let agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(60)))
-            .user_agent(USER_AGENT)
-            .build()
-            .new_agent();
+        let agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).user_agent(USER_AGENT).build().new_agent();
         Self { agent, disk: disk.map(Arc::new) }
     }
 
@@ -62,25 +58,32 @@ pub struct Done<T> {
     pub result: Result<T, FetchError>,
 }
 
-type Decode<T> = fn(Bytes) -> Result<T, String>;
+pub type Decode<T> = fn(Bytes) -> Result<T, String>;
+
+struct Job<T> {
+    key: String,
+    url: String,
+    decode: Decode<T>,
+}
 
 pub struct Fetcher<T> {
-    jobs: Sender<(String, String)>,
+    jobs: Sender<Job<T>>,
     done: Receiver<Done<T>>,
     inflight: AHashSet<String>,
 }
 
 impl<T: Send + 'static> Fetcher<T> {
-    pub fn new(http: Http, workers: usize, decode: Decode<T>) -> Self {
-        let (jobs, job_rx) = unbounded::<(String, String)>();
+    pub fn new(http: Http, workers: usize) -> Self {
+        let (jobs, job_rx) = unbounded::<Job<T>>();
         let (done_tx, done) = unbounded();
         for i in 0..workers.max(1) {
             let (rx, tx, http) = (job_rx.clone(), done_tx.clone(), http.clone());
             std::thread::Builder::new()
                 .name(format!("fetch-{i}"))
                 .spawn(move || {
-                    for (key, url) in rx {
-                        let result = http.get(&url).and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
+                    for Job { key, url, decode } in rx {
+                        let result =
+                            http.get(&url).and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
                         if tx.send(Done { key, result }).is_err() {
                             break;
                         }
@@ -91,11 +94,11 @@ impl<T: Send + 'static> Fetcher<T> {
         Self { jobs, done, inflight: AHashSet::new() }
     }
 
-    pub fn request(&mut self, key: &str, url: &str) -> bool {
+    pub fn request(&mut self, key: &str, url: &str, decode: Decode<T>) -> bool {
         if !self.inflight.insert(key.to_string()) {
             return false;
         }
-        self.jobs.send((key.to_string(), url.to_string())).is_ok()
+        self.jobs.send(Job { key: key.to_string(), url: url.to_string(), decode }).is_ok()
     }
 
     pub fn is_pending(&self, key: &str) -> bool {

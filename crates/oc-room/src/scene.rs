@@ -15,6 +15,9 @@ pub struct PlaneShape {
     pub sort: f64,
     pub color: u32,
     pub normal: DVec3,
+    pub left_len: f64,
+    pub right_len: f64,
+    pub floor_offset: [f64; 2],
 }
 
 pub fn plane_color(p: &PlaneData) -> u32 {
@@ -69,6 +72,9 @@ pub fn plane_shape(geometry: &RoomGeometry, index: usize, p: &PlaneData) -> Opti
         sort,
         color: plane_color(p),
         normal: p.normal,
+        left_len: p.left.length(),
+        right_len: p.right.length(),
+        floor_offset: [(p.loc.x + p.left.x + 0.5).rem_euclid(1.0), (p.loc.y + p.right.y + 0.5).rem_euclid(1.0)],
     })
 }
 
@@ -94,7 +100,9 @@ pub fn object_depth(geometry: &RoomGeometry, loc: DVec3, accurate_z: bool) -> Op
 pub fn tile_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> Option<(i32, i32, f64)> {
     let mut best: Option<(f64, i32, i32, f64)> = None;
     for p in planes.iter().filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0) {
-        let Some(uv) = geometry.plane_position(screen, p.loc, p.left, p.right) else { continue };
+        let Some(uv) = geometry.plane_position(screen, p.loc, p.left, p.right) else {
+            continue;
+        };
         if uv.x < 0.0 || uv.y < 0.0 || uv.x >= p.left.length() || uv.y >= p.right.length() {
             continue;
         }

@@ -75,7 +75,9 @@ impl RoomView {
     }
 
     pub fn update_stack(&mut self, x: i32, y: i32, value: i16) {
-        if let Some(cell) = (x >= 0 && x < self.stack_width).then(|| (y * self.stack_width + x) as usize).and_then(|i| self.stack.get_mut(i)) {
+        if let Some(cell) =
+            (x >= 0 && x < self.stack_width).then(|| (y * self.stack_width + x) as usize).and_then(|i| self.stack.get_mut(i))
+        {
             *cell = value;
         }
     }
@@ -104,7 +106,9 @@ impl RoomView {
         self.shapes = plane_shapes(&self.geometry, &self.planes);
         let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
         for s in &self.shapes {
-            for p in [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]] {
+            for p in
+                [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]]
+            {
                 b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
             }
         }

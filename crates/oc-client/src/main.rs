@@ -24,6 +24,7 @@ struct Options {
 fn options() -> Options {
     let mut settings = Settings {
         gamedata: oc_assets::gamedata::DEFAULT_COPY.into(),
+        client_assets: oc_client::content::DEFAULT_CLIENT_ASSETS.into(),
         cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(PathBuf::from("cache"))),
         ticket: std::env::var("OC_TICKET").ok(),
         ..Default::default()
@@ -35,6 +36,7 @@ fn options() -> Options {
             "--ticket" => settings.ticket = args.next(),
             "--hotel" => settings.hotel = args.next(),
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
+            "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
             "--demo" => settings.demo = true,
             "--no-cache" => settings.cache_dir = None,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
@@ -116,10 +118,9 @@ impl App {
         );
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let surface = instance.create_surface(window.clone()).expect("create surface");
-        let adapter = oc_render::pollster_block(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            compatible_surface: Some(&surface),
-            ..Default::default()
-        }))
+        let adapter = oc_render::pollster_block(
+            instance.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() }),
+        )
         .expect("gpu adapter");
         let (device, queue) = oc_render::pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("gpu device");
         let size = window.inner_size();
@@ -195,7 +196,8 @@ impl ApplicationHandler for App {
                 (MouseButton::Right, ElementState::Released) => self.dragging = None,
                 _ => {}
             },
-            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key {
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key
+            {
                 Key::Named(NamedKey::Enter) => {
                     let line = std::mem::take(&mut self.typed);
                     self.engine.emit(Event::Text(line));

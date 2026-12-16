@@ -87,7 +87,9 @@ fn run(endpoint: &Endpoint, out: &Receiver<Vec<u8>>, events: &Sender<NetEvent>) 
         match socket.read() {
             Ok(Message::Binary(data)) => events.send(NetEvent::Data(data.to_vec())).map_err(|_| "client gone")?,
             Ok(Message::Text(text)) => events.send(NetEvent::Data(text.as_bytes().to_vec())).map_err(|_| "client gone")?,
-            Ok(Message::Close(frame)) => return Err(frame.map_or("server closed".into(), |f| format!("server closed: {}", f.reason))),
+            Ok(Message::Close(frame)) => {
+                return Err(frame.map_or("server closed".into(), |f| format!("server closed: {}", f.reason)));
+            }
             Ok(_) => {}
             Err(tungstenite::Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
             Err(e) => return Err(format!("read: {e}")),
