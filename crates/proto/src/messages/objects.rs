@@ -1,0 +1,163 @@
+use crate::wire::{Reader, WireResult};
+
+use super::float;
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct StuffData {
+    pub state: String,
+    pub unique_serial: Option<(i32, i32)>,
+}
+
+impl StuffData {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let word = r.int()?;
+        let mut state = String::new();
+        let mut serial_allowed = true;
+        match word & 0xFF {
+            0 => state = r.string()?,
+            1 => {
+                for _ in 0..r.int()?.max(0) {
+                    let (k, v) = (r.string()?, r.string()?);
+                    if k == "state" {
+                        state = v;
+                    }
+                }
+            }
+            2 => {
+                for i in 0..r.int()?.max(0) {
+                    let s = r.string()?;
+                    if i == 0 {
+                        state = s;
+                    }
+                }
+            }
+            3 => {
+                state = r.string()?;
+                r.int()?;
+            }
+            5 => {
+                for i in 0..r.int()?.max(0) {
+                    let v = r.int()?;
+                    if i == 0 {
+                        state = v.to_string();
+                    }
+                }
+            }
+            6 => {
+                state = r.string()?;
+                r.int()?;
+                r.int()?;
+                for _ in 0..r.int()?.max(0) {
+                    r.int()?;
+                    for _ in 0..r.int()?.max(0) {
+                        r.str()?;
+                    }
+                }
+                serial_allowed = false;
+            }
+            7 => {
+                state = r.string()?;
+                r.int()?;
+                r.int()?;
+            }
+            _ => {}
+        }
+        let unique_serial = if serial_allowed && word & 256 != 0 { Some((r.int()?, r.int()?)) } else { None };
+        Ok(Self { state, unique_serial })
+    }
+
+    pub fn state_number(&self) -> i32 {
+        self.state.trim().parse().unwrap_or(0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FloorObject {
+    pub id: i32,
+    pub type_id: i32,
+    pub x: i32,
+    pub y: i32,
+    pub direction: i32,
+    pub z: f64,
+    pub size_z: f64,
+    pub extra: i32,
+    pub data: StuffData,
+    pub owner_id: i32,
+    pub static_class: Option<String>,
+}
+
+impl FloorObject {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let id = r.int()?;
+        let type_id = r.int()?;
+        let (x, y, direction) = (r.int()?, r.int()?, r.int()?);
+        let z = float(&r.str()?);
+        let size_z = float(&r.str()?);
+        let extra = r.int()?;
+        let data = StuffData::parse(r)?;
+        r.int()?;
+        r.int()?;
+        let owner_id = r.int()?;
+        let static_class = if type_id < 0 { Some(r.string()?) } else { None };
+        Ok(Self { id, type_id, x, y, direction: (direction % 8) * 45, z, size_z, extra, data, owner_id, static_class })
+    }
+}
+
+pub(crate) fn owners(r: &mut Reader) -> WireResult<()> {
+    for _ in 0..r.int()?.max(0) {
+        r.int()?;
+        r.str()?;
+    }
+    Ok(())
+}
+
+pub fn parse_objects(r: &mut Reader) -> WireResult<Vec<FloorObject>> {
+    owners(r)?;
+    let n = r.int()?.max(0) as usize;
+    let mut out = Vec::with_capacity(n.min(4096));
+    for _ in 0..n {
+        out.push(FloorObject::parse(r)?);
+    }
+    Ok(out)
+}
+
+pub fn parse_object_remove(r: &mut Reader) -> WireResult<i32> {
+    Ok(r.str()?.trim().parse().unwrap_or(0))
+}
+
+pub fn parse_object_data_update(r: &mut Reader) -> WireResult<(i32, StuffData)> {
+    let id = r.str()?.trim().parse().unwrap_or(0);
+    Ok((id, StuffData::parse(r)?))
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct WallItem {
+    pub id: i32,
+    pub type_id: i32,
+    pub location: String,
+    pub data: String,
+    pub owner_id: i32,
+}
+
+impl WallItem {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let id = r.str()?.trim().parse().unwrap_or(0);
+        let type_id = r.int()?;
+        let location = r.string()?;
+        let data = r.string()?;
+        r.int()?;
+        r.int()?;
+        let owner_id = r.int()?;
+        Ok(Self { id, type_id, location, data, owner_id })
+    }
+}
+
+pub fn parse_wall_items(r: &mut Reader) -> WireResult<Vec<WallItem>> {
+    owners(r)?;
+    let n = r.int()?.max(0) as usize;
+    let mut out = Vec::with_capacity(n.min(4096));
+    for _ in 0..n {
+        out.push(WallItem::parse(r)?);
+    }
+    Ok(out)
+}

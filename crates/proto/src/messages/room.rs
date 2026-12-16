@@ -1,0 +1,98 @@
+use crate::wire::{Reader, WireResult};
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct NavigatorSettings {
+    pub home_room: i32,
+    pub room_to_enter: i32,
+}
+
+impl NavigatorSettings {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { home_room: r.int()?, room_to_enter: r.int()? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomReady {
+    pub model: String,
+    pub room_id: i32,
+}
+
+impl RoomReady {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { model: r.string()?, room_id: r.int()? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomProperty {
+    pub key: String,
+    pub value: String,
+}
+
+impl RoomProperty {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { key: r.string()?, value: r.string()? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct FloorHeightMap {
+    pub small: bool,
+    pub fixed_walls_height: i32,
+    pub map: String,
+}
+
+impl FloorHeightMap {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { small: r.bool()?, fixed_walls_height: r.int()?, map: r.string()? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeightMap {
+    pub width: i32,
+    pub heights: Vec<i16>,
+}
+
+impl HeightMap {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let width = r.int()?;
+        let count = r.int()?.max(0) as usize;
+        let mut heights = Vec::with_capacity(count.min(r.remaining() / 2));
+        for _ in 0..count {
+            heights.push(r.short()?);
+        }
+        Ok(Self { width, heights })
+    }
+
+    pub fn height(raw: i16) -> Option<f64> {
+        (raw >= 0).then(|| (raw & 0x3FFF) as f64 / 256.0)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomVisualizationSettings {
+    pub walls_hidden: bool,
+    pub wall_thickness: i32,
+    pub floor_thickness: i32,
+}
+
+impl RoomVisualizationSettings {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { walls_hidden: r.bool()?, wall_thickness: r.int()?, floor_thickness: r.int()? })
+    }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomEntryTile {
+    pub x: i32,
+    pub y: i32,
+    pub direction: i32,
+}
+
+impl RoomEntryTile {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { x: r.int()?, y: r.int()?, direction: r.int()? })
+    }
+}
