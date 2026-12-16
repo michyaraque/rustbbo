@@ -28,6 +28,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 - `crates/room`: room geometry, planes, materials, furni visualization, wall placement (no GPU).
 - `crates/avatar`: figure data and map, animations, avatar composition.
 - `crates/ui`: window layouts, element descriptions, bitmap skins.
+- `crates/text`: Flash/AIR 51 native text from the `*_air51` font bundles: layout, metrics and the retained advanced/normal rasterizers, byte-exact against the legacy renderer (`tools/parity/text.mjs`).
 - `crates/render`: wgpu instanced quad renderer with atlas pages.
 - `crates/core` (package `framework`): module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
 - `crates/client`: the `rustbbo` executable, engine and modules.
