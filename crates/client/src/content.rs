@@ -203,6 +203,9 @@ pub struct UiContent {
     pub room_tools: Layout,
     pub event_info: Layout,
     pub navigator: Layout,
+    pub room_info: Layout,
+    pub room_tag: Layout,
+    pub room_property: Layout,
 }
 
 impl UiContent {
@@ -233,6 +236,8 @@ impl UiContent {
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
         let event_info = parse(4, "iro_event_info_xml")?;
         let navigator = parse(5, "navigator_frame_2_xml")?;
+        let (room_info, room_tag, room_property) =
+            (parse(5, "room_info_popup_bubble_xml")?, parse(5, "tag_xml")?, parse(5, "property_xml")?);
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -241,6 +246,9 @@ impl UiContent {
             image_library,
             event_info,
             navigator,
+            room_info,
+            room_tag,
+            room_property,
             chat_input,
             own_avatar_menu,
             avatar_menu,

@@ -1,3 +1,4 @@
+mod popup;
 mod view;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -6,6 +7,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
+use self::popup::RoomInfoPopup;
 use self::view::{Click, NavigatorView};
 use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
@@ -30,6 +32,7 @@ pub struct Navigator {
     results: Option<SearchResults>,
     drag: Option<(i32, i32)>,
     filter_popup: Option<Window>,
+    room_popup: Option<RoomInfoPopup>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -152,8 +155,30 @@ impl Navigator {
         self.filter_popup = Some(popup);
     }
 
+    fn toggle_info(&mut self, ctx: &mut Ctx, id: i32) {
+        if self.room_popup.take().is_some_and(|p| p.room_id == id) {
+            return;
+        }
+        let Some(room) = self.results.as_ref().and_then(|r| r.blocks.iter().flat_map(|b| &b.rooms).find(|r| r.id == id)).cloned() else {
+            return;
+        };
+        let (Some(boot), Some(view)) = (ctx.state.boot.clone(), self.view.as_ref()) else { return };
+        let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
+        let texts = boot.gamedata.clone();
+        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, &own, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
+        if let Some(row) = view.window.rect_of(&format!("room_{id}")) {
+            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+            popup.place((row.x + row.w, row.y + row.h / 2), screen);
+        }
+        crate::windows::autosize(&mut popup.window, &boot.content.ui, &mut ctx.state.text);
+        self.room_popup = Some(popup);
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if self.pick_filter(x, y) {
+            return;
+        }
+        if self.room_popup.as_ref().is_some_and(|p| p.window.contains(x, y)) {
             return;
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
@@ -166,7 +191,10 @@ impl Navigator {
         let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };
         let current = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
         match click {
-            Click::Close => self.visible = false,
+            Click::Close => {
+                self.visible = false;
+                self.room_popup = None;
+            }
             Click::Tab(i) => {
                 if let Some(code) = view.tabs.get(i).cloned() {
                     self.search(ctx, &code, "");
@@ -178,6 +206,7 @@ impl Navigator {
                 });
                 self.visible = false;
             }
+            Click::Info(id) => self.toggle_info(ctx, id),
             Click::Collapse(i) => self.set_collapsed(ctx, i, true),
             Click::Expand(i) => self.set_collapsed(ctx, i, false),
             Click::ShowMore(i) => {
@@ -303,6 +332,9 @@ impl Module<Client> for Navigator {
         painter.window(&view.window, &mut state.ui_rects);
         if let Some(popup) = self.filter_popup.as_ref() {
             painter.window(popup, &mut state.ui_rects);
+        }
+        if let Some(popup) = self.room_popup.as_ref() {
+            painter.window(&popup.window, &mut state.ui_rects);
         }
     }
 }
