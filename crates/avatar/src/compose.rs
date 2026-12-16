@@ -133,6 +133,7 @@ struct Collected {
     kind: PartKind,
     id: u32,
     tint: Option<u32>,
+    library: Option<LibraryId>,
 }
 
 #[derive(Clone, Copy)]
@@ -205,6 +206,9 @@ impl Composer {
                     need(lib);
                 }
             }
+            if let Some(lib) = c.library {
+                need(lib);
+            }
         }
         if let Some(body) = inputs.map.find("hh_human_body") {
             need(body);
@@ -217,19 +221,21 @@ impl Composer {
         for entry in figure {
             let Some((settype, set)) = inputs.data.set(entry.kind, entry.set) else { continue };
             self.hidden.extend_from_slice(&set.hidden);
+            let shared = set.parts.iter().find_map(|p| inputs.map.library(p.kind, p.id));
             for part in &set.parts {
                 let tint = (part.color_index > 0 && part.kind != kind!("ey"))
                     .then(|| entry.colors.get(part.color_index as usize - 1))
                     .flatten()
                     .and_then(|&c| inputs.data.color(settype.palette, c));
-                self.collected.push(Collected { kind: part.kind, id: part.id, tint });
+                let library = inputs.map.library(part.kind, part.id).or(shared);
+                self.collected.push(Collected { kind: part.kind, id: part.id, tint, library });
             }
         }
     }
 
     fn hold(&mut self, pose: Pose) {
         if let Some(carry) = pose.carry {
-            self.collected.push(Collected { kind: kind!("ri"), id: carry.item, tint: None });
+            self.collected.push(Collected { kind: kind!("ri"), id: carry.item, tint: None, library: None });
         }
     }
 
@@ -326,7 +332,7 @@ impl Composer {
                     continue;
                 }
                 for i in 0..self.collected.len() {
-                    let Collected { kind, id, tint } = self.collected[i];
+                    let Collected { kind, id, tint, library: fallback } = self.collected[i];
                     if kind != item {
                         continue;
                     }
@@ -343,7 +349,7 @@ impl Composer {
                         }
                         _ => (0, action_apd),
                     };
-                    let Some(library) = inputs.map.library(asset_kind, id).or_else(|| inputs.map.library(kind, id)) else {
+                    let Some(library) = inputs.map.library(asset_kind, id).or_else(|| inputs.map.library(kind, id)).or(fallback) else {
                         continue;
                     };
                     let Some(frame) = self.resolve(
@@ -353,13 +359,15 @@ impl Composer {
                     ) else {
                         continue;
                     };
-                    let (ox, oy, w) = (frame.reg_x as i32, frame.reg_y as i32, frame.w as i32);
+                    let (oy, w) = (frame.reg_y as i32, frame.w as i32);
+                    let ox = if frame.flip_h { w - frame.reg_x as i32 } else { frame.reg_x as i32 };
                     let y = canvas.dy + (canvas.height - 16) - oy;
                     let x = match (flipped, exception) {
                         (false, _) => canvas.reg_x + canvas.dx - ox,
                         (true, false) => canvas.reg_x + canvas.dx + k + ox - w,
                         (true, true) => canvas.reg_x + canvas.dx + k - 65 - ox,
                     };
+                    let mirrored = mirrored != frame.flip_h;
                     out.push(Placed { library, frame, x: room_x + x + shift_x, y: room_y + y + shift_y, mirrored, tint });
                 }
             }
