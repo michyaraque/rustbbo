@@ -25,6 +25,7 @@ pub struct Node {
     pub tags: Vec<Box<str>>,
     pub dynamic: Option<DynamicStyle>,
     pub blend: f32,
+    pub background: bool,
     pub children: Vec<Node>,
     pub state: State,
 }
@@ -83,6 +84,7 @@ impl Node {
             tags: e.attr("tags").map(tags).unwrap_or_default(),
             dynamic: e.attr("dynamic_style").and_then(DynamicStyle::parse),
             blend: e.attr("blend").and_then(|b| b.parse().ok()).unwrap_or(1.0),
+            background: e.attr("background") == Some("true"),
             children,
             state: State::Default,
         }

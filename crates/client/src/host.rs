@@ -52,6 +52,7 @@ pub struct Settings {
     pub gamedata: String,
     pub client_assets: String,
     pub demo: bool,
+    pub stats: bool,
     pub cache_dir: Option<PathBuf>,
 }
 
