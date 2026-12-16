@@ -1,0 +1,12 @@
+[package]
+name = "ui"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ahash = "0.8.17"
+quick-xml = "0.42.0"
+
+[dev-dependencies]
+ahash = "0.8.17"

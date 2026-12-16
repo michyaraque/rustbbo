@@ -4,6 +4,8 @@ use assets::gamedata::Gamedata;
 use avatar::animation::Animations;
 use avatar::figure::{FigureData, FigureMap};
 use room::materials::RoomMaterials;
+use ui::layout::Layout;
+use ui::skin::Descriptions;
 
 use crate::engine::text::FontFace;
 use serde::Deserialize;
@@ -134,12 +136,33 @@ impl ChatSkins {
     }
 }
 
+pub struct UiContent {
+    pub descriptions: Descriptions,
+    bundles: Vec<Bundle>,
+    pub chat_input: Layout,
+}
+
+impl UiContent {
+    pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
+        let bundles = vec![Bundle::load(http, root, "window-manager-com")?, Bundle::load(http, root, "room-ui-com")?];
+        let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
+        let texts = |key: &str| gamedata.texts.get(key);
+        let chat_input = Layout::parse(&bundles[1].text(http, "chatinput_window_new")?, texts).map_err(|e| e.to_string())?;
+        Ok(Self { descriptions, bundles, chat_input })
+    }
+
+    pub fn url(&self, name: &str) -> Option<String> {
+        self.bundles.iter().find_map(|b| b.url(name))
+    }
+}
+
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
     pub fonts: Vec<(FontFace, bytes::Bytes)>,
     pub avatar: AvatarContent,
     pub chat: ChatSkins,
+    pub ui: UiContent,
 }
 
 impl ClientContent {
@@ -159,6 +182,7 @@ impl ClientContent {
             .collect();
         let avatar = AvatarContent::load(http, root, gamedata)?;
         let chat = ChatSkins::load(http, root)?;
-        Ok(Self { room, materials, fonts, avatar, chat })
+        let ui = UiContent::load(http, root, gamedata)?;
+        Ok(Self { room, materials, fonts, avatar, chat, ui })
     }
 }

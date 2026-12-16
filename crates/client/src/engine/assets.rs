@@ -4,12 +4,14 @@ use ::assets::library::{AssetFrame, Library};
 use ahash::AHashMap;
 use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
+use ui::skin::Skin;
 
 const IDLE_FRAMES: u64 = 1800;
 
-pub struct Decoded {
-    library: Option<Library>,
-    pixels: Option<Rgba>,
+pub enum Decoded {
+    Library(Library, Option<Rgba>),
+    Image(Rgba),
+    Skin(Skin),
 }
 
 fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
@@ -18,11 +20,16 @@ fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
         Some(png) => Some(decode_png_premultiplied(&png).map_err(|e| e.to_string())?),
         None => None,
     };
-    Ok(Decoded { library: Some(library), pixels })
+    Ok(Decoded::Library(library, pixels))
 }
 
 fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
-    Ok(Decoded { library: None, pixels: Some(decode_png_premultiplied(&bytes).map_err(|e| e.to_string())?) })
+    Ok(Decoded::Image(decode_png_premultiplied(&bytes).map_err(|e| e.to_string())?))
+}
+
+fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {
+    let text = std::str::from_utf8(&bytes).map_err(|e| e.to_string())?;
+    Ok(Decoded::Skin(Skin::parse(text).map_err(|e| e.to_string())?))
 }
 
 pub struct Loaded {
@@ -40,6 +47,7 @@ impl Loaded {
 enum Content {
     Library(Box<Loaded>),
     Image(TexRect),
+    Skin(Box<Skin>),
 }
 
 enum Slot {
@@ -81,14 +89,36 @@ impl AssetStore {
     pub fn library(&mut self, key: &str, url: impl FnOnce() -> Option<String>) -> Option<&Loaded> {
         match self.touch(key, url, decode_library)? {
             Content::Library(lib) => Some(lib),
-            Content::Image(_) => None,
+            _ => None,
         }
     }
 
     pub fn image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) -> Option<TexRect> {
         match self.touch(key, url, decode_image)? {
             Content::Image(rect) => Some(*rect),
-            Content::Library(_) => None,
+            _ => None,
+        }
+    }
+
+    pub fn peek_image(&self, key: &str) -> Option<TexRect> {
+        match self.slots.get(key) {
+            Some(Slot::Ready { content: Content::Image(rect), .. }) => Some(*rect),
+            _ => None,
+        }
+    }
+
+    pub fn request_image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
+        let _ = self.touch(key, url, decode_image);
+    }
+
+    pub fn request_skin(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
+        let _ = self.touch(key, url, decode_skin);
+    }
+
+    pub fn skin(&self, key: &str) -> Option<&Skin> {
+        match self.slots.get(key) {
+            Some(Slot::Ready { content: Content::Skin(skin), .. }) => Some(skin),
+            _ => None,
         }
     }
 
@@ -109,11 +139,17 @@ impl AssetStore {
         while let Some(done) = self.fetcher.poll() {
             let slot = match done.result {
                 Ok(decoded) => {
-                    let region = decoded.pixels.as_ref().and_then(|p| renderer.upload(p.width, p.height, &p.pixels));
-                    let rect = region.as_ref().map(|r| r.rect);
-                    let content = match decoded.library {
-                        Some(library) => Content::Library(Box::new(Loaded { library, sheet: rect })),
-                        None => Content::Image(rect.unwrap_or_default()),
+                    let upload = |p: &Rgba, renderer: &mut Renderer| renderer.upload(p.width, p.height, &p.pixels);
+                    let (content, region) = match decoded {
+                        Decoded::Library(library, pixels) => {
+                            let region = pixels.as_ref().and_then(|p| upload(p, renderer));
+                            (Content::Library(Box::new(Loaded { library, sheet: region.as_ref().map(|r| r.rect) })), region)
+                        }
+                        Decoded::Image(pixels) => {
+                            let region = upload(&pixels, renderer);
+                            (Content::Image(region.as_ref().map(|r| r.rect).unwrap_or_default()), region)
+                        }
+                        Decoded::Skin(skin) => (Content::Skin(Box::new(skin)), None),
                     };
                     arrived += 1;
                     Slot::Ready { content, region, last_used: self.frame }
