@@ -41,8 +41,11 @@ pub struct Quad {
     pub color: [u8; 4],
     pub add: [u8; 3],
     pub clip: Clip,
+    pub greyscale: bool,
     pub blend: Blend,
 }
+
+const GREYSCALE: u8 = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Clip {
@@ -83,6 +86,7 @@ impl Quad {
             color: [255; 4],
             add: [0; 3],
             clip: Clip::None,
+            greyscale: false,
             blend: Blend::Normal,
         }
     }
@@ -110,6 +114,11 @@ impl Quad {
             Clip::Rect { x, y, w, h } => Clip::Rect { x: x + dx, y: y + dy, w, h },
             Clip::Circle { cx, cy, r } => Clip::Circle { cx: cx + dx, cy: cy + dy, r },
         };
+        self
+    }
+
+    pub fn greyscale(mut self) -> Self {
+        self.greyscale = true;
         self
     }
 
@@ -331,6 +340,7 @@ impl Renderer {
             color: [0; 4],
             add: [0; 3],
             clip: Clip::None,
+            greyscale: false,
             blend: Blend::Normal,
         }
         .tint(rgb, alpha)
@@ -362,7 +372,7 @@ impl Renderer {
                 uv_repeat: q.repeat,
                 color: q.color,
                 uv_offset: q.offset,
-                add: [q.add[0], q.add[1], q.add[2], clip_mode],
+                add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
                 clip,
             });
             match self.batches.last_mut() {

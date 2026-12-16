@@ -52,6 +52,7 @@ impl Painter {
             color: [0; 4],
             add: [0; 3],
             clip: render::Clip::None,
+            greyscale: false,
             blend: Blend::Normal,
         }
         .tint(fill.color, 255);

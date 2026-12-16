@@ -194,6 +194,7 @@ pub struct UiContent {
     pub furni_view: Layout,
     pub bottom_border: Layout,
     pub bottom_bar: Layout,
+    pub me_menu: Layout,
     pub friend_bar: Layout,
     pub friend_tab: Layout,
     pub find_tab: Layout,
@@ -231,6 +232,7 @@ impl UiContent {
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
         let (avatar_menu, room_tools) = (parse(1, "avatar_menu_widget")?, parse(1, "room_tools_toolbar_xml")?);
+        let me_menu = parse(2, "me_menu_new_view_xml")?;
         let (bottom_border, bottom_bar, purse) =
             (parse(2, "bottom_background_border_xml")?, parse(2, "bottom_bar_left_xml")?, parse(2, "purse_xml")?);
         let (friend_bar, friend_tab, find_tab) =
@@ -259,6 +261,7 @@ impl UiContent {
             furni_view,
             bottom_border,
             bottom_bar,
+            me_menu,
             friend_bar,
             friend_tab,
             find_tab,

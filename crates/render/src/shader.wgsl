@@ -28,6 +28,7 @@ struct VsOut {
     @location(4) local: vec2<f32>,
     @location(5) @interpolate(flat) clip: vec4<f32>,
     @location(6) @interpolate(flat) clip_mode: f32,
+    @location(7) @interpolate(flat) greyscale: f32,
 };
 
 @vertex
@@ -50,7 +51,9 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.add = inst.add.rgb;
     out.local = inst.origin + inst.axis_x * c.x + inst.axis_y * c.y;
     out.clip = inst.clip;
-    out.clip_mode = round(inst.add.a * 255.0);
+    let mode = round(inst.add.a * 255.0);
+    out.greyscale = select(0.0, 1.0, mode >= 4.0);
+    out.clip_mode = mode - out.greyscale * 4.0;
     return out;
 }
 
@@ -76,7 +79,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (in.t.x >= 1.0 && f.x == 0.0) { f.x = 1.0; }
     if (in.t.y >= 1.0 && f.y == 0.0) { f.y = 1.0; }
     let uv = clamp(in.uv_rect.xy + f * in.uv_rect.zw, in.uv_rect.xy + half_texel, in.uv_rect.xy + in.uv_rect.zw - half_texel);
-    let texel = textureSampleLevel(page, page_sampler, uv, 0.0);
+    var texel = textureSampleLevel(page, page_sampler, uv, 0.0);
+    if (in.greyscale > 0.5) {
+        texel = vec4(vec3(dot(texel.rgb, vec3(0.212671, 0.71516, 0.072169))), texel.a);
+    }
     return vec4(min(texel.rgb * in.color.rgb + in.add * texel.a, vec3(texel.a)), texel.a) * in.color.a;
 }
 

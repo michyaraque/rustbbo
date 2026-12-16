@@ -335,6 +335,10 @@ impl Module<Client> for Navigator {
         match event {
             Event::Authenticated { .. } => ctx.send("NewNavigatorInit", |_| {}),
             Event::Toolbar(ToolbarIcon::Navigator) => self.toggle(ctx),
+            Event::NavigatorSearch { code } => {
+                self.visible = true;
+                self.search(ctx, code, "");
+            }
             Event::RoomEntered { .. } => self.visible = false,
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => self.drag = None,
