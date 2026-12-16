@@ -210,6 +210,12 @@ impl Skin {
                 Scale::Center => r.y = target.y + target.h / 2 - r.h / 2,
                 Scale::Fixed => {}
             }
+            if !matches!(e.horizontal, Scale::Stretch | Scale::Tiled) {
+                r.w = source.w;
+            }
+            if !matches!(e.vertical, Scale::Stretch | Scale::Tiled) {
+                r.h = source.h;
+            }
             if r.w >= 1 && r.h >= 1 {
                 out.push(Piece {
                     source,
