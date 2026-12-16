@@ -195,6 +195,13 @@ impl Navigator {
         self.room_popup = Some(popup);
     }
 
+    fn press(&mut self, x: i32, y: i32) {
+        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
+        if view.window.drag_handle(x, y) {
+            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+        }
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if self.pick_filter(x, y) {
             return;
@@ -205,9 +212,6 @@ impl Navigator {
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if !view.window.contains(x, y) {
             return;
-        }
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
         }
         let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };
         let current = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
@@ -334,6 +338,7 @@ impl Module<Client> for Navigator {
             Event::RoomEntered { .. } => self.visible = false,
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => self.drag = None,
+            &Event::Press { x, y } => self.press(x as i32, y as i32),
             &Event::Hover { x, y } => {
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
                 if let Some((dx, dy)) = self.drag {
@@ -379,12 +384,12 @@ impl Module<Client> for Navigator {
             }
         }
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.window(&view.window, &mut state.ui_rects);
+        painter.window(&view.window, &mut state.ui);
         if let Some(popup) = self.filter_popup.as_ref() {
-            painter.window(popup, &mut state.ui_rects);
+            painter.window(popup, &mut state.ui);
         }
         if let Some(popup) = self.room_popup.as_ref() {
-            painter.window(&popup.window, &mut state.ui_rects);
+            painter.window(&popup.window, &mut state.ui);
         }
     }
 }

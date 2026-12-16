@@ -4,6 +4,7 @@ pub mod content;
 pub mod engine;
 pub mod furni_image;
 pub mod host;
+pub mod input;
 pub mod modules;
 pub mod portrait;
 pub mod view;

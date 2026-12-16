@@ -94,13 +94,17 @@ impl Inventory {
         self.visible = false;
     }
 
+    fn press(&mut self, x: i32, y: i32) {
+        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
+        if view.window.drag_handle(x, y) {
+            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+        }
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if !view.window.contains(x, y) {
             return;
-        }
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.visible = false,
@@ -197,6 +201,7 @@ impl Module<Client> for Inventory {
             Event::Toolbar(ToolbarIcon::Inventory) => self.toggle(ctx),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => self.drag = None,
+            Event::Press { x, y } => self.press(x as i32, y as i32),
             Event::Hover { x, y } => {
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
                 if let Some((dx, dy)) = self.drag {
@@ -240,7 +245,7 @@ impl Module<Client> for Inventory {
         let slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
-            .window(&view.window, &mut state.ui_rects);
+            .window(&view.window, &mut state.ui);
         for q in &self.preview {
             frame.overlay.push(*q);
         }

@@ -177,6 +177,50 @@ fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: S
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Pointer {
+    #[default]
+    Arrow,
+    Hand,
+    Text,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Frame {
+    pub rects: Vec<Rect>,
+    pub mouse: (i32, i32),
+    pub pointer: Pointer,
+}
+
+impl Frame {
+    pub fn begin(&mut self) {
+        self.rects.clear();
+        self.pointer = Pointer::Arrow;
+    }
+
+    pub fn covers(&self, x: i32, y: i32) -> bool {
+        self.rects.iter().any(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)
+    }
+
+    pub fn claim_rect(&mut self, rect: Rect, pointer: Pointer) {
+        self.rects.push(rect);
+        let (x, y) = self.mouse;
+        if x >= rect.x && y >= rect.y && x < rect.x + rect.w && y < rect.y + rect.h {
+            self.pointer = pointer;
+        }
+    }
+
+    pub fn claim(&mut self, window: &Window) {
+        if !window.visible {
+            return;
+        }
+        self.rects.push(window.bounds());
+        if let Some(pointer) = window.pointer_at(self.mouse.0, self.mouse.1) {
+            self.pointer = pointer;
+        }
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Window {
     pub root: Node,
@@ -311,6 +355,19 @@ impl Window {
         }
         let mut path = Vec::new();
         find(&self.root, self.origin, (x, y), &mut path).then(|| path.into_iter().map(str::to_string).collect())
+    }
+
+    pub fn pointer_at(&self, x: i32, y: i32) -> Option<Pointer> {
+        if !self.contains(x, y) {
+            return None;
+        }
+        let Some(path) = self.hit(x, y) else { return Some(Pointer::Arrow) };
+        let target = path.last().and_then(|name| self.root.find(name));
+        Some(match target {
+            Some(n) if &*n.kind == "input" => Pointer::Text,
+            Some(n) if n.state == State::Disabled => Pointer::Arrow,
+            _ => Pointer::Hand,
+        })
     }
 
     pub fn hover(&mut self, x: i32, y: i32, pressed: bool) {
