@@ -1,0 +1,276 @@
+use ahash::AHashMap;
+use serde::Deserialize;
+
+use crate::fetch::{FetchError, Http};
+
+pub const DEFAULT_COPY: &str = "https://www.habbo.com";
+
+#[derive(Debug, Default)]
+pub struct Variables {
+    map: AHashMap<Box<str>, Box<str>>,
+}
+
+impl Variables {
+    pub fn parse(text: &str) -> Self {
+        let mut v = Self::default();
+        v.extend(text);
+        v
+    }
+
+    pub fn extend(&mut self, text: &str) {
+        for line in text.lines() {
+            let line = line.trim_start_matches('\u{feff}');
+            if line.starts_with('#') {
+                continue;
+            }
+            if let Some((k, val)) = line.split_once('=') {
+                self.map.insert(k.trim().into(), val.trim_end_matches('\r').into());
+            }
+        }
+        self.map.shrink_to_fit();
+    }
+
+    pub fn raw(&self, key: &str) -> Option<&str> {
+        self.map.get(key).map(|v| &**v)
+    }
+
+    pub fn get(&self, key: &str) -> Option<String> {
+        self.raw(key).map(|v| self.interpolate(v, 0))
+    }
+
+    pub fn set(&mut self, key: &str, value: &str) {
+        self.map.insert(key.into(), value.into());
+    }
+
+    fn interpolate(&self, value: &str, depth: u8) -> String {
+        if depth > 8 || !value.contains("${") {
+            return value.to_string();
+        }
+        let mut out = String::with_capacity(value.len());
+        let mut rest = value;
+        while let Some(start) = rest.find("${") {
+            out.push_str(&rest[..start]);
+            let after = &rest[start + 2..];
+            match after.find('}') {
+                Some(end) => {
+                    let key = &after[..end];
+                    match self.raw(key) {
+                        Some(v) => out.push_str(&self.interpolate(v, depth + 1)),
+                        None => out.push_str(&rest[start..start + 3 + end]),
+                    }
+                    rest = &after[end + 1..];
+                }
+                None => {
+                    out.push_str(&rest[start..]);
+                    rest = "";
+                }
+            }
+        }
+        out.push_str(rest);
+        out
+    }
+
+    pub fn len(&self) -> usize {
+        self.map.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.map.is_empty()
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct HashEntry {
+    name: String,
+    url: String,
+    hash: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Hashes {
+    hashes: Vec<HashEntry>,
+}
+
+pub fn resources(hashes2: &str) -> Result<AHashMap<String, String>, serde_json::Error> {
+    let h: Hashes = serde_json::from_str(hashes2)?;
+    Ok(h.hashes.into_iter().map(|e| (e.name, format!("{}/{}", e.url.trim_end_matches('/'), e.hash))).collect())
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct FurniType {
+    pub id: i32,
+    pub classname: Box<str>,
+    #[serde(default)]
+    pub revision: u32,
+    #[serde(default = "one")]
+    pub xdim: u8,
+    #[serde(default = "one")]
+    pub ydim: u8,
+}
+
+fn one() -> u8 {
+    1
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum OneOrMany {
+    Many(Vec<FurniType>),
+    One(FurniType),
+}
+
+#[derive(Debug, Deserialize)]
+struct TypeList {
+    furnitype: OneOrMany,
+}
+
+#[derive(Debug, Deserialize)]
+struct FurnidataJson {
+    roomitemtypes: Option<TypeList>,
+    wallitemtypes: Option<TypeList>,
+}
+
+#[derive(Debug, Default)]
+pub struct Furnidata {
+    floor: AHashMap<i32, FurniType>,
+    wall: AHashMap<i32, FurniType>,
+    revisions: AHashMap<Box<str>, u32>,
+}
+
+impl Furnidata {
+    pub fn parse(json: &[u8]) -> Result<Self, serde_json::Error> {
+        let raw: FurnidataJson = serde_json::from_slice(json)?;
+        let list = |t: Option<TypeList>| match t.map(|t| t.furnitype) {
+            Some(OneOrMany::Many(v)) => v,
+            Some(OneOrMany::One(f)) => vec![f],
+            None => Vec::new(),
+        };
+        let mut data = Self::default();
+        for (types, target) in [(list(raw.roomitemtypes), &mut data.floor), (list(raw.wallitemtypes), &mut data.wall)] {
+            for f in types {
+                let base = base_class(&f.classname);
+                let rev = data.revisions.entry(base.into()).or_default();
+                *rev = (*rev).max(f.revision);
+                target.insert(f.id, f);
+            }
+        }
+        data.floor.shrink_to_fit();
+        data.wall.shrink_to_fit();
+        Ok(data)
+    }
+
+    pub fn floor(&self, id: i32) -> Option<&FurniType> {
+        self.floor.get(&id)
+    }
+
+    pub fn wall(&self, id: i32) -> Option<&FurniType> {
+        self.wall.get(&id)
+    }
+
+    pub fn revision(&self, class: &str) -> u32 {
+        self.revisions.get(base_class(class)).copied().unwrap_or(0)
+    }
+
+    pub fn len(&self) -> usize {
+        self.floor.len() + self.wall.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+pub fn base_class(class: &str) -> &str {
+    class.split_once('*').map_or(class, |(b, _)| b)
+}
+
+pub fn color_index(class: &str) -> u16 {
+    class.split_once('*').and_then(|(_, n)| n.parse().ok()).unwrap_or(0)
+}
+
+pub struct Gamedata {
+    pub variables: Variables,
+    pub texts: Variables,
+    pub furnidata: Furnidata,
+    pub resources: AHashMap<String, String>,
+}
+
+impl Gamedata {
+    pub fn load(http: &Http, copy: &str, hotel_code: &str) -> Result<Self, FetchError> {
+        let base = format!("{}/{hotel_code}/gamedata/hashes2", copy.trim_end_matches('/'));
+        let invalid = |what: &str| FetchError { url: base.clone(), reason: format!("invalid {what}") };
+        let resources = resources(&http.get_text(&base)?).map_err(|_| invalid("hashes2"))?;
+        let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));
+        let variables = Variables::parse(&http.get_text(&need("external_variables")?)?);
+        let texts = Variables::parse(&http.get_text(&need("external_texts")?)?);
+        let furnidata = Furnidata::parse(&http.get(&need("furnidata")?)?).map_err(|_| invalid("furnidata"))?;
+        Ok(Self { variables, texts, furnidata, resources })
+    }
+
+    pub fn furni_url(&self, class: &str) -> Option<String> {
+        let base = base_class(class);
+        let template = self.variables.get("flash.dynamic.download.name.template")?;
+        let name = template.replace("%revision%", &self.furnidata.revision(base).to_string()).replace("%typeid%", base);
+        Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
+    }
+
+    pub fn figure_url(&self, library: &str, revision: &str) -> Option<String> {
+        let template = self.variables.get("flash.dynamic.avatar.download.name.template")?;
+        let name = template.replace("%libname%", library).replace("%revision%", revision);
+        Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.avatar.download.url")?)))
+    }
+
+    pub fn figure_map_url(&self) -> Option<String> {
+        self.variables.get("flash.dynamic.avatar.download.configuration").map(|u| crate::fetch::absolute(&u))
+    }
+
+    pub fn figure_data_url(&self) -> Option<&str> {
+        self.resources.get("figurepartlist_json").map(String::as_str)
+    }
+}
+
+fn hab(url: String) -> String {
+    let url = crate::fetch::absolute(&url);
+    match url.strip_suffix(".swf") {
+        Some(base) => format!("{base}.hab"),
+        None => url,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn interpolates_variables() {
+        let v = Variables::parse("a=x\nb=${a}/y\nc=${b}${missing}\n#d=no\nflash.client.url=https://h/g/\nlib=${flash.client.url}");
+        assert_eq!(v.get("b").unwrap(), "x/y");
+        assert_eq!(v.get("c").unwrap(), "x/y${missing}");
+        assert_eq!(v.get("d"), None);
+        assert_eq!(v.get("lib").unwrap(), "https://h/g/");
+    }
+
+    #[test]
+    fn furnidata_and_urls() {
+        let fd = Furnidata::parse(
+            br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja","revision":61856,"xdim":1,"ydim":1},
+                                               {"id":31,"classname":"chair_norja*2","revision":61000}]},
+                 "wallitemtypes":{"furnitype":{"id":4001,"classname":"poster","revision":5}}}"#,
+        )
+        .unwrap();
+        assert_eq!(fd.len(), 3);
+        assert_eq!(&*fd.floor(31).unwrap().classname, "chair_norja*2");
+        assert_eq!(fd.revision("chair_norja*2"), 61856);
+        assert_eq!(color_index("chair_norja*2"), 2);
+        let g = Gamedata {
+            variables: Variables::parse(
+                "flash.dynamic.download.url=//images.habbo.com/dcr/hof_furni/\nflash.dynamic.download.name.template=%revision%/%typeid%.swf\nflash.client.url=https://images.habbo.com/gordon/X/\nflash.dynamic.avatar.download.url=${flash.client.url}\nflash.dynamic.avatar.download.name.template=%libname%.swf",
+            ),
+            texts: Variables::default(),
+            furnidata: fd,
+            resources: AHashMap::new(),
+        };
+        assert_eq!(g.furni_url("chair_norja*2").unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
+        assert_eq!(g.figure_url("hh_human_body", "1").unwrap(), "https://images.habbo.com/gordon/X/hh_human_body.hab");
+    }
+}
