@@ -152,8 +152,9 @@ impl Engine {
     }
 
     pub fn frame(&mut self, renderer: &mut Renderer, size: (u32, u32), dt: f32) {
-        self.state.screen.width = size.0;
-        self.state.screen.height = size.1;
+        let zoom = self.state.screen.zoom.max(1);
+        self.state.screen.width = size.0 / zoom;
+        self.state.screen.height = size.1 / zoom;
         self.state.screen.white = renderer.white();
         self.commands();
         self.pump_network();

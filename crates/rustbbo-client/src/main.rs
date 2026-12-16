@@ -74,7 +74,7 @@ fn snapshot(o: Options) {
         }
         std::thread::sleep(Duration::from_secs_f32(step));
     }
-    let rgba = renderer.render_to_rgba(size, [0.0, 0.0], &engine.list);
+    let rgba = renderer.render_to_rgba(size, engine.state.screen.zoom, &engine.list);
     let file = std::fs::File::create(&path).expect("create png");
     let mut enc = png::Encoder::new(std::io::BufWriter::new(file), size.0, size.1);
     enc.set_color(png::ColorType::Rgba);
@@ -106,6 +106,7 @@ struct App {
     last: Instant,
     cursor: (f32, f32),
     dragging: Option<(f32, f32)>,
+    ctrl: bool,
 }
 
 impl App {
@@ -121,7 +122,8 @@ impl App {
             instance.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() }),
         )
         .expect("gpu adapter");
-        let (device, queue) = rustbbo_render::pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("gpu device");
+        let (device, queue) =
+            rustbbo_render::pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("gpu device");
         let size = window.inner_size();
         let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
         let caps = surface.get_capabilities(&adapter);
@@ -151,7 +153,7 @@ impl App {
             _ => return,
         };
         let view = texture.texture.create_view(&Default::default());
-        gpu.renderer.render(&view, size, [0.0, 0.0], &self.engine.list);
+        gpu.renderer.render(&view, size, self.engine.state.screen.zoom, &self.engine.list);
         gpu.window.pre_present_notify();
         gpu.renderer.queue.present(texture);
         gpu.window.request_redraw();
@@ -162,6 +164,7 @@ impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.gpu.is_none() {
             let gpu = Self::create_gpu(event_loop);
+            self.engine.state.screen.zoom = (gpu.window.scale_factor().floor() as u32).max(1);
             gpu.window.request_redraw();
             self.gpu = Some(gpu);
         }
@@ -181,8 +184,12 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::RedrawRequested => self.redraw(),
+            WindowEvent::ModifiersChanged(m) => self.ctrl = m.state().control_key(),
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                self.engine.state.screen.zoom = (scale_factor.floor() as u32).max(1);
+            }
             WindowEvent::CursorMoved { position, .. } => {
-                let p = (position.x as f32, position.y as f32);
+                let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
                 if let Some(last) = self.dragging {
                     self.engine.emit(Event::Drag { dx: p.0 - last.0, dy: p.1 - last.1 });
                     self.dragging = Some(p);
@@ -197,6 +204,12 @@ impl ApplicationHandler for App {
             },
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key
             {
+                Key::Character(ref c) if self.ctrl && (c == "+" || c == "=") => {
+                    self.engine.state.screen.zoom = (self.engine.state.screen.zoom + 1).min(4);
+                }
+                Key::Character(ref c) if self.ctrl && c == "-" => {
+                    self.engine.state.screen.zoom = self.engine.state.screen.zoom.saturating_sub(1).max(1);
+                }
                 Key::Named(NamedKey::Enter) => {
                     let line = std::mem::take(&mut self.engine.state.input);
                     self.engine.emit(Event::Text(line));
@@ -229,6 +242,6 @@ fn main() {
     engine.start();
     let event_loop = EventLoop::new().expect("event loop");
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App { engine, gpu: None, last: Instant::now(), cursor: (0.0, 0.0), dragging: None };
+    let mut app = App { engine, gpu: None, last: Instant::now(), cursor: (0.0, 0.0), dragging: None, ctrl: false };
     event_loop.run_app(&mut app).expect("run app");
 }

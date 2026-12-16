@@ -17,7 +17,7 @@ fn draws_sprites_tiles_and_frees_pages() {
     list.push(Quad { axis_x: [20.0, 0.0], axis_y: [0.0, 10.0], ..Quad::sprite(owned.rect, 0.0, 10.0, true) });
     list.push(Quad { axis_x: [40.0, 0.0], axis_y: [0.0, 10.0], repeat: [2.0, 1.0], ..Quad::sprite(owned.rect, 0.0, 20.0, false) });
     list.push(r.solid([0.0, 30.0], [10.0, 0.0], [0.0, 10.0], 0xffffff, 128).blend(Blend::Add));
-    let img = r.render_to_rgba((64, 64), [0.0, 0.0], &list);
+    let img = r.render_to_rgba((64, 64), 1, &list);
     assert_eq!(px(&img, 64, 5, 5), [255, 0, 0, 255]);
     assert_eq!(px(&img, 64, 15, 5), [0, 255, 0, 255]);
     assert_eq!(px(&img, 64, 5, 15), [0, 255, 0, 255]);
