@@ -98,11 +98,18 @@ impl Posture {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Carry {
+    pub item: u32,
+    pub using: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Pose {
     pub posture: Posture,
     pub gesture: Option<Gesture>,
     pub dance: Option<u8>,
+    pub carry: Option<Carry>,
     pub body: u8,
     pub head: u8,
     pub counter: u32,
@@ -177,8 +184,9 @@ fn arm_exception(kind: PartKind, apd: &str) -> bool {
 }
 
 impl Composer {
-    pub fn libraries(&mut self, inputs: &Inputs, figure: &[FigureEntry], mut need: impl FnMut(LibraryId)) {
+    pub fn libraries(&mut self, inputs: &Inputs, figure: &[FigureEntry], pose: Pose, mut need: impl FnMut(LibraryId)) {
         self.collect(inputs, figure);
+        self.hold(pose);
         for c in &self.collected {
             for kind in [c.kind, flipped_kind(c.kind)] {
                 if let Some(lib) = inputs.map.library(kind, c.id) {
@@ -207,6 +215,12 @@ impl Composer {
         }
     }
 
+    fn hold(&mut self, pose: Pose) {
+        if let Some(carry) = pose.carry {
+            self.collected.push(Collected { kind: kind!("ri"), id: carry.item, tint: None });
+        }
+    }
+
     fn resolve(&mut self, source: &impl AssetSource, library: &str, key: AssetKey) -> Option<AssetFrame> {
         let AssetKey { scale, apd, base, kind, id, dir, frame } = key;
         let prefix = scale.prefix();
@@ -232,7 +246,7 @@ impl Composer {
         scale: Scale,
         out: &mut Vec<Placed>,
     ) {
-        let pose = Pose { posture: Posture::Stand, gesture: None, dance: None, body: 2, head: 2, counter: 0 };
+        let pose = Pose { posture: Posture::Stand, gesture: None, dance: None, carry: None, body: 2, head: 2, counter: 0 };
         self.compose_parts(inputs, source, Request { figure, pose, scale, only: Some(BodyPart::Head) }, out);
     }
 
@@ -240,9 +254,12 @@ impl Composer {
         let Request { figure, pose, scale, only } = request;
         out.clear();
         self.collect(inputs, figure);
+        self.hold(pose);
+        let carrying = pose.carry.map(|c| if c.using { Gesture::Use } else { Gesture::Carry });
         let mut active: Vec<&ActionDef> = ["std", pose.posture.state()]
             .into_iter()
             .chain(pose.gesture.map(Gesture::state))
+            .chain(carrying.map(Gesture::state))
             .filter_map(|s| inputs.actions.get(s))
             .collect();
         active.sort_by_key(|a| std::cmp::Reverse(a.precedence));
@@ -397,7 +414,7 @@ mod tests {
             &inputs,
             &Fake,
             &figure,
-            Pose { posture: Posture::Stand, gesture: None, dance: None, body: 2, head: 2, counter: 0 },
+            Pose { posture: Posture::Stand, gesture: None, dance: None, carry: None, body: 2, head: 2, counter: 0 },
             &mut out,
         );
         let libs: Vec<&str> = out.iter().map(|p| map.name(p.library)).collect();
@@ -407,7 +424,7 @@ mod tests {
         assert_eq!(bd.tint, Some(0xFFCB98));
         assert_eq!(out[3].tint, Some(0x333333));
         let mut needed = Vec::new();
-        c.libraries(&inputs, &figure, |l| needed.push(map.name(l).to_string()));
+        c.libraries(&inputs, &figure, Pose::default(), |l| needed.push(map.name(l).to_string()));
         assert!(needed.iter().any(|n| n == "hair") && needed.iter().any(|n| n == "hh_human_body"));
     }
 
@@ -423,7 +440,7 @@ mod tests {
             &inputs,
             &Fake,
             &figure,
-            Pose { posture: Posture::Stand, gesture: None, dance: None, body: 4, head: 4, counter: 0 },
+            Pose { posture: Posture::Stand, gesture: None, dance: None, carry: None, body: 4, head: 4, counter: 0 },
             &mut out,
         );
         let bd = out.iter().find(|p| p.mirrored && p.frame.w == 20).unwrap();
@@ -432,7 +449,7 @@ mod tests {
             &inputs,
             &Fake,
             &figure,
-            Pose { posture: Posture::Walk, gesture: None, dance: None, body: 2, head: 2, counter: 1 },
+            Pose { posture: Posture::Walk, gesture: None, dance: None, carry: None, body: 2, head: 2, counter: 1 },
             &mut out,
         );
         assert!(!out.is_empty());
@@ -459,7 +476,7 @@ mod tests {
             &inputs,
             &rec,
             &figure,
-            Pose { posture: Posture::Stand, gesture: Some(Gesture::Wave), dance: None, body: 2, head: 2, counter: 0 },
+            Pose { posture: Posture::Stand, gesture: Some(Gesture::Wave), dance: None, carry: None, body: 2, head: 2, counter: 0 },
             &mut out,
         );
         let asked = rec.0.borrow();
