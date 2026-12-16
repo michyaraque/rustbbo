@@ -1,0 +1,132 @@
+use glam::{DVec2, DVec3};
+use proto::messages::HeightMap;
+use room::geometry::RoomGeometry;
+use room::heightmap::{Door, FloorMap, thickness};
+use room::planes::PlaneData;
+use room::scene::{PlaneShape, plane_shapes, tile_at};
+
+pub struct RoomView {
+    pub room_id: i32,
+    pub model: String,
+    pub geometry: RoomGeometry,
+    pub door: Option<Door>,
+    pub stack: Vec<i16>,
+    pub stack_width: i32,
+    pub floor_type: String,
+    pub wall_type: String,
+    planes: Vec<PlaneData>,
+    shapes: Vec<PlaneShape>,
+    map: Option<FloorMap>,
+    entry: Option<(i32, i32)>,
+    wall_thickness: i32,
+    floor_thickness: i32,
+    walls_hidden: bool,
+    bounds: [f32; 4],
+}
+
+impl RoomView {
+    pub fn new(room_id: i32, model: String) -> Self {
+        Self {
+            room_id,
+            model,
+            geometry: RoomGeometry::new(RoomGeometry::ZOOMED_IN),
+            door: None,
+            stack: Vec::new(),
+            stack_width: 0,
+            floor_type: "111".into(),
+            wall_type: "201".into(),
+            planes: Vec::new(),
+            shapes: Vec::new(),
+            map: None,
+            entry: None,
+            wall_thickness: 0,
+            floor_thickness: 0,
+            walls_hidden: false,
+            bounds: [0.0; 4],
+        }
+    }
+
+    pub fn shapes(&self) -> &[PlaneShape] {
+        &self.shapes
+    }
+
+    pub fn is_ready(&self) -> bool {
+        self.map.is_some()
+    }
+
+    pub fn set_floor(&mut self, map: FloorMap) {
+        self.geometry = RoomGeometry::new(if map.small { RoomGeometry::ZOOMED_OUT } else { RoomGeometry::ZOOMED_IN });
+        self.map = Some(map);
+        self.rebuild();
+    }
+
+    pub fn set_entry(&mut self, x: i32, y: i32) {
+        self.entry = Some((x, y));
+    }
+
+    pub fn set_settings(&mut self, walls_hidden: bool, wall: i32, floor: i32) {
+        (self.walls_hidden, self.wall_thickness, self.floor_thickness) = (walls_hidden, wall, floor);
+        self.rebuild();
+    }
+
+    pub fn set_stack(&mut self, map: HeightMap) {
+        self.stack_width = map.width;
+        self.stack = map.heights;
+    }
+
+    pub fn update_stack(&mut self, x: i32, y: i32, value: i16) {
+        if let Some(cell) =
+            (x >= 0 && x < self.stack_width).then(|| (y * self.stack_width + x) as usize).and_then(|i| self.stack.get_mut(i))
+        {
+            *cell = value;
+        }
+    }
+
+    pub fn floor_z(&self, x: i32, y: i32) -> f64 {
+        let stack = (x >= 0 && x < self.stack_width).then(|| (y * self.stack_width + x) as usize).and_then(|i| self.stack.get(i));
+        match stack.and_then(|&v| HeightMap::height(v)) {
+            Some(h) => h,
+            None => self.map.as_ref().map_or(0.0, |m| m.get(x, y).max(0) as f64),
+        }
+    }
+
+    fn rebuild(&mut self) {
+        let Some(map) = &self.map else { return };
+        self.door = map.door(self.entry);
+        let planes = map.planes(thickness(self.wall_thickness), thickness(self.floor_thickness));
+        self.planes = planes.planes;
+        if self.walls_hidden {
+            self.planes.retain(|p| p.kind == room::planes::PlaneKind::Floor);
+        }
+        if let Some(d) = self.door {
+            let offset = if d.direction == 90 { DVec3::new(-2000.0, 0.0, 0.0) } else { DVec3::new(0.0, -2000.0, 0.0) };
+            let tile = if d.direction == 90 { DVec3::new(d.x - 0.5, d.y, d.z) } else { DVec3::new(d.x, d.y - 0.5, d.z) };
+            self.geometry.set_displacement(tile, offset);
+        }
+        self.shapes = plane_shapes(&self.geometry, &self.planes);
+        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+        for s in &self.shapes {
+            for p in
+                [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]]
+            {
+                b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
+            }
+        }
+        self.bounds = b;
+    }
+
+    pub fn center_offset(&self) -> [f32; 2] {
+        if self.shapes.is_empty() {
+            return [0.0, 0.0];
+        }
+        [-(self.bounds[0] + self.bounds[2]) / 2.0, -(self.bounds[1] + self.bounds[3]) / 2.0]
+    }
+
+    pub fn screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {
+        room::scene::object_depth(&self.geometry, loc, false)
+    }
+
+    pub fn pick(&self, local: DVec2) -> Option<(i32, i32)> {
+        tile_at(&self.geometry, &self.planes, local).map(|(x, y, _)| (x, y))
+    }
+}

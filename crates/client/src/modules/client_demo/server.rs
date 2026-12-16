@@ -1,0 +1,103 @@
+use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use proto::protocol::Protocol;
+use proto::wire::{Deframer, Writer};
+use tungstenite::handshake::server::{Request, Response};
+use tungstenite::{Message, WebSocket};
+
+use super::room::{DemoRoom, Sink};
+
+const TICK: Duration = Duration::from_millis(500);
+
+pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom) -> std::io::Result<String> {
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let url = format!("ws://{}/websocket", listener.local_addr()?);
+    std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
+        for stream in listener.incoming().flatten() {
+            let (protocol, room) = (protocol.clone(), room.clone());
+            std::thread::spawn(move || {
+                if let Err(e) = serve(stream, &protocol, room) {
+                    log::info!("demo hotel: {e}");
+                }
+            });
+        }
+    })?;
+    Ok(url)
+}
+
+struct Out<'a> {
+    socket: &'a mut WebSocket<TcpStream>,
+    protocol: &'a Protocol,
+    buf: Vec<u8>,
+}
+
+impl Sink for Out<'_> {
+    fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String> {
+        let Some(id) = self.protocol.event_id(name) else {
+            return Ok(());
+        };
+        self.buf.clear();
+        let mut w = Writer::begin(&mut self.buf, id);
+        body(&mut w);
+        w.finish();
+        self.socket.send(Message::Binary(self.buf.clone().into())).map_err(|e| e.to_string())
+    }
+}
+
+fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(), String> {
+    let subprotocol = protocol.subprotocol.clone();
+    let mut socket = tungstenite::accept_hdr(stream, move |_: &Request, mut response: Response| {
+        response.headers_mut().insert("Sec-WebSocket-Protocol", subprotocol.parse().expect("header value"));
+        Ok(response)
+    })
+    .map_err(|e| e.to_string())?;
+    socket.get_mut().set_read_timeout(Some(Duration::from_millis(20))).map_err(|e| e.to_string())?;
+    let mut deframer = Deframer::default();
+    let mut out = Out { socket: &mut socket, protocol, buf: Vec::new() };
+    let mut last_tick = Instant::now();
+    loop {
+        match out.socket.read() {
+            Ok(Message::Binary(data)) => deframer.push(&data),
+            Ok(Message::Close(_)) => return Ok(()),
+            Ok(_) => {}
+            Err(tungstenite::Error::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
+            Err(e) => return Err(e.to_string()),
+        }
+        while let Some(frame) = deframer.next_frame().map_err(|e| e.to_string())? {
+            let Some(name) = protocol.composer_name(frame.id) else {
+                continue;
+            };
+            let mut r = frame.reader();
+            match name {
+                "SSOTicket" => {
+                    out.send("AuthenticationOK", |w| {
+                        w.int(1).int(0).int(1);
+                    })?;
+                    out.send("NavigatorSettings", |w| {
+                        w.int(1).int(1);
+                    })?;
+                }
+                "OpenFlatConnection" => room.enter(&mut out)?,
+                "MoveAvatar" => {
+                    let (x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    room.walk_to(x, y);
+                }
+                "Chat" | "Shout" => {
+                    let text = r.string().unwrap_or_default();
+                    let event = if name == "Shout" { "Shout" } else { "Chat" };
+                    out.send(event, |w| {
+                        w.int(0).str(&text).int(0).int(0).int(0).int(0);
+                    })?;
+                    room.reply(&text, &mut out)?;
+                }
+                _ => {}
+            }
+        }
+        if last_tick.elapsed() >= TICK {
+            last_tick = Instant::now();
+            room.tick(&mut out)?;
+        }
+    }
+}
