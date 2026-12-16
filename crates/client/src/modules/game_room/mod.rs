@@ -161,13 +161,16 @@ impl Module<Client> for Room {
                 let (lx, ly) = ctx.state.screen.room_point(x, y);
                 let local = DVec2::new(lx, ly);
                 self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
-                let placing_wall = matches!(ctx.state.placing, Some(crate::host::Placement::Inventory { wall: true, .. }));
+                let placing_wall = matches!(
+                    ctx.state.placing,
+                    Some(crate::host::Placement::Inventory { wall: true, .. } | crate::host::Placement::MoveWall(_))
+                );
                 ctx.state.hover_wall = if placing_wall { ctx.state.room.as_ref().and_then(|v| v.wall_spot(local)) } else { None };
             }
             Event::RoomEntered { .. } => self.hover = None,
             Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
-                if let Some(Target::Furni(id)) = picked_at(ctx.state, x, y) {
-                    actions::start_move(ctx, id);
+                if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
+                    actions::start_move(ctx, target);
                 }
             }
             Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {

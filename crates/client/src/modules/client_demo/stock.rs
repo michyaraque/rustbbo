@@ -86,6 +86,15 @@ impl DemoRoom {
         })
     }
 
+    pub fn move_wall_item(&mut self, out: &mut impl Sink, id: i32, location: &str) -> Result<(), String> {
+        let Some(entry) = self.wall.get_mut((id - 2000).max(0) as usize) else { return Ok(()) };
+        entry.1 = location.to_string();
+        let (type_id, state) = (entry.0, entry.2.clone());
+        out.send("ItemUpdate", |w| {
+            w.str(&id.to_string()).int(type_id).str(location).str(&state).int(-1).int(0).int(1);
+        })
+    }
+
     fn hang_from_stock(&mut self, out: &mut impl Sink, id: i32, location: &str) -> Result<(), String> {
         let Some(i) = self.stock.iter().position(|s| s.id == id && s.wall) else { return Ok(()) };
         let kind = self.stock.remove(i).kind;

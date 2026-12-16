@@ -36,6 +36,10 @@ pub fn pickup(ctx: &mut Ctx, target: Target) {
     });
 }
 
-pub fn start_move(ctx: &mut Ctx, id: i32) {
-    ctx.state.placing = Some(Placement::Move(id));
+pub fn start_move(ctx: &mut Ctx, target: Target) {
+    ctx.state.placing = match target {
+        Target::Furni(id) => Some(Placement::Move(id)),
+        Target::WallItem(id) => Some(Placement::MoveWall(id)),
+        Target::Unit(_) => return,
+    };
 }

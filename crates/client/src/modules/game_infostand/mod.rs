@@ -31,7 +31,7 @@ const HIDDEN: [&str; 14] = [
     "owner_link",
 ];
 const FLOOR_ACTIONS: [&str; 4] = ["move", "rotate", "pickup", "use"];
-const WALL_ACTIONS: [&str; 2] = ["pickup", "use"];
+const WALL_ACTIONS: [&str; 3] = ["move", "pickup", "use"];
 
 #[derive(Default)]
 pub struct Infostand {
@@ -121,7 +121,7 @@ impl Infostand {
         match (button, target) {
             ("use", t) => actions::use_object(ctx, t),
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
-            ("move", Target::Furni(id)) => actions::start_move(ctx, id),
+            ("move", t) => actions::start_move(ctx, t),
             ("pickup", t) => {
                 actions::pickup(ctx, t);
                 self.close();

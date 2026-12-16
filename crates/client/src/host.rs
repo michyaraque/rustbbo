@@ -185,6 +185,7 @@ impl Modifiers {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Placement {
     Move(i32),
+    MoveWall(i32),
     Inventory { item: i32, type_id: i32, wall: bool },
 }
 
