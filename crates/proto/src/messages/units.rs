@@ -166,10 +166,17 @@ pub struct UserObject {
     pub name: String,
     pub figure: String,
     pub sex: String,
+    pub respect_left: i32,
 }
 
 impl UserObject {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
-        Ok(Self { id: r.int()?, name: r.string()?, figure: r.string()?, sex: r.string()? })
+        let (id, name, figure, sex) = (r.int()?, r.string()?, r.string()?, r.string()?);
+        r.str()?;
+        r.str()?;
+        r.bool()?;
+        r.int()?;
+        let respect_left = r.int()?;
+        Ok(Self { id, name, figure, sex, respect_left })
     }
 }

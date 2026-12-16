@@ -153,6 +153,7 @@ pub struct UiContent {
     bundles: Vec<Bundle>,
     pub chat_input: Layout,
     pub own_avatar_menu: Layout,
+    pub avatar_menu: Layout,
     pub furni_view: Layout,
     pub toolbar: Layout,
 }
@@ -169,8 +170,9 @@ impl UiContent {
         let layout = |name: &str| Layout::parse(&bundles[1].text(http, name)?, texts).map_err(|e| e.to_string());
         let (chat_input, own_avatar_menu, furni_view) =
             (layout("chatinput_window_new")?, layout("own_avatar_menu")?, layout("furni_view")?);
+        let avatar_menu = layout("avatar_menu_widget")?;
         let toolbar = Layout::parse(&bundles[2].text(http, "toolbar_view_xml")?, texts).map_err(|e| e.to_string())?;
-        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, furni_view, toolbar })
+        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, avatar_menu, furni_view, toolbar })
     }
 
     pub fn url(&self, name: &str) -> Option<String> {

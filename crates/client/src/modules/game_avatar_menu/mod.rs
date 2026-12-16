@@ -20,11 +20,22 @@ enum Mode {
     Dances,
 }
 
+const OTHER_USER: [&str; 6] = ["friend", "trade", "whisper", "respect", "ignore", "report"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum Kind {
+    #[default]
+    Own,
+    User,
+    Bot,
+}
+
 #[derive(Default)]
 pub struct AvatarMenu {
     window: Option<Window>,
     unit: Option<i32>,
     mode: Mode,
+    kind: Kind,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
@@ -64,25 +75,35 @@ fn disable_vip(window: &mut Window, vip: bool) {
 impl AvatarMenu {
     fn configure(&mut self, ctx: &Ctx) {
         let Some(window) = self.window.as_mut() else { return };
-        let posture = self.unit.and_then(|i| ctx.state.units.get(i)).and_then(|u| u.posture.clone());
-        let name = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
+        let unit = self.unit.and_then(|i| ctx.state.units.get(i));
+        let posture = unit.and_then(|u| u.posture.clone());
+        let name = unit.map(|u| u.info.name.clone()).unwrap_or_default();
         window.caption("name", name);
         for b in buttons(window) {
             window.show(&b, false);
         }
-        let shown: Vec<&str> = match self.mode {
-            Mode::Normal => MAIN.to_vec(),
-            Mode::Dances => DANCES.to_vec(),
-            Mode::Expressions => {
-                let mut list: Vec<&str> = EXPRESSIONS.iter().copied().filter(|b| !matches!(*b, "sit" | "stand")).collect();
-                list.push(if posture.as_deref() == Some("sit") { "stand" } else { "sit" });
-                list.push("back");
-                list
-            }
+        let shown: Vec<&str> = match (self.kind, self.mode) {
+            (Kind::User, _) => OTHER_USER.to_vec(),
+            (Kind::Bot, _) => Vec::new(),
+            (Kind::Own, mode) => match mode {
+                Mode::Normal => MAIN.to_vec(),
+                Mode::Dances => DANCES.to_vec(),
+                Mode::Expressions => {
+                    let mut list: Vec<&str> = EXPRESSIONS.iter().copied().filter(|b| !matches!(*b, "sit" | "stand")).collect();
+                    list.push(if posture.as_deref() == Some("sit") { "stand" } else { "sit" });
+                    list.push("back");
+                    list
+                }
+            },
         };
         for b in shown {
             window.show(b, true);
         }
+        let respect = ctx.state.me.as_ref().map_or(0, |m| m.respect_left);
+        if let Some(label) = window.node_mut("respect").and_then(|n| n.find_mut("label")) {
+            label.caption = label.caption.replace("%count%", &respect.to_string());
+        }
+        window.show("respect", self.kind != Kind::User || respect > 0);
         window.arrange();
         fit(window);
         disable_vip(window, ctx.state.me.as_ref().is_some_and(|m| m.has_vip()));
@@ -131,13 +152,15 @@ impl Module<Client> for AvatarMenu {
         match *event {
             Event::Selected(Some(Target::Unit(index))) => {
                 let own = ctx.state.me.as_ref().map(|m| m.id);
-                let is_own = ctx.state.units.get(index).is_some_and(|u| Some(u.info.web_id) == own);
-                if !is_own {
-                    self.close(ctx);
-                    return;
-                }
+                let Some(unit) = ctx.state.units.get(index) else { return };
+                self.kind = match unit.info.kind {
+                    _ if Some(unit.info.web_id) == own => Kind::Own,
+                    proto::messages::UnitKind::User => Kind::User,
+                    _ => Kind::Bot,
+                };
                 let Some(boot) = ctx.state.boot.as_ref() else { return };
-                self.window = Some(Window::new(boot.content.ui.own_avatar_menu.root.clone()));
+                let layout = if self.kind == Kind::Own { &boot.content.ui.own_avatar_menu } else { &boot.content.ui.avatar_menu };
+                self.window = Some(Window::new(layout.root.clone()));
                 self.unit = Some(index);
                 self.mode = Mode::Normal;
                 self.configure(ctx);
