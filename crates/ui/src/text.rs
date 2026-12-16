@@ -1,5 +1,19 @@
 use ahash::AHashMap;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum AntiAlias {
+    Normal,
+    #[default]
+    Advanced,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Rendering {
+    pub antialias: AntiAlias,
+    pub sharpness: i16,
+    pub thickness: i16,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct TextStyle {
     pub face: Box<str>,
@@ -8,11 +22,12 @@ pub struct TextStyle {
     pub italic: bool,
     pub underline: bool,
     pub color: Option<u32>,
+    pub rendering: Rendering,
 }
 
 impl Default for TextStyle {
     fn default() -> Self {
-        Self { face: "Ubuntu".into(), size: 11, bold: false, italic: false, underline: false, color: None }
+        Self { face: "Ubuntu".into(), size: 11, bold: false, italic: false, underline: false, color: None, rendering: Rendering::default() }
     }
 }
 
@@ -44,6 +59,9 @@ impl TextStyles {
                     "font-style" => style.italic = value == "italic",
                     "text-decoration" => style.underline = value == "underline",
                     "color" => style.color = color(value),
+                    "anti-alias-type" if value == "normal" => style.rendering.antialias = AntiAlias::Normal,
+                    "sharpness" => style.rendering.sharpness = value.parse().unwrap_or(0),
+                    "thickness" => style.rendering.thickness = value.parse().unwrap_or(0),
                     _ => {}
                 }
             }
@@ -72,5 +90,15 @@ mod tests {
         assert_eq!(s.get("u_bold").unwrap(), &TextStyle { size: 12, bold: true, ..TextStyle::default() });
         assert_eq!(s.get("white").unwrap().color, Some(0xFFFFFF));
         assert!(s.get("missing").is_none());
+    }
+
+    #[test]
+    fn parses_native_rendering() {
+        let s = TextStyles::parse(
+            "u_regular { font-family: Ubuntu; anti-alias-type: advanced; sharpness: 80; thickness: -15; }\nregular { font-family: Volter; anti-alias-type: normal; }",
+        );
+        let rendering = Rendering { antialias: AntiAlias::Advanced, sharpness: 80, thickness: -15 };
+        assert_eq!(s.get("u_regular").unwrap().rendering, rendering);
+        assert_eq!(s.get("regular").unwrap().rendering.antialias, AntiAlias::Normal);
     }
 }

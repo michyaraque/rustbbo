@@ -7,7 +7,7 @@ use ui::style::Effect;
 
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
-use crate::engine::text::{FontFace, Style, TextCache};
+use crate::engine::text::{self, Antialias, FontFace, Style, TextCache};
 
 struct StoreSkins<'a> {
     assets: &'a AssetStore,
@@ -65,6 +65,20 @@ fn face(name: &str, bold: bool) -> FontFace {
     }
 }
 
+fn style(spec: &TextSpec, color: u32) -> Style {
+    let r = spec.rendering;
+    let antialias = match r.antialias {
+        ui::text::AntiAlias::Normal => Antialias::Normal,
+        ui::text::AntiAlias::Advanced => Antialias::Advanced { sharpness: r.sharpness, thickness: r.thickness },
+    };
+    let align = match spec.field_align {
+        Align::Left => text::Align::Left,
+        Align::Center => text::Align::Center,
+        Align::Right => text::Align::Right,
+    };
+    Style { antialias, align, ..Style::new(face(spec.face, spec.bold), spec.size, color) }
+}
+
 const GUTTER: f32 = 2.0;
 
 fn line_x(rect: Rect, align: Align, width: f32) -> f32 {
@@ -79,7 +93,7 @@ fn line_x(rect: Rect, align: Align, width: f32) -> f32 {
 fn draw_line(cache: &mut TextCache, out: &mut DrawList, style: Style, spec: &TextSpec, at: (f32, f32), text: &str) -> f32 {
     let (x, y) = at;
     if let Some(e) = spec.etching {
-        let shadow = Style { alpha: (e.argb >> 24) as u8, ..Style::new(style.face, style.size, e.argb & 0xFF_FFFF) };
+        let shadow = Style { alpha: (e.argb >> 24) as u8, color: e.argb & 0xFF_FFFF, ..style };
         cache.draw(out, shadow, x + e.dx as f32, y + e.dy as f32, text);
     }
     let width = cache.draw(out, style, x, y, text);
@@ -107,7 +121,7 @@ fn wrap_lines(cache: &mut TextCache, style: Style, text: &str, width: f32) -> Ve
 }
 
 fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
-    let style = Style::new(face(spec.face, spec.bold), spec.size, spec.color);
+    let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
     if spec.wrap {
         let mut y = rect.y as f32 + GUTTER;
@@ -169,7 +183,7 @@ pub fn drop_list(ui: &UiContent, menu: &Node, selected: usize) -> ui::window::Wi
 
 pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let spec = ui::paint::text_spec(node, &ui.theme.text);
-    let style = Style::new(face(spec.face, spec.bold), spec.size, 0);
+    let style = style(&spec, 0);
     let [left, _, right, _] = node.margins;
     let width = (node.rect.w - left - right) as f32 - 2.0 * GUTTER;
     let lines = if spec.wrap { wrap_lines(cache, style, &node.caption, width).len() } else { 1 };
@@ -178,7 +192,7 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
 
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
     window.autosize(&ui.theme.text, &mut |caption, spec, wrap| {
-        let style = Style::new(face(spec.face, spec.bold), spec.size, 0);
+        let style = style(spec, 0);
         let line = text.line_height(style);
         match wrap {
             Some(width) => (width, (wrap_lines(text, style, caption, width as f32).len() as f32 * line).round() as i32),
