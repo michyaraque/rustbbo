@@ -23,7 +23,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
 | `--stats` | show the fps, quad and atlas line at the top |
 
-In the window: left click walks, right drag pans, the wheel zooms the room, type and Enter to chat, Ctrl +/− changes the
+In the window: left click walks, left drag pans the room (15 px threshold), the wheel zooms the room, type and Enter to chat, Ctrl +/− changes the
 interface zoom, F11 or `:fs` toggles fullscreen.
 
 ## Layout
