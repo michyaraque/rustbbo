@@ -7,6 +7,7 @@ use proto::wire::{Deframer, Writer};
 use tungstenite::handshake::server::{Request, Response};
 use tungstenite::{Message, WebSocket};
 
+use super::catalog::DemoCatalog;
 use super::navigator;
 use super::room::{DemoRoom, Sink};
 
@@ -18,14 +19,14 @@ const FRIENDS: &[(i32, &str, bool, &str)] = &[
     (4, "Vera", false, "hr-545-40.hd-600-10.ch-665-73.lg-695-73.sh-725-62"),
 ];
 
-pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom) -> std::io::Result<String> {
+pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom, catalog: DemoCatalog) -> std::io::Result<String> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let url = format!("ws://{}/websocket", listener.local_addr()?);
     std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
-            let (protocol, room) = (protocol.clone(), room.clone());
+            let (protocol, room, catalog) = (protocol.clone(), room.clone(), catalog.clone());
             std::thread::spawn(move || {
-                if let Err(e) = serve(stream, &protocol, room) {
+                if let Err(e) = serve(stream, &protocol, room, catalog) {
                     log::info!("demo hotel: {e}");
                 }
             });
@@ -53,7 +54,7 @@ impl Sink for Out<'_> {
     }
 }
 
-fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(), String> {
+fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog: DemoCatalog) -> Result<(), String> {
     let subprotocol = protocol.subprotocol.clone();
     let mut socket = tungstenite::accept_hdr(stream, move |_: &Request, mut response: Response| {
         response.headers_mut().insert("Sec-WebSocket-Protocol", subprotocol.parse().expect("header value"));
@@ -104,9 +105,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                     })?;
                 }
                 "GetCreditsInfo" => {
-                    out.send("CreditBalance", |w| {
-                        w.str("1337.0");
-                    })?;
+                    catalog.send_balance(&mut out)?;
                     out.send("ActivityPoints", |w| {
                         w.int(2).int(0).int(250).int(5).int(42);
                     })?;
@@ -124,6 +123,16 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                 "GetGuestRoom" => {
                     let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     navigator::guest_room_result(&mut out, id, forward == 1)?;
+                }
+                "GetCatalogIndex" => catalog.send_index(&mut out)?,
+                "GetCatalogPage" => {
+                    let (page, offer) = (r.int().unwrap_or(-1), r.int().unwrap_or(-1));
+                    catalog.send_page(&mut out, page, offer)?;
+                }
+                "PurchaseFromCatalog" => {
+                    let (page, offer, _, amount) =
+                        (r.int().unwrap_or(-1), r.int().unwrap_or(-1), r.string().unwrap_or_default(), r.int().unwrap_or(1));
+                    catalog.purchase(&mut out, &mut room, page, offer, amount)?;
                 }
                 "RequestFurniInventory" | "RequestFurniInventoryWhenNotInRoom" => room.send_inventory(&mut out)?,
                 "MoveWallItem" => {

@@ -168,14 +168,21 @@ mod tests {
             offer_ids: vec![100],
             children: vec![],
         };
-        let root = CatalogNode { page_id: -1, page_name: "root".into(), localization: "".into(), children: vec![leaf], ..CatalogNode::clone(&CatalogNode {
-            visible: true, icon: 0, page_id: 0, page_name: String::new(), localization: String::new(), offer_ids: vec![], children: vec![] }) };
-        let b = body(|w| {
-            root.write(w);
-            w.bool(false).str("NORMAL");
-        });
-        let index = parse_catalog_index(&mut Reader::new(&b)).unwrap();
-        assert_eq!(index.root, root);
+        let index = CatalogIndex {
+            root: CatalogNode {
+                visible: true,
+                icon: 0,
+                page_id: -1,
+                page_name: "root".into(),
+                localization: String::new(),
+                offer_ids: vec![],
+                children: vec![leaf],
+            },
+            new_additions: false,
+            catalog_type: "NORMAL".into(),
+        };
+        let b = body(|w| index.write(w));
+        assert_eq!(parse_catalog_index(&mut Reader::new(&b)).unwrap(), index);
         let page = CatalogPage {
             page_id: 12,
             catalog_type: "NORMAL".into(),
@@ -202,6 +209,12 @@ mod tests {
         };
         let b = body(|w| page.write(w));
         assert_eq!(parse_catalog_page(&mut Reader::new(&b)).unwrap(), page);
+        let offer = CatalogOffer { silver: 0, preview_image: String::new(), ..page.offers[0].clone() };
+        let b = body(|w| offer.write_purchased(w));
+        assert_eq!(parse_purchased_offer(&mut Reader::new(&b)).unwrap(), offer);
+        let short = NotEnoughBalance { credits: true, points: false, points_type: Some(5) };
+        let b = body(|w| short.write(w));
+        assert_eq!(parse_not_enough_balance(&mut Reader::new(&b)).unwrap(), short);
     }
 
     #[test]

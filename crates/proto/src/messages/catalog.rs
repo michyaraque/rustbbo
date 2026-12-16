@@ -45,6 +45,13 @@ pub fn parse_catalog_index(r: &mut Reader) -> WireResult<CatalogIndex> {
     Ok(CatalogIndex { root: CatalogNode::parse(r)?, new_additions: r.bool()?, catalog_type: r.string()? })
 }
 
+impl CatalogIndex {
+    pub fn write(&self, w: &mut Writer) {
+        self.root.write(w);
+        w.bool(self.new_additions).str(&self.catalog_type);
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LimitedEdition {
     pub series_size: i32,
@@ -120,6 +127,37 @@ impl CatalogOffer {
         }
         w.int(self.club_level).bool(self.bundle_allowed).bool(false).str(&self.preview_image);
     }
+
+    pub fn write_purchased(&self, w: &mut Writer) {
+        w.int(self.id).str(&self.localization).bool(self.rent);
+        w.int(self.credits).int(self.points).int(self.points_type).bool(self.giftable);
+        w.int(self.products.len() as i32);
+        for p in &self.products {
+            p.write(w);
+        }
+        w.int(self.club_level).bool(self.bundle_allowed);
+    }
+}
+
+pub fn parse_purchased_offer(r: &mut Reader) -> WireResult<CatalogOffer> {
+    let (id, localization, rent) = (r.int()?, r.string()?, r.bool()?);
+    let (credits, points, points_type, giftable) = (r.int()?, r.int()?, r.int()?, r.bool()?);
+    let products = (0..r.int()?.max(0)).map(|_| CatalogProduct::parse(r)).collect::<WireResult<_>>()?;
+    let (club_level, bundle_allowed) = (r.int()?, r.bool()?);
+    Ok(CatalogOffer {
+        id,
+        localization,
+        rent,
+        credits,
+        points,
+        points_type,
+        silver: 0,
+        giftable,
+        products,
+        club_level,
+        bundle_allowed,
+        preview_image: String::new(),
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -199,6 +237,15 @@ pub struct NotEnoughBalance {
     pub credits: bool,
     pub points: bool,
     pub points_type: Option<i32>,
+}
+
+impl NotEnoughBalance {
+    pub fn write(&self, w: &mut Writer) {
+        w.bool(self.credits).bool(self.points);
+        if let Some(kind) = self.points_type {
+            w.int(kind);
+        }
+    }
 }
 
 pub fn parse_not_enough_balance(r: &mut Reader) -> WireResult<NotEnoughBalance> {
