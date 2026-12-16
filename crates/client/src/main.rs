@@ -23,7 +23,11 @@ struct Options {
     hover: Option<(i32, i32)>,
     select: Option<client::engine::pick::Target>,
     say: Option<String>,
+    open: Option<client::host::ToolbarIcon>,
+    clicks: Vec<(f32, f32)>,
 }
+
+const CLICK_INTERVAL: f32 = 0.6;
 
 fn options() -> Options {
     let mut settings = Settings {
@@ -33,7 +37,17 @@ fn options() -> Options {
         ticket: std::env::var("OC_TICKET").ok(),
         ..Default::default()
     };
-    let mut o = Options { settings: Settings::default(), snapshot: None, seconds: 6.0, walk: None, hover: None, select: None, say: None };
+    let mut o = Options {
+        settings: Settings::default(),
+        snapshot: None,
+        seconds: 6.0,
+        walk: None,
+        hover: None,
+        select: None,
+        say: None,
+        open: None,
+        clicks: Vec::new(),
+    };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -48,6 +62,12 @@ fn options() -> Options {
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--hover" => o.hover = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
+            "--click" => {
+                if let Some((x, y)) = args.next().as_deref().and_then(|s| s.split_once(',')) {
+                    o.clicks.push((x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0)));
+                }
+            }
+            "--open" => o.open = args.next().and_then(|s| client::host::ToolbarIcon::from_region(&s.to_uppercase())),
             "--select" => {
                 o.select = args.next().and_then(|s| {
                     let (kind, id) = s.split_once(':')?;
@@ -78,9 +98,19 @@ fn snapshot(o: Options) {
     let start = Instant::now();
     let mut acted = false;
     let mut simulated = 0.0;
+    let mut clicks = o.clicks.clone().into_iter();
+    let mut next_click = f32::MAX;
     while simulated < o.seconds {
         engine.frame(&mut renderer, size, step);
         simulated += step;
+        if simulated >= next_click {
+            next_click = simulated + CLICK_INTERVAL;
+            if let Some((x, y)) = clicks.next() {
+                engine.state.focus = None;
+                engine.emit(Event::Click { x, y });
+                engine.emit(Event::Release { x, y });
+            }
+        }
         if !acted && engine.state.room.as_ref().is_some_and(|r| r.is_ready()) && simulated > o.seconds / 3.0 {
             acted = true;
             if let Some((x, y)) = o.walk {
@@ -101,6 +131,10 @@ fn snapshot(o: Options) {
             if let Some(text) = o.say.clone() {
                 engine.emit(Event::Text(text));
             }
+            if let Some(icon) = o.open {
+                engine.emit(Event::Toolbar(icon));
+            }
+            next_click = simulated + CLICK_INTERVAL;
         }
         std::thread::sleep(Duration::from_secs_f32(step));
     }

@@ -87,6 +87,12 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     }
 }
 
+pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
+    window.autosize(&ui.theme.text, &mut |caption, spec| {
+        text.width(Style::new(face(spec.face, spec.bold), spec.size, 0), caption).round() as i32
+    });
+}
+
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
         Self { ui, assets, text, out, bitmaps: &[] }

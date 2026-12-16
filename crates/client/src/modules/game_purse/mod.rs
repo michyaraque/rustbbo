@@ -100,6 +100,9 @@ impl Module<Client> for Purse {
         }
         if self.dirty {
             self.refresh(boot.gamedata.texts.get(ZERO_CLUB).unwrap_or_else(|| "Get".into()));
+            if let Some(window) = self.window.as_mut() {
+                crate::windows::autosize(window, ui, &mut ctx.state.text);
+            }
         }
         let state = &mut *ctx.state;
         let Some(window) = self.window.as_mut() else { return };

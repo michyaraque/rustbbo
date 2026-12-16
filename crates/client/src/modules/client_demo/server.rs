@@ -7,6 +7,7 @@ use proto::wire::{Deframer, Writer};
 use tungstenite::handshake::server::{Request, Response};
 use tungstenite::{Message, WebSocket};
 
+use super::navigator;
 use super::room::{DemoRoom, Sink};
 
 const TICK: Duration = Duration::from_millis(500);
@@ -108,6 +109,15 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                     out.send("ActivityPoints", |w| {
                         w.int(2).int(0).int(250).int(5).int(42);
                     })?;
+                }
+                "NewNavigatorInit" => navigator::init(&mut out)?,
+                "NewNavigatorSearch" => {
+                    let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
+                    navigator::search(&mut out, &code, &filter)?;
+                }
+                "GetGuestRoom" => {
+                    let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    navigator::guest_room_result(&mut out, id, forward == 1)?;
                 }
                 "OpenFlatConnection" => room.enter(&mut out)?,
                 "AvatarExpression" => {

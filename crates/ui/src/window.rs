@@ -1,6 +1,8 @@
 use crate::layout::Node;
-use crate::param::{DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR};
+use crate::paint::{TextSpec, text_spec};
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR};
 use crate::skin::{Rect, State};
+use crate::text::TextStyles;
 
 const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
 
@@ -9,6 +11,7 @@ fn interactive(node: &Node) -> bool {
 }
 
 const ITEMLIST: &str = "_ITEMLIST";
+const TEXT_GUTTER: i32 = 4;
 const SCROLLBAR: &str = "_SCROLLBAR";
 const MIN_BAR: i32 = 12;
 
@@ -71,7 +74,7 @@ fn arrange(node: &mut Node) {
                 node.rect.h = node.extent;
             }
         }
-        "itemlist_horizontal" => {
+        "itemlist_horizontal" | "tab_selector" => {
             let mut x = 0;
             for c in node.children.iter_mut().filter(|c| c.visible) {
                 c.rect.x = x;
@@ -121,7 +124,7 @@ fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Ve
 
 fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: State) {
     let on_path = target.is_some_and(|t| t.get(depth).is_some_and(|n| *n == *node.name));
-    if node.state == State::Disabled {
+    if matches!(node.state, State::Disabled | State::Selected) {
         return;
     }
     node.state = if on_path && target.is_some_and(|t| t.len() == depth + 1) { state } else { State::Default };
@@ -164,6 +167,12 @@ impl Window {
         }
     }
 
+    pub fn select(&mut self, name: &str, selected: bool) {
+        if let Some(n) = self.root.find_mut(name) {
+            n.state = if selected { State::Selected } else { State::Default };
+        }
+    }
+
     pub fn rect_of(&self, name: &str) -> Option<Rect> {
         fn walk(node: &Node, origin: (i32, i32), name: &str) -> Option<Rect> {
             let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
@@ -173,6 +182,39 @@ impl Window {
             node.children.iter().find_map(|c| walk(c, (r.x, r.y), name))
         }
         walk(&self.root, self.origin, name)
+    }
+
+    pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> i32) {
+        fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> i32) {
+            for child in &mut node.children {
+                walk(child, styles, measure);
+            }
+            let sized = matches!(&*node.kind, "text" | "label") && matches!(node.var("auto_size"), Some("left" | "right" | "center"));
+            if !sized || node.var("word_wrap") == Some("true") || node.caption.is_empty() {
+                return;
+            }
+            let width = {
+                let spec = text_spec(node, styles);
+                measure(&node.caption, &spec) + TEXT_GUTTER
+            };
+            let (min, max) = node.width_limits;
+            let width = width.max(min);
+            let width = if max > 0 { width.min(max) } else { width };
+            let old = node.rect.w;
+            let anchor = match node.params & ALIGN_CENTER {
+                ALIGN_CENTER => Some("center"),
+                ALIGN_RIGHT => Some("right"),
+                _ => node.var("auto_size"),
+            };
+            match anchor {
+                Some("right") => node.rect.x += old - width,
+                Some("center") => node.rect.x += (old - width) / 2,
+                _ => {}
+            }
+            node.rect.w = width;
+        }
+        walk(&mut self.root, styles, measure);
+        self.arrange();
     }
 
     pub fn scroll_at(&mut self, x: i32, y: i32, delta: i32) -> bool {

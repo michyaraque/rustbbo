@@ -1,0 +1,109 @@
+use proto::messages::{DoorMode, GuestRoom};
+
+use super::room::Sink;
+
+const TOP_LEVEL: [&str; 4] = ["official_view", "hotel_view", "roomads_view", "myworld_view"];
+const OWNER: (i32, &str) = (1, "Demo");
+
+struct Listing {
+    id: i32,
+    name: &'static str,
+    owner: (i32, &'static str),
+    door: DoorMode,
+    users: i32,
+    max: i32,
+    tags: &'static [&'static str],
+}
+
+const ROOMS: [Listing; 5] = [
+    Listing { id: 1, name: "Demo room", owner: OWNER, door: DoorMode::Open, users: 3, max: 25, tags: &["rust", "demo"] },
+    Listing { id: 2, name: "Rooftop lounge", owner: (2, "Alma"), door: DoorMode::Open, users: 14, max: 25, tags: &["chill"] },
+    Listing { id: 3, name: "Pixel cafe", owner: (3, "Nico"), door: DoorMode::Doorbell, users: 24, max: 25, tags: &["cafe"] },
+    Listing { id: 4, name: "Quiet library", owner: (4, "Vera"), door: DoorMode::Password, users: 0, max: 10, tags: &["books"] },
+    Listing { id: 5, name: "Dance floor", owner: (2, "Alma"), door: DoorMode::Open, users: 9, max: 50, tags: &["music", "dance"] },
+];
+
+fn guest_room(l: &Listing) -> GuestRoom {
+    GuestRoom {
+        id: l.id,
+        name: l.name.into(),
+        owner_id: l.owner.0,
+        owner_name: l.owner.1.into(),
+        door: l.door,
+        users: l.users,
+        max_users: l.max,
+        description: format!("{} by {}", l.name, l.owner.1),
+        trade_mode: 2,
+        score: l.users,
+        ranking: 0,
+        category: 1,
+        tags: l.tags.iter().map(|t| t.to_string()).collect(),
+        thumbnail: None,
+        group: None,
+        ad: None,
+        show_owner: true,
+    }
+}
+
+fn matches(l: &Listing, filter: &str) -> bool {
+    let filter = filter.to_lowercase();
+    let (field, needle) = filter.split_once(':').unwrap_or(("", filter.as_str()));
+    match field {
+        "owner" => l.owner.1.to_lowercase().contains(needle),
+        "roomname" => l.name.to_lowercase().contains(needle),
+        "tag" => l.tags.iter().any(|t| t.contains(needle)),
+        _ => l.name.to_lowercase().contains(needle) || l.owner.1.to_lowercase().contains(needle),
+    }
+}
+
+fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
+    let all = || ROOMS.iter().collect::<Vec<_>>();
+    match code {
+        "myworld_view" => vec![("my", ROOMS.iter().filter(|l| l.owner == OWNER).collect()), ("favorites", Vec::new())],
+        "official_view" => vec![("official-root", ROOMS.iter().take(2).collect())],
+        "roomads_view" => vec![("roomads", Vec::new())],
+        _ => {
+            let mut popular = all();
+            popular.sort_by_key(|l| -l.users);
+            vec![("popular", popular)]
+        }
+    }
+}
+
+pub fn init(out: &mut impl Sink) -> Result<(), String> {
+    out.send("NavigatorMetaData", |w| {
+        w.int(TOP_LEVEL.len() as i32);
+        for code in TOP_LEVEL {
+            w.str(code).int(0);
+        }
+    })?;
+    out.send("NavigatorCollapsedCategories", |w| {
+        w.int(0);
+    })?;
+    out.send("NavigatorSavedSearches", |w| {
+        w.int(0);
+    })
+}
+
+pub fn search(out: &mut impl Sink, code: &str, filter: &str) -> Result<(), String> {
+    let found: Vec<(&str, Vec<&Listing>)> =
+        blocks(code).into_iter().map(|(name, rooms)| (name, rooms.into_iter().filter(|l| matches(l, filter)).collect())).collect();
+    out.send("NavigatorSearchResultBlocks", |w| {
+        w.str(code).str(filter).int(found.len() as i32);
+        for (name, rooms) in &found {
+            w.str(name).str("").int(0).bool(false).int(0).int(rooms.len() as i32);
+            for l in rooms {
+                guest_room(l).write(w);
+            }
+        }
+    })
+}
+
+pub fn guest_room_result(out: &mut impl Sink, id: i32, forward: bool) -> Result<(), String> {
+    let Some(listing) = ROOMS.iter().find(|l| l.id == id) else { return Ok(()) };
+    out.send("GetGuestRoomResult", |w| {
+        w.bool(!forward);
+        guest_room(listing).write(w);
+        w.bool(forward).bool(false).bool(false).bool(false).int(0).int(0).int(0).bool(true).int(1).bool(false);
+    })
+}

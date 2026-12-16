@@ -1,3 +1,4 @@
+mod navigator;
 mod path;
 mod room;
 mod server;
