@@ -82,9 +82,26 @@ fn bitmap_etching(node: &Node) -> Option<Etching> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command<'a> {
-    Image { asset: &'a str, source: Option<Rect>, dest: Rect, tiled: bool, mirrored: bool, centered: bool, color: Option<u32>, effect: Effect },
-    Bitmap { name: &'a str, dest: Rect, effect: Effect },
-    Text { rect: Rect, text: &'a str, spec: TextSpec<'a> },
+    Image {
+        asset: &'a str,
+        source: Option<Rect>,
+        dest: Rect,
+        tiled: bool,
+        mirrored: bool,
+        centered: bool,
+        color: Option<u32>,
+        effect: Effect,
+    },
+    Bitmap {
+        name: &'a str,
+        dest: Rect,
+        effect: Effect,
+    },
+    Text {
+        rect: Rect,
+        text: &'a str,
+        spec: TextSpec<'a>,
+    },
 }
 
 pub trait Skins {
@@ -165,9 +182,16 @@ impl<'a, S: Skins> Painter<'a, S> {
                 let centered = node.var("pivot_point") == Some("center");
                 let local = Effect { etching: local.etching.or_else(|| bitmap_etching(node)), ..local };
                 match node.var("asset_uri") {
-                    Some(asset) => {
-                        out.push(Command::Image { asset, source: None, dest: rect, tiled: false, mirrored, centered, color: None, effect: local })
-                    }
+                    Some(asset) => out.push(Command::Image {
+                        asset,
+                        source: None,
+                        dest: rect,
+                        tiled: false,
+                        mirrored,
+                        centered,
+                        color: None,
+                        effect: local,
+                    }),
                     None if !node.name.is_empty() => out.push(Command::Bitmap { name: &node.name, dest: rect, effect: local }),
                     None => {}
                 }

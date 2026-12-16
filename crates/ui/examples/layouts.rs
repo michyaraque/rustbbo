@@ -1,6 +1,7 @@
 use ui::layout::Layout;
-use ui::paint::{Command, Painter, Skins};
+use ui::paint::{Command, Painter, Skins, Theme};
 use ui::skin::{Descriptions, Skin};
+use ui::text::TextStyles;
 
 struct Folder(std::cell::RefCell<Vec<String>>, ahash::AHashMap<String, Skin>);
 
@@ -32,13 +33,15 @@ fn main() {
     }
     let folder = Folder(Default::default(), skins);
     let layout = Layout::parse(&std::fs::read_to_string(layout_path).unwrap(), |k| Some(format!("<{k}>"))).unwrap();
-    let mut painter = Painter::new(&d, &folder);
+    let text = TextStyles::parse(&std::fs::read_to_string(ui.join("text_styles_css.txt")).unwrap_or_default());
+    let theme = Theme { descriptions: d, text };
+    let mut painter = Painter::new(&theme, &folder);
     let mut out = Vec::new();
     painter.paint(&layout.root, (0, 0), &mut out);
     for c in &out {
         match c {
             Command::Image { asset, dest, .. } => println!("image {asset} {dest:?}"),
-            Command::Text { text, rect, size, .. } => println!("text {text:?} {rect:?} {size}"),
+            Command::Text { text, rect, spec } => println!("text {text:?} {rect:?} {} {}", spec.face, spec.size),
             Command::Bitmap { name, dest, .. } => println!("bitmap {name} {dest:?}"),
         }
     }

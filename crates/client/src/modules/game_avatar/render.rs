@@ -5,8 +5,8 @@ use render::{Quad, TexRect};
 use super::Unit;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
-use crate::portrait::StoreSource;
 use crate::engine::pick::Target;
+use crate::portrait::StoreSource;
 use crate::view::Painter;
 use assets::gamedata::Gamedata;
 

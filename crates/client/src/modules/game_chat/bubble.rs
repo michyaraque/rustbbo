@@ -5,8 +5,8 @@ use render::{Blend, DrawList, Quad, TexRect};
 
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
-use crate::portrait::StoreSource;
 use crate::engine::text::{FontFace, Style, TextCache};
+use crate::portrait::StoreSource;
 use crate::view::nine_slice;
 
 const MAX_WIDTH: f32 = 300.0 - 15.0;
@@ -102,7 +102,13 @@ impl BubblePainter<'_> {
 
     fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {
         let inputs = self.avatar.inputs();
-        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, Portrait { scale: Scale::Large, dir: 2, head_only: true }, parts);
+        composer.compose_portrait(
+            &inputs,
+            &StoreSource(self.assets),
+            figure,
+            Portrait { scale: Scale::Large, dir: 2, head_only: true },
+            parts,
+        );
         if parts.is_empty() {
             return;
         }

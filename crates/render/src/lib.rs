@@ -48,8 +48,17 @@ pub struct Quad {
 pub enum Clip {
     #[default]
     None,
-    Rect { x: f32, y: f32, w: f32, h: f32 },
-    Circle { cx: f32, cy: f32, r: f32 },
+    Rect {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+    },
+    Circle {
+        cx: f32,
+        cy: f32,
+        r: f32,
+    },
 }
 
 impl Clip {
@@ -312,8 +321,19 @@ impl Renderer {
     }
 
     pub fn solid(&self, origin: [f32; 2], axis_x: [f32; 2], axis_y: [f32; 2], rgb: u32, alpha: u8) -> Quad {
-        Quad { origin, axis_x, axis_y, tex: self.white, repeat: [1.0, 1.0], offset: [0.0, 0.0], color: [0; 4], add: [0; 3], clip: Clip::None, blend: Blend::Normal }
-            .tint(rgb, alpha)
+        Quad {
+            origin,
+            axis_x,
+            axis_y,
+            tex: self.white,
+            repeat: [1.0, 1.0],
+            offset: [0.0, 0.0],
+            color: [0; 4],
+            add: [0; 3],
+            clip: Clip::None,
+            blend: Blend::Normal,
+        }
+        .tint(rgb, alpha)
     }
 
     pub fn upload(&mut self, w: u32, h: u32, premultiplied_rgba: &[u8]) -> Option<Region> {

@@ -250,7 +250,14 @@ impl Composer {
         self.compose_parts(inputs, source, Request { figure, pose, scale: Scale::Large, only: None }, out);
     }
 
-    pub fn compose_portrait(&mut self, inputs: &Inputs, source: &impl AssetSource, figure: &[FigureEntry], portrait: Portrait, out: &mut Vec<Placed>) {
+    pub fn compose_portrait(
+        &mut self,
+        inputs: &Inputs,
+        source: &impl AssetSource,
+        figure: &[FigureEntry],
+        portrait: Portrait,
+        out: &mut Vec<Placed>,
+    ) {
         let Portrait { scale, dir, head_only } = portrait;
         let pose = Pose { body: dir, head: dir, ..Pose::default() };
         let only = head_only.then_some(BodyPart::Head);
