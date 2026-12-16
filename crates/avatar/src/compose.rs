@@ -1,0 +1,275 @@
+use std::fmt::Write;
+
+use assets::library::AssetFrame;
+
+use crate::animation::Animations;
+use crate::data::{BodyPart, Geometry, flipped_kind, items, keeps_direction_when_flipped, paint_order};
+use crate::figure::{FigureData, FigureEntry, FigureMap, LibraryId};
+use crate::kind;
+use crate::kind::PartKind;
+
+pub const SCALE: i32 = 64;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Posture {
+    #[default]
+    Stand,
+    Walk,
+    Sit,
+    Lay,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Pose {
+    pub posture: Posture,
+    pub body: u8,
+    pub head: u8,
+    pub counter: u32,
+}
+
+pub trait AssetSource {
+    fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placed {
+    pub library: LibraryId,
+    pub frame: AssetFrame,
+    pub x: i32,
+    pub y: i32,
+    pub mirrored: bool,
+    pub tint: Option<u32>,
+}
+
+struct Collected {
+    kind: PartKind,
+    id: u32,
+    tint: Option<u32>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Action {
+    apd: &'static str,
+    animation: &'static str,
+}
+
+const STD: Action = Action { apd: "std", animation: "Default" };
+const WALK: Action = Action { apd: "wlk", animation: "Move" };
+const SIT: Action = Action { apd: "sit", animation: "Sit" };
+const LAY: Action = Action { apd: "lay", animation: "Lay" };
+
+fn action_for(posture: Posture, part: BodyPart) -> Action {
+    use BodyPart::*;
+    match (posture, part) {
+        (Posture::Stand, _) => STD,
+        (Posture::Lay, _) => LAY,
+        (Posture::Walk, LeftItem | RightItem) => STD,
+        (Posture::Walk, _) => WALK,
+        (Posture::Sit, Torso | Top | Bottom | PetL | PetR) => SIT,
+        (Posture::Sit, _) => STD,
+    }
+}
+
+pub struct Composer {
+    name: String,
+    collected: Vec<Collected>,
+    hidden: Vec<PartKind>,
+}
+
+impl Default for Composer {
+    fn default() -> Self {
+        Self { name: String::with_capacity(48), collected: Vec::new(), hidden: Vec::new() }
+    }
+}
+
+pub struct Inputs<'a> {
+    pub data: &'a FigureData,
+    pub map: &'a FigureMap,
+    pub animations: &'a Animations,
+}
+
+impl Composer {
+    pub fn libraries(&mut self, inputs: &Inputs, figure: &[FigureEntry], mut need: impl FnMut(LibraryId)) {
+        self.collect(inputs, figure);
+        for c in &self.collected {
+            for kind in [c.kind, flipped_kind(c.kind)] {
+                if let Some(lib) = inputs.map.library(kind, c.id) {
+                    need(lib);
+                }
+            }
+        }
+        if let Some(body) = inputs.map.find("hh_human_body") {
+            need(body);
+        }
+    }
+
+    fn collect(&mut self, inputs: &Inputs, figure: &[FigureEntry]) {
+        self.collected.clear();
+        self.hidden.clear();
+        for entry in figure {
+            let Some((settype, set)) = inputs.data.set(entry.kind, entry.set) else { continue };
+            self.hidden.extend_from_slice(&set.hidden);
+            for part in &set.parts {
+                let tint = (part.color_index > 0 && part.kind != kind!("ey"))
+                    .then(|| entry.colors.get(part.color_index as usize - 1))
+                    .flatten()
+                    .and_then(|&c| inputs.data.color(settype.palette, c));
+                self.collected.push(Collected { kind: part.kind, id: part.id, tint });
+            }
+        }
+    }
+
+    fn resolve(
+        &mut self,
+        source: &impl AssetSource,
+        library: &str,
+        apd: &str,
+        base: &str,
+        kind: PartKind,
+        id: u32,
+        dir: u8,
+        frame: u8,
+    ) -> Option<AssetFrame> {
+        for (action, f) in [(apd, frame), (apd, 0), (base, frame), (base, 0)] {
+            self.name.clear();
+            let _ = write!(self.name, "h_{action}_{kind}_{id}_{dir}_{f}");
+            if let Some(found) = source.frame(library, &self.name) {
+                return Some(found);
+            }
+        }
+        None
+    }
+
+    pub fn compose(&mut self, inputs: &Inputs, source: &impl AssetSource, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Placed>) {
+        out.clear();
+        self.collect(inputs, figure);
+        let geometry = match pose.posture {
+            Posture::Sit => Geometry::Sitting,
+            Posture::Lay => Geometry::Horizontal,
+            _ => Geometry::Vertical,
+        };
+        let (body_dir, head_dir) = match pose.posture {
+            Posture::Lay => {
+                let d = if pose.body == 0 { 4 } else { 2 };
+                (d, d)
+            }
+            _ => (pose.body % 8, pose.head % 8),
+        };
+        let canvas = geometry.canvas();
+        let base = if geometry == Geometry::Horizontal { "lay" } else { "std" };
+        let (t0, t1) = match (pose.posture, body_dir) {
+            (Posture::Lay, 4) => (-17, 17),
+            (Posture::Lay, _) => (22, 17),
+            _ => (0, 0),
+        };
+        let lift = if matches!(pose.posture, Posture::Sit | Posture::Lay) { SCALE / 2 } else { 0 };
+        let room_x = -SCALE / 2 + t0 - (canvas.width - SCALE) / 2;
+        let room_y = -canvas.height + SCALE / 4 + t1 + lift;
+
+        for &part in paint_order(geometry, body_dir) {
+            let dir = if part == BodyPart::Head { head_dir } else { body_dir };
+            let action = action_for(pose.posture, part);
+            let flipped = (4..=6).contains(&dir);
+            let k = if action.apd == "lay" { 0 } else { 67 };
+            for &item in items(part, geometry) {
+                if self.hidden.contains(&item) || (dir == 7 && (item == kind!("fc") || item == kind!("ey"))) {
+                    continue;
+                }
+                for i in 0..self.collected.len() {
+                    let Collected { kind, id, tint } = self.collected[i];
+                    if kind != item {
+                        continue;
+                    }
+                    let exception = keeps_direction_when_flipped(kind);
+                    let (asset_kind, asset_dir, mirrored) = match (flipped, exception) {
+                        (true, false) => (flipped_kind(kind), 6 - dir, true),
+                        _ => (kind, dir, false),
+                    };
+                    let (number, apd) = match inputs.animations.frames(action.animation, kind) {
+                        Some(frames) if !frames.is_empty() => {
+                            let f = &frames[pose.counter as usize % frames.len()];
+                            (f.number, f.apd.as_deref().unwrap_or(action.apd))
+                        }
+                        _ => (0, action.apd),
+                    };
+                    let Some(library) = inputs.map.library(asset_kind, id).or_else(|| inputs.map.library(kind, id)) else {
+                        continue;
+                    };
+                    let Some(frame) = self.resolve(source, inputs.map.name(library), apd, base, asset_kind, id, asset_dir, number) else {
+                        continue;
+                    };
+                    let (ox, oy, w) = (frame.reg_x as i32, frame.reg_y as i32, frame.w as i32);
+                    let y = canvas.dy + (canvas.height - 16) - oy;
+                    let x = match (flipped, exception) {
+                        (false, _) => canvas.reg_x + canvas.dx - ox,
+                        (true, false) => canvas.reg_x + canvas.dx + k + ox - w,
+                        (true, true) => canvas.reg_x + canvas.dx + k - 65 - ox,
+                    };
+                    out.push(Placed { library, frame, x: room_x + x, y: room_y + y, mirrored, tint });
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Fake;
+    impl AssetSource for Fake {
+        fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
+            let known = ["h_std_bd_1_2_0", "h_std_hd_1_2_0", "h_std_lh_1_2_0", "h_std_rh_1_2_0", "h_wlk_bd_1_2_1", "h_std_hr_115_2_0"];
+            (library == "hh_human_body" || library == "hair").then_some(())?;
+            known.contains(&asset).then_some(AssetFrame { x: 0, y: 0, w: 20, h: 30, reg_x: -22, reg_y: 50, flip_h: false, flip_v: false })
+        }
+    }
+
+    fn inputs() -> (FigureData, FigureMap, Animations) {
+        let data = FigureData::parse_json(
+            r#"{"figuredata":{"colors":{"palette":[{"id":1,"color":[{"id":1,"content":"FFCB98"},{"id":42,"content":"333333"}]}]},
+               "sets":{"settype":[{"type":"hd","paletteid":1,"set":[{"id":180,"part":[{"type":"hd","id":1,"colorindex":1},{"type":"bd","id":1,"colorindex":1},{"type":"lh","id":1,"colorindex":1},{"type":"rh","id":1,"colorindex":1}]}]},
+                                  {"type":"hr","paletteid":1,"set":[{"id":115,"part":[{"type":"hr","id":115,"colorindex":1}]}]}]}}}"#,
+        )
+        .unwrap();
+        let map = FigureMap::parse(
+            r#"<map><lib id="hh_human_body" revision="1"><part id="1" type="bd"/><part id="1" type="hd"/><part id="1" type="lh"/><part id="1" type="rh"/></lib><lib id="hair" revision="2"><part id="115" type="hr"/></lib></map>"#,
+        )
+        .unwrap();
+        let anim = Animations::parse(r#"<animationSet><action id="Move"><part set-type="bd"><frame number="0" assetpartdefinition="wlk"/><frame number="1" assetpartdefinition="wlk"/></part></action></animationSet>"#).unwrap();
+        (data, map, anim)
+    }
+
+    #[test]
+    fn composes_standing_figure_in_paint_order() {
+        let (data, map, animations) = inputs();
+        let figure = crate::figure::parse_figure("hd-180-1.hr-115-42");
+        let mut c = Composer::default();
+        let mut out = Vec::new();
+        let inputs = Inputs { data: &data, map: &map, animations: &animations };
+        c.compose(&inputs, &Fake, &figure, Pose { posture: Posture::Stand, body: 2, head: 2, counter: 0 }, &mut out);
+        let libs: Vec<&str> = out.iter().map(|p| map.name(p.library)).collect();
+        assert_eq!(libs, vec!["hh_human_body", "hh_human_body", "hh_human_body", "hair", "hh_human_body"]);
+        let bd = out[1];
+        assert_eq!((bd.x, bd.y), (-32 + 22, -50), "unflipped part: obj + (-32 - ox, -oy)");
+        assert_eq!(bd.tint, Some(0xFFCB98));
+        assert_eq!(out[3].tint, Some(0x333333));
+        let mut needed = Vec::new();
+        c.libraries(&inputs, &figure, |l| needed.push(map.name(l).to_string()));
+        assert!(needed.iter().any(|n| n == "hair") && needed.iter().any(|n| n == "hh_human_body"));
+    }
+
+    #[test]
+    fn mirrors_for_west_facing_and_walks() {
+        let (data, map, animations) = inputs();
+        let figure = crate::figure::parse_figure("hd-180-1");
+        let mut c = Composer::default();
+        let mut out = Vec::new();
+        let inputs = Inputs { data: &data, map: &map, animations: &animations };
+        c.compose(&inputs, &Fake, &figure, Pose { posture: Posture::Stand, body: 4, head: 4, counter: 0 }, &mut out);
+        let bd = out.iter().find(|p| p.mirrored && p.frame.w == 20).unwrap();
+        assert_eq!(bd.x, -45 + 13 + 67 - 22 - 20);
+        c.compose(&inputs, &Fake, &figure, Pose { posture: Posture::Walk, body: 2, head: 2, counter: 1 }, &mut out);
+        assert!(!out.is_empty());
+    }
+}

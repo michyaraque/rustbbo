@@ -1,17 +1,20 @@
 mod motion;
+mod render;
 
 use ahash::AHashMap;
+use avatar::compose::{Composer, Placed};
+use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{RoomUnit, UnitKind, parse_statuses, parse_units};
+use proto::messages::{RoomUnit, parse_statuses, parse_units};
 use proto::wire::{Reader, WireResult};
-use render::Quad;
 
 use crate::host::{Client, Ctx, Event, Frame};
 use motion::Motion;
 
 pub struct Unit {
     pub info: RoomUnit,
+    pub figure: Vec<FigureEntry>,
     pub motion: Motion,
     pub body: i32,
     pub head: i32,
@@ -30,7 +33,10 @@ impl Units {
 }
 
 #[derive(Default)]
-pub struct Avatars;
+pub struct Avatars {
+    composer: Composer,
+    parts: Vec<Placed>,
+}
 
 impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
@@ -47,7 +53,10 @@ impl Units {
                 for info in parse_units(r)? {
                     let at = DVec3::new(info.x as f64, info.y as f64, info.z);
                     let body = info.direction;
-                    self.map.insert(info.index, Unit { motion: Motion::at(at), body, head: body, posture: None, info });
+                    self.map.insert(
+                        info.index,
+                        Unit { figure: parse_figure(&info.figure), motion: Motion::at(at), body, head: body, posture: None, info },
+                    );
                 }
             }
             "UserUpdate" => {
@@ -74,6 +83,7 @@ impl Units {
                 let index = r.int()?;
                 let figure = r.string()?;
                 if let Some(u) = self.map.get_mut(&index) {
+                    u.figure = parse_figure(&figure);
                     u.info.figure = figure;
                 }
             }
@@ -107,28 +117,20 @@ impl Module<Client> for Avatars {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) else {
-            return;
+        let time_ms = ctx.time() * 1000.0;
+        let state = &mut *ctx.state;
+        let (Some(view), Some(boot)) = (state.room.as_ref().filter(|v| v.is_ready()), state.boot.as_ref()) else { return };
+        let center = state.screen.center();
+        let mut painter = render::AvatarPainter {
+            content: &boot.content.avatar,
+            gamedata: &boot.gamedata,
+            assets: &mut state.assets,
+            painter: &mut frame.painter,
+            white: state.screen.white,
         };
-        let screen = ctx.state.screen;
-        let center = screen.center();
-        let s = view.geometry.scale() as f32;
-        for u in ctx.state.units.map.values() {
-            let Some((sx, sy, depth)) = view.screen(u.motion.position()) else {
-                continue;
-            };
-            let (x, y) = (sx as f32 + center[0], sy as f32 + center[1]);
-            let color = match u.info.kind {
-                UnitKind::User => 0x3D7FD1,
-                UnitKind::Pet => 0xD19A3D,
-                _ => 0x8A8A8A,
-            };
-            let (w, h) = (s * 0.34, s * 1.2);
-            frame.painter.push(
-                depth + 1.0,
-                Quad::sprite(screen.white, x - s * 0.25, y - s * 0.12, false).tint(0x000000, 60).scaled(s * 0.5, s * 0.25),
-            );
-            frame.painter.push(depth - 0.01, Quad::sprite(screen.white, x - w / 2.0, y - h, false).tint(color, 255).scaled(w, h));
+        for u in state.units.map.values() {
+            let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
+            painter.paint(&mut self.composer, &mut self.parts, u, [sx as f32 + center[0], sy as f32 + center[1]], depth, time_ms);
         }
     }
 }

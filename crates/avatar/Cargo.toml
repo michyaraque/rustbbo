@@ -1,0 +1,11 @@
+[package]
+name = "avatar"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[dependencies]
+ahash = "0.8.17"
+assets = { version = "0.1.0", path = "../assets" }
+quick-xml = "0.42.0"
+serde_json = "1.0.157"

@@ -26,3 +26,4 @@ serde_json = "1.0.157"
 tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 wgpu = "31.0.1"
 winit = "0.30"
+avatar = { version = "0.1.0", path = "../avatar" }
