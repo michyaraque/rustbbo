@@ -50,6 +50,8 @@ impl Painter {
             repeat: fill.repeat,
             offset: fill.offset,
             color: [0; 4],
+            add: [0; 3],
+            clip: render::Clip::None,
             blend: Blend::Normal,
         }
         .tint(fill.color, 255);

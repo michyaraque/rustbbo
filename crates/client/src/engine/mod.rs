@@ -58,6 +58,7 @@ impl Engine {
             furni: Default::default(),
             placing: None,
             whisper: None,
+            hud: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);

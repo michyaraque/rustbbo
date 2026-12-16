@@ -1,11 +1,11 @@
-use assets::library::AssetFrame;
-use avatar::compose::{AssetSource, Carry, Composer, Gesture, Placed, Pose, Posture};
+use avatar::compose::{Carry, Composer, Gesture, Placed, Pose, Posture};
 use proto::messages::UnitKind;
 use render::{Quad, TexRect};
 
 use super::Unit;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
+use crate::portrait::StoreSource;
 use crate::engine::pick::Target;
 use crate::view::Painter;
 use assets::gamedata::Gamedata;
@@ -14,14 +14,6 @@ const FRAME_MS: f64 = 82.0;
 const SHADOW: &str = "h_std_sd_1_0_0";
 const SHADOW_Y: f32 = -7.0;
 const SHADOW_Y_SITTING: f32 = 10.0;
-
-struct StoreSource<'a>(&'a AssetStore);
-
-impl AssetSource for StoreSource<'_> {
-    fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
-        self.0.peek(library)?.library.asset(asset).copied()
-    }
-}
 
 pub struct AvatarPainter<'a> {
     pub content: &'a AvatarContent,

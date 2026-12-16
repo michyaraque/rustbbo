@@ -31,6 +31,16 @@ fn arrange(node: &mut Node) {
             }
             node.rect.w = (x - spacing).max(0);
         }
+        "boxsizer" => {
+            let pad_x = node.var("padding_horizontal").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+            let pad_y = node.var("padding_vertical").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
+            let mut x = pad_x;
+            for c in node.children.iter_mut().filter(|c| c.visible) {
+                c.rect.x = x;
+                c.rect.y = pad_y;
+                x += c.rect.w + spacing;
+            }
+        }
         _ if node.params & EXPAND_TO_CHILDREN != 0 => {
             let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
             let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
@@ -62,6 +72,9 @@ fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Ve
 
 fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: State) {
     let on_path = target.is_some_and(|t| t.get(depth).is_some_and(|n| *n == *node.name));
+    if node.state == State::Disabled {
+        return;
+    }
     node.state = if on_path && target.is_some_and(|t| t.len() == depth + 1) { state } else { State::Default };
     for c in &mut node.children {
         set_states(c, if on_path { target } else { None }, depth + 1, state);
@@ -94,6 +107,23 @@ impl Window {
         if let Some(n) = self.root.find_mut(name) {
             n.caption = text.into();
         }
+    }
+
+    pub fn enable(&mut self, name: &str, enabled: bool) {
+        if let Some(n) = self.root.find_mut(name) {
+            n.state = if enabled { State::Default } else { State::Disabled };
+        }
+    }
+
+    pub fn rect_of(&self, name: &str) -> Option<Rect> {
+        fn walk(node: &Node, origin: (i32, i32), name: &str) -> Option<Rect> {
+            let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+            if &*node.name == name {
+                return Some(r);
+            }
+            node.children.iter().find_map(|c| walk(c, (r.x, r.y), name))
+        }
+        walk(&self.root, self.origin, name)
     }
 
     pub fn arrange(&mut self) {

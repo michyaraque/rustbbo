@@ -1,7 +1,9 @@
+use render::atlas::TexRect;
 use render::{DrawList, Quad};
 use ui::layout::Node;
 use ui::paint::{Command, Painter, Skins};
 use ui::skin::{Descriptions, Rect, Skin};
+use ui::style::Effect;
 
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
@@ -27,6 +29,27 @@ pub struct WindowPainter<'a> {
     pub assets: &'a mut AssetStore,
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
+    pub bitmaps: &'a [(&'a str, &'a [Quad])],
+}
+
+fn channel(value: u32, shift: u32, mul: f32) -> u32 {
+    ((((value >> shift) & 0xFF) as f32 * mul).round().min(255.0) as u32) << shift
+}
+
+fn push(out: &mut DrawList, quad: Quad, color: u32, effect: &Effect) {
+    if let Some(e) = effect.etching {
+        let alpha = ((e.argb >> 24) as f32 * effect.mul[3]).round() as u8;
+        let mut shadow = quad.tint(0, alpha).brighten(e.argb & 0xFF_FFFF);
+        shadow.origin = [quad.origin[0] + e.dx as f32, quad.origin[1] + e.dy as f32];
+        out.push(shadow);
+    }
+    let rgb = channel(color, 16, effect.mul[0]) | channel(color, 8, effect.mul[1]) | channel(color, 0, effect.mul[2]);
+    let [r, g, b] = effect.add;
+    out.push(quad.tint(rgb, (255.0 * effect.mul[3]).round() as u8).brighten(u32::from_be_bytes([0, r, g, b])));
+}
+
+fn centered(tex: TexRect, dest: Rect, mirrored: bool) -> Quad {
+    Quad::sprite(tex, (dest.x + (dest.w - tex.w as i32) / 2) as f32, (dest.y + (dest.h - tex.h as i32) / 2) as f32, mirrored)
 }
 
 fn face(name: &str, bold: bool) -> FontFace {
@@ -40,7 +63,16 @@ fn face(name: &str, bold: bool) -> FontFace {
     }
 }
 
-impl WindowPainter<'_> {
+impl<'a> WindowPainter<'a> {
+    pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
+        Self { ui, assets, text, out, bitmaps: &[] }
+    }
+
+    pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
+        self.bitmaps = bitmaps;
+        self
+    }
+
     pub fn window(&mut self, window: &ui::window::Window, rects: &mut Vec<Rect>) {
         if window.visible {
             rects.push(window.bounds());
@@ -56,7 +88,15 @@ impl WindowPainter<'_> {
             Painter::new(descriptions, &skins).paint(root, origin, &mut commands);
             for c in commands {
                 match c {
-                    Command::Image { asset, source, dest, tiled, color } => {
+                    Command::Bitmap { name, dest, effect } => {
+                        if let Some(&(_, quads)) = self.bitmaps.iter().find(|(n, _)| *n == name) {
+                            for q in quads {
+                                let color = u32::from_be_bytes([0, q.color[0], q.color[1], q.color[2]]);
+                                push(self.out, q.translated(dest.x as f32, dest.y as f32), color, &Effect { etching: None, ..effect });
+                            }
+                        }
+                    }
+                    Command::Image { asset, source, dest, tiled, mirrored, color, effect } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             wanted_images.push(asset.to_string());
                             continue;
@@ -67,12 +107,7 @@ impl WindowPainter<'_> {
                         };
                         let Some(tex) = tex else { continue };
                         let quad = match source {
-                            None => Quad::sprite(
-                                tex,
-                                (dest.x + (dest.w - tex.w as i32) / 2) as f32,
-                                (dest.y + (dest.h - tex.h as i32) / 2) as f32,
-                                false,
-                            ),
+                            None => centered(tex, dest, mirrored),
                             Some(_) => {
                                 let mut q = Quad::sprite(tex, dest.x as f32, dest.y as f32, false).scaled(dest.w as f32, dest.h as f32);
                                 if tiled {
@@ -81,7 +116,7 @@ impl WindowPainter<'_> {
                                 q
                             }
                         };
-                        self.out.push(quad.tint(color.unwrap_or(0xFFFFFF), 255));
+                        push(self.out, quad, color.unwrap_or(0xFFFFFF), &effect);
                     }
                     Command::Text { rect, text, face: name, size, color, bold, centered } => {
                         let style = Style::new(face(name, bold), size, color);

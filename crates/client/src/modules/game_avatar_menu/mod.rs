@@ -200,7 +200,7 @@ impl Module<Client> for AvatarMenu {
         let (ax, ay) = (center[0] + sx as f32 * zoom, center[1] + sy as f32 * zoom);
         let b = window.root.rect;
         window.origin = ((ax as i32) - b.x - b.w / 2, (ay as i32) - HEAD_CLEARANCE * zoom as i32 - b.y - b.h);
-        WindowPainter { ui: &boot.content.ui, assets: &mut state.assets, text: &mut state.text, out: &mut frame.overlay }
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .window(window, &mut state.ui_rects);
     }
 }

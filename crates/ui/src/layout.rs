@@ -2,6 +2,7 @@ use ahash::AHashMap;
 
 use crate::dom::{self, Element};
 use crate::skin::{Rect, State};
+use crate::style::DynamicStyle;
 
 const H_MASK: u32 = 192;
 const H_MOVE: u32 = 64;
@@ -21,6 +22,9 @@ pub struct Node {
     pub caption: String,
     pub color: Option<u32>,
     pub vars: AHashMap<Box<str>, Box<str>>,
+    pub tags: Vec<Box<str>>,
+    pub dynamic: Option<DynamicStyle>,
+    pub blend: f32,
     pub children: Vec<Node>,
     pub state: State,
 }
@@ -42,6 +46,10 @@ fn percent_decode(s: &str) -> String {
         i += 1;
     }
     String::from_utf8_lossy(&out).into_owned()
+}
+
+fn tags(raw: &str) -> Vec<Box<str>> {
+    percent_decode(raw).split(',').map(str::trim).filter(|t| !t.is_empty()).map(Into::into).collect()
 }
 
 pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
@@ -72,6 +80,9 @@ impl Node {
             caption: e.attr("caption").map(|c| localize(c, lookup)).unwrap_or_default(),
             color: e.num("color").map(|c| (c & 0xFFFFFF) as u32),
             vars,
+            tags: e.attr("tags").map(tags).unwrap_or_default(),
+            dynamic: e.attr("dynamic_style").and_then(DynamicStyle::parse),
+            blend: e.attr("blend").and_then(|b| b.parse().ok()).unwrap_or(1.0),
             children,
             state: State::Default,
         }
@@ -79,6 +90,17 @@ impl Node {
 
     pub fn var(&self, key: &str) -> Option<&str> {
         self.vars.get(key).map(|v| &**v)
+    }
+
+    pub fn has_tag(&self, tag: &str) -> bool {
+        self.tags.iter().any(|t| &**t == tag)
+    }
+
+    pub fn find(&self, name: &str) -> Option<&Node> {
+        if &*self.name == name {
+            return Some(self);
+        }
+        self.children.iter().find_map(|c| c.find(name))
     }
 
     pub fn find_mut(&mut self, name: &str) -> Option<&mut Node> {

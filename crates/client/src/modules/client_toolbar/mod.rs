@@ -1,68 +1,105 @@
-use framework::{Manifest, Module, ModuleDef};
-use ui::window::Window;
+mod bar;
 
+use avatar::compose::Composer;
+use avatar::figure::{FigureEntry, parse_figure};
+use framework::{Manifest, Module, ModuleDef};
+use render::Quad;
+
+use self::bar::{BarState, BottomBar, Features};
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 
-const IN_ROOM: [&str; 7] = ["RECEPTION", "NAVIGATOR", "GAMES", "CATALOGUE", "BUILDER", "INVENTORY", "MEMENU"];
-const MARGIN: i32 = 8;
-const LIST_PADDING: i32 = 5;
+const ME_ICON: &str = "icon_me_menu";
+const ME_ICON_BOX: (i32, i32) = (44, 41);
+const FEATURES: Features = Features { builders_club: true, games: false, stories: false, camera: true, wired_menu: false };
 
 #[derive(Default)]
 pub struct Toolbar {
-    window: Option<Window>,
+    bar: Option<BottomBar>,
+    figure: (String, Vec<FigureEntry>),
+    composer: Composer,
+    head: Vec<Quad>,
 }
 
 impl ModuleDef<Client> for Toolbar {
-    const MANIFEST: Manifest = Manifest::new("client_toolbar").describe("The main toolbar").autoload(30).layer(95);
+    const MANIFEST: Manifest = Manifest::new("client_toolbar").describe("Bottom bar with the main icons").autoload(30).layer(95);
 }
 
 impl Toolbar {
-    fn build(ctx: &Ctx) -> Option<Window> {
-        let boot = ctx.state.boot.as_ref()?;
-        let mut window = Window::new(boot.content.ui.toolbar.root.clone());
-        let items: Vec<String> = window.root.find_mut("toolbar_items")?.children.iter().map(|c| c.name.to_string()).collect();
-        for item in items {
-            window.show(&item, IN_ROOM.contains(&item.as_str()));
+    fn build(ctx: &Ctx) -> Option<BottomBar> {
+        let ui = &ctx.state.boot.as_ref()?.content.ui;
+        let mut bar = BottomBar::new(ui.bottom_border.root.clone(), ui.bottom_bar.root.clone(), FEATURES);
+        bar.set_state(BarState::Room);
+        Some(bar)
+    }
+
+    fn state(ctx: &Ctx) -> BarState {
+        if ctx.state.room.is_some() { BarState::Room } else { BarState::Hotel }
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
+        let Some(bar) = self.bar.as_mut() else { return };
+        let Some(item) = path.last() else { return };
+        match item.as_str() {
+            "collapse_left" | "collapse_right" => {
+                bar.collapsed = item == "collapse_left";
+                bar.set_state(Self::state(ctx));
+            }
+            "RECEPTION" => {
+                ctx.send("Quit", |_| {});
+                ctx.state.room = None;
+                bar.set_state(BarState::Hotel);
+            }
+            other => log::info!("toolbar: {other} is not ported yet"),
         }
-        window.arrange();
-        let list = window.root.find_mut("toolbar_items")?.rect;
-        window.root.rect.h = list.y + list.h + LIST_PADDING;
-        Some(window)
+    }
+
+    fn me_head(&mut self, ctx: &mut Ctx) {
+        let state = &mut *ctx.state;
+        let (Some(me), Some(boot)) = (state.me.as_ref(), state.boot.as_ref()) else { return };
+        if self.figure.0 != me.figure {
+            self.figure = (me.figure.clone(), parse_figure(&me.figure));
+        }
+        let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+        faces.icon(&mut self.composer, &self.figure.1, FaceIcon::MeMenu, &mut self.head);
+        let (dx, dy) = ((ME_ICON_BOX.0 - ICON_SIZE) / 2, (ME_ICON_BOX.1 - ICON_SIZE) / 2);
+        for q in &mut self.head {
+            *q = q.translated(dx as f32, dy as f32);
+        }
     }
 }
 
 impl Module<Client> for Toolbar {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        let Some(bar) = self.bar.as_mut() else { return };
         match *event {
-            Event::Hover { x, y } => {
-                if let Some(w) = self.window.as_mut() {
-                    w.hover(x as i32, y as i32, false);
-                }
-            }
+            Event::Hover { x, y } => bar.bar.hover(x as i32, y as i32, false),
             Event::Click { x, y } => {
-                let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
-                let Some(item) = path.iter().find(|p| IN_ROOM.contains(&p.as_str())) else { return };
-                match item.as_str() {
-                    "RECEPTION" => {
-                        ctx.send("Quit", |_| {});
-                        ctx.state.room = None;
-                    }
-                    other => log::info!("toolbar: {other} is not ported yet"),
+                if let Some(path) = bar.bar.hit(x as i32, y as i32) {
+                    self.click(ctx, &path);
                 }
             }
+            Event::RoomEntered { .. } => bar.set_state(BarState::Room),
             _ => {}
         }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if self.window.is_none() {
-            self.window = Self::build(ctx);
+        if self.bar.is_none() {
+            self.bar = Self::build(ctx);
         }
+        self.me_head(ctx);
         let state = &mut *ctx.state;
-        let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
-        window.origin = (MARGIN, state.screen.height as i32 - window.root.rect.h - MARGIN);
-        WindowPainter { ui: &boot.content.ui, assets: &mut state.assets, text: &mut state.text, out: &mut frame.overlay }
-            .window(window, &mut state.ui_rects);
+        let (Some(bar), Some(boot)) = (self.bar.as_mut(), state.boot.as_ref()) else { return };
+        bar.place(state.screen.width as i32, state.screen.height as i32);
+        state.hud.toolbar_right = bar.bar.bounds().x + bar.bar.bounds().w;
+        state.hud.toolbar_area = bar.area();
+        let ui = &boot.content.ui;
+        state.ui_rects.push(bar.border.bounds());
+        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        painter.paint(&bar.border.root, bar.border.origin, &ui.descriptions);
+        let slots = [(ME_ICON, self.head.as_slice())];
+        painter.with_bitmaps(&slots).window(&bar.bar, &mut state.ui_rects);
     }
 }

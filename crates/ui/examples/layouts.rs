@@ -39,6 +39,7 @@ fn main() {
         match c {
             Command::Image { asset, dest, .. } => println!("image {asset} {dest:?}"),
             Command::Text { text, rect, size, .. } => println!("text {text:?} {rect:?} {size}"),
+            Command::Bitmap { name, dest, .. } => println!("bitmap {name} {dest:?}"),
         }
     }
     println!("missing skins: {:?}", folder.0.borrow());

@@ -1,0 +1,134 @@
+use ui::layout::Node;
+use ui::window::Window;
+
+const ICON_REGION_WIDTH: i32 = 45;
+const RIGHT_PADDING: i32 = 10;
+const EXTRA_WIDTH: i32 = 150;
+const COLLAPSED_AREA: i32 = 185;
+const BORDER_OVERHANG: i32 = 10;
+const BORDER_SINK: i32 = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarState {
+    Room,
+    Hotel,
+}
+
+impl BarState {
+    fn tag(self, collapsed: bool) -> &'static str {
+        match (self, collapsed) {
+            (_, true) => "VISIBLE_COLLAPSED",
+            (BarState::Room, false) => "VISIBLE_ROOM",
+            (BarState::Hotel, false) => "VISIBLE_HOTEL",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Features {
+    pub builders_club: bool,
+    pub games: bool,
+    pub stories: bool,
+    pub camera: bool,
+    pub wired_menu: bool,
+}
+
+pub struct BottomBar {
+    pub border: Window,
+    pub bar: Window,
+    pub collapsed: bool,
+    features: Features,
+}
+
+fn toggles(node: &mut Node, visit: &mut impl FnMut(&mut Node)) {
+    for child in &mut node.children {
+        if child.has_tag("TOGGLE") {
+            visit(child);
+        }
+        toggles(child, visit);
+    }
+}
+
+fn count_visible_toggles(node: &Node) -> i32 {
+    node.children.iter().map(|c| i32::from(c.visible && c.has_tag("TOGGLE")) + if c.visible { count_visible_toggles(c) } else { 0 }).sum()
+}
+
+impl BottomBar {
+    pub fn new(border: Node, bar: Node, features: Features) -> Self {
+        Self { border: Window::new(border), bar: Window::new(bar), collapsed: false, features }
+    }
+
+    pub fn set_state(&mut self, state: BarState) {
+        let tag = state.tag(self.collapsed);
+        let (features, collapsed) = (self.features, self.collapsed);
+        let in_room = state == BarState::Room;
+        toggles(&mut self.bar.root, &mut |n| {
+            let shown = n.has_tag(tag);
+            n.visible = match &*n.name {
+                "STORIES" if !collapsed => shown && features.stories,
+                "BUILDER" if !collapsed => shown && features.builders_club,
+                "GAMES" => shown && features.games,
+                "CAMERA" => in_room && features.camera,
+                "WIRED_MENU" => in_room && features.wired_menu,
+                _ => shown,
+            };
+        });
+        self.bar.show("collapse_left", !collapsed);
+        self.bar.show("collapse_right", collapsed);
+        self.bar.arrange();
+    }
+
+    pub fn width(&self) -> i32 {
+        ICON_REGION_WIDTH * (count_visible_toggles(&self.bar.root) + 1) + RIGHT_PADDING + EXTRA_WIDTH
+    }
+
+    pub fn area(&self) -> i32 {
+        if self.collapsed {
+            return COLLAPSED_AREA;
+        }
+        let items = self.bar.root.find("toolbar_items").map_or(0, |n| n.rect.x);
+        let line = self.bar.root.find("line").filter(|l| l.visible).map_or(0, |n| n.rect.x);
+        items + line
+    }
+
+    pub fn place(&mut self, width: i32, height: i32) {
+        let border = self.border.root.rect;
+        self.border.origin = (-BORDER_OVERHANG - border.x, height - (border.h - BORDER_SINK) - border.y);
+        self.border.root.resize(width + 2 * BORDER_OVERHANG, border.h);
+        let bar_width = self.width();
+        let bar = self.bar.root.rect;
+        self.bar.root.resize(bar_width, bar.h);
+        self.bar.origin = (-bar.x, height - bar.h - bar.y);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ui::layout::Layout;
+
+    const XML: &str = r#"<layout><window><container x="0" y="0" width="623" height="46" params="0" style="9" name="main_toolbar"><children>
+        <container x="0" y="1" width="15" height="46" params="16" style="3" name="arrow_container_left" tags="TOGGLE%2CVISIBLE_ROOM"><children>
+          <region x="0" y="-2" width="15" height="45" params="1" style="0" name="collapse_left"/></children></container>
+        <boxsizer x="19" y="0" width="607" height="46" params="16" style="0" name="toolbar_items"><children>
+          <region x="0" y="1" width="45" height="41" params="1" style="0" name="RECEPTION" tags="TOGGLE%2CVISIBLE_ROOM"/>
+          <region x="53" y="1" width="45" height="41" params="1" style="0" name="HOME" tags="TOGGLE%2CVISIBLE_HOTEL"/>
+          <region x="106" y="1" width="45" height="41" params="1" style="0" name="GAMES" tags="TOGGLE%2CVISIBLE_ROOM"/>
+          <region x="159" y="1" width="45" height="41" params="1" style="0" name="CATALOGUE" tags="TOGGLE%2CVISIBLE_ROOM%2CVISIBLE_HOTEL"/>
+          <static_bitmap x="636" y="1" width="1" height="40" params="16" style="3" name="line"/>
+        </children><variables><var key="spacing" value="8" type="int"/><var key="padding_vertical" value="1" type="int"/></variables></boxsizer>
+      </children></container></window></layout>"#;
+
+    #[test]
+    fn room_state_packs_visible_icons_and_sizes_the_bar() {
+        let bar = Layout::parse(XML, |_| None).unwrap().root;
+        let features = Features { builders_club: true, games: false, stories: false, camera: false, wired_menu: false };
+        let mut b = BottomBar::new(bar.clone(), bar, features);
+        b.set_state(BarState::Room);
+        let catalogue = b.bar.root.find("CATALOGUE").unwrap().rect;
+        assert_eq!((catalogue.x, catalogue.y), (53, 1));
+        assert!(!b.bar.root.find("HOME").unwrap().visible);
+        assert_eq!(b.area(), 19 + 106);
+        assert_eq!(b.width(), 45 * 4 + 160);
+    }
+}
