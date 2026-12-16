@@ -157,6 +157,26 @@ pub fn tile_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> 
     best.map(|(_, x, y, z)| (x, y, z))
 }
 
+pub fn wall_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> Option<(DVec3, i32)> {
+    let mut best: Option<(f64, DVec3, i32)> = None;
+    for p in planes.iter().filter(|p| p.kind == PlaneKind::Wall) {
+        let Some(uv) = geometry.plane_position(screen, p.loc, p.left, p.right) else { continue };
+        if uv.x < 0.0 || uv.y < 0.0 || uv.x >= p.left.length() || uv.y >= p.right.length() {
+            continue;
+        }
+        let hit = p.loc + p.left * (uv.x / p.left.length()) + p.right * (uv.y / p.right.length());
+        let direction = if p.normal.x.abs() > p.normal.y.abs() { LEFT_WALL } else { RIGHT_WALL };
+        let depth = geometry.depth(hit);
+        if best.is_none_or(|b| depth < b.0) {
+            best = Some((depth, hit, direction));
+        }
+    }
+    best.map(|(_, hit, direction)| (hit, direction))
+}
+
+const LEFT_WALL: i32 = 90;
+const RIGHT_WALL: i32 = 180;
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,7 +223,30 @@ impl WallSpot {
     }
 
     pub fn direction(&self) -> i32 {
-        if self.right { 180 } else { 90 }
+        if self.right { RIGHT_WALL } else { LEFT_WALL }
+    }
+
+    pub fn from_point(point: DVec3, direction: i32, scale: f64, tile_height: impl Fn(i32, i32) -> f64) -> Option<Self> {
+        let half = scale / 2.0;
+        let (wall_x, wall_y, local_x, right) = match direction {
+            LEFT_WALL => {
+                let (x, y) = ((point.x - 0.5).floor() as i32, (point.y + 0.5).floor() as i32);
+                (x, y, half - (point.y - y as f64 + 0.5) * half, false)
+            }
+            RIGHT_WALL => {
+                let (x, y) = ((point.x + 0.5).floor() as i32, (point.y - 0.5).floor() as i32);
+                (x, y, (point.x + 0.5 - x as f64) * half, true)
+            }
+            _ => return None,
+        };
+        let height = tile_height(wall_x, wall_y);
+        let lift = if right { local_x / 2.0 } else { (half - local_x) / 2.0 };
+        let local_y = (height - point.z) * half + lift;
+        Some(Self { wall_x, wall_y, local_x: local_x.trunc() as i32, local_y: local_y.trunc() as i32, right })
+    }
+
+    pub fn to_location_string(&self) -> String {
+        format!(":w={},{} l={},{} {}", self.wall_x, self.wall_y, self.local_x, self.local_y, if self.right { "r" } else { "l" })
     }
 
     pub fn location(&self, scale: f64, tile_height: impl Fn(i32, i32) -> f64) -> DVec3 {
@@ -238,5 +281,11 @@ mod wall_tests {
         assert!((at.x - (3.0 + 12.0 / 32.0 - 0.5)).abs() < 1e-9 && (at.y - 1.5).abs() < 1e-9);
         assert!((at.z - (3.6 - (40.0 - 6.0) / 32.0)).abs() < 1e-9);
         assert!(WallSpot::parse("frontwall 1.2").is_none());
+        for text in [":w=3,1 l=12,40 r", ":w=0,4 l=20,30 l"] {
+            let spot = WallSpot::parse(text).unwrap();
+            let point = spot.location(64.0, |_, _| 3.6);
+            let back = WallSpot::from_point(point, spot.direction(), 64.0, |_, _| 3.6).unwrap();
+            assert_eq!(back.to_location_string(), text);
+        }
     }
 }

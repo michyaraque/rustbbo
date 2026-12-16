@@ -117,13 +117,21 @@ impl Inventory {
         }
     }
 
-    fn place_on_tile(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let Some(Placement::Inventory { item, wall, .. }) = ctx.state.placing else { return };
-        ctx.state.placing = None;
-        if wall {
-            log::info!("inventory: wall item placement is not ported yet");
+    fn place_on_wall(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
+        let Some(Placement::Inventory { item, wall: true, .. }) = ctx.state.placing else { return };
+        if ctx.state.over_ui(x, y) {
             return;
         }
+        let Some(spot) = ctx.state.hover_wall else { return };
+        ctx.state.placing = None;
+        ctx.send("PlaceObject", |w| {
+            w.str(&format!("{item} {}", spot.to_location_string()));
+        });
+    }
+
+    fn place_on_tile(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(Placement::Inventory { item, wall: false, .. }) = ctx.state.placing else { return };
+        ctx.state.placing = None;
         ctx.send("PlaceObject", |w| {
             w.str(&format!("{item} {x} {y} 0"));
         });
@@ -199,7 +207,10 @@ impl Module<Client> for Inventory {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Toolbar(ToolbarIcon::Inventory) => self.toggle(ctx),
-            Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Click { x, y } => {
+                self.place_on_wall(ctx, x, y);
+                self.click(ctx, x as i32, y as i32);
+            }
             Event::Release { .. } => self.drag = None,
             Event::Press { x, y } => self.press(x as i32, y as i32),
             Event::Hover { x, y } => {

@@ -7,7 +7,7 @@ use room::furni::{FurniState, Layer, Visualizer};
 use room::scene::WallSpot;
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, Placement};
 
 struct Item {
     spot: WallSpot,
@@ -122,5 +122,15 @@ impl Module<Client> for WallItems {
             self.visualizer.layers(key, &lib.library, scale, &item.state, &mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, Some(Target::WallItem(id)));
         }
+        let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
+        let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };
+        let key = base_class(&kind.classname);
+        let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&kind.classname)) else { return };
+        let Some(sheet) = lib.sheet else { return };
+        let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { return };
+        let look = FurniState::new(spot.direction(), 0, color_index(&kind.classname));
+        self.layers.clear();
+        self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+        frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
     }
 }

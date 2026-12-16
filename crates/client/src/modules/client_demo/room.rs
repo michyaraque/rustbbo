@@ -86,8 +86,8 @@ enum Posture {
 pub struct DemoRoom {
     pub(super) map: FloorMap,
     pub(super) furni: Vec<Furni>,
-    pub(super) stock: Vec<(i32, assets::gamedata::FurniType)>,
-    wall: Vec<(i32, &'static str, &'static str)>,
+    pub(super) stock: Vec<super::stock::Stocked>,
+    pub(super) wall: Vec<(i32, String, String)>,
     me: (i32, i32),
     facing: i32,
     posture: Posture,
@@ -116,7 +116,10 @@ impl DemoRoom {
             .iter()
             .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
             .collect();
-        let wall = WALL.iter().filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at, state))).collect();
+        let wall = WALL
+            .iter()
+            .filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at.to_string(), state.to_string())))
+            .collect();
         let stock = super::stock::initial(furnidata);
         Self {
             map: FloorMap::parse(MODEL, false, -1),
