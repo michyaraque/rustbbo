@@ -2,20 +2,30 @@ use etagere::{AllocId, BucketedAtlasAllocator, size2};
 
 const PAD: i32 = 1;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, PartialEq)]
 pub struct Region {
-    pub page: u16,
     id: AllocId,
-    pub x: u32,
-    pub y: u32,
-    pub w: u32,
-    pub h: u32,
+    pub rect: TexRect,
 }
 
-impl Region {
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct TexRect {
+    pub page: u16,
+    pub x: u16,
+    pub y: u16,
+    pub w: u16,
+    pub h: u16,
+}
+
+impl TexRect {
     pub fn uv_rect(&self, page_size: u32) -> [f32; 4] {
         let s = page_size as f32;
         [self.x as f32 / s, self.y as f32 / s, self.w as f32 / s, self.h as f32 / s]
+    }
+
+    pub fn sub(&self, x: u16, y: u16, w: u16, h: u16) -> Option<TexRect> {
+        (x as u32 + w as u32 <= self.w as u32 && y as u32 + h as u32 <= self.h as u32)
+            .then(|| TexRect { page: self.page, x: self.x + x, y: self.y + y, w, h })
     }
 }
 
@@ -113,19 +123,21 @@ impl Atlas {
         let page = self.pages[index].as_mut().unwrap();
         page.live += 1;
         let region = Region {
-            page: index as u16,
             id: alloc.id,
-            x: (alloc.rectangle.min.x + PAD) as u32,
-            y: (alloc.rectangle.min.y + PAD) as u32,
-            w,
-            h,
+            rect: TexRect {
+                page: index as u16,
+                x: (alloc.rectangle.min.x + PAD) as u16,
+                y: (alloc.rectangle.min.y + PAD) as u16,
+                w: w as u16,
+                h: h as u16,
+            },
         };
         if w > 0 && h > 0 {
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
                     texture: &page.texture,
                     mip_level: 0,
-                    origin: wgpu::Origin3d { x: region.x, y: region.y, z: 0 },
+                    origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: 0 },
                     aspect: wgpu::TextureAspect::All,
                 },
                 rgba,
@@ -138,12 +150,13 @@ impl Atlas {
     }
 
     pub fn remove(&mut self, region: Region) {
-        let Some(Some(page)) = self.pages.get_mut(region.page as usize) else { return };
+        let index = region.rect.page as usize;
+        let Some(Some(page)) = self.pages.get_mut(index) else { return };
         page.alloc.deallocate(region.id);
         page.live -= 1;
-        self.used_bytes -= (region.w * region.h * 4) as u64;
+        self.used_bytes -= region.rect.w as u64 * region.rect.h as u64 * 4;
         if page.live == 0 {
-            self.pages[region.page as usize] = None;
+            self.pages[index] = None;
         }
     }
 

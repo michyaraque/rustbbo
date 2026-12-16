@@ -1,6 +1,7 @@
 pub mod atlas;
 
-use atlas::{Atlas, Region};
+use atlas::Atlas;
+pub use atlas::{Region, TexRect};
 use bytemuck::{Pod, Zeroable};
 
 pub use atlas::premultiply;
@@ -28,19 +29,19 @@ pub struct Quad {
     pub origin: [f32; 2],
     pub axis_x: [f32; 2],
     pub axis_y: [f32; 2],
-    pub region: Region,
+    pub tex: TexRect,
     pub repeat: [f32; 2],
     pub color: [u8; 4],
     pub blend: Blend,
 }
 
 impl Quad {
-    pub fn sprite(region: Region, x: f32, y: f32, flip: bool) -> Self {
+    pub fn sprite(tex: TexRect, x: f32, y: f32, flip: bool) -> Self {
         Self {
             origin: [x, y],
-            axis_x: [region.w as f32, 0.0],
-            axis_y: [0.0, region.h as f32],
-            region,
+            axis_x: [tex.w as f32, 0.0],
+            axis_y: [0.0, tex.h as f32],
+            tex,
             repeat: [if flip { -1.0 } else { 1.0 }, 1.0],
             color: [255; 4],
             blend: Blend::Normal,
@@ -98,7 +99,7 @@ pub struct Renderer {
     instance_capacity: u64,
     staging: Vec<Instance>,
     batches: Vec<Batch>,
-    white: Region,
+    white: TexRect,
     pub clear_color: wgpu::Color,
 }
 
@@ -211,7 +212,7 @@ impl Renderer {
         let instance_capacity = 4096;
         let instances = Self::instance_buffer(&device, instance_capacity);
         let mut atlas = Atlas::new(&device, page_layout);
-        let white = atlas.insert(&device, &queue, 1, 1, &[255, 255, 255, 255]).unwrap();
+        let white = atlas.insert(&device, &queue, 1, 1, &[255, 255, 255, 255]).unwrap().rect;
         Self {
             device,
             queue,
@@ -239,7 +240,7 @@ impl Renderer {
         })
     }
 
-    pub fn white(&self) -> Region {
+    pub fn white(&self) -> TexRect {
         self.white
     }
 
@@ -248,7 +249,7 @@ impl Renderer {
             origin,
             axis_x,
             axis_y,
-            region: self.white,
+            tex: self.white,
             repeat: [1.0, 1.0],
             color: [0; 4],
             blend: Blend::Normal,
@@ -269,7 +270,7 @@ impl Renderer {
         self.staging.clear();
         self.batches.clear();
         for q in &list.quads {
-            if self.atlas.bind_group(q.region.page).is_none() {
+            if self.atlas.bind_group(q.tex.page).is_none() {
                 continue;
             }
             let i = self.staging.len() as u32;
@@ -277,13 +278,13 @@ impl Renderer {
                 origin: q.origin,
                 axis_x: q.axis_x,
                 axis_y: q.axis_y,
-                uv_rect: q.region.uv_rect(page_size),
+                uv_rect: q.tex.uv_rect(page_size),
                 uv_repeat: q.repeat,
                 color: q.color,
             });
             match self.batches.last_mut() {
-                Some(b) if b.page == q.region.page && b.blend == q.blend => b.range.end = i + 1,
-                _ => self.batches.push(Batch { page: q.region.page, blend: q.blend, range: i..i + 1 }),
+                Some(b) if b.page == q.tex.page && b.blend == q.blend => b.range.end = i + 1,
+                _ => self.batches.push(Batch { page: q.tex.page, blend: q.blend, range: i..i + 1 }),
             }
         }
         let needed = self.staging.len() as u64;

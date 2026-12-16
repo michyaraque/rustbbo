@@ -1322,7 +1322,9 @@ name = "oc-assets"
 version = "0.1.0"
 dependencies = [
  "ahash",
+ "bytes",
  "crossbeam-channel",
+ "flate2",
  "log",
  "png",
  "serde",
