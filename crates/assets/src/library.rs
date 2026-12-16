@@ -60,9 +60,19 @@ struct Rect {
     h: u32,
 }
 
+#[derive(Debug, Default, Deserialize)]
+struct Offset {
+    x: i32,
+    y: i32,
+}
+
 #[derive(Debug, Deserialize)]
 struct FrameJson {
     frame: Rect,
+    #[serde(default)]
+    trimmed: bool,
+    #[serde(default, rename = "spriteSourceSize")]
+    source_size: Offset,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -156,6 +166,7 @@ impl Library {
         for (key, def) in &doc.assets {
             let src = resolve_source(&doc.assets, key);
             let Some(f) = find(src) else { continue };
+            let trim = if f.trimmed { Offset { x: f.source_size.x, y: f.source_size.y } } else { Offset::default() };
             let sourced = def.source.as_deref().is_some_and(|s| !s.is_empty());
             assets.insert(
                 key.as_str().into(),
@@ -164,8 +175,8 @@ impl Library {
                     y: f.frame.y as u16,
                     w: f.frame.w as u16,
                     h: f.frame.h as u16,
-                    reg_x: def.x as i16,
-                    reg_y: def.y as i16,
+                    reg_x: (def.x as i32 - trim.x) as i16,
+                    reg_y: (def.y as i32 - trim.y) as i16,
                     flip_h: sourced && def.flip_h,
                     flip_v: sourced && def.flip_v,
                 },
@@ -218,5 +229,15 @@ mod tests {
         assert!(!lib.asset("chair_64_a_2_0").unwrap().flip_h, "flipH only applies with a source");
         assert_eq!(lib.sheet.as_deref(), Some(&b"png"[..]));
         assert!(lib.furni.is_some());
+    }
+
+    #[test]
+    fn trimmed_frames_shift_the_registration_point() {
+        let json = br#"{"name":"hair","assets":{"h_std_hr_6_2_0":{"x":-7,"y":78}},
+          "spritesheet":{"frames":{"hair_h_std_hr_6_2_0":{"frame":{"x":161,"y":778,"w":28,"h":24},"trimmed":true,
+            "spriteSourceSize":{"x":12,"y":5,"w":28,"h":24},"sourceSize":{"w":49,"h":38}}},"meta":{"image":"hair.png"}}}"#;
+        let bytes = build("hair", &[("hair.json", "application/json", json), ("hair.png", "image/png", b"png")]);
+        let a = *Library::from_hab(Bytes::from(bytes)).unwrap().asset("h_std_hr_6_2_0").unwrap();
+        assert_eq!((a.reg_x, a.reg_y, a.w, a.h), (-19, 73, 28, 24));
     }
 }
