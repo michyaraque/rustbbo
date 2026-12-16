@@ -223,7 +223,7 @@ impl ApplicationHandler for App {
                     winit::event::MouseScrollDelta::PixelDelta(p) => p.y.signum() as i32,
                 };
                 if steps != 0 {
-                    self.engine.emit(Event::Wheel { steps });
+                    self.engine.emit(Event::Wheel { steps, x: self.cursor.0, y: self.cursor.1 });
                 }
             }
             WindowEvent::ModifiersChanged(m) => self.ctrl = m.state().control_key(),
@@ -240,7 +240,11 @@ impl ApplicationHandler for App {
                 self.cursor = p;
             }
             WindowEvent::MouseInput { state, button, .. } => match (button, state) {
-                (MouseButton::Left, ElementState::Pressed) => self.engine.emit(Event::Click { x: self.cursor.0, y: self.cursor.1 }),
+                (MouseButton::Left, ElementState::Pressed) => {
+                    self.engine.state.focus = None;
+                    self.engine.emit(Event::Click { x: self.cursor.0, y: self.cursor.1 });
+                }
+                (MouseButton::Left, ElementState::Released) => self.engine.emit(Event::Release { x: self.cursor.0, y: self.cursor.1 }),
                 (MouseButton::Right, ElementState::Pressed) => self.dragging = Some(self.cursor),
                 (MouseButton::Right, ElementState::Released) => self.dragging = None,
                 _ => {}
@@ -257,16 +261,20 @@ impl ApplicationHandler for App {
                     let screen = &mut self.engine.state.screen;
                     screen.fullscreen = !screen.fullscreen;
                 }
-                Key::Named(NamedKey::Enter) => {
-                    let line = std::mem::take(&mut self.engine.state.input);
-                    self.engine.emit(Event::Text(line));
-                }
+                Key::Named(NamedKey::Enter) => match self.engine.state.focus.clone() {
+                    Some(focus) => self.engine.emit(Event::Submit { focus }),
+                    None => {
+                        let line = std::mem::take(&mut self.engine.state.input);
+                        self.engine.emit(Event::Text(line));
+                    }
+                },
+                Key::Named(NamedKey::Escape) => self.engine.state.focus = None,
                 Key::Named(NamedKey::Backspace) => {
-                    self.engine.state.input.pop();
+                    self.engine.state.typing().pop();
                 }
                 _ => {
                     if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
-                        self.engine.state.input.push_str(&t);
+                        self.engine.state.typing().push_str(&t);
                     }
                 }
             },

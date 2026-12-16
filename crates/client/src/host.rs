@@ -35,11 +35,13 @@ pub enum Event {
     Disconnected { reason: String },
     LocalServer { url: String },
     Click { x: f32, y: f32 },
+    Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
-    Wheel { steps: i32 },
+    Wheel { steps: i32, x: f32, y: f32 },
     Zoom { level: i32 },
     Drag { dx: f32, dy: f32 },
     Text(String),
+    Submit { focus: Focus },
     RoomEntered { room_id: i32 },
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
@@ -144,6 +146,24 @@ pub struct State {
     pub placing: Option<i32>,
     pub whisper: Option<String>,
     pub hud: HudLayout,
+    pub focus: Option<Focus>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Focus {
+    pub owner: &'static str,
+    pub field: &'static str,
+    pub text: String,
+}
+
+impl Focus {
+    pub fn new(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
+        Self { owner, field, text: text.into() }
+    }
+
+    pub fn is(&self, owner: &str, field: &str) -> bool {
+        self.owner == owner && self.field == field
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -170,6 +190,13 @@ impl Me {
 }
 
 impl State {
+    pub fn typing(&mut self) -> &mut String {
+        match self.focus.as_mut() {
+            Some(focus) => &mut focus.text,
+            None => &mut self.input,
+        }
+    }
+
     pub fn over_ui(&self, x: f32, y: f32) -> bool {
         let (x, y) = (x as i32, y as i32);
         self.ui_rects.iter().any(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)

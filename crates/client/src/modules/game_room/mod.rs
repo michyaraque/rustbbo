@@ -123,7 +123,8 @@ impl Module<Client> for Room {
                 self.pan[0] += dx;
                 self.pan[1] += dy;
             }
-            Event::Wheel { steps } => {
+            Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
+            Event::Wheel { steps, .. } => {
                 let zoom = (ctx.state.screen.room_zoom as i32 + steps).clamp(1, MAX_ZOOM);
                 ctx.state.screen.room_zoom = zoom as u32;
             }

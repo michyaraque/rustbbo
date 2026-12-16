@@ -8,6 +8,46 @@ fn interactive(node: &Node) -> bool {
     INTERACTIVE.contains(&&*node.kind) || node.params & INPUT_PROCESSOR != 0
 }
 
+const ITEMLIST: &str = "_ITEMLIST";
+const SCROLLBAR: &str = "_SCROLLBAR";
+const MIN_BAR: i32 = 12;
+
+fn sync_scrollbar(node: &mut Node) {
+    let Some(list) = node.children.iter().find(|c| c.has_tag(ITEMLIST)) else { return };
+    let (visible, extent, scroll) = (list.rect.h, list.extent, list.scroll);
+    let Some(track) = node.children.iter_mut().find(|c| c.has_tag(SCROLLBAR)).and_then(|s| s.find_mut("slider_track")) else { return };
+    let track_h = track.rect.h;
+    let Some(bar) = track.find_mut("slider_bar") else { return };
+    let (h, y) = if extent <= visible || extent == 0 {
+        (track_h, 0)
+    } else {
+        let h = (track_h * visible / extent).clamp(MIN_BAR, track_h);
+        (h, (track_h - h) * scroll / (extent - visible))
+    };
+    let width = bar.rect.w;
+    bar.rect.y = y;
+    bar.resize(width, h);
+}
+
+fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32) -> bool {
+    if !node.visible {
+        return false;
+    }
+    let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+    let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
+    if !inside {
+        return false;
+    }
+    if node.children.iter_mut().any(|c| scroll_at(c, (r.x, r.y), point, delta)) {
+        return true;
+    }
+    if node.has_tag(ITEMLIST) && node.extent > node.rect.h {
+        node.scroll = (node.scroll + delta).clamp(0, node.extent - node.rect.h);
+        return true;
+    }
+    false
+}
+
 fn arrange(node: &mut Node) {
     let width = node.rect.w;
     for child in &mut node.children {
@@ -20,12 +60,16 @@ fn arrange(node: &mut Node) {
     let spacing = node.var("spacing").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
     match &*node.kind {
         "itemlist" | "itemlist_vertical" => {
-            let mut y = 0;
+            let viewport = node.has_tag(ITEMLIST);
+            let mut y = if viewport { -node.scroll } else { 0 };
             for c in node.children.iter_mut().filter(|c| c.visible) {
                 c.rect.y = y;
                 y += c.rect.h + spacing;
             }
-            node.rect.h = (y - spacing).max(0);
+            node.extent = (y - spacing + if viewport { node.scroll } else { 0 }).max(0);
+            if !viewport {
+                node.rect.h = node.extent;
+            }
         }
         "itemlist_horizontal" => {
             let mut x = 0;
@@ -45,6 +89,7 @@ fn arrange(node: &mut Node) {
                 x += c.rect.w + spacing;
             }
         }
+        "scrollable_itemlist_vertical" => sync_scrollbar(node),
         _ if node.params & EXPAND_TO_CHILDREN != 0 => {
             let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
             let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
@@ -130,6 +175,14 @@ impl Window {
         walk(&self.root, self.origin, name)
     }
 
+    pub fn scroll_at(&mut self, x: i32, y: i32, delta: i32) -> bool {
+        let scrolled = self.visible && scroll_at(&mut self.root, self.origin, (x, y), delta);
+        if scrolled {
+            self.arrange();
+        }
+        scrolled
+    }
+
     pub fn drag_handle(&self, x: i32, y: i32) -> bool {
         fn walk(node: &Node, origin: (i32, i32), point: (i32, i32)) -> bool {
             if !node.visible {
@@ -184,6 +237,22 @@ mod tests {
           <container x="0" y="54" width="100" height="26" params="0" style="0" name="wave"><children>
             <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
         </children></itemlist></children></container></window></layout>"#;
+
+    #[test]
+    fn viewport_lists_scroll_within_their_content() {
+        let xml = r#"<layout><window><itemlist_vertical x="0" y="0" width="50" height="20" params="0" style="0" name="list" tags="_ITEMLIST"><children>
+            <region x="0" y="0" width="50" height="15" params="0" style="0" name="a"/>
+            <region x="0" y="0" width="50" height="15" params="0" style="0" name="b"/>
+            <region x="0" y="0" width="50" height="15" params="0" style="0" name="c"/>
+        </children></itemlist_vertical></window></layout>"#;
+        let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+        w.arrange();
+        assert_eq!((w.root.rect.h, w.root.extent), (20, 45));
+        assert!(w.scroll_at(10, 10, 100));
+        assert_eq!(w.root.scroll, 25);
+        assert_eq!(w.root.find_mut("b").unwrap().rect.y, 15 - 25);
+        assert!(!w.scroll_at(10, 30, 5));
+    }
 
     #[test]
     fn stacks_visible_items_and_hits_named_buttons() {

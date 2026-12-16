@@ -28,6 +28,7 @@ pub struct TextSpec<'a> {
     pub color: u32,
     pub align: Align,
     pub etching: Option<Etching>,
+    pub caret: bool,
 }
 
 fn hex(value: &str) -> Option<u32> {
@@ -70,6 +71,7 @@ fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         color: node.var("text_color").and_then(hex).or(base.color).unwrap_or(0) & 0xFF_FFFF,
         align,
         etching,
+        caret: node.var("caret") == Some("true"),
     }
 }
 
@@ -186,8 +188,9 @@ impl<'a, S: Skins> Painter<'a, S> {
         }
         match &*node.kind {
             "text" | "input" | "label" => {
-                if !node.caption.is_empty() {
-                    out.push(Command::Text { rect, text: &node.caption, spec: text_spec(node, &self.theme.text) });
+                let spec = text_spec(node, &self.theme.text);
+                if !node.caption.is_empty() || spec.caret {
+                    out.push(Command::Text { rect, text: &node.caption, spec });
                 }
             }
             "static_bitmap" | "bitmap" => {
