@@ -1,0 +1,68 @@
+mod chat;
+mod objects;
+mod room;
+mod units;
+
+pub use chat::*;
+pub use objects::*;
+pub use room::*;
+pub use units::*;
+
+pub(crate) fn float(s: &str) -> f64 {
+    s.trim().parse().unwrap_or(0.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wire::Reader;
+    use crate::wire::Writer;
+
+    fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        f(&mut w);
+        w.finish();
+        out[6..].to_vec()
+    }
+
+    #[test]
+    fn floor_object_with_map_stuff_and_serial() {
+        let b = body(|w| {
+            w.int(0);
+            w.int(1).int(7).int(30).int(3).int(4).int(10).str("1.5").str("1.0").int(0);
+            w.int(1 | 256).int(1).str("state").str("2").int(5).int(100);
+            w.int(-1).int(0).int(9);
+        });
+        let objs = parse_objects(&mut Reader::new(&b)).unwrap();
+        assert_eq!(objs.len(), 1);
+        let o = &objs[0];
+        assert_eq!((o.id, o.type_id, o.x, o.y, o.direction, o.z), (7, 30, 3, 4, 90, 1.5));
+        assert_eq!(o.data.state, "2");
+        assert_eq!(o.data.unique_serial, Some((5, 100)));
+        assert_eq!(o.owner_id, 9);
+    }
+
+    #[test]
+    fn user_status_walk_and_sit() {
+        let b = body(|w| {
+            w.int(1).int(3).int(5).int(6).str("0.0").int(2).int(2).int(0).str("/mv 6,7,0.0/sit 0.5 1/").int(0);
+        });
+        let s = &parse_statuses(&mut Reader::new(&b)).unwrap()[0];
+        assert_eq!((s.index, s.x, s.y, s.body), (3, 5, 6, 90));
+        assert_eq!(s.target, Some((6, 7, 0.0)));
+        assert_eq!(s.posture, Some(("sit".to_string(), 0.5)));
+        assert!(s.sit_can_stand_up);
+    }
+
+    #[test]
+    fn user_unit() {
+        let b = body(|w| {
+            w.int(1);
+            w.int(42).str("Neo").str("hi").str("hd-180-1").int(0).int(3).int(4).str("0.0").int(2).int(1);
+            w.str("M").int(0).int(0).str("").str("").int(10).bool(false).str("").str("").int(0).int(0).int(0);
+        });
+        let u = &parse_units(&mut Reader::new(&b)).unwrap()[0];
+        assert_eq!((u.web_id, u.name.as_str(), u.kind, u.direction), (42, "Neo", UnitKind::User, 90));
+    }
+}
