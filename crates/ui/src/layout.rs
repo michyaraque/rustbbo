@@ -27,6 +27,7 @@ pub struct Node {
     pub dynamic: Option<DynamicStyle>,
     pub blend: f32,
     pub background: bool,
+    pub clipping: bool,
     pub children: Vec<Node>,
     pub state: State,
 }
@@ -65,13 +66,22 @@ pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
 impl Node {
     fn from_element(e: &Element, lookup: &impl Fn(&str) -> Option<String>) -> Self {
         let num = |k: &str| e.num(k).unwrap_or(0);
-        let vars = e
+        let vars: AHashMap<Box<str>, Box<str>> = e
             .child("variables")
             .into_iter()
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| Some((v.attr("key")?.into(), v.attr("value")?.into())))
             .collect();
-        let children = e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
+        let mut children: Vec<Node> =
+            e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
+        if e.name == "bubble" {
+            let margin = |key: &str| vars.get(key).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+            let (left, top) = (margin("margin_left"), margin("margin_top"));
+            for child in &mut children {
+                child.rect.x += left;
+                child.rect.y += top;
+            }
+        }
         Self {
             kind: e.name.as_str().into(),
             name: e.attr("name").unwrap_or_default().into(),
@@ -87,6 +97,7 @@ impl Node {
             dynamic: e.attr("dynamic_style").and_then(DynamicStyle::parse),
             blend: e.attr("blend").and_then(|b| b.parse().ok()).unwrap_or(1.0),
             background: e.attr("background") == Some("true"),
+            clipping: e.attr("clipping") != Some("false"),
             children,
             state: State::Default,
         }

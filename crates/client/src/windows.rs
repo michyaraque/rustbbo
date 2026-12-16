@@ -1,5 +1,5 @@
 use render::atlas::TexRect;
-use render::{DrawList, Quad};
+use render::{Clip, DrawList, Quad};
 use ui::layout::Node;
 use ui::paint::{Align, Command, Painter, Skins, TextSpec};
 use ui::skin::{Rect, Skin};
@@ -106,8 +106,11 @@ impl<'a> WindowPainter<'a> {
             let skins = StoreSkins { assets: self.assets, missing: Default::default() };
             let mut commands = Vec::new();
             Painter::new(&self.ui.theme, &skins).paint(root, origin, &mut commands);
+            let mut clip = None;
             for c in commands {
+                let start = self.out.quads.len();
                 match c {
+                    Command::Clip(rect) => clip = rect,
                     Command::Bitmap { name, dest, effect } => {
                         if let Some(&(_, quads)) = self.bitmaps.iter().find(|(n, _)| *n == name) {
                             for q in quads {
@@ -144,6 +147,12 @@ impl<'a> WindowPainter<'a> {
                         push(self.out, quad, color, &effect);
                     }
                     Command::Text { rect, text, spec } => draw_text(self.text, self.out, rect, text, &spec),
+                }
+                if let Some(r) = clip {
+                    let rect = Clip::Rect { x: r.x as f32, y: r.y as f32, w: r.w as f32, h: r.h as f32 };
+                    for q in self.out.quads[start..].iter_mut().filter(|q| q.clip == Clip::None) {
+                        q.clip = rect;
+                    }
                 }
             }
             skins.missing.into_inner()

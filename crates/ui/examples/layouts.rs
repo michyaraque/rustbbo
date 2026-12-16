@@ -44,6 +44,7 @@ fn main() {
             Command::Text { text, rect, spec } => println!("text {text:?} {rect:?} {} {}", spec.face, spec.size),
             Command::Bitmap { name, dest, .. } => println!("bitmap {name} {dest:?}"),
             Command::Fill { rect, color, .. } => println!("fill {rect:?} {color:06x}"),
+            Command::Clip(clip) => println!("clip {clip:?}"),
         }
     }
     println!("missing skins: {:?}", folder.0.borrow());

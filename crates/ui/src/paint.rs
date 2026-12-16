@@ -5,6 +5,7 @@ use crate::text::{TextStyle, TextStyles};
 
 const BUTTON_MARGIN: (i32, i32) = (8, 4);
 const PARENT_CONTEXT: u32 = 16;
+const POINTER: (i32, i32) = (13, 9);
 const ALIGN_RIGHT: u32 = 1 << 18;
 const ALIGN_CENTER: u32 = 1 << 19 | 1 << 18;
 const DEFAULT_BITMAP_ETCHING: (i32, i32) = (0, -1);
@@ -102,6 +103,7 @@ pub enum Command<'a> {
         color: u32,
         effect: Effect,
     },
+    Clip(Option<Rect>),
     Text {
         rect: Rect,
         text: &'a str,
@@ -118,10 +120,12 @@ pub struct Painter<'a, S: Skins> {
     pub theme: &'a Theme,
     pub skins: &'a S,
     pieces: Vec<Piece>,
+    clip: Option<Rect>,
 }
 
 #[derive(Clone, Copy, Default)]
 struct Inherited {
+    clip: Option<Rect>,
     effect: Effect,
     style: Option<(DynamicStyle, State)>,
 }
@@ -138,7 +142,7 @@ fn role(node: &Node) -> Option<Role> {
 
 impl<'a, S: Skins> Painter<'a, S> {
     pub fn new(theme: &'a Theme, skins: &'a S) -> Self {
-        Self { theme, skins, pieces: Vec::new() }
+        Self { theme, skins, pieces: Vec::new(), clip: None }
     }
 
     pub fn paint(&mut self, node: &'a Node, origin: (i32, i32), out: &mut Vec<Command<'a>>) {
@@ -176,6 +180,12 @@ impl<'a, S: Skins> Painter<'a, S> {
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
+        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input");
+        let clip = if node.clipping && !sized_by_text { Some(inherited.clip.map_or(rect, |c| c.intersect(rect))) } else { inherited.clip };
+        if out.is_empty() || self.clip != clip {
+            self.clip = clip;
+            out.push(Command::Clip(clip));
+        }
         match &*node.kind {
             "text" | "input" | "label" => {
                 if !node.caption.is_empty() {
@@ -194,7 +204,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                         tiled: false,
                         mirrored,
                         centered,
-                        color: None,
+                        color: node.color,
                         effect: local,
                     }),
                     None if !node.name.is_empty() => out.push(Command::Bitmap { name: &node.name, dest: rect, effect: local }),
@@ -209,6 +219,10 @@ impl<'a, S: Skins> Painter<'a, S> {
                     out.push(Command::Fill { rect, color, effect: local.fade(node.alpha as f32 / 255.0) });
                 }
                 self.skinned(node, kind, rect, local, out);
+                if kind == "bubble" {
+                    let pointer = Rect::new(rect.x + (rect.w - POINTER.0) / 2, rect.y + rect.h - POINTER.1, POINTER.0, POINTER.1);
+                    self.skinned(node, "bubble_pointer_down", pointer, local, out);
+                }
                 if kind == "button" && !node.caption.is_empty() {
                     out.push(Command::Text {
                         rect: Rect::new(
@@ -231,7 +245,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 }
             }
         }
-        let passed = Inherited { effect: Effect { etching: None, ..local }, style };
+        let passed = Inherited { clip, effect: Effect { etching: None, ..local }, style };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);
