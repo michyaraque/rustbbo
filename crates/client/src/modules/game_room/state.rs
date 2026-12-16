@@ -154,16 +154,25 @@ impl RoomView {
         room::scene::wall_hole(p, DVec3::new(d.x, d.y, d.z), DOOR_MASK_PX.0 / UNIT_PX, DOOR_MASK_PX.1 / UNIT_PX, DOOR_BELOW)
     }
 
-    pub fn wall_location(&self, spot: &WallSpot) -> Option<DVec3> {
+    fn wall_tile_height(&self) -> Option<impl Fn(i32, i32) -> f64 + '_> {
         let parser = self.parser.as_ref()?;
         let door = self.door.map(|d| {
             let tile = if d.direction == 90 { ((d.x - 0.5) as i32, d.y as i32) } else { (d.x as i32, (d.y - 0.5) as i32) };
             (tile, d.z + parser.wall_height())
         });
-        Some(spot.location(self.geometry.scale(), |x, y| match door {
+        Some(move |x: i32, y: i32| match door {
             Some((tile, h)) if tile == (x, y) => h,
             _ => parser.legacy_height(x, y),
-        }))
+        })
+    }
+
+    pub fn wall_location(&self, spot: &WallSpot) -> Option<DVec3> {
+        Some(spot.location(self.geometry.scale(), self.wall_tile_height()?))
+    }
+
+    pub fn wall_spot(&self, local: DVec2) -> Option<WallSpot> {
+        let (point, direction) = room::scene::wall_at(&self.geometry, &self.planes, local)?;
+        WallSpot::from_point(point, direction, self.geometry.scale(), self.wall_tile_height()?)
     }
 
     pub fn wall_screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {

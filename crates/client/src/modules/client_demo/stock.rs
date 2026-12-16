@@ -11,22 +11,32 @@ const STOCK: [(&str, usize); 6] = [
     ("bed_polyfon*2", 1),
     ("chair_norja*2", 2),
 ];
+const WALL_STOCK: [(&str, usize); 2] = [("wallmirror", 1), ("hc_wall_lamp", 2)];
 const FIRST_ID: i32 = 5000;
+const WALL_LOCATION: &str = ":w=";
 
-pub fn initial(furnidata: &Furnidata) -> Vec<(i32, FurniType)> {
-    STOCK
-        .iter()
-        .filter_map(|&(class, n)| furnidata.find_floor(class).map(|f| (f.clone(), n)))
-        .flat_map(|(f, n)| std::iter::repeat_n(f, n))
+#[derive(Clone)]
+pub struct Stocked {
+    pub id: i32,
+    pub kind: FurniType,
+    pub wall: bool,
+}
+
+pub fn initial(furnidata: &Furnidata) -> Vec<Stocked> {
+    let floor = STOCK.iter().filter_map(|&(class, n)| furnidata.find_floor(class).map(|f| (f.clone(), n, false)));
+    let wall = WALL_STOCK.iter().filter_map(|&(class, n)| furnidata.find_wall(class).map(|f| (f.clone(), n, true)));
+    floor
+        .chain(wall)
+        .flat_map(|(f, n, wall)| std::iter::repeat_n((f, wall), n))
         .enumerate()
-        .map(|(i, f)| (FIRST_ID + i as i32, f))
+        .map(|(i, (kind, wall))| Stocked { id: FIRST_ID + i as i32, kind, wall })
         .collect()
 }
 
-fn item(id: i32, f: &FurniType) -> InventoryItem {
+fn item(id: i32, f: &FurniType, wall: bool) -> InventoryItem {
     InventoryItem {
         id,
-        wall: false,
+        wall,
         ref_id: id,
         type_id: f.id,
         category: 1,
@@ -46,20 +56,23 @@ impl DemoRoom {
     pub fn send_inventory(&self, out: &mut impl Sink) -> Result<(), String> {
         out.send("FurniList", |w| {
             w.int(1).int(0).int(self.stock.len() as i32);
-            for (id, f) in &self.stock {
-                item(*id, f).write(w);
+            for s in &self.stock {
+                item(s.id, &s.kind, s.wall).write(w);
             }
         })
     }
 
     pub fn place_from_stock(&mut self, out: &mut impl Sink, command: &str) -> Result<(), String> {
+        if let Some((id, location)) = command.split_once(' ').filter(|(_, rest)| rest.starts_with(WALL_LOCATION)) {
+            return self.hang_from_stock(out, id.parse().unwrap_or(-1), location);
+        }
         let mut parts = command.split(' ').map(|p| p.parse::<i32>().unwrap_or(-1));
         let (Some(id), Some(x), Some(y), Some(dir)) = (parts.next(), parts.next(), parts.next(), parts.next()) else { return Ok(()) };
-        let Some(i) = self.stock.iter().position(|(sid, _)| *sid == id) else { return Ok(()) };
+        let Some(i) = self.stock.iter().position(|s| s.id == id && !s.wall) else { return Ok(()) };
         if self.map.get(x, y) < 0 || self.furni.iter().any(|f| f.covers(x, y) && !f.stand) {
             return Ok(());
         }
-        let (_, kind) = self.stock.remove(i);
+        let kind = self.stock.remove(i).kind;
         let placed = Furni::of(&kind, x, y, self.floor(x, y), dir, "0");
         self.furni.push(placed);
         let index = self.furni.len() - 1;
@@ -67,6 +80,19 @@ impl DemoRoom {
         out.send("ObjectAdd", |w| {
             Self::object(w, index, f);
             w.str("Demo");
+        })?;
+        out.send("FurniListRemove", |w| {
+            w.int(id);
+        })
+    }
+
+    fn hang_from_stock(&mut self, out: &mut impl Sink, id: i32, location: &str) -> Result<(), String> {
+        let Some(i) = self.stock.iter().position(|s| s.id == id && s.wall) else { return Ok(()) };
+        let kind = self.stock.remove(i).kind;
+        let wall_id = 2000 + self.wall.len() as i32;
+        self.wall.push((kind.id, location.to_string(), "0".to_string()));
+        out.send("ItemAdd", |w| {
+            w.str(&wall_id.to_string()).int(kind.id).str(location).str("0").int(-1).int(0).int(1).str("Demo");
         })?;
         out.send("FurniListRemove", |w| {
             w.int(id);

@@ -153,6 +153,7 @@ pub struct State {
     pub focus: Option<Focus>,
     pub modifiers: Modifiers,
     pub hover_tile: Option<(i32, i32)>,
+    pub hover_wall: Option<room::scene::WallSpot>,
     pub pointer_captured: bool,
 }
 
