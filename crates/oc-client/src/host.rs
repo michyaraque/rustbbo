@@ -10,6 +10,8 @@ use oc_render::{DrawList, TexRect};
 use crate::content::ClientContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::net::Endpoint;
+use crate::engine::text::TextCache;
+use crate::modules::game_avatar::Units;
 use crate::modules::game_room::RoomView;
 use crate::view::Painter;
 
@@ -97,6 +99,19 @@ pub struct State {
     pub boot: Option<Boot>,
     pub local_server: Option<String>,
     pub room: Option<RoomView>,
+    pub units: Units,
+    pub text: TextCache,
+    pub input: String,
+    pub stats: Stats,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Stats {
+    pub fps: f32,
+    pub quads: usize,
+    pub draw_calls: usize,
+    pub atlas_bytes: u64,
+    pub atlas_pages: usize,
 }
 
 #[derive(Default)]

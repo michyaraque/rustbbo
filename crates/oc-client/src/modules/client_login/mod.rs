@@ -69,6 +69,11 @@ impl Module<Client> for Login {
                 if ctx.state.settings.demo {
                     protocol.key = Some(String::new());
                 }
+                for (face, bytes) in &booted.content.fonts {
+                    if let Err(e) = ctx.state.text.add_font(*face, bytes) {
+                        log::warn!("font {}: {e}", face.asset());
+                    }
+                }
                 ctx.state.boot = Some(Boot { protocol: Arc::new(protocol), gamedata: booted.gamedata, content: booted.content });
                 self.connect(ctx);
             }

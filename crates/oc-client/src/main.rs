@@ -106,7 +106,6 @@ struct App {
     last: Instant,
     cursor: (f32, f32),
     dragging: Option<(f32, f32)>,
-    typed: String,
 }
 
 impl App {
@@ -199,15 +198,15 @@ impl ApplicationHandler for App {
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key
             {
                 Key::Named(NamedKey::Enter) => {
-                    let line = std::mem::take(&mut self.typed);
+                    let line = std::mem::take(&mut self.engine.state.input);
                     self.engine.emit(Event::Text(line));
                 }
                 Key::Named(NamedKey::Backspace) => {
-                    self.typed.pop();
+                    self.engine.state.input.pop();
                 }
                 _ => {
-                    if let Some(t) = text {
-                        self.typed.push_str(&t);
+                    if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
+                        self.engine.state.input.push_str(&t);
                     }
                 }
             },
@@ -230,6 +229,6 @@ fn main() {
     engine.start();
     let event_loop = EventLoop::new().expect("event loop");
     event_loop.set_control_flow(ControlFlow::Poll);
-    let mut app = App { engine, gpu: None, last: Instant::now(), cursor: (0.0, 0.0), dragging: None, typed: String::new() };
+    let mut app = App { engine, gpu: None, last: Instant::now(), cursor: (0.0, 0.0), dragging: None };
     event_loop.run_app(&mut app).expect("run app");
 }

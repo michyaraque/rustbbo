@@ -1,6 +1,8 @@
 use ahash::AHashMap;
 use oc_assets::fetch::Http;
 use oc_room::materials::RoomMaterials;
+
+use crate::engine::text::FontFace;
 use serde::Deserialize;
 
 pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/140_classic-js-017c98ab5911/generated";
@@ -43,12 +45,24 @@ impl Bundle {
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
+    pub fonts: Vec<(FontFace, bytes::Bytes)>,
 }
 
 impl ClientContent {
     pub fn load(http: &Http, root: &str) -> Result<Self, String> {
         let room = Bundle::load(http, root, "room-content")?;
         let materials = RoomMaterials::parse(&room.text(http, "room_visualization")?).map_err(|e| e.to_string())?;
-        Ok(Self { room, materials })
+        let ui = Bundle::load(http, root, "window-manager-com")?;
+        let fonts = FontFace::ALL
+            .iter()
+            .filter_map(|&face| {
+                let bytes = ui.url(face.asset()).and_then(|u| http.get(&u).ok());
+                if bytes.is_none() {
+                    log::warn!("font {} unavailable", face.asset());
+                }
+                Some((face, bytes?))
+            })
+            .collect();
+        Ok(Self { room, materials, fonts })
     }
 }

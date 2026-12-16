@@ -19,9 +19,18 @@ pub struct Unit {
 }
 
 #[derive(Default)]
-pub struct Avatars {
-    units: AHashMap<i32, Unit>,
+pub struct Units {
+    pub map: AHashMap<i32, Unit>,
 }
+
+impl Units {
+    pub fn get(&self, index: i32) -> Option<&Unit> {
+        self.map.get(&index)
+    }
+}
+
+#[derive(Default)]
+pub struct Avatars;
 
 impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
@@ -31,19 +40,19 @@ impl ModuleDef<Client> for Avatars {
         .layer(20);
 }
 
-impl Avatars {
+impl Units {
     fn handle(&mut self, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "Users" => {
                 for info in parse_units(r)? {
                     let at = DVec3::new(info.x as f64, info.y as f64, info.z);
                     let body = info.direction;
-                    self.units.insert(info.index, Unit { motion: Motion::at(at), body, head: body, posture: None, info });
+                    self.map.insert(info.index, Unit { motion: Motion::at(at), body, head: body, posture: None, info });
                 }
             }
             "UserUpdate" => {
                 for s in parse_statuses(r)? {
-                    let Some(u) = self.units.get_mut(&s.index) else {
+                    let Some(u) = self.map.get_mut(&s.index) else {
                         continue;
                     };
                     let lift = s.posture.as_ref().map_or(0.0, |p| p.1);
@@ -59,12 +68,12 @@ impl Avatars {
             }
             "UserRemove" => {
                 let index: i32 = r.str()?.trim().parse().unwrap_or(-1);
-                self.units.remove(&index);
+                self.map.remove(&index);
             }
             "UserChange" => {
                 let index = r.int()?;
                 let figure = r.string()?;
-                if let Some(u) = self.units.get_mut(&index) {
+                if let Some(u) = self.map.get_mut(&index) {
                     u.info.figure = figure;
                 }
             }
@@ -75,20 +84,24 @@ impl Avatars {
 }
 
 impl Module<Client> for Avatars {
-    fn packet(&mut self, _ctx: &mut Ctx, name: &str, r: &mut Reader) {
-        if let Err(e) = self.handle(name, r) {
+    fn unload(&mut self, ctx: &mut Ctx) {
+        ctx.state.units.map.clear();
+    }
+
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if let Err(e) = ctx.state.units.handle(name, r) {
             log::warn!("{name}: {e}");
         }
     }
 
-    fn event(&mut self, _ctx: &mut Ctx, event: &Event) {
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::RoomEntered { .. } = event {
-            self.units.clear();
+            ctx.state.units.map.clear();
         }
     }
 
-    fn update(&mut self, _ctx: &mut Ctx, dt: f32) {
-        for u in self.units.values_mut() {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        for u in ctx.state.units.map.values_mut() {
             u.motion.advance(dt as f64 * 1000.0);
         }
     }
@@ -100,7 +113,7 @@ impl Module<Client> for Avatars {
         let screen = ctx.state.screen;
         let center = screen.center();
         let s = view.geometry.scale() as f32;
-        for u in self.units.values() {
+        for u in ctx.state.units.map.values() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else {
                 continue;
             };
