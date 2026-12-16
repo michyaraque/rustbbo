@@ -312,7 +312,6 @@ impl Include {
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
-    pub fonts: Vec<(FontFace, bytes::Bytes)>,
     pub avatar: AvatarContent,
     pub chat: ChatSkins,
     pub ui: UiContent,
@@ -323,17 +322,6 @@ impl ClientContent {
     pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
         let room = Bundle::load(http, root, "room-content")?;
         let materials = RoomMaterials::parse(&room.text(http, "room_visualization")?).map_err(|e| e.to_string())?;
-        let ui = Bundle::load(http, root, "window-manager-com")?;
-        let fonts = FontFace::ALL
-            .iter()
-            .filter_map(|&face| {
-                let bytes = ui.url(face.asset()).and_then(|u| http.get(&u).ok());
-                if bytes.is_none() {
-                    log::warn!("font {} unavailable", face.asset());
-                }
-                Some((face, bytes?))
-            })
-            .collect();
         let avatar = AvatarContent::load(http, root, gamedata)?;
         let chat = ChatSkins::load(http, root)?;
         let ui = UiContent::load(http, root, gamedata)?;
@@ -341,6 +329,18 @@ impl ClientContent {
             .into_iter()
             .filter_map(|n| Include::load(http, root, n).map_err(|e| log::warn!("{n}: {e}")).ok())
             .collect();
-        Ok(Self { room, materials, fonts, avatar, chat, ui, includes })
+        Ok(Self { room, materials, avatar, chat, ui, includes })
     }
+}
+
+pub fn load_fonts(http: &Http, root: &str) -> Result<Vec<(FontFace, text::Font)>, String> {
+    let bundle = Bundle::load(http, root, "window-manager-com")?;
+    Ok(FontFace::ALL
+        .iter()
+        .filter_map(|&face| {
+            let bytes = bundle.url(face.asset()).ok_or("missing".to_string()).and_then(|u| http.get(&u).map_err(|e| e.to_string()));
+            let font = bytes.and_then(|b| text::Font::parse(&b).map_err(|e| e.to_string()));
+            font.map(|f| (face, f)).map_err(|e| log::warn!("font {}: {e}", face.asset())).ok()
+        })
+        .collect())
 }

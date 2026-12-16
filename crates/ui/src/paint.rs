@@ -4,7 +4,7 @@ use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
-use crate::text::{TextStyle, TextStyles};
+use crate::text::{AntiAlias, Rendering, TextStyle, TextStyles};
 
 const DEFAULT_BITMAP_ETCHING: (i32, i32) = (0, -1);
 
@@ -29,6 +29,8 @@ pub struct TextSpec<'a> {
     pub underline: bool,
     pub color: u32,
     pub align: Align,
+    pub field_align: Align,
+    pub rendering: Rendering,
     pub etching: Option<Etching>,
     pub caret: bool,
     pub wrap: bool,
@@ -66,6 +68,13 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         let (dx, dy) = etching_offset(node.var("etching_position")?)?;
         Some(Etching { argb, dx, dy })
     });
+    let label = &*node.kind == "label";
+    let field_align = match node.var("auto_size") {
+        Some("center") if !label => Align::Center,
+        Some("right") if !label => Align::Right,
+        _ => Align::Left,
+    };
+    let antialias = if label { AntiAlias::Advanced } else { base.rendering.antialias };
     TextSpec {
         face: node.var("font_face").unwrap_or(&base.face),
         size: node.var("font_size").and_then(|s| s.parse().ok()).unwrap_or(base.size),
@@ -73,6 +82,8 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         underline: node.var("underline").map_or(base.underline, |u| u == "true"),
         color: node.var("text_color").and_then(hex).or(base.color).unwrap_or(0) & 0xFF_FFFF,
         align,
+        field_align,
+        rendering: Rendering { antialias, ..base.rendering },
         etching,
         caret: node.var("caret") == Some("true"),
         wrap: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),

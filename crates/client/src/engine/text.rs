@@ -1,9 +1,9 @@
+use std::borrow::Cow;
+
 use ahash::AHashMap;
+use assets::cache::{ByteLru, Weigh};
 use render::{DrawList, Quad, Region, Renderer, TexRect};
-use swash::scale::image::Content;
-use swash::scale::{Render, ScaleContext, Source, StrikeWith};
-use swash::zeno::Format;
-use swash::{FontRef, GlyphId};
+use text::{ColorType, Font, Options, Quality};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FontFace {
@@ -18,10 +18,10 @@ impl FontFace {
 
     pub fn asset(self) -> &'static str {
         match self {
-            FontFace::Volter => "volter",
-            FontFace::VolterBold => "volterb",
-            FontFace::Ubuntu => "ubuntu_regular",
-            FontFace::UbuntuBold => "ubuntu_bold",
+            FontFace::Volter => "volter_air51",
+            FontFace::VolterBold => "volterb_air51",
+            FontFace::Ubuntu => "ubuntu_regular_air51",
+            FontFace::UbuntuBold => "ubuntu_bold_air51",
         }
     }
 
@@ -31,18 +31,16 @@ impl FontFace {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-struct GlyphKey {
-    face: FontFace,
-    ch: char,
-    size: u16,
+pub enum Antialias {
+    Normal,
+    Advanced { sharpness: i16, thickness: i16 },
 }
 
-#[derive(Debug, Clone, Copy)]
-struct Glyph {
-    tex: Option<TexRect>,
-    left: i16,
-    top: i16,
-    advance: f32,
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Align {
+    Left,
+    Center,
+    Right,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -51,138 +49,209 @@ pub struct Style {
     pub size: u16,
     pub color: u32,
     pub alpha: u8,
+    pub antialias: Antialias,
+    pub align: Align,
 }
 
 impl Style {
     pub const fn new(face: FontFace, size: u16, color: u32) -> Self {
-        Self { face, size, color, alpha: 255 }
+        let antialias = match face {
+            FontFace::Volter | FontFace::VolterBold => Antialias::Normal,
+            FontFace::Ubuntu | FontFace::UbuntuBold => Antialias::Advanced { sharpness: 80, thickness: -15 },
+        };
+        Self { face, size, color, alpha: 255, antialias, align: Align::Left }
+    }
+
+    fn antialias(&self) -> Antialias {
+        match self.antialias {
+            Antialias::Normal if !self.face.pixel_font() => Antialias::Advanced { sharpness: 0, thickness: 0 },
+            other => other,
+        }
+    }
+
+    fn options(&self) -> Options {
+        let antialias = match self.antialias() {
+            Antialias::Normal => text::Antialias::Normal,
+            Antialias::Advanced { sharpness, thickness } => {
+                text::Antialias::Advanced { sharpness: sharpness as f64, thickness: thickness as f64 }
+            }
+        };
+        let align = match self.align {
+            Align::Left => text::Align::Left,
+            Align::Center => text::Align::Center,
+            Align::Right => text::Align::Right,
+        };
+        Options { color: self.color & 0xFF_FFFF, align, quality: Quality::Low, ..Options::new(self.size as u32, antialias) }
     }
 }
 
-struct FontData {
-    bytes: Vec<u8>,
-    offset: u32,
-    key: swash::CacheKey,
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct LayoutKey {
+    face: FontFace,
+    size: u16,
+    antialias: Antialias,
+    align: Align,
+    text: Box<str>,
 }
 
-impl FontData {
-    fn font(&self) -> FontRef<'_> {
-        FontRef { data: &self.bytes, offset: self.offset, key: self.key }
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+struct RunKey {
+    layout: LayoutKey,
+    tone: ColorType,
+}
+
+impl LayoutKey {
+    fn new(style: &Style, text: &str) -> Self {
+        Self { face: style.face, size: style.size, antialias: style.antialias(), align: style.align, text: text.into() }
     }
 }
 
-#[derive(Default)]
+struct Width(f32, usize);
+
+impl Weigh for Width {
+    fn weight(&self) -> usize {
+        self.1
+    }
+}
+
+struct Run {
+    region: Region,
+    baseline: f32,
+    text_width: f32,
+}
+
+impl Weigh for Run {
+    fn weight(&self) -> usize {
+        self.region.rect.w as usize * self.region.rect.h as usize * 4
+    }
+}
+
+struct Pending {
+    width: u32,
+    height: u32,
+    rgba: Vec<u8>,
+    baseline: f32,
+    text_width: f32,
+}
+
+const RUN_BUDGET: usize = 4 * 1024 * 1024;
+const WIDTH_BUDGET: usize = 256 * 1024;
+
 pub struct TextCache {
-    fonts: AHashMap<FontFace, FontData>,
-    glyphs: AHashMap<GlyphKey, Glyph>,
-    pending: Vec<(GlyphKey, u32, u32, Vec<u8>)>,
-    regions: Vec<Region>,
-    context: ScaleContext,
+    fonts: AHashMap<FontFace, Font>,
+    runs: ByteLru<RunKey, Run>,
+    widths: ByteLru<LayoutKey, Width>,
+    pending: AHashMap<RunKey, Pending>,
+    retired: Vec<Region>,
     pub white: TexRect,
 }
 
-const CONTRAST: f32 = 2.4;
-
-fn sharpen(a: u8) -> u8 {
-    (((a as f32 / 255.0 - 0.5) * CONTRAST + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8
-}
-
-fn coverage_to_rgba(content: Content, data: &[u8], pixel_font: bool) -> Vec<u8> {
-    let alpha = |a: u8| if pixel_font { if a >= 128 { 255 } else { 0 } } else { sharpen(a) };
-    match content {
-        Content::Mask => data.iter().flat_map(|&a| [alpha(a); 4]).collect(),
-        Content::SubpixelMask => data.as_chunks::<4>().0.iter().flat_map(|p| [alpha(p[1]); 4]).collect(),
-        Content::Color => data.to_vec(),
+impl Default for TextCache {
+    fn default() -> Self {
+        Self {
+            fonts: AHashMap::new(),
+            runs: ByteLru::new(RUN_BUDGET),
+            widths: ByteLru::new(WIDTH_BUDGET),
+            pending: AHashMap::new(),
+            retired: Vec::new(),
+            white: TexRect::default(),
+        }
     }
 }
 
+fn js_round(x: f32) -> f32 {
+    let floor = x.floor();
+    if x - floor >= 0.5 { floor + 1.0 } else { floor }
+}
+
+fn supported<'a>(font: &Font, text: &'a str) -> Cow<'a, str> {
+    let fits = |c: char| c.encode_utf16(&mut [0; 2]).iter().all(|&u| font.supports(u as u32));
+    if text.chars().all(fits) {
+        return Cow::Borrowed(text);
+    }
+    let fallback = if fits('?') { "?" } else { "" };
+    Cow::Owned(text.chars().map(|c| if fits(c) { c.to_string() } else { fallback.to_string() }).collect())
+}
+
 impl TextCache {
-    pub fn add_font(&mut self, face: FontFace, data: &[u8]) -> Result<(), String> {
-        let font = FontRef::from_index(data, 0).ok_or("not a font")?;
-        let (offset, key) = (font.offset, font.key);
-        self.fonts.insert(face, FontData { bytes: data.to_vec(), offset, key });
-        Ok(())
+    pub fn add_font(&mut self, face: FontFace, font: Font) {
+        self.fonts.insert(face, font);
+        self.widths = ByteLru::new(WIDTH_BUDGET);
     }
 
     pub fn is_ready(&self, face: FontFace) -> bool {
         self.fonts.contains_key(&face)
     }
 
-    fn glyph(&mut self, key: GlyphKey) -> Option<Glyph> {
-        if let Some(g) = self.glyphs.get(&key) {
-            return Some(*g);
-        }
-        let data = self.fonts.get(&key.face)?;
-        let font = data.font();
-        let id: GlyphId = font.charmap().map(key.ch);
-        let advance = font.glyph_metrics(&[]).scale(key.size as f32).advance_width(id).round();
-        let mut scaler = self.context.builder(font).size(key.size as f32).hint(true).build();
-        let image = Render::new(&[
-            Source::ColorOutline(0),
-            Source::ColorBitmap(StrikeWith::BestFit),
-            Source::Bitmap(StrikeWith::ExactSize),
-            Source::Outline,
-        ])
-        .format(Format::Alpha)
-        .render(&mut scaler, id);
-        let mut glyph = Glyph { tex: None, left: 0, top: 0, advance };
-        if let Some(image) = image.filter(|i| i.placement.width > 0 && i.placement.height > 0) {
-            let p = image.placement;
-            glyph.left = p.left as i16;
-            glyph.top = -p.top as i16;
-            let rgba = coverage_to_rgba(image.content, &image.data, key.face.pixel_font());
-            self.pending.push((key, p.width, p.height, rgba));
-        }
-        self.glyphs.insert(key, glyph);
-        Some(glyph)
-    }
-
-    pub fn upload(&mut self, renderer: &mut Renderer) {
-        for (key, w, h, rgba) in self.pending.drain(..) {
-            if let Some(region) = renderer.upload(w, h, &rgba) {
-                if let Some(g) = self.glyphs.get_mut(&key) {
-                    g.tex = Some(region.rect);
-                }
-                self.regions.push(region);
-            }
-        }
-    }
-
-    fn metrics(&self, style: Style) -> Option<swash::Metrics> {
-        Some(self.fonts.get(&style.face)?.font().metrics(&[]).scale(style.size as f32))
+    fn metrics(&self, style: &Style) -> Option<text::FieldMetrics> {
+        Some(text::field_metrics(self.fonts.get(&style.face)?, &style.options()))
     }
 
     pub fn line_height(&self, style: Style) -> f32 {
-        self.metrics(style).map_or(style.size as f32 * 1.3, |m| (m.ascent + m.descent + m.leading).round())
+        self.metrics(&style).map_or(style.size as f32 * 1.3, |m| m.line_height as f32)
     }
 
     pub fn ascent(&self, style: Style) -> f32 {
-        self.metrics(style).map_or(style.size as f32, |m| m.ascent.round())
+        self.metrics(&style).map_or(style.size as f32, |m| m.baseline as f32)
     }
 
     pub fn width(&mut self, style: Style, text: &str) -> f32 {
-        text.chars().filter_map(|ch| self.glyph(GlyphKey { face: style.face, ch, size: style.size })).map(|g| g.advance).sum()
+        let Some(font) = self.fonts.get(&style.face) else { return 0.0 };
+        let key = LayoutKey::new(&style, text);
+        if let Some(w) = self.widths.get(&key) {
+            return w.0;
+        }
+        let width = text::measure(font, &supported(font, text), &style.options()).map_or(0.0, |l| l.text_width as f32);
+        self.widths.insert(key, Width(width, text.len() + 64));
+        width
+    }
+
+    fn rasterize(&mut self, key: &RunKey, style: &Style) -> Option<f32> {
+        if let Some(p) = self.pending.get(key) {
+            return Some(p.text_width);
+        }
+        let font = self.fonts.get(&style.face)?;
+        let bitmap = match text::render(font, &supported(font, &key.layout.text), &style.options()) {
+            Ok(b) => b,
+            Err(e) => {
+                log::debug!("native text {:?}: {e}", key.layout.text);
+                return None;
+            }
+        };
+        let rgba = bitmap.alpha().flat_map(|a| [a; 4]).collect();
+        let text_width = bitmap.layout.text_width as f32;
+        let pending = Pending { width: bitmap.width, height: bitmap.height, rgba, baseline: bitmap.baseline() as f32, text_width };
+        self.pending.insert(key.clone(), pending);
+        Some(text_width)
     }
 
     pub fn draw(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, text: &str) -> f32 {
-        let baseline = (y + self.ascent(style)).round();
-        let mut pen = x.round();
-        for ch in text.chars() {
-            let Some(g) = self.glyph(GlyphKey { face: style.face, ch, size: style.size }) else { continue };
-            if let Some(tex) = g.tex {
-                out.push(Quad::sprite(tex, pen + g.left as f32, baseline + g.top as f32, false).tint(style.color, style.alpha));
-            }
-            pen += g.advance;
+        if text.is_empty() {
+            return 0.0;
         }
-        pen - x.round()
+        let key = RunKey { layout: LayoutKey::new(&style, text), tone: ColorType::of(style.color & 0xFF_FFFF) };
+        let pen = y + self.ascent(style);
+        if let Some(run) = self.runs.get(&key) {
+            let quad = Quad::sprite(run.region.rect, js_round(x - 2.0), js_round(pen - run.baseline), false);
+            out.push(quad.tint(style.color & 0xFF_FFFF, style.alpha));
+            return run.text_width;
+        }
+        self.rasterize(&key, &style).unwrap_or(0.0)
     }
 
     pub fn underline(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, width: f32) {
-        let line = (y + self.ascent(style)).round() + 1.0;
-        out.push(Quad::sprite(self.white, x.round(), line, false).scaled(width.round(), 1.0).tint(style.color, style.alpha));
+        let line = js_round(y + self.ascent(style)) + 1.0;
+        out.push(Quad::sprite(self.white, js_round(x), line, false).scaled(width.ceil(), 1.0).tint(style.color, style.alpha));
     }
 
-    pub fn glyph_count(&self) -> usize {
-        self.glyphs.len()
+    pub fn upload(&mut self, renderer: &mut Renderer) {
+        for region in self.retired.drain(..) {
+            renderer.free(region);
+        }
+        for (key, p) in self.pending.drain() {
+            let Some(region) = renderer.upload(p.width, p.height, &p.rgba) else { continue };
+            let run = Run { region, baseline: p.baseline, text_width: p.text_width };
+            self.retired.extend(self.runs.insert(key, run).into_iter().map(|(_, r)| r.region));
+        }
     }
 }

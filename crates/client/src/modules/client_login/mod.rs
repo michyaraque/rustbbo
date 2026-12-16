@@ -64,15 +64,13 @@ impl Module<Client> for Login {
         };
         self.pending = None;
         match result {
-            Ok(booted) => {
+            Ok(mut booted) => {
                 let mut protocol = booted.protocol;
                 if ctx.state.settings.demo {
                     protocol.key = Some(String::new());
                 }
-                for (face, bytes) in &booted.content.fonts {
-                    if let Err(e) = ctx.state.text.add_font(*face, bytes) {
-                        log::warn!("font {}: {e}", face.asset());
-                    }
+                for (face, font) in std::mem::take(&mut booted.fonts) {
+                    ctx.state.text.add_font(face, font);
                 }
                 for include in &booted.content.includes {
                     match crate::engine::assets::decode_parts(include.name, &include.json, include.png.clone()) {

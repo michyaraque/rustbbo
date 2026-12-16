@@ -27,4 +27,4 @@ wgpu = "31.0.1"
 winit = "0.30"
 avatar = { version = "0.1.0", path = "../avatar" }
 ui = { version = "0.1.0", path = "../ui" }
-swash = "0.2.11"
+text = { version = "0.1.0", path = "../text" }
