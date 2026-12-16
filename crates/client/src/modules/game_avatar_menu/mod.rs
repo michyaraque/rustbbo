@@ -33,6 +33,7 @@ enum Kind {
 #[derive(Default)]
 pub struct AvatarMenu {
     window: Option<Window>,
+    gap: i32,
     unit: Option<i32>,
     mode: Mode,
     kind: Kind,
@@ -50,14 +51,40 @@ fn buttons(window: &Window) -> Vec<String> {
     names
 }
 
-const LIST_PADDING: i32 = 22;
-const BUBBLE_PADDING: i32 = 10;
+const LABEL_ENABLED: &str = "0xffffff";
+const LABEL_DISABLED: &str = "0x585553";
+const BUTTON_DEFAULT: u32 = 0x2D2A27;
+const BUTTON_HOVER: u32 = 0x48A4CD;
+const BUTTON_HOVER_MODERATE: u32 = 0x993300;
+const NAME_DEFAULT: &str = "0xffffff";
+const NAME_HOVER: &str = "0x91c2ff";
 
-fn fit(window: &mut Window) {
+fn margin(window: &Window, key: &str) -> i32 {
+    window.root.var(key).and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+
+fn menu_window(template: &ui::layout::Node) -> (Window, i32) {
+    let mut window = Window::new(template.clone());
+    let content = window.root.rect.h - margin(&window, "margin_top") - margin(&window, "margin_bottom");
+    let mut gap = 0;
+    if let Some(border) = window.root.children.first_mut() {
+        border.rect.h = content;
+        let list = border.children.iter().find(|c| &*c.name == "buttons").map_or(content, |l| l.rect.y + l.rect.h);
+        gap = content - list;
+    }
+    if let Some(name) = window.node_mut("name") {
+        name.vars.insert("auto_size".into(), "center".into());
+    }
+    (window, gap)
+}
+
+fn fit(window: &mut Window, gap: i32) {
+    let bottom = margin(window, "margin_bottom");
     let Some(border) = window.root.children.first_mut() else { return };
     let Some(list) = border.children.iter().find(|c| &*c.name == "buttons").map(|l| l.rect) else { return };
-    border.rect.h = list.y + list.h + LIST_PADDING;
-    let height = border.rect.h + BUBBLE_PADDING;
+    let width = border.rect.w;
+    border.resize(width, list.y + list.h + gap);
+    let height = border.rect.y + border.rect.h + bottom;
     window.root.rect.h = height;
 }
 
@@ -69,6 +96,28 @@ fn disable_vip(window: &mut Window, vip: bool) {
         if let Some(b) = window.node_mut(name).and_then(|n| n.children.first_mut()) {
             b.state = State::Disabled;
         }
+    }
+}
+
+fn paint_states(window: &mut Window) {
+    if let Some(list) = window.node_mut("buttons") {
+        for item in &mut list.children {
+            let Some(button) = item.children.first_mut() else { continue };
+            let moderate = button.has_tag("moderate");
+            button.color = Some(match button.state {
+                State::Hovering | State::Pressed if moderate => BUTTON_HOVER_MODERATE,
+                State::Hovering | State::Pressed => BUTTON_HOVER,
+                _ => BUTTON_DEFAULT,
+            });
+            let label = if button.state == State::Disabled { LABEL_DISABLED } else { LABEL_ENABLED };
+            if let Some(text) = button.find_mut("label") {
+                text.vars.insert("text_color".into(), label.into());
+            }
+        }
+    }
+    let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == State::Hovering);
+    if let Some(name) = window.node_mut("name") {
+        name.vars.insert("text_color".into(), if hovered { NAME_HOVER } else { NAME_DEFAULT }.into());
     }
 }
 
@@ -105,8 +154,9 @@ impl AvatarMenu {
         }
         window.show("respect", self.kind != Kind::User || respect > 0);
         window.arrange();
-        fit(window);
+        fit(window, self.gap);
         disable_vip(window, ctx.state.me.as_ref().is_some_and(|m| m.has_vip()));
+        paint_states(window);
     }
 
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
@@ -160,7 +210,9 @@ impl Module<Client> for AvatarMenu {
                 };
                 let Some(boot) = ctx.state.boot.as_ref() else { return };
                 let layout = if self.kind == Kind::Own { &boot.content.ui.own_avatar_menu } else { &boot.content.ui.avatar_menu };
-                self.window = Some(Window::new(layout.root.clone()));
+                let (window, gap) = menu_window(&layout.root);
+                self.window = Some(window);
+                self.gap = gap;
                 self.unit = Some(index);
                 self.mode = Mode::Normal;
                 self.configure(ctx);
@@ -171,6 +223,7 @@ impl Module<Client> for AvatarMenu {
                 if let Some(w) = self.window.as_mut() {
                     w.hover(x as i32, y as i32, false);
                     disable_vip(w, vip);
+                    paint_states(w);
                 }
             }
             Event::Click { x, y } => {
