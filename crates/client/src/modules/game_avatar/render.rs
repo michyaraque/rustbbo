@@ -11,6 +11,8 @@ use assets::gamedata::Gamedata;
 
 const FRAME_MS: f64 = 82.0;
 const SHADOW: &str = "h_std_sd_1_0_0";
+const SHADOW_Y: f32 = -7.0;
+const SHADOW_Y_SITTING: f32 = 10.0;
 
 struct StoreSource<'a>(&'a AssetStore);
 
@@ -61,11 +63,13 @@ impl AvatarPainter<'_> {
         if parts.is_empty() {
             self.placeholder(at, depth);
         }
-        if matches!(pose.posture, Posture::Stand | Posture::Walk)
+        let can_stand_up = unit.posture.as_deref() == Some("sit") && unit.can_stand_up;
+        if (matches!(pose.posture, Posture::Stand | Posture::Walk) || can_stand_up)
             && let Some(lib) = self.assets.peek("hh_human_body")
             && let Some((tex, _)) = lib.sprite(SHADOW)
         {
-            self.painter.push(depth + 1.0, Quad::sprite(tex, at[0] - 17.0, at[1] + 10.0, false).tint(0xFFFFFF, 50));
+            let y = if can_stand_up { SHADOW_Y_SITTING } else { SHADOW_Y };
+            self.painter.push(depth + 1.0, Quad::sprite(tex, at[0] - 17.0, at[1] + y, false).tint(0xFFFFFF, 50));
         }
         let count = parts.len();
         for (i, p) in parts.iter().enumerate() {

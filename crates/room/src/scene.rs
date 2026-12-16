@@ -20,6 +20,48 @@ pub struct PlaneShape {
     pub floor_offset: [f64; 2],
 }
 
+impl PlaneShape {
+    pub fn part(&self, u0: f32, v0: f32, u1: f32, v1: f32) -> PlaneShape {
+        let at = |u: f32, v: f32| {
+            [self.origin[0] + self.axis_u[0] * u + self.axis_v[0] * v, self.origin[1] + self.axis_u[1] * u + self.axis_v[1] * v]
+        };
+        let o = at(u0, v0);
+        let (a, b) = (at(u1, v0), at(u0, v1));
+        PlaneShape {
+            origin: o,
+            axis_u: [a[0] - o[0], a[1] - o[1]],
+            axis_v: [b[0] - o[0], b[1] - o[1]],
+            width: self.width * (u1 - u0),
+            height: self.height * (v1 - v0),
+            left_len: self.left_len * (u1 - u0) as f64,
+            right_len: self.right_len * (v1 - v0) as f64,
+            ..*self
+        }
+    }
+}
+
+pub fn wall_hole(p: &PlaneData, point: DVec3, width_units: f64, height_units: f64, below_units: f64) -> Option<[f32; 4]> {
+    if p.kind != PlaneKind::Wall || p.right.x != 0.0 || p.right.y != 0.0 {
+        return None;
+    }
+    let n = p.normal.normalize_or_zero();
+    if (point - p.loc).dot(n).abs() > 0.01 {
+        return None;
+    }
+    let rel = point - p.loc;
+    let a = rel.dot(p.left) / p.left.length_squared();
+    let b = rel.z / p.right.z;
+    if !(0.0..=1.0).contains(&a) || !(0.0..=1.0).contains(&b) {
+        return None;
+    }
+    let (lw, rh) = (p.left.length(), p.right.length());
+    let center = (1.0 - a) as f32;
+    let half = (width_units / 2.0 / lw) as f32;
+    let bottom = (1.0 - b + below_units / rh) as f32;
+    let top = bottom - (height_units / rh) as f32;
+    Some([(center - half).max(0.0), top.max(0.0), (center + half).min(1.0), bottom.min(1.0)])
+}
+
 pub fn plane_color(p: &PlaneData) -> u32 {
     let n = p.normal;
     match p.kind {

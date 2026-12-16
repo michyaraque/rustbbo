@@ -156,6 +156,22 @@ impl UiContent {
     }
 }
 
+pub struct Include {
+    pub name: &'static str,
+    pub json: bytes::Bytes,
+    pub png: bytes::Bytes,
+}
+
+impl Include {
+    pub fn load(http: &Http, root: &str, name: &'static str) -> Result<Self, String> {
+        let base = root.trim_end_matches('/').trim_end_matches("assets").to_string() + "include";
+        let bundle = Bundle::load(http, &base, name)?;
+        let get =
+            |entry: String| bundle.url(&entry).ok_or(format!("{entry} missing")).and_then(|u| http.get(&u).map_err(|e| e.to_string()));
+        Ok(Self { name, json: get(format!("{name}.json"))?, png: get(format!("{name}.png"))? })
+    }
+}
+
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
@@ -163,6 +179,7 @@ pub struct ClientContent {
     pub avatar: AvatarContent,
     pub chat: ChatSkins,
     pub ui: UiContent,
+    pub includes: Vec<Include>,
 }
 
 impl ClientContent {
@@ -183,6 +200,10 @@ impl ClientContent {
         let avatar = AvatarContent::load(http, root, gamedata)?;
         let chat = ChatSkins::load(http, root)?;
         let ui = UiContent::load(http, root, gamedata)?;
-        Ok(Self { room, materials, fonts, avatar, chat, ui })
+        let includes = ["TileCursor", "SelectionArrow"]
+            .into_iter()
+            .filter_map(|n| Include::load(http, root, n).map_err(|e| log::warn!("{n}: {e}")).ok())
+            .collect();
+        Ok(Self { room, materials, fonts, avatar, chat, ui, includes })
     }
 }

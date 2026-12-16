@@ -140,6 +140,13 @@ impl Library {
         Ok(Self::from_doc(name, &image_base, doc, sheet))
     }
 
+    pub fn from_parts(fallback_name: &str, json: &[u8], sheet: Option<Bytes>) -> Result<Self, LibraryError> {
+        let doc: DocJson = serde_json::from_slice(json)?;
+        let image_base = doc.spritesheet.meta.image.trim_end_matches(".png").to_string();
+        let name = if doc.name.is_empty() { fallback_name.to_string() } else { doc.name.clone() };
+        Ok(Self::from_doc(name, &image_base, doc, sheet))
+    }
+
     fn from_doc(name: String, image_base: &str, doc: DocJson, sheet: Option<Bytes>) -> Self {
         let frames = &doc.spritesheet.frames;
         let find = |src: &str| {

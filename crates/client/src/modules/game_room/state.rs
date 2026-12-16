@@ -6,6 +6,10 @@ use room::planes::{PlaneData, RoomPlanes};
 use room::scene::WallSpot;
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
+const DOOR_WIDTH: f64 = 32.0 / 32.0;
+const DOOR_HEIGHT: f64 = 86.0 / 32.0;
+const DOOR_BELOW: f64 = 0.0;
+
 pub struct RoomView {
     pub room_id: i32,
     pub model: String,
@@ -128,6 +132,12 @@ impl RoomView {
 
     pub fn screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {
         room::scene::object_depth(&self.geometry, loc, false)
+    }
+
+    pub fn door_hole(&self, plane: usize) -> Option<[f32; 4]> {
+        let d = self.door?;
+        let p = self.planes.get(plane)?;
+        room::scene::wall_hole(p, DVec3::new(d.x, d.y, d.z), DOOR_WIDTH, DOOR_HEIGHT, DOOR_BELOW)
     }
 
     pub fn wall_location(&self, spot: &WallSpot) -> Option<DVec3> {

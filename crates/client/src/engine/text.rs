@@ -1,6 +1,9 @@
 use ahash::AHashMap;
-use fontdue::{Font, FontSettings};
 use render::{DrawList, Quad, Region, Renderer, TexRect};
+use swash::scale::image::Content;
+use swash::scale::{Render, ScaleContext, Source, StrikeWith};
+use swash::zeno::Format;
+use swash::{FontRef, GlyphId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FontFace {
@@ -22,7 +25,7 @@ impl FontFace {
         }
     }
 
-    fn crisp(self) -> bool {
+    fn pixel_font(self) -> bool {
         matches!(self, FontFace::Volter | FontFace::VolterBold)
     }
 }
@@ -56,23 +59,41 @@ impl Style {
     }
 }
 
+struct FontData {
+    bytes: Vec<u8>,
+    offset: u32,
+    key: swash::CacheKey,
+}
+
+impl FontData {
+    fn font(&self) -> FontRef<'_> {
+        FontRef { data: &self.bytes, offset: self.offset, key: self.key }
+    }
+}
+
+#[derive(Default)]
 pub struct TextCache {
-    fonts: AHashMap<FontFace, Font>,
+    fonts: AHashMap<FontFace, FontData>,
     glyphs: AHashMap<GlyphKey, Glyph>,
     pending: Vec<(GlyphKey, u32, u32, Vec<u8>)>,
     regions: Vec<Region>,
+    context: ScaleContext,
 }
 
-impl Default for TextCache {
-    fn default() -> Self {
-        Self { fonts: AHashMap::new(), glyphs: AHashMap::new(), pending: Vec::new(), regions: Vec::new() }
+fn coverage_to_rgba(content: Content, data: &[u8], pixel_font: bool) -> Vec<u8> {
+    let alpha = |a: u8| if pixel_font { if a >= 128 { 255 } else { 0 } } else { a };
+    match content {
+        Content::Mask => data.iter().flat_map(|&a| [alpha(a); 4]).collect(),
+        Content::SubpixelMask => data.chunks_exact(4).flat_map(|p| [alpha(p[1]); 4]).collect(),
+        Content::Color => data.to_vec(),
     }
 }
 
 impl TextCache {
     pub fn add_font(&mut self, face: FontFace, data: &[u8]) -> Result<(), String> {
-        let font = Font::from_bytes(data, FontSettings::default()).map_err(|e| e.to_string())?;
-        self.fonts.insert(face, font);
+        let font = FontRef::from_index(data, 0).ok_or("not a font")?;
+        let (offset, key) = (font.offset, font.key);
+        self.fonts.insert(face, FontData { bytes: data.to_vec(), offset, key });
         Ok(())
     }
 
@@ -84,22 +105,28 @@ impl TextCache {
         if let Some(g) = self.glyphs.get(&key) {
             return Some(*g);
         }
-        if self.pending.iter().any(|p| p.0 == key) {
-            return None;
+        let data = self.fonts.get(&key.face)?;
+        let font = data.font();
+        let id: GlyphId = font.charmap().map(key.ch);
+        let advance = font.glyph_metrics(&[]).scale(key.size as f32).advance_width(id).round();
+        let mut scaler = self.context.builder(font).size(key.size as f32).hint(true).build();
+        let image = Render::new(&[
+            Source::ColorOutline(0),
+            Source::ColorBitmap(StrikeWith::BestFit),
+            Source::Bitmap(StrikeWith::ExactSize),
+            Source::Outline,
+        ])
+        .format(Format::Alpha)
+        .render(&mut scaler, id);
+        let mut glyph = Glyph { tex: None, left: 0, top: 0, advance };
+        if let Some(image) = image.filter(|i| i.placement.width > 0 && i.placement.height > 0) {
+            let p = image.placement;
+            glyph.left = p.left as i16;
+            glyph.top = -p.top as i16;
+            let rgba = coverage_to_rgba(image.content, &image.data, key.face.pixel_font());
+            self.pending.push((key, p.width, p.height, rgba));
         }
-        let font = self.fonts.get(&key.face)?;
-        let (m, mut coverage) = font.rasterize(key.ch, key.size as f32);
-        let glyph = Glyph { tex: None, left: m.xmin as i16, top: -(m.height as i32 + m.ymin) as i16, advance: m.advance_width };
-        if m.width == 0 || m.height == 0 {
-            self.glyphs.insert(key, glyph);
-            return Some(glyph);
-        }
-        if key.face.crisp() {
-            coverage.iter_mut().for_each(|c| *c = if *c >= 96 { 255 } else { 0 });
-        }
-        let rgba = coverage.iter().flat_map(|&a| [a, a, a, a]).collect();
         self.glyphs.insert(key, glyph);
-        self.pending.push((key, m.width as u32, m.height as u32, rgba));
         Some(glyph)
     }
 
@@ -114,19 +141,20 @@ impl TextCache {
         }
     }
 
+    fn metrics(&self, style: Style) -> Option<swash::Metrics> {
+        Some(self.fonts.get(&style.face)?.font().metrics(&[]).scale(style.size as f32))
+    }
+
     pub fn line_height(&self, style: Style) -> f32 {
-        self.fonts
-            .get(&style.face)
-            .and_then(|f| f.horizontal_line_metrics(style.size as f32))
-            .map_or(style.size as f32 * 1.3, |m| m.new_line_size)
+        self.metrics(style).map_or(style.size as f32 * 1.3, |m| (m.ascent + m.descent + m.leading).round())
     }
 
     pub fn ascent(&self, style: Style) -> f32 {
-        self.fonts.get(&style.face).and_then(|f| f.horizontal_line_metrics(style.size as f32)).map_or(style.size as f32, |m| m.ascent)
+        self.metrics(style).map_or(style.size as f32, |m| m.ascent.round())
     }
 
     pub fn width(&mut self, style: Style, text: &str) -> f32 {
-        text.chars().filter_map(|ch| self.glyph(GlyphKey { face: style.face, ch, size: style.size })).map(|g| g.advance.round()).sum()
+        text.chars().filter_map(|ch| self.glyph(GlyphKey { face: style.face, ch, size: style.size })).map(|g| g.advance).sum()
     }
 
     pub fn draw(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, text: &str) -> f32 {
@@ -137,9 +165,9 @@ impl TextCache {
             if let Some(tex) = g.tex {
                 out.push(Quad::sprite(tex, pen + g.left as f32, baseline + g.top as f32, false).tint(style.color, style.alpha));
             }
-            pen += g.advance.round();
+            pen += g.advance;
         }
-        pen - x
+        pen - x.round()
     }
 
     pub fn glyph_count(&self) -> usize {

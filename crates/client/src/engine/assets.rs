@@ -56,8 +56,18 @@ enum Slot {
     Failed,
 }
 
+pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, String> {
+    let mut library = Library::from_parts(name, json, Some(png)).map_err(|e| e.to_string())?;
+    let pixels = match library.sheet.take() {
+        Some(png) => Some(decode_png_premultiplied(&png).map_err(|e| e.to_string())?),
+        None => None,
+    };
+    Ok(Decoded::Library(library, pixels))
+}
+
 pub struct AssetStore {
     fetcher: Fetcher<Decoded>,
+    adopted: Vec<(Box<str>, Decoded)>,
     slots: AHashMap<Box<str>, Slot>,
     frame: u64,
     pub gpu_budget: u64,
@@ -66,7 +76,7 @@ pub struct AssetStore {
 
 impl AssetStore {
     pub fn new(http: Http, workers: usize, gpu_budget: u64) -> Self {
-        Self { fetcher: Fetcher::new(http.clone(), workers), slots: AHashMap::new(), frame: 0, gpu_budget, http }
+        Self { fetcher: Fetcher::new(http.clone(), workers), adopted: Vec::new(), slots: AHashMap::new(), frame: 0, gpu_budget, http }
     }
 
     fn touch(&mut self, key: &str, url: impl FnOnce() -> Option<String>, decode: Decode<Decoded>) -> Option<&Content> {
@@ -133,11 +143,19 @@ impl AssetStore {
         matches!(self.slots.get(key), Some(Slot::Failed))
     }
 
+    pub fn adopt(&mut self, key: &str, decoded: Decoded) {
+        self.slots.insert(key.into(), Slot::Loading);
+        self.adopted.push((key.into(), decoded));
+    }
+
     pub fn pump(&mut self, renderer: &mut Renderer) -> usize {
         self.frame += 1;
         let mut arrived = 0;
-        while let Some(done) = self.fetcher.poll() {
-            let slot = match done.result {
+        let adopted = std::mem::take(&mut self.adopted).into_iter().map(|(key, d)| (key.to_string(), Ok(d)));
+        let fetched = std::iter::from_fn(|| self.fetcher.poll()).map(|done| (done.key, done.result.map_err(|e| e.to_string())));
+        let results: Vec<(String, Result<Decoded, String>)> = adopted.chain(fetched).collect();
+        for (key, result) in results {
+            let slot = match result {
                 Ok(decoded) => {
                     let upload = |p: &Rgba, renderer: &mut Renderer| renderer.upload(p.width, p.height, &p.pixels);
                     let (content, region) = match decoded {
@@ -155,11 +173,11 @@ impl AssetStore {
                     Slot::Ready { content, region, last_used: self.frame }
                 }
                 Err(e) => {
-                    log::warn!("asset {}: {e}", done.key);
+                    log::warn!("asset {key}: {e}");
                     Slot::Failed
                 }
             };
-            self.slots.insert(done.key.into(), slot);
+            self.slots.insert(key.into(), slot);
         }
         if renderer.atlas.used_bytes() > self.gpu_budget {
             self.evict(renderer);
