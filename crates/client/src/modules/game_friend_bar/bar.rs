@@ -1,0 +1,203 @@
+use avatar::figure::FigureEntry;
+use ui::layout::Node;
+use ui::window::Window;
+
+pub const TOOLS_WIDTH: i32 = 150;
+const TAB_WIDTH: i32 = 127;
+const TAB_HEIGHT: i32 = 36;
+const TAB_SLACK: i32 = 16;
+const MIN_TABS: usize = 3;
+const BOTTOM_OFFSET: i32 = 1;
+const FRIEND_COLOR: u32 = 0x9DBF5A;
+const FRIEND_EXPOSED: u32 = 0xD3F794;
+const FIND_COLOR: u32 = 0x7FC8DE;
+const FIND_EXPOSED: u32 = 0x91E1F9;
+const FIND_ICON: &str = "find_friends_icon_png";
+const FIND_HIDDEN: [&str; 3] = ["text", "spacer", "button"];
+const ROOT_ORDER: [&str; 5] = ["friendtools", "button_left_page", "list", "button_right_page", "collapse_right"];
+
+#[derive(Debug, Clone)]
+pub struct BarFriend {
+    pub id: i32,
+    pub name: String,
+    pub figure: Vec<FigureEntry>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tab {
+    Friend(i32),
+    Find(usize),
+}
+
+impl Tab {
+    fn node_name(self) -> String {
+        match self {
+            Tab::Friend(id) => format!("friend_{id}"),
+            Tab::Find(i) => format!("find_{i}"),
+        }
+    }
+
+    pub fn face_slot(id: i32) -> String {
+        format!("face_{id}")
+    }
+
+    fn colors(self) -> (u32, u32) {
+        match self {
+            Tab::Friend(_) => (FRIEND_COLOR, FRIEND_EXPOSED),
+            Tab::Find(_) => (FIND_COLOR, FIND_EXPOSED),
+        }
+    }
+}
+
+pub struct Templates {
+    pub bar: Node,
+    pub friend: Node,
+    pub find: Node,
+}
+
+pub struct FriendBar {
+    pub window: Window,
+    pub collapsed: bool,
+    pub start: usize,
+    pub tabs: Vec<Tab>,
+    templates: Templates,
+    hovered: Option<Tab>,
+}
+
+fn friend_tab(template: &Node, friend: &BarFriend) -> Node {
+    let mut node = template.clone();
+    node.name = Tab::Friend(friend.id).node_name().into();
+    node.rect.x = 0;
+    node.rect.y = 0;
+    node.color = Some(FRIEND_COLOR);
+    if let Some(n) = node.find_mut("name") {
+        n.caption = friend.name.clone();
+    }
+    if let Some(n) = node.find_mut("canvas") {
+        n.name = Tab::face_slot(friend.id).into();
+    }
+    if let Some(n) = node.find_mut("bubble") {
+        n.visible = false;
+    }
+    node
+}
+
+fn find_tab(template: &Node, index: usize) -> Node {
+    let mut node = template.clone();
+    node.name = Tab::Find(index).node_name().into();
+    node.rect = ui::skin::Rect::new(0, 0, TAB_WIDTH, TAB_HEIGHT);
+    node.color = Some(FIND_COLOR);
+    for name in FIND_HIDDEN {
+        if let Some(n) = node.find_mut(name) {
+            n.visible = false;
+        }
+    }
+    if let Some(icon) = node.find_mut("icon") {
+        icon.vars.insert("asset_uri".into(), FIND_ICON.into());
+    }
+    node
+}
+
+impl FriendBar {
+    pub fn new(templates: Templates) -> Self {
+        Self { window: Window::new(templates.bar.clone()), collapsed: false, start: 0, tabs: Vec::new(), templates, hovered: None }
+    }
+
+    pub fn max_tabs(width: i32) -> usize {
+        ((width - TOOLS_WIDTH - TAB_SLACK) / (TAB_WIDTH + 3)).max(0) as usize
+    }
+
+    pub fn rebuild(&mut self, friends: &[BarFriend], width: i32) {
+        let max = Self::max_tabs(width);
+        let total = friends.len() + 1;
+        let shown = max.min(total);
+        self.start = self.start.min(total - shown);
+        self.tabs = friends.iter().skip(self.start).take(max).map(|f| Tab::Friend(f.id)).collect();
+        let finds = if self.tabs.len() >= max { 0 } else { (max - self.tabs.len()).min(MIN_TABS.saturating_sub(self.tabs.len()).max(1)) };
+        self.tabs.extend((0..finds).map(Tab::Find));
+        let mut root = self.templates.bar.clone();
+        if let Some(list) = root.find_mut("list") {
+            list.children = self
+                .tabs
+                .iter()
+                .map(|&tab| match tab {
+                    Tab::Friend(id) => friend_tab(&self.templates.friend, friends.iter().find(|f| f.id == id).expect("listed friend")),
+                    Tab::Find(i) => find_tab(&self.templates.find, i),
+                })
+                .collect();
+        }
+        self.window = Window::new(root);
+        let paged = self.tabs.len() < total;
+        self.window.show("button_left_page", paged && !self.collapsed);
+        self.window.show("button_right_page", paged && !self.collapsed);
+        self.window.enable("button_left_page", self.start > 0);
+        self.window.enable("button_right_page", self.start + shown < total);
+        for name in ["list", "collapse_right"] {
+            self.window.show(name, !self.collapsed);
+        }
+        self.window.show("collapse_left", self.collapsed);
+        self.window.show("line", !self.collapsed);
+        self.window.show("icon_messenger", false);
+        self.window.arrange();
+        self.pack();
+        self.hovered = None;
+    }
+
+    fn pack(&mut self) {
+        let mut x = 0;
+        for name in ROOT_ORDER {
+            if let Some(n) = self.window.root.children.iter_mut().find(|c| &*c.name == name && c.visible) {
+                n.rect.x = x;
+                x += n.rect.w;
+            }
+        }
+        self.window.root.rect.w = x;
+    }
+
+    pub fn reserved(&self) -> i32 {
+        if self.collapsed { TOOLS_WIDTH } else { self.window.root.rect.w }
+    }
+
+    pub fn place(&mut self, width: i32, height: i32) {
+        let root = self.window.root.rect;
+        self.window.origin = (width - self.reserved() - root.x, height - (root.h + BOTTOM_OFFSET) - root.y);
+    }
+
+    pub fn tab_at(&self, x: i32, y: i32) -> Option<Tab> {
+        self.tabs
+            .iter()
+            .copied()
+            .find(|t| self.window.rect_of(&t.node_name()).is_some_and(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h))
+    }
+
+    pub fn hover(&mut self, x: i32, y: i32) {
+        self.window.hover(x, y, false);
+        let hovered = self.tab_at(x, y);
+        if hovered == self.hovered {
+            return;
+        }
+        for (tab, exposed) in [(self.hovered, false), (hovered, true)] {
+            let Some(tab) = tab else { continue };
+            let Some(node) = self.window.root.find_mut(&tab.node_name()) else { continue };
+            let (color, highlight) = tab.colors();
+            node.color = Some(if exposed { highlight } else { color });
+            for label in ["name", "title"] {
+                if let Some(text) = node.find_mut(label) {
+                    text.vars.insert("underline".into(), if exposed { "true" } else { "false" }.into());
+                }
+            }
+        }
+        self.hovered = hovered;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tabs_fill_the_space_with_find_friends_padding() {
+        assert_eq!(FriendBar::max_tabs(150 + 16 + 3 * 130), 3);
+        assert_eq!(FriendBar::max_tabs(100), 0);
+    }
+}

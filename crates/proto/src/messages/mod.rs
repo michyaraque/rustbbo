@@ -1,9 +1,11 @@
 mod chat;
+mod friends;
 mod objects;
 mod room;
 mod units;
 
 pub use chat::*;
+pub use friends::*;
 pub use objects::*;
 pub use room::*;
 pub use units::*;
@@ -53,6 +55,29 @@ mod tests {
         assert_eq!(s.target, Some((6, 7, 0.0)));
         assert_eq!(s.posture, Some(("sit".to_string(), 0.5)));
         assert!(s.sit_can_stand_up);
+    }
+
+    #[test]
+    fn friend_fragment_and_update() {
+        let friend = |w: &mut Writer, id: i32, name: &str| {
+            w.int(id).str(name).int(1).bool(true).bool(true).str("hd-180-1").int(0).str("motto").str("").str("");
+            w.bool(false).bool(false).bool(false).short(0);
+        };
+        let b = body(|w| {
+            w.int(1).int(0).int(2);
+            friend(w, 5, "Ana");
+            friend(w, 6, "Leo");
+        });
+        let f = parse_friend_fragment(&mut Reader::new(&b)).unwrap();
+        assert_eq!((f.total, f.friends.len(), f.friends[1].name.as_str()), (1, 2, "Leo"));
+        let b = body(|w| {
+            w.int(1).int(3).str("cat");
+            w.int(2).int(-1).int(5).int(1);
+            friend(w, 7, "Eva");
+        });
+        let changes = parse_friend_update(&mut Reader::new(&b)).unwrap();
+        assert_eq!(changes[0], FriendChange::Removed(5));
+        assert!(matches!(&changes[1], FriendChange::Added(f) if f.id == 7 && f.online));
     }
 
     #[test]
