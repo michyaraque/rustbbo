@@ -115,7 +115,20 @@ impl CatalogOffer {
         let (club_level, bundle_allowed) = (r.int()?, r.bool()?);
         r.bool()?;
         let preview_image = r.string()?;
-        Ok(Self { id, localization, rent, credits, points, points_type, silver, giftable, products, club_level, bundle_allowed, preview_image })
+        Ok(Self {
+            id,
+            localization,
+            rent,
+            credits,
+            points,
+            points_type,
+            silver,
+            giftable,
+            products,
+            club_level,
+            bundle_allowed,
+            preview_image,
+        })
     }
 
     pub fn write(&self, w: &mut Writer) {
