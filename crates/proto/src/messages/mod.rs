@@ -1,5 +1,6 @@
 mod chat;
 mod friends;
+mod inventory;
 mod navigator;
 mod objects;
 mod room;
@@ -7,6 +8,7 @@ mod units;
 
 pub use chat::*;
 pub use friends::*;
+pub use inventory::*;
 pub use navigator::*;
 pub use objects::*;
 pub use room::*;
@@ -113,6 +115,44 @@ mod tests {
         let block = &results.blocks[0];
         assert_eq!((block.action, block.view), (BlockAction::ShowMore, ViewMode::Rows));
         assert_eq!(block.rooms[0], room);
+    }
+
+    #[test]
+    fn inventory_items_round_trip() {
+        let chair = InventoryItem {
+            id: -11,
+            wall: false,
+            ref_id: 11,
+            type_id: 30,
+            category: 1,
+            data: StuffData { state: "0".into(), unique_serial: None },
+            recyclable: true,
+            tradeable: true,
+            groupable: true,
+            sellable: false,
+            expires_in: -1,
+            rent_started: false,
+            flat_id: -1,
+            extra: 0,
+        };
+        let poster = InventoryItem {
+            id: 12,
+            wall: true,
+            type_id: 4001,
+            category: 6,
+            data: StuffData { state: "13".into(), unique_serial: None },
+            ..chair.clone()
+        };
+        let b = body(|w| {
+            w.int(1).int(0).int(2);
+            chair.write(w);
+            poster.write(w);
+        });
+        let list = parse_furni_list(&mut Reader::new(&b)).unwrap();
+        assert_eq!((list.total, list.items.len()), (1, 2));
+        assert_eq!(list.items[0], chair);
+        assert_eq!(list.items[1], poster);
+        assert!(!list.items[0].rented());
     }
 
     #[test]

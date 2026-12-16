@@ -96,6 +96,30 @@ impl Default for Visualizer {
 }
 
 impl Visualizer {
+    pub fn icon_layers(&mut self, kind: &str, library: &Library, color_id: u16, out: &mut Vec<Layer>) {
+        out.clear();
+        let size = library.furni.as_ref().and_then(|m| m.icon());
+        let direction = size.map_or(0, |s| s.direction(0));
+        let count = size.map_or(1, |s| s.layer_count().max(1));
+        for index in 0..count {
+            self.name.clear();
+            let _ = write!(self.name, "{kind}_icon_{}", LETTERS.get(index).map_or('a', |&c| c as char));
+            let Some(&frame) = library.asset(&self.name) else { continue };
+            let data = size.and_then(|s| s.layer(direction, index));
+            let (ax, ay) = frame.draw_offset();
+            out.push(Layer {
+                frame,
+                x: ax,
+                y: ay,
+                relative_depth: index as f64,
+                alpha: data.map_or(255, |d| d.alpha),
+                color: size.map_or(0xFFFFFF, |s| s.color(color_id, index)),
+                ink: data.map_or(Ink::Normal, |d| d.ink),
+                ignore_mouse: true,
+            });
+        }
+    }
+
     pub fn layers(&mut self, kind: &str, library: &Library, scale: u16, state: &FurniState, out: &mut Vec<Layer>) {
         let Some(model) = library.furni.as_ref() else {
             return;
