@@ -91,9 +91,17 @@ impl Module<Client> for WallItems {
         }
     }
 
-    fn event(&mut self, _ctx: &mut Ctx, event: &Event) {
-        if let Event::RoomEntered { .. } = event {
-            self.items.clear();
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match *event {
+            Event::RoomEntered { .. } => self.items.clear(),
+            Event::Click { x, y } if !ctx.state.over_ui(x, y) => {
+                let (Some(Placement::MoveWall(id)), Some(spot)) = (ctx.state.placing, ctx.state.hover_wall) else { return };
+                ctx.state.placing = None;
+                ctx.send("MoveWallItem", |w| {
+                    w.int(id).str(&spot.to_location_string());
+                });
+            }
+            _ => {}
         }
     }
 
@@ -117,10 +125,16 @@ impl Module<Client> for WallItems {
             }
             let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&item.class)) else { continue };
             let Some(sheet) = lib.sheet else { continue };
-            let Some((sx, sy, depth)) = view.wall_location(&item.spot).and_then(|loc| view.wall_screen(loc)) else { continue };
+            let (spot, target) = match (state.placing, state.hover_wall) {
+                (Some(Placement::MoveWall(moved)), Some(spot)) if moved == id => (spot, None),
+                _ => (item.spot, Some(Target::WallItem(id))),
+            };
+            let mut look = item.state.clone();
+            look.direction_degrees = spot.direction();
+            let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { continue };
             self.layers.clear();
-            self.visualizer.layers(key, &lib.library, scale, &item.state, &mut self.layers);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, Some(Target::WallItem(id)));
+            self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target);
         }
         let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };
