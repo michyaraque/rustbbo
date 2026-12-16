@@ -85,11 +85,12 @@ pub struct Screen {
     pub room_zoom: u32,
     pub white: TexRect,
     pub camera: [f32; 2],
+    pub fullscreen: bool,
 }
 
 impl Default for Screen {
     fn default() -> Self {
-        Self { width: 0, height: 0, zoom: 1, room_zoom: 1, white: TexRect::default(), camera: [0.0, 0.0] }
+        Self { width: 0, height: 0, zoom: 1, room_zoom: 1, white: TexRect::default(), camera: [0.0, 0.0], fullscreen: false }
     }
 }
 

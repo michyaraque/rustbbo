@@ -3,6 +3,7 @@ pub enum Command {
     Expression(i32),
     Sign(i32),
     Zoom(i32),
+    Fullscreen,
 }
 
 const WAVE: i32 = 1;
@@ -25,6 +26,7 @@ pub fn parse(text: &str) -> Option<Command> {
         "_b" => Some(Command::Expression(RESPECT)),
         ":sign" => arg.parse().ok().map(Command::Sign),
         ":zoom" => Some(Command::Zoom(arg.parse().unwrap_or(1))),
+        ":fs" | ":fullscreen" => Some(Command::Fullscreen),
         _ => None,
     }
 }
@@ -39,6 +41,7 @@ mod tests {
         assert_eq!(parse(":SIGN 7"), Some(Command::Sign(7)));
         assert_eq!(parse(":zoom"), Some(Command::Zoom(1)));
         assert_eq!(parse(":zoom 2"), Some(Command::Zoom(2)));
+        assert_eq!(parse(":fs"), Some(Command::Fullscreen));
         assert_eq!(parse("hola o/"), None);
     }
 }

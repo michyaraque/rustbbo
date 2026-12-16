@@ -72,6 +72,7 @@ impl Module<Client> for Chat {
                     w.int(sign);
                 }),
                 Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
+                Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
                 None => match ctx.state.whisper.take() {
                     Some(to) => ctx.send("Whisper", |w| {
                         w.str(&format!("{to} {}", text.trim())).int(0);
