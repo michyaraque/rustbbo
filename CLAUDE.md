@@ -25,10 +25,14 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 
 - `crates/proto`: wire codec, protocol files, crypto, handshake session, message parsers.
 - `crates/assets`: `.hab` bundles, gamedata, HTTP + disk cache, byte-budgeted LRU.
-- `crates/room`: room geometry, planes, furni and avatar visualization (no GPU).
+- `crates/room`: room geometry, planes, materials, furni visualization, wall placement (no GPU).
+- `crates/avatar`: figure data and map, animations, avatar composition.
+- `crates/ui`: window layouts, element descriptions, bitmap skins.
 - `crates/render`: wgpu instanced quad renderer with atlas pages.
 - `crates/core` (package `framework`): module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
-- `crates/client`: the executable and its modules.
+- `crates/client`: the `rustbbo` executable, engine and modules.
+
+Verify visual work with `cargo run --release -p client -- --demo --snapshot <png>` and look at the image.
 
 ## Checks
 
