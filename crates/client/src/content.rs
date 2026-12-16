@@ -154,17 +154,23 @@ pub struct UiContent {
     pub chat_input: Layout,
     pub own_avatar_menu: Layout,
     pub furni_view: Layout,
+    pub toolbar: Layout,
 }
 
 impl UiContent {
     pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
-        let bundles = vec![Bundle::load(http, root, "window-manager-com")?, Bundle::load(http, root, "room-ui-com")?];
+        let bundles = vec![
+            Bundle::load(http, root, "window-manager-com")?,
+            Bundle::load(http, root, "room-ui-com")?,
+            Bundle::load(http, root, "toolbar-com")?,
+        ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let texts = |key: &str| gamedata.texts.get(key);
         let layout = |name: &str| Layout::parse(&bundles[1].text(http, name)?, texts).map_err(|e| e.to_string());
         let (chat_input, own_avatar_menu, furni_view) =
             (layout("chatinput_window_new")?, layout("own_avatar_menu")?, layout("furni_view")?);
-        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, furni_view })
+        let toolbar = Layout::parse(&bundles[2].text(http, "toolbar_view_xml")?, texts).map_err(|e| e.to_string())?;
+        Ok(Self { descriptions, bundles, chat_input, own_avatar_menu, furni_view, toolbar })
     }
 
     pub fn url(&self, name: &str) -> Option<String> {
