@@ -165,7 +165,8 @@ pub fn drop_list(ui: &UiContent, menu: &Node, selected: usize) -> ui::window::Wi
 
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
     window.autosize(&ui.theme.text, &mut |caption, spec| {
-        text.width(Style::new(face(spec.face, spec.bold), spec.size, 0), caption).round() as i32
+        let style = Style::new(face(spec.face, spec.bold), spec.size, 0);
+        (text.width(style, caption).round() as i32, text.line_height(style).round() as i32)
     });
 }
 

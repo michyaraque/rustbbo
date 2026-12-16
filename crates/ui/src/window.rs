@@ -1,6 +1,6 @@
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR};
+use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR};
 use crate::skin::{Rect, State};
 use crate::text::TextStyles;
 
@@ -11,12 +11,17 @@ fn interactive(node: &Node) -> bool {
 }
 
 const ITEMLIST: &str = "_ITEMLIST";
+const ITEMGRID: &str = "_ITEMGRID";
+
+fn viewport(node: &Node) -> bool {
+    node.has_tag(ITEMLIST) || node.has_tag(ITEMGRID)
+}
 const TEXT_GUTTER: i32 = 4;
 const SCROLLBAR: &str = "_SCROLLBAR";
 const MIN_BAR: i32 = 12;
 
 fn sync_scrollbar(node: &mut Node) {
-    let Some(list) = node.children.iter().find(|c| c.has_tag(ITEMLIST)) else { return };
+    let Some(list) = node.children.iter().find(|c| viewport(c)) else { return };
     let (visible, extent, scroll) = (list.rect.h, list.extent, list.scroll);
     let Some(track) = node.children.iter_mut().find(|c| c.has_tag(SCROLLBAR)).and_then(|s| s.find_mut("slider_track")) else { return };
     let track_h = track.rect.h;
@@ -44,14 +49,29 @@ fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32)
     if node.children.iter_mut().any(|c| scroll_at(c, (r.x, r.y), point, delta)) {
         return true;
     }
-    if node.has_tag(ITEMLIST) && node.extent > node.rect.h {
+    if viewport(node) && node.extent > node.rect.h {
         node.scroll = (node.scroll + delta).clamp(0, node.extent - node.rect.h);
         return true;
     }
     false
 }
 
+fn realign(node: &mut Node, old: (i32, i32)) {
+    let (dw, dh) = (node.rect.w - old.0, node.rect.h - old.1);
+    match node.params & ALIGN_CENTER {
+        ALIGN_CENTER => node.rect.x -= dw / 2,
+        ALIGN_RIGHT => node.rect.x -= dw,
+        _ => {}
+    }
+    match node.params & ALIGN_MIDDLE {
+        ALIGN_MIDDLE => node.rect.y -= dh / 2,
+        ALIGN_BOTTOM => node.rect.y -= dh,
+        _ => {}
+    }
+}
+
 fn arrange(node: &mut Node) {
+    let old = (node.rect.w, node.rect.h);
     let width = node.rect.w;
     for child in &mut node.children {
         arrange(child);
@@ -63,7 +83,7 @@ fn arrange(node: &mut Node) {
     let spacing = node.var("spacing").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
     match &*node.kind {
         "itemlist" | "itemlist_vertical" => {
-            let viewport = node.has_tag(ITEMLIST);
+            let viewport = viewport(node);
             let mut y = if viewport { -node.scroll } else { 0 };
             for c in node.children.iter_mut().filter(|c| c.visible) {
                 c.rect.y = y;
@@ -92,7 +112,23 @@ fn arrange(node: &mut Node) {
                 x += c.rect.w + spacing;
             }
         }
-        "scrollable_itemlist_vertical" => sync_scrollbar(node),
+        "itemgrid_vertical" => {
+            let (width, top) = (node.rect.w, if viewport(node) { -node.scroll } else { 0 });
+            let (mut x, mut y, mut row) = (0, top, 0);
+            for c in node.children.iter_mut().filter(|c| c.visible) {
+                if x > 0 && x + c.rect.w > width {
+                    x = 0;
+                    y += row + spacing;
+                    row = 0;
+                }
+                c.rect.x = x;
+                c.rect.y = y;
+                x += c.rect.w + spacing;
+                row = row.max(c.rect.h);
+            }
+            node.extent = (y + row - top).max(0);
+        }
+        "scrollable_itemlist_vertical" | "scrollable_itemgrid_vertical" => sync_scrollbar(node),
         _ if node.params & EXPAND_TO_CHILDREN != 0 => {
             let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
             let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
@@ -101,6 +137,7 @@ fn arrange(node: &mut Node) {
         }
         _ => {}
     }
+    realign(node, old);
 }
 
 fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<&'a str>) -> bool {
@@ -184,8 +221,8 @@ impl Window {
         walk(&self.root, self.origin, name)
     }
 
-    pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> i32) {
-        fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> i32) {
+    pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> (i32, i32)) {
+        fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec) -> (i32, i32)) {
             for child in &mut node.children {
                 walk(child, styles, measure);
             }
@@ -193,10 +230,12 @@ impl Window {
             if !sized || node.var("word_wrap") == Some("true") || node.caption.is_empty() {
                 return;
             }
-            let width = {
+            let (width, height) = {
                 let spec = text_spec(node, styles);
-                measure(&node.caption, &spec) + TEXT_GUTTER
+                let (w, h) = measure(&node.caption, &spec);
+                (w + TEXT_GUTTER, h + TEXT_GUTTER)
             };
+            node.rect.h = node.rect.h.max(height);
             let (min, max) = node.width_limits;
             let width = width.max(min);
             let width = if max > 0 { width.min(max) } else { width };

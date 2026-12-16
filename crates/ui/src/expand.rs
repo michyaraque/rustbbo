@@ -8,6 +8,7 @@ const CONTENT: &str = "_CONTENT";
 const COLORIZE: &str = "_COLORIZE";
 const ITEMLIST: &str = "_ITEMLIST";
 const SELECTOR: &str = "_SELECTOR";
+const ITEMGRID: &str = "_ITEMGRID";
 const POINTER: &str = "_POINTER";
 
 #[derive(Debug, Clone)]
@@ -84,11 +85,13 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
     shell.resize(node.rect.w, node.rect.h);
     let mut originals = std::mem::take(&mut node.children);
     if let Some(selector) = shell.children.iter_mut().find_map(|c| c.find_tag_mut(SELECTOR)) {
-        let (tabs, rest): (Vec<Node>, Vec<Node>) = originals.into_iter().partition(|c| &*c.kind == "tab_button");
+        let (tabs, rest): (Vec<Node>, Vec<Node>) =
+            originals.into_iter().partition(|c| matches!(&*c.kind, "tab_button" | "tab_container_button"));
         selector.children = tabs;
         originals = rest;
     }
-    let target = if shell.children.iter().any(|c| c.find_tag(CONTENT).is_some()) { CONTENT } else { ITEMLIST };
+    let target =
+        [CONTENT, ITEMLIST, ITEMGRID].into_iter().find(|t| shell.children.iter().any(|c| c.find_tag(t).is_some())).unwrap_or(CONTENT);
     match shell.children.iter_mut().find_map(|c| c.find_tag_mut(target)) {
         Some(content) => {
             if let (Some(left), Some(top), Some(right), Some(bottom)) =
@@ -101,6 +104,12 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         None => shell.children.extend(originals),
     }
     node.children = shell.children;
+    if let Some(first) = node.items.first().cloned()
+        && let Some(title) = node.find_mut("_DROPLIST_TITLETEXT")
+        && title.caption.is_empty()
+    {
+        title.caption = first;
+    }
     if let Some(direction) = node.var("direction").map(str::to_string) {
         for pointer in node.children.iter_mut().filter(|c| c.has_tag(POINTER)) {
             pointer.visible = *pointer.name == *direction;

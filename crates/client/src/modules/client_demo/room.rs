@@ -33,23 +33,42 @@ const WALL: &[(&str, &str, &str)] = &[
 ];
 
 #[derive(Clone)]
-struct Furni {
-    type_id: i32,
-    x: i32,
-    y: i32,
-    z: f64,
-    dir: i32,
-    state: String,
-    width: i32,
-    length: i32,
-    sit: bool,
-    lay: bool,
-    stand: bool,
-    height: f64,
+pub(super) struct Furni {
+    pub(super) type_id: i32,
+    pub(super) x: i32,
+    pub(super) y: i32,
+    pub(super) z: f64,
+    pub(super) dir: i32,
+    pub(super) state: String,
+    pub(super) width: i32,
+    pub(super) length: i32,
+    pub(super) sit: bool,
+    pub(super) lay: bool,
+    pub(super) stand: bool,
+    pub(super) height: f64,
 }
 
 impl Furni {
-    fn covers(&self, x: i32, y: i32) -> bool {
+    pub(super) fn of(f: &assets::gamedata::FurniType, x: i32, y: i32, z: f64, dir: i32, state: &str) -> Self {
+        Self {
+            type_id: f.id,
+            x,
+            y,
+            z,
+            dir,
+            state: state.to_string(),
+            width: f.xdim.max(1) as i32,
+            length: f.ydim.max(1) as i32,
+            sit: f.cansiton,
+            lay: f.canlayon,
+            stand: f.canstandon,
+            height: f.height,
+        }
+    }
+}
+
+impl Furni {
+    pub(super) fn covers(&self, x: i32, y: i32) -> bool {
         let (w, l) = if self.dir % 4 == 2 { (self.length, self.width) } else { (self.width, self.length) };
         (self.x..self.x + w).contains(&x) && (self.y..self.y + l).contains(&y)
     }
@@ -65,8 +84,9 @@ enum Posture {
 
 #[derive(Clone)]
 pub struct DemoRoom {
-    map: FloorMap,
-    furni: Vec<Furni>,
+    pub(super) map: FloorMap,
+    pub(super) furni: Vec<Furni>,
+    pub(super) stock: Vec<(i32, assets::gamedata::FurniType)>,
     wall: Vec<(i32, &'static str, &'static str)>,
     me: (i32, i32),
     facing: i32,
@@ -93,28 +113,14 @@ impl DemoRoom {
     pub fn new(furnidata: &Furnidata) -> Self {
         let furni = FURNI
             .iter()
-            .filter_map(|&(class, x, y, z, dir, state)| {
-                let f = furnidata.find_floor(class)?;
-                Some(Furni {
-                    type_id: f.id,
-                    x,
-                    y,
-                    z,
-                    dir,
-                    state: state.to_string(),
-                    width: f.xdim.max(1) as i32,
-                    length: f.ydim.max(1) as i32,
-                    sit: f.cansiton,
-                    lay: f.canlayon,
-                    stand: f.canstandon,
-                    height: f.height,
-                })
-            })
+            .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
             .collect();
         let wall = WALL.iter().filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at, state))).collect();
+        let stock = super::stock::initial(furnidata);
         Self {
             map: FloorMap::parse(MODEL, false, -1),
             furni,
+            stock,
             wall,
             me: DOOR,
             facing: 2,
@@ -124,7 +130,7 @@ impl DemoRoom {
         }
     }
 
-    fn floor(&self, x: i32, y: i32) -> f64 {
+    pub(super) fn floor(&self, x: i32, y: i32) -> f64 {
         self.map.get(x, y).max(0) as f64
     }
 
@@ -269,7 +275,7 @@ impl DemoRoom {
         Ok(())
     }
 
-    fn object(w: &mut Writer, i: usize, f: &Furni) {
+    pub(super) fn object(w: &mut Writer, i: usize, f: &Furni) {
         w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
         w.int(0).str(&f.state);
         w.int(-1).int(0).int(1);

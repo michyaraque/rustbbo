@@ -144,10 +144,16 @@ pub struct State {
     pub ui_rects: Vec<ui::skin::Rect>,
     pub me: Option<Me>,
     pub furni: FurniRegistry,
-    pub placing: Option<i32>,
+    pub placing: Option<Placement>,
     pub whisper: Option<String>,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placement {
+    Move(i32),
+    Inventory { item: i32, type_id: i32, wall: bool },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

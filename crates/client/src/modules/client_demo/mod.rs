@@ -2,6 +2,7 @@ mod navigator;
 mod path;
 mod room;
 mod server;
+mod stock;
 
 use framework::{Manifest, Module, ModuleDef};
 

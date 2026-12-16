@@ -1,5 +1,7 @@
 use crate::layout::Node;
 use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
+
+const TEXT_BACKGROUND: u32 = 0xFFFFFF;
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
 use crate::text::{TextStyle, TextStyles};
@@ -190,6 +192,9 @@ impl<'a, S: Skins> Painter<'a, S> {
         }
         match &*node.kind {
             "text" | "input" | "label" => {
+                if node.background && node.alpha > 0 {
+                    out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND), effect: local });
+                }
                 let spec = text_spec(node, &self.theme.text);
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = node.margins;

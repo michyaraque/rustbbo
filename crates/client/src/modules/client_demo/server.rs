@@ -125,6 +125,8 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
                     let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     navigator::guest_room_result(&mut out, id, forward == 1)?;
                 }
+                "RequestFurniInventory" | "RequestFurniInventoryWhenNotInRoom" => room.send_inventory(&mut out)?,
+                "PlaceObject" => room.place_from_stock(&mut out, &r.string().unwrap_or_default())?,
                 "OpenFlatConnection" => room.enter(&mut out)?,
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
