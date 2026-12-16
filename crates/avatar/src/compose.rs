@@ -70,6 +70,16 @@ fn action_for(posture: Posture, part: BodyPart) -> Action {
     }
 }
 
+#[derive(Clone, Copy)]
+struct AssetKey<'a> {
+    apd: &'a str,
+    base: &'a str,
+    kind: PartKind,
+    id: u32,
+    dir: u8,
+    frame: u8,
+}
+
 pub struct Composer {
     name: String,
     collected: Vec<Collected>,
@@ -119,17 +129,8 @@ impl Composer {
         }
     }
 
-    fn resolve(
-        &mut self,
-        source: &impl AssetSource,
-        library: &str,
-        apd: &str,
-        base: &str,
-        kind: PartKind,
-        id: u32,
-        dir: u8,
-        frame: u8,
-    ) -> Option<AssetFrame> {
+    fn resolve(&mut self, source: &impl AssetSource, library: &str, key: AssetKey) -> Option<AssetFrame> {
+        let AssetKey { apd, base, kind, id, dir, frame } = key;
         for (action, f) in [(apd, frame), (apd, 0), (base, frame), (base, 0)] {
             self.name.clear();
             let _ = write!(self.name, "h_{action}_{kind}_{id}_{dir}_{f}");
@@ -195,7 +196,11 @@ impl Composer {
                     let Some(library) = inputs.map.library(asset_kind, id).or_else(|| inputs.map.library(kind, id)) else {
                         continue;
                     };
-                    let Some(frame) = self.resolve(source, inputs.map.name(library), apd, base, asset_kind, id, asset_dir, number) else {
+                    let Some(frame) = self.resolve(
+                        source,
+                        inputs.map.name(library),
+                        AssetKey { apd, base, kind: asset_kind, id, dir: asset_dir, frame: number },
+                    ) else {
                         continue;
                     };
                     let (ox, oy, w) = (frame.reg_x as i32, frame.reg_y as i32, frame.w as i32);
