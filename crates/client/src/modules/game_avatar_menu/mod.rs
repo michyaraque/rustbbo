@@ -43,12 +43,14 @@ impl ModuleDef<Client> for AvatarMenu {
     const MANIFEST: Manifest = Manifest::new("game_avatar_menu").describe("The own avatar context menu").deps(&["game_avatar"]).layer(90);
 }
 
+const CONTENT: &str = "_CONTENT";
+
 fn buttons(window: &Window) -> Vec<String> {
-    let mut names = Vec::new();
-    if let Some(list) = window.root.children.first().and_then(|b| b.children.iter().find(|c| &*c.name == "buttons")) {
-        names.extend(list.children.iter().map(|c| c.name.to_string()));
-    }
-    names
+    window.root.find("buttons").map(|list| list.children.iter().map(|c| c.name.to_string()).collect()).unwrap_or_default()
+}
+
+fn list_bottom(window: &Window) -> Option<i32> {
+    window.root.find("buttons").map(|l| l.rect.y + l.rect.h)
 }
 
 const LABEL_ENABLED: &str = "0xffffff";
@@ -59,19 +61,13 @@ const BUTTON_HOVER_MODERATE: u32 = 0x993300;
 const NAME_DEFAULT: &str = "0xffffff";
 const NAME_HOVER: &str = "0x91c2ff";
 
-fn margin(window: &Window, key: &str) -> i32 {
-    window.root.var(key).and_then(|v| v.parse().ok()).unwrap_or(0)
-}
-
 fn menu_window(template: &ui::layout::Node) -> (Window, i32) {
     let mut window = Window::new(template.clone());
-    let content = window.root.rect.h - margin(&window, "margin_top") - margin(&window, "margin_bottom");
-    let mut gap = 0;
-    if let Some(border) = window.root.children.first_mut() {
+    let content = window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
+    if let Some(border) = window.node_mut("border") {
         border.rect.h = content;
-        let list = border.children.iter().find(|c| &*c.name == "buttons").map_or(content, |l| l.rect.y + l.rect.h);
-        gap = content - list;
     }
+    let gap = content - list_bottom(&window).unwrap_or(content);
     if let Some(name) = window.node_mut("name") {
         name.vars.insert("auto_size".into(), "center".into());
     }
@@ -79,13 +75,14 @@ fn menu_window(template: &ui::layout::Node) -> (Window, i32) {
 }
 
 fn fit(window: &mut Window, gap: i32) {
-    let bottom = margin(window, "margin_bottom");
-    let Some(border) = window.root.children.first_mut() else { return };
-    let Some(list) = border.children.iter().find(|c| &*c.name == "buttons").map(|l| l.rect) else { return };
+    let Some(bottom) = list_bottom(window) else { return };
+    let chrome = window.root.rect.h - window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
+    let Some(border) = window.node_mut("border") else { return };
     let width = border.rect.w;
-    border.resize(width, list.y + list.h + gap);
-    let height = border.rect.y + border.rect.h + bottom;
-    window.root.rect.h = height;
+    border.resize(width, bottom + gap);
+    let height = border.rect.h + chrome;
+    let root_width = window.root.rect.w;
+    window.root.resize(root_width, height);
 }
 
 fn disable_vip(window: &mut Window, vip: bool) {

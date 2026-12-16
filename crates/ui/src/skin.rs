@@ -83,6 +83,8 @@ fn state_map(e: &Element) -> StateMap {
 #[derive(Debug, Clone, Default)]
 pub struct Description {
     pub asset: Box<str>,
+    pub window_layout: Option<Box<str>>,
+    pub color: Option<u32>,
     states: StateMap,
 }
 
@@ -239,10 +241,15 @@ impl Descriptions {
         let mut skins = AHashMap::new();
         fn walk(e: &Element, out: &mut AHashMap<(Box<str>, i32), Description>) {
             if e.name == "window"
-                && e.attr("renderer") == Some("skin")
-                && let (Some(kind), Some(asset)) = (e.attr("type"), e.attr("asset"))
+                && let Some(kind) = e.attr("type")
             {
-                out.insert((kind.into(), e.num("style").unwrap_or(0) as i32), Description { asset: asset.into(), states: state_map(e) });
+                let description = Description {
+                    asset: e.attr("asset").filter(|_| e.attr("renderer") == Some("skin")).unwrap_or_default().into(),
+                    window_layout: e.attr("window_layout").map(Into::into),
+                    color: e.num("color").map(|c| (c & 0xFF_FFFF) as u32),
+                    states: state_map(e),
+                };
+                out.insert((kind.into(), e.num("style").unwrap_or(0) as i32), description);
             }
             e.children.iter().for_each(|c| walk(c, out));
         }
@@ -255,7 +262,11 @@ impl Descriptions {
     }
 
     pub fn skin_asset(&self, kind: &str, style: i32) -> Option<&str> {
-        self.get(kind, style).map(|d| &*d.asset)
+        self.get(kind, style).map(|d| &*d.asset).filter(|a| !a.is_empty())
+    }
+
+    pub fn window_layouts(&self) -> impl Iterator<Item = &str> {
+        self.skins.values().filter_map(|d| d.window_layout.as_deref())
     }
 
     pub fn len(&self) -> usize {

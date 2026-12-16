@@ -101,7 +101,8 @@ impl Session {
         let hello = self.protocol.hello.clone();
         self.compose("ClientHello", |w| {
             w.str(&hello.release).str(&hello.kind).int(PLATFORM_HTML).int(DEVICE_DESKTOP);
-            let numeric: Vec<i32> = hello.capabilities.iter().filter_map(|c| if let Capability::Int(i) = c { Some(*i) } else { None }).collect();
+            let numeric: Vec<i32> =
+                hello.capabilities.iter().filter_map(|c| if let Capability::Int(i) = c { Some(*i) } else { None }).collect();
             if !numeric.is_empty() {
                 w.int(numeric.len() as i32);
                 for i in numeric {

@@ -1,15 +1,11 @@
 use ahash::AHashMap;
 
 use crate::dom::{self, Element};
+use crate::param::{self, H_CENTER, H_MOVE, H_STRETCH, V_CENTER, V_MOVE, V_STRETCH};
 use crate::skin::{Rect, State};
 use crate::style::DynamicStyle;
 
-const H_MASK: u32 = 192;
-const H_MOVE: u32 = 64;
-const H_STRETCH: u32 = 128;
-const V_MASK: u32 = 3072;
-const V_MOVE: u32 = 1024;
-const V_STRETCH: u32 = 2048;
+pub const INHERIT_STYLE: i32 = -1;
 
 #[derive(Debug, Clone)]
 pub struct Node {
@@ -30,6 +26,30 @@ pub struct Node {
     pub clipping: bool,
     pub children: Vec<Node>,
     pub state: State,
+}
+
+impl Default for Node {
+    fn default() -> Self {
+        Self {
+            kind: "container".into(),
+            name: "".into(),
+            rect: Rect::default(),
+            params: 0,
+            style: 0,
+            visible: true,
+            caption: String::new(),
+            color: None,
+            alpha: 255,
+            vars: AHashMap::new(),
+            tags: Vec::new(),
+            dynamic: None,
+            blend: 1.0,
+            background: false,
+            clipping: true,
+            children: Vec::new(),
+            state: State::Default,
+        }
+    }
 }
 
 fn percent_decode(s: &str) -> String {
@@ -72,22 +92,20 @@ impl Node {
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| Some((v.attr("key")?.into(), v.attr("value")?.into())))
             .collect();
-        let mut children: Vec<Node> =
-            e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
-        if e.name == "bubble" {
-            let margin = |key: &str| vars.get(key).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
-            let (left, top) = (margin("margin_left"), margin("margin_top"));
-            for child in &mut children {
-                child.rect.x += left;
-                child.rect.y += top;
-            }
-        }
+        let children = e.child("children").map_or_else(Vec::new, |c| c.children.iter().map(|c| Node::from_element(c, lookup)).collect());
+        let named =
+            e.child("params").map(|p| p.children_named("param").filter_map(|p| p.attr("name")).fold(0, |acc, n| acc | param::named(n)));
+        let style = match (e.num("style"), named) {
+            (Some(style), _) => style as i32,
+            (None, Some(_)) => INHERIT_STYLE,
+            (None, None) => 0,
+        };
         Self {
             kind: e.name.as_str().into(),
             name: e.attr("name").unwrap_or_default().into(),
             rect: Rect::new(num("x") as i32, num("y") as i32, num("width") as i32, num("height") as i32),
-            params: num("params") as u32,
-            style: num("style") as i32,
+            params: named.unwrap_or(num("params") as u32),
+            style,
             visible: e.attr("visible") != Some("false"),
             caption: e.attr("caption").map(|c| localize(c, lookup)).unwrap_or_default(),
             color: e.num("color").map(|c| (c & 0xFFFFFF) as u32),
@@ -118,6 +136,20 @@ impl Node {
         self.children.iter().find_map(|c| c.find(name))
     }
 
+    pub fn find_tag_mut(&mut self, tag: &str) -> Option<&mut Node> {
+        if self.has_tag(tag) {
+            return Some(self);
+        }
+        self.children.iter_mut().find_map(|c| c.find_tag_mut(tag))
+    }
+
+    pub fn find_tag(&self, tag: &str) -> Option<&Node> {
+        if self.has_tag(tag) {
+            return Some(self);
+        }
+        self.children.iter().find_map(|c| c.find_tag(tag))
+    }
+
     pub fn find_mut(&mut self, name: &str) -> Option<&mut Node> {
         if &*self.name == name {
             return Some(self);
@@ -134,16 +166,16 @@ impl Node {
         }
         for c in &mut self.children {
             let (mut w, mut h) = (c.rect.w, c.rect.h);
-            match c.params & H_MASK {
+            match c.params & H_CENTER {
                 H_MOVE => c.rect.x += dw,
                 H_STRETCH => w += dw,
-                H_MASK => c.rect.x += dw / 2,
+                H_CENTER => c.rect.x += dw / 2,
                 _ => {}
             }
-            match c.params & V_MASK {
+            match c.params & V_CENTER {
                 V_MOVE => c.rect.y += dh,
                 V_STRETCH => h += dh,
-                V_MASK => c.rect.y += dh / 2,
+                V_CENTER => c.rect.y += dh / 2,
                 _ => {}
             }
             c.resize(w, h);
@@ -157,6 +189,13 @@ pub struct Layout {
 }
 
 impl Layout {
+    pub fn nodes(xml: &str) -> Result<(Rect, Vec<Node>), quick_xml::Error> {
+        let doc = dom::parse(xml)?;
+        let size = Rect::new(0, 0, doc.num("width").unwrap_or(0) as i32, doc.num("height").unwrap_or(0) as i32);
+        let nodes = doc.child("window").map_or_else(Vec::new, |w| w.children.iter().map(|c| Node::from_element(c, &|_| None)).collect());
+        Ok((size, nodes))
+    }
+
     pub fn parse(xml: &str, lookup: impl Fn(&str) -> Option<String>) -> Result<Self, quick_xml::Error> {
         let doc = dom::parse(xml)?;
         let name = doc.attr("name").unwrap_or_default().into();

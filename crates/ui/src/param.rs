@@ -1,0 +1,64 @@
+pub const INPUT_PROCESSOR: u32 = 1;
+pub const PARENT_CONTEXT: u32 = 16;
+pub const BOUND_TO_PARENT: u32 = 32;
+pub const H_MOVE: u32 = 64;
+pub const H_STRETCH: u32 = 128;
+pub const H_CENTER: u32 = H_MOVE | H_STRETCH;
+pub const DRAG_TRIGGER: u32 = 256 | INPUT_PROCESSOR;
+pub const V_MOVE: u32 = 1024;
+pub const V_STRETCH: u32 = 2048;
+pub const V_CENTER: u32 = V_MOVE | V_STRETCH;
+pub const H_SCALE_TRIGGER: u32 = 4096;
+pub const V_SCALE_TRIGGER: u32 = 8192;
+pub const EXPAND_TO_CHILDREN: u32 = 1 << 17;
+pub const RESIZE_TO_CHILDREN: u32 = 16384 | EXPAND_TO_CHILDREN;
+pub const DRAG_TARGET: u32 = 32768;
+pub const SCALE_TARGET: u32 = 65536;
+pub const ALIGN_RIGHT: u32 = 1 << 18;
+pub const ALIGN_CENTER: u32 = 1 << 19 | ALIGN_RIGHT;
+pub const ALIGN_BOTTOM: u32 = 1 << 20;
+pub const ALIGN_MIDDLE: u32 = 1 << 21 | ALIGN_BOTTOM;
+pub const REFLECT_H: u32 = 1 << 22;
+pub const REFLECT_V: u32 = 1 << 23;
+pub const FORCE_CLIPPING: u32 = 1 << 30;
+pub const INHERIT_CAPTION: u32 = 1 << 31;
+
+pub fn named(name: &str) -> u32 {
+    match name {
+        "input_event_processor" => INPUT_PROCESSOR,
+        "route_input_events_to_parent" => INPUT_PROCESSOR | 2,
+        "observe_parent_input_events" => INPUT_PROCESSOR | 4,
+        "internal_event_handling" => INPUT_PROCESSOR | 8,
+        "use_parent_graphic_context" => PARENT_CONTEXT,
+        "bound_to_parent_rect" => BOUND_TO_PARENT,
+        "relative_horizontal_scale_move" => H_MOVE,
+        "relative_horizontal_scale_strech" => H_STRETCH,
+        "relative_horizontal_scale_center" => H_CENTER,
+        "relative_vertical_scale_move" => V_MOVE,
+        "relative_vertical_scale_strech" => V_STRETCH,
+        "relative_vertical_scale_center" => V_CENTER,
+        "relative_scale_move" => H_MOVE | V_MOVE,
+        "relative_scale_strech" => H_STRETCH | V_STRETCH,
+        "relative_scale_center" => H_CENTER | V_CENTER,
+        "expand_to_accommodate_children" => EXPAND_TO_CHILDREN,
+        "resize_to_accommodate_children" => RESIZE_TO_CHILDREN,
+        "mouse_dragging_target" => DRAG_TARGET,
+        "mouse_dragging_trigger" => DRAG_TRIGGER,
+        "draggable_with_mouse" => DRAG_TARGET | DRAG_TRIGGER,
+        "mouse_scaling_target" => SCALE_TARGET,
+        "horizontal_mouse_scaling_trigger" => H_SCALE_TRIGGER,
+        "vertical_mouse_scaling_trigger" => V_SCALE_TRIGGER,
+        "mouse_scaling_trigger" => H_SCALE_TRIGGER | V_SCALE_TRIGGER,
+        "scalable_with_mouse" => SCALE_TARGET | H_SCALE_TRIGGER | V_SCALE_TRIGGER,
+        "on_resize_align_right" | "on_accommodate_align_right" => ALIGN_RIGHT,
+        "on_resize_align_center" | "on_accommodate_align_center" => ALIGN_CENTER,
+        "on_resize_align_bottom" | "on_accommodate_align_bottom" => ALIGN_BOTTOM,
+        "on_resize_align_middle" | "on_accommodate_align_middle" => ALIGN_MIDDLE,
+        "reflect_horizontal_resize_to_parent" => REFLECT_H,
+        "reflect_vertical_resize_to_parent" => REFLECT_V,
+        "reflect_resize_to_parent" => REFLECT_H | REFLECT_V,
+        "force_clipping" => FORCE_CLIPPING,
+        "inherit_caption" => INHERIT_CAPTION,
+        _ => 0,
+    }
+}

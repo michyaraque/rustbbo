@@ -7,6 +7,7 @@ use avatar::compose::Inputs;
 use avatar::effects::EffectAnimation;
 use avatar::figure::{FigureData, FigureMap};
 use room::materials::RoomMaterials;
+use ui::expand::{Templates, expand};
 use ui::layout::Layout;
 use ui::paint::Theme;
 use ui::skin::Descriptions;
@@ -161,11 +162,32 @@ impl ChatSkins {
     }
 }
 
+const WINDOW_LAYOUT_PREFIX: &str = "habbo_window_layout";
+
+fn load_templates(http: &Http, bundle: &Bundle, descriptions: &Descriptions) -> Templates {
+    let mut templates = Templates::default();
+    let mut names: Vec<&str> = descriptions.window_layouts().filter(|n| n.starts_with(WINDOW_LAYOUT_PREFIX)).collect();
+    names.sort_unstable();
+    names.dedup();
+    for name in names {
+        match bundle.text(http, name) {
+            Ok(xml) => {
+                if let Err(e) = templates.insert(name, &xml) {
+                    log::warn!("window layout {name}: {e}");
+                }
+            }
+            Err(e) => log::warn!("window layout {name}: {e}"),
+        }
+    }
+    templates
+}
+
 const IMAGE_LIBRARY: &str = "image.library.url";
 const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
 
 pub struct UiContent {
     pub theme: Theme,
+    pub templates: Templates,
     bundles: Vec<Bundle>,
     image_library: String,
     pub chat_input: Layout,
@@ -193,22 +215,25 @@ impl UiContent {
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
+        let templates = load_templates(http, &bundles[0], &theme.descriptions);
         let texts = |key: &str| gamedata.texts.get(key);
-        let layout = |name: &str| Layout::parse(&bundles[1].text(http, name)?, texts).map_err(|e| e.to_string());
+        let parse = |bundle: usize, name: &str| -> Result<Layout, String> {
+            let mut layout = Layout::parse(&bundles[bundle].text(http, name)?, texts).map_err(|e| e.to_string())?;
+            expand(&mut layout.root, &theme.descriptions, &templates);
+            Ok(layout)
+        };
         let (chat_input, own_avatar_menu, furni_view) =
-            (layout("chatinput_window_new")?, layout("own_avatar_menu")?, layout("furni_view")?);
-        let avatar_menu = layout("avatar_menu_widget")?;
-        let toolbar = |name: &str| Layout::parse(&bundles[2].text(http, name)?, texts).map_err(|e| e.to_string());
+            (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
+        let (avatar_menu, room_tools) = (parse(1, "avatar_menu_widget")?, parse(1, "room_tools_toolbar_xml")?);
         let (bottom_border, bottom_bar, purse) =
-            (toolbar("bottom_background_border_xml")?, toolbar("bottom_bar_left_xml")?, toolbar("purse_xml")?);
-        let room_tools = layout("room_tools_toolbar_xml")?;
-        let friends = |name: &str| Layout::parse(&bundles[3].text(http, name)?, texts).map_err(|e| e.to_string());
+            (parse(2, "bottom_background_border_xml")?, parse(2, "bottom_bar_left_xml")?, parse(2, "purse_xml")?);
         let (friend_bar, friend_tab, find_tab) =
-            (friends("new_bar_xml")?, friends("new_friend_entity_xml")?, friends("add_friends_tab_xml")?);
-        let event_info = Layout::parse(&bundles[4].text(http, "iro_event_info_xml")?, texts).map_err(|e| e.to_string())?;
+            (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
+        let event_info = parse(4, "iro_event_info_xml")?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
+            templates,
             bundles,
             image_library,
             event_info,
