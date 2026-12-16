@@ -35,7 +35,9 @@ struct Out<'a> {
 
 impl Sink for Out<'_> {
     fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String> {
-        let Some(id) = self.protocol.event_id(name) else { return Ok(()) };
+        let Some(id) = self.protocol.event_id(name) else {
+            return Ok(());
+        };
         self.buf.clear();
         let mut w = Writer::begin(&mut self.buf, id);
         body(&mut w);
@@ -64,7 +66,9 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
             Err(e) => return Err(e.to_string()),
         }
         while let Some(frame) = deframer.next_frame().map_err(|e| e.to_string())? {
-            let Some(name) = protocol.composer_name(frame.id) else { continue };
+            let Some(name) = protocol.composer_name(frame.id) else {
+                continue;
+            };
             let mut r = frame.reader();
             match name {
                 "SSOTicket" => {
@@ -97,4 +101,3 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom) -> Result<(
         }
     }
 }
-

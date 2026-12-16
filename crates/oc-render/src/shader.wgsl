@@ -14,6 +14,7 @@ struct Instance {
     @location(3) uv_rect: vec4<f32>,
     @location(4) uv_repeat: vec2<f32>,
     @location(5) color: vec4<f32>,
+    @location(6) uv_offset: vec2<f32>,
 };
 
 struct VsOut {
@@ -37,7 +38,7 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     if (inst.uv_repeat.x < 0.0) {
         t.x = abs(inst.uv_repeat.x) - t.x;
     }
-    out.t = t;
+    out.t = t + inst.uv_offset;
     out.uv_rect = inst.uv_rect;
     out.color = inst.color;
     return out;

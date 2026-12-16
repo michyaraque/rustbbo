@@ -152,7 +152,9 @@ impl Session {
             rc4.apply(&mut self.deframer.pending_mut()[start..]);
         }
         while let Some(frame) = self.deframer.next_frame()? {
-            let Some(name) = self.protocol.event_name(frame.id) else { continue };
+            let Some(name) = self.protocol.event_name(frame.id) else {
+                continue;
+            };
             if !self.handle_core(name, &frame, rng)? {
                 self.inbox.push_back(Incoming { name, frame });
             }

@@ -19,7 +19,9 @@ impl Module<Client> for Demo {
         if self.started || !ctx.state.settings.demo {
             return;
         }
-        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(boot) = ctx.state.boot.clone() else {
+            return;
+        };
         self.started = true;
         match server::spawn(boot.protocol.clone(), room::DemoRoom::new(&boot.gamedata.furnidata)) {
             Ok(url) => {

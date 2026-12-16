@@ -10,7 +10,11 @@ pub struct Navigator {
 }
 
 impl ModuleDef<Client> for Navigator {
-    const MANIFEST: Manifest = Manifest::new("game_navigator").describe("Enters the start room and follows forwards").packets(&["NavigatorSettings", "RoomEntryInfo", "RoomForward"]);
+    const MANIFEST: Manifest = Manifest::new("game_navigator").describe("Enters the start room and follows forwards").packets(&[
+        "NavigatorSettings",
+        "RoomEntryInfo",
+        "RoomForward",
+    ]);
 }
 
 pub fn open_room(ctx: &mut Ctx, room_id: i32) {
@@ -24,7 +28,9 @@ impl Module<Client> for Navigator {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "NavigatorSettings" if !self.entered => {
-                let Ok(s) = NavigatorSettings::parse(r) else { return };
+                let Ok(s) = NavigatorSettings::parse(r) else {
+                    return;
+                };
                 let target = if s.room_to_enter > 0 { s.room_to_enter } else { s.home_room };
                 if target > 0 {
                     self.entered = true;

@@ -209,7 +209,9 @@ impl<H: Host> Modules<H> {
     }
 
     pub fn packet(&mut self, state: &mut H::State, name: &str, body: &[u8]) {
-        let Some(targets) = self.routes.get(name) else { return };
+        let Some(targets) = self.routes.get(name) else {
+            return;
+        };
         for &i in targets {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {

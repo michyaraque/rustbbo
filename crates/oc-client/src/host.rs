@@ -7,6 +7,7 @@ use oc_proto::protocol::Protocol;
 use oc_proto::session::Credentials;
 use oc_render::{DrawList, TexRect};
 
+use crate::content::ClientContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::net::Endpoint;
 use crate::modules::game_room::RoomView;
@@ -41,6 +42,7 @@ pub struct Settings {
     pub ticket: Option<String>,
     pub hotel: Option<String>,
     pub gamedata: String,
+    pub client_assets: String,
     pub demo: bool,
     pub cache_dir: Option<PathBuf>,
 }
@@ -84,6 +86,7 @@ impl Screen {
 pub struct Boot {
     pub protocol: Arc<Protocol>,
     pub gamedata: Arc<Gamedata>,
+    pub content: Arc<ClientContent>,
 }
 
 pub struct State {

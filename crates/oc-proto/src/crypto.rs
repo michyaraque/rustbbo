@@ -24,10 +24,7 @@ pub fn hex_decode(s: &str) -> Result<Vec<u8>, CryptoError> {
     } else {
         s
     };
-    (0..s.len())
-        .step_by(2)
-        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|_| CryptoError::Hex))
-        .collect()
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).map_err(|_| CryptoError::Hex)).collect()
 }
 
 pub fn hex_encode(bytes: &[u8]) -> String {

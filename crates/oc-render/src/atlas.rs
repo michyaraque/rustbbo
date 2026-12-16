@@ -24,8 +24,13 @@ impl TexRect {
     }
 
     pub fn sub(&self, x: u16, y: u16, w: u16, h: u16) -> Option<TexRect> {
-        (x as u32 + w as u32 <= self.w as u32 && y as u32 + h as u32 <= self.h as u32)
-            .then(|| TexRect { page: self.page, x: self.x + x, y: self.y + y, w, h })
+        (x as u32 + w as u32 <= self.w as u32 && y as u32 + h as u32 <= self.h as u32).then(|| TexRect {
+            page: self.page,
+            x: self.x + x,
+            y: self.y + y,
+            w,
+            h,
+        })
     }
 }
 
@@ -102,10 +107,11 @@ impl Atlas {
         let mut found = None;
         for (i, page) in self.pages.iter_mut().enumerate() {
             if let Some(page) = page
-                && let Some(a) = page.alloc.allocate(size2(pw, ph)) {
-                    found = Some((i, a));
-                    break;
-                }
+                && let Some(a) = page.alloc.allocate(size2(pw, ph))
+            {
+                found = Some((i, a));
+                break;
+            }
         }
         let (index, alloc) = match found {
             Some(f) => f,
@@ -151,7 +157,9 @@ impl Atlas {
 
     pub fn remove(&mut self, region: Region) {
         let index = region.rect.page as usize;
-        let Some(Some(page)) = self.pages.get_mut(index) else { return };
+        let Some(Some(page)) = self.pages.get_mut(index) else {
+            return;
+        };
         page.alloc.deallocate(region.id);
         page.live -= 1;
         self.used_bytes -= region.rect.w as u64 * region.rect.h as u64 * 4;

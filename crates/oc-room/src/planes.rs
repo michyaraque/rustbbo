@@ -147,11 +147,7 @@ impl RoomPlanes {
     }
 
     fn raw(&self, x: i32, y: i32) -> i32 {
-        if x < 0 || x >= self.width || y < 0 || y >= self.height {
-            TILE_BLOCKED
-        } else {
-            self.tiles[(y * self.width + x) as usize]
-        }
+        if x < 0 || x >= self.width || y < 0 || y >= self.height { TILE_BLOCKED } else { self.tiles[(y * self.width + x) as usize] }
     }
 
     pub fn tile(&self, x: i32, y: i32) -> i32 {
@@ -429,7 +425,16 @@ impl RoomPlanes {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn add_wall(&mut self, loc: DVec3, left: DVec3, right: DVec3, corner: Option<DVec3>, left_cut: bool, right_cut: bool, next_visible: bool) {
+    fn add_wall(
+        &mut self,
+        loc: DVec3,
+        left: DVec3,
+        right: DVec3,
+        corner: Option<DVec3>,
+        left_cut: bool,
+        right_cut: bool,
+        next_visible: bool,
+    ) {
         let corner: Vec<DVec3> = corner.into_iter().collect();
         self.add_plane(PlaneKind::Wall, loc, left, right, corner.clone());
         self.add_plane(PlaneKind::Landscape, loc, left, right, corner.clone());
@@ -440,7 +445,9 @@ impl RoomPlanes {
             return;
         }
         let b = normal * (1.0 / normal.length() * -c);
-        let with = |extra: &[DVec3]| -> Vec<DVec3> { std::iter::once(normal).chain(extra.iter().copied()).chain(corner.iter().copied()).collect() };
+        let with = |extra: &[DVec3]| -> Vec<DVec3> {
+            std::iter::once(normal).chain(extra.iter().copied()).chain(corner.iter().copied()).collect()
+        };
         self.add_plane(PlaneKind::Wall, loc + right, left, b, with(&[]));
         let rl = right.length();
         if left_cut {
@@ -534,7 +541,12 @@ impl RoomPlanes {
                 let s = row as f64 / 4.0 - 0.5;
                 let g = (m - u) as f64 / 4.0;
                 let z = (v - row) as f64 / 4.0;
-                self.add_floor(DVec3::new(k + g, s + z, p as f64 / 4.0), DVec3::new(-g, 0.0, 0.0), DVec3::new(0.0, -z, 0.0), [cflag, w, edge, i]);
+                self.add_floor(
+                    DVec3::new(k + g, s + z, p as f64 / 4.0),
+                    DVec3::new(-g, 0.0, 0.0),
+                    DVec3::new(0.0, -z, 0.0),
+                    [cflag, w, edge, i],
+                );
             }
         }
     }

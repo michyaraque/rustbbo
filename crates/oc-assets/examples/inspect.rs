@@ -20,7 +20,14 @@ fn main() {
         }
         if let Some(f) = &lib.furni {
             for s in &f.sizes {
-                println!("  size {} layers {} dirs {:?} colors {} anims {}", s.size, s.layer_count(), s.directions.iter().map(|d| d.0).collect::<Vec<_>>(), s.colors.len(), s.animations.len());
+                println!(
+                    "  size {} layers {} dirs {:?} colors {} anims {}",
+                    s.size,
+                    s.layer_count(),
+                    s.directions.iter().map(|d| d.0).collect::<Vec<_>>(),
+                    s.colors.len(),
+                    s.animations.len()
+                );
             }
         }
     }

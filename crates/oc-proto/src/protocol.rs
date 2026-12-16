@@ -64,10 +64,7 @@ struct FileHello {
 }
 
 pub fn short_name(name: &str) -> &str {
-    ["MessageEvent", "MessageComposer", "Event", "Composer"]
-        .iter()
-        .find_map(|s| name.strip_suffix(s))
-        .unwrap_or(name)
+    ["MessageEvent", "MessageComposer", "Event", "Composer"].iter().find_map(|s| name.strip_suffix(s)).unwrap_or(name)
 }
 
 pub fn intern(name: &str) -> &'static str {
@@ -100,7 +97,8 @@ impl Protocol {
             return Err(ProtocolError::Field("key"));
         }
         let events = file.events.iter().map(|(n, &v)| Ok::<_, ProtocolError>((id(v)?, intern(short_name(n))))).collect::<Result<_, _>>()?;
-        let composers = file.composers.iter().map(|(n, &v)| Ok::<_, ProtocolError>((intern(short_name(n)), id(v)?))).collect::<Result<_, _>>()?;
+        let composers =
+            file.composers.iter().map(|(n, &v)| Ok::<_, ProtocolError>((intern(short_name(n)), id(v)?))).collect::<Result<_, _>>()?;
         let hello = file.hello.unwrap_or(FileHello { release: None, kind: None, capabilities: None });
         let capabilities = hello
             .capabilities

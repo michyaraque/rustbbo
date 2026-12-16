@@ -22,6 +22,7 @@ struct Instance {
     uv_rect: [f32; 4],
     uv_repeat: [f32; 2],
     color: [u8; 4],
+    uv_offset: [f32; 2],
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -31,6 +32,7 @@ pub struct Quad {
     pub axis_y: [f32; 2],
     pub tex: TexRect,
     pub repeat: [f32; 2],
+    pub offset: [f32; 2],
     pub color: [u8; 4],
     pub blend: Blend,
 }
@@ -43,6 +45,7 @@ impl Quad {
             axis_y: [0.0, tex.h as f32],
             tex,
             repeat: [if flip { -1.0 } else { 1.0 }, 1.0],
+            offset: [0.0, 0.0],
             color: [255; 4],
             blend: Blend::Normal,
         }
@@ -120,11 +123,7 @@ impl Renderer {
             entries: &[wgpu::BindGroupLayoutEntry {
                 binding: 0,
                 visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
-                },
+                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
                 count: None,
             }],
         });
@@ -155,7 +154,7 @@ impl Renderer {
             immediate_size: 0,
         });
         let attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2
         ];
         let make = |label: &str, blend: wgpu::BlendState| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -175,11 +174,7 @@ impl Renderer {
                     module: &shader,
                     entry_point: Some("fs_main"),
                     compilation_options: Default::default(),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format,
-                        blend: Some(blend),
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
+                    targets: &[Some(wgpu::ColorTargetState { format, blend: Some(blend), write_mask: wgpu::ColorWrites::ALL })],
                 }),
                 primitive: wgpu::PrimitiveState::default(),
                 depth_stencil: None,
@@ -251,16 +246,8 @@ impl Renderer {
     }
 
     pub fn solid(&self, origin: [f32; 2], axis_x: [f32; 2], axis_y: [f32; 2], rgb: u32, alpha: u8) -> Quad {
-        Quad {
-            origin,
-            axis_x,
-            axis_y,
-            tex: self.white,
-            repeat: [1.0, 1.0],
-            color: [0; 4],
-            blend: Blend::Normal,
-        }
-        .tint(rgb, alpha)
+        Quad { origin, axis_x, axis_y, tex: self.white, repeat: [1.0, 1.0], offset: [0.0, 0.0], color: [0; 4], blend: Blend::Normal }
+            .tint(rgb, alpha)
     }
 
     pub fn upload(&mut self, w: u32, h: u32, premultiplied_rgba: &[u8]) -> Option<Region> {
@@ -287,6 +274,7 @@ impl Renderer {
                 uv_rect: q.tex.uv_rect(page_size),
                 uv_repeat: q.repeat,
                 color: q.color,
+                uv_offset: q.offset,
             });
             match self.batches.last_mut() {
                 Some(b) if b.page == q.tex.page && b.blend == q.blend => b.range.end = i + 1,
