@@ -1,7 +1,7 @@
 use ahash::AHashMap;
-use assets::fetch::{Decode, Fetcher, Http};
-use assets::image::{Rgba, decode_png_premultiplied};
-use assets::library::{AssetFrame, Library};
+use ::assets::fetch::{Decode, Fetcher, Http};
+use ::assets::image::{Rgba, decode_png_premultiplied};
+use ::assets::library::{AssetFrame, Library};
 use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
 
