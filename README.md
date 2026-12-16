@@ -1,0 +1,58 @@
+# Rustbbo
+
+A native Habbo client in Rust with a wgpu renderer, ported from the Habbo HTML5 client.
+It talks to the real hotels with your own login ticket and reads all game assets at runtime from the Habbo CDN, the
+hotel's gamedata and the reference's client assets. 
+
+## Run
+
+```sh
+cargo run --release -p client -- --ticket <sso ticket>        # play on your hotel (prefix hhbr./hhtr./… picks the hotel)
+cargo run --release -p client -- --demo                       # offline demo hotel on localhost, real assets
+cargo run --release -p client -- --demo --snapshot room.png   # headless: render a few seconds into a PNG
+```
+
+| Option | Meaning |
+|---|---|
+| `--ticket`, `OC_TICKET` | SSO ticket from the Habbo site |
+| `--hotel com|de|com.br|…` | hotel when the ticket has no prefix |
+| `--gamedata <url>` | gamedata copy (default www.habbo.com) |
+| `--client-assets <url>` | client bundles (default the reference's `src/assets` on GitHub) |
+| `--demo` | start a local hotel that speaks the real protocol |
+| `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
+| `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
+
+In the window: left click walks, right drag pans, type and Enter to chat, Ctrl +/− changes the integer zoom.
+
+## Layout
+
+| Crate | Role |
+|---|---|
+| `crates/proto` | wire format, protocol files, RSA/DH/RC4, sans-IO handshake session, typed message parsers |
+| `crates/assets` | `.hab` bundles, sprite libraries, furni visualization data, gamedata, fetch pool, disk and LRU caches |
+| `crates/room` | room geometry, plane parser, plane materials, furni visualizer, wall placement, picking |
+| `crates/avatar` | figure data, figure map, animations, avatar composition |
+| `crates/ui` | window layouts, element descriptions and bitmap skins |
+| `crates/render` | wgpu instanced quad renderer with atlas pages |
+| `crates/core` (`framework`) | typed module system |
+| `crates/client` | the `rustbbo` executable, engine and feature modules |
+
+Features are modules under `crates/client/src/modules/<prefix>_<name>/`, each with a manifest (dependencies,
+load-later, autoload priority, packets, draw layer). They share a typed `State`, an `Event` enum and the outbox.
+
+## Memory
+
+- One instanced pipeline draws the whole frame; a room is a handful of draw calls.
+- Every image lives in a shared atlas page; furni and figure assets are sub-rectangles of their uploaded sheet, CPU
+  pixels are dropped right after upload, and idle libraries are evicted when the atlas passes its budget.
+- Parsing is zero-copy where possible, buffers are reused frame to frame, and caches are bounded by bytes.
+- Avatars are drawn part by part on the GPU instead of being composited into per-avatar images.
+
+## Status
+
+Working: login handshake and encryption, room entry, floors and walls with their materials, stairs, floor and wall
+furniture with animation, avatars with walking, chat with the original bubble skins, the original chat input window,
+pixel-exact text, integer zoom, tile picking and walking, the offline demo hotel.
+
+Not yet: landscapes and window masks, effects and dances, pets, the toolbar, navigator, catalog, inventory and the other
+windows, sound.
