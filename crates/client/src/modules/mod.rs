@@ -5,6 +5,7 @@ pub mod game_avatar;
 pub mod game_avatar_menu;
 pub mod game_chat;
 pub mod game_furni;
+pub mod game_infostand;
 pub mod game_navigator;
 pub mod game_room;
 pub mod game_session;
@@ -21,6 +22,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_navigator::Navigator>()
         .register::<game_room::Room>()
         .register::<game_furni::FurniLayer>()
+        .register::<game_infostand::Infostand>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar_menu::AvatarMenu>()
         .register::<game_session::Session>()

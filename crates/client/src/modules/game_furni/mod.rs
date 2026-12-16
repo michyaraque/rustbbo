@@ -18,6 +18,7 @@ pub struct Furni {
 
 pub struct WallFurni {
     pub class: Box<str>,
+    pub type_id: i32,
 }
 
 #[derive(Default)]

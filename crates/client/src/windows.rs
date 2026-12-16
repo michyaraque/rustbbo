@@ -30,11 +30,13 @@ pub struct WindowPainter<'a> {
 }
 
 fn face(name: &str, bold: bool) -> FontFace {
-    match (name.to_ascii_lowercase().as_str(), bold) {
-        ("volter", false) => FontFace::Volter,
-        ("volter", true) => FontFace::VolterBold,
-        (_, true) => FontFace::UbuntuBold,
-        _ => FontFace::Ubuntu,
+    let name = name.to_ascii_lowercase();
+    let bold = bold || name.contains("bold");
+    match (name.contains("volter"), bold) {
+        (true, false) => FontFace::Volter,
+        (true, true) => FontFace::VolterBold,
+        (false, true) => FontFace::UbuntuBold,
+        (false, false) => FontFace::Ubuntu,
     }
 }
 
@@ -81,10 +83,15 @@ impl WindowPainter<'_> {
                         };
                         self.out.push(quad.tint(color.unwrap_or(0xFFFFFF), 255));
                     }
-                    Command::Text { rect, text, face: name, size, color, bold } => {
+                    Command::Text { rect, text, face: name, size, color, bold, centered } => {
                         let style = Style::new(face(name, bold), size, color);
                         let y = rect.y as f32 + ((rect.h as f32 - self.text.line_height(style)) / 2.0).max(0.0);
-                        self.text.draw(self.out, style, rect.x as f32, y.round(), text);
+                        let x = if centered {
+                            rect.x as f32 + ((rect.w as f32 - self.text.width(style, text)) / 2.0).max(0.0)
+                        } else {
+                            rect.x as f32
+                        };
+                        self.text.draw(self.out, style, x.round(), y.round(), text);
                     }
                 }
             }

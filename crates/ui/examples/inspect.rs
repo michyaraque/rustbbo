@@ -31,7 +31,7 @@ fn main() {
         }
     }
     let folder = Folder(Default::default(), skins);
-    let mut layout = Layout::parse(&std::fs::read_to_string(layout_path).unwrap(), |k| Some(format!("<{k}>"))).unwrap();
+    let layout = Layout::parse(&std::fs::read_to_string(layout_path).unwrap(), |k| Some(format!("<{k}>"))).unwrap();
     let mut painter = Painter::new(&d, &folder);
     let mut out = Vec::new();
     painter.paint(&layout.root, (0, 0), &mut out);
