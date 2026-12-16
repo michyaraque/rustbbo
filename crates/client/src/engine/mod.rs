@@ -96,6 +96,7 @@ impl Engine {
         };
         let mut out = Vec::new();
         while let Ok(event) = conn.transport.events.try_recv() {
+            let before = conn.session.state();
             let failure = match event {
                 NetEvent::Opened => {
                     out.push(Pumped::Opened);
@@ -104,6 +105,10 @@ impl Engine {
                 NetEvent::Data(bytes) => conn.session.receive(&bytes, &mut self.rng).err().map(|e| e.to_string()),
                 NetEvent::Closed(reason) => Some(reason),
             };
+            let after = conn.session.state();
+            if after != before {
+                log::info!("handshake: {before:?} -> {after:?}");
+            }
             while let Some(n) = conn.session.poll_notice() {
                 out.push(Pumped::Notice(n));
             }
