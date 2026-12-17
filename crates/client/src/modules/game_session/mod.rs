@@ -1,5 +1,7 @@
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{UserObject, parse_account_preferences, parse_style_change, parse_style_ids};
+use proto::messages::{
+    GetIgnoredUsers, IgnoreResult, UserObject, parse_account_preferences, parse_ignored_users, parse_style_change, parse_style_ids,
+};
 use proto::wire::Reader;
 
 use crate::host::{Client, Ctx, Event, Me};
@@ -17,12 +19,20 @@ impl ModuleDef<Client> for Session {
         "UserNftChatStyles",
         "UserPurchasableChatStyles",
         "UserPurchasableChatStyleChanged",
+        "IgnoredUsers",
+        "IgnoreResult",
     ]);
 }
 
 impl Module<Client> for Session {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::RoomEntered { .. } = event {
+            ctx.state.social.group_badges.clear();
+            ctx.state.social.group_badge_assets.clear();
+        }
         if let Event::Authenticated { .. } = event {
+            ctx.state.social.ignored.clear();
+            ctx.post(&GetIgnoredUsers);
             ctx.send("GetUserNftChatStyles", |_| {});
         }
     }
@@ -41,7 +51,13 @@ impl Module<Client> for Session {
                         club_level,
                         security_level,
                         ambassador,
+                        motto: u.motto,
+                        real_name: u.real_name,
                         respect_left: u.respect_left,
+                        respect_replenishes_left: u.respect_replenishes_left,
+                        max_respect_per_day: u.max_respect_per_day,
+                        name_change_allowed: u.name_change_allowed,
+                        account_safety_locked: u.account_safety_locked,
                     });
                 }
             }
@@ -54,6 +70,16 @@ impl Module<Client> for Session {
                 if let Ok(p) = parse_account_preferences(r) {
                     ctx.state.chat_style.preferred = p.chat_style;
                     ctx.state.chat_style.font_mode = p.chat_size.clamp(0, MAX_FONT_MODE);
+                }
+            }
+            "IgnoredUsers" => {
+                if let Ok(ids) = parse_ignored_users(r) {
+                    ctx.state.social.ignored = ids;
+                }
+            }
+            "IgnoreResult" => {
+                if let Ok(result) = IgnoreResult::parse(r) {
+                    result.apply(&mut ctx.state.social.ignored);
                 }
             }
             "UserNftChatStyles" => ctx.state.chat_style.nft = parse_style_ids(r).unwrap_or_default(),
