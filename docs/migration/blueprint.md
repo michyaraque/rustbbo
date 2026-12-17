@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 565 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 110 655 |
-| largest file | | 963 lines; 17 files over the 600 hard limit, see phase E |
+| files | 6254 | 580 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 114 516 |
+| largest file | | 963 lines; 18 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **37.8%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **38.8%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 251 | 637 | 39.4 |
-| outgoing messages sent | 224 | 618 | 36.2 |
-| protocol (overall) | 475 | 1255 | 37.8 |
-| interfaces (window layouts the reference uses, loaded by the port) | 156 | 589 | 26.5 |
-| roadmap items checked (only what has been planned so far) | 78 | 128 | 60.9 |
+| incoming messages handled | 258 | 637 | 40.5 |
+| outgoing messages sent | 229 | 618 | 37.1 |
+| protocol (overall) | 487 | 1255 | 38.8 |
+| interfaces (window layouts the reference uses, loaded by the port) | 161 | 589 | 27.3 |
+| roadmap items checked (only what has been planned so far) | 80 | 129 | 62.0 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -42,8 +42,8 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
 | games-com | 0 | 14 | 0.0 |
-| groups-com | 10 | 17 | 58.8 |
-| help-com | 2 | 45 | 4.4 |
+| groups-com | 11 | 17 | 64.7 |
+| help-com | 6 | 45 | 13.3 |
 | inventory-com | 4 | 15 | 26.7 |
 | messenger-com | 2 | 2 | 100.0 |
 | moderation-com | 0 | 12 | 0.0 |
@@ -189,6 +189,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
 - [x] performance: inventory spent 62 ms per frame looking up every thumb by name in the whole window tree (O(n²)); visible thumbs now come from one tree pass and pet and bot images are cached
 - [ ] performance: atlas occupancy and VRAM (84 pages at 14 % use on the live hotel before the guillotine allocator); verify with the overlay
+- [x] performance: retained window painting (render::retained, Node and Quad fingerprints, text and asset epochs), present only changed frames and pace idle frames by the display refresh, allocation-free hover and tool tips; draw phase ~965 → ~105 allocations per frame in the demo. Left: plane layer asset clones (room::materials), group badge re-requests, faces recomposed every frame in friend list, groups, infostand and hotel view
 - [ ] unhandled packets seen on the live hotel, to port: VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurniRecolorUpdate, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
@@ -225,7 +226,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] group management: the Manage buttons open nothing (GuildManagementWindowCtrl, badge editor, colours, settings; see phase D)
 - [ ] group forums (forum list, threads, posts, moderation)
 - [x] group info window: the CDN bundles (140) serve a new 430x308 `group_info_window` the reference (134) does not have, so `group_info_window` and `group` load from the reference release (134) groups bundle
-- [ ] paid name change window (PaidNameChangeView, `avatareditor/namechange` link) and badge leaderboard (`badge_leaderboard` link)
+- [x] paid name change window (PaidNameChangeView, requirements, reserved names; `avatareditor/namechange`), free name change dialog (NameChangeController, own avatar menu) and badge leaderboard (`badge_leaderboard` link, chunked data server); game_name_change, game_badge_leaderboard. No NameChangePreview room and bubble preview, no modal backdrop on its confirms
 - [ ] help pages: images inside pages, smooth wheel scroll on the scrollbar, external links
 - [ ] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
 - [ ] change name (avatar name change flow and window)
