@@ -106,7 +106,6 @@ pub struct Wired {
     mode_menu: Option<ModeMenu>,
     confirm: Option<ConfirmDialog>,
     change_confirmed: bool,
-    can_modify: bool,
     menu: FrameMenu,
     menu_open: bool,
     menu_window: Option<Window>,
@@ -274,7 +273,8 @@ impl Module<Client> for Wired {
                 }
             }
             "WiredPermissions" => {
-                self.can_modify = r.bool().unwrap_or(false);
+                let (Ok(can_modify), Ok(can_read)) = (r.bool(), r.bool()) else { return };
+                ctx.state.wired_permissions = crate::host::WiredPermissions { can_modify, can_read };
             }
             "ObjectRemove" => {
                 let Ok(id) = parse_object_remove(r) else { return };

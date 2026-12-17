@@ -9,7 +9,7 @@ use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{
     ConfigurationItemStates, FloorObject, FurnitureAliases, MovePoint, ObjectRemove, StuffData, parse_object_data_update, parse_objects,
-    parse_wired_movements,
+    parse_furniture_labels_and_regions, parse_furniture_labels_and_regions_update, parse_wired_movements,
 };
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
@@ -17,6 +17,7 @@ use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::furni_labels::LabelLogic;
 use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 pub struct Furni {
@@ -25,6 +26,7 @@ pub struct Furni {
     pub visual: FurniVisualization,
     pub ready: bool,
     pub motion: MovingObject,
+    pub label_logic: LabelLogic,
 }
 
 fn object_location(o: &FloorObject) -> DVec3 {
@@ -72,6 +74,8 @@ impl ModuleDef<Client> for FurniLayer {
             "ObjectDataUpdate",
             "ObjectsDataUpdate",
             "WiredMovements",
+            "FurnitureLabelsAndRegions",
+            "FurnitureLabelsAndRegionsUpdate",
         ])
         .layer(10);
 }
@@ -96,16 +100,18 @@ impl FurniLayer {
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.receive(state, values);
         let motion = MovingObject::at(object_location(&object));
-        floor.insert(object.id, Furni { object, class, visual, ready: false, motion });
+        floor.insert(object.id, Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other });
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
         if let Some(f) = state.furni.floor.remove(&id) {
             if f.ready {
                 state.wired_effects.dispose(EffectTarget::Floor(id), capture);
+                state.furni_labels.dispose(id, capture);
             }
         } else if !capture {
             state.wired_effects.dispose(EffectTarget::Floor(id), false);
+            state.furni_labels.dispose(id, false);
         }
         state.furni.revision += 1;
     }
@@ -150,6 +156,19 @@ impl FurniLayer {
                 for id in ids {
                     Self::remove(ctx.state, id, capture);
                 }
+            }
+            "FurnitureLabelsAndRegions" => {
+                let entries = parse_furniture_labels_and_regions(r)?;
+                let state = &mut *ctx.state;
+                let floor = &state.furni.floor;
+                let ready = |id: i32| floor.get(&id).filter(|f| f.ready).map(|f| f.label_logic);
+                state.furni_labels.replace(&entries, ready, floor.iter().filter(|(_, f)| f.ready).map(|(&id, _)| id));
+            }
+            "FurnitureLabelsAndRegionsUpdate" => {
+                let m = parse_furniture_labels_and_regions_update(r)?;
+                let state = &mut *ctx.state;
+                let floor = &state.furni.floor;
+                state.furni_labels.update(&m.added_or_updated, &m.removed, |id| floor.get(&id).filter(|f| f.ready).map(|f| f.label_logic));
             }
             "WiredMovements" => {
                 let m = parse_wired_movements(r)?;
@@ -203,6 +222,7 @@ impl Module<Client> for FurniLayer {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::RoomEntered { .. } = event {
+            ctx.state.furni_labels.clear();
             ctx.state.furni.floor.clear();
             ctx.state.furni.revision += 1;
             self.removals.clear();
@@ -250,7 +270,9 @@ impl Module<Client> for FurniLayer {
             let Some(sheet) = content.loaded.sheet else { continue };
             if !f.ready {
                 f.ready = true;
+                f.label_logic = content.loaded.library.furni.as_ref().map_or(LabelLogic::Other, |m| LabelLogic::of(&m.logic_type));
                 state.wired_effects.restore(EffectTarget::Floor(id), now as i32);
+                state.furni_labels.restore(id, f.label_logic);
             }
             let wired = state.wired_effects.look(EffectTarget::Floor(id)).unwrap_or_default();
             f.visual.set_wired_look(wired);

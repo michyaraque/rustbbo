@@ -243,6 +243,8 @@ pub struct State {
     pub wired_effects: crate::wired_effects::WiredEffects,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub compositions: crate::engine::compose::Compositions,
+    pub furni_labels: crate::furni_labels::FurniLabels,
+    pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
@@ -488,7 +490,27 @@ impl Default for ChatStyleState {
 
 const DEFAULT_CHAT_STYLE: i32 = 1;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct WiredPermissions {
+    pub can_modify: bool,
+    pub can_read: bool,
+}
+
 impl State {
+    fn room_owner_or_staff(&self) -> bool {
+        let owner = self.room.as_ref().is_some_and(|r| r.rights.owner);
+        let staff = self.me.as_ref().is_some_and(|m| m.is_employee());
+        owner || staff
+    }
+
+    pub fn wired_read(&self) -> bool {
+        self.room_owner_or_staff() || self.wired_permissions.can_read
+    }
+
+    pub fn wired_write(&self) -> bool {
+        self.room_owner_or_staff() || self.wired_permissions.can_modify
+    }
+
     pub fn typing(&mut self) -> &mut String {
         match self.focus.as_mut() {
             Some(focus) => &mut focus.text,

@@ -32,9 +32,7 @@ impl Wired {
     }
 
     pub(super) fn can_write(&self, ctx: &Ctx) -> bool {
-        let owner = ctx.state.room.as_ref().is_some_and(|r| r.rights.owner);
-        let staff = ctx.state.me.as_ref().is_some_and(|m| m.is_employee());
-        owner || staff || self.can_modify
+        ctx.state.wired_write()
     }
 
     pub(super) fn open(&mut self, ctx: &mut Ctx, kind: WiredKind, r: &mut Reader) {

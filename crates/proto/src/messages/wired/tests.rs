@@ -226,3 +226,37 @@ fn heights_parse_like_javascript_numbers() {
     assert!(js_number("1,5").is_nan());
     assert!(js_number(".").is_nan());
 }
+
+#[test]
+fn labels_and_regions_round_trip_and_unknown_types_reject_the_message() {
+    let label = LabelEntry::Label(FurnitureLabel {
+        furniture_id: 12,
+        text: "hello".into(),
+        bubble_color: LABEL_DEFAULT_COLOR,
+        visibility: LABEL_VISIBILITY_EVERYONE,
+        always_open: true,
+    });
+    let region = LabelEntry::Region(FurnitureRegion {
+        furniture_id: 13,
+        title: "area".into(),
+        description: "text".into(),
+        x_offset: 1,
+        y_offset: 2,
+        min_width: 30,
+        min_height: 40,
+        color: "#ff0000".into(),
+        areas: vec![RegionArea { x: 0, y: 0, width: 2, height: 3 }],
+    });
+    let update = FurnitureLabelsUpdate { added_or_updated: vec![label.clone(), region.clone()], removed: vec![14] };
+    let b = body(|w| update.write(w));
+    assert_eq!(parse_furniture_labels_and_regions_update(&mut Reader::new(&b)).unwrap(), update);
+    let b = body(|w| {
+        w.int(1);
+        label.write(w);
+    });
+    assert_eq!(parse_furniture_labels_and_regions(&mut Reader::new(&b)).unwrap(), vec![label]);
+    let b = body(|w| {
+        w.int(1).int(7).int(1).str("x");
+    });
+    assert!(parse_furniture_labels_and_regions(&mut Reader::new(&b)).is_err());
+}
