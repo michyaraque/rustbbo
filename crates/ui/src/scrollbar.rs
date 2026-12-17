@@ -15,6 +15,10 @@ pub fn is_scrollbar(node: &Node) -> bool {
     &*node.kind == VERTICAL
 }
 
+pub fn is_lift(node: &Node) -> bool {
+    matches!(&*node.kind, "scrollbar_slider_bar_vertical" | "scrollbar_slider_bar_horizontal")
+}
+
 pub fn is_scrollable(node: &Node) -> bool {
     node.kind.starts_with("itemlist") || node.kind.starts_with("itemgrid")
 }
@@ -263,27 +267,27 @@ mod tests {
         let scroll = |w: &Window| w.root.children[0].scroll;
         let mut frame = Frame::default();
         frame.press(205, 120);
-        window.pointer(&frame);
+        window.pointer(&mut frame);
         frame.end();
         frame.release();
         assert_eq!(scroll(&window), STEP);
         assert_eq!(window.root.children[0].children[0].rect.y, -STEP);
         frame.press(205, 100);
-        window.pointer(&frame);
+        window.pointer(&mut frame);
         frame.end();
         frame.release();
         assert_eq!(scroll(&window), STEP + 100 - STEP);
         let lift_y = 16 + window.root.find(LIFT).unwrap().rect.y;
         frame.press(205, lift_y + 2);
-        window.pointer(&frame);
+        window.pointer(&mut frame);
         frame.end();
         frame.mouse = (205, 1000);
-        window.pointer(&frame);
+        window.pointer(&mut frame);
         assert_eq!(scroll(&window), 300);
         frame.release();
-        window.pointer(&frame);
+        window.pointer(&mut frame);
         frame.mouse = (205, 0);
-        window.pointer(&frame);
+        window.pointer(&mut frame);
         assert_eq!(scroll(&window), 300);
     }
 }

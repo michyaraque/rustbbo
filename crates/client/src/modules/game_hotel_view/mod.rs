@@ -2,7 +2,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::NavigatorSettings;
 use proto::wire::Reader;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
@@ -51,7 +51,7 @@ impl HotelView {
                     n.visible = false;
                 }
             }
-            self.window = Some(Window::new(root));
+            self.window = Some(Window::new(root).in_context(Context::Widgets));
             self.timing = boot.gamedata.variables.get(TIMING_VARIABLE).unwrap_or_default();
         }
         let timing = self.timing.clone();

@@ -1,6 +1,6 @@
 use framework::{Manifest, Module, ModuleDef};
 use ui::layout::{Node, localize};
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
@@ -48,7 +48,7 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
-    let mut window = Window::new(root);
+    let mut window = Window::new(root).in_context(Context::Popups);
     window.arrange();
     window
 }

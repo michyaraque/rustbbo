@@ -1,5 +1,5 @@
 use framework::{Manifest, Module, ModuleDef};
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::host::{Client, Ctx, Event, Frame, ProgressionItem, ToolbarIcon};
 use crate::windows::WindowPainter;
@@ -41,7 +41,7 @@ impl ProgMenu {
     fn build(ctx: &Ctx) -> Option<Window> {
         let boot = ctx.state.boot.as_ref()?;
         let flag = |key: &str| boot.gamedata.variables.get(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"));
-        let mut window = Window::new(boot.content.ui.prog_menu.root.clone());
+        let mut window = Window::new(boot.content.ui.prog_menu.root.clone()).in_context(Context::Popups);
         if flag(HIDE_QUESTS) {
             window.show(ProgressionItem::Quests.name(), false);
         }
