@@ -9,6 +9,7 @@ mod price;
 mod product;
 mod search;
 mod tree;
+mod trophy;
 mod view;
 
 use assets::gamedata::{FurniType, color_index};
@@ -28,7 +29,8 @@ use self::gift::GiftDialog;
 use self::product::{alert, furni_of, is_badge, is_wall, not_enough, product_furni};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
-use self::view::{CANVAS, CatalogView, bundle_slot, offer_slot};
+use self::trophy::TrophyPicker;
+use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
@@ -39,6 +41,8 @@ const SEARCH_HEADER: &str = "${catalog.search.header}";
 const SEARCH_FIELD: &str = "search";
 const VOUCHER_FIELD: &str = "voucher";
 const QUANTITY_FIELD: &str = "quantity";
+const INSCRIPTION_FIELD: &str = "inscription";
+const TROPHY_DIRECTION: i32 = 2;
 const MULTIPLE_PURCHASE: &str = "catalog.multiple.purchase.enabled";
 const BONUS_ITEMS: &str = "shop.bonus.items.count";
 const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
@@ -87,6 +91,8 @@ pub struct Catalog {
     gift_head: Vec<Quad>,
     composer: Composer,
     figure: (String, Vec<FigureEntry>),
+    trophies: Option<TrophyPicker>,
+    trophy_image: Vec<Quad>,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -162,6 +168,16 @@ impl Catalog {
                 }
             }
         }
+        self.trophy_image.clear();
+        if self.trophies.is_some()
+            && let Some(offer) = self.selected.and_then(|i| page.offers.get(i))
+            && let Some(kind) = furni_of(gamedata, offer)
+            && let Some(rect) = view.window.rect_of(TEASER)
+        {
+            let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
+            let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
+            self.images.oriented(&mut ctx.state.assets, gamedata, look, TROPHY_DIRECTION, center, &mut self.trophy_image);
+        }
         self.product_image.clear();
         if let Some(c) = self.confirmation.as_ref()
             && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
@@ -183,6 +199,7 @@ impl Module<Client> for Catalog {
             SearchStep::Idle => {}
         }
         self.observe_quantity(ctx);
+        self.observe_inscription(ctx);
         self.observe_gift(ctx);
     }
 
@@ -360,6 +377,7 @@ impl Module<Client> for Catalog {
         {
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
             slots.push((CANVAS, &self.canvas));
+            slots.push((TEASER, &self.trophy_image));
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&view.window, &mut state.ui);

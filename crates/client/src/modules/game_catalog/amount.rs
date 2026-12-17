@@ -2,8 +2,15 @@ use assets::gamedata::Gamedata;
 
 use super::bundle::discount_items;
 use super::price::Price;
+use super::trophy::COLOURS;
 use super::view::BundleView;
-use super::{BONUS_ITEMS, Catalog, NAME, QUANTITY_FIELD};
+use super::{BONUS_ITEMS, Catalog, INSCRIPTION_FIELD, NAME, QUANTITY_FIELD};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrophyStep {
+    Model(bool),
+    Grade(usize),
+}
 use crate::host::{Ctx, Focus};
 
 pub fn flag(gamedata: &Gamedata, key: &str) -> bool {
@@ -26,6 +33,38 @@ impl Catalog {
         focus.text = if self.quantity.typed(&digits) { self.quantity.value.to_string() } else { digits };
         self.quantity_text = focus.text.clone();
         self.refresh_bundle(ctx);
+    }
+
+    pub(super) fn focus_inscription(&mut self, ctx: &mut Ctx) {
+        ctx.state.focus = Some(Focus::new(NAME, INSCRIPTION_FIELD, self.extra.clone()));
+        self.observe_inscription(ctx);
+    }
+
+    pub(super) fn observe_inscription(&mut self, ctx: &mut Ctx) {
+        if self.trophies.is_none() {
+            return;
+        }
+        let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, INSCRIPTION_FIELD)).map(|f| f.text.clone());
+        let Some(view) = self.view.as_mut() else { return };
+        if let Some(text) = &focused
+            && *text != self.extra
+        {
+            self.extra.clone_from(text);
+        }
+        view.set_inscription(&self.extra, focused.is_some());
+    }
+
+    pub(super) fn trophy_step(&mut self, ctx: &Ctx, step: TrophyStep) {
+        let Some(picker) = self.trophies.as_mut() else { return };
+        match step {
+            TrophyStep::Model(next) => picker.step(next),
+            TrophyStep::Grade(index) => picker.set_grade(index),
+        }
+        let (selected, grade) = (picker.selected(), picker.grade());
+        if let (TrophyStep::Grade(_), Some(view)) = (step, self.view.as_mut()) {
+            view.set_colours(&COLOURS, grade);
+        }
+        self.select(ctx, selected);
     }
 
     pub(super) fn quantity(&self) -> i32 {

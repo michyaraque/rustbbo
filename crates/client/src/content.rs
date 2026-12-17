@@ -267,6 +267,8 @@ pub struct CatalogLayouts {
     pub confirmation: Layout,
     pub gift_wrapping: Layout,
     pub gift_palette_item: Layout,
+    pub colour_grid: Layout,
+    pub colour_cell: Layout,
     pub pages: Vec<(&'static str, Layout)>,
 }
 
@@ -369,6 +371,8 @@ impl UiContent {
             confirmation: parse(7, "purchase_confirmation")?,
             gift_wrapping: parse(7, "gift_wrapping")?,
             gift_palette_item: parse(7, "gift_palette_item")?,
+            colour_grid: parse(7, "colourGridWidget")?,
+            colour_cell: parse(7, "color_chooser_cell")?,
             pages: CATALOG_PAGE_LAYOUTS
                 .iter()
                 .filter_map(|&code| {
