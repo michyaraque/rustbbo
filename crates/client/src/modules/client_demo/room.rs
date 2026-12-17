@@ -206,6 +206,7 @@ impl DemoRoom {
             unit(w, UnitSpec { id: 2, name: "Alma", motto: "hola", figure, index: 2, at: (11, 4), dir: 6, kind: 1 });
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
         })?;
+        super::pets::enter_room(out)?;
         out.send("Dance", |w| {
             w.int(2).int(1);
         })?;

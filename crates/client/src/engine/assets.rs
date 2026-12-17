@@ -1,7 +1,7 @@
 use ::assets::aliases::ObjectAliases;
 use ::assets::fetch::{Decode, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
-use ::assets::image::{Rgba, decode_png_premultiplied, decode_premultiplied};
+use ::assets::image::{Rgba, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
 use ::assets::library::{AssetFrame, Library};
 use ahash::AHashMap;
 use bytes::Bytes;
@@ -13,18 +13,28 @@ use super::pick::HitMasks;
 const IDLE_FRAMES: u64 = 1800;
 
 pub enum Decoded {
-    Library(Library, Option<Rgba>),
+    Library(Library, Option<Rgba>, Option<Bytes>),
     Image(Rgba),
     Skin(Skin),
 }
 
 fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
     let mut library = Library::from_hab(bytes).map_err(|e| e.to_string())?;
-    let pixels = match library.sheet.take() {
-        Some(png) => Some(decode_png_premultiplied(&png).map_err(|e| e.to_string())?),
+    let png = library.sheet.take();
+    let pixels = match &png {
+        Some(png) => Some(decode_png_premultiplied(png).map_err(|e| e.to_string())?),
         None => None,
     };
-    Ok(Decoded::Library(library, pixels))
+    let palette_source = png.filter(|_| !library.palettes.is_empty());
+    Ok(Decoded::Library(library, pixels, palette_source))
+}
+
+fn colorize(loaded: &Loaded, palette: i32) -> Option<Rgba> {
+    let palette = loaded.library.palette(&palette.to_string())?;
+    let mut rgba = decode_png(loaded.palette_source.as_ref()?).ok()?;
+    palette.colorize(&mut rgba.pixels);
+    premultiply(&mut rgba.pixels);
+    Some(rgba)
 }
 
 fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
@@ -39,6 +49,7 @@ fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {
 pub struct Loaded {
     pub library: Library,
     pub sheet: Option<TexRect>,
+    palette_source: Option<Bytes>,
 }
 
 pub struct FurniContent<'a> {
@@ -71,7 +82,7 @@ pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, Stri
         Some(png) => Some(decode_png_premultiplied(&png).map_err(|e| e.to_string())?),
         None => None,
     };
-    Ok(Decoded::Library(library, pixels))
+    Ok(Decoded::Library(library, pixels, None))
 }
 
 fn touch<'a>(
@@ -143,6 +154,30 @@ impl AssetStore {
         }
     }
 
+    pub fn pet(&mut self, key: &str, name: &str, gamedata: &Gamedata) -> Option<&Loaded> {
+        self.library(key, || gamedata.pet_url(name))
+    }
+
+    pub fn palette_sheet(&mut self, key: &str, library: &str, palette: i32) -> Option<TexRect> {
+        if !self.slots.contains_key(key) {
+            let colored = match self.slots.get(library) {
+                Some(Slot::Ready { content: Content::Library(loaded), .. }) => colorize(loaded, palette),
+                _ => return None,
+            };
+            match colored {
+                Some(rgba) => self.adopt(key, Decoded::Image(rgba)),
+                None => {
+                    self.slots.insert(key.into(), Slot::Failed);
+                }
+            }
+            return None;
+        }
+        match self.touch(key, || None, decode_image)? {
+            Content::Image(rect) => Some(*rect),
+            _ => None,
+        }
+    }
+
     pub fn image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) -> Option<TexRect> {
         match self.touch(key, url, decode_image)? {
             Content::Image(rect) => Some(*rect),
@@ -203,12 +238,13 @@ impl AssetStore {
                 Ok(decoded) => {
                     let upload = |p: &Rgba, renderer: &mut Renderer| renderer.upload(p.width, p.height, &p.pixels);
                     let (content, region) = match decoded {
-                        Decoded::Library(library, pixels) => {
+                        Decoded::Library(library, pixels, palette_source) => {
                             let region = pixels.as_ref().and_then(|p| upload(p, renderer));
                             if let (Some(r), Some(p)) = (&region, &pixels) {
                                 self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
                             }
-                            (Content::Library(Box::new(Loaded { library, sheet: region.as_ref().map(|r| r.rect) })), region)
+                            let sheet = region.as_ref().map(|r| r.rect);
+                            (Content::Library(Box::new(Loaded { library, sheet, palette_source })), region)
                         }
                         Decoded::Image(pixels) => {
                             let region = upload(&pixels, renderer);
