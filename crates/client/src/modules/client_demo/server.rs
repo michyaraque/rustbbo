@@ -18,6 +18,7 @@ use super::navigator;
 use super::pets::DemoPets;
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
+use super::room_settings::{self, DemoRoomSettings};
 use super::trading::DemoTrading;
 
 const TICK: Duration = Duration::from_millis(500);
@@ -81,6 +82,7 @@ fn serve(
     let mut groups = DemoGroups::default();
     let music = DemoMusic::default();
     let mut messenger = DemoMessenger::default();
+    let mut room_settings = DemoRoomSettings::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -114,6 +116,7 @@ fn serve(
                 }
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
+                name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
                     out.send("ActivityPoints", |w| {
@@ -187,7 +190,7 @@ fn serve(
                     let id = r.int().unwrap_or(0);
                     room.enter(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
-                        w.int(id).bool(false);
+                        w.int(id).bool(navigator::owns(id));
                     })?;
                 }
                 "AvatarExpression" => {
