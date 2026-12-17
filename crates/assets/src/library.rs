@@ -6,6 +6,7 @@ use serde::Deserialize;
 
 use crate::furni::{FurniJson, FurniModel};
 use crate::hab::{HabArchive, HabError};
+use crate::palette::{Palette, parse_palettes};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AssetFrame {
@@ -17,6 +18,7 @@ pub struct AssetFrame {
     pub reg_y: i16,
     pub flip_h: bool,
     pub flip_v: bool,
+    pub uses_palette: bool,
 }
 
 impl AssetFrame {
@@ -40,6 +42,8 @@ pub(crate) struct AssetJson {
     pub flip_h: bool,
     #[serde(default)]
     pub flip_v: bool,
+    #[serde(default)]
+    pub uses_palette: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -99,6 +103,8 @@ pub(crate) struct DocJson {
     aliases: HashMap<String, AliasJson>,
     #[serde(default)]
     spritesheet: SheetJson,
+    #[serde(default)]
+    palettes: Option<serde_json::Value>,
     #[serde(flatten)]
     pub furni: FurniJson,
 }
@@ -108,6 +114,7 @@ pub struct Library {
     pub assets: AHashMap<Box<str>, AssetFrame>,
     pub sheet: Option<Bytes>,
     pub furni: Option<FurniModel>,
+    pub palettes: Vec<Palette>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -147,7 +154,10 @@ impl Library {
         };
         let name = if doc.name.is_empty() { hab.name.clone() } else { doc.name.clone() };
         let image_base = sheet_name.as_deref().unwrap_or_default().trim_end_matches(".png").to_string();
-        Ok(Self::from_doc(name, &image_base, doc, sheet))
+        let palettes = parse_palettes(doc.palettes.as_ref(), |source| hab.entry(source).and_then(|e| hab.read(e).ok()).map(|b| b.to_vec()));
+        let mut library = Self::from_doc(name, &image_base, doc, sheet);
+        library.palettes = palettes;
+        Ok(library)
     }
 
     pub fn from_parts(fallback_name: &str, json: &[u8], sheet: Option<Bytes>) -> Result<Self, LibraryError> {
@@ -179,6 +189,7 @@ impl Library {
                     reg_y: (def.y as i32 - trim.y) as i16,
                     flip_h: sourced && def.flip_h,
                     flip_v: sourced && def.flip_v,
+                    uses_palette: def.uses_palette,
                 },
             );
         }
@@ -189,7 +200,7 @@ impl Library {
         }
         assets.shrink_to_fit();
         let furni = FurniModel::from_json(doc.furni);
-        Self { name: name.into(), assets, sheet, furni }
+        Self { name: name.into(), assets, sheet, furni, palettes: Vec::new() }
     }
 
     pub fn asset(&self, name: &str) -> Option<&AssetFrame> {
@@ -201,6 +212,11 @@ impl Library {
             + self.assets.keys().map(|k| k.len()).sum::<usize>()
             + self.sheet.as_ref().map_or(0, |s| s.len())
             + self.furni.as_ref().map_or(0, FurniModel::heap_bytes)
+            + self.palettes.iter().map(|p| p.colors.len() * 4).sum::<usize>()
+    }
+
+    pub fn palette(&self, id: &str) -> Option<&Palette> {
+        self.palettes.iter().find(|p| *p.id == *id)
     }
 }
 
@@ -229,6 +245,20 @@ mod tests {
         assert!(!lib.asset("chair_64_a_2_0").unwrap().flip_h, "flipH only applies with a source");
         assert_eq!(lib.sheet.as_deref(), Some(&b"png"[..]));
         assert!(lib.furni.is_some());
+    }
+
+    #[test]
+    fn palettes_come_from_archive_entries() {
+        let json = br#"{"name":"cat","assets":{"cat_64_a_0_0":{"x":1,"y":2,"usesPalette":true},"cat_64_sd_0_0":{"x":0,"y":0}},
+          "palettes":{"0":{"id":0,"source":"palette_0","color1":"ff0000"}},
+          "spritesheet":{"frames":{"cat_cat_64_a_0_0":{"frame":{"x":0,"y":0,"w":2,"h":2}},"cat_cat_64_sd_0_0":{"frame":{"x":2,"y":0,"w":2,"h":2}}},
+            "meta":{"image":"cat.png"}}}"#;
+        let files = [("palette_0", "application/octet-stream", &[1u8, 2, 3][..]), ("cat.json", "application/json", json), ("cat.png", "image/png", b"png")];
+        let lib = Library::from_hab(Bytes::from(build("cat", &files))).unwrap();
+        assert!(lib.asset("cat_64_a_0_0").unwrap().uses_palette);
+        assert!(!lib.asset("cat_64_sd_0_0").unwrap().uses_palette);
+        let palette = lib.palette("0").unwrap();
+        assert_eq!((palette.colors[0], palette.colors[1], palette.primary), (0x010203, 0, 0xFF0000));
     }
 
     #[test]
