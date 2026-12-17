@@ -13,7 +13,6 @@ use crate::view::nine_slice;
 
 const POINTER_LEFT: f32 = 28.0;
 const POINTER_RIGHT: f32 = 15.0;
-const FACE_SCALE: f32 = 0.5;
 
 pub fn max_width(width: BubbleWidth) -> f32 {
     match width {
@@ -164,7 +163,7 @@ impl BubblePainter<'_> {
             self.out.push(Quad::sprite(p, x + px, y + py, false));
         }
         if let (Some([fx, fy]), Some(figure)) = (skin.face, bubble.figure) {
-            self.face(composer, parts, figure, [x + fx as f32, y + fy as f32], height);
+            self.face(composer, parts, figure, [x + fx as f32, y + fy as f32]);
         }
         let (tx, ty) = (x + ml as f32, y + mt as f32);
         for (i, line) in lines.iter().enumerate() {
@@ -178,7 +177,7 @@ impl BubblePainter<'_> {
         Painted { height, extent, rect: [x, y, width, height], selectable: !skin.anonymous }
     }
 
-    fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {
+    fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2]) {
         let inputs = self.avatar.inputs();
         composer.compose_portrait(
             &inputs,
@@ -195,62 +194,13 @@ impl BubblePainter<'_> {
             (x0, y0) = (x0.min(p.x), y0.min(p.y));
             (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
         }
-        let (w, full_h) = ((x1 - x0) as f32 * FACE_SCALE, (y1 - y0) as f32 * FACE_SCALE);
-        let h = full_h.min(height);
-        let left = (center[0] - w / 2.0).round();
-        let top = (center[1] - h / 2.0).max(1.0).round() - (full_h - h);
+        let left = (center[0] - (x1 - x0) as f32 / 2.0).round();
+        let top = (center[1] - (y1 - y0) as f32 / 2.0).round();
         for p in parts.iter() {
             let Some(sheet) = self.assets.peek(self.avatar.map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(half) = HalfGrid::fit(p.x - x0, p.y - y0, p.frame.w, p.frame.h, p.mirrored) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x + half.tex_x, p.frame.y + half.tex_y, half.w * 2, half.h * 2) else { continue };
-            let quad =
-                Quad::sprite(tex, left + half.screen_x as f32, top + half.screen_y as f32, p.mirrored).scaled(half.w as f32, half.h as f32);
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            let quad = Quad::sprite(tex, left + (p.x - x0) as f32, top + (p.y - y0) as f32, p.mirrored);
             self.out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct HalfGrid {
-    tex_x: u16,
-    tex_y: u16,
-    w: u16,
-    h: u16,
-    screen_x: i32,
-    screen_y: i32,
-}
-
-impl HalfGrid {
-    fn fit(rel_x: i32, rel_y: i32, w: u16, h: u16, mirrored: bool) -> Option<Self> {
-        let (lead_x, lead_y) = (rel_x.rem_euclid(2) as u16, rel_y.rem_euclid(2) as u16);
-        let (half_w, half_h) = (w.checked_sub(lead_x)? / 2, h.checked_sub(lead_y)? / 2);
-        if half_w == 0 || half_h == 0 {
-            return None;
-        }
-        let tex_x = if mirrored { w - lead_x - half_w * 2 } else { lead_x };
-        Some(Self {
-            tex_x,
-            tex_y: lead_y,
-            w: half_w,
-            h: half_h,
-            screen_x: (rel_x + lead_x as i32) / 2,
-            screen_y: (rel_y + lead_y as i32) / 2,
-        })
-    }
-}
-
-#[cfg(test)]
-mod half_grid_tests {
-    use super::HalfGrid;
-
-    #[test]
-    fn parts_land_on_one_even_grid() {
-        let even = HalfGrid::fit(4, 6, 10, 8, false).unwrap();
-        assert_eq!((even.tex_x, even.tex_y, even.w, even.h, even.screen_x, even.screen_y), (0, 0, 5, 4, 2, 3));
-        let odd = HalfGrid::fit(3, 5, 9, 7, false).unwrap();
-        assert_eq!((odd.tex_x, odd.tex_y, odd.w, odd.h, odd.screen_x, odd.screen_y), (1, 1, 4, 3, 2, 3));
-        let mirrored = HalfGrid::fit(3, 0, 9, 4, true).unwrap();
-        assert_eq!((mirrored.tex_x, mirrored.w), (0, 4));
-        assert!(HalfGrid::fit(1, 0, 1, 4, false).is_none());
     }
 }
