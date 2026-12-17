@@ -41,11 +41,44 @@ pub struct FloorHeightMap {
     pub small: bool,
     pub fixed_walls_height: i32,
     pub map: String,
+    pub area_hides: Vec<AreaHide>,
 }
 
 impl FloorHeightMap {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
-        Ok(Self { small: r.bool()?, fixed_walls_height: r.int()?, map: r.string()? })
+        let (small, fixed_walls_height, map) = (r.bool()?, r.int()?, r.string()?);
+        let mut area_hides = Vec::new();
+        if r.remaining() > 0 {
+            for _ in 0..r.int()?.max(0) {
+                area_hides.push(AreaHide::parse(r)?);
+            }
+        }
+        Ok(Self { small, fixed_walls_height, map, area_hides })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AreaHide {
+    pub furni_id: i32,
+    pub on: bool,
+    pub root_x: i32,
+    pub root_y: i32,
+    pub width: i32,
+    pub length: i32,
+    pub invert: bool,
+}
+
+impl AreaHide {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self {
+            furni_id: r.int()?,
+            on: r.bool()?,
+            root_x: r.int()?,
+            root_y: r.int()?,
+            width: r.int()?,
+            length: r.int()?,
+            invert: r.bool()?,
+        })
     }
 }
 
@@ -94,5 +127,29 @@ pub struct RoomEntryTile {
 impl RoomEntryTile {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         Ok(Self { x: r.int()?, y: r.int()?, direction: r.int()? })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ConfigurationItemStates {
+    pub handitem_control_blocked: bool,
+    pub chooser_disabled: bool,
+    pub free_furni_movements: bool,
+    pub invisible_furni: bool,
+}
+
+impl ConfigurationItemStates {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let mut out = Self { handitem_control_blocked: r.bool()?, ..Self::default() };
+        if r.remaining() > 0 {
+            out.chooser_disabled = r.bool()?;
+        }
+        if r.remaining() > 0 {
+            out.free_furni_movements = r.bool()?;
+        }
+        if r.remaining() > 0 {
+            out.invisible_furni = r.bool()?;
+        }
+        Ok(out)
     }
 }

@@ -187,7 +187,7 @@ mod tests {
             type_id: 40,
             category: 1,
             groupable: true,
-            data: StuffData { state: "2".into(), unique_serial: None, chest_name: String::new(), strings: Vec::new() },
+            data: StuffData { state: "2".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
             created: (3, 4, 2020),
             extra: if wall { -1 } else { 7 },
         }

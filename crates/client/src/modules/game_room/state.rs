@@ -1,8 +1,8 @@
 use glam::{DVec2, DVec3};
-use proto::messages::HeightMap;
+use proto::messages::{AreaHide, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
-use room::planes::{PlaneData, RoomPlanes};
+use room::planes::{FloorHole, PlaneData, RoomPlanes};
 use room::scene::WallSpot;
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
@@ -42,6 +42,7 @@ pub struct RoomView {
     floor_thickness: i32,
     walls_hidden: bool,
     bounds: [f32; 4],
+    holes: Vec<FloorHole>,
 }
 
 impl RoomView {
@@ -65,6 +66,7 @@ impl RoomView {
             floor_thickness: 0,
             walls_hidden: false,
             bounds: [0.0; 4],
+            holes: Vec::new(),
         }
     }
 
@@ -79,6 +81,27 @@ impl RoomView {
     pub fn set_floor(&mut self, map: FloorMap) {
         self.map = Some(map);
         self.rebuild();
+    }
+
+    pub fn set_area_hides(&mut self, hides: &[AreaHide]) {
+        self.holes.clear();
+        for &hide in hides {
+            self.apply_area_hide(hide);
+        }
+        self.rebuild();
+    }
+
+    pub fn update_area_hide(&mut self, hide: AreaHide) {
+        self.apply_area_hide(hide);
+        self.rebuild();
+    }
+
+    fn apply_area_hide(&mut self, hide: AreaHide) {
+        self.holes.retain(|h| h.id != hide.furni_id);
+        if hide.on {
+            let AreaHide { furni_id: id, root_x: x, root_y: y, width, length: height, invert, .. } = hide;
+            self.holes.push(FloorHole { id, x, y, width, height, invert });
+        }
     }
 
     pub fn set_zoomed_out(&mut self, out: bool) {
@@ -136,7 +159,7 @@ impl RoomView {
     fn rebuild(&mut self) {
         let Some(map) = &self.map else { return };
         self.door = map.door(self.entry);
-        let mut parser = map.planes(thickness(self.wall_thickness), thickness(self.floor_thickness));
+        let mut parser = map.planes_with_holes(thickness(self.wall_thickness), thickness(self.floor_thickness), &self.holes);
         self.planes = std::mem::take(&mut parser.planes);
         self.parser = Some(parser);
         if self.walls_hidden {

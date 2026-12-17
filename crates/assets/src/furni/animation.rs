@@ -226,7 +226,13 @@ fn parse_animation(id: u32, v: &Value) -> Animation {
 
 pub(super) fn parse_animations(v: Option<&Value>) -> Vec<Animation> {
     let mut animations: Vec<Animation> = Vec::new();
-    for (id, av) in sorted(v) {
+    let mut entries: Vec<(i32, &Value)> = match v {
+        Some(Value::Object(m)) => m.iter().filter_map(|(k, v)| Some((k.trim().parse().ok()?, v))).collect(),
+        _ => sorted(v).into_iter().map(|(k, v)| (k as i32, v)).collect(),
+    };
+    entries.sort_by_key(|(k, _)| *k);
+    for (id, av) in entries {
+        let id = id as u32;
         let id = if let Some(from) = num(av.get("transitionFrom")) {
             TRANSITION_FROM.wrapping_add(from as u32)
         } else if let Some(to) = num(av.get("transitionTo")) {

@@ -17,31 +17,55 @@ fn current_state(state: &AnimationState) -> i32 {
     if is_transition_from(id) || is_transition_to(id) { state.after_transition } else { id }
 }
 
-pub fn set_sub_animation(state: &mut AnimationState, mut id: i32, size: Option<&SizeData>, dice: &mut impl Dice) -> bool {
-    let before = state.animation_id();
-    if is_playing_transition(state, id) {
-        return false;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Change {
+    pub transitions: bool,
+    pub resetting: bool,
+}
+
+impl Default for Change {
+    fn default() -> Self {
+        Self { transitions: true, resetting: false }
     }
-    let current = current_state(state);
-    if id != current {
-        if !is_immediate_change(size, id, current) {
-            let from = transition_from(current);
-            if has_animation(size, from) {
-                state.after_transition = id;
-                id = from;
-            } else {
-                let to = transition_to(id);
-                if has_animation(size, to) {
-                    state.after_transition = id;
-                    id = to;
-                }
-            }
-        }
-    } else if is_transition_from(before) {
-        let to = transition_to(id);
+}
+
+pub fn set_sub_animation(state: &mut AnimationState, id: i32, size: Option<&SizeData>, dice: &mut impl Dice) -> bool {
+    change_animation(state, id, size, Change::default(), dice)
+}
+
+fn route(state: &mut AnimationState, id: &mut i32, size: Option<&SizeData>, current: i32) {
+    let from = transition_from(current);
+    if has_animation(size, from) {
+        state.after_transition = *id;
+        *id = from;
+    } else {
+        let to = transition_to(*id);
         if has_animation(size, to) {
-            state.after_transition = id;
-            id = to;
+            state.after_transition = *id;
+            *id = to;
+        }
+    }
+}
+
+pub fn change_animation(state: &mut AnimationState, mut id: i32, size: Option<&SizeData>, change: Change, dice: &mut impl Dice) -> bool {
+    let before = state.animation_id();
+    if change.transitions {
+        if is_playing_transition(state, id) {
+            return false;
+        }
+        let current = current_state(state);
+        if id != current {
+            if !is_immediate_change(size, id, current) {
+                route(state, &mut id, size, current);
+            }
+        } else if is_transition_from(before) {
+            let to = transition_to(id);
+            if has_animation(size, to) {
+                state.after_transition = id;
+                id = to;
+            }
+        } else if !is_transition_to(before) && change.resetting {
+            route(state, &mut id, size, current);
         }
     }
     if before != id {
@@ -60,15 +84,29 @@ pub fn update_frames(
     reset: bool,
     dice: &mut impl Dice,
 ) -> u64 {
+    let id = state.animation_id();
+    advance_frames(state, Playback { id, direction, layer_count, reset, increase: FRAME_INCREASE }, size, dice)
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Playback {
+    pub id: i32,
+    pub direction: i32,
+    pub layer_count: usize,
+    pub reset: bool,
+    pub increase: i32,
+}
+
+pub fn advance_frames(state: &mut AnimationState, playback: Playback, size: Option<&SizeData>, dice: &mut impl Dice) -> u64 {
+    let Playback { id, direction, layer_count, reset, increase } = playback;
     if state.over && !reset {
         return 0;
     }
-    let id = state.animation_id();
     let mut counter = state.counter;
     if counter == 0 {
         counter = start_frame(size, id, dice);
     }
-    counter += FRAME_INCREASE;
+    counter += increase;
     state.counter = counter;
     let mut changed = 0u64;
     state.over = true;
@@ -78,7 +116,7 @@ pub fn update_frames(
             let mut last_played = state.last_played(layer);
             if let Some(f) = state.frame(layer)
                 && f.last_frame
-                && f.remaining() <= FRAME_INCREASE
+                && f.remaining() <= increase
             {
                 last_played = true;
             }
@@ -87,7 +125,7 @@ pub fn update_frames(
                 && let Some(f) = state.frame_mut(layer)
                 && f.remaining() >= 0
             {
-                f.set_remaining(f.remaining() - FRAME_INCREASE);
+                f.set_remaining(f.remaining() - increase);
                 advance = f.remaining() <= 0;
             }
             if advance {
