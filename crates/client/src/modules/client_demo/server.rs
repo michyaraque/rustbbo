@@ -220,6 +220,18 @@ fn serve(
                         room.use_furni(&mut out, id)?;
                     }
                 }
+                "SetFurnitureLabelData" => {
+                    let (_, text) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
+                    room.update_label(&mut out, |l| l.text = text)?;
+                }
+                "SetFurnitureLabelSettings" => {
+                    let (_, color, visibility, always_open) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0), r.bool().unwrap_or(false));
+                    room.update_label(&mut out, |l| {
+                        l.bubble_color = color;
+                        l.visibility = visibility;
+                        l.always_open = always_open;
+                    })?;
+                }
                 "WiredClickUser" => {
                     let index = r.int().unwrap_or(-1);
                     out.send("WiredClickUserResponse", |w| {

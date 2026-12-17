@@ -357,3 +357,64 @@ impl<'a> WindowPainter<'a> {
         }
     }
 }
+
+const DISABLED_BLEND: f32 = 0.5;
+const ENABLEABLE: [&str; 9] = [
+    "button",
+    "button_thick",
+    "button_group_left",
+    "button_group_center",
+    "button_group_right",
+    "dropmenu_item",
+    "droplist_item",
+    "selectable_button",
+    "tooltip",
+];
+const CONTAINERS: [&str; 10] =
+    ["container", "border", "background", "frame", "header", "region", "boxsizer", "shape", "activator", "tab_container_button"];
+const SELECTORS: [&str; 2] = ["selector", "selector_list"];
+
+fn blend_tag(node: &mut Node) -> f32 {
+    if let Some(b) = node.tags.iter().find_map(|t| t.strip_prefix("BLEND=").and_then(|v| v.parse().ok())) {
+        return b;
+    }
+    let blend = node.blend;
+    node.tags.push(format!("BLEND={blend}").into());
+    blend
+}
+
+pub fn disable_section(node: &mut Node, disabled: bool) {
+    disable_with(node, disabled, DISABLED_BLEND);
+}
+
+fn disable_with(node: &mut Node, disabled: bool, factor: f32) {
+    if node.has_tag("DO_NOT_DISABLE") {
+        return;
+    }
+    let base = blend_tag(node);
+    let blend = if disabled && node.has_tag("INVIS_ON_DISABLE") {
+        0.0
+    } else if disabled {
+        base * factor
+    } else {
+        base
+    };
+    let icon = node.has_tag("#icon");
+    let own_context = node.params & ui::param::PARENT_CONTEXT == 0;
+    let kind = &*node.kind;
+    if !ENABLEABLE.contains(&kind) {
+        let list = kind.starts_with("itemlist") || kind.starts_with("itemgrid");
+        if CONTAINERS.contains(&kind) || list || SELECTORS.contains(&kind) {
+            let child_factor = if own_context { 1.0 } else { factor };
+            for c in &mut node.children {
+                disable_with(c, disabled, child_factor);
+            }
+            if matches!(kind, "border" | "background") || own_context {
+                node.blend = blend;
+            }
+        } else if !icon {
+            node.blend = blend;
+        }
+    }
+    node.state = if disabled { ui::skin::State::Disabled } else { ui::skin::State::Default };
+}

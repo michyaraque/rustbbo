@@ -25,11 +25,16 @@ pub fn bounds(layers: &[Layer]) -> Option<(i32, i32)> {
     layers.iter().map(|l| (l.x, l.y)).reduce(|a, b| (a.0.min(b.0), a.1.min(b.1)))
 }
 
+pub const MAX_CHARS: usize = 1000;
+
 pub struct LabelView {
     data: FurnitureLabel,
     can_modify: bool,
     open: bool,
     hovered: bool,
+    input: String,
+    last_submitted: Option<String>,
+    focused: bool,
     window: Option<Window>,
     position: Option<(i32, i32)>,
     scale: i32,
@@ -37,7 +42,57 @@ pub struct LabelView {
 
 impl LabelView {
     pub fn new(data: FurnitureLabel, can_modify: bool) -> Self {
-        Self { data, can_modify, open: false, hovered: false, window: None, position: None, scale: 1 }
+        let input = data.text.clone();
+        Self {
+            data,
+            can_modify,
+            open: false,
+            hovered: false,
+            input,
+            last_submitted: None,
+            focused: false,
+            window: None,
+            position: None,
+            scale: 1,
+        }
+    }
+
+    pub fn editable(&self) -> bool {
+        self.interactive() && self.can_modify
+    }
+
+    pub fn input(&self) -> &str {
+        &self.input
+    }
+
+    pub fn set_focused(&mut self, focused: bool) {
+        if self.focused != focused {
+            self.focused = focused;
+            self.window = None;
+        }
+    }
+
+    pub fn type_text(&mut self, text: &str) {
+        let text: String = text.chars().take(MAX_CHARS).collect();
+        if self.input != text {
+            self.input = text;
+            self.window = None;
+        }
+    }
+
+    pub fn save_if_changed(&mut self) -> Option<String> {
+        if !self.can_modify {
+            if self.input != self.data.text {
+                self.input.clone_from(&self.data.text);
+                self.window = None;
+            }
+            return None;
+        }
+        if self.input == self.data.text || self.last_submitted.as_deref() == Some(self.input.as_str()) {
+            return None;
+        }
+        self.last_submitted = Some(self.input.clone());
+        Some(self.input.clone())
     }
 
     pub fn is_open(&self) -> bool {
@@ -56,11 +111,14 @@ impl LabelView {
         self.open || (self.data.always_open && self.can_modify)
     }
 
-    pub fn set_open(&mut self, open: bool) {
-        if self.open != open {
-            self.open = open;
-            self.window = None;
+    pub fn set_open(&mut self, open: bool) -> Option<String> {
+        if self.open == open {
+            return None;
         }
+        let saved = if open { None } else { self.save_if_changed() };
+        self.open = open;
+        self.window = None;
+        saved
     }
 
     pub fn set_hovered(&mut self, hovered: bool) {
@@ -71,12 +129,26 @@ impl LabelView {
     }
 
     pub fn apply(&mut self, data: FurnitureLabel, can_modify: bool) {
-        if self.data != data || self.can_modify != can_modify {
-            self.data = data;
-            self.can_modify = can_modify;
-            self.window = None;
+        if self.data == data && self.can_modify == can_modify {
+            return;
         }
+        let keep = self.focused && self.input != self.data.text && self.last_submitted.as_deref() != Some(self.input.as_str());
+        self.data = data;
+        self.can_modify = can_modify;
+        self.last_submitted = None;
+        if !keep || !self.can_modify {
+            self.input.clone_from(&self.data.text);
+        }
+        self.window = None;
     }
+
+    pub fn input_hit(&self, x: i32, y: i32) -> bool {
+        let (Some(window), Some((ox, oy))) = (self.window.as_ref(), self.position) else { return false };
+        let s = self.scale.max(1);
+        let local = (window.origin.0 + (x - ox) / s, window.origin.1 + (y - oy) / s);
+        window.rect_of(INPUT).is_some_and(|r| r.contains(local.0, local.1))
+    }
+
 
     pub fn clear_position(&mut self) {
         self.position = None;
@@ -89,7 +161,7 @@ impl LabelView {
         let mut root = ui.furniture_label.root.clone();
         root.color = Some(self.data.bubble_color as u32 & 0xFF_FFFF);
         root.blend = if self.shown() { 1.0 } else { PREVIEW_BLEND };
-        let placeholder = self.shown() && self.can_modify && self.data.text.is_empty();
+        let placeholder = self.shown() && self.can_modify && self.input.is_empty();
         if let Some(n) = root.find_mut(PLACEHOLDER) {
             n.visible = placeholder;
         }
@@ -102,8 +174,9 @@ impl LabelView {
 
     fn size_input(&self, window: &mut Window, ui: &UiContent, text: &mut TextCache) -> bool {
         let Some(input) = window.node_mut(INPUT) else { return false };
-        input.caption.clone_from(&self.data.text);
+        input.caption.clone_from(&self.input);
         input.vars.insert("word_wrap".into(), "false".into());
+        input.vars.insert("caret".into(), if self.focused { "true" } else { "false" }.into());
         let (min_w, max_w) = input.width_limits;
         let (min_h, max_h) = input.height_limits;
         let [left, top, right, bottom] = input.margins;
@@ -168,5 +241,62 @@ fn scale_quads(quads: &mut [render::Quad], (ox, oy): (f32, f32), s: f32) {
             Clip::Circle { cx, cy, r } => Clip::Circle { cx: ox + (cx - ox) * s, cy: oy + (cy - oy) * s, r: r * s },
             Clip::None => Clip::None,
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proto::messages::{LABEL_DEFAULT_COLOR, LABEL_VISIBILITY_EVERYONE};
+
+    fn label(text: &str) -> FurnitureLabel {
+        FurnitureLabel {
+            furniture_id: 3,
+            text: text.into(),
+            bubble_color: LABEL_DEFAULT_COLOR,
+            visibility: LABEL_VISIBILITY_EVERYONE,
+            always_open: false,
+        }
+    }
+
+    #[test]
+    fn edits_are_sent_once_and_only_when_changed() {
+        let mut v = LabelView::new(label("a"), true);
+        v.set_open(true);
+        assert_eq!(v.save_if_changed(), None);
+        v.type_text("ab");
+        assert_eq!(v.save_if_changed(), Some("ab".into()));
+        assert_eq!(v.save_if_changed(), None);
+    }
+
+    #[test]
+    fn closing_saves_and_readers_get_the_confirmed_text_back() {
+        let mut v = LabelView::new(label("a"), true);
+        v.set_open(true);
+        v.type_text("b");
+        assert_eq!(v.set_open(false), Some("b".into()));
+        let mut reader = LabelView::new(label("a"), false);
+        reader.type_text("x");
+        assert_eq!(reader.save_if_changed(), None);
+        assert_eq!(reader.input(), "a");
+    }
+
+    #[test]
+    fn updates_keep_unsent_typing_while_focused() {
+        let mut v = LabelView::new(label("a"), true);
+        v.set_focused(true);
+        v.type_text("typing");
+        v.apply(label("server"), true);
+        assert_eq!(v.input(), "typing");
+        v.set_focused(false);
+        v.apply(label("again"), true);
+        assert_eq!(v.input(), "again");
+    }
+
+    #[test]
+    fn integer_label_scale_follows_room_size_and_zoom() {
+        assert_eq!(label_scale(64.0, 1), 1);
+        assert_eq!(label_scale(64.0, 2), 2);
+        assert_eq!(label_scale(32.0, 1), 1);
     }
 }

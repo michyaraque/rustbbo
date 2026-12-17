@@ -99,6 +99,7 @@ pub struct DemoRoom {
     pub(super) stock: Vec<super::stock::Stocked>,
     pub(super) wall: Vec<(i32, String, String)>,
     pub(super) wired: super::wired::DemoWired,
+    label: FurnitureLabel,
     me: (i32, i32),
     facing: i32,
     posture: Posture,
@@ -139,6 +140,13 @@ impl DemoRoom {
         Self {
             map: FloorMap::parse(MODEL, false, -1),
             furni,
+            label: FurnitureLabel {
+                furniture_id: LABEL_ID,
+                text: "-- DEMO --\n'Wired label'\n\ndemo.example/labels".into(),
+                bubble_color: LABEL_DEFAULT_COLOR,
+                visibility: LABEL_VISIBILITY_EVERYONE,
+                always_open: true,
+            },
             stock,
             wall,
             wired,
@@ -219,16 +227,10 @@ impl DemoRoom {
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
         })?;
         super::pets::enter_room(out)?;
+        let label = LabelEntry::Label(self.label.clone());
         out.send("FurnitureLabelsAndRegions", |w| {
             w.int(1);
-            LabelEntry::Label(FurnitureLabel {
-                furniture_id: LABEL_ID,
-                text: "-- DEMO --\n'Wired label'\n\ndemo.example/labels".into(),
-                bubble_color: LABEL_DEFAULT_COLOR,
-                visibility: LABEL_VISIBILITY_EVERYONE,
-                always_open: true,
-            })
-            .write(w);
+            label.write(w);
         })?;
         out.send("WiredEnvironment", |w| {
             WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec!["ACH_DemoWiredGame1".into()] }.write(w);
@@ -260,6 +262,12 @@ impl DemoRoom {
             w.int(1).int(2);
         })?;
         self.status(out, None)
+    }
+
+    pub fn update_label(&mut self, out: &mut impl Sink, change: impl FnOnce(&mut FurnitureLabel)) -> Result<(), String> {
+        change(&mut self.label);
+        let update = proto::messages::FurnitureLabelsUpdate { added_or_updated: vec![LabelEntry::Label(self.label.clone())], removed: vec![] };
+        out.send("FurnitureLabelsAndRegionsUpdate", |w| update.write(w))
     }
 
     pub fn stacked(mut self, layers: usize) -> Self {

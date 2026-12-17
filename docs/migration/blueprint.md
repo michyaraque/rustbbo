@@ -19,16 +19,16 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **28.0%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **28.1%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
 | incoming messages handled | 195 | 637 | 30.6 |
-| outgoing messages sent | 156 | 618 | 25.2 |
-| protocol (overall) | 351 | 1255 | 28.0 |
-| roadmap items checked (only what has been planned so far) | 69 | 113 | 61.1 |
+| outgoing messages sent | 158 | 618 | 25.6 |
+| protocol (overall) | 353 | 1255 | 28.1 |
+| roadmap items checked (only what has been planned so far) | 70 | 113 | 61.9 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
 
 ## 2. Mapping and status
@@ -189,7 +189,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
 - [ ] change name (avatar name change flow and window)
 - [x] wired label furni: label bubble over the furni from `furniture_label_xml` in its colour (FurnitureLabelsAndRegions and its update, buffered until the furni is ready, label and region logic, open on select, preview on hover, always open, wired read permission), game_furni_label
-- [ ] wired label editing: edit the text in the bubble (SetFurnitureLabelData) and the label settings window (colour, visibility, always open; SetFurnitureLabelSettings from the infostand)
+- [x] wired label editing: edit the text in the bubble (SetFurnitureLabelData on unfocus or close, Enter adds a line) and the label settings window from the infostand (colour, visibility, always open with `WindowUtils.disableSection`; SetFurnitureLabelSettings). Deviation: in zoomed out rooms the reference scales the bubble by 0.5; the port keeps it at 1 because of the integer zoom rule
 - [ ] wired variable leaderboards: in-room leaderboard overlay (title, description, ranked rows with avatar heads, paging, drag to place on a tile with offset) and its variable addon configuration (columns, order, page size, multi-variable mode, filter, location) (`roomevents/variable_leaderboard`)
 - [ ] wired variables in general: variable addons, pickers, value-or-variable inputs and the variables synchronizer (`WiredVariablesSynchronizer`)
 - [ ] progression menu: leaderboards (badge and competition leaderboards)

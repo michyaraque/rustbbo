@@ -75,6 +75,7 @@ pub enum Event {
     Help(HelpRequest),
     WiredUserClickHandled { index: i32, open_menu: bool },
     WiredAchievementsUpdated,
+    FurnitureLabelSettings { furni_id: i32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
