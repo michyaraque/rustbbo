@@ -122,6 +122,7 @@ fn serve(
                     })?;
                 }
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
+                "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
