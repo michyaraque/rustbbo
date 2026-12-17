@@ -3,10 +3,9 @@ use std::sync::Arc;
 use assets::fetch::Http;
 use assets::gamedata::Gamedata;
 use crossbeam_channel::{Receiver, bounded};
-use proto::protocol::{BUILT_IN_RELEASE, Protocol};
-use serde_json::Value;
+use proto::protocol::Protocol;
 
-use super::hotel::{code, origin};
+use super::hotel::origin;
 use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
 
@@ -16,7 +15,7 @@ pub struct Booted {
     pub content: Arc<ClientContent>,
 }
 
-pub const STEPS: [&str; 5] = ["fonts", "versions.json", "protocol", "gamedata", "client assets"];
+pub const STEPS: [&str; 3] = ["fonts", "gamedata", "client assets"];
 
 pub enum Progress {
     Step(&'static str),
@@ -47,24 +46,6 @@ const URL_PREFIX: &str = "url.prefix";
 const LOCALIZATION_BUNDLE: &str = "localization-com";
 const EMBEDDED_LOCALIZATIONS: [&str; 2] = ["default_localizations", "development_localizations"];
 
-fn published(versions: &Value, release: &str) -> bool {
-    versions["protocols"].as_array().is_some_and(|list| list.iter().any(|p| p.as_str() == Some(release) || p.as_u64().is_some_and(|n| n.to_string() == release)))
-}
-
-fn protocol_for(http: &Http, copy: &str, release: &str, versions: &Value) -> Protocol {
-    if release.is_empty() || release == BUILT_IN_RELEASE || !published(versions, release) {
-        return Protocol::built_in();
-    }
-    let fetched = http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string());
-    match fetched.and_then(|text| Protocol::from_json(&text).map_err(|e| e.to_string())) {
-        Ok(protocol) => protocol,
-        Err(e) => {
-            log::warn!("the protocol of {release} could not be used, so the built-in one is used: {e}");
-            Protocol::built_in()
-        }
-    }
-}
-
 fn boot(
     http: &Http,
     copy: &str,
@@ -73,23 +54,18 @@ fn boot(
     overrides: &[String],
     report: impl Fn(Progress),
 ) -> Result<Booted, String> {
-    let copy = copy.trim_end_matches('/');
     report(Progress::Step(STEPS[0]));
     report(Progress::Fonts(load_fonts(http, client_assets)?));
     report(Progress::Step(STEPS[1]));
-    let versions: Value =
-        serde_json::from_str(&http.get_text(&format!("{copy}/versions.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    let release = versions["hotels"][code(hotel)].as_str().ok_or("hotel missing from versions.json")?;
-    report(Progress::Step(STEPS[2]));
-    let protocol = protocol_for(http, copy, release, &versions);
-    report(Progress::Step(STEPS[3]));
-    let mut gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
+    let protocol = Protocol::built_in();
+    let site = if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').to_string() };
+    let mut gamedata = Gamedata::load(http, &site).map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
     gamedata.variables.extend(&overrides.join("\n"));
     embedded_localizations(http, client_assets, &mut gamedata);
-    report(Progress::Step(STEPS[4]));
+    report(Progress::Step(STEPS[2]));
     let content = ClientContent::load(http, client_assets, &gamedata)?;
-    log::info!("release {release}: protocol and gamedata ready");
+    log::info!("protocol {} and gamedata ready", protocol.hello.release);
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
 }
 
@@ -111,17 +87,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_releases_with_a_published_protocol_are_fetched() {
-        let versions: Value = serde_json::from_str(r#"{"hotels":{"com":"140"},"protocols":["134","137"]}"#).unwrap();
-        assert!(published(&versions, "137"));
-        assert!(!published(&versions, "140"));
-        assert!(!published(&serde_json::json!({}), "137"));
-    }
-
-    #[test]
     fn the_built_in_protocol_is_the_reference_release() {
         let protocol = Protocol::built_in();
-        assert!(protocol.hello.release.starts_with(BUILT_IN_RELEASE));
+        assert!(protocol.hello.release.starts_with(proto::protocol::BUILT_IN_RELEASE));
         assert!(protocol.composer_id("ClientHello").is_some());
     }
 }

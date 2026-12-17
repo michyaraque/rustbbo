@@ -17,8 +17,8 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--hotel com|de|com.br|…` | hotel when the ticket has no prefix |
 | `--fingerprint`, `OC_FINGERPRINT` | browser fingerprint (`x-habbo-fingerprint`) the ticket was issued for |
 | `--var key=value` | override an external variable (repeatable), e.g. `custom.chat.styles.enabled=true` |
-| `--gamedata <url>` | gamedata copy (default www.habbo.com) |
-| `--client-assets <url>` | client bundles (default the reference's `src/assets` on GitHub) |
+| `--gamedata <url>` | site serving `/gamedata/hashes2` (default the hotel's own website) |
+| `--client-assets <url>` | client bundles: a classic-js release `…/generated` URL on the Habbo CDN (default the current release) or a local unpacked folder |
 | `--demo` | start a local hotel that speaks the real protocol |
 | `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
 | `--open <icon> [--click x,y] [--press x,y] [--move x,y] [--release x,y] [--type text]` | snapshot script: open a toolbar window, then click, drag and type in order |
