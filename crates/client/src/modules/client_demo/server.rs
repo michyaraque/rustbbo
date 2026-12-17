@@ -11,6 +11,7 @@ use tungstenite::{Message, WebSocket};
 use super::achievements;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
+use super::clothing::{self, DemoClothing};
 use super::groups::{self, DemoGroups};
 use super::messenger::{DemoMessenger, FRIENDS};
 use super::music::DemoMusic;
@@ -84,6 +85,7 @@ fn serve(
     let music = DemoMusic::default();
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
+    let mut clothing = DemoClothing::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -118,7 +120,9 @@ fn serve(
                     out.send("UnseenItems", |w| {
                         w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
                     })?;
+                    DemoClothing::send_owned_sets(&mut out)?;
                 }
+                name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,

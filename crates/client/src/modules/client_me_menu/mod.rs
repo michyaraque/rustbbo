@@ -53,6 +53,7 @@ impl MeMenu {
         self.visible = false;
         match item {
             "rooms" => ctx.emit(Event::NavigatorSearch { code: OWN_ROOMS }),
+            "clothes" => ctx.emit(Event::OpenAvatarEditor),
             other => log::info!("me menu: {other} is not ported yet"),
         }
     }

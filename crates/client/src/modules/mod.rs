@@ -10,6 +10,7 @@ pub mod client_stats;
 pub mod client_toolbar;
 pub mod game_achievements;
 pub mod game_avatar;
+pub mod game_avatar_editor;
 pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
@@ -81,6 +82,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_quests::Quests>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar_menu::AvatarMenu>()
+        .register::<game_avatar_editor::AvatarEditor>()
         .register::<game_session::Session>()
         .register::<game_sound::SoundManager>()
         .register::<game_walk::Walk>()

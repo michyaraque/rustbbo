@@ -297,6 +297,7 @@ pub struct UiContent {
     pub offers: crate::layouts::OfferLayouts,
     pub notifications: NotificationLayouts,
     pub help: HelpLayouts,
+    pub avatar_editor: crate::layouts::AvatarEditorLayouts,
 }
 
 impl UiContent {
@@ -317,6 +318,7 @@ impl UiContent {
             Bundle::load(http, root, "messenger-com")?,
             Bundle::load(http, root, NOTIFICATIONS_BUNDLE)?,
             Bundle::load(http, root, HELP_BUNDLE)?,
+            Bundle::load(http, root, crate::layouts::AVATAR_EDITOR_BUNDLE)?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -443,6 +445,8 @@ impl UiContent {
         let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
         let notifications = NotificationLayouts::load(&|name| parse(notices, name), config)?;
         let help = HelpLayouts::load(&|name| parse(help, name))?;
+        let editor = bundles.iter().position(|b| b.url("AvatarEditorContent").is_some()).unwrap_or_default();
+        let avatar_editor = crate::layouts::AvatarEditorLayouts::load(|name| parse(editor, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -499,6 +503,7 @@ impl UiContent {
             offers,
             notifications,
             help,
+            avatar_editor,
         })
     }
 

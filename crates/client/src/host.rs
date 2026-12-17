@@ -76,6 +76,7 @@ pub enum Event {
     WiredUserClickHandled { index: i32, open_menu: bool },
     WiredAchievementsUpdated,
     FurnitureLabelSettings { furni_id: i32 },
+    OpenAvatarEditor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -447,6 +448,7 @@ pub struct Me {
     pub id: i32,
     pub name: String,
     pub figure: String,
+    pub gender: String,
     pub club_level: i32,
     pub security_level: i32,
     pub ambassador: bool,
