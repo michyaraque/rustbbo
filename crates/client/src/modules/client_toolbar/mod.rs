@@ -12,6 +12,10 @@ use crate::unseen::UnseenCategory;
 use crate::windows::WindowPainter;
 
 const ME_ICON: &str = "icon_me_menu";
+const RECEPTION: &str = "RECEPTION";
+const TOGGLE: &str = "TOGGLE";
+const TRACKING_CATEGORY: &str = "Toolbar";
+const TRACKING_ACTION: &str = "client.toolbar.clicked";
 const ME_ICON_BOX: (i32, i32) = (44, 41);
 const FEATURES: Features = Features { builders_club: true, games: false, stories: false, camera: true };
 
@@ -49,23 +53,33 @@ impl Toolbar {
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
         let Some(bar) = self.bar.as_mut() else { return };
         let Some(item) = path.last() else { return };
-        match item.as_str() {
-            "collapse_left" | "collapse_right" => {
-                bar.collapsed = item == "collapse_left";
-                bar.wired_menu = Self::wired_menu_button(ctx);
-                bar.set_state(Self::state(ctx));
-            }
-            "RECEPTION" => {
+        if item == "collapse_left" || item == "collapse_right" {
+            bar.collapsed = item == "collapse_left";
+            bar.wired_menu = Self::wired_menu_button(ctx);
+            bar.set_state(Self::state(ctx));
+            return;
+        }
+        let Some(icon) = path.iter().rev().find(|n| bar.bar.root.find(n).is_some_and(|n| n.has_tag(TOGGLE))) else { return };
+        if icon == RECEPTION {
+            if ctx.state.room.is_some() {
                 ctx.send("Quit", |_| {});
                 ctx.state.room = None;
                 ctx.emit(Event::RoomLeft);
                 bar.set_state(BarState::Hotel);
             }
-            other => match ToolbarIcon::from_region(other) {
+        } else {
+            match ToolbarIcon::from_region(icon) {
                 Some(icon) => ctx.emit(Event::Toolbar(icon)),
-                None => log::info!("toolbar: {other} is not ported yet"),
-            },
+                None => log::info!("toolbar: {icon} is not ported yet"),
+            }
         }
+        Self::track_click(ctx, icon);
+    }
+
+    fn track_click(ctx: &mut Ctx, icon: &str) {
+        ctx.send("EventLog", |w| {
+            w.str(TRACKING_CATEGORY).str(icon).str(TRACKING_ACTION).str("").int(0);
+        });
     }
 
     fn refresh_unseen(&mut self, ctx: &mut Ctx) {
