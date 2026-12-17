@@ -1,20 +1,18 @@
 #![forbid(unsafe_code)]
 
 pub mod atlas;
+pub mod filter;
+mod quad;
 
 use atlas::Atlas;
 pub use atlas::{Region, TexRect};
 use bytemuck::{Pod, Zeroable};
 
 pub use atlas::premultiply;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
-pub enum Blend {
-    #[default]
-    Normal,
-    Add,
-    Darken,
-}
+pub use filter::{ColorMatrix, Filter, InnerGlow};
+pub use quad::{Blend, Clip, DrawList, Quad};
+use filter::FilterTable;
+use quad::GREYSCALE;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -28,123 +26,7 @@ struct Instance {
     uv_offset: [f32; 2],
     add: [u8; 4],
     clip: [f32; 4],
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct Quad {
-    pub origin: [f32; 2],
-    pub axis_x: [f32; 2],
-    pub axis_y: [f32; 2],
-    pub tex: TexRect,
-    pub repeat: [f32; 2],
-    pub offset: [f32; 2],
-    pub color: [u8; 4],
-    pub add: [u8; 3],
-    pub clip: Clip,
-    pub greyscale: bool,
-    pub blend: Blend,
-}
-
-const GREYSCALE: u8 = 4;
-
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
-pub enum Clip {
-    #[default]
-    None,
-    Rect {
-        x: f32,
-        y: f32,
-        w: f32,
-        h: f32,
-    },
-    Circle {
-        cx: f32,
-        cy: f32,
-        r: f32,
-    },
-}
-
-impl Clip {
-    fn encode(self) -> ([f32; 4], u8) {
-        match self {
-            Clip::None => ([0.0; 4], 0),
-            Clip::Rect { x, y, w, h } => ([x, y, x + w, y + h], 1),
-            Clip::Circle { cx, cy, r } => ([cx, cy, r, 0.0], 2),
-        }
-    }
-}
-
-impl Quad {
-    pub fn sprite(tex: TexRect, x: f32, y: f32, flip: bool) -> Self {
-        Self {
-            origin: [x, y],
-            axis_x: [tex.w as f32, 0.0],
-            axis_y: [0.0, tex.h as f32],
-            tex,
-            repeat: [if flip { -1.0 } else { 1.0 }, 1.0],
-            offset: [0.0, 0.0],
-            color: [255; 4],
-            add: [0; 3],
-            clip: Clip::None,
-            greyscale: false,
-            blend: Blend::Normal,
-        }
-    }
-
-    pub fn scaled(mut self, w: f32, h: f32) -> Self {
-        self.axis_x = [w, 0.0];
-        self.axis_y = [0.0, h];
-        self
-    }
-
-    pub fn tint(mut self, rgb: u32, alpha: u8) -> Self {
-        self.color = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, alpha];
-        self
-    }
-
-    pub fn brighten(mut self, rgb: u32) -> Self {
-        self.add = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8];
-        self
-    }
-
-    pub fn translated(mut self, dx: f32, dy: f32) -> Self {
-        self.origin = [self.origin[0] + dx, self.origin[1] + dy];
-        self.clip = match self.clip {
-            Clip::None => Clip::None,
-            Clip::Rect { x, y, w, h } => Clip::Rect { x: x + dx, y: y + dy, w, h },
-            Clip::Circle { cx, cy, r } => Clip::Circle { cx: cx + dx, cy: cy + dy, r },
-        };
-        self
-    }
-
-    pub fn greyscale(mut self) -> Self {
-        self.greyscale = true;
-        self
-    }
-
-    pub fn clip(mut self, clip: Clip) -> Self {
-        self.clip = clip;
-        self
-    }
-
-    pub fn blend(mut self, blend: Blend) -> Self {
-        self.blend = blend;
-        self
-    }
-}
-
-#[derive(Default)]
-pub struct DrawList {
-    pub quads: Vec<Quad>,
-}
-
-impl DrawList {
-    pub fn clear(&mut self) {
-        self.quads.clear();
-    }
-    pub fn push(&mut self, q: Quad) {
-        self.quads.push(q);
-    }
+    filter: u32,
 }
 
 #[repr(C)]
@@ -169,6 +51,8 @@ pub struct Renderer {
     add: wgpu::RenderPipeline,
     darken: wgpu::RenderPipeline,
     globals: wgpu::Buffer,
+    filters: wgpu::Buffer,
+    filter_table: FilterTable,
     globals_bg: wgpu::BindGroup,
     instances: wgpu::Buffer,
     instance_capacity: u64,
@@ -186,12 +70,20 @@ impl Renderer {
         });
         let globals_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("globals"),
-            entries: &[wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::VERTEX,
-                ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
-                count: None,
-            }],
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+                    count: None,
+                },
+            ],
         });
         let page_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("atlas page"),
@@ -220,7 +112,7 @@ impl Renderer {
             immediate_size: 0,
         });
         let attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32
         ];
         let make = |label: &str, blend: wgpu::BlendState, fragment: &str| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -288,10 +180,20 @@ impl Renderer {
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
+        let filter_table = FilterTable::default();
+        let filters = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("filters"),
+            size: filter_table.bytes().len() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
         let globals_bg = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("globals"),
             layout: &globals_layout,
-            entries: &[wgpu::BindGroupEntry { binding: 0, resource: globals.as_entire_binding() }],
+            entries: &[
+                wgpu::BindGroupEntry { binding: 0, resource: globals.as_entire_binding() },
+                wgpu::BindGroupEntry { binding: 1, resource: filters.as_entire_binding() },
+            ],
         });
         let instance_capacity = 4096;
         let instances = Self::instance_buffer(&device, instance_capacity);
@@ -306,6 +208,8 @@ impl Renderer {
             add,
             darken,
             globals,
+            filters,
+            filter_table,
             globals_bg,
             instances,
             instance_capacity,
@@ -342,6 +246,7 @@ impl Renderer {
             clip: Clip::None,
             greyscale: false,
             blend: Blend::Normal,
+            filter: None,
         }
         .tint(rgb, alpha)
     }
@@ -358,6 +263,7 @@ impl Renderer {
         let page_size = self.atlas.page_size;
         self.staging.clear();
         self.batches.clear();
+        self.filter_table.clear();
         for q in &list.quads {
             if self.atlas.bind_group(q.tex.page).is_none() {
                 continue;
@@ -374,6 +280,7 @@ impl Renderer {
                 uv_offset: q.offset,
                 add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
                 clip,
+                filter: self.filter_table.index(q.filter),
             });
             match self.batches.last_mut() {
                 Some(b) if b.page == q.tex.page && b.blend == q.blend => b.range.end = i + 1,
@@ -392,6 +299,7 @@ impl Renderer {
         let z = zoom.max(1) as f32;
         let g = Globals { scale: [2.0 * z / w, 2.0 * z / h], offset: [0.0, 0.0] };
         self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
+        self.queue.write_buffer(&self.filters, 0, self.filter_table.bytes());
 
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         {

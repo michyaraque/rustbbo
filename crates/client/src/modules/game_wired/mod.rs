@@ -2,6 +2,7 @@ mod controls;
 mod editor;
 mod elements;
 mod form;
+mod highlight;
 mod input;
 mod layout;
 mod menu;
@@ -205,6 +206,9 @@ impl Wired {
 
 impl Module<Client> for Wired {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        if self.dirty {
+            highlight::apply(self.editor.as_ref().map(Editor::picks).as_ref(), &mut ctx.state.furni_filters);
+        }
         let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, FIELD)).map(|f| f.text.clone());
         match typed {
             Some(text) => {

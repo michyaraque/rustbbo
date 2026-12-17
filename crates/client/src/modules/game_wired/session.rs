@@ -25,6 +25,7 @@ impl Wired {
         self.menu_window = None;
         self.knob = None;
         self.drag = None;
+        super::highlight::apply(None, &mut ctx.state.furni_filters);
         if self.focused.take().is_some() && ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
             ctx.state.focus = None;
         }
