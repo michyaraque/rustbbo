@@ -146,7 +146,12 @@ impl Engine {
                 Pumped::Notice(Notice::Disconnected { reason }) => {
                     log::warn!("server disconnect reason {reason}: {}", proto::session::disconnect_reason(reason))
                 }
-                Pumped::Message(m) => self.modules.packet(&mut self.state, m.name, &m.frame.body),
+                Pumped::Message(m) => {
+                    if log::log_enabled!(log::Level::Trace) {
+                        log::trace!("in {} {}", m.name, proto::crypto::hex_encode(&m.frame.body));
+                    }
+                    self.modules.packet(&mut self.state, m.name, &m.frame.body)
+                }
                 Pumped::Closed(reason) => {
                     log::warn!("disconnected: {reason}");
                     self.connection = None;
