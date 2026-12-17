@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 499 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 97 303 |
-| largest file | | 963 lines; 15 files over the 600 hard limit, see phase E |
+| files | 6254 | 545 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 107 718 |
+| largest file | | 972 lines; 17 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **35.7%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **36.5%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 237 | 637 | 37.2 |
-| outgoing messages sent | 211 | 618 | 34.1 |
-| protocol (overall) | 448 | 1255 | 35.7 |
-| interfaces (window layouts the reference uses, loaded by the port) | 153 | 589 | 26.0 |
-| roadmap items checked (only what has been planned so far) | 76 | 125 | 60.8 |
+| incoming messages handled | 244 | 637 | 38.3 |
+| outgoing messages sent | 214 | 618 | 34.6 |
+| protocol (overall) | 458 | 1255 | 36.5 |
+| interfaces (window layouts the reference uses, loaded by the port) | 155 | 589 | 26.3 |
+| roadmap items checked (only what has been planned so far) | 77 | 128 | 60.2 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -54,7 +54,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | room-ui-com | 16 | 155 | 10.3 |
 | toolbar-com | 11 | 32 | 34.4 |
 | user-defined-room-events-com | 8 | 34 | 23.5 |
-| window-manager-com | 8 | 34 | 23.5 |
+| window-manager-com | 10 | 34 | 29.4 |
 
 ## 2. Mapping and status
 
@@ -81,7 +81,9 @@ Status: done, partial, missing.
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: AvatarStructure from HabboAvatarGeometry (canvases, body part and item order per angle, dynamic items), full actions (prevents, types, params, canvas offsets for lay and swim), per-frame animation offsets, effects (AvatarAnimation sprites, tint, direction, adds/removes, overrides, effectmap; ink add and ghost), parts looked up across every library of the figure as the reference; no greyscale palette-map effects, no whole-avatar image cache (composed every frame) |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
-| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, every bubble style with its icon, emblem and pointer margins, faces as HabboFaceFocuser (large head halved, 25x25 crop), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation), history ignore button, hover-only chat help button; no flow scrolling, no font size scaling |
+| game/room/object/logic/furniture/FurniturePushableLogic | room::furni::pushable | done: slide or jump by distance, speed and frame from the state |
+| game/room/object/variablefx, visualization/variablefx | client::game_variable_fx, proto::messages::wired::variable_fx | done: configs and statuses, the 14 renderers, stacking, fades and animated scalars, anchors on furni and avatars; no wired editor addons (no addon framework in game_wired yet) |
+| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, every bubble style with its icon, emblem and pointer margins, faces as HabboFaceFocuser (large head halved, 25x25 crop), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation), history ignore button, hover-only chat help button, free flow stage (ChatFlowStage collisions, gravity, timed scroll by scroll speed, removal, line-by-line spacers, 150 ms motion, bubbles follow panning); no font size scaling |
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, mouse scaling (scaling triggers resize their scaling target within width/height limits, WindowMouseScaler), caret blinking like the Flash TextField (solid 500 ms after a change, then 500 ms phases), new text runs drawn in the frame they appear, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, element cursors and hover states, chat help button opening `habbopages/chat/commands`, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, profile link in both, ContextInfoView anchoring), infostand figure sized to its cropped image (AvatarImageWidget.refresh), room tools (zoom, visit history with back/forward and history list, room link window), furni purchase, rent, extend and buyout buttons with Builders Club and temporary owner rows, rentable bot context menu (skills, commands, pick up), area hide widget (switch-only toggle, settings window, RoomAreaSelectionManager look-through and selection), furniture move as handleObjectMove/validateFurnitureLocation (no snap back); no pet menus, pet and bot infostands, bot speech and name windows, bot name bubble, badge details popup, rarity and limited plaques, place more (Builders Club status), area hide selection highlight |
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar (home goes to the home room, reception leaves the room, click tracking), help pages viewer (HabboPagesViewer in client_pages with the reference HtmlTextParser, FlashStyleSheet and rich text layout in ui::html and ui::rich), me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window, seasonal currency indicators, activity point icons (diamonds), unseen item counters on toolbar icons, targeted offers (game_offers); no connected accounts, word filter, HC center, video offers |
@@ -162,7 +164,7 @@ Phase D, the rest of the hotel
 - [x] notifications, help (call for help); moderation tool still missing
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view)
+- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), game_variable_fx renderers/level.rs
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
@@ -175,7 +177,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] chat history window
 - [x] room settings window
 - [x] avatar and game settings (settings dropdown, sound and chat preferences)
-- [ ] floor plan editor
+- [x] floor plan editor (BCFloorPlanEditor: heightmap editor, preview, import/export, `:floor`/`:bcfloor`; game_floor_plan); no help page button, Courier font in the import dialog, multi-line paste, smooth wheel scroll
 - [ ] camera
 - [x] user profiles (extended profile)
 - [x] report user (help and moderation)
