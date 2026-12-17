@@ -6,6 +6,7 @@ pub enum Command {
     Fullscreen,
     WiredMenu(&'static str),
     PlayTest,
+    FloorPlanEditor,
 }
 
 const WAVE: i32 = 1;
@@ -33,6 +34,7 @@ pub fn parse(text: &str) -> Option<Command> {
         ":var" | ":variables" => Some(Command::WiredMenu("wiredmenu/open/variable_overview")),
         ":inspect" | ":inspection" => Some(Command::WiredMenu("wiredmenu/open/inspection")),
         ":playtest" => Some(Command::PlayTest),
+        ":floor" | ":bcfloor" => Some(Command::FloorPlanEditor),
         _ => None,
     }
 }
@@ -51,6 +53,8 @@ mod tests {
         assert_eq!(parse(":WIRED"), Some(Command::WiredMenu("wiredmenu/open")));
         assert_eq!(parse(":var"), Some(Command::WiredMenu("wiredmenu/open/variable_overview")));
         assert_eq!(parse(":playtest"), Some(Command::PlayTest));
+        assert_eq!(parse(":floor"), Some(Command::FloorPlanEditor));
+        assert_eq!(parse(":BCFLOOR"), Some(Command::FloorPlanEditor));
         assert_eq!(parse("hola o/"), None);
     }
 }
