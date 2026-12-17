@@ -131,6 +131,8 @@ pub struct AssetStore {
     adopted: Vec<(Box<str>, Decoded)>,
     slots: AHashMap<Box<str>, Slot>,
     frame: u64,
+    evict_after: u64,
+    idle: Vec<(u64, Box<str>)>,
     pub gpu_budget: u64,
     pub http: Http,
 }
@@ -144,6 +146,8 @@ impl AssetStore {
             adopted: Vec::new(),
             slots: AHashMap::new(),
             frame: 0,
+            evict_after: 0,
+            idle: Vec::new(),
             gpu_budget,
             http,
         }
@@ -291,31 +295,36 @@ impl AssetStore {
             };
             self.slots.insert(key.into(), slot);
         }
-        if renderer.atlas.used_bytes() > self.gpu_budget {
+        if renderer.atlas.used_bytes() > self.gpu_budget && self.frame >= self.evict_after {
             self.evict(renderer);
         }
         arrived
     }
 
     fn evict(&mut self, renderer: &mut Renderer) {
-        let mut idle: Vec<(u64, Box<str>)> = self
-            .slots
-            .iter()
-            .filter_map(|(k, s)| match s {
-                Slot::Ready { last_used, .. } if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES => {
-                    Some((last_used.get(), k.clone()))
-                }
-                _ => None,
-            })
-            .collect();
-        idle.sort();
-        for (_, key) in idle {
+        let mut idle = std::mem::take(&mut self.idle);
+        idle.clear();
+        let mut busy_since = u64::MAX;
+        for (k, s) in &self.slots {
+            let Slot::Ready { last_used, .. } = s else { continue };
+            if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES {
+                idle.push((last_used.get(), k.clone()));
+            } else {
+                busy_since = busy_since.min(last_used.get());
+            }
+        }
+        idle.sort_unstable();
+        for (_, key) in idle.drain(..) {
             if renderer.atlas.used_bytes() <= self.gpu_budget {
                 break;
             }
             if let Some(Slot::Ready { region: Some(region), .. }) = self.slots.remove(&key) {
                 renderer.free(region);
             }
+        }
+        self.idle = idle;
+        if renderer.atlas.used_bytes() > self.gpu_budget {
+            self.evict_after = busy_since.saturating_add(IDLE_FRAMES + 1);
         }
     }
 
