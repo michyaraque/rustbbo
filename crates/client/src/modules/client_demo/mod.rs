@@ -1,3 +1,4 @@
+mod badges;
 mod catalog;
 mod navigator;
 mod path;

@@ -2,11 +2,13 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use proto::messages::parse_activated_badges;
 use proto::protocol::Protocol;
 use proto::wire::{Deframer, Writer};
 use tungstenite::handshake::server::{Request, Response};
 use tungstenite::{Message, WebSocket};
 
+use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::navigator;
 use super::room::{DemoRoom, Sink};
@@ -66,6 +68,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut out = Out { socket: &mut socket, protocol, buf: Vec::new() };
     let mut last_tick = Instant::now();
     let mut saved = navigator::SavedSearches::default();
+    let mut badges = DemoBadges::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -124,6 +127,8 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     navigator::guest_room_result(&mut out, id, forward == 1)?;
                 }
+                "GetBadges" => badges.send_owned(&mut out)?,
+                "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
                 "GetCatalogIndex" => catalog.send_index(&mut out)?,
                 "GetCatalogPage" => {
                     let (page, offer) = (r.int().unwrap_or(-1), r.int().unwrap_or(-1));
