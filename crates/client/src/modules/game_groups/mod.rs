@@ -3,6 +3,8 @@ mod confirm;
 mod details;
 mod images;
 mod members;
+mod profile;
+mod profile_view;
 mod room_info;
 pub(crate) mod view;
 
@@ -10,7 +12,10 @@ use crate::extensions::{Extension, Extensions};
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, parse_group_badges, parse_guest_room_result};
+use proto::messages::{
+    ExtendedProfile, GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
+    parse_guest_room_result, parse_user_badges,
+};
 use proto::wire::Reader;
 use render::Quad;
 use ui::window::Window;
@@ -18,6 +23,7 @@ use ui::window::Window;
 use self::confirm::{Answer, Confirm, Confirmed};
 use self::images::BadgeImages;
 use self::members::{AVATAR_PREFIX, PAGE_RATE_LIMIT, SEARCH_DELAY};
+use self::profile::Profile;
 use self::room_info::RoomGroupInfo;
 use self::view::Texts;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame};
@@ -38,6 +44,7 @@ const MEMBERS_ENABLED: &str = "groupMembers.enabled";
 const BLOCKING_ENABLED: &str = "group.blocking.enabled";
 const PLACEHOLDER_COLOR: &str = "0x9f9f9f";
 const INPUT_COLOR: &str = "0x000000";
+const WHEEL_STEP: i32 = 21;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Kick {
@@ -117,6 +124,7 @@ pub struct Groups {
     confirms: Vec<Confirm>,
     composer: Composer,
     faces: Vec<(String, Vec<Quad>)>,
+    profile: Profile,
 }
 
 impl ModuleDef<Client> for Groups {
@@ -138,6 +146,10 @@ impl ModuleDef<Client> for Groups {
             "GuildMemberFurniCountInHQ",
             "GuildEditorData",
             "GetGuestRoomResult",
+            "ExtendedProfile",
+            "ExtendedProfileChanged",
+            "RelationshipStatusInfo",
+            "UserBadges",
         ]);
 }
 
@@ -168,6 +180,11 @@ impl Groups {
     }
 
     fn keep_badges(&mut self, ctx: &Ctx) {
+        if self.profile.visible() {
+            for code in self.profile.badge_codes() {
+                self.images.asset(ctx, &code);
+            }
+        }
         let shown = self.shown.as_ref().filter(|_| self.details.visible()).map(|g| g.badge_code.clone());
         let room = self.room.group.as_ref().filter(|_| self.room.visible()).map(|g| g.badge_code.clone());
         let members = self.search.data.as_ref().filter(|_| self.members.visible()).map(|d| d.badge_code.clone());
@@ -178,6 +195,7 @@ impl Groups {
 
     fn on_details(&mut self, ctx: &mut Ctx, group: GroupDetails) {
         let Some(texts) = texts(ctx) else { return };
+        self.profile.on_group_details(ctx, &group, &mut self.images);
         let Some(boot) = ctx.state.boot.clone() else { return };
         let showing = self.details.visible() && self.shown.as_ref().is_some_and(|g| g.group_id == group.group_id);
         if showing || group.open_details {
@@ -217,8 +235,16 @@ impl Groups {
 
     fn details_action(&mut self, ctx: &mut Ctx, action: details::Action) {
         let Some(group) = self.shown.clone() else { return };
+        if action == details::Action::Close {
+            self.close_details();
+            return;
+        }
+        self.group_action(ctx, group, action, false);
+    }
+
+    fn group_action(&mut self, ctx: &mut Ctx, group: GroupDetails, action: details::Action, in_profile: bool) {
         match action {
-            details::Action::Close => self.close_details(),
+            details::Action::Close => {}
             details::Action::Members => self.open_members(ctx, group.group_id, LEVEL_ALL),
             details::Action::PendingMembers => self.open_members(ctx, group.group_id, LEVEL_PENDING),
             details::Action::BaseRoom => ctx.send("GetGuestRoom", |w| {
@@ -237,7 +263,8 @@ impl Groups {
                 );
             }
             details::Action::Join => {
-                if let Some(w) = self.details.window.as_mut() {
+                let window = if in_profile { self.profile.window_mut() } else { self.details.window.as_mut() };
+                if let Some(w) = window {
                     w.enable("join_button", false);
                 }
                 join(ctx, group.group_id);
@@ -528,6 +555,14 @@ impl Groups {
             }
             return;
         }
+        if let Some(path) = self.profile.window().filter(|w| w.accepts(&ctx.state.ui, x, y)).map(|w| w.hit(x, y).unwrap_or_default()) {
+            if let Some(action) = profile_view::classify(&path) {
+                self.profile.act(ctx, action);
+            } else if let (Some(action), Some(group)) = (details::classify(&path), self.profile.group().cloned()) {
+                self.group_action(ctx, group, action, true);
+            }
+            return;
+        }
         if let Some(window) = self.room.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)) {
             let Some(action) = window.hit(x, y).and_then(|p| room_info::classify(&p)) else { return };
             let Some(group) = self.room.group.clone() else { return };
@@ -711,6 +746,26 @@ impl Module<Client> for Groups {
                     self.on_room_info(ctx, result.room.group.as_ref().map_or(0, |g| g.id));
                 }
             }
+            "ExtendedProfile" => {
+                if let Ok(data) = ExtendedProfile::parse(r) {
+                    self.profile.on_profile(ctx, data, &mut self.images);
+                }
+            }
+            "ExtendedProfileChanged" => {
+                if let Ok(id) = r.int() {
+                    self.profile.on_profile_changed(ctx, id);
+                }
+            }
+            "RelationshipStatusInfo" => {
+                if let Ok(info) = RelationshipStatusInfo::parse(r) {
+                    self.profile.on_relationships(ctx, &info);
+                }
+            }
+            "UserBadges" => {
+                if let Ok(badges) = parse_user_badges(r) {
+                    self.profile.on_badges(&badges);
+                }
+            }
             _ => {}
         }
     }
@@ -723,18 +778,33 @@ impl Module<Client> for Groups {
                     ctx.state.social.group_badge_assets.insert(code.clone(), asset);
                 }
             }
+            Event::Confirmed(action) => self.profile.on_confirmed(ctx, *action),
+            Event::Selected(Some(crate::engine::pick::Target::Unit(index))) => {
+                let user = ctx.state.units.get(*index).filter(|u| u.info.kind == proto::messages::UnitKind::User).map(|u| u.info.web_id);
+                if let Some(user) = user {
+                    self.profile.update_visible(ctx, user);
+                }
+            }
+            &Event::Wheel { steps, x, y } => {
+                if let Some(w) = self.profile.window_mut().filter(|w| w.visible) {
+                    w.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
+                }
+            }
             &Event::Press { x, y } => {
+                self.profile.press(x as i32, y as i32);
                 self.members.press(x as i32, y as i32);
                 self.club.press(x as i32, y as i32);
                 self.details.press(x as i32, y as i32);
             }
             Event::Release { .. } => {
+                self.profile.release();
                 self.members.drag = None;
                 self.club.drag = None;
                 self.details.drag = None;
             }
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
+                self.profile.hover(ctx, x, y);
                 self.details.hover(x, y);
                 self.members.hover(x, y);
                 self.club.hover(x, y);
@@ -815,15 +885,20 @@ impl Module<Client> for Groups {
         self.members.center(screen);
         self.club.center(screen);
         let ui = &boot.content.ui;
+        {
+            let state = &mut *ctx.state;
+            let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+            if let Some(w) = self.room.window.as_mut() {
+                painter.window(w, &mut state.ui);
+            }
+            if let Some(w) = self.details.window.as_mut() {
+                painter.window(w, &mut state.ui);
+            }
+        }
+        self.profile.draw(ctx, frame);
         let state = &mut *ctx.state;
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
-        if let Some(w) = self.room.window.as_mut() {
-            painter.window(w, &mut state.ui);
-        }
-        if let Some(w) = self.details.window.as_mut() {
-            painter.window(w, &mut state.ui);
-        }
         if let Some(w) = self.members.window.as_mut() {
             painter.window(w, &mut state.ui);
         }

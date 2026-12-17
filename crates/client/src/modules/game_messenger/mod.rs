@@ -15,6 +15,7 @@ use self::model::{Context, Conversations, EntryKind, Item, Me, NO_CONVERSATION, 
 use self::view::{Click, Content, MessengerView, SEPARATOR, Texts, bubble_slot, head_slot};
 use crate::host::{Client, Ctx, Event, Focus, Frame, MessengerAction};
 use crate::localization::Params;
+use crate::notification::HelpRequest;
 use crate::portrait::Faces;
 use crate::windows::WindowPainter;
 
@@ -197,7 +198,8 @@ impl Messenger {
                 w.int(current).bool(true);
             }),
             Click::Follow | Click::Profile => log::info!("messenger: group conversations are not ported"),
-            Click::Report => log::info!("messenger: reporting needs the help module, not ported"),
+            Click::Report if current > 0 => ctx.emit(Event::Help(HelpRequest::ReportInstantMessages { user_id: current })),
+            Click::Report => {}
             Click::Habbicon => log::info!("messenger: the habbicon picker is not ported"),
             Click::Close => {
                 if let Some(c) = self.conversations.as_mut() {

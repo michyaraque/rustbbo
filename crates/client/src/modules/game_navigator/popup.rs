@@ -44,6 +44,7 @@ pub struct RoomInfoPopup {
     pub window: Window,
     pub room_id: i32,
     pub room_name: String,
+    pub owner_id: i32,
     hide_in_ms: f32,
 }
 
@@ -83,7 +84,7 @@ impl RoomInfoPopup {
             list.children = tags;
         }
         window.arrange();
-        Self { window, room_id: room.id, room_name: room.name.clone(), hide_in_ms: HIDE_DELAY_MS }
+        Self { window, room_id: room.id, room_name: room.name.clone(), owner_id: room.owner_id, hide_in_ms: HIDE_DELAY_MS }
     }
 
     pub fn show(&mut self, anchor: Option<(i32, i32)>, ui: &UiContent, state: &mut crate::host::State) {

@@ -5,6 +5,10 @@ const CHATS_TO_PURGE: usize = 20;
 const CHAT_AGE_UNIT_MS: u128 = 65500;
 const MAX_CHAT_AGE_UNITS: u128 = 15;
 const MAX_USERS: usize = 80;
+const MAX_MESSAGES: usize = 20;
+const MESSAGES_TO_PURGE: usize = 5;
+const PURGE_EVERY: u32 = 3;
+const GROUP_SENDER_SEPARATOR: char = ':';
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChatItem {
@@ -80,6 +84,79 @@ impl ChatRegistry {
 
     pub fn selected(&self) -> impl Iterator<Item = &ChatItem> {
         self.items.iter().filter(|i| i.selected)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MessageItem {
+    pub index: u32,
+    pub user_id: i32,
+    pub user_name: String,
+    pub text: String,
+    pub selected: bool,
+    at: Duration,
+}
+
+impl MessageItem {
+    pub fn reported_sender(&self) -> i32 {
+        match self.user_id < 0 {
+            true => self.user_name.split(GROUP_SENDER_SEPARATOR).next().and_then(|id| id.parse().ok()).unwrap_or(0),
+            false => self.user_id,
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct MessageRegistry {
+    chats: Vec<(i32, Vec<MessageItem>)>,
+    next: u32,
+    added: u32,
+    pub hold_purges: bool,
+}
+
+impl MessageRegistry {
+    pub fn add(&mut self, chat_id: i32, user_name: &str, text: &str, now: Duration) {
+        let mut items = self.chats.iter().position(|(id, _)| *id == chat_id).map(|i| self.chats.remove(i).1).unwrap_or_default();
+        items.push(MessageItem {
+            index: self.next,
+            user_id: chat_id,
+            user_name: user_name.to_string(),
+            text: text.to_string(),
+            selected: false,
+            at: now,
+        });
+        self.next = self.next.wrapping_add(1);
+        self.chats.push((chat_id, items));
+        self.added = self.added.wrapping_add(1);
+        if self.added.is_multiple_of(PURGE_EVERY) {
+            self.purge(now);
+        }
+    }
+
+    fn purge(&mut self, now: Duration) {
+        if self.hold_purges {
+            return;
+        }
+        for (_, items) in &mut self.chats {
+            items.retain(|i| now.saturating_sub(i.at).as_millis() / CHAT_AGE_UNIT_MS <= MAX_CHAT_AGE_UNITS);
+            if items.len() > MAX_MESSAGES {
+                items.drain(..items.len() - (MAX_MESSAGES - MESSAGES_TO_PURGE));
+            }
+        }
+    }
+
+    pub fn by_user(&self, chat_id: i32) -> &[MessageItem] {
+        self.chats.iter().find(|(id, _)| *id == chat_id).map_or(&[], |(_, items)| items.as_slice())
+    }
+
+    pub fn get_mut(&mut self, chat_id: i32, index: u32) -> Option<&mut MessageItem> {
+        self.chats.iter_mut().find(|(id, _)| *id == chat_id)?.1.iter_mut().find(|i| i.index == index)
+    }
+
+    pub fn deselect(&mut self) {
+        for item in self.chats.iter_mut().flat_map(|(_, items)| items.iter_mut()) {
+            item.selected = false;
+        }
     }
 }
 
@@ -167,6 +244,27 @@ mod tests {
         chats.add(line(2, "old"), Duration::ZERO);
         chats.add(line(2, "new"), Duration::from_secs(3600));
         assert_eq!(chats.items().len(), 2);
+    }
+
+    #[test]
+    fn instant_messages_are_kept_per_conversation_and_purged_every_third_add() {
+        let mut ims = MessageRegistry::default();
+        ims.add(4, "Ada", "old", Duration::ZERO);
+        ims.add(-7, "9:Bo", "group", Duration::ZERO);
+        ims.add(4, "Ada", "new", Duration::from_millis(65500 * 16));
+        assert_eq!(ims.by_user(4).iter().map(|i| i.text.as_str()).collect::<Vec<_>>(), vec!["new"]);
+        assert!(ims.by_user(-7).is_empty());
+        ims.add(-7, "9:Bo", "again", Duration::from_millis(65500 * 16));
+        assert_eq!(ims.by_user(-7)[0].reported_sender(), 9);
+        assert_eq!(ims.by_user(4)[0].reported_sender(), 4);
+        for n in 0..24 {
+            ims.add(5, "Cy", &n.to_string(), Duration::from_millis(65500 * 16));
+        }
+        assert!(ims.by_user(5).len() <= MAX_MESSAGES);
+        let index = ims.by_user(5)[0].index;
+        ims.get_mut(5, index).unwrap().selected = true;
+        ims.deselect();
+        assert!(ims.by_user(5).iter().all(|i| !i.selected));
     }
 
     #[test]

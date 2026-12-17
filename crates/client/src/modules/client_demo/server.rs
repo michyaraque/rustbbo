@@ -17,6 +17,7 @@ use super::music::DemoMusic;
 use super::navigator;
 use super::notices;
 use super::pets::DemoPets;
+use super::profiles::{self, DemoProfiles};
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_settings::{self, DemoRoomSettings};
@@ -82,6 +83,7 @@ fn serve(
     let mut pets = DemoPets::default();
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
+    let mut profiles = DemoProfiles::default();
     let music = DemoMusic::default();
     let mut wired_menu = DemoWiredMenu::default();
     let mut messenger = DemoMessenger::default();
@@ -122,6 +124,7 @@ fn serve(
                     })?;
                 }
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
+                "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
@@ -159,6 +162,7 @@ fn serve(
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
                 name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
+                name if profiles::HANDLED.contains(&name) => profiles.handle(&mut out, name, &mut r, &groups)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "GetSelectedBadges" => badges.send_selected(&mut out, r.int().unwrap_or(0))?,
                 "GetRelationshipStatusInfo" => badges.send_relationships(&mut out, r.int().unwrap_or(0))?,
