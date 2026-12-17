@@ -1,5 +1,7 @@
 use serde_json::Value;
 
+use super::SizeData;
+
 pub const ANIMATION_NOT_DEFINED: i32 = -1;
 const GESTURE_DISABLED_POSTURE: &str = "ded";
 
@@ -101,9 +103,22 @@ impl PetPostures {
     }
 }
 
+pub fn layer_id_for_tag(size: &SizeData, tag: &str) -> i32 {
+    size.layers.iter().rposition(|l| l.tag.as_deref() == Some(tag)).map_or(-1, |i| i as i32)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn layer_tags_map_to_layer_ids() {
+        let json = r#"{"visualizationType":"pet_animated","visualizations":[{"size":64,"layerCount":3,"angle":45,
+            "layers":{"0":{"tag":"body"},"1":{"tag":"head"},"2":{"tag":"head"}}}]}"#;
+        let model = super::super::FurniModel::from_json(serde_json::from_str(json).unwrap()).unwrap();
+        let size = model.size(64).unwrap();
+        assert_eq!((layer_id_for_tag(size, "body"), layer_id_for_tag(size, "head"), layer_id_for_tag(size, "tail")), (0, 2, -1));
+    }
 
     fn postures(json: &str) -> Option<PetPostures> {
         PetPostures::parse(&serde_json::from_str(json).unwrap())
