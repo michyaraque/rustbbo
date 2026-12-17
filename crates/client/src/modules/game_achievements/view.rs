@@ -36,6 +36,7 @@ const LEVEL_PROGRESS_KEY: &str = "achievements.details.progress";
 const TOTAL_PROGRESS_KEY: &str = "achievements.categories.totalprogress";
 const REWARD_ROW: [&str; 3] = ["reward_caption_txt", "reward_amount_txt", "currency_icon"];
 const BADGE_VAR_PREFIX: &str = "badge_image:";
+const SCROLLABLE_LIST: &str = "_ITEMLIST";
 pub const CATEGORY_PREFIX: &str = "category:";
 pub const ACHIEVEMENT_PREFIX: &str = "achievement:";
 
@@ -150,6 +151,9 @@ impl AchievementsView {
         }
         if let Some(footer) = window.node_mut("categories_footer_cont") {
             attach(footer, &layouts.progress_bar.root, TOTAL_BAR_AT, TOTAL_BAR_WIDTH);
+        }
+        if let Some(area) = window.node_mut("achievements_scrollarea") {
+            area.tags.push(SCROLLABLE_LIST.into());
         }
         let bounds = window.bounds();
         window.origin = ((screen.0 - bounds.w) / 2 - window.root.rect.x, WINDOW_INITIAL_Y - window.root.rect.y);
