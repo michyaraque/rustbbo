@@ -144,13 +144,22 @@ impl InventoryView {
     }
 
     pub fn set_phase(&mut self, phase: Phase) {
-        let content = phase == Phase::Content;
         self.window.show("loading_container", phase == Phase::Loading);
         self.window.show("empty_container", phase == Phase::Empty);
-        for name in ["grid_container", "preview_container", "options_container"] {
-            self.window.show(name, content);
-        }
         self.window.arrange();
+    }
+
+    pub fn set_furni_content(&mut self, shown: bool) {
+        let Some(furni) =
+            self.window.root.find_mut("contentArea").and_then(|a| a.children.iter_mut().find(|c| &*c.name == Category::Furni.name()))
+        else {
+            return;
+        };
+        for name in ["grid_container", "preview_container", "options_container"] {
+            if let Some(n) = furni.find_mut(name) {
+                n.visible = shown;
+            }
+        }
     }
 
     pub fn set_thumbs(&mut self, thumbs: &[Thumb]) {
