@@ -68,6 +68,15 @@ mod tests {
     }
 
     #[test]
+    fn furniture_aliases_in_order() {
+        let b = body(|w| {
+            w.int(2).str("chair_a").str("chair_b").str("lamp_a").str("lamp_b");
+        });
+        let m = FurnitureAliases::parse(&mut Reader::new(&b)).unwrap();
+        assert_eq!(m.aliases, vec![("chair_a".into(), "chair_b".into()), ("lamp_a".into(), "lamp_b".into())]);
+    }
+
+    #[test]
     fn user_status_walk_and_sit() {
         let b = body(|w| {
             w.int(1).int(3).int(5).int(6).str("0.0").int(2).int(2).int(0).str("/mv 6,7,0.0/sit 0.5 1/").int(0);

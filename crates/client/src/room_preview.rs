@@ -1,4 +1,4 @@
-use assets::gamedata::{Gamedata, base_class};
+use assets::gamedata::Gamedata;
 use glam::DVec3;
 use render::{DrawList, Quad, TexRect};
 use room::furni::{FurniState, Layer, Visualizer};
@@ -69,8 +69,8 @@ pub fn view_offset(canvas: (i32, i32), bounds: [i32; 4]) -> (i32, i32) {
 impl RoomPreview {
     pub fn allowed_directions(assets: &mut AssetStore, gamedata: &Gamedata, class: &str) -> Vec<i32> {
         assets
-            .library(base_class(class), || gamedata.furni_url(class))
-            .and_then(|lib| lib.library.furni.as_ref().and_then(|m| m.size(SCALE)).map(|s| s.allowed_degrees()))
+            .furni(class, gamedata)
+            .and_then(|c| c.loaded.library.furni.as_ref().and_then(|m| m.size(SCALE)).map(|s| s.allowed_degrees()))
             .unwrap_or_default()
     }
 
@@ -87,17 +87,16 @@ impl RoomPreview {
         self.painter.clear();
         PlanePainter { view: &self.view, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
         let FurniLook { class, state, color } = subject.look;
-        let key = base_class(class);
         let spot = match subject.placement {
             Placement::Floor => self.view.screen(FLOOR_SPOT),
             Placement::Wall => self.view.wall_screen(WALL_SPOT),
         };
         let mut bounds = [-1, -1, 1, 1];
-        if let (Some(lib), Some((sx, sy, depth))) = (assets.library(key, || gamedata.furni_url(class)), spot)
-            && let Some(sheet) = lib.sheet
+        if let (Some(content), Some((sx, sy, depth))) = (assets.furni(class, gamedata), spot)
+            && let Some(sheet) = content.loaded.sheet
         {
             self.layers.clear();
-            self.visualizer.layers(key, &lib.library, SCALE, &FurniState::new(subject.direction, state, color), &mut self.layers);
+            self.visualizer.layers(content.kind, &content.loaded.library, SCALE, &FurniState::new(subject.direction, state, color), &mut self.layers);
             let at = [sx.round() as f32, sy.round() as f32];
             let mut b = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
             for l in &self.layers {
