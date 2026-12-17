@@ -14,30 +14,50 @@ pub struct Booted {
     pub protocol: Protocol,
     pub gamedata: Arc<Gamedata>,
     pub content: Arc<ClientContent>,
-    pub fonts: Vec<(FontFace, text::Font)>,
 }
 
-pub fn start(http: Http, copy: String, client_assets: String, hotel: String) -> Receiver<Result<Booted, String>> {
-    let (tx, rx) = bounded(1);
+pub const STEPS: [&str; 5] = ["fonts", "versions.json", "protocol", "gamedata", "client assets"];
+
+pub enum Progress {
+    Step(&'static str),
+    Fonts(Vec<(FontFace, text::Font)>),
+}
+
+pub struct Booting {
+    pub result: Receiver<Result<Booted, String>>,
+    pub progress: Receiver<Progress>,
+}
+
+pub fn start(http: Http, copy: String, client_assets: String, hotel: String) -> Booting {
+    let (tx, result) = bounded(1);
+    let (step, progress) = crossbeam_channel::unbounded();
     std::thread::Builder::new()
         .name("boot".into())
         .spawn(move || {
-            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel));
+            let report = |p: Progress| {
+                let _ = step.send(p);
+            };
+            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, report));
         })
         .expect("spawn boot");
-    rx
+    Booting { result, progress }
 }
 
-fn boot(http: &Http, copy: &str, client_assets: &str, hotel: &str) -> Result<Booted, String> {
+fn boot(http: &Http, copy: &str, client_assets: &str, hotel: &str, report: impl Fn(Progress)) -> Result<Booted, String> {
     let copy = copy.trim_end_matches('/');
+    report(Progress::Step(STEPS[0]));
+    report(Progress::Fonts(load_fonts(http, client_assets)?));
+    report(Progress::Step(STEPS[1]));
     let versions: Value =
         serde_json::from_str(&http.get_text(&format!("{copy}/versions.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let release = versions["hotels"][code(hotel)].as_str().ok_or("hotel missing from versions.json")?;
+    report(Progress::Step(STEPS[2]));
     let protocol = Protocol::from_json(&http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
+    report(Progress::Step(STEPS[3]));
     let gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
+    report(Progress::Step(STEPS[4]));
     let content = ClientContent::load(http, client_assets, &gamedata)?;
-    let fonts = load_fonts(http, client_assets)?;
     log::info!("release {release}: protocol and gamedata ready");
-    Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content), fonts })
+    Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
 }

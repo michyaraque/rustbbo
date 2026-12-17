@@ -196,6 +196,7 @@ pub struct State {
     pub whisper: Option<String>,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
+    pub loading: Loading,
     pub modifiers: Modifiers,
     pub hover_tile: Option<(i32, i32)>,
     pub hover_wall: Option<room::scene::WallSpot>,
@@ -303,6 +304,37 @@ impl Focus {
 
     pub fn is(&self, owner: &str, field: &str) -> bool {
         self.owner == owner && self.field == field
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Loading {
+    pub text: String,
+    pub done: usize,
+    pub total: usize,
+    pub visible: bool,
+}
+
+const LOADING_START: &str = "Starting";
+
+impl Loading {
+    pub fn begin(&mut self, total: usize) {
+        *self = Self { text: LOADING_START.into(), done: 0, total, visible: true };
+    }
+
+    pub fn step(&mut self, text: String) {
+        self.done = (self.done + 1).min(self.total);
+        self.text = text;
+    }
+
+    pub fn say(&mut self, text: String) {
+        if self.visible {
+            self.text = text;
+        }
+    }
+
+    pub fn progress(&self) -> f32 {
+        (self.done as f32 / self.total.max(1) as f32).min(1.0)
     }
 }
 

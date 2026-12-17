@@ -3,7 +3,6 @@ pub mod hotel;
 
 use std::sync::Arc;
 
-use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef};
 use proto::session::Credentials;
 
@@ -11,10 +10,11 @@ use crate::engine::net::Endpoint;
 use crate::host::{Boot, Client, Ctx, Event, NetCommand};
 
 const CLIENT_URL: &str = "flash.client.url";
+const INIT_STEPS: usize = 3;
 
 #[derive(Default)]
 pub struct Login {
-    pending: Option<Receiver<Result<boot::Booted, String>>>,
+    pending: Option<boot::Booting>,
     hotel: String,
     ticket: String,
 }
@@ -49,6 +49,8 @@ impl Login {
             client_url: boot.gamedata.variables.get(CLIENT_URL).unwrap_or_default(),
             variables_url: hotel::variables_url(&self.hotel, &boot.gamedata),
         };
+        let host = endpoint.url.split("//").nth(1).and_then(|h| h.split('/').next()).unwrap_or_default().to_string();
+        ctx.state.loading.step(format!("Connecting to {host}"));
         ctx.state.net.commands.push(NetCommand::Connect { endpoint, protocol: boot.protocol, credentials });
     }
 }
@@ -67,21 +69,31 @@ impl Module<Client> for Login {
         }
         log::info!("hotel {}: loading protocol and gamedata", self.hotel);
         self.pending = Some(boot::start(ctx.state.assets.http.clone(), settings.gamedata, settings.client_assets, self.hotel.clone()));
+        ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        let Some(Ok(result)) = self.pending.as_ref().map(Receiver::try_recv) else {
+        if let Some(booting) = self.pending.as_ref() {
+            for progress in booting.progress.try_iter() {
+                match progress {
+                    boot::Progress::Step(file) => ctx.state.loading.step(format!("Downloading {file}")),
+                    boot::Progress::Fonts(fonts) => {
+                        for (face, font) in fonts {
+                            ctx.state.text.add_font(face, font);
+                        }
+                    }
+                }
+            }
+        }
+        let Some(Ok(result)) = self.pending.as_ref().map(|b| b.result.try_recv()) else {
             return;
         };
         self.pending = None;
         match result {
-            Ok(mut booted) => {
+            Ok(booted) => {
                 let mut protocol = booted.protocol;
                 if ctx.state.settings.demo {
                     protocol.key = Some(String::new());
-                }
-                for (face, font) in std::mem::take(&mut booted.fonts) {
-                    ctx.state.text.add_font(face, font);
                 }
                 for include in &booted.content.includes {
                     match crate::engine::assets::decode_parts(include.name, &include.json, include.png.clone()) {

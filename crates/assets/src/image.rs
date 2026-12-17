@@ -45,6 +45,12 @@ fn decode_gif_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
 }
 
 pub fn decode_png_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
+    let mut out = decode_png(bytes)?;
+    premultiply(&mut out.pixels);
+    Ok(out)
+}
+
+pub fn decode_png(bytes: &[u8]) -> Result<Rgba, ImageError> {
     let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
     decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
     let mut reader = decoder.read_info()?;
@@ -58,9 +64,7 @@ pub fn decode_png_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
         png::ColorType::Grayscale => buf.iter().flat_map(|&g| [g, g, g, 255]).collect(),
         png::ColorType::Indexed => return Err(ImageError::Layout),
     };
-    let mut out = Rgba { width: info.width, height: info.height, pixels };
-    premultiply(&mut out.pixels);
-    Ok(out)
+    Ok(Rgba { width: info.width, height: info.height, pixels })
 }
 
 pub fn premultiply(rgba: &mut [u8]) {
