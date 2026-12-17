@@ -36,6 +36,8 @@ pub enum Click {
     Featured(usize),
     SearchField,
     ClearSearch,
+    VoucherField,
+    Redeem,
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -57,6 +59,12 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if path.iter().any(|p| p == "search.input") {
         return Some(Click::SearchField);
+    }
+    if path.iter().any(|p| p == "voucher_code") {
+        return Some(Click::VoucherField);
+    }
+    if path.iter().any(|p| p == "redeem") {
+        return Some(Click::Redeem);
     }
     if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
         return Some(Click::Rotate(left == 0));
@@ -251,6 +259,13 @@ impl CatalogView {
         }
         if let Some(icon) = self.window.node_mut("search.clear.icon") {
             set_var(icon, "asset_uri", if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
+        }
+    }
+
+    pub fn set_voucher(&mut self, text: &str, focused: bool) {
+        if let Some(input) = self.window.node_mut("voucher_code") {
+            input.caption = text.to_string();
+            set_var(input, "caret", if focused { "true" } else { "false" });
         }
     }
 
