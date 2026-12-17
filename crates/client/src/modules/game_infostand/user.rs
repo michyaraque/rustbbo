@@ -36,6 +36,8 @@ pub struct UserStand {
     figure: Vec<FigureEntry>,
     figure_source: String,
     quads: Vec<render::Quad>,
+    avatar_template: ui::skin::Rect,
+    avatar_size: (i32, i32),
 }
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -74,7 +76,10 @@ impl UserStand {
             self.badges = Default::default();
             self.relationships = None;
         }
-        self.window = Some(user_view::prepare(&boot.content.ui.user_view.root));
+        let window = user_view::prepare(&boot.content.ui.user_view.root);
+        self.avatar_template = window.root.find(AVATAR_SLOT).map(|n| n.rect).unwrap_or_default();
+        self.avatar_size = (0, 0);
+        self.window = Some(window);
         self.shown = None;
         self.index = index;
         self.user_id = user_id;
@@ -216,7 +221,11 @@ impl UserStand {
         }
         place(window, &state.screen);
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-        faces.at_origin(&mut self.composer, &self.figure, PORTRAIT, &mut self.quads);
+        let size = faces.at_origin(&mut self.composer, &self.figure, PORTRAIT, &mut self.quads);
+        if size != (0, 0) && size != self.avatar_size {
+            self.avatar_size = size;
+            user_view::fit_avatar(window, self.avatar_template, size);
+        }
         let slots = [(AVATAR_SLOT, self.quads.as_slice())];
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)

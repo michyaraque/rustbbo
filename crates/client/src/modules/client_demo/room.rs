@@ -225,7 +225,7 @@ impl DemoRoom {
             let figure = "hr-3090-45.hd-600-10.ch-665-92.lg-700-110.sh-725-62";
             unit(w, UnitSpec { id: 2, name: "Alma", motto: "hola", figure, index: 2, at: (11, 4), dir: 6, kind: 1 });
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
-            let figure = "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90";
+            let figure = "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90.ha-1003-88";
             unit(w, UnitSpec { id: 3, name: "Ruth", motto: "robe", figure, index: 5, at: (12, 4), dir: 2, kind: 1 });
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
             let figure = "hr-831-45.hd-180-1.ch-210-66.lg-270-82.sh-290-80";

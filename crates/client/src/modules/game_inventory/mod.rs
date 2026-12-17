@@ -35,6 +35,8 @@ use crate::unseen::UnseenCategory;
 use crate::windows::{WindowPainter, drop_list};
 
 const NAME: &str = "game_inventory";
+const LINK_ID: &str = "inventory";
+const LINK_OPEN: &str = "open";
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
@@ -157,6 +159,19 @@ impl Inventory {
         self.visible = true;
         if self.visible && !self.loaded && !self.requested {
             self.request(ctx);
+        }
+    }
+
+    fn link(&mut self, ctx: &mut Ctx, link: &str) {
+        let Some(category) = linked_category(link) else { return };
+        let opening = !self.visible;
+        if opening {
+            self.toggle(ctx);
+            self.ensure_view(ctx);
+            self.popup = None;
+        }
+        if opening || self.current() != category {
+            self.show_category(ctx, category);
         }
     }
 
@@ -625,6 +640,14 @@ impl Inventory {
     }
 }
 
+fn linked_category(link: &str) -> Option<Category> {
+    let mut parts = link.split('/');
+    if parts.next() != Some(LINK_ID) || parts.next() != Some(LINK_OPEN) {
+        return None;
+    }
+    Category::from_name(parts.next().unwrap_or(Category::Furni.name()))
+}
+
 impl Module<Client> for Inventory {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.tick_trading(ctx, dt);
@@ -753,6 +776,7 @@ impl Module<Client> for Inventory {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
+            Event::ClientLink(link) => self.link(ctx, link),
             Event::Toolbar(ToolbarIcon::Inventory) => {
                 self.toggle(ctx);
                 self.popup = None;
@@ -857,5 +881,19 @@ impl Module<Client> for Inventory {
         if let Some((_, popup)) = self.popup.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn open_links_name_the_page_or_default_to_furniture() {
+        assert_eq!(linked_category("inventory/open/badges"), Some(Category::Badges));
+        assert_eq!(linked_category("inventory/open"), Some(Category::Furni));
+        assert_eq!(linked_category("inventory/open/pets/12"), Some(Category::Pets));
+        assert_eq!(linked_category("inventory/close/badges"), None);
+        assert_eq!(linked_category("catalog/open/badges"), None);
     }
 }

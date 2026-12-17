@@ -13,7 +13,7 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    ExtendedProfile, GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
+    ExtendedProfile, GetExtendedProfile, GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
     parse_guest_room_result, parse_user_badges,
 };
 use proto::wire::Reader;
@@ -45,6 +45,24 @@ const BLOCKING_ENABLED: &str = "group.blocking.enabled";
 const PLACEHOLDER_COLOR: &str = "0x9f9f9f";
 const INPUT_COLOR: &str = "0x000000";
 const WHEEL_STEP: i32 = 21;
+const TRACKING_CATEGORY: &str = "Groups";
+const GROUP_FURNITURE_PAGE: &str = "guild_custom_furni";
+const FORUM_LINK: &str = "groupforum";
+const GUILD_BASE_SEARCH: &str = "groups";
+const LEADERBOARD_LINK: &str = "badge_leaderboard";
+const LEADERBOARD_TOTAL_BADGES: i32 = 0;
+const LEADERBOARD_DEFAULT_RARITY: i32 = -1;
+const LEADERBOARD_DEFAULT_PAGE: i32 = 0;
+
+fn badge_leaderboard_link(kind: i32, rarity: i32, page: i32) -> String {
+    format!("{LEADERBOARD_LINK}/{kind}/{rarity}/{page}")
+}
+
+fn event_log(ctx: &mut Ctx, category: &str, kind: &str, action: &str) {
+    ctx.send("EventLog", |w| {
+        w.str(category).str(kind).str(action).str("").int(0);
+    });
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Kick {
@@ -112,6 +130,14 @@ struct MemberSearch {
 }
 
 #[derive(Default)]
+struct MemberFace {
+    slot: String,
+    figure: Vec<avatar::figure::FigureEntry>,
+    quads: Vec<Quad>,
+    size: (i32, i32),
+}
+
+#[derive(Default)]
 pub struct Groups {
     images: BadgeImages,
     details: Dialog,
@@ -123,7 +149,7 @@ pub struct Groups {
     kick: Option<Kick>,
     confirms: Vec<Confirm>,
     composer: Composer,
-    faces: Vec<(String, Vec<Quad>)>,
+    faces: Vec<MemberFace>,
     profile: Profile,
 }
 
@@ -247,9 +273,12 @@ impl Groups {
             details::Action::Close => {}
             details::Action::Members => self.open_members(ctx, group.group_id, LEVEL_ALL),
             details::Action::PendingMembers => self.open_members(ctx, group.group_id, LEVEL_PENDING),
-            details::Action::BaseRoom => ctx.send("GetGuestRoom", |w| {
-                w.int(group.room_id).int(0).int(1);
-            }),
+            details::Action::BaseRoom => {
+                ctx.send("GetGuestRoom", |w| {
+                    w.int(group.room_id).int(0).int(1);
+                });
+                event_log(ctx, TRACKING_CATEGORY, &group.group_id.to_string(), "base");
+            }
             details::Action::Manage => ctx.send("GetGuildEditInfo", |w| {
                 w.int(group.group_id);
             }),
@@ -268,14 +297,15 @@ impl Groups {
                     w.enable("join_button", false);
                 }
                 join(ctx, group.group_id);
+                event_log(ctx, TRACKING_CATEGORY, &group.group_id.to_string(), "join");
             }
             details::Action::Leave => {
                 let own = ctx.state.me.as_ref().map_or(0, |m| m.id);
                 self.request_kick(ctx, Kick { group_id: group.group_id, user_id: own, block: false });
             }
-            details::Action::ShowGroups | details::Action::BuyFurni | details::Action::Forum => {
-                log::info!("group details: {action:?} is not ported yet");
-            }
+            details::Action::ShowGroups => ctx.emit(Event::NavigatorSearch { code: GUILD_BASE_SEARCH }),
+            details::Action::BuyFurni => ctx.emit(Event::OpenCatalogPage(GROUP_FURNITURE_PAGE.into())),
+            details::Action::Forum => ctx.emit(Event::ClientLink(format!("{FORUM_LINK}/{}", group.group_id))),
         }
     }
 
@@ -442,9 +472,7 @@ impl Groups {
             members::Action::TypeMenu => self.open_type_menu(ctx),
             members::Action::Profile(i) => {
                 if let Some(m) = member(i) {
-                    ctx.send("GetExtendedProfile", |w| {
-                        w.int(m.user_id);
-                    });
+                    ctx.post(&GetExtendedProfile { user_id: m.user_id, open: true });
                 }
             }
             members::Action::Remove(i) => {
@@ -618,10 +646,24 @@ impl Groups {
             return;
         }
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-        self.faces.resize_with(data.entries.len(), Default::default);
-        for (i, (slot, member)) in self.faces.iter_mut().zip(&data.entries).enumerate() {
-            slot.0 = format!("{AVATAR_PREFIX}{i}");
-            faces.cropped_head(&mut self.composer, &parse_figure(&member.figure), &mut slot.1);
+        let template = boot.content.ui.groups.member_entry.root.find(members::AVATAR_SLOT).map(|n| n.rect);
+        if self.faces.len() != data.entries.len() {
+            self.faces = data
+                .entries
+                .iter()
+                .enumerate()
+                .map(|(i, m)| MemberFace { slot: format!("{AVATAR_PREFIX}{i}"), figure: parse_figure(&m.figure), ..MemberFace::default() })
+                .collect();
+        }
+        for face in &mut self.faces {
+            let size = faces.at_origin(&mut self.composer, &face.figure, members::HEAD, &mut face.quads);
+            if size == (0, 0) || size == face.size {
+                continue;
+            }
+            face.size = size;
+            if let (Some(base), Some(window)) = (template, self.members.window.as_mut()) {
+                profile_view::fit_figure(window, &face.slot, base, size);
+            }
         }
     }
 
@@ -897,7 +939,7 @@ impl Module<Client> for Groups {
         }
         self.profile.draw(ctx, frame);
         let state = &mut *ctx.state;
-        let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+        let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|f| (f.slot.as_str(), f.quads.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
         if let Some(w) = self.members.window.as_mut() {
             painter.window(w, &mut state.ui);

@@ -55,7 +55,7 @@ const PEOPLE: [Person; 4] = [
         id: 3,
         name: "Ruth",
         motto: "robe",
-        figure: "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90",
+        figure: "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90.ha-1003-88",
         created: "22-11-2021",
         online: OnlineStatus::Hidden,
         last_access: 3 * 86400,
