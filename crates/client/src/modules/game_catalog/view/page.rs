@@ -217,7 +217,7 @@ impl CatalogView {
         }
         if let Some(main) = view.children.first_mut() {
             main.children.retain(|c| &*c.name != "price_badge");
-            if let Some(product) = product {
+            if let Some(product) = product.filter(|p| p.price_on_product) {
                 let mut badge = self.templates.badge.clone();
                 badge.name = "price_badge".into();
                 badge.color = Some(badge_color(&product.price));

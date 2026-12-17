@@ -1,4 +1,6 @@
+mod amount;
 mod browse;
+mod bundle;
 mod confirm;
 mod input;
 mod price;
@@ -9,10 +11,14 @@ mod view;
 
 use assets::gamedata::color_index;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{CatalogOffer, CatalogPage, FrontPageItem, parse_catalog_index, parse_catalog_page, parse_not_enough_balance};
+use proto::messages::{
+    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, parse_catalog_index, parse_catalog_page,
+    parse_not_enough_balance,
+};
 use proto::wire::Reader;
 use render::Quad;
 
+use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
 use self::product::{alert, furni_of, is_wall, not_enough};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
@@ -27,6 +33,9 @@ const NAME: &str = "game_catalog";
 const SEARCH_HEADER: &str = "${catalog.search.header}";
 const SEARCH_FIELD: &str = "search";
 const VOUCHER_FIELD: &str = "voucher";
+const QUANTITY_FIELD: &str = "quantity";
+const MULTIPLE_PURCHASE: &str = "catalog.multiple.purchase.enabled";
+const BONUS_ITEMS: &str = "shop.bonus.items.count";
 const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
 const START: (i32, i32) = (100, 5);
 const MODE: &str = "NORMAL";
@@ -62,6 +71,11 @@ pub struct Catalog {
     product_image: Vec<Quad>,
     drag: Option<(i32, i32)>,
     dirty: bool,
+    quantity: Quantity,
+    quantity_text: String,
+    bundle: bool,
+    ruleset: Option<BundleDiscountRuleset>,
+    wrapping: Option<GiftWrappingConfiguration>,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -76,6 +90,9 @@ impl ModuleDef<Client> for Catalog {
             "PurchaseError",
             "NotEnoughBalance",
             "CatalogPublished",
+            "BundleDiscountRuleset",
+            "GiftWrappingConfiguration",
+            "GiftReceiverNotFound",
         ]);
 }
 
@@ -145,6 +162,7 @@ impl Module<Client> for Catalog {
             SearchStep::Clear => self.clear_search(ctx),
             SearchStep::Idle => {}
         }
+        self.observe_quantity(ctx);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -221,6 +239,8 @@ impl Module<Client> for Catalog {
                     ctx.emit(event);
                 }
             }
+            "BundleDiscountRuleset" => self.ruleset = BundleDiscountRuleset::parse(r).ok(),
+            "GiftWrappingConfiguration" => self.wrapping = GiftWrappingConfiguration::parse(r).ok(),
             "CatalogPublished" => {
                 self.requested = false;
                 self.navigation = None;
@@ -236,6 +256,10 @@ impl Module<Client> for Catalog {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::Authenticated { .. } => {
+                ctx.send("GetGiftWrappingConfiguration", |_| {});
+                ctx.send("GetBundleDiscountRuleset", |_| {});
+            }
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle(ctx),
             Event::Submit { ref focus } if focus.is(NAME, VOUCHER_FIELD) => {
                 ctx.state.focus = None;

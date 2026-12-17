@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use assets::gamedata::{FurniType, Furnidata, NO_OFFER};
 use proto::messages::{
-    CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, FrontPageItem, FrontPageTarget, NotEnoughBalance,
+    BundleDiscountRuleset, CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, FrontPageItem, FrontPageTarget,
+    GiftPurchase, GiftWrappingConfiguration, NotEnoughBalance,
 };
 
 use super::room::{DemoRoom, Sink};
@@ -16,6 +17,24 @@ const VOUCHER: &str = "DEMO";
 const VOUCHER_CREDITS: i32 = 100;
 const VOUCHER_UNKNOWN: &str = "1";
 const FRONT_LAYOUT: &str = "frontpage4";
+const WRAPPING_PRICE: i32 = 1;
+const WRAPPINGS: [&str; 10] = [
+    "present_wrap*1",
+    "present_wrap*2",
+    "present_wrap*3",
+    "present_wrap*4",
+    "present_wrap*5",
+    "present_wrap*6",
+    "present_wrap*7",
+    "present_wrap*8",
+    "present_wrap*9",
+    "present_wrap*10",
+];
+const DEFAULT_WRAPPINGS: [&str; 6] = ["present_gen1", "present_gen2", "present_gen3", "present_gen4", "present_gen5", "present_gen6"];
+const BOXES: [i32; 8] = [0, 1, 2, 3, 4, 5, 6, 8];
+const RIBBONS: [i32; 11] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const RULESET: (i32, i32, i32, i32) = (100, 6, 1, 2);
+const RULESET_THRESHOLDS: [i32; 2] = [40, 99];
 const FRONT_ITEMS: [(&str, &str, &str); 4] = [
     ("Norja is back!", "catalogue/catalog_monkey_teaser.gif", "norja"),
     ("Sweet dreams", "catalogue/frontpage_teaser.gif", "beds"),
@@ -131,6 +150,7 @@ pub struct DemoCatalog {
     index: Arc<CatalogIndex>,
     pages: Arc<Vec<(i32, CatalogPage)>>,
     offers: Arc<Vec<Offer>>,
+    wrapping: Arc<GiftWrappingConfiguration>,
     pub credits: i32,
 }
 
@@ -199,7 +219,54 @@ impl DemoCatalog {
         }
         let index =
             CatalogIndex { root: node(true, 0, -1, "root", "", Vec::new(), tabs), new_additions: false, catalog_type: CATALOG_TYPE.into() };
-        Self { index: index.into(), pages: pages.into(), offers: offers.into(), credits: 1337 }
+        let ids = |classes: &[&str]| classes.iter().filter_map(|c| furnidata.find_floor(c).map(|f| f.id)).collect();
+        let wrapping = GiftWrappingConfiguration {
+            enabled: true,
+            price: WRAPPING_PRICE,
+            stuff_types: ids(&WRAPPINGS),
+            box_types: BOXES.to_vec(),
+            ribbon_types: RIBBONS.to_vec(),
+            default_stuff_types: ids(&DEFAULT_WRAPPINGS),
+        };
+        Self { index: index.into(), pages: pages.into(), offers: offers.into(), wrapping: wrapping.into(), credits: 1337 }
+    }
+
+    pub fn send_wrapping(&self, out: &mut impl Sink) -> Result<(), String> {
+        out.send("GiftWrappingConfiguration", |w| self.wrapping.write(w))
+    }
+
+    pub fn send_ruleset(&self, out: &mut impl Sink) -> Result<(), String> {
+        let (max_purchase_size, bundle_size, bundle_discount_size, bonus_threshold) = RULESET;
+        let ruleset = BundleDiscountRuleset {
+            max_purchase_size,
+            bundle_size,
+            bundle_discount_size,
+            bonus_threshold,
+            threshold_quantities: RULESET_THRESHOLDS.to_vec(),
+        };
+        out.send("BundleDiscountRuleset", |w| ruleset.write(w))
+    }
+
+    pub fn purchase_gift(&mut self, out: &mut impl Sink, gift: &GiftPurchase, friends: &[&str]) -> Result<(), String> {
+        if !friends.iter().any(|f| f.eq_ignore_ascii_case(gift.receiver.trim())) {
+            return out.send("GiftReceiverNotFound", |_| {});
+        }
+        let Some(offer) =
+            self.offers.iter().find(|o| (o.page == gift.page_id || gift.page_id == SEARCH_PAGE) && o.data.id == gift.offer_id)
+        else {
+            return out.send("PurchaseError", |w| {
+                w.int(0);
+            });
+        };
+        let wrapped = gift.box_type != 0 || gift.ribbon_type != 0 || !self.wrapping.default_stuff_types.contains(&gift.stuff_type);
+        let cost = offer.data.credits + if wrapped { self.wrapping.price } else { 0 };
+        if cost > self.credits {
+            return out.send("NotEnoughBalance", |w| NotEnoughBalance { credits: true, points: false, points_type: None }.write(w));
+        }
+        self.credits -= cost;
+        let data = offer.data.clone();
+        out.send("PurchaseOK", |w| data.write_purchased(w))?;
+        self.send_balance(out)
     }
 
     pub fn send_index(&self, out: &mut impl Sink) -> Result<(), String> {

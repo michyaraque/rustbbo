@@ -128,6 +128,8 @@ pub struct FurniType {
     pub rent_offer_id: i32,
     #[serde(default, rename = "excludeddynamic")]
     pub excluded_dynamic: bool,
+    #[serde(default, rename = "partcolors", deserialize_with = "part_colors")]
+    pub colors: Box<[u32]>,
 }
 
 pub const NO_OFFER: i32 = -1;
@@ -138,6 +140,17 @@ fn no_offer() -> i32 {
 
 fn text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Box<str>, D::Error> {
     Ok(Option::<String>::deserialize(d)?.unwrap_or_default().into_boxed_str())
+}
+
+fn part_colors<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Box<[u32]>, D::Error> {
+    let value = Option::<serde_json::Value>::deserialize(d)?;
+    let color = value.as_ref().and_then(|v| v.get("color"));
+    let list = match color {
+        Some(serde_json::Value::Array(items)) => items.iter().filter_map(serde_json::Value::as_str).collect(),
+        Some(serde_json::Value::String(one)) => vec![one.as_str()],
+        _ => Vec::new(),
+    };
+    Ok(list.into_iter().filter_map(|c| u32::from_str_radix(c.trim().trim_start_matches('#'), 16).ok()).collect())
 }
 
 fn one() -> u8 {
@@ -299,6 +312,17 @@ mod tests {
     }
 
     #[test]
+    fn part_colors_are_parsed() {
+        let fd = Furnidata::parse(
+            br##"{"roomitemtypes":{"furnitype":[{"id":7,"classname":"box*1","partcolors":{"color":["#993333","#FFFFFF"]}},
+                                               {"id":8,"classname":"box*2","partcolors":{"color":"#0098dd"}}]}}"##,
+        )
+        .unwrap();
+        assert_eq!(&*fd.floor(7).unwrap().colors, &[0x993333, 0xFFFFFF]);
+        assert_eq!(&*fd.floor(8).unwrap().colors, &[0x0098DD]);
+    }
+
+    #[test]
     fn furnidata_and_urls() {
         let fd = Furnidata::parse(
             br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja","revision":61856,"xdim":1,"ydim":1,"offerid":1234},
@@ -310,6 +334,7 @@ mod tests {
         assert_eq!(&*fd.floor(31).unwrap().classname, "chair_norja*2");
         assert_eq!((fd.floor(30).unwrap().offer_id, fd.floor(31).unwrap().offer_id), (1234, NO_OFFER));
         assert_eq!(fd.revision("chair_norja*2"), 61856);
+        assert!(fd.floor(30).unwrap().colors.is_empty());
         assert_eq!(color_index("chair_norja*2"), 2);
         let g = Gamedata {
             variables: Variables::parse(

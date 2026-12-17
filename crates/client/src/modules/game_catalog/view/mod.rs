@@ -1,4 +1,7 @@
+mod bundle;
 mod page;
+
+pub use self::bundle::{BundleView, QUANTITY_INPUT};
 
 use self::page::assemble_page;
 
@@ -38,6 +41,7 @@ pub enum Click {
     ClearSearch,
     VoucherField,
     Redeem,
+    Quantity,
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -65,6 +69,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if path.iter().any(|p| p == "redeem") {
         return Some(Click::Redeem);
+    }
+    if path.iter().any(|p| p == QUANTITY_INPUT) {
+        return Some(Click::Quantity);
     }
     if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
         return Some(Click::Rotate(left == 0));
@@ -99,6 +106,7 @@ pub struct Product {
     pub giftable: bool,
     pub rent: bool,
     pub in_room: bool,
+    pub price_on_product: bool,
 }
 
 pub struct Featured {
