@@ -5,6 +5,7 @@ mod friends;
 mod inventory;
 mod navigator;
 mod objects;
+mod quests;
 mod room;
 mod units;
 
@@ -15,6 +16,7 @@ pub use friends::*;
 pub use inventory::*;
 pub use navigator::*;
 pub use objects::*;
+pub use quests::*;
 pub use room::*;
 pub use units::*;
 

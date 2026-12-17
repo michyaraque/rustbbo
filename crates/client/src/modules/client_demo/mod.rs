@@ -2,6 +2,7 @@ mod badges;
 mod catalog;
 mod navigator;
 mod path;
+mod quests;
 mod room;
 mod server;
 mod stock;

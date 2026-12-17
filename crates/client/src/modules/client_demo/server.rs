@@ -11,6 +11,7 @@ use tungstenite::{Message, WebSocket};
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::navigator;
+use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 
 const TICK: Duration = Duration::from_millis(500);
@@ -69,6 +70,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut last_tick = Instant::now();
     let mut saved = navigator::SavedSearches::default();
     let mut badges = DemoBadges::default();
+    let mut quests = DemoQuests::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -133,6 +135,10 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                         w.str(&scheduling).str("");
                     })?;
                 }
+                "GetQuests" => quests.send_list(&mut out)?,
+                "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
+                "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
+                "OpenQuestTracker" => quests.open_tracker(&mut out)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
                 "GetCatalogIndex" => catalog.send_index(&mut out)?,
@@ -199,6 +205,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
         if last_tick.elapsed() >= TICK {
             last_tick = Instant::now();
             room.tick(&mut out)?;
+            quests.tick(&mut out)?;
         }
     }
 }

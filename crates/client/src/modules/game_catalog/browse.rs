@@ -30,6 +30,14 @@ impl Catalog {
         }
         self.refresh_tree(ctx);
     }
+    pub(super) fn open_page(&mut self, ctx: &mut Ctx, name: &str) {
+        let Some(nav) = self.navigation.as_mut() else { return };
+        let page = match nav.find(|n| n.visible && n.page_name == name) {
+            Some(path) => nav.open_at(&path),
+            None => self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab)),
+        };
+        self.navigate(ctx, page);
+    }
     pub(super) fn follow(&mut self, ctx: &mut Ctx, index: usize) {
         let Some(item) = self.front_items.get(index) else { return };
         let target = item.target.clone();
