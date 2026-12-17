@@ -200,6 +200,10 @@ pub struct GroupLayouts {
     pub members_window: Layout,
     pub member_entry: Layout,
     pub club_required: Layout,
+    pub profile: Layout,
+    pub profile_badge_details: Layout,
+    pub group_entry: Layout,
+    pub no_groups: Layout,
 }
 
 pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
@@ -402,6 +406,10 @@ impl UiContent {
             members_window: parse(groups_bundle, "guild_members_window")?,
             member_entry: parse(groups_bundle, "member_entry")?,
             club_required: parse(groups_bundle, "club_required")?,
+            profile: parse(groups_bundle, "new_extended_profile")?,
+            profile_badge_details: parse(groups_bundle, "extended_profile_badge_details")?,
+            group_entry: parse(groups_bundle, "group_entry")?,
+            no_groups: parse(groups_bundle, "no_groups")?,
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;

@@ -52,6 +52,7 @@ pub enum Event {
     Progression(ProgressionItem),
     OpenCatalogPage(String),
     NavigatorSearch { code: &'static str },
+    NavigatorSearchFilter { code: &'static str, filter: String },
     RoomSessionStarted { room_id: i32 },
     RoomEntered { room_id: i32 },
     RoomLeft,
@@ -110,6 +111,7 @@ pub enum AlertKind {
     Confirm,
     Simple { subtitle: String },
     ConfirmThen(ConfirmAction),
+    AlertThen(ConfirmAction),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -119,6 +121,9 @@ pub enum ConfirmAction {
     WiredRollback,
     WiredDeleteAllHolders,
     WiredLockAllChests,
+    BlockUser(i32),
+    UnblockUser(i32),
+    FindFriends,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

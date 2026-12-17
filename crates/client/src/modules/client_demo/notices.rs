@@ -1,9 +1,11 @@
-use proto::messages::{CallForHelp, CfhCategory, CfhTopic, NotificationDialog, write_motd};
+use proto::messages::{CallForHelp, CallForHelpResult, CfhCategory, CfhTopic, NotificationDialog, write_motd};
 use proto::wire::Reader;
 
 use super::room::Sink;
 
 const ALMA_INDEX: i32 = 2;
+const CLOSE_RESOLVED: i32 = 3;
+const TICKET_SENT: i32 = 0;
 const ALMA_LINES: [&str; 2] = ["this demo line can be reported", "and so can this one"];
 const STYLE_SAMPLES: [(i32, &str); 5] =
     [(130, "Red team scores"), (200, "A red notification"), (222, "Correct answer"), (253, "Wired speaker line"), (37, "Ambassador here")];
@@ -44,8 +46,25 @@ pub fn call_for_help(out: &mut impl Sink, r: &mut Reader) -> Result<(), String> 
     out.send("NotificationDialog", |w| dialog.write(w))
 }
 
+pub fn call_for_help_from_im(out: &mut impl Sink, r: &mut Reader) -> Result<(), String> {
+    let (_, topic, user) = (r.string().map_err(|e| e.to_string())?, r.int().unwrap_or(0), r.int().unwrap_or(0));
+    log::info!("demo hotel: instant message report on topic {topic} about user {user}");
+    out.send("CallForHelpResult", |w| CallForHelpResult { result: 0, message: String::new() }.write(w))
+}
+
 pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
     match text.trim() {
+        ":cfh" => {
+            out.send("CallForHelpReply", |w| {
+                w.str("This is an invented reply from the demo moderators.");
+            })?;
+            out.send("IssueCloseNotification", |w| {
+                w.int(CLOSE_RESOLVED).str("");
+            })?;
+        }
+        ":feedback" => out.send("GuideTicketCreationResult", |w| {
+            w.int(TICKET_SENT);
+        })?,
         ":badge" => {
             out.send("BadgeReceived", |w| {
                 w.int(91).str("ACH_Motto1").int(0).int(0);

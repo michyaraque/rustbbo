@@ -78,6 +78,110 @@ impl CallForHelp {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallForHelpFromIM {
+    pub message: String,
+    pub topic_id: i32,
+    pub reported_user_id: i32,
+    pub chats: Vec<ReportedChat>,
+    pub name: String,
+    pub email: String,
+}
+
+impl Outgoing for CallForHelpFromIM {
+    const NAME: &'static str = "CallForHelpFromIM";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.message).int(self.topic_id).int(self.reported_user_id).int(self.chats.len() as i32);
+        for c in &self.chats {
+            w.int(c.user_id).str(&c.text);
+        }
+        w.str(&self.name).str(&self.email);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChatReviewSessionCreate {
+    pub reported_user_id: i32,
+    pub room_id: i32,
+}
+
+impl Outgoing for ChatReviewSessionCreate {
+    const NAME: &'static str = "ChatReviewSessionCreate";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.reported_user_id).int(self.room_id);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallForHelpResult {
+    pub result: i32,
+    pub message: String,
+}
+
+impl CallForHelpResult {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { result: r.int()?, message: r.string()? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.result).str(&self.message);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CloseReason {
+    Useless,
+    Abusive,
+    Resolved,
+}
+
+impl CloseReason {
+    pub fn from_wire(v: i32) -> Self {
+        match v {
+            1 => Self::Useless,
+            2 => Self::Abusive,
+            _ => Self::Resolved,
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Useless => "useless",
+            Self::Abusive => "abusive",
+            Self::Resolved => "resolved",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IssueCloseNotification {
+    pub reason: CloseReason,
+    pub message: String,
+}
+
+impl IssueCloseNotification {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { reason: CloseReason::from_wire(r.int()?), message: r.string()? })
+    }
+}
+
+pub fn ticket_resolution_code(resolution: i32) -> &'static str {
+    match resolution {
+        0 | 1 => "valid",
+        _ => "invalid",
+    }
+}
+
+pub fn ticket_creation_code(result: i32) -> &'static str {
+    match result {
+        0 => "sent",
+        1 => "blocked",
+        2 => "nochat",
+        3 => "alreadyreported",
+        _ => "invalid",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -115,5 +219,29 @@ mod tests {
             email: String::new(),
         };
         assert_eq!(CallForHelp::parse(&mut Reader::new(&body(|w| call.write(w)))).unwrap(), call);
+    }
+
+    #[test]
+    fn instant_message_reports_write_chat_pairs() {
+        let call = CallForHelpFromIM {
+            message: "message long enough".into(),
+            topic_id: 4,
+            reported_user_id: 8,
+            chats: vec![ReportedChat { user_id: 8, text: "hi".into() }],
+            name: String::new(),
+            email: String::new(),
+        };
+        let b = body(|w| call.write(w));
+        let mut r = Reader::new(&b);
+        assert_eq!((r.string().unwrap(), r.int().unwrap(), r.int().unwrap(), r.int().unwrap()), ("message long enough".into(), 4, 8, 1));
+        assert_eq!((r.int().unwrap(), r.string().unwrap()), (8, "hi".to_string()));
+    }
+
+    #[test]
+    fn ticket_codes_follow_the_reference() {
+        assert_eq!((ticket_resolution_code(1), ticket_resolution_code(2)), ("valid", "invalid"));
+        assert_eq!((ticket_creation_code(0), ticket_creation_code(3), ticket_creation_code(9)), ("sent", "alreadyreported", "invalid"));
+        assert_eq!(CloseReason::from_wire(2).key(), "abusive");
+        assert_eq!(CloseReason::from_wire(0).key(), "resolved");
     }
 }
