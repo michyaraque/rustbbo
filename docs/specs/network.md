@@ -22,8 +22,8 @@ Big-endian. String = u16 byte length + UTF-8. Bool = 1 byte (non-zero true). Lon
 - Errors: DisconnectReason(optional int), GenericError(int).
 - UserObject: int id, str name, str figure, str sex, str customData, str realName, bool directMail, int respectTotal, int respectLeft, int petRespectLeft, bool streamPublishing, str lastAccess, bool nameChangeAllowed, bool safetyLocked, [bool tradeLocked, str nameColor], [int respectReplenishesLeft, int maxRespect].
 
-## Protocol file (`https://www.habbo.com/protocols/{n}.json`, `versions.json` maps hotels→n)
-`{format:2, release{major, build}, handshake{subprotocol, client_type, capabilities[str], rsa_modulus[64-char hex lines]}, incoming{Name:id}, outgoing{Name:id}}`. Every field is required and unknown fields are rejected. `build` is the full release id the hello sends; `rsa_modulus` lines are concatenated and an empty list disables the key exchange. Names are stored already shortened; an id may be named only once per direction. Unlisted messages are neither sent nor read.
+## Protocol file (built into the client, `crates/proto/protocols/{major}.json`)
+`{format:2, release{major, build}, handshake{subprotocol, client_type, capabilities[str], rsa_modulus[64-char hex lines]}, incoming{Name:id}, outgoing{Name:id}}`. Every field is required and unknown fields are rejected. `build` is the full release id the hello sends; `rsa_modulus` lines are concatenated and an empty list disables the key exchange. Names are stored already shortened (suffix `MessageEvent|MessageComposer|Event|Composer` stripped, brand removed) by the protocol sync tool; an id may be named only once per direction. Unlisted messages are neither sent nor read.
 
 ## Room entry
 - NavigatorSettings(int homeRoomId, int roomIdToEnter): enter roomIdToEnter if >0, else home if ≥1.
