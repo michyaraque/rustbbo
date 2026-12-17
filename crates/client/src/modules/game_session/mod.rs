@@ -1,7 +1,7 @@
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    BlockListInit, BlockUpdate, FigureUpdate, GetIgnoredUsers, IgnoreResult, UserObject, parse_account_preferences, parse_block_list,
-    parse_ignored_users, parse_style_change, parse_style_ids,
+    BlockListInit, BlockUpdate, FigureUpdate, GetIgnoredUsers, IgnoreResult, NameCheck, NameResult, UserNameChanged, UserObject,
+    parse_account_preferences, parse_block_list, parse_ignored_users, parse_style_change, parse_style_ids,
 };
 use proto::wire::Reader;
 
@@ -26,6 +26,8 @@ impl ModuleDef<Client> for Session {
         "IgnoreResult",
         "BlockList",
         "BlockUserUpdate",
+        "UserNameChanged",
+        "ChangeUserNameResult",
     ]);
 }
 
@@ -111,6 +113,21 @@ impl Module<Client> for Session {
                 }
                 _ => {}
             },
+            "UserNameChanged" => {
+                if let (Ok(changed), Some(me)) = (UserNameChanged::parse(r), ctx.state.me.as_mut())
+                    && changed.web_id == me.id
+                {
+                    me.name = changed.new_name;
+                }
+            }
+            "ChangeUserNameResult" => {
+                if let (Ok(check), Some(me)) = (NameCheck::parse(r), ctx.state.me.as_mut())
+                    && check.result == NameResult::Ok
+                {
+                    me.name = check.name;
+                    me.name_change_allowed = false;
+                }
+            }
             "UserNftChatStyles" => ctx.state.chat_style.nft = parse_style_ids(r).unwrap_or_default(),
             "UserPurchasableChatStyles" => ctx.state.chat_style.purchasable = parse_style_ids(r).unwrap_or_default(),
             "UserPurchasableChatStyleChanged" => {

@@ -172,7 +172,8 @@ pub fn act(ctx: &mut Ctx, button: &str, expression_67: bool) -> Outcome {
         "dance_1" | "dance_2" | "dance_3" | "dance_4" => ctx.send("Dance", int(button[6..].parse().unwrap_or(1))),
         "handitem" => ctx.send("DropCarryItem", |_| {}),
         "jump" | "67" => {}
-        "change_name" | "decorate" | "effects" | "wired_inspect" => {
+        "change_name" => ctx.emit(Event::StartNameChange),
+        "decorate" | "effects" | "wired_inspect" => {
             log::info!("own avatar menu: {button} opens a view that is not ported yet");
         }
         _ => return Outcome::Kept,
