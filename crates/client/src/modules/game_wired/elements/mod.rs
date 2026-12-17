@@ -1,0 +1,260 @@
+mod build;
+mod effects;
+mod rules;
+#[cfg(test)]
+mod tests;
+
+use proto::messages::{WiredDefinition, WiredKind};
+
+use super::controls::{Converter, SliderSection};
+use super::form::{Caption, ControlId, Form, Radio, RadioItem};
+
+pub fn find(kind: WiredKind, code: i32) -> Option<&'static Spec> {
+    effects::EFFECTS.iter().chain(rules::RULES).find(|s| s.kind == kind && (s.code == code || s.negative_code == Some(code)))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SliderSpec {
+    pub key: &'static str,
+    pub param: &'static str,
+    pub converter: Converter,
+    pub min: i32,
+    pub max: i32,
+    pub step: i32,
+    pub number: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RadioOption {
+    pub id: i32,
+    pub caption: &'static str,
+    pub icon: Option<&'static str>,
+    pub new_line: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Field {
+    Radio { title: &'static str, options: &'static [RadioOption], columns: usize, param: usize, default: i32 },
+    Checks { title: &'static str, options: &'static [&'static str], param: usize },
+    Slider { slider: SliderSpec, param: usize, default: Option<i32>, offset: i32 },
+    Text { title: &'static str, max_chars: usize },
+}
+
+impl Field {
+    fn params(self) -> usize {
+        match self {
+            Self::Radio { param, .. } | Self::Slider { param, .. } => param + 1,
+            Self::Checks { options, param, .. } => param + options.len(),
+            Self::Text { .. } => 0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Inputs {
+    None,
+    SaysSomething,
+    Message,
+    Fields(&'static [Field]),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spec {
+    pub kind: WiredKind,
+    pub code: i32,
+    pub negative_code: Option<i32>,
+    pub inputs: Inputs,
+    pub state_snapshot: bool,
+    pub width_modifier: f32,
+    pub force_hide_pick_furni: bool,
+    pub force_furni_selection: bool,
+}
+
+const SAYS_CHAT_TYPE_ALL: i32 = 2;
+const SAYS_MAX_CHARS: usize = 1000;
+const MESSAGE_MAX_CHARS: usize = 100;
+const MESSAGE_TOO_LONG: &str = "wiredfurni.chatmsgtoolong";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Element {
+    None,
+    SaysSomething { input: ControlId, chat_type: ControlId, options: ControlId },
+    Message { input: ControlId },
+    Fields { fields: &'static [Field], first: ControlId },
+}
+
+impl Spec {
+    pub fn allow_delaying(&self) -> bool {
+        self.kind == WiredKind::Action
+    }
+
+    pub fn furni_selection(&self) -> bool {
+        self.force_furni_selection || self.state_snapshot
+    }
+
+    pub fn build(&self, form: &mut Form) -> Element {
+        match self.inputs {
+            Inputs::None => Element::None,
+            Inputs::SaysSomething => {
+                let input = form.input_section(Caption::params("whatissaid"), SAYS_MAX_CHARS);
+                let chat_type = form.radio_section(
+                    Caption::params("chattriggertype"),
+                    vec![(0, Caption::params("chatcontains")), (1, Caption::params("exactmatch")), (2, Caption::params("allmatch"))],
+                );
+                let options = form.checks_section(
+                    Caption::params("select_options"),
+                    vec![(1, Caption::params("chat.hide")), (0, Caption::params("chat.onlyowner"))],
+                );
+                Element::SaysSomething { input, chat_type, options }
+            }
+            Inputs::Message => Element::Message { input: form.input_section(Caption::params("message"), MESSAGE_MAX_CHARS) },
+            Inputs::Fields(fields) => {
+                let first = ControlId(form.controls.len());
+                for field in fields {
+                    build_field(form, field);
+                }
+                Element::Fields { fields, first }
+            }
+        }
+    }
+}
+
+fn build_field(form: &mut Form, field: &Field) -> ControlId {
+    match *field {
+        Field::Radio { title, options, columns, default, .. } => {
+            let items = options
+                .iter()
+                .map(|o| RadioItem { id: o.id, caption: Caption::key(o.caption), icon: o.icon, new_line: o.new_line })
+                .collect();
+            let mut radio = Radio::grid(items, columns);
+            radio.select(default);
+            form.grid_section(Caption::key(title), radio)
+        }
+        Field::Checks { title, options, .. } => {
+            form.checks_section(Caption::key(title), options.iter().map(|&key| (-1, Caption::key(key))).collect())
+        }
+        Field::Slider { slider: s, default, offset, .. } => {
+            let mut section = SliderSection::new(s.key, s.param, s.converter, s.min, s.max, s.step, s.number);
+            if let Some(v) = default {
+                section.set_value(v - offset);
+            }
+            form.slider_section(section)
+        }
+        Field::Text { title, max_chars } => form.input_section(Caption::key(title), max_chars),
+    }
+}
+
+impl Element {
+    fn field_ids(fields: &'static [Field], first: ControlId) -> impl Iterator<Item = (&'static Field, ControlId)> {
+        fields.iter().enumerate().map(move |(i, f)| (f, ControlId(first.0 + i)))
+    }
+
+    pub fn edit_start(self, def: &WiredDefinition, form: &mut Form) {
+        let int = |i: usize| def.int_params.get(i).copied();
+        match self {
+            Self::None => {}
+            Self::SaysSomething { input, chat_type, options } => {
+                if let Some(t) = form.input_mut(input) {
+                    t.set(&def.string_param);
+                }
+                if let Some(c) = form.checks_mut(options) {
+                    c.set(0, int(0).unwrap_or(0) != 0);
+                    c.set(1, int(2).unwrap_or(0) != 0);
+                }
+                if let (Some(r), Some(v)) = (form.radio_mut(chat_type), int(1)) {
+                    r.select(v);
+                }
+                self.changed(form);
+            }
+            Self::Message { input } => {
+                if let Some(t) = form.input_mut(input) {
+                    t.set(&def.string_param);
+                }
+            }
+            Self::Fields { fields, first } => {
+                for (field, id) in Self::field_ids(fields, first) {
+                    match *field {
+                        Field::Radio { param, .. } => {
+                            if let (Some(r), Some(v)) = (form.radio_mut(id), int(param)) {
+                                r.select(v);
+                            }
+                        }
+                        Field::Checks { options, param, .. } => {
+                            if let Some(c) = form.checks_mut(id) {
+                                for i in 0..options.len() {
+                                    c.set(i as i32, int(param + i) == Some(1));
+                                }
+                            }
+                        }
+                        Field::Slider { param, offset, .. } => {
+                            if let (Some(s), Some(v)) = (form.slider_mut(id), int(param)) {
+                                s.set_value(v - offset);
+                            }
+                        }
+                        Field::Text { .. } => {
+                            if let Some(t) = form.input_mut(id) {
+                                t.set(&def.string_param);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn changed(self, form: &mut Form) {
+        if let Self::SaysSomething { input, chat_type, .. } = self {
+            let all = form.radio(chat_type).is_some_and(|r| r.selected == SAYS_CHAT_TYPE_ALL);
+            if let Some(t) = form.input_mut(input) {
+                t.disabled = all;
+            }
+        }
+    }
+
+    pub fn int_params(self, form: &Form) -> Vec<i32> {
+        match self {
+            Self::None | Self::Message { .. } => Vec::new(),
+            Self::SaysSomething { chat_type, options, .. } => {
+                let checks = form.checks(options);
+                let flag = |id: i32| i32::from(checks.is_some_and(|c| c.get(id)));
+                vec![flag(0), form.radio(chat_type).map_or(0, |r| r.selected), flag(1)]
+            }
+            Self::Fields { fields, first } => {
+                let mut params = vec![0; fields.iter().map(|f| f.params()).max().unwrap_or(0)];
+                for (field, id) in Self::field_ids(fields, first) {
+                    match *field {
+                        Field::Radio { param, .. } => params[param] = form.radio(id).map_or(0, |r| r.selected),
+                        Field::Checks { options, param, .. } => {
+                            for i in 0..options.len() {
+                                params[param + i] = i32::from(form.checks(id).is_some_and(|c| c.get(i as i32)));
+                            }
+                        }
+                        Field::Slider { param, offset, .. } => params[param] = form.slider(id).map_or(0, |s| s.value()) + offset,
+                        Field::Text { .. } => {}
+                    }
+                }
+                params
+            }
+        }
+    }
+
+    pub fn string_param(self, form: &Form) -> String {
+        let input = match self {
+            Self::SaysSomething { input, .. } | Self::Message { input } => Some(input),
+            Self::Fields { fields, first } => {
+                Self::field_ids(fields, first).find_map(|(f, id)| matches!(f, Field::Text { .. }).then_some(id))
+            }
+            Self::None => None,
+        };
+        input.and_then(|id| form.input(id)).map(|t| t.text.clone()).unwrap_or_default()
+    }
+
+    pub fn validate(self, form: &Form) -> Option<&'static str> {
+        match self {
+            Self::Message { input } if form.input(input).is_some_and(|t| t.text.chars().count() > MESSAGE_MAX_CHARS) => {
+                Some(MESSAGE_TOO_LONG)
+            }
+            _ => None,
+        }
+    }
+}

@@ -33,6 +33,15 @@ const BOXES: &[WiredBox] = &[
         picks: true,
     },
     WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false },
+    WiredBox {
+        class: "wf_act_move_rotate",
+        at: (9, 7),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 4,
+        ints: &[5, 1],
+        picks: true,
+    },
+    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false },
 ];
 
 #[derive(Clone, Default)]

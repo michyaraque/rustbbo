@@ -195,7 +195,8 @@ impl Module<Client> for FurniLayer {
             };
             self.layers.clear();
             self.visualizer.layers(content.kind, &content.loaded.library, scale, &f.state, &mut self.layers);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target);
+            let filter = state.furni_filters.floor.get(&id).copied();
+            frame.painter.filtered_layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target, filter);
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)
