@@ -2,6 +2,7 @@ mod achievements;
 mod badges;
 mod catalog;
 mod groups;
+mod habbicons;
 mod messenger;
 mod music;
 mod navigator;
@@ -35,6 +36,16 @@ impl ModuleDef<Client> for Demo {
 }
 
 impl Module<Client> for Demo {
+    fn load(&mut self, ctx: &mut Ctx) {
+        if !ctx.state.settings.demo {
+            return;
+        }
+        match habbicons::serve_assets(ctx.state.assets.http.clone(), ctx.state.settings.client_assets.clone()) {
+            Ok(variables) => ctx.state.settings.variables.extend(variables),
+            Err(e) => log::error!("demo habbicons: {e}"),
+        }
+    }
+
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         if self.started || !ctx.state.settings.demo {
             return;
