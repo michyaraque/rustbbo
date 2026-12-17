@@ -1,6 +1,7 @@
 use avatar::compose::{Composer, Placed, Portrait, Scale};
 use avatar::figure::FigureEntry;
 use avatar::kind;
+use proto::messages::BubbleWidth;
 use render::{Blend, DrawList, Quad, TexRect};
 
 use super::markup::{self, Look, Piece};
@@ -10,14 +11,21 @@ use crate::engine::text::{FontFace, Style, TextCache};
 use crate::portrait::StoreSource;
 use crate::view::nine_slice;
 
-const MAX_WIDTH: f32 = 300.0 - 15.0;
 const POINTER_LEFT: f32 = 28.0;
 const POINTER_RIGHT: f32 = 15.0;
 const FACE_SCALE: f32 = 0.5;
 
+pub fn max_width(width: BubbleWidth) -> f32 {
+    match width {
+        BubbleWidth::Normal => 350.0,
+        BubbleWidth::Thin => 240.0,
+        BubbleWidth::Wide => 2000.0,
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub enum Anchor {
-    User,
+    User { max_width: f32 },
     Left { x: f32, max_width: f32 },
 }
 
@@ -95,8 +103,8 @@ impl BubblePainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> Painted {
-        self.paint_anchored(bubble, Anchor::User, top, composer, parts)
+    pub fn paint(&mut self, bubble: Bubble, top: f32, width: BubbleWidth, composer: &mut Composer, parts: &mut Vec<Placed>) -> Painted {
+        self.paint_anchored(bubble, Anchor::User { max_width: max_width(width) }, top, composer, parts)
     }
 
     pub fn paint_anchored(
@@ -122,8 +130,7 @@ impl BubblePainter<'_> {
         let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
         let max_width = match anchor {
-            Anchor::User => MAX_WIDTH,
-            Anchor::Left { max_width, .. } => max_width,
+            Anchor::User { max_width } | Anchor::Left { max_width, .. } => max_width,
         };
         let inner = max_width - (ml + mr) as f32;
         let pieces = markup::parse(bubble.text, self.skins.is_notification(bubble.style), skin.text_color);
@@ -133,7 +140,7 @@ impl BubblePainter<'_> {
         let width = (text_w + (ml + mr) as f32).min(max_width).max(base.w as f32).round();
         let height = (lines.len() as f32 * line_h + (mt + mb) as f32).max(base.h as f32).round();
         let x = match anchor {
-            Anchor::User => (bubble.user_x - width / 2.0).round(),
+            Anchor::User { .. } => (bubble.user_x - width / 2.0).round(),
             Anchor::Left { x, .. } => x.round(),
         };
         let y = top.round();
@@ -145,7 +152,7 @@ impl BubblePainter<'_> {
         let mut extent = height;
         if let Some(p) = pointer.filter(|_| !skin.anonymous) {
             let px = match anchor {
-                Anchor::User => {
+                Anchor::User { .. } => {
                     (bubble.user_x - x - p.w as f32 / 2.0).clamp(POINTER_LEFT, (width - POINTER_RIGHT).max(POINTER_LEFT)).round()
                 }
                 Anchor::Left { .. } => POINTER_LEFT,

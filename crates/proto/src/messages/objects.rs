@@ -29,6 +29,13 @@ impl StuffValues {
         }
     }
 
+    pub fn strings(&self) -> &[String] {
+        match self {
+            Self::Strings(v) => v,
+            _ => &[],
+        }
+    }
+
     pub fn get(&self, key: &str) -> Option<&str> {
         match self {
             Self::Map(m) => m.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str()),

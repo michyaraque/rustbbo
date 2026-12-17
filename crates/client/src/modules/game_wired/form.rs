@@ -21,20 +21,39 @@ impl Caption {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RadioItem {
+    pub id: i32,
+    pub caption: Caption,
+    pub icon: Option<&'static str>,
+    pub new_line: bool,
+}
+
+impl RadioItem {
+    pub fn text(id: i32, caption: Caption) -> Self {
+        Self { id, caption, icon: None, new_line: false }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Radio {
-    pub options: Vec<(i32, Caption)>,
+    pub items: Vec<RadioItem>,
+    pub columns: usize,
     pub selected: i32,
 }
 
 impl Radio {
     pub fn new(options: Vec<(i32, Caption)>) -> Self {
-        let mut radio = Self { options, selected: 0 };
+        Self::grid(options.into_iter().map(|(id, caption)| RadioItem::text(id, caption)).collect(), 1)
+    }
+
+    pub fn grid(items: Vec<RadioItem>, columns: usize) -> Self {
+        let mut radio = Self { items, columns, selected: 0 };
         radio.select(0);
         radio
     }
 
     pub fn select(&mut self, id: i32) {
-        if self.options.iter().any(|(o, _)| *o == id) {
+        if self.items.iter().any(|o| o.id == id) {
             self.selected = id;
         }
     }
@@ -226,7 +245,11 @@ impl Form {
     }
 
     pub fn radio_section(&mut self, title: Caption, options: Vec<(i32, Caption)>) -> ControlId {
-        let id = self.add(Control::Radio(Radio::new(options)));
+        self.grid_section(title, Radio::new(options))
+    }
+
+    pub fn grid_section(&mut self, title: Caption, radio: Radio) -> ControlId {
+        let id = self.add(Control::Radio(radio));
         self.section(title, Block::Control(id));
         id
     }
@@ -273,76 +296,6 @@ pub fn section(title: Caption, child: Block) -> Block {
     Block::Section(Section { title: TitleSource::Fixed(title), title_y_offset: 0, left: None, right: Vec::new(), child: Box::new(child) })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Hit {
-    Close,
-    Save,
-    Cancel,
-    Snapshot,
-    Radio(ControlId, i32),
-    Check(ControlId, i32),
-    Input(ControlId),
-    Number(ControlId),
-    Left(ControlId),
-    Right(ControlId),
-    Knob(ControlId),
-    Mode(ControlId),
-}
-
-const PREFIX: &str = "wired_";
-const CLOSE: &str = "header_button_close";
-
-impl Hit {
-    pub fn name(self) -> String {
-        match self {
-            Self::Close => CLOSE.into(),
-            Self::Save => format!("{PREFIX}save"),
-            Self::Cancel => format!("{PREFIX}cancel"),
-            Self::Snapshot => format!("{PREFIX}snapshot"),
-            Self::Radio(c, v) => format!("{PREFIX}{}_radio_{v}", c.0),
-            Self::Check(c, v) => format!("{PREFIX}{}_check_{v}", c.0),
-            Self::Input(c) => format!("{PREFIX}{}_input", c.0),
-            Self::Number(c) => format!("{PREFIX}{}_number", c.0),
-            Self::Left(c) => format!("{PREFIX}{}_left", c.0),
-            Self::Right(c) => format!("{PREFIX}{}_right", c.0),
-            Self::Knob(c) => format!("{PREFIX}{}_knob", c.0),
-            Self::Mode(c) => format!("{PREFIX}{}_mode", c.0),
-        }
-    }
-
-    pub fn parse(name: &str) -> Option<Self> {
-        if name == CLOSE {
-            return Some(Self::Close);
-        }
-        let rest = name.strip_prefix(PREFIX)?;
-        match rest {
-            "save" => return Some(Self::Save),
-            "cancel" => return Some(Self::Cancel),
-            "snapshot" => return Some(Self::Snapshot),
-            _ => {}
-        }
-        let mut parts = rest.split('_');
-        let control = ControlId(parts.next()?.parse().ok()?);
-        let part = parts.next()?;
-        let value = parts.next().and_then(|v| v.parse::<i32>().ok());
-        Some(match (part, value) {
-            ("radio", Some(v)) => Self::Radio(control, v),
-            ("check", Some(v)) => Self::Check(control, v),
-            ("input", None) => Self::Input(control),
-            ("number", None) => Self::Number(control),
-            ("left", None) => Self::Left(control),
-            ("right", None) => Self::Right(control),
-            ("knob", None) => Self::Knob(control),
-            ("mode", None) => Self::Mode(control),
-            _ => return None,
-        })
-    }
-
-    pub fn from_path(path: &[String]) -> Option<Self> {
-        path.iter().rev().find_map(|p| Self::parse(p))
-    }
-}
-
 pub fn delay_mode_options() -> [(DelayMode, &'static str); 2] {
     [(DelayMode::Standard, "wiredfurni.params.delay.mode.standard"), (DelayMode::Precise, "wiredfurni.params.delay.mode.precise")]
 }
@@ -350,28 +303,6 @@ pub fn delay_mode_options() -> [(DelayMode, &'static str); 2] {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn hit_names_round_trip() {
-        let c = ControlId(3);
-        for hit in [
-            Hit::Close,
-            Hit::Save,
-            Hit::Cancel,
-            Hit::Snapshot,
-            Hit::Radio(c, -1),
-            Hit::Check(c, 2),
-            Hit::Input(c),
-            Hit::Number(c),
-            Hit::Left(c),
-            Hit::Right(c),
-            Hit::Knob(c),
-            Hit::Mode(c),
-        ] {
-            assert_eq!(Hit::parse(&hit.name()), Some(hit));
-        }
-        assert_eq!(Hit::from_path(&["frame".into(), "wired_3_left".into(), "icon".into()]), Some(Hit::Left(c)));
-    }
 
     #[test]
     fn checkbox_ids_default_to_their_position() {

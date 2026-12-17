@@ -17,13 +17,14 @@ Everything the user asks for once becomes a rule here; never make them repeat it
    - registering a module is one line in `crates/client/src/modules/mod.rs`;
    - modules share state only through the host's typed `State` struct, its `Event` enum and the outbox.
 7. Strong, explicit types everywhere. No `dyn Any`, type maps or downcasting to pass data around: shared state is a typed struct with named fields, events are enums, messages are typed structs. Generics and traits over type erasure.
-8. Pixel art must be razor sharp: nearest sampling, every sprite, glyph and camera position snapped to whole pixels, zoom only by integer factors, no filtering or fractional scaling. Fonts, HUD, windows and chat bubbles follow the original client's design 1:1, built from its own skins, layouts and fonts rather than lookalikes.
+8. Pixel art must be razor sharp: nearest sampling, every sprite, glyph and camera position snapped to whole pixels, zoom only by integer factors, no filtering or fractional scaling. Fonts, HUD, windows and chat bubbles follow the original client's design 1:1, built from its own skins, layouts and fonts rather than lookalikes. Text everywhere (windows, HUD, bubbles, notifications, tooltips) is as sharp as the friend list: one shared text path, faces, sizes and antialiasing taken from the reference text styles, never ad hoc styles.
 9. The project name (Rustbbo) appears only where the product is named: the binary, the window title, the README. Never in crate, folder, module, type or variable names; use plain descriptive names.
 10. The user writes in Spanish; reply in Spanish.
 11. Never use the "Habbo" brand in names: no `Habbo…` identifiers, types, modules or message names. Protocol names drop it when normalized (`HabboUserBadgesMessageEvent` → `UserBadges`, `GetHabboGroupBadges` → `GetGroupBadges`). Only external data keeps it, such as asset file names fetched at runtime.
 12. Never test against the live hotel and never put real data (user names, mottos, ids, tickets, cookies, room names, captured traffic) in code, tests, docs or commits. Work from html5, the reference sources and the demo hotel; tests use invented values.
 13. This is a port: no heuristics, guesses or invented behaviour, constants or offsets. Every behaviour, value and layout comes from the reference (html5 sources, its assets and layouts); when the reference does not cover something, stop and say so instead of making it up.
 14. Keep `docs/migration/blueprint.md` current: update its census, mapping and roadmap with every milestone or merge, never let it lag behind the code.
+15. The port is 1:1 with the original in behaviour, layout and look, but not in its internals: performance and the architecture around it must beat the original (no per-frame allocations, cached and batched drawing, work only on change, data structures chosen for speed), as long as what the user sees and the server receives stays identical.
 
 ## Layout
 
