@@ -50,6 +50,7 @@ pub struct FurniVisualization {
     name: String,
     wired_pending: WiredLook,
     wired: WiredLook,
+    settle: Option<i32>,
 }
 
 impl FurniVisualization {
@@ -83,6 +84,7 @@ impl FurniVisualization {
             name: String::new(),
             wired_pending: WiredLook::default(),
             wired: WiredLook::default(),
+            settle: None,
         }
     }
 
@@ -138,6 +140,10 @@ impl FurniVisualization {
         self.item_data = Some(data.into());
     }
 
+    pub fn settle_state(&mut self, state: i32) {
+        self.settle = Some(state);
+    }
+
     pub fn branding(&self) -> Option<&Branding> {
         self.branding.url().map(|_| &self.branding)
     }
@@ -172,6 +178,12 @@ impl FurniVisualization {
             if matches!(logic, Logic::Branding) && self.branding.receive(&values) {
                 self.branding_changed = true;
             }
+        }
+        if let Some(state) = self.settle.take()
+            && self.look.state != state
+        {
+            self.look.state = state;
+            self.object_revision += 1;
         }
         if let Some(color) = self.item_data.take().and_then(|data| logic.item_color(&data)) {
             self.look.color_id = color;
