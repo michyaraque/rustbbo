@@ -64,6 +64,9 @@ impl<H: Host> Ctx<'_, H> {
     pub fn send(&mut self, name: &'static str, body: impl FnOnce(&mut Writer)) {
         self.bus.outbox.send(name, body);
     }
+    pub fn post<M: proto::messages::Outgoing>(&mut self, message: &M) {
+        self.bus.outbox.send(M::NAME, |w| message.write(w));
+    }
     pub fn emit(&mut self, event: H::Event) {
         self.bus.events.push(event);
     }

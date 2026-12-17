@@ -1,6 +1,7 @@
 mod bubble;
 mod commands;
 mod markup;
+mod mode;
 
 use std::collections::VecDeque;
 
@@ -65,6 +66,22 @@ fn chat_style(ctx: &mut Ctx) -> i32 {
     ctx.state.chat_style.preferred
 }
 
+fn with_modes<T>(ctx: &Ctx, f: impl FnOnce(&mode::Modes) -> T) -> T {
+    let text =
+        |key: &str, default: &str| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| default.to_string());
+    let (whisper, shout, speak) = (
+        text(mode::WHISPER_KEY, mode::WHISPER_DEFAULT),
+        text(mode::SHOUT_KEY, mode::SHOUT_DEFAULT),
+        text(mode::SPEAK_KEY, mode::SPEAK_DEFAULT),
+    );
+    f(&mode::Modes { whisper: &whisper, shout: &shout, speak: &speak })
+}
+
+pub fn start_whisper(ctx: &mut Ctx, name: &str) {
+    ctx.state.input = with_modes(ctx, |m| m.whisper_prefix(name));
+    ctx.state.focus = None;
+}
+
 impl Module<Client> for Chat {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         let Ok(m) = ChatMessage::parse(r) else { return };
@@ -97,18 +114,23 @@ impl Module<Client> for Chat {
                 Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
                 None => {
                     let style = chat_style(ctx);
-                    match ctx.state.whisper.take() {
-                        Some(to) => ctx.send("Whisper", |w| {
-                            w.str(&format!("{to} {}", text.trim())).int(style);
+                    let out = with_modes(ctx, |m| m.split(text.trim()));
+                    match out.kind {
+                        mode::Kind::Whisper(to) => ctx.send("Whisper", |w| {
+                            w.str(&format!("{to} {}", out.text)).int(style);
                         }),
-                        None => {
+                        mode::Kind::Shout => ctx.send("Shout", |w| {
+                            w.str(&out.text).int(style);
+                        }),
+                        mode::Kind::Speak => {
                             let tracking = self.tracking;
                             self.tracking += 1;
                             ctx.send("Chat", |w| {
-                                w.str(text.trim()).int(style).int(tracking);
+                                w.str(&out.text).int(style).int(tracking);
                             });
                         }
                     }
+                    ctx.state.input = out.keep;
                 }
             },
             _ => {}

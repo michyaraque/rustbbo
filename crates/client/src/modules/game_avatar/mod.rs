@@ -10,6 +10,7 @@ use glam::DVec3;
 use proto::messages::{RoomUnit, UnitKind, parse_statuses, parse_units};
 use proto::wire::{Reader, WireResult};
 
+pub use self::render::SpriteBounds;
 use self::rotation::DragRotation;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
@@ -28,6 +29,8 @@ pub struct Unit {
     pub gesture: Option<(Gesture, Option<f64>)>,
     pub dance: Option<u8>,
     pub carry: Option<(u32, Option<f64>)>,
+    pub flat_control: i32,
+    pub bounds: Option<SpriteBounds>,
 }
 
 #[derive(Default)]
@@ -52,6 +55,17 @@ pub struct Avatars {
 fn own_unit(state: &crate::host::State) -> Option<i32> {
     let me = state.me.as_ref()?.id;
     state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == UnitKind::User).map(|(&i, _)| i)
+}
+
+const MAX_FLAT_CONTROL: i32 = 5;
+
+fn flat_control(actions: &[(String, String)]) -> i32 {
+    actions
+        .iter()
+        .find(|(k, _)| k == "flatctrl")
+        .and_then(|(_, v)| v.parse::<i32>().ok())
+        .filter(|v| (0..=MAX_FLAT_CONTROL).contains(v))
+        .unwrap_or(0)
 }
 
 fn tile_of(unit: &Unit) -> (i32, i32) {
@@ -116,6 +130,8 @@ impl Units {
                             gesture: None,
                             dance: None,
                             carry: None,
+                            flat_control: 0,
+                            bounds: None,
                             info,
                         },
                     );
@@ -135,6 +151,7 @@ impl Units {
                     u.body = s.body;
                     u.head = s.head;
                     u.can_stand_up = s.sit_can_stand_up;
+                    u.flat_control = flat_control(&s.actions);
                     if s.actions.iter().any(|(k, _)| k == "wav") {
                         u.gesture = Some((Gesture::Wave, Some(now_ms + 5000.0)));
                     } else if s.actions.iter().any(|(k, _)| k == "sign") {
@@ -246,9 +263,10 @@ impl Module<Client> for Avatars {
             placeholder: &self.placeholder,
             scale: Scale::Large,
         };
-        for u in state.units.map.values() {
+        for u in state.units.map.values_mut() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
-            painter.paint(&mut self.composer, &mut self.parts, u, [sx as f32 + center[0], sy as f32 + center[1]], depth, time_ms);
+            u.bounds =
+                painter.paint(&mut self.composer, &mut self.parts, u, [sx as f32 + center[0], sy as f32 + center[1]], depth, time_ms);
         }
     }
 }

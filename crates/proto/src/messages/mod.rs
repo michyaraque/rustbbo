@@ -13,6 +13,7 @@ mod quests;
 mod room;
 mod sound;
 mod units;
+mod users;
 mod wired;
 
 pub use achievements::*;
@@ -30,6 +31,7 @@ pub use quests::*;
 pub use room::*;
 pub use sound::*;
 pub use units::*;
+pub use users::*;
 pub use wired::*;
 
 pub(crate) fn float(s: &str) -> f64 {

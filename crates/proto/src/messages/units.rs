@@ -24,6 +24,9 @@ pub struct RoomUnit {
     pub direction: i32,
     pub kind: UnitKind,
     pub sex: String,
+    pub group_id: i32,
+    pub group_name: String,
+    pub achievement_score: i32,
 }
 
 impl RoomUnit {
@@ -38,14 +41,15 @@ impl RoomUnit {
         let direction = r.int()?;
         let kind = r.int()?;
         let mut sex = String::new();
+        let (mut group_id, mut group_name, mut achievement_score) = (0, String::new(), 0);
         let kind = match kind {
             1 => {
                 sex = r.string()?;
+                group_id = r.int()?;
                 r.int()?;
-                r.int()?;
+                group_name = r.string()?;
                 r.str()?;
-                r.str()?;
-                r.int()?;
+                achievement_score = r.int()?;
                 r.bool()?;
                 r.int()?;
                 r.int()?;
@@ -75,7 +79,22 @@ impl RoomUnit {
             }
             other => UnitKind::Unknown(other),
         };
-        Ok(Self { web_id, name, motto, figure, index, x, y, z, direction: (direction % 8) * 45, kind, sex })
+        Ok(Self {
+            web_id,
+            name,
+            motto,
+            figure,
+            index,
+            x,
+            y,
+            z,
+            direction: (direction % 8) * 45,
+            kind,
+            sex,
+            group_id,
+            group_name,
+            achievement_score,
+        })
     }
 }
 
@@ -154,17 +173,46 @@ pub struct UserObject {
     pub name: String,
     pub figure: String,
     pub sex: String,
+    pub motto: String,
+    pub real_name: String,
     pub respect_left: i32,
+    pub name_change_allowed: bool,
+    pub account_safety_locked: bool,
+    pub respect_replenishes_left: i32,
+    pub max_respect_per_day: i32,
 }
 
 impl UserObject {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let (id, name, figure, sex) = (r.int()?, r.string()?, r.string()?, r.string()?);
-        r.str()?;
-        r.str()?;
+        let (motto, real_name) = (r.string()?, r.string()?);
         r.bool()?;
         r.int()?;
         let respect_left = r.int()?;
-        Ok(Self { id, name, figure, sex, respect_left })
+        r.int()?;
+        r.bool()?;
+        r.str()?;
+        let (name_change_allowed, account_safety_locked) = (r.bool()?, r.bool()?);
+        if r.remaining() > 0 {
+            r.bool()?;
+            r.str()?;
+        }
+        let (mut respect_replenishes_left, mut max_respect_per_day) = (0, 0);
+        if r.remaining() > 0 {
+            (respect_replenishes_left, max_respect_per_day) = (r.int()?, r.int()?);
+        }
+        Ok(Self {
+            id,
+            name,
+            figure,
+            sex,
+            motto,
+            real_name,
+            respect_left,
+            name_change_allowed,
+            account_safety_locked,
+            respect_replenishes_left,
+            max_respect_per_day,
+        })
     }
 }
