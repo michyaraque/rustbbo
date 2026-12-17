@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 478 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 93 891 |
+| files | 6254 | 490 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 95 643 |
 | largest file | | 946 lines; 15 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -28,8 +28,8 @@ and update this section at every milestone.
 | incoming messages handled | 237 | 637 | 37.2 |
 | outgoing messages sent | 211 | 618 | 34.1 |
 | protocol (overall) | 448 | 1255 | 35.7 |
-| interfaces (window layouts the reference uses, loaded by the port) | 139 | 584 | 23.8 |
-| roadmap items checked (only what has been planned so far) | 75 | 119 | 63.0 |
+| interfaces (window layouts the reference uses, loaded by the port) | 152 | 589 | 25.8 |
+| roadmap items checked (only what has been planned so far) | 76 | 125 | 60.8 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -39,7 +39,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | avatar-editor-com | 5 | 7 | 71.4 |
 | catalog-com | 21 | 77 | 27.3 |
 | communication-demo-com | 0 | 3 | 0.0 |
-| friend-bar-com | 6 | 55 | 10.9 |
+| friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
 | games-com | 0 | 14 | 0.0 |
 | groups-com | 10 | 17 | 58.8 |
@@ -85,7 +85,7 @@ Status: done, partial, missing.
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, mouse scaling (scaling triggers resize their scaling target within width/height limits, WindowMouseScaler), caret blinking like the Flash TextField (solid 500 ms after a change, then 500 ms phases), new text runs drawn in the frame they appear, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window), furni purchase, rent, extend and buyout buttons with Builders Club and temporary owner rows, rentable bot context menu (skills, commands, pick up), area hide widget (switch-only toggle, settings window, RoomAreaSelectionManager look-through and selection), furniture move as handleObjectMove/validateFurnitureLocation (no snap back); no pet menus, pet and bot infostands, bot speech and name windows, bot name bubble, badge details popup, rarity and limited plaques, place more (Builders Club status), area hide selection highlight |
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window, seasonal currency indicators, activity point icons (diamonds), unseen item counters on toolbar icons, targeted offers (game_offers); no connected accounts, word filter, HC center, video offers |
-| game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets |
+| game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator; landing view with timing code backgrounds, moving background objects, the dynamic widget grid (DynamicLayoutManager slots, pane widths, separators, row and column spacing), widget containers switched by timing codes, generic widgets (caption, subcaption, bodytext, title, spacing, catalog button, internal link button, link) with the common widget colours, and the avatar image; no bonus rare and other promo widgets, timer and badge elements, onboarding, web page opening |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings, alternating row backgrounds, create room window, somewhere new, promote room; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
@@ -144,6 +144,12 @@ Phase C, interface
 - [x] inventory filters, pets, bots
 - [x] pet visualization for inventory images
 - [x] hotel view backgrounds
+- [x] landing view: dynamic widget grid, widget containers by timing code, generic widgets (caption, subcaption, bodytext, title, spacing, catalog, internal link and link elements), common widget colours, avatar image, moving background objects (line, spiral, animated, random walk); demo hotel stays in the hotel view with `--var demo.hotel.view=true` and answers timing codes from the dates in the schedule
+- [ ] landing view: bonus rare promo (slot 1 of the live gamedata; needs the session product data service and the web shop link of `openCreditsHabblet`)
+- [ ] landing view widgets still missing: community goal (vs mode, voting, hall of fame, prizes), catalog promo and small, expiring catalog page and small, daily quest, next limited rare countdown, promo article, moderation, talents, habbo way and safety quiz promos, room hopper network, user list
+- [ ] landing view generic elements still missing (a generic widget using one is not shown): customtimer (used by the live gamedata; needs the countdown window widget and GetSecondsUntil), communitygoaltimer, communitygoalscore, rewardbadge, image, request badge buttons, credits, VIP, home room, competition room, promoted room and go to room buttons, concurrent users meter and info, daily quest
+- [ ] opening web pages (`HabboWebTools.openWebPage`): link elements show the external link alert but the page does not open
+- [ ] landing view: new user onboarding (`OnBoardingHcFlow`), toolbar extra margin, navigator placer, other layouts (`landing.view.layoutxml`), right pane dimmer, new identity (`NoobnessLevel` sets `new.identity`)
 - [x] scrollbars
 
 Phase D, the rest of the hotel
