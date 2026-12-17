@@ -16,6 +16,7 @@ pub struct ChatLine {
     pub text: String,
     pub style: i32,
     pub kind: ChatKind,
+    pub ignore: Option<i32>,
 }
 
 #[derive(Debug, Clone)]
@@ -29,12 +30,14 @@ pub struct Entry {
     pub kind: EntryKind,
     pub stamp: String,
     pub size: Option<EntrySize>,
+    pub serial: u64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EntrySize {
     pub height: i32,
     pub overlap_y: i32,
+    pub width: i32,
 }
 
 impl EntrySize {
@@ -46,11 +49,13 @@ impl EntrySize {
 #[derive(Debug, Default)]
 pub struct HistoryBuffer {
     entries: VecDeque<Entry>,
+    next: u64,
 }
 
 impl HistoryBuffer {
     pub fn push(&mut self, kind: EntryKind, stamp: String) {
-        self.entries.push_back(Entry { kind, stamp, size: None });
+        self.next += 1;
+        self.entries.push_back(Entry { kind, stamp, size: None, serial: self.next });
         if self.entries.len() > MAX_HISTORY_ENTRIES {
             self.entries.pop_front();
         }
@@ -91,7 +96,7 @@ mod tests {
     fn change(buffer: &mut HistoryBuffer, height: i32, overlap_y: i32) {
         buffer.push(EntryKind::RoomChange { name: "room".into() }, String::new());
         if let Some(last) = buffer.entries.back_mut() {
-            last.size = Some(EntrySize { height, overlap_y });
+            last.size = Some(EntrySize { height, overlap_y, width: 0 });
         }
     }
 
