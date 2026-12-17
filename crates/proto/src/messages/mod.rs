@@ -252,27 +252,18 @@ mod tests {
     }
 
     #[test]
-    fn live_user_unit_from_habbo_es() {
+    fn user_units_end_with_two_ints_after_the_moderator_flag() {
         let b = body(|w| {
             w.int(2);
-            w.int(2108873)
-                .str("cebolla1")
-                .str("Alcalde de Onion Town")
-                .str("hr-3673-45.hd-3845-1.ch-3942-1")
-                .int(4)
-                .int(34)
-                .int(35)
-                .str("3.0")
-                .int(4)
-                .int(1);
-            w.str("m").int(549328).int(1).str("Alcantarillas").str("").int(16880).bool(false).int(-1).int(1);
-            w.int(41685).str("LOG").str("").str("hr-3673-45").int(0).int(47).int(48).str("3.0").int(4).int(4);
-            w.str("m").int(2108873).str("cebolla1").int(2).short(1).short(2);
+            w.int(7).str("Ana").str("hello").str("hd-180-1").int(4).int(3).int(5).str("0.0").int(4).int(1);
+            w.str("f").int(0).int(0).str("").str("").int(100).bool(false).int(-1).int(1);
+            w.int(9).str("Robot").str("").str("hd-180-1").int(5).int(6).int(7).str("0.0").int(2).int(4);
+            w.str("m").int(7).str("Ana").int(2).short(1).short(2);
         });
         let units = parse_units(&mut Reader::new(&b)).unwrap();
         assert_eq!(
             units.iter().map(|u| (u.name.as_str(), u.kind)).collect::<Vec<_>>(),
-            vec![("cebolla1", UnitKind::User), ("LOG", UnitKind::RentableBot)]
+            vec![("Ana", UnitKind::User), ("Robot", UnitKind::RentableBot)]
         );
     }
 

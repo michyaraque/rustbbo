@@ -97,13 +97,13 @@ mod tests {
         let t = parse_ticket("  0123456789abcdef0123.v12.extra ").unwrap();
         assert_eq!((t.hotel, t.sso.as_str()), (None, "0123456789abcdef0123.v12"));
         assert!(parse_ticket("short.v1").is_none());
-        let v2 = "hhes-617d5a374b5e660b1271bb6490054713/4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2";
+        let v2 = "hhes-00112233445566778899aabbccddeeff/11111111-2222-3333-4444-555555555555-1000.V2";
         let t = parse_ticket(&format!(" {v2} ")).unwrap();
-        assert_eq!((t.hotel.as_deref(), t.sso.as_str()), (Some("es"), "4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2"));
+        assert_eq!((t.hotel.as_deref(), t.sso.as_str()), (Some("es"), "11111111-2222-3333-4444-555555555555-1000.V2"));
         assert_eq!(parse_ticket("hhus-0123/0123456789abcdef-1.V2").unwrap().hotel.as_deref(), Some("com"));
         assert!(parse_ticket("hhes-0123/0123456789abcdef-1.V").is_none());
-        let bare = parse_ticket("4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2").unwrap();
-        assert_eq!((bare.hotel, bare.sso.as_str()), (None, "4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2"));
+        let bare = parse_ticket("11111111-2222-3333-4444-555555555555-1000.V2").unwrap();
+        assert_eq!((bare.hotel, bare.sso.as_str()), (None, "11111111-2222-3333-4444-555555555555-1000.V2"));
         assert_eq!(websocket_url("com"), "wss://game-us.habbo.com:30001/websocket");
         assert_eq!(websocket_url("com.tr"), "wss://game-tr.habbo.com:30001/websocket");
         assert_eq!(code("com.br"), "br");

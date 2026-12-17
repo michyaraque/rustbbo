@@ -21,6 +21,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 9. The project name (Rustbbo) appears only where the product is named: the binary, the window title, the README. Never in crate, folder, module, type or variable names; use plain descriptive names.
 10. The user writes in Spanish; reply in Spanish.
 11. Never use the "Habbo" brand in names: no `Habbo…` identifiers, types, modules or message names. Protocol names drop it when normalized (`HabboUserBadgesMessageEvent` → `UserBadges`, `GetHabboGroupBadges` → `GetGroupBadges`). Only external data keeps it, such as asset file names fetched at runtime.
+12. Never test against the live hotel and never put real data (user names, mottos, ids, tickets, cookies, room names, captured traffic) in code, tests, docs or commits. Work from html5, the reference sources and the demo hotel; tests use invented values.
 
 ## Layout
 
