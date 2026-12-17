@@ -1,23 +1,28 @@
 pub mod bubble;
 mod commands;
+mod flow;
 mod markup;
 mod mode;
+mod motion;
 
 use std::collections::VecDeque;
 
 use avatar::compose::Composer;
+use avatar::figure::FigureEntry;
+use glam::DVec3;
+use proto::messages::{ChatMode, ScrollSpeed};
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
 use proto::wire::Reader;
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, Screen};
+use crate::modules::game_room::RoomView;
 
 const HISTORY: usize = 64;
-const BUBBLE_SECONDS: f64 = 14.0;
-const BUBBLE_TOP: f32 = 40.0;
-const BUBBLE_GAP: f32 = 2.0;
+const MAX_HEIGHT: f32 = 108.0;
+const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
 
 #[derive(Debug, Clone)]
 pub struct Line {
@@ -28,12 +33,42 @@ pub struct Line {
     pub at: f64,
 }
 
+struct Incoming {
+    index: i32,
+    text: String,
+    kind: &'static str,
+    style: i32,
+    timestamp: f64,
+    location: Option<DVec3>,
+}
+
+struct Shown {
+    index: i32,
+    layout: bubble::Layout,
+    figure: Option<Vec<FigureEntry>>,
+    location: Option<DVec3>,
+}
+
 #[derive(Default)]
 pub struct Chat {
     lines: VecDeque<Line>,
     tracking: i32,
     composer: Composer,
     targets: Vec<([f32; 4], i32)>,
+    incoming: VecDeque<Incoming>,
+    stage: flow::Stage<Shown>,
+    settings: Option<(ChatMode, ScrollSpeed)>,
+    last_chat_ms: f64,
+    same_time: u32,
+}
+
+fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -> f64 {
+    let half = (screen.width / 2) as f64;
+    let at = location.zip(view).and_then(|(loc, view)| view.screen(loc));
+    match at {
+        Some((sx, _, _)) => screen.center()[0] as f64 + sx * screen.room_scale as f64,
+        None => half,
+    }
 }
 
 impl ModuleDef<Client> for Chat {
@@ -95,7 +130,41 @@ impl Module<Client> for Chat {
         if self.lines.len() == HISTORY {
             self.lines.pop_front();
         }
+        let now = ctx.time() * 1000.0;
+        self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
+        self.last_chat_ms = now;
+        let location = ctx.state.units.get(m.index).map(|u| u.motion.position());
+        self.incoming.push_back(Incoming {
+            index: m.index,
+            text: m.text.clone(),
+            kind,
+            style: m.style,
+            timestamp: now + self.same_time as f64,
+            location,
+        });
         self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        let prefs = ctx.state.preferences.chat;
+        if self.settings != Some((prefs.mode, prefs.scroll_speed)) {
+            self.settings = Some((prefs.mode, prefs.scroll_speed));
+            self.stage.refresh(prefs.mode, prefs.scroll_speed);
+        }
+        let state = &*ctx.state;
+        let pan_x = state.screen.camera[0] as f64;
+        for slot in self.stage.slots_mut() {
+            if let Some(shown) = &slot.payload {
+                slot.scrolled_user_x = screen_x(&state.screen, state.room.as_ref(), shown.location) - pan_x;
+            }
+        }
+        let frame = flow::Frame {
+            dt_ms: dt as f64 * 1000.0,
+            pan_x,
+            view_bottom: state.screen.height as f64 * VIEW_BOTTOM_STAGE_RATIO,
+            stage_width: state.screen.width as f64,
+        };
+        self.stage.update(&frame);
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -104,6 +173,8 @@ impl Module<Client> for Chat {
                 self.tracking = 0;
                 self.lines.clear();
                 self.targets.clear();
+                self.incoming.clear();
+                self.stage.clear();
             }
             &Event::Click { x, y } => {
                 let hit = self.targets.iter().rev().find(|(r, _)| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
@@ -153,12 +224,11 @@ impl Module<Client> for Chat {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let now = ctx.bus.time;
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
-        let center = state.screen.center();
+        let skins = &boot.content.chat;
         let mut painter = bubble::BubblePainter {
-            skins: &boot.content.chat,
+            skins,
             avatar: &boot.content.avatar,
             gamedata: &boot.gamedata,
             compositions: &mut state.compositions,
@@ -166,27 +236,53 @@ impl Module<Client> for Chat {
             text: &mut state.text,
             out: &mut frame.overlay,
         };
-        let recent: Vec<&Line> = self.lines.iter().rev().take_while(|l| now - l.at < BUBBLE_SECONDS).collect();
-        let mut top = BUBBLE_TOP;
-        self.targets.clear();
-        for line in recent.iter().rev() {
+        let max_width = bubble::max_width(state.preferences.chat.bubble_width);
+        while let Some(line) = self.incoming.front() {
             let unit = state.units.get(line.index);
-            let user_x = unit.and_then(|u| view.screen(u.motion.position())).map_or(center[0], |(sx, _, _)| sx as f32 + center[0]);
+            let figure = unit.map(|u| u.figure.as_slice());
             let bubble = bubble::Bubble {
                 name: unit.map_or("", |u| u.info.name.as_str()),
                 text: &line.text,
                 style: line.style,
-                figure: unit.map(|u| u.figure.as_slice()),
-                user_x,
+                figure,
+                user_x: 0.0,
                 kind: bubble::ChatKind::of(line.kind),
             };
-            let painted = painter.paint(bubble, top, state.preferences.chat.bubble_width, &mut self.composer);
+            let system = skins.is_system(line.style);
+            let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(MAX_HEIGHT)) else { break };
+            let [x0, y0, x1, y1] = layout.bounds;
+            let height = (y1 - y0) as f64;
+            let ov = layout.overlap().map(|v| v as f64);
+            let user_screen_x = screen_x(&state.screen, Some(view), line.location);
+            let pan_x = state.screen.camera[0] as f64;
+            let insert = flow::Insert {
+                width: (x1 - x0) as f64,
+                displayed_height: if system { height } else { height.min(MAX_HEIGHT as f64) },
+                min_height: None,
+                overlap: ov,
+                user_screen_x,
+                scrolled_user_x: user_screen_x - pan_x,
+                pan_x,
+                timestamp: line.timestamp,
+                view_bottom: state.screen.height as f64 * VIEW_BOTTOM_STAGE_RATIO,
+            };
+            let shown = Shown { index: line.index, layout, figure: figure.map(<[FigureEntry]>::to_vec), location: line.location };
+            self.stage.insert(Some(shown), insert, state.screen.width as f64);
+            self.incoming.pop_front();
+        }
+        self.targets.clear();
+        for slot in self.stage.slots() {
+            let Some(shown) = slot.payload.as_ref().filter(|_| slot.motion.visible) else { continue };
+            let unit = state.units.get(shown.index);
+            let current = unit.map(|u| u.motion.position()).or(shown.location);
+            let (x, y) = (slot.motion.x as f32, slot.motion.y as f32);
+            let pointer = (screen_x(&state.screen, Some(view), current) - x as f64) as i32;
+            let painted = painter.draw(&shown.layout, x, y, pointer, shown.figure.as_deref(), &mut self.composer);
             if painted.selectable && unit.is_some() {
                 let [x, y, w, h] = painted.rect;
                 state.ui.claim_rect(ui::skin::Rect::new(x as i32, y as i32, w as i32, h as i32), ui::window::Pointer::Arrow);
-                self.targets.push((painted.rect, line.index));
+                self.targets.push((painted.rect, shown.index));
             }
-            top += painted.height + BUBBLE_GAP;
         }
     }
 }
