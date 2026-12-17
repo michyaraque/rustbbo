@@ -1,5 +1,6 @@
 mod create;
 mod creating;
+mod home;
 mod popup;
 mod view;
 
@@ -32,6 +33,7 @@ const CLUB_BUY_DISABLED: &str = "habbo_club_buy_disabled";
 #[derive(Default)]
 pub struct Navigator {
     entered: bool,
+    home_room: i32,
     view: Option<NavigatorView>,
     visible: bool,
     placed: bool,
@@ -95,6 +97,20 @@ impl Navigator {
         if self.visible {
             let (code, filter) = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
             self.search(ctx, &code, &filter);
+        }
+    }
+
+    fn go_home(&mut self, ctx: &mut Ctx) {
+        let home = self.home_room;
+        if home < 1 {
+            return;
+        }
+        open_room(ctx, home);
+        let tracking = ctx.state.boot.as_ref().and_then(|b| home::tracking(&b.gamedata.variables));
+        if let Some(t) = tracking {
+            ctx.send("EventLog", |w| {
+                w.str("Navigation").str(t.category).str(t.action).str(&home.to_string()).int(0);
+            });
         }
     }
 
@@ -324,11 +340,14 @@ impl Navigator {
 impl Module<Client> for Navigator {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
-            "NavigatorSettings" if !self.entered => {
+            "NavigatorSettings" => {
                 let Ok(s) = NavigatorSettings::parse(r) else { return };
-                self.entered = true;
-                if s.room_to_enter > 0 {
-                    open_room(ctx, s.room_to_enter);
+                self.home_room = s.home_room;
+                if !self.entered {
+                    self.entered = true;
+                    if s.room_to_enter > 0 {
+                        open_room(ctx, s.room_to_enter);
+                    }
                 }
             }
             "RoomEntryInfo" => {
@@ -383,6 +402,7 @@ impl Module<Client> for Navigator {
         match event {
             Event::Authenticated { .. } => ctx.send("NewNavigatorInit", |_| {}),
             Event::Toolbar(ToolbarIcon::Navigator) => self.toggle(ctx),
+            Event::Toolbar(ToolbarIcon::Home) => self.go_home(ctx),
             Event::NavigatorSearch { code } => {
                 self.visible = true;
                 self.search(ctx, code, "");
