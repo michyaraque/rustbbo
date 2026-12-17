@@ -2,6 +2,7 @@
 
 pub mod bitmap;
 pub mod dom;
+pub mod dropmenu;
 pub mod expand;
 pub mod layout;
 pub mod paint;
