@@ -31,6 +31,7 @@ use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
+use crate::notification::{Notification, NotificationStyle};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired";
@@ -135,6 +136,12 @@ fn alert(ctx: &mut Ctx, title: impl Into<String>, summary: impl Into<String>) {
     ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: title.into(), summary: summary.into() }));
 }
 
+const TOAST_DISPLAY_MS: u32 = 2500;
+
+fn toast(ctx: &mut Ctx, text: &str) {
+    ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Wired).display_ms(TOAST_DISPLAY_MS)));
+}
+
 impl Wired {
     fn permissions(&self, ctx: &Ctx) -> Permissions {
         let Some(editor) = self.editor.as_ref() else { return Permissions::default() };
@@ -165,8 +172,10 @@ impl Wired {
     }
 
     fn saved(&mut self, ctx: &mut Ctx) {
-        if self.update_mode == UpdateMode::Normal {
-            self.close(ctx);
+        match self.update_mode {
+            UpdateMode::Normal => self.close(ctx),
+            UpdateMode::Save => toast(ctx, "${notification.wired.saved}"),
+            UpdateMode::SaveIntoOther => toast(ctx, "${notification.wired.pasted_into}"),
         }
         self.update_mode = UpdateMode::Normal;
         if let Some(editor) = self.editor.as_mut() {

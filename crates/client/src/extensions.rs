@@ -63,6 +63,13 @@ impl Extensions {
         None
     }
 
+    pub fn screen_height(&self) -> i32 {
+        let purse = self.listed().any(|(e, _)| *e == Extension::Purse);
+        let top = MARGIN + if purse { PURSE_OFFSET } else { 0 };
+        let (count, heights) = self.listed().fold((0, 0), |(n, h), (_, height)| (n + 1, h + height));
+        top + heights + SPACING * (count - 1).max(0)
+    }
+
     pub fn left(screen_width: u32) -> i32 {
         screen_width as i32 - WIDTH - MARGIN
     }
@@ -79,6 +86,7 @@ mod tests {
         x.attach(Extension::QuestTracker(0), 132);
         assert_eq!(x.top(Extension::Purse), Some(-5));
         assert_eq!(x.top(Extension::QuestTracker(0)), Some(74));
+        assert_eq!(x.screen_height(), 74 + 132);
         x.attach(Extension::RoomEvent, 25);
         assert_eq!(x.top(Extension::RoomEvent), Some(74 + 134));
         x.detach(Extension::QuestTracker(0));
