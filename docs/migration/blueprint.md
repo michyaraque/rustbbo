@@ -146,6 +146,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] habbicons / chat stickers ("stickermoji"): picker and rendering in chat and messenger (`game/habbicons`, `game/messenger/habbicons`)
 - [ ] avatar editor and wardrobe (`avatar-editor-com`)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
+- [ ] group forums (forum list, threads, posts, moderation)
 - [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
 
 ## 4. Verification
