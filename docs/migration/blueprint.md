@@ -19,16 +19,16 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **31.0%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **31.5%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 209 | 637 | 32.8 |
-| outgoing messages sent | 180 | 618 | 29.1 |
-| protocol (overall) | 389 | 1255 | 31.0 |
-| interfaces (window layouts the reference uses, loaded by the port) | 119 | 584 | 20.4 |
+| incoming messages handled | 211 | 637 | 33.1 |
+| outgoing messages sent | 184 | 618 | 29.8 |
+| protocol (overall) | 395 | 1255 | 31.5 |
+| interfaces (window layouts the reference uses, loaded by the port) | 120 | 584 | 20.5 |
 | roadmap items checked (only what has been planned so far) | 70 | 113 | 61.9 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
 
@@ -51,7 +51,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 5 | 8 | 62.5 |
 | quest-engine-com | 14 | 24 | 58.3 |
-| room-ui-com | 14 | 155 | 9.0 |
+| room-ui-com | 15 | 155 | 9.7 |
 | toolbar-com | 11 | 32 | 34.4 |
 | user-defined-room-events-com | 3 | 34 | 8.8 |
 | window-manager-com | 7 | 34 | 20.6 |
@@ -82,7 +82,7 @@ Status: done, partial, missing.
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, every bubble style with its icon, emblem and pointer margins, faces as HabboFaceFocuser (large head halved, 25x25 crop), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation), history ignore button, hover-only chat help button; no flow scrolling, no font size scaling |
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, mouse scaling (scaling triggers resize their scaling target within width/height limits, WindowMouseScaler), caret blinking like the Flash TextField (solid 500 ms after a change, then 500 ms phases), new text runs drawn in the frame they appear, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
-| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window); no pet and bot infostands, bot name bubble, badge details popup, rarity and limited plaques, purchase buttons |
+| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window), furni purchase, rent, extend and buyout buttons with Builders Club and temporary owner rows, rentable bot context menu (skills, commands, pick up), area hide widget (switch-only toggle, settings window, RoomAreaSelectionManager look-through and selection), furniture move as handleObjectMove/validateFurnitureLocation (no snap back); no pet menus, pet and bot infostands, bot speech and name windows, bot name bubble, badge details popup, rarity and limited plaques, place more (Builders Club status), area hide selection highlight |
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window, seasonal currency indicators, activity point icons (diamonds), unseen item counters on toolbar icons, targeted offers (game_offers); no connected accounts, word filter, HC center, video offers |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings, alternating row backgrounds, create room window, somewhere new, promote room; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
@@ -100,7 +100,7 @@ Status: done, partial, missing.
 | game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen, IM/photo/forum reports |
 | game/tracking (LatencyTracker) | client::game_tracking | done: latency ping every latencytest.interval, report after latencytest.report.index samples |
 | moderation, campaign, nux | | missing |
-| room zoom, camera follow | client::game_room | partial: pan, reference zoom levels 0 to 5, normal zoom on entry; no small avatars at level 0 |
+| room zoom, camera follow | client::game_room, render::half | partial: pan, reference zoom levels as RoomDesktop.ROOM_ZOOM_SCALES (level 0 is the 0.5 canvas: scene drawn at scale 1 and reduced 2:1 by averaging, or quads halved when blended sprites are present), normal zoom on entry, spritesheets larger than an atlas page repacked on the decode worker; no small avatars at level 0, label overlays not scaled at level 0 |
 
 ## 3. Roadmap
 
