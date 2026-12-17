@@ -68,6 +68,7 @@ pub enum Click {
     Tab(Category),
     Badge(String),
     WearBadge,
+    Preview,
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
@@ -81,6 +82,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
             }
         }
     }
+    if path.iter().any(|p| p == "furni_preview_region") {
+        return Some(Click::Preview);
+    }
     if path.iter().any(|p| p == "wearBadge_button") {
         return Some(Click::WearBadge);
     }
@@ -91,6 +95,10 @@ pub fn classify(path: &[String]) -> Option<Click> {
         return Some(Click::Place);
     }
     path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
+}
+
+pub fn thumb_name(index: usize) -> String {
+    format!("thumb_{index}")
 }
 
 pub fn icon_slot(index: usize) -> String {
@@ -151,7 +159,7 @@ impl InventoryView {
             .enumerate()
             .map(|(i, t)| {
                 let mut node = self.thumb.clone();
-                node.name = format!("thumb_{i}").into();
+                node.name = thumb_name(i).into();
                 if let Some(border) = node.children.iter_mut().find(|c| &*c.kind == "border") {
                     border.color = Some(THUMB_COLOR);
                 }

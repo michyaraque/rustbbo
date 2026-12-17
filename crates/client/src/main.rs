@@ -18,7 +18,16 @@ use winit::window::{Window, WindowId};
 #[derive(Clone)]
 enum Step {
     Click(f32, f32),
+    Press(f32, f32),
+    Move(f32, f32),
+    Release(f32, f32),
     Type(String),
+}
+
+fn point(arg: Option<String>) -> Option<(f32, f32)> {
+    let arg = arg?;
+    let (x, y) = arg.split_once(',')?;
+    Some((x.parse().ok()?, y.parse().ok()?))
 }
 
 struct Options {
@@ -74,6 +83,9 @@ fn options() -> Options {
                 }
             }
             "--type" => o.steps.extend(args.next().map(Step::Type)),
+            "--press" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Press(x, y))),
+            "--move" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Move(x, y))),
+            "--release" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Release(x, y))),
             "--open" => o.open = args.next().and_then(|s| client::host::ToolbarIcon::from_region(&s.to_uppercase())),
             "--select" => {
                 o.select = args.next().and_then(|s| {
@@ -118,6 +130,22 @@ fn snapshot(o: Options) {
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
+                    engine.emit(Event::Click { x, y });
+                    engine.emit(Event::Release { x, y });
+                }
+                Some(Step::Press(x, y)) => {
+                    engine.state.focus = None;
+                    engine.state.ui.mouse = (x as i32, y as i32);
+                    engine.emit(Event::Hover { x, y });
+                    engine.emit(Event::Press { x, y });
+                }
+                Some(Step::Move(x, y)) => {
+                    engine.state.ui.mouse = (x as i32, y as i32);
+                    engine.emit(Event::Hover { x, y });
+                }
+                Some(Step::Release(x, y)) => {
+                    engine.state.ui.mouse = (x as i32, y as i32);
+                    engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Click { x, y });
                     engine.emit(Event::Release { x, y });
                 }

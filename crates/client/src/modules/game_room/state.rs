@@ -6,6 +6,7 @@ use room::planes::{PlaneData, RoomPlanes};
 use room::scene::WallSpot;
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
+const STACKING_BLOCKED: i16 = 0x4000;
 const UNIT_PX: f64 = 32.0;
 const DOOR_MASK_PX: (f64, f64) = (32.0, 86.0);
 const DOOR_BELOW: f64 = 0.0;
@@ -101,6 +102,20 @@ impl RoomView {
         {
             *cell = value;
         }
+    }
+
+    pub fn can_place(&self, x: i32, y: i32, width: i32, length: i32) -> bool {
+        let Some(map) = &self.map else { return false };
+        (x..x + width).all(|tx| {
+            (y..y + length).all(|ty| {
+                let stack =
+                    (tx >= 0 && tx < self.stack_width).then(|| (ty * self.stack_width + tx) as usize).and_then(|i| self.stack.get(i));
+                match stack {
+                    Some(&raw) => raw >= 0 && raw & STACKING_BLOCKED == 0,
+                    None => map.get(tx, ty) >= 0,
+                }
+            })
+        })
     }
 
     pub fn floor_z(&self, x: i32, y: i32) -> f64 {

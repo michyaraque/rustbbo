@@ -166,16 +166,19 @@ impl Module<Client> for FurniLayer {
             self.visualizer.layers(key, &lib.library, scale, &f.state, &mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target);
         }
-        if let (Some(Placement::Inventory { type_id, wall: false, .. }), Some(tile)) = (state.placing, ghost_tile)
+        if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
+            && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)
             && let Some(kind) = boot.gamedata.furnidata.floor(type_id)
         {
             let key = base_class(&kind.classname);
+            let tile = DVec3::new(ghost.x as f64, ghost.y as f64, view.floor_z(ghost.x, ghost.y));
             if let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&kind.classname))
                 && let (Some(sheet), Some((sx, sy, depth))) = (lib.sheet, view.screen(tile))
             {
-                let look = FurniState::new(0, 0, color_index(&kind.classname));
+                let look = FurniState::new(ghost.direction, 0, color_index(&kind.classname));
                 self.layers.clear();
                 self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+                crate::placement::fade(&mut self.layers);
                 frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
             }
         }
