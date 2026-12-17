@@ -45,7 +45,9 @@ mod tests {
         assert_eq!(pets.name(-1), None);
         assert_eq!(pets.id("gnome"), 3);
         assert_eq!(pets.id("horse"), -1);
-        let v = Variables::parse("flash.client.url=https://cdn/g/\npet.dynamic.download.url=${flash.client.url}\npet.dynamic.download.name.template=%type%.swf");
+        let v = Variables::parse(
+            "flash.client.url=https://cdn/g/\npet.dynamic.download.url=${flash.client.url}\npet.dynamic.download.name.template=%type%.swf",
+        );
         assert_eq!(pet_url(&v, "cat").unwrap(), "https://cdn/g/cat.swf");
     }
 }

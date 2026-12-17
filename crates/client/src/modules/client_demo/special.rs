@@ -40,8 +40,12 @@ const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("ads_background", 4, 1, 1, "0", Stuff::Map(BACKGROUND)),
 ];
 
-const BACKGROUND: &[(&str, &str)] =
-    &[("imageUrl", "https://images.habbo.com/c_images/web_promo_small/spromo_Chess_Bundle.png"), ("offsetX", "0"), ("offsetY", "-130"), ("offsetZ", "0")];
+const BACKGROUND: &[(&str, &str)] = &[
+    ("imageUrl", "https://images.habbo.com/c_images/web_promo_small/spromo_Chess_Bundle.png"),
+    ("offsetX", "0"),
+    ("offsetY", "-130"),
+    ("offsetZ", "0"),
+];
 
 const WALL: &[(&str, &str, &str)] = &[("roomdimmer", ":w=12,0 l=6,40 r", "1,1,1,#000000,255")];
 

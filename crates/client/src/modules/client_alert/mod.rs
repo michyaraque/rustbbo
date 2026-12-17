@@ -53,7 +53,8 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
-    let mut window = if alert.kind == AlertKind::ModalAlert { crate::modal::window(root) } else { Window::new(root).in_context(Context::Popups) };
+    let mut window =
+        if alert.kind == AlertKind::ModalAlert { crate::modal::window(root) } else { Window::new(root).in_context(Context::Popups) };
     window.arrange();
     window
 }

@@ -225,9 +225,7 @@ impl Behaviour {
         let digit = matches!(tag, "ones_sprite" | "tens_sprite" | "hundreds_sprite");
         match self {
             Self::VoteCounter => digit && data.vote_count.unwrap_or(0) == HIDE_COUNTER_SCORE,
-            Self::VoteMajority => {
-                digit && (HIDE_RESULTS_STATES.contains(&state) || data.vote_result.unwrap_or(0) == RESULT_HIDDEN)
-            }
+            Self::VoteMajority => digit && (HIDE_RESULTS_STATES.contains(&state) || data.vote_result.unwrap_or(0) == RESULT_HIDDEN),
             Self::Chest => !data.chest_wired && tag == WIRED_EMBLEM_TAG,
             _ => false,
         }

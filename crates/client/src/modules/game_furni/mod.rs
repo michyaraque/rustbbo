@@ -7,7 +7,9 @@ use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{ConfigurationItemStates, FloorObject, FurnitureAliases, ObjectRemove, StuffData, parse_object_data_update, parse_objects};
+use proto::messages::{
+    ConfigurationItemStates, FloorObject, FurnitureAliases, ObjectRemove, StuffData, parse_object_data_update, parse_objects,
+};
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 
@@ -48,7 +50,17 @@ impl ModuleDef<Client> for FurniLayer {
     const MANIFEST: Manifest = Manifest::new("game_furni")
         .describe("Floor furniture in rooms")
         .deps(&["game_room"])
-        .packets(&["FurnitureAliases", "ConfigurationItemStates", "Objects", "ObjectAdd", "ObjectUpdate", "ObjectRemove", "ObjectRemoveMultiple", "ObjectDataUpdate", "ObjectsDataUpdate"])
+        .packets(&[
+            "FurnitureAliases",
+            "ConfigurationItemStates",
+            "Objects",
+            "ObjectAdd",
+            "ObjectUpdate",
+            "ObjectRemove",
+            "ObjectRemoveMultiple",
+            "ObjectDataUpdate",
+            "ObjectsDataUpdate",
+        ])
         .layer(10);
 }
 

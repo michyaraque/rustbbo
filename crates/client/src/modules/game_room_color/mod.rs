@@ -72,7 +72,8 @@ fn toner(values: &StuffValues) -> Option<Hsl> {
 
 impl RoomColor {
     fn set_background(&mut self, hsl: Hsl, now: f64) {
-        let Hsl { hue, saturation, lightness, .. } = if hsl.enable { hsl } else { Hsl { enable: false, hue: 0, saturation: 0, lightness: 0 } };
+        let Hsl { hue, saturation, lightness, .. } =
+            if hsl.enable { hsl } else { Hsl { enable: false, hue: 0, saturation: 0, lightness: 0 } };
         let packed = (((hue & 255) << 16) + ((saturation & 255) << 8) + (lightness & 255)) as u32;
         self.background.start(hsl_to_rgb(packed), (lightness & 255) as u8, now);
     }

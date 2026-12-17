@@ -253,7 +253,11 @@ mod tests {
           "palettes":{"0":{"id":0,"source":"palette_0","color1":"ff0000"}},
           "spritesheet":{"frames":{"cat_cat_64_a_0_0":{"frame":{"x":0,"y":0,"w":2,"h":2}},"cat_cat_64_sd_0_0":{"frame":{"x":2,"y":0,"w":2,"h":2}}},
             "meta":{"image":"cat.png"}}}"#;
-        let files = [("palette_0", "application/octet-stream", &[1u8, 2, 3][..]), ("cat.json", "application/json", json), ("cat.png", "image/png", b"png")];
+        let files = [
+            ("palette_0", "application/octet-stream", &[1u8, 2, 3][..]),
+            ("cat.json", "application/json", json),
+            ("cat.png", "image/png", b"png"),
+        ];
         let lib = Library::from_hab(Bytes::from(build("cat", &files))).unwrap();
         assert!(lib.asset("cat_64_a_0_0").unwrap().uses_palette);
         assert!(!lib.asset("cat_64_sd_0_0").unwrap().uses_palette);

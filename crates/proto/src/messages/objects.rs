@@ -18,7 +18,10 @@ pub enum StuffValues {
     Strings(Vec<String>),
     VoteResult(i32),
     Ints(Vec<i32>),
-    Crackable { hits: i32, target: i32 },
+    Crackable {
+        hits: i32,
+        target: i32,
+    },
 }
 
 impl StuffValues {

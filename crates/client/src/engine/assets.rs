@@ -292,7 +292,9 @@ impl AssetStore {
             .slots
             .iter()
             .filter_map(|(k, s)| match s {
-                Slot::Ready { last_used, .. } if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES => Some((last_used.get(), k.clone())),
+                Slot::Ready { last_used, .. } if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES => {
+                    Some((last_used.get(), k.clone()))
+                }
                 _ => None,
             })
             .collect();
