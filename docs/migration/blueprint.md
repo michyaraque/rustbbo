@@ -151,6 +151,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
 - [ ] change name (avatar name change flow and window)
 - [ ] wired label furni: dark speech-like label bubble with its text over the furni (`FurnitureLabelData`, label settings)
+- [ ] wired variable leaderboards: in-room leaderboard overlay (title, description, ranked rows with avatar heads, paging, drag to place on a tile with offset) and its variable addon configuration (columns, order, page size, multi-variable mode, filter, location) (`roomevents/variable_leaderboard`)
+- [ ] wired variables in general: variable addons, pickers, value-or-variable inputs and the variables synchronizer (`WiredVariablesSynchronizer`)
 - [ ] progression menu: leaderboards (badge and competition leaderboards)
 - [ ] progression menu: introduction and the reward track / battle pass (`game/quest/rewardtrack`)
 - [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
