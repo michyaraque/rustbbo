@@ -1,26 +1,38 @@
 mod badges;
 mod badges_view;
+mod bots;
+mod bots_ui;
+mod filter;
+mod furni_ui;
 mod model;
+mod pets;
+mod pets_ui;
 mod view;
 
 use ahash::{AHashMap, AHashSet};
+use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    Badge, InventoryItem, parse_achievement_level_up, parse_badges, parse_furni_list, parse_inventory_items, parse_user_badges,
-    write_activated_badges,
+    Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRoom, parse_achievement_level_up, parse_badges, parse_bot_inventory,
+    parse_furni_list, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
 };
 use proto::wire::Reader;
 use render::Quad;
 use ui::layout::localize;
+use ui::window::Window;
 
 use self::badges::{Badges, badge_description, badge_name, rarity_key, rarity_tag_color};
 use self::badges_view::{BadgeDetails, BadgeThumb};
+use self::bots::Bots;
+use self::filter::FurniFilter;
 use self::model::{Group, group};
-use self::view::{Category, Click, InventoryView, Phase, Thumb, classify, icon_slot, thumb_name};
+use self::pets::Pets;
+use self::view::{Category, Click, InventoryView, Menu, Phase, classify, icon_slot, thumb_name};
 use crate::furni_image::{FurniImages, FurniLook};
-use crate::host::{Client, Ctx, Event, Frame, Placement, ToolbarIcon};
-use crate::windows::WindowPainter;
+use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
+use crate::windows::{WindowPainter, drop_list};
 
+const NAME: &str = "game_inventory";
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
@@ -29,6 +41,8 @@ const ICONS_PER_FRAME: usize = 6;
 const WEAR: &str = "${inventory.badges.wearbadge}";
 const CLEAR: &str = "${inventory.badges.clearbadge}";
 const OWNER_LIMIT: i32 = 1000;
+const BOTS_ENABLED: &str = "inventory.bots.enabled";
+const BOTS_MAX: &str = "inventory.bots.max";
 
 #[derive(Default)]
 pub struct Inventory {
@@ -41,7 +55,11 @@ pub struct Inventory {
     fragments: Vec<Option<Vec<InventoryItem>>>,
     items: Vec<InventoryItem>,
     groups: Vec<Group>,
+    shown: Vec<usize>,
     selected: usize,
+    filter: FurniFilter,
+    type_ids: Vec<String>,
+    furni_text: String,
     images: FurniImages,
     icons: AHashMap<(i32, bool), Vec<Quad>>,
     slot_names: Vec<String>,
@@ -49,11 +67,20 @@ pub struct Inventory {
     drag: Option<(i32, i32)>,
     pressed: Option<usize>,
     mover: Vec<Quad>,
+    popup: Option<(Menu, Window)>,
+    pets: Pets,
+    pets_allowed: Option<(i32, bool)>,
+    pet_rooms: AHashMap<i32, PetRoom>,
+    bots: Bots,
+    composer: Composer,
+    bot_icons: AHashMap<i32, Vec<Quad>>,
+    bot_preview: Vec<Quad>,
+    placeholders: Vec<(String, Vec<Quad>)>,
 }
 
 impl ModuleDef<Client> for Inventory {
     const MANIFEST: Manifest =
-        Manifest::new("game_inventory").describe("Furni inventory window and placement").autoload(39).layer(111).packets(&[
+        Manifest::new(NAME).describe("Furni, pet, bot and badge inventory window and placement").autoload(39).layer(111).packets(&[
             "FurniList",
             "FurniListAddOrUpdate",
             "FurniListRemove",
@@ -62,7 +89,18 @@ impl ModuleDef<Client> for Inventory {
             "UserBadges",
             "BadgeReceived",
             "AchievementNotification",
+            "PetInventory",
+            "PetAddedToInventory",
+            "PetRemovedFromInventory",
+            "BotInventory",
+            "BotAddedToInventory",
+            "BotRemovedFromInventory",
+            "GetGuestRoomResult",
         ]);
+}
+
+fn variable(ctx: &Ctx, key: &str) -> Option<String> {
+    ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key))
 }
 
 impl Inventory {
@@ -79,19 +117,46 @@ impl Inventory {
         }
     }
 
-    fn refresh(&mut self) {
+    fn bots_enabled(ctx: &Ctx) -> bool {
+        variable(ctx, BOTS_ENABLED).is_some_and(|v| matches!(v.to_lowercase().as_str(), "1" | "true"))
+    }
+
+    fn current(&self) -> Category {
+        self.category.unwrap_or(Category::Furni)
+    }
+
+    fn room_owner(ctx: &Ctx) -> bool {
+        ctx.state.room.as_ref().is_some_and(|r| r.rights.owner)
+    }
+
+    fn room_id(ctx: &Ctx) -> Option<i32> {
+        ctx.state.room.as_ref().map(|r| r.room_id)
+    }
+
+    fn refresh(&mut self, ctx: &Ctx) {
         self.groups = group(&self.items);
+        if let Some(boot) = ctx.state.boot.clone() {
+            let lookup = |k: &str| boot.gamedata.texts.get(k);
+            for g in &mut self.groups {
+                let kind = if g.wall { boot.gamedata.furnidata.wall(g.type_id) } else { boot.gamedata.furnidata.floor(g.type_id) };
+                (g.name, g.description) = model::label(g, kind, lookup);
+            }
+        }
         self.slot_names = (0..self.groups.len()).map(icon_slot).collect();
         let kinds: AHashSet<(i32, bool)> = self.groups.iter().map(|g| (g.type_id, g.wall)).collect();
         self.icons.retain(|k, _| kinds.contains(k));
         self.selected = self.selected.min(self.groups.len().saturating_sub(1));
-        self.rebuild_thumbs();
+        self.apply_furni_filter(ctx);
     }
 
     fn phase(&self) -> Phase {
-        match self.category.unwrap_or(Category::Furni) {
+        match self.current() {
             Category::Furni if !self.loaded => Phase::Loading,
             Category::Furni if self.groups.is_empty() => Phase::Empty,
+            Category::Pets if !self.pets.loaded => Phase::Loading,
+            Category::Pets if self.pets.pets.is_empty() => Phase::Empty,
+            Category::Bots if !self.bots.loaded => Phase::Loading,
+            Category::Bots if self.bots.bots.is_empty() => Phase::Empty,
             Category::Badges if !self.badges.loaded => Phase::Loading,
             Category::Badges if self.badges.is_empty() => Phase::Empty,
             _ => Phase::Content,
@@ -101,14 +166,21 @@ impl Inventory {
     fn rebuild_thumbs(&mut self) {
         let phase = self.phase();
         let Some(view) = self.view.as_mut() else { return };
-        view.set_furni_content(self.loaded && !self.groups.is_empty());
+        view.set_content(
+            Category::Furni,
+            &["grid_container", "preview_container", "options_container"],
+            self.loaded && !self.groups.is_empty(),
+        );
         view.set_phase(phase);
         if !self.loaded {
             return;
         }
-        let thumbs: Vec<Thumb> =
-            self.groups.iter().enumerate().map(|(i, g)| Thumb { count: g.count(), selected: i == self.selected }).collect();
-        view.set_thumbs(&thumbs);
+        let thumbs: Vec<view::Thumb> = self
+            .shown
+            .iter()
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: self.groups[i].count(), selected: i == self.selected })
+            .collect();
+        view.set_grid(Category::Furni, GRID, &thumbs);
     }
 
     fn describe(&self, ctx: &Ctx) -> Option<(String, String, String, u16)> {
@@ -128,12 +200,15 @@ impl Inventory {
         if ctx.state.room.is_none() {
             return;
         }
-        let item = group.items.last().expect("groups are never empty");
+        let item = group.peek();
         ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall });
         self.visible = false;
     }
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.popup.as_ref().is_some_and(|(_, p)| p.contains(x, y)) {
+            return;
+        }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
         if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
@@ -149,16 +224,51 @@ impl Inventory {
                 self.rebuild_thumbs();
             }
             Some(Click::Preview) => self.place(ctx),
+            Some(Click::Pet(id)) => {
+                self.pets.selected = Some(id);
+                self.pets.pressed = Some(id);
+                self.refresh_pets(ctx);
+            }
+            Some(Click::PetPreview) => {
+                if let Some(id) = self.pets.selected {
+                    self.place_pet(ctx, id, false);
+                }
+            }
+            Some(Click::Bot(id)) => {
+                self.bots.selected = Some(id);
+                self.bots.pressed = Some(id);
+                self.refresh_bots(ctx);
+            }
+            Some(Click::BotPreview) => {
+                if let Some(id) = self.bots.selected {
+                    self.place_bot(ctx, id);
+                }
+            }
             _ => {}
         }
     }
 
     fn drag_out(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let Some(index) = self.pressed else { return };
-        let inside = self.view.as_ref().and_then(|v| v.window.rect_of(&thumb_name(index))).is_some_and(|r| r.contains(x, y));
-        if !inside {
+        let outside = |view: &Option<InventoryView>, category: Category, name: &str| {
+            !view.as_ref().and_then(|v| v.tab_rect(category, name)).is_some_and(|r| r.contains(x, y))
+        };
+        if let Some(index) = self.pressed
+            && outside(&self.view, Category::Furni, &thumb_name(index))
+        {
             self.pressed = None;
             self.place(ctx);
+        }
+        if let Some(id) = self.pets.pressed
+            && outside(&self.view, Category::Pets, &pets_ui::thumb(id))
+        {
+            self.pets.pressed = None;
+            self.place_pet(ctx, id, true);
+        }
+        if let Some(id) = self.bots.pressed
+            && outside(&self.view, Category::Bots, &bots_ui::thumb(id))
+        {
+            self.bots.pressed = None;
+            self.place_bot(ctx, id);
         }
     }
 
@@ -177,7 +287,77 @@ impl Inventory {
         frame.overlay.quads.extend_from_slice(&self.mover);
     }
 
+    fn pick_popup(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        let Some((menu, popup)) = self.popup.take() else { return false };
+        let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
+        if let Some(index) = picked
+            && self.view.as_mut().is_some_and(|v| v.select(menu, index))
+        {
+            self.menu_selected(ctx, menu);
+        }
+        popup.contains(x, y)
+    }
+
+    fn open_menu(&mut self, ctx: &Ctx, menu: Menu) {
+        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.as_ref()) else { return };
+        if !view.menu_enabled(menu) {
+            return;
+        }
+        let (Some(node), Some(rect)) = (view.menu(menu), view.menu_rect(menu)) else { return };
+        let mut popup = drop_list(&boot.content.ui, node, ui::dropmenu::selection(node).unwrap_or(usize::MAX));
+        popup.origin = (rect.x, rect.y + rect.h);
+        popup.arrange();
+        self.popup = Some((menu, popup));
+    }
+
+    fn menu_selected(&mut self, ctx: &mut Ctx, menu: Menu) {
+        match menu.category() {
+            Category::Pets => self.pet_menu_selected(ctx, menu),
+            _ => self.furni_menu_selected(ctx, menu),
+        }
+    }
+
+    fn focus_filter(&mut self, ctx: &mut Ctx, category: Category) {
+        let (field, text) = match category {
+            Category::Pets => (pets_ui::FILTER_FIELD, self.pets.text.clone()),
+            _ => (furni_ui::FILTER_FIELD, self.furni_text.clone()),
+        };
+        ctx.state.focus = Some(Focus::new(NAME, field, text));
+    }
+
+    fn clear_filter(&mut self, ctx: &mut Ctx, category: Category) {
+        ctx.state.focus = None;
+        match category {
+            Category::Pets => {
+                self.pets.text.clear();
+                self.refresh_pets(ctx);
+            }
+            _ => {
+                self.furni_text.clear();
+                self.apply_furni_filter(ctx);
+            }
+        }
+    }
+
+    fn filter_key(&mut self, ctx: &mut Ctx, focus: &Focus, submitted: bool) {
+        let text = if submitted { focus.text.clone() } else { String::new() };
+        match focus.field {
+            pets_ui::FILTER_FIELD => {
+                self.pets.text = text;
+                self.refresh_pets(ctx);
+            }
+            furni_ui::FILTER_FIELD => {
+                self.furni_text = text;
+                self.apply_furni_filter(ctx);
+            }
+            _ => {}
+        }
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.pick_popup(ctx, x, y) {
+            return;
+        }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
@@ -190,25 +370,50 @@ impl Inventory {
             }
             Some(Click::Place) => self.place(ctx),
             Some(Click::Tab(category)) => self.show_category(ctx, category),
+            Some(Click::Menu(menu)) => self.open_menu(ctx, menu),
+            Some(Click::Filter(category)) => self.focus_filter(ctx, category),
+            Some(Click::ClearFilter(category)) => self.clear_filter(ctx, category),
             Some(Click::Badge(code)) => {
                 self.badges.select(&code);
                 self.refresh_badges(ctx);
             }
             Some(Click::WearBadge) => self.toggle_badge(ctx),
-            Some(Click::Preview) => {}
-            None => {}
+            Some(Click::PetPlace) => self.pet_button(ctx),
+            Some(Click::BotPlace) => {
+                if let Some(id) = self.bots.selected {
+                    self.place_bot(ctx, id);
+                }
+            }
+            Some(Click::Preview | Click::Pet(_) | Click::PetPreview | Click::Bot(_) | Click::BotPreview) | None => {}
         }
     }
 
     fn show_category(&mut self, ctx: &mut Ctx, category: Category) {
+        if category == Category::Bots && !Self::bots_enabled(ctx) {
+            return;
+        }
         self.category = Some(category);
+        self.popup = None;
         if let Some(view) = self.view.as_mut() {
             view.show_category(category);
         }
-        if category == Category::Badges && !self.badges.loaded && !self.badges.requested {
-            self.badges.requested = true;
-            ctx.send("GetBadges", |_| {});
+        match category {
+            Category::Badges if !self.badges.loaded && !self.badges.requested => {
+                self.badges.requested = true;
+                ctx.send("GetBadges", |_| {});
+            }
+            Category::Pets if !self.pets.loaded => {
+                if self.pets.request() {
+                    ctx.send("GetPetInventory", |_| {});
+                }
+                ctx.send("GetPetHolidayCreditValue", |_| {});
+            }
+            Category::Bots if !self.bots.loaded => ctx.send("GetBotInventory", |_| {}),
+            _ => {}
         }
+        self.rebuild_thumbs();
+        self.refresh_pets(ctx);
+        self.refresh_bots(ctx);
         self.refresh_badges(ctx);
     }
 
@@ -268,6 +473,23 @@ impl Inventory {
     }
 
     fn place_on_tile(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        match ctx.state.placing {
+            Some(Placement::Pet(id)) => {
+                ctx.state.placing = None;
+                ctx.send("PlacePet", |w| {
+                    w.int(id).int(x).int(y);
+                });
+                return;
+            }
+            Some(Placement::Bot(id)) => {
+                ctx.state.placing = None;
+                ctx.send("PlaceBot", |w| {
+                    w.int(id).int(x).int(y);
+                });
+                return;
+            }
+            _ => {}
+        }
         let Some(Placement::Inventory { item, type_id, wall: false }) = ctx.state.placing else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(ghost) = crate::placement::floor_ghost(ctx.state, &boot.gamedata, type_id).filter(|g| (g.x, g.y) == (x, y)) else {
@@ -282,14 +504,15 @@ impl Inventory {
     fn draw_images(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
-        let grid = self.view.as_ref().and_then(|v| v.window.rect_of(GRID));
+        let grid = self.view.as_ref().and_then(|v| v.tab_rect(Category::Furni, GRID));
         let mut budget = ICONS_PER_FRAME;
-        for (i, group) in self.groups.iter().enumerate() {
+        for &i in &self.shown {
+            let group = &self.groups[i];
             let key = (group.type_id, group.wall);
             if budget == 0 || self.icons.contains_key(&key) {
                 continue;
             }
-            let visible = match (grid, self.view.as_ref().and_then(|v| v.window.rect_of(&thumb_name(i)))) {
+            let visible = match (grid, self.view.as_ref().and_then(|v| v.tab_rect(Category::Furni, &thumb_name(i)))) {
                 (Some(grid), Some(thumb)) => grid.intersect(thumb).w > 0 && grid.intersect(thumb).h > 0,
                 _ => false,
             };
@@ -314,6 +537,40 @@ impl Inventory {
             self.images.preview(&mut ctx.state.assets, gamedata, FurniLook { class: &class, state, color }, center, &mut self.preview);
         }
     }
+
+    fn ensure_view(&mut self, ctx: &mut Ctx) {
+        if self.view.is_some() {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        let mut view = InventoryView::new(ui.inventory.root.clone(), ui.inventory_thumb.root.clone(), Self::bots_enabled(ctx));
+        view.window.origin = START;
+        self.view = Some(view);
+        self.populate_furni_filters(ctx);
+        self.rebuild_thumbs();
+        self.refresh_pets(ctx);
+        self.refresh_bots(ctx);
+    }
+
+    fn sync_filter_inputs(&mut self, ctx: &Ctx) {
+        let focus = ctx.state.focus.as_ref().filter(|f| f.owner == NAME);
+        let typed = |field: &str, stored: &str| match focus.filter(|f| f.field == field) {
+            Some(f) => (f.text.clone(), true),
+            None => (stored.to_string(), false),
+        };
+        let (furni, furni_focused) = typed(furni_ui::FILTER_FIELD, &self.furni_text);
+        let (pets, pets_focused) = typed(pets_ui::FILTER_FIELD, &self.pets.text);
+        if furni_focused {
+            self.furni_text = furni.clone();
+        }
+        if pets_focused {
+            self.pets.text = pets.clone();
+        }
+        let Some(view) = self.view.as_mut() else { return };
+        view.set_filter_text(Category::Furni, &furni, furni_focused);
+        view.set_filter_text(Category::Pets, &pets, pets_focused);
+    }
 }
 
 impl Module<Client> for Inventory {
@@ -332,7 +589,7 @@ impl Module<Client> for Inventory {
                     self.items = std::mem::take(&mut self.fragments).into_iter().flatten().flatten().collect();
                     self.loaded = true;
                     self.requested = false;
-                    self.refresh();
+                    self.refresh(ctx);
                 }
             }
             "FurniListAddOrUpdate" if self.loaded => {
@@ -342,12 +599,12 @@ impl Module<Client> for Inventory {
                         None => self.items.push(item),
                     }
                 }
-                self.refresh();
+                self.refresh(ctx);
             }
             "FurniListRemove" => {
                 if let Ok(id) = r.int() {
                     self.items.retain(|i| i.id != id);
-                    self.refresh();
+                    self.refresh(ctx);
                 }
             }
             "Badges" => {
@@ -385,42 +642,100 @@ impl Module<Client> for Inventory {
                     self.request(ctx);
                 }
             }
+            "PetInventory" => {
+                if let Ok(fragment) = PetInventoryFragment::parse(r)
+                    && let Some(list) = self.pets.add_fragment(fragment)
+                {
+                    self.pets_received(ctx, list);
+                }
+            }
+            "PetAddedToInventory" => {
+                if let Ok(added) = PetAdded::parse(r) {
+                    self.pets.add(added.pet);
+                    self.refresh_pets(ctx);
+                }
+            }
+            "PetRemovedFromInventory" => {
+                if let Ok(id) = r.int() {
+                    self.pet_removed(ctx, id);
+                }
+            }
+            "BotInventory" => {
+                if let Ok(list) = parse_bot_inventory(r) {
+                    self.bots.set(list);
+                    self.refresh_bots(ctx);
+                }
+            }
+            "BotAddedToInventory" => {
+                if let Ok(added) = BotAdded::parse(r) {
+                    let max = variable(ctx, BOTS_MAX).and_then(|v| v.trim().parse().ok()).unwrap_or(bots::MAX_DEFAULT);
+                    self.bots.add(added.bot, max);
+                    self.refresh_bots(ctx);
+                }
+            }
+            "BotRemovedFromInventory" => {
+                if let Ok(id) = r.int() {
+                    self.bots.remove(id);
+                    self.refresh_bots(ctx);
+                }
+            }
+            "GetGuestRoomResult" => {
+                if let Ok(result) = parse_guest_room_result(r)
+                    && !result.forward
+                    && Self::room_id(ctx) == Some(result.room.id)
+                {
+                    self.pets_allowed = Some((result.room.id, result.room.allow_pets));
+                    self.refresh_pets(ctx);
+                }
+            }
             _ => {}
         }
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        match *event {
-            Event::Toolbar(ToolbarIcon::Inventory) => self.toggle(ctx),
-            Event::Click { x, y } => {
+        match event {
+            Event::Toolbar(ToolbarIcon::Inventory) => {
+                self.toggle(ctx);
+                self.popup = None;
+            }
+            &Event::Click { x, y } => {
                 self.place_on_wall(ctx, x, y);
                 self.click(ctx, x as i32, y as i32);
             }
             Event::Release { .. } => {
                 self.drag = None;
                 self.pressed = None;
+                self.pets.pressed = None;
+                self.bots.pressed = None;
             }
-            Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            Event::DoubleClick { x, y } => {
+            &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
+            &Event::DoubleClick { x, y } => {
                 let hit = self.view.as_ref().filter(|_| self.visible).and_then(|v| v.window.hit(x as i32, y as i32));
                 if let Some(Click::Select(_)) = hit.and_then(|p| classify(&p)) {
                     self.place(ctx);
                 }
             }
-            Event::Hover { x, y } => {
+            &Event::Hover { x, y } => {
                 self.drag_out(ctx, x as i32, y as i32);
+                if let Some((_, popup)) = self.popup.as_mut() {
+                    popup.hover(x as i32, y as i32, false);
+                }
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
                 if let Some((dx, dy)) = self.drag {
                     view.window.origin = (x as i32 - dx, y as i32 - dy);
+                    self.popup = None;
                 }
                 view.window.hover(x as i32, y as i32, false);
             }
-            Event::Wheel { steps, x, y } => {
+            &Event::Wheel { steps, x, y } => {
                 if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
                     view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
                 }
             }
-            Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),
+            &Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),
+            Event::Submit { focus } if focus.owner == NAME => self.filter_key(ctx, focus, true),
+            Event::Cancel { focus } if focus.owner == NAME => self.filter_key(ctx, focus, false),
+            Event::RoomEntered { .. } | Event::RoomLeft => self.refresh_pets(ctx),
             _ => {}
         }
     }
@@ -428,16 +743,13 @@ impl Module<Client> for Inventory {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_mover(ctx, frame);
         if !self.visible {
+            self.popup = None;
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
-        if self.view.is_none() {
-            let mut view = InventoryView::new(ui.inventory.root.clone(), ui.inventory_thumb.root.clone());
-            view.window.origin = START;
-            self.view = Some(view);
-            self.rebuild_thumbs();
-        }
+        self.ensure_view(ctx);
+        self.sync_filter_inputs(ctx);
         if let Some((name, description, _, _)) = self.describe(ctx)
             && let Some(view) = self.view.as_mut()
         {
@@ -446,25 +758,38 @@ impl Module<Client> for Inventory {
         if let Some(view) = self.view.as_mut() {
             crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
         }
-        let furni = self.category.is_none_or(|c| c == Category::Furni);
-        if furni {
-            self.draw_images(ctx);
+        let category = self.current();
+        match category {
+            Category::Furni => self.draw_images(ctx),
+            Category::Pets => self.layout_pet_preview(ctx),
+            Category::Bots => self.draw_bot_images(ctx),
+            Category::Badges => {}
         }
         let state = &mut *ctx.state;
         let Some(view) = self.view.as_ref() else { return };
-        let slots: Vec<(&str, &[Quad])> = self
-            .groups
-            .iter()
-            .zip(&self.slot_names)
-            .filter_map(|(g, name)| self.icons.get(&(g.type_id, g.wall)).map(|q| (name.as_str(), q.as_slice())))
-            .collect();
+        let slots: Vec<(&str, &[Quad])> = match category {
+            Category::Furni => self
+                .shown
+                .iter()
+                .filter_map(|&i| {
+                    let g = &self.groups[i];
+                    self.icons.get(&(g.type_id, g.wall)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
+                })
+                .collect(),
+            Category::Pets => self.placeholders.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect(),
+            Category::Bots => self.bot_slots(),
+            Category::Badges => Vec::new(),
+        };
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&view.window, &mut state.ui);
-        if furni {
+        if category == Category::Furni {
             for q in &self.preview {
                 frame.overlay.push(*q);
             }
+        }
+        if let Some((_, popup)) = self.popup.as_ref() {
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
         }
     }
 }

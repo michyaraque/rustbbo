@@ -5,6 +5,7 @@ mod friends;
 mod inventory;
 mod navigator;
 mod objects;
+mod pets;
 mod room;
 mod units;
 
@@ -15,6 +16,7 @@ pub use friends::*;
 pub use inventory::*;
 pub use navigator::*;
 pub use objects::*;
+pub use pets::*;
 pub use room::*;
 pub use units::*;
 
@@ -108,6 +110,7 @@ mod tests {
             group: Some(RoomGroup { id: 4, name: "G".into(), badge: "b0".into() }),
             ad: None,
             show_owner: true,
+            allow_pets: false,
         };
         let b = body(|w| {
             w.str("hotel_view").str("owner:demo").int(1);
@@ -129,7 +132,7 @@ mod tests {
             ref_id: 11,
             type_id: 30,
             category: 1,
-            data: StuffData { state: "0".into(), unique_serial: None },
+            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new() },
             recyclable: true,
             tradeable: true,
             groupable: true,
@@ -144,7 +147,7 @@ mod tests {
             wall: true,
             type_id: 4001,
             category: 6,
-            data: StuffData { state: "13".into(), unique_serial: None },
+            data: StuffData { state: "13".into(), unique_serial: None, chest_name: String::new() },
             ..chair.clone()
         };
         let b = body(|w| {
