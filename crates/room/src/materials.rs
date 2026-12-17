@@ -26,7 +26,7 @@ impl NormalRange {
 
 #[derive(Debug, Clone)]
 struct Bitmap {
-    asset: Box<str>,
+    asset: std::sync::Arc<str>,
     range: NormalRange,
 }
 
@@ -59,7 +59,7 @@ pub struct RoomMaterials {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaneLayer {
-    pub asset: Option<Box<str>>,
+    pub asset: Option<std::sync::Arc<str>>,
     pub color: u32,
     pub offset: i32,
 }

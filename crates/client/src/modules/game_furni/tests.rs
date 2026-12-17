@@ -93,3 +93,42 @@ mod moves {
         assert_eq!(t.location.z, 1.0);
     }
 }
+
+mod pushable {
+    use glam::DVec3;
+    use proto::wire::Writer;
+
+    use crate::engine::Engine;
+    use crate::host::Settings;
+    use crate::modules::game_room::Room;
+
+    use super::FurniLayer;
+
+    const BALL: i32 = 7;
+
+    fn update(engine: &mut Engine, x: i32, y: i32, state: &str) {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.int(BALL).int(1).int(x).int(y).int(0).str("0").str("0").int(0).int(0).str(state).int(-1).int(2).int(1);
+        w.finish();
+        engine.modules.packet(&mut engine.state, "ObjectUpdate", &out[6..]);
+    }
+
+    #[test]
+    fn a_kicked_ball_rolls_at_the_speed_its_state_carries() {
+        let mut engine = Engine::new(Settings::default(), |m| {
+            m.register::<Room>().register::<FurniLayer>();
+        });
+        engine.modules.load(&mut engine.state, "game_furni").unwrap();
+        update(&mut engine, 3, 3, "0");
+        engine.state.furni.floor.get_mut(&BALL).unwrap().pushable = true;
+        update(&mut engine, 4, 3, "55");
+        let ball = &mut engine.state.furni.floor.get_mut(&BALL).unwrap().motion;
+        assert_eq!(ball.position(), DVec3::new(3.0, 3.0, 0.0));
+        ball.update(40);
+        assert!((ball.position().x - 3.4).abs() < 1e-9);
+        ball.update(100);
+        assert_eq!(ball.position(), DVec3::new(4.0, 3.0, 0.0));
+        assert!(!ball.is_moving());
+    }
+}

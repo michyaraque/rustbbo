@@ -176,6 +176,10 @@ impl ChatSkins {
         self.styles.get(&id).map(|s| format!("style_{}_selector_preview", s.asset))
     }
 
+    pub fn is_system(&self, id: i32) -> bool {
+        self.styles.get(&id).is_some_and(|s| s.flags.system)
+    }
+
     pub fn is_notification(&self, id: i32) -> bool {
         self.styles.get(&id).is_some_and(|s| s.notification)
     }
