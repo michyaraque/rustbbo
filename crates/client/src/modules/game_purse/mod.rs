@@ -9,6 +9,30 @@ use crate::windows::WindowPainter;
 const DUCKETS: i32 = 0;
 const DIAMONDS: i32 = 5;
 const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
+const DUCKETS_INFO: &str = "ducket_info";
+const LOYALTY_POINTS_INFO: &str = "loyalty_info";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PurseClick {
+    Help,
+    Settings,
+    Logout,
+    Duckets,
+    Diamonds,
+    Unported,
+}
+
+fn classify(path: &[String]) -> Option<PurseClick> {
+    path.iter().rev().find_map(|name| match name.as_str() {
+        "help_button" => Some(PurseClick::Help),
+        "settings_button" => Some(PurseClick::Settings),
+        "logout_button" => Some(PurseClick::Logout),
+        "ducket_count_button" => Some(PurseClick::Duckets),
+        "diamond_count_button" => Some(PurseClick::Diamonds),
+        "earnings_button" | "hc_join_button" | "credit_count_button" => Some(PurseClick::Unported),
+        _ => None,
+    })
+}
 
 #[derive(Default)]
 pub struct Purse {
@@ -80,11 +104,13 @@ impl Module<Client> for Purse {
         match *event {
             Event::Authenticated { .. } => ctx.send("GetCreditsInfo", |_| {}),
             Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
-            Event::Click { x, y } => {
-                if let Some(item) = window.hit(x as i32, y as i32).and_then(|p| p.last().cloned()) {
-                    log::info!("purse: {item} is not ported yet");
-                }
-            }
+            Event::Click { x, y } => match window.hit(x as i32, y as i32).as_deref().and_then(classify) {
+                Some(PurseClick::Logout) => ctx.state.exit = true,
+                Some(PurseClick::Duckets) => ctx.emit(Event::OpenCatalogPage(DUCKETS_INFO.into())),
+                Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
+                Some(other) => log::info!("purse: {other:?} is not ported yet"),
+                None => {}
+            },
             _ => {}
         }
     }
@@ -108,5 +134,22 @@ impl Module<Client> for Purse {
         let top = state.extensions.top(Extension::Purse).unwrap_or_default();
         window.origin = (Extensions::left(state.screen.width), top);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn path(names: &[&str]) -> Vec<String> {
+        names.iter().map(|n| n.to_string()).collect()
+    }
+
+    #[test]
+    fn clicks_resolve_to_the_nearest_named_button() {
+        assert_eq!(classify(&path(&["purse", "grid_purse", "logout_button"])), Some(PurseClick::Logout));
+        assert_eq!(classify(&path(&["purse", "help_button", "label"])), Some(PurseClick::Help));
+        assert_eq!(classify(&path(&["purse", "ducket_count_button", "ducket_count"])), Some(PurseClick::Duckets));
+        assert_eq!(classify(&path(&["purse", "grid_purse"])), None);
     }
 }
