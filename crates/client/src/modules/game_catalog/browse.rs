@@ -117,6 +117,9 @@ impl Catalog {
         let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
         let offer = index.and_then(|i| page.offers.get(i));
         self.selected = offer.and(index);
+        let multiple = super::amount::flag(&boot.gamedata, super::MULTIPLE_PURCHASE);
+        self.bundle = multiple && offer.is_some_and(|o| o.bundle_allowed) && view.window.root.find("totalPriceWidget").is_some();
+        self.quantity.reset(self.ruleset.as_ref());
         view.select_offer(self.selected);
         self.direction = PREVIEW_DIRECTION;
         self.rotatable = None;
@@ -132,10 +135,11 @@ impl Catalog {
                 giftable: o.giftable,
                 rent: o.rent,
                 in_room: furni.is_some(),
+                price_on_product: !self.bundle,
             }
         });
         view.set_product(product.as_ref());
-        self.dirty = true;
+        self.refresh_bundle(ctx);
     }
     pub(super) fn press_offer(&mut self, ctx: &mut Ctx, index: usize) {
         let Some(page) = self.page.as_ref() else { return };

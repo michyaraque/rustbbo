@@ -19,12 +19,13 @@ impl Catalog {
             page_id: page.page_id,
             offer_id: offer.id,
             extra: self.extra.clone(),
-            quantity: 1,
+            quantity: self.quantity(),
             color: color_index(&class),
             class,
         };
         let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
-        self.confirmation = Some(Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), screen));
+        let bonus = (self.discount() > 0).then(|| self.bonus_text(ctx));
+        self.confirmation = Some(Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), bonus.as_deref(), screen));
     }
     pub(super) fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
         let Some(confirmation) = self.confirmation.as_mut() else { return };
@@ -93,6 +94,7 @@ impl Catalog {
                 let code = std::mem::take(&mut self.voucher);
                 self.redeem(ctx, &code);
             }
+            Some(Click::Quantity) => self.focus_quantity(ctx),
             Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
             Some(Click::ClearSearch) => {
                 ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));
