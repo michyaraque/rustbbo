@@ -1,3 +1,4 @@
+use avatar::compose::{Portrait, Scale};
 use proto::messages::{GroupMember, GroupMembers, MemberSearch};
 use ui::layout::Node;
 use ui::window::Window;
@@ -7,6 +8,9 @@ use crate::content::GroupLayouts;
 
 pub const ENTRY_PREFIX: &str = "member_";
 pub const AVATAR_PREFIX: &str = "member_avatar_";
+pub const AVATAR_SLOT: &str = "avatar_image";
+const SOUTH_EAST: u8 = 2;
+pub const HEAD: Portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: true };
 const SPACING: (i32, i32) = (5, 5);
 const LINK_HOVER: u32 = 0x2AA1FC;
 const LINK_NORMAL: u32 = 0x6F6E65;
@@ -157,7 +161,7 @@ fn entry(template: &Node, index: usize, member: &GroupMember, data: &GroupMember
         n.visible = !link_visible && !member.member_since.is_empty();
         n.caption = since;
     }
-    if let Some(n) = node.find_mut("avatar_image") {
+    if let Some(n) = node.find_mut(AVATAR_SLOT) {
         bitmap_slot(n, format!("{AVATAR_PREFIX}{index}"));
     }
     let (key, underline) = action_key(member);
