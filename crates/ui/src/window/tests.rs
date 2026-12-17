@@ -28,6 +28,22 @@ fn viewport_lists_scroll_within_their_content() {
 }
 
 #[test]
+fn rows_scrolled_out_of_a_clipping_list_take_no_clicks() {
+    let xml = r#"<layout><window><container x="0" y="0" width="50" height="60" params="0" style="0" name="root"><children>
+        <button x="0" y="0" width="50" height="20" params="0" style="0" name="filter"/>
+        <itemlist_vertical x="0" y="20" width="50" height="20" params="0" style="0" name="list" tags="_ITEMLIST"><children>
+          <button x="0" y="0" width="50" height="15" params="0" style="0" name="a"/>
+          <button x="0" y="0" width="50" height="15" params="0" style="0" name="b"/>
+          <button x="0" y="0" width="50" height="15" params="0" style="0" name="c"/>
+        </children></itemlist_vertical></children></container></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    assert!(w.scroll_at(10, 30, 100));
+    assert_eq!(w.hit(10, 10).unwrap(), vec!["root", "filter"]);
+    assert_eq!(w.hit(10, 25).unwrap(), vec!["root", "list", "c"]);
+}
+
+#[test]
 fn stacks_visible_items_and_hits_named_buttons() {
     let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
     w.origin = (50, 50);
