@@ -42,6 +42,7 @@ pub fn act(ctx: &mut Ctx, button: &str) -> Outcome {
         "expressions" => return Outcome::Switch(Mode::Expressions),
         "dance" => return Outcome::Switch(Mode::Dances),
         "back" => return Outcome::Switch(Mode::Normal),
+        "change_looks" => ctx.emit(crate::host::Event::OpenAvatarEditor),
         "wave" => ctx.send("AvatarExpression", int(1)),
         "blow" => ctx.send("AvatarExpression", int(2)),
         "laugh" => ctx.send("AvatarExpression", int(3)),

@@ -57,6 +57,7 @@ impl MeMenu {
                 let user_id = ctx.state.me.as_ref().map_or(0, |m| m.id);
                 ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
             }
+            "clothes" => ctx.emit(Event::OpenAvatarEditor),
             other => log::info!("me menu: {other} is not ported yet"),
         }
     }

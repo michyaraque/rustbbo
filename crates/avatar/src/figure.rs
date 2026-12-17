@@ -11,22 +11,69 @@ pub struct FigurePart {
     pub index: i32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SetGender {
+    Male,
+    Female,
+    #[default]
+    Unisex,
+}
+
+impl SetGender {
+    pub fn parse(code: &str) -> Self {
+        match code {
+            "M" | "m" => Self::Male,
+            "F" | "f" => Self::Female,
+            _ => Self::Unisex,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct FigureSet {
     pub parts: Vec<FigurePart>,
     pub hidden: Vec<PartKind>,
+    pub gender: SetGender,
+    pub club: i32,
+    pub colorable: bool,
+    pub selectable: bool,
+    pub preselectable: bool,
+    pub sellable: bool,
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct SetType {
     pub palette: u32,
     pub sets: AHashMap<u32, FigureSet>,
+    pub mandatory_male: [bool; 2],
+    pub mandatory_female: [bool; 2],
+}
+
+impl SetType {
+    pub fn is_mandatory(&self, gender: SetGender, club_level: i32) -> bool {
+        let flags = match gender {
+            SetGender::Male => self.mandatory_male,
+            SetGender::Female => self.mandatory_female,
+            SetGender::Unisex => return false,
+        };
+        flags[club_level.clamp(0, 1) as usize]
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PaletteColor {
+    pub id: u32,
+    pub index: i32,
+    pub club: i32,
+    pub selectable: bool,
+    pub rgb: u32,
 }
 
 #[derive(Debug, Default)]
 pub struct FigureData {
     types: AHashMap<PartKind, SetType>,
     palettes: AHashMap<u32, AHashMap<u32, u32>>,
+    palette_colors: AHashMap<u32, Vec<PaletteColor>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,15 +119,30 @@ impl FigureData {
         let mut out = Self::default();
         for palette in list(data.get("colors").and_then(|c| c.get("palette"))) {
             let Some(id) = num(palette.get("id")) else { continue };
-            let colors = list(palette.get("color"))
+            let ordered: Vec<PaletteColor> = list(palette.get("color"))
                 .into_iter()
-                .filter_map(|c| Some((num(c.get("id"))? as u32, u32::from_str_radix(c.get("content")?.as_str()?.trim(), 16).ok()?)))
+                .filter_map(|c| {
+                    Some(PaletteColor {
+                        id: num(c.get("id"))? as u32,
+                        index: num(c.get("index")).unwrap_or(0) as i32,
+                        club: num(c.get("club")).unwrap_or(0) as i32,
+                        selectable: num(c.get("selectable")).unwrap_or(0) != 0,
+                        rgb: u32::from_str_radix(c.get("content")?.as_str()?.trim(), 16).ok()?,
+                    })
+                })
                 .collect();
-            out.palettes.insert(id as u32, colors);
+            out.palettes.insert(id as u32, ordered.iter().map(|c| (c.id, c.rgb)).collect());
+            out.palette_colors.insert(id as u32, ordered);
         }
         for settype in list(data.get("sets").and_then(|s| s.get("settype"))) {
             let Some(kind) = settype.get("type").and_then(Value::as_str).and_then(PartKind::new) else { continue };
-            let mut entry = SetType { palette: num(settype.get("paletteid")).unwrap_or(0) as u32, sets: AHashMap::new() };
+            let flag = |key: &str| num(settype.get(key)).unwrap_or(0) != 0;
+            let mut entry = SetType {
+                palette: num(settype.get("paletteid")).unwrap_or(0) as u32,
+                sets: AHashMap::new(),
+                mandatory_male: [flag("mand_m_0"), flag("mand_m_1")],
+                mandatory_female: [flag("mand_f_0"), flag("mand_f_1")],
+            };
             for set in list(settype.get("set")) {
                 let Some(id) = num(set.get("id")) else { continue };
                 let mut parts: Vec<FigurePart> = list(set.get("part"))
@@ -99,7 +161,20 @@ impl FigureData {
                     .into_iter()
                     .filter_map(|l| l.get("parttype").and_then(Value::as_str).and_then(PartKind::new))
                     .collect();
-                entry.sets.insert(id as u32, FigureSet { parts, hidden });
+                let flag = |key: &str| num(set.get(key)).unwrap_or(0) != 0;
+                entry.sets.insert(
+                    id as u32,
+                    FigureSet {
+                        parts,
+                        hidden,
+                        gender: SetGender::parse(set.get("gender").and_then(Value::as_str).unwrap_or_default()),
+                        club: num(set.get("club")).unwrap_or(0) as i32,
+                        colorable: flag("colorable"),
+                        selectable: flag("selectable"),
+                        preselectable: flag("preselectable"),
+                        sellable: flag("sellable"),
+                    },
+                );
             }
             out.types.insert(kind, entry);
         }
@@ -109,6 +184,18 @@ impl FigureData {
     pub fn set(&self, kind: PartKind, id: u32) -> Option<(&SetType, &FigureSet)> {
         let t = self.types.get(&kind)?;
         Some((t, t.sets.get(&id)?))
+    }
+
+    pub fn set_type(&self, kind: PartKind) -> Option<&SetType> {
+        self.types.get(&kind)
+    }
+
+    pub fn palette_colors(&self, palette: u32) -> &[PaletteColor] {
+        self.palette_colors.get(&palette).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn mandatory_kinds(&self, gender: SetGender, club_level: i32) -> impl Iterator<Item = PartKind> + '_ {
+        self.types.iter().filter(move |(_, t)| t.is_mandatory(gender, club_level)).map(|(k, _)| *k)
     }
 
     pub fn has_palette(&self, palette: u32) -> bool {
@@ -260,6 +347,28 @@ mod tests {
         assert_eq!(s.parts.len(), 2);
         assert_eq!(data.color(t.palette, 1), Some(0xFFCB98));
         assert_eq!(data.set(crate::kind!("ha"), 5).unwrap().1.hidden, vec![crate::kind!("hr")]);
+        assert_eq!(s.gender, SetGender::Unisex);
+        let editor = FigureData::parse_json(
+            r#"{"figuredata":{"colors":{"palette":[{"id":3,"color":[{"id":61,"index":2,"club":2,"selectable":1,"content":"119911"},{"id":62,"index":1,"club":0,"selectable":0,"content":"222222"}]}]},
+               "sets":{"settype":[{"type":"ch","paletteid":3,"mand_m_0":1,"mand_m_1":0,"mand_f_0":1,"mand_f_1":1,
+                                   "set":[{"id":215,"gender":"M","club":2,"colorable":1,"selectable":1,"preselectable":1,"sellable":1,"part":{"type":"ch","id":215,"colorindex":1}}]}]}}}"#,
+        )
+        .unwrap();
+        let (shirts, shirt) = editor.set(crate::kind!("ch"), 215).unwrap();
+        assert_eq!(
+            (shirt.gender, shirt.club, shirt.colorable, shirt.selectable, shirt.preselectable, shirt.sellable),
+            (SetGender::Male, 2, true, true, true, true)
+        );
+        assert!(
+            shirts.is_mandatory(SetGender::Male, 0)
+                && !shirts.is_mandatory(SetGender::Male, 2)
+                && shirts.is_mandatory(SetGender::Female, 1)
+        );
+        assert_eq!(editor.mandatory_kinds(SetGender::Female, 2).collect::<Vec<_>>(), vec![crate::kind!("ch")]);
+        let colors = editor.palette_colors(3);
+        assert_eq!((colors[0].id, colors[0].index, colors[0].club, colors[0].selectable, colors[0].rgb), (61, 2, 2, true, 0x119911));
+        assert!(!colors[1].selectable);
+        assert_eq!(editor.color(3, 62), Some(0x222222));
         let map = FigureMap::parse(r#"<map><lib id="hh_human_body" revision="1"><part id="1" type="bd"/><part id="1" type="hd"/></lib><lib id="hair_M_x" revision="7"><part id="115" type="hr"/></lib></map>"#).unwrap();
         let hair = map.library(crate::kind!("hr"), 115).unwrap();
         assert_eq!((map.name(hair), map.revision(hair)), ("hair_M_x", "7"));
