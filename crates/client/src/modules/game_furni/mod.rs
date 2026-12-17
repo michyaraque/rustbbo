@@ -4,7 +4,7 @@ use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{FloorObject, parse_object_data_update, parse_object_remove, parse_objects};
+use proto::messages::{FloorObject, ObjectRemove, parse_object_data_update, parse_objects};
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, Layer, Visualizer};
 
@@ -36,6 +36,7 @@ pub struct FurniRegistry {
 pub struct FurniLayer {
     visualizer: Visualizer,
     layers: Vec<Layer>,
+    removals: Vec<(f64, i32)>,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -60,7 +61,6 @@ impl FurniLayer {
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "Objects" => {
-                ctx.state.furni.floor.clear();
                 for o in parse_objects(r)? {
                     Self::add(ctx, o);
                 }
@@ -75,7 +75,12 @@ impl FurniLayer {
                 Self::add(ctx, object);
             }
             "ObjectRemove" => {
-                ctx.state.furni.floor.remove(&parse_object_remove(r)?);
+                let m = ObjectRemove::parse(r)?;
+                if m.delay_ms > 0 {
+                    self.removals.push((ctx.time() * 1000.0 + m.delay_ms as f64, m.id));
+                } else {
+                    ctx.state.furni.floor.remove(&m.id);
+                }
             }
             "ObjectRemoveMultiple" => {
                 for _ in 0..r.int()?.max(0) {
@@ -122,10 +127,19 @@ impl Module<Client> for FurniLayer {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::RoomEntered { .. } = event {
             ctx.state.furni.floor.clear();
+            self.removals.clear();
         }
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        let now = ctx.time() * 1000.0;
+        let floor = &mut ctx.state.furni.floor;
+        self.removals.retain(|&(due, id)| {
+            if due <= now {
+                floor.remove(&id);
+            }
+            due > now
+        });
         let state = &mut *ctx.state;
         let store = &state.assets;
         for f in state.furni.floor.values_mut() {
