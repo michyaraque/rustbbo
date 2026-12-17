@@ -105,6 +105,8 @@ pub(crate) struct DocJson {
     spritesheet: SheetJson,
     #[serde(default)]
     palettes: Option<serde_json::Value>,
+    #[serde(default)]
+    animations: Option<serde_json::Value>,
     #[serde(flatten)]
     pub furni: FurniJson,
 }
@@ -115,6 +117,7 @@ pub struct Library {
     pub sheet: Option<Bytes>,
     pub furni: Option<FurniModel>,
     pub palettes: Vec<Palette>,
+    pub animations: Option<serde_json::Value>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -199,8 +202,9 @@ impl Library {
             }
         }
         assets.shrink_to_fit();
+        let animations = doc.animations.filter(|_| doc.furni.visualizations.is_none());
         let furni = FurniModel::from_json(doc.furni);
-        Self { name: name.into(), assets, sheet, furni, palettes: Vec::new() }
+        Self { name: name.into(), assets, sheet, furni, palettes: Vec::new(), animations }
     }
 
     pub fn asset(&self, name: &str) -> Option<&AssetFrame> {

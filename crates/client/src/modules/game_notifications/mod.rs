@@ -46,6 +46,9 @@ impl ModuleDef<Client> for Notifications {
 }
 
 fn link_event(link: &str) -> Option<Event> {
+    if let Some(menu) = crate::modules::game_wired_menu::MenuLink::parse(link) {
+        return Some(Event::WiredMenu(menu));
+    }
     let rest = link.strip_prefix(ACHIEVEMENTS_LINK)?;
     let category = rest.strip_prefix('/').filter(|c| !c.is_empty()).map(str::to_string);
     (rest.is_empty() || category.is_some()).then_some(Event::ShowAchievements { category })
@@ -255,6 +258,7 @@ mod tests {
             matches!(link_event("questengine/achievements/social"), Some(Event::ShowAchievements { category: Some(c) }) if c == "social")
         );
         assert!(link_event("inventory/open/badges").is_none());
+        assert!(matches!(link_event("wiredmenu/open/settings"), Some(Event::WiredMenu(_))));
         assert!(link_event("questengine/achievementsx").is_none());
     }
 }

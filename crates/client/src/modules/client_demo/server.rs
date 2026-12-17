@@ -21,6 +21,7 @@ use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_settings::{self, DemoRoomSettings};
 use super::trading::DemoTrading;
+use super::wired_menu::DemoWiredMenu;
 
 const TICK: Duration = Duration::from_millis(500);
 
@@ -82,6 +83,7 @@ fn serve(
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
     let music = DemoMusic::default();
+    let mut wired_menu = DemoWiredMenu::default();
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     loop {
@@ -115,6 +117,9 @@ fn serve(
                     })?;
                     achievements::send_score(&mut out)?;
                     notices::send_topics(&mut out)?;
+                    out.send("UnseenItems", |w| {
+                        w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
+                    })?;
                 }
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
@@ -127,6 +132,9 @@ fn serve(
                     })?;
                 }
                 "NewNavigatorInit" => navigator::init(&mut out)?,
+                "CreateFlat" => navigator::create_flat(&mut out, &r.string().unwrap_or_default())?,
+                "ForwardToSomeRoom" => navigator::forward_to_some_room(&mut out)?,
+                "GetNextTargetedOffer" => navigator::targeted_offer(&mut out)?,
                 "NavigatorAddSavedSearch" => {
                     let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
                     saved.add(&mut out, code, filter)?;
@@ -264,6 +272,7 @@ fn serve(
                     }
                 }
                 n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
+                n if DemoWiredMenu::handles(n) => wired_menu.reply(&mut out, n, &mut r)?,
                 _ => {}
             }
         }

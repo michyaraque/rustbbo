@@ -7,7 +7,7 @@ use proto::protocol::{BUILT_IN_RELEASE, Protocol};
 use serde_json::Value;
 
 use super::hotel::{code, origin};
-use crate::content::{ClientContent, load_fonts};
+use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
 
 pub struct Booted {
@@ -44,6 +44,8 @@ pub fn start(http: Http, copy: String, client_assets: String, hotel: String, ove
 }
 
 const URL_PREFIX: &str = "url.prefix";
+const LOCALIZATION_BUNDLE: &str = "localization-com";
+const EMBEDDED_LOCALIZATIONS: [&str; 2] = ["default_localizations", "development_localizations"];
 
 fn published(versions: &Value, release: &str) -> bool {
     versions["protocols"].as_array().is_some_and(|list| list.iter().any(|p| p.as_str() == Some(release) || p.as_u64().is_some_and(|n| n.to_string() == release)))
@@ -84,10 +86,24 @@ fn boot(
     let mut gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
     gamedata.variables.extend(&overrides.join("\n"));
+    embedded_localizations(http, client_assets, &mut gamedata);
     report(Progress::Step(STEPS[4]));
     let content = ClientContent::load(http, client_assets, &gamedata)?;
     log::info!("release {release}: protocol and gamedata ready");
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
+}
+
+fn embedded_localizations(http: &Http, client_assets: &str, gamedata: &mut Gamedata) {
+    let bundle = match Bundle::load(http, client_assets, LOCALIZATION_BUNDLE) {
+        Ok(b) => b,
+        Err(e) => return log::warn!("embedded localizations unavailable: {e}"),
+    };
+    for name in EMBEDDED_LOCALIZATIONS {
+        match bundle.text(http, name) {
+            Ok(text) => gamedata.texts.fill_missing(&text),
+            Err(e) => log::warn!("{name} unavailable: {e}"),
+        }
+    }
 }
 
 #[cfg(test)]

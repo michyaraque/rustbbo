@@ -142,7 +142,7 @@ impl DemoRoom {
             furni,
             label: FurnitureLabel {
                 furniture_id: LABEL_ID,
-                text: "-- DEMO --\n'Wired label'\n\ndemo.example/labels".into(),
+                text: "-- DEMO --\r'Wired label'\r\rLabels keep the line breaks of the client that wrote them and wrap long lines at the bubble's widest size.\rdemo.example/labels/a-very-long-address-without-any-spaces".into(),
                 bubble_color: LABEL_DEFAULT_COLOR,
                 visibility: LABEL_VISIBILITY_EVERYONE,
                 always_open: true,
@@ -216,7 +216,7 @@ impl DemoRoom {
             }
         })?;
         out.send("Users", |w| {
-            w.int(4);
+            w.int(5);
             let figure = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
             unit(w, UnitSpec { id: 1, name: "Demo", motto: "Rust", figure, index: 0, at: self.me, dir: 2, kind: 1 });
             w.str("M").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
@@ -225,8 +225,11 @@ impl DemoRoom {
             let figure = "hr-3090-45.hd-600-10.ch-665-92.lg-700-110.sh-725-62";
             unit(w, UnitSpec { id: 2, name: "Alma", motto: "hola", figure, index: 2, at: (11, 4), dir: 6, kind: 1 });
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
+            let figure = "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90";
+            unit(w, UnitSpec { id: 3, name: "Ruth", motto: "robe", figure, index: 5, at: (12, 4), dir: 2, kind: 1 });
+            w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
             let figure = "hr-831-45.hd-180-1.ch-210-66.lg-270-82.sh-290-80";
-            unit(w, UnitSpec { id: 7, name: "Helper", motto: "bip", figure, index: 5, at: (8, 9), dir: 4, kind: 4 });
+            unit(w, UnitSpec { id: 7, name: "Helper", motto: "bip", figure, index: 6, at: (8, 9), dir: 4, kind: 4 });
             w.str("M").int(1).str("Demo").int(5);
             for skill in [1, 2, 3, 4, 5] {
                 w.short(skill);

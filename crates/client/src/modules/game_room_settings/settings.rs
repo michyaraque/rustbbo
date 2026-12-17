@@ -2,7 +2,6 @@ use proto::messages::{RoomSettingsData, RoomUser, SaveErrorCode, SaveRoomSetting
 use ui::layout::Node;
 use ui::window::Window;
 
-use super::errors;
 use super::form::{Check, SettingsForm};
 use super::room::Navigation;
 use super::save::{Field, FieldError, Tab};
@@ -142,7 +141,7 @@ pub struct Editor {
     pub form: SettingsForm,
     pub lists: UserLists,
     pub saved_flat: i32,
-    pub errors: Vec<(Field, Option<u32>)>,
+    pub errors: crate::field_errors::Originals,
     pub dirty: bool,
 }
 
@@ -156,11 +155,11 @@ impl Editor {
     }
 
     pub fn clear_errors(&mut self) {
-        errors::clear(&mut self.form.window.root, &mut self.errors);
+        crate::field_errors::clear(&mut self.form.window.root, &mut self.errors);
     }
 
     pub fn show_error(&mut self, template: &Node, field: Field, message: String, width: i32) {
-        errors::display(&mut self.form.window.root, template, field, message, width, &mut self.errors);
+        crate::field_errors::display(&mut self.form.window.root, template, field.input(), message, width, &mut self.errors);
     }
 
     pub fn build_save(&mut self, vip: bool) -> Result<SaveRoomSettings, FieldError> {

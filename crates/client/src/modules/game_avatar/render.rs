@@ -1,7 +1,9 @@
-use avatar::compose::{CanvasRect, Carry, Composer, Gesture, Placed, Pose, Posture, Scale};
+use avatar::compose::{CanvasRect, Carry, Composer, EffectPose, Gesture, Placed, Pose, Posture, Scale};
+use avatar::effects::Effects;
 use avatar::figure::FigureEntry;
 use proto::messages::UnitKind;
-use render::{ComposeKind, Filter, Quad};
+use render::filter::MAX_AFTER;
+use render::{Blend, ColorMatrix, ComposeKind, Filter, Quad};
 use room::wired_effect::Look as WiredLook;
 
 use crate::engine::compose::{CompositeKey, Compositions, Purpose};
@@ -20,6 +22,13 @@ const SHADOW: &str = "std_sd_1_0_0";
 const SHADOW_LARGE: (f32, f32, f32) = (-17.0, -7.0, 10.0);
 const SHADOW_SMALL: (f32, f32, f32) = (-8.0, -3.0, 6.0);
 pub const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
+const SNOWBOARDING_EFFECT: u32 = 97;
+const FREEZE_EFFECT: u32 = 218;
+const RESERVED_SPRITES: f64 = 2.0;
+const SPRITE_DEPTH: f64 = 0.001;
+const GHOST_INK: i32 = 37;
+const GREEN_TO_ALPHA: ColorMatrix =
+    ColorMatrix([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpriteBounds {
@@ -52,6 +61,7 @@ impl SpriteBounds {
 
 pub struct AvatarPainter<'a> {
     pub content: &'a AvatarContent,
+    pub effects: &'a Effects,
     pub gamedata: &'a Gamedata,
     pub assets: &'a mut AssetStore,
     pub painter: &'a mut Painter,
@@ -79,6 +89,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
         gesture: gesture(unit, time_ms),
         dance: unit.dance.filter(|_| unit.posture.as_deref() != Some(super::POSTURE_WALK)),
         carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
+        effect: (unit.effect.id > 0).then(|| EffectPose { id: unit.effect.id, start: (unit.effect.since_ms / FRAME_MS) as u32 }),
         body: (unit.body / 45).rem_euclid(8) as u8,
         head: (unit.head / 45).rem_euclid(8) as u8,
         counter: (time_ms / FRAME_MS) as u32,
@@ -108,7 +119,9 @@ impl AvatarPainter<'_> {
         let (sx, sy, sy_sitting) = if self.scale == Scale::Small { SHADOW_SMALL } else { SHADOW_LARGE };
         let shadow = format!("{}_{SHADOW}", self.scale.prefix());
         let mut shadow_bounds = None;
+        let effect_hides_shadow = matches!(unit.effect.id, SNOWBOARDING_EFFECT | FREEZE_EFFECT);
         if (matches!(pose.posture, Posture::Stand | Posture::Walk) || can_stand_up)
+            && !effect_hides_shadow
             && let Some(lib) = self.assets.peek("hh_human_body")
             && let Some((tex, _)) = lib.sprite(&shadow)
         {
@@ -118,10 +131,19 @@ impl AvatarPainter<'_> {
             let (left, top) = (sx as i32, y as i32);
             shadow_bounds = Some(SpriteBounds { left, top, right: left + tex.w as i32, bottom: top + tex.h as i32 });
         }
-        let bounds = SpriteBounds::avatar(composer.canvas(), parts);
+        let (shift_x, shift_y) = if unit.can_stand_up { (0, 0) } else { composer.avatar_shift() };
+        for p in parts.iter_mut() {
+            p.x += shift_x;
+            p.y += shift_y;
+        }
+        let mut canvas = composer.canvas();
+        canvas.x += shift_x;
+        canvas.y += shift_y;
+        let bounds = SpriteBounds::avatar(canvas, parts);
         let map = &self.content.map;
         let count = parts.len();
-        let filter = sprite_filter(None, &self.wired.highlight);
+        let ghost = composer.tint().filter(|t| t.ink == GHOST_INK).map(|_| GREEN_TO_ALPHA);
+        let filter = with_ghost(sprite_filter(None, &self.wired.highlight), ghost);
         let composed = self.wired.alpha_multiplier != 1.0 || filter.is_some();
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();
@@ -129,7 +151,7 @@ impl AvatarPainter<'_> {
         for (i, p) in parts.iter().enumerate() {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255);
+            let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), p.alpha);
             let sort = depth - 0.01 + (count - i) as f64 * 1e-7;
             if !self.wired.click_through {
                 self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
@@ -146,13 +168,36 @@ impl AvatarPainter<'_> {
         if composed {
             self.draw_image(unit.info.index, depth, filter.as_ref());
         }
+        self.draw_effect_sprites(composer, unit, at, depth);
         if glows {
-            let out = GlowTarget { painter: self.painter, compositions: self.compositions, target: EffectTarget::Unit(unit.info.index), at, depth };
+            let out = GlowTarget {
+                painter: self.painter,
+                compositions: self.compositions,
+                target: EffectTarget::Unit(unit.info.index),
+                at,
+                depth,
+            };
             self.glow.finish_with_alpha(out, &self.wired, avatar_composite_alpha(&self.wired));
         }
         match (bounds, shadow_bounds) {
             (Some(a), Some(b)) => Some(a.union(b)),
             (a, b) => a.or(b),
+        }
+    }
+
+    fn draw_effect_sprites(&mut self, composer: &Composer, unit: &Unit, at: [f32; 2], depth: f64) {
+        let sprites = composer.sprites();
+        let count = RESERVED_SPRITES + sprites.len() as f64;
+        let base_y = (unit.base_y * self.scale.size() as f64 / 2.0) as i32;
+        for s in sprites {
+            let Some(sheet) = self.assets.peek(self.content.map.name(s.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(s.frame.x, s.frame.y, s.frame.w, s.frame.h) else { continue };
+            let y = s.y + if s.static_y { base_y } else { 0 };
+            let blend = if s.additive { Blend::Add } else { Blend::Normal };
+            let quad = Quad::sprite(tex, at[0] + s.x as f32, at[1] + y as f32, s.mirrored)
+                .blend(blend)
+                .opacity(self.wired.alpha_multiplier as f32);
+            self.painter.push(depth - 0.01 - SPRITE_DEPTH * count * s.dz as f64, quad);
         }
     }
 
@@ -176,7 +221,7 @@ impl AvatarPainter<'_> {
     }
 
     fn compose(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose, parts: &mut Vec<Placed>) {
-        let inputs = self.content.inputs();
+        let inputs = self.content.inputs_with(self.effects);
         let (gamedata, map) = (self.gamedata, &self.content.map);
         let assets = &mut *self.assets;
         composer.libraries(&inputs, figure, pose, |lib| {
@@ -184,5 +229,19 @@ impl AvatarPainter<'_> {
             let _ = assets.library(name, || gamedata.figure_url(name, rev));
         });
         composer.compose_scaled(&inputs, &StoreSource(self.assets), figure, pose, self.scale, parts);
+    }
+}
+
+fn with_ghost(filter: Option<Filter>, ghost: Option<ColorMatrix>) -> Option<Filter> {
+    let Some(ghost) = ghost else { return filter };
+    match filter {
+        None => Some(Filter { before: Some(ghost), glow: None, after: [None; MAX_AFTER] }),
+        Some(mut f) => {
+            match f.after.iter_mut().find(|slot| slot.is_none()) {
+                Some(slot) => *slot = Some(ghost),
+                None => f.before = Some(ghost),
+            }
+            Some(f)
+        }
     }
 }

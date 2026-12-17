@@ -19,17 +19,42 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **28.1%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **29.0%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 195 | 637 | 30.6 |
-| outgoing messages sent | 158 | 618 | 25.6 |
-| protocol (overall) | 353 | 1255 | 28.1 |
+| incoming messages handled | 200 | 637 | 31.4 |
+| outgoing messages sent | 164 | 618 | 26.5 |
+| protocol (overall) | 364 | 1255 | 29.0 |
+| interfaces (window layouts the reference uses, loaded by the port) | 116 | 584 | 19.9 |
 | roadmap items checked (only what has been planned so far) | 70 | 113 | 61.9 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
+
+Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
+
+| Bundle | Done | Total | % |
+|---|---|---|---|
+| avatar-editor-com | 0 | 7 | 0.0 |
+| catalog-com | 19 | 77 | 24.7 |
+| communication-demo-com | 0 | 3 | 0.0 |
+| friend-bar-com | 6 | 55 | 10.9 |
+| friend-list-com | 12 | 14 | 85.7 |
+| games-com | 0 | 14 | 0.0 |
+| groups-com | 6 | 17 | 35.3 |
+| help-com | 1 | 45 | 2.2 |
+| inventory-com | 4 | 15 | 26.7 |
+| messenger-com | 1 | 2 | 50.0 |
+| moderation-com | 0 | 12 | 0.0 |
+| navigator-com | 12 | 32 | 37.5 |
+| new-navigator | 4 | 4 | 100.0 |
+| notifications-com | 5 | 8 | 62.5 |
+| quest-engine-com | 14 | 24 | 58.3 |
+| room-ui-com | 14 | 155 | 9.0 |
+| toolbar-com | 11 | 32 | 34.4 |
+| user-defined-room-events-com | 1 | 34 | 2.9 |
+| window-manager-com | 6 | 34 | 17.6 |
 
 ## 2. Mapping and status
 
@@ -53,14 +78,14 @@ Status: done, partial, missing.
 | room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter, render::compose, client::engine::compose | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference, filters interned per frame by value, float sprite opacity, offscreen compositions baked into the atlas only on change (object images and silhouettes with knockout outer glows, 8-bit box blur passes as `GlowRenderFilter`) |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
-| game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
+| game/avatar (structure, geometry, image cache) | avatar::* | partial: AvatarStructure from HabboAvatarGeometry (canvases, body part and item order per angle, dynamic items), full actions (prevents, types, params, canvas offsets for lay and swim), per-frame animation offsets, effects (AvatarAnimation sprites, tint, direction, adds/removes, overrides, effectmap; ink add and ghost), parts looked up across every library of the figure as the reference; no greyscale palette-map effects, no whole-avatar image cache (composed every frame) |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
-| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces (large head at 3/4 on one shared sampling grid, centred on the face slot and allowed to overflow slightly; a deliberate deviation from the halved zoom image, asked by the user for legibility), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
+| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, every bubble style with its icon, emblem and pointer margins, faces as HabboFaceFocuser (large head halved, 25x25 crop), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation), history ignore button, hover-only chat help button; no flow scrolling, no font size scaling |
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, mouse scaling (scaling triggers resize their scaling target within width/height limits, WindowMouseScaler), caret blinking like the Flash TextField (solid 500 ms after a change, then 500 ms phases), new text runs drawn in the frame they appear, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window); no pet and bot infostands, bot name bubble, badge details popup, rarity and limited plaques, purchase buttons |
-| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window; no seasonal rows, connected accounts, word filter |
+| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window, seasonal currency indicators, activity point icons (diamonds), unseen item counters on toolbar icons, targeted offers (game_offers); no connected accounts, word filter, HC center, video offers |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets |
-| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
+| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings, alternating row backgrounds, create room window, somewhere new, promote room; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
 | game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
@@ -152,7 +177,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
 - [x] performance: inventory spent 62 ms per frame looking up every thumb by name in the whole window tree (O(n²)); visible thumbs now come from one tree pass and pet and bot images are cached
 - [ ] performance: atlas occupancy and VRAM (84 pages at 14 % use on the live hotel before the guillotine allocator); verify with the overlay
-- [ ] unhandled packets seen on the live hotel, to port: VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurniRecolorUpdate, AvatarEffect, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, UnseenItems, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
+- [ ] unhandled packets seen on the live hotel, to port: VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurniRecolorUpdate, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)

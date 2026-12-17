@@ -27,6 +27,7 @@ pub mod game_inventory;
 pub mod game_messenger;
 pub mod game_navigator;
 pub mod game_notifications;
+pub mod game_offers;
 pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
@@ -43,6 +44,7 @@ pub mod game_wall_items;
 pub mod game_wired;
 pub mod game_wired_effects;
 pub mod game_wired_environment;
+pub mod game_wired_menu;
 
 use crate::host::Modules;
 
@@ -76,6 +78,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()
+        .register::<game_offers::Offers>()
         .register::<game_inventory::Inventory>()
         .register::<game_achievements::Achievements>()
         .register::<game_quests::Quests>()
@@ -88,6 +91,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired::Wired>()
         .register::<game_wired_effects::WiredEffectsModule>()
         .register::<game_wired_environment::WiredEnvironment>()
+        .register::<game_wired_menu::WiredMenu>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>()

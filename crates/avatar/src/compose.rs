@@ -2,13 +2,16 @@ use std::fmt::Write;
 
 use assets::library::AssetFrame;
 
-use crate::actions::{ActionDef, Actions};
+use crate::actions::{ActionId, Actions};
 use crate::animation::Animations;
-use crate::data::{BodyPart, Geometry, flipped_kind, items, keeps_direction_when_flipped, paint_order};
-use crate::effects::{EffectAnimation, Override};
+pub use crate::data::Scale;
+use crate::data::{BodyPart, Geometry, is_flipped, keeps_direction_when_flipped};
+use crate::effects::{AvatarTint, EffectMap, EffectRef, Effects, LayerKind};
 use crate::figure::{FigureData, FigureEntry, FigureMap, LibraryId};
+use crate::geometry::{AvatarGeometry, AvatarSet, Canvas, DynamicItem};
 use crate::kind;
 use crate::kind::PartKind;
+use crate::param::Param;
 
 pub const SCALE: i32 = 64;
 
@@ -21,18 +24,13 @@ pub enum Posture {
     Lay,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum Scale {
-    #[default]
-    Large,
-    Small,
-}
-
-impl Scale {
-    pub fn prefix(self) -> &'static str {
+impl Posture {
+    pub fn state(self) -> &'static str {
         match self {
-            Scale::Large => "h",
-            Scale::Small => "sh",
+            Posture::Stand => "std",
+            Posture::Walk => "mv",
+            Posture::Sit => "sit",
+            Posture::Lay => "lay",
         }
     }
 }
@@ -51,8 +49,6 @@ pub enum Gesture {
     Angry,
     Surprised,
     Sleep,
-    Carry,
-    Use,
 }
 
 impl Gesture {
@@ -81,19 +77,6 @@ impl Gesture {
             Gesture::Angry => "agr",
             Gesture::Surprised => "srp",
             Gesture::Sleep => "Sleep",
-            Gesture::Carry => "cri",
-            Gesture::Use => "usei",
-        }
-    }
-}
-
-impl Posture {
-    pub fn state(self) -> &'static str {
-        match self {
-            Posture::Stand => "std",
-            Posture::Walk => "mv",
-            Posture::Sit => "sit",
-            Posture::Lay => "lay",
         }
     }
 }
@@ -104,12 +87,19 @@ pub struct Carry {
     pub using: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EffectPose {
+    pub id: u32,
+    pub start: u32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Pose {
     pub posture: Posture,
     pub gesture: Option<Gesture>,
     pub dance: Option<u8>,
     pub carry: Option<Carry>,
+    pub effect: Option<EffectPose>,
     pub body: u8,
     pub head: u8,
     pub counter: u32,
@@ -127,32 +117,19 @@ pub struct Placed {
     pub y: i32,
     pub mirrored: bool,
     pub tint: Option<u32>,
+    pub alpha: u8,
 }
 
-struct Collected {
-    kind: PartKind,
-    id: u32,
-    tint: Option<u32>,
-    library: Option<LibraryId>,
-}
-
-#[derive(Clone, Copy)]
-struct Request<'a> {
-    figure: &'a [FigureEntry],
-    pose: Pose,
-    scale: Scale,
-    only: Option<BodyPart>,
-}
-
-#[derive(Clone, Copy)]
-struct AssetKey<'a> {
-    scale: Scale,
-    apd: &'a str,
-    base: &'a str,
-    kind: PartKind,
-    id: u32,
-    dir: u8,
-    frame: u8,
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct EffectSprite {
+    pub library: LibraryId,
+    pub frame: AssetFrame,
+    pub x: i32,
+    pub y: i32,
+    pub mirrored: bool,
+    pub static_y: bool,
+    pub dz: i32,
+    pub additive: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -163,8 +140,8 @@ pub struct Portrait {
 }
 
 pub fn standing_origin() -> (i32, i32) {
-    let canvas = Geometry::Vertical.canvas();
-    (-SCALE / 2 - (canvas.width - SCALE) / 2, -canvas.height + SCALE / 4)
+    let (w, h) = (90, 130);
+    (-SCALE / 2 - (w - SCALE) / 2, -h + SCALE / 4)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -175,98 +152,156 @@ pub struct CanvasRect {
     pub height: i32,
 }
 
-pub struct Composer {
-    name: String,
-    collected: Vec<Collected>,
-    hidden: Vec<PartKind>,
-    canvas: CanvasRect,
-}
-
-impl Default for Composer {
-    fn default() -> Self {
-        Self { name: String::with_capacity(48), collected: Vec::new(), hidden: Vec::new(), canvas: CanvasRect::default() }
-    }
-}
-
 pub struct Inputs<'a> {
     pub data: &'a FigureData,
     pub map: &'a FigureMap,
     pub animations: &'a Animations,
     pub actions: &'a Actions,
-    pub dances: &'a [EffectAnimation],
+    pub geometry: &'a AvatarGeometry,
+    pub effects: &'a Effects,
+    pub effect_map: &'a EffectMap,
 }
 
-fn arm_exception(kind: PartKind, apd: &str) -> bool {
-    let left = [kind!("lh"), kind!("ls"), kind!("lc"), kind!("mcl")].contains(&kind);
-    let right = [kind!("rh"), kind!("rs"), kind!("rc"), kind!("mcr")].contains(&kind);
-    (left && apd == "wav")
-        || (right && apd == "drk")
-        || (kind == kind!("rh") && apd == "blw")
-        || (kind == kind!("lh") && (apd == "sig" || apd == "respect"))
+#[derive(Clone, Copy)]
+struct Active {
+    action: ActionId,
+    param: Param,
+    start: u32,
+    overriding: Param,
+    animation: Option<EffectRef>,
+}
+
+impl Active {
+    fn plain(action: ActionId, param: Param) -> Self {
+        Self { action, param, start: 0, overriding: Param::default(), animation: None }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Frames {
+    Count(u32),
+    Part(ActionId),
+}
+
+#[derive(Clone, Copy)]
+struct Container {
+    kind: PartKind,
+    id: Param,
+    flipped: PartKind,
+    tint: Option<u32>,
+    alpha: u8,
+    frames: Frames,
+    libs: (u16, u16),
+}
+
+#[derive(Clone, Copy)]
+struct Drawn {
+    library: LibraryId,
+    frame: AssetFrame,
+    reg: (i32, i32),
+    exception: bool,
+    tint: Option<u32>,
+    alpha: u8,
+}
+
+#[derive(Clone, Copy)]
+struct Request<'a> {
+    figure: &'a [FigureEntry],
+    pose: Pose,
+    scale: Scale,
+    set: AvatarSet,
+}
+
+#[derive(Clone, Copy)]
+struct Target {
+    scale: Scale,
+    canvas: Canvas,
+    origin: (i32, i32),
+}
+
+#[derive(Default)]
+pub struct Composer {
+    name: String,
+    key: String,
+    actions: Vec<Active>,
+    snapshot: Vec<Active>,
+    assigned: [Option<u8>; 11],
+    dynamic: Vec<DynamicItem>,
+    appended: Vec<(PartKind, Option<u32>)>,
+    hidden: Vec<PartKind>,
+    items: Vec<PartKind>,
+    active_parts: Vec<PartKind>,
+    containers: Vec<Container>,
+    figure_parts: Vec<Container>,
+    libs: Vec<LibraryId>,
+    figure_libs: Vec<LibraryId>,
+    drawn: Vec<Drawn>,
+    sprites: Vec<EffectSprite>,
+    canvas: CanvasRect,
+    avatar_shift: (i32, i32),
+    canvas_z: f64,
+    tint: Option<AvatarTint>,
+    geometry: Geometry,
+    lift: i32,
+}
+
+const BODY: &str = "hh_human_body";
+const ITEMS: &str = "hh_human_item";
+
+fn wrap_direction(dir: i32, offset: i32) -> u8 {
+    let mut d = dir + offset;
+    if offset < 0 {
+        if d < 0 {
+            d += 8;
+        } else if d > 7 {
+            d = 8 - d;
+        }
+    } else if d < 0 {
+        d += 8;
+    } else if d > 7 {
+        d -= 8;
+    }
+    d.clamp(0, 7) as u8
+}
+
+fn normalize(dir: i32) -> u8 {
+    dir.rem_euclid(8) as u8
 }
 
 impl Composer {
+    pub fn canvas(&self) -> CanvasRect {
+        self.canvas
+    }
+
+    pub fn sprites(&self) -> &[EffectSprite] {
+        &self.sprites
+    }
+
+    pub fn avatar_shift(&self) -> (i32, i32) {
+        self.avatar_shift
+    }
+
+    pub fn tint(&self) -> Option<AvatarTint> {
+        self.tint
+    }
+
+    pub fn canvas_z(&self) -> f64 {
+        self.canvas_z
+    }
+
+    pub fn posture_offset(&self) -> i32 {
+        self.lift
+    }
+
     pub fn libraries(&mut self, inputs: &Inputs, figure: &[FigureEntry], pose: Pose, mut need: impl FnMut(LibraryId)) {
-        self.collect(inputs, figure);
-        self.hold(pose);
-        for c in &self.collected {
-            for kind in [c.kind, flipped_kind(c.kind)] {
-                if let Some(lib) = inputs.map.library(kind, c.id) {
-                    need(lib);
-                }
-            }
-            if let Some(lib) = c.library {
-                need(lib);
-            }
+        self.collect_figure_libs(inputs, figure, pose);
+        for &lib in &self.figure_libs {
+            need(lib);
         }
-        if let Some(body) = inputs.map.find("hh_human_body") {
-            need(body);
-        }
-    }
-
-    fn collect(&mut self, inputs: &Inputs, figure: &[FigureEntry]) {
-        self.collected.clear();
-        self.hidden.clear();
-        for entry in figure {
-            let Some((settype, set)) = inputs.data.set(entry.kind, entry.set) else { continue };
-            self.hidden.extend_from_slice(&set.hidden);
-            let shared = set.parts.iter().find_map(|p| inputs.map.library(p.kind, p.id));
-            for part in &set.parts {
-                let tint = (part.color_index > 0 && part.kind != kind!("ey"))
-                    .then(|| entry.colors.get(part.color_index as usize - 1))
-                    .flatten()
-                    .and_then(|&c| inputs.data.color(settype.palette, c));
-                let library = inputs.map.library(part.kind, part.id).or(shared);
-                self.collected.push(Collected { kind: part.kind, id: part.id, tint, library });
-            }
-        }
-    }
-
-    fn hold(&mut self, pose: Pose) {
-        if let Some(carry) = pose.carry {
-            self.collected.push(Collected { kind: kind!("ri"), id: carry.item, tint: None, library: None });
-        }
-    }
-
-    fn resolve(&mut self, source: &impl AssetSource, library: &str, key: AssetKey) -> Option<AssetFrame> {
-        let AssetKey { scale, apd, base, kind, id, dir, frame } = key;
-        let prefix = scale.prefix();
-        for (action, f) in [(apd, frame), (apd, 0), (base, frame), (base, 0)] {
-            self.name.clear();
-            let _ = write!(self.name, "{prefix}_{action}_{kind}_{id}_{dir}_{f}");
-            if let Some(found) = source.frame(library, &self.name) {
-                return Some(found);
-            }
-        }
-        None
     }
 
     pub fn compose(&mut self, inputs: &Inputs, source: &impl AssetSource, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Placed>) {
         self.compose_scaled(inputs, source, figure, pose, Scale::Large, out);
-    }
-
-    pub fn canvas(&self) -> CanvasRect {
-        self.canvas
     }
 
     pub fn compose_scaled(
@@ -278,7 +313,7 @@ impl Composer {
         scale: Scale,
         out: &mut Vec<Placed>,
     ) {
-        self.compose_parts(inputs, source, Request { figure, pose, scale, only: None }, out);
+        self.compose_parts(inputs, source, Request { figure, pose, scale, set: AvatarSet::Full }, out);
     }
 
     pub fn compose_portrait(
@@ -291,255 +326,543 @@ impl Composer {
     ) {
         let Portrait { scale, dir, head_only } = portrait;
         let pose = Pose { body: dir, head: dir, ..Pose::default() };
-        let only = head_only.then_some(BodyPart::Head);
-        self.compose_parts(inputs, source, Request { figure, pose, scale, only }, out);
+        let set = if head_only { AvatarSet::Head } else { AvatarSet::Full };
+        self.compose_parts(inputs, source, Request { figure, pose, scale, set }, out);
+    }
+
+    fn push_action(&mut self, inputs: &Inputs, state: &str, param: Param, start: u32) {
+        if let Some(action) = inputs.actions.state(state) {
+            self.actions.push(Active { action, param, start, overriding: Param::default(), animation: None });
+        }
+    }
+
+    fn request_actions(&mut self, inputs: &Inputs, pose: Pose) {
+        self.actions.clear();
+        self.push_action(inputs, pose.posture.state(), Param::default(), 0);
+        if let Some(g) = pose.gesture {
+            self.push_action(inputs, g.state(), Param::default(), 0);
+        }
+        if let Some(d) = pose.dance {
+            self.push_action(inputs, "dance", Param::number(d as u32), 0);
+        }
+        if let Some(carry) = pose.carry {
+            let item = Param::number(carry.item);
+            for (state, on) in [("cri", true), ("usei", carry.using)] {
+                if let Some(def) = inputs.actions.get(state).filter(|_| on) {
+                    let param = def.parameter(item.as_str());
+                    self.push_action(inputs, state, param, 0);
+                }
+            }
+        }
+        if let Some(effect) = pose.effect {
+            self.push_action(inputs, "fx", Param::number(effect.id), effect.start);
+        }
+    }
+
+    fn sort_actions(&mut self, inputs: &Inputs) {
+        let actions = inputs.actions;
+        self.snapshot.clear();
+        self.snapshot.append(&mut self.actions);
+        for a in &self.snapshot {
+            let def = actions.def(a.action);
+            let prevented = self.snapshot.iter().any(|other| {
+                let o = actions.def(other.action);
+                o.prevents.iter().chain(o.type_prevents(other.param.as_str())).any(|p| {
+                    if &*def.state == "fx" { p.strip_prefix("fx.").is_some_and(|rest| rest == a.param.as_str()) } else { **p == *def.state }
+                })
+            });
+            if !prevented {
+                self.actions.push(*a);
+            }
+        }
+        self.actions.sort_by_key(|a| std::cmp::Reverse(actions.def(a.action).precedence));
+        for i in 0..self.actions.len() {
+            let def = actions.def(self.actions[i].action);
+            if !def.animation {
+                continue;
+            }
+            if self.actions[i].param.is_empty() {
+                self.actions[i].param = Param::new("1");
+            }
+            self.key.clear();
+            let _ = write!(self.key, "{}.{}", def.state, self.actions[i].param);
+            let animation = inputs.effects.find(&self.key);
+            self.actions[i].animation = animation;
+            let Some(anim) = animation.map(|r| inputs.effects.at(r)).filter(|a| a.has_overrides()) else { continue };
+            let mut overriding = Param::default();
+            for other in &self.actions {
+                if let Some(name) = anim.overriding_action(&actions.def(other.action).state) {
+                    overriding = Param::new(name);
+                }
+            }
+            self.actions[i].overriding = overriding;
+        }
+    }
+
+    fn active_body_parts(&mut self, inputs: &Inputs, index: usize) -> [bool; 11] {
+        let mut set = [false; 11];
+        let active = self.actions[index];
+        let def = inputs.actions.def(active.action);
+        let geometry = def.geometry;
+        if def.animation {
+            let Some(anim) = active.animation.map(|r| inputs.effects.at(r)) else { return set };
+            anim.animated_body_parts(active.overriding.as_str(), |p| set[p.index()] = true);
+            for &item in &anim.removes {
+                if let Some(p) = inputs.geometry.body_part_of(geometry, item, &self.dynamic) {
+                    set[p.index()] = true;
+                }
+            }
+            for add in &anim.adds {
+                if !inputs.geometry.has_body_part(geometry, add.align) {
+                    continue;
+                }
+                let known = inputs.geometry.has_item(geometry, add.align, add.id)
+                    || self.dynamic.iter().any(|d| d.geometry == geometry && d.part == add.align && d.kind == add.id);
+                if !known {
+                    self.dynamic.push(DynamicItem { geometry, part: add.align, kind: add.id });
+                }
+                if !self.appended.iter().any(|(k, _)| *k == add.id) {
+                    self.appended.push((add.id, add.base.is_empty().then_some(1)));
+                }
+                set[add.align.index()] = true;
+            }
+            return set;
+        }
+        for &kind in inputs.actions.active_parts(&def.part_set) {
+            if let Some(p) = inputs.geometry.body_part_of(geometry, kind, &self.dynamic) {
+                set[p.index()] = true;
+            }
+        }
+        set
+    }
+
+    fn append_to_figure(&self, inputs: &Inputs, kind: PartKind) -> Option<Option<u32>> {
+        let base = inputs.actions.part(kind);
+        if let Some(&(_, static_id)) = self.appended.iter().find(|(k, _)| *k == kind) {
+            return Some(static_id.or(base.and_then(|p| p.static_id)));
+        }
+        base.filter(|p| p.append_to_figure).map(|p| p.static_id)
     }
 
     fn compose_parts(&mut self, inputs: &Inputs, source: &impl AssetSource, request: Request, out: &mut Vec<Placed>) {
-        let Request { figure, pose, scale, only } = request;
+        let Request { figure, pose, scale, set } = request;
         out.clear();
-        self.collect(inputs, figure);
-        self.hold(pose);
-        let carrying = pose.carry.map(|c| if c.using { Gesture::Use } else { Gesture::Carry });
-        let mut active: Vec<&ActionDef> = ["std", pose.posture.state()]
-            .into_iter()
-            .chain(pose.gesture.map(Gesture::state))
-            .chain(carrying.map(Gesture::state))
-            .filter_map(|s| inputs.actions.get(s))
-            .collect();
-        active.sort_by_key(|a| std::cmp::Reverse(a.precedence));
-        active.dedup_by(|a, b| a.state == b.state);
-        let geometry = active.iter().filter(|a| a.main).min_by_key(|a| a.precedence).map_or(Geometry::Vertical, |a| a.geometry);
-        let horizontal = geometry == Geometry::Horizontal;
-        let (body_dir, head_dir) = match pose.posture {
-            Posture::Lay => {
-                let d = if pose.body == 0 { 4 } else { 2 };
-                (d, d)
+        self.sprites.clear();
+        self.dynamic.clear();
+        self.appended.clear();
+        self.avatar_shift = (0, 0);
+        self.canvas_z = 0.0;
+        self.tint = None;
+        self.canvas = CanvasRect::default();
+        self.request_actions(inputs, pose);
+        self.sort_actions(inputs);
+        let default = inputs.actions.default_action();
+        self.assigned = [None; 11];
+        let mut main: Option<ActionId> = default;
+        let mut direction: Option<i32> = None;
+        for i in 0..self.actions.len() {
+            let def = inputs.actions.def(self.actions[i].action);
+            if def.apd.is_empty() {
+                continue;
             }
-            _ => (pose.body % 8, pose.head % 8),
-        };
-        let canvas = geometry.canvas();
-        let base = if geometry == Geometry::Horizontal { "lay" } else { "std" };
-        let (t0, t1) = match (pose.posture, body_dir) {
-            (Posture::Lay, 4) => (-17, 17),
-            (Posture::Lay, _) => (22, 17),
-            _ => (0, 0),
-        };
-        let lift = if matches!(pose.posture, Posture::Sit | Posture::Lay) { SCALE / 2 } else { 0 };
-        let room_x = -SCALE / 2 + t0 - (canvas.width - SCALE) / 2;
-        let room_y = -canvas.height + SCALE / 4 + t1 + lift;
+            if def.main {
+                main = Some(self.actions[i].action);
+            }
+            let parts = self.active_body_parts(inputs, i);
+            for (slot, on) in self.assigned.iter_mut().zip(parts) {
+                if on {
+                    *slot = Some(i as u8);
+                }
+            }
+            if let Some(anim) = self.actions[i].animation.map(|r| inputs.effects.at(r)) {
+                if anim.direction.is_some() {
+                    direction = anim.direction;
+                }
+                if anim.avatar.is_some() {
+                    self.tint = anim.avatar;
+                }
+            }
+        }
+        let Some(main) = main else { return };
+        let main_def = inputs.actions.def(main);
+        let geometry = main_def.geometry;
+        self.geometry = geometry;
+        let lay = &*main_def.state == "lay";
+        let requested_body = if pose.posture == Posture::Lay { if pose.body % 8 == 0 { 4 } else { 2 } } else { pose.body % 8 };
+        let requested_head = if pose.posture == Posture::Lay { requested_body } else { pose.head % 8 };
+        let offset = direction.unwrap_or(0);
+        let body_dir = normalize(requested_body as i32 + offset);
+        let head_turn_prevented = self.actions.iter().any(|a| {
+            let def = inputs.actions.def(a.action);
+            !(&*def.state == "Sleep" && !lay) && def.prevents_head_turn(a.param.as_str())
+        });
+        let head_dir = if head_turn_prevented { body_dir } else { normalize(requested_head as i32 + offset) };
+        let Some(canvas) = inputs.geometry.canvas(scale, geometry) else { return };
+        let mut canvas_offset = ([0, 0], 0.0);
+        for a in &self.actions {
+            if let Some(o) = inputs.actions.def(a.action).offsets(scale, body_dir) {
+                canvas_offset = o;
+            }
+        }
+        let ([tx, ty], tz) = canvas_offset;
+        self.canvas_z = tz;
+        let size = scale.size();
+        self.lift = if matches!(pose.posture, Posture::Sit | Posture::Lay) { size / 2 } else { 0 };
+        let room_x = (-size + 2 * tx - (canvas.width - size)) / 2;
+        let room_y = -canvas.height + size / 4 + ty + self.lift;
         self.canvas = CanvasRect { x: room_x, y: room_y, width: canvas.width, height: canvas.height };
+        self.collect_figure_libs(inputs, figure, pose);
+        let target = Target { scale, canvas, origin: (room_x, room_y) };
+        let count = inputs.geometry.body_parts(set, geometry, body_dir).len();
+        for n in (0..count).rev() {
+            let part = inputs.geometry.body_parts(set, geometry, body_dir)[n];
+            let dir = if part == BodyPart::Head { head_dir } else { body_dir };
+            self.body_part(inputs, source, figure, (part, dir), target, pose.counter, default, out);
+        }
+        self.place_sprites(inputs, source, pose.counter, body_dir, scale);
+    }
 
-        let dance: &[Override] = match pose.dance.filter(|_| pose.posture == Posture::Stand) {
-            Some(d) => inputs.dances.get(d as usize - 1).map_or(&[], |e| e.frame(pose.counter)),
-            None => &[],
-        };
-        for &part in paint_order(geometry, body_dir).iter().filter(|&&p| only.is_none_or(|o| o == p)) {
-            let step = dance.iter().find(|o| o.part == part);
-            let base_dir = if part == BodyPart::Head { head_dir } else { body_dir };
-            let dir = step.map_or(base_dir, |o| (base_dir as i32 + o.dd).rem_euclid(8) as u8);
-            let action = active
-                .iter()
-                .rev()
-                .find(|a| inputs.actions.active_parts(&a.part_set).is_some_and(|set| items(part, geometry).iter().any(|i| set.contains(i))))
-                .or(active.first())
-                .copied();
-            let action = step.and_then(|o| inputs.actions.by_id(&o.action)).or(action);
-            let Some(action) = action else { continue };
-            let (shift_x, shift_y) = step.map_or((0, 0), |o| (o.dx, o.dy));
-            let action_apd: &str = match (&action.lay_apd, horizontal) {
-                (Some(lay), true) => lay,
-                _ => &action.apd,
+    fn collect_figure_libs(&mut self, inputs: &Inputs, figure: &[FigureEntry], pose: Pose) {
+        self.figure_libs.clear();
+        for entry in figure {
+            let Some((_, set)) = inputs.data.set(entry.kind, entry.set) else { continue };
+            for part in &set.parts {
+                for lib in inputs.map.libraries(part.kind, part.id) {
+                    if !self.figure_libs.contains(&lib) {
+                        self.figure_libs.push(lib);
+                    }
+                }
+            }
+        }
+        if let Some(effect) = pose.effect {
+            self.key.clear();
+            let _ = write!(self.key, "{}", effect.id);
+            for &lib in inputs.effect_map.libraries(&self.key) {
+                if !self.figure_libs.contains(&lib) {
+                    self.figure_libs.push(lib);
+                }
+            }
+        }
+        if let Some(dance) = pose.dance {
+            self.key.clear();
+            let _ = write!(self.key, "dance.{dance}");
+            for &lib in inputs.effect_map.libraries(&self.key) {
+                if !self.figure_libs.contains(&lib) {
+                    self.figure_libs.push(lib);
+                }
+            }
+        }
+        for name in [BODY, ITEMS] {
+            if let Some(lib) = inputs.map.find(name)
+                && !self.figure_libs.contains(&lib)
+            {
+                self.figure_libs.push(lib);
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn body_part(
+        &mut self,
+        inputs: &Inputs,
+        source: &impl AssetSource,
+        figure: &[FigureEntry],
+        (part, base_dir): (BodyPart, u8),
+        target: Target,
+        counter: u32,
+        default: Option<ActionId>,
+        out: &mut Vec<Placed>,
+    ) {
+        let assigned = self.assigned[part.index()].map(|i| self.actions[i as usize]);
+        let Some(body_action) = assigned.or_else(|| default.map(|a| Active::plain(a, Param::default()))) else { return };
+        let scale = target.scale;
+        let def = inputs.actions.def(body_action.action);
+        let mut frame = if def.start_from_zero { counter as i64 - body_action.start as i64 } else { counter as i64 };
+        let mut dir = base_dir;
+        let mut apd_action = body_action;
+        let mut parts_action = body_action;
+        let mut shift = (0, 0);
+        self.hidden.clear();
+        let mut layer_items: &[(PartKind, Param)] = &[];
+        if def.animation
+            && let Some(anim) = body_action.animation.map(|r| inputs.effects.at(r))
+        {
+            let elapsed = counter as i64 - body_action.start as i64;
+            if let Some(layer) = anim.layer(elapsed, part, body_action.overriding.as_str()) {
+                shift = if scale == Scale::Large { (layer.dx, layer.dy) } else { (layer.dx / 2, layer.dy / 2) };
+                frame = layer.frame as i64;
+                let layer_action = layer.action.as_deref().and_then(|id| inputs.actions.by_id(id)).map(|a| Active::plain(a, layer.base));
+                if let Some(a) = layer_action {
+                    apd_action = a;
+                    if layer.kind == LayerKind::BodyPart {
+                        parts_action = a;
+                    }
+                }
+                dir = wrap_direction(base_dir as i32, layer.dd);
+                layer_items = &layer.items;
+            }
+            self.hidden.extend_from_slice(&anim.removes);
+        }
+        let parts_def = inputs.actions.def(parts_action.action);
+        let (fx, fy) = inputs.animations.offset(&parts_def.id, dir, frame.max(0) as u32, part);
+        let (fx, fy) = if scale == Scale::Large { (fx, fy) } else { (fx / 2, fy / 2) };
+        let offset = (shift.0 + fx, shift.1 + fy);
+        self.collect_parts(inputs, figure, part, dir, parts_action, layer_items);
+        let flipped = is_flipped(dir);
+        let mut apd: &str = &inputs.actions.def(apd_action.action).apd;
+        let base = if self.geometry == Geometry::Horizontal { "lay" } else { "std" };
+        self.drawn.clear();
+        for idx in (0..self.containers.len()).rev() {
+            let c = self.containers[idx];
+            if (dir == 7 && (c.kind == kind!("fc") || c.kind == kind!("ey"))) || (c.kind == kind!("ri") && c.id.is_empty()) {
+                continue;
+            }
+            let (number, frame_apd) = match c.frames {
+                Frames::Count(n) => (frame.rem_euclid(n.max(1) as i64) as u32, None),
+                Frames::Part(action) => match inputs.animations.frames(&inputs.actions.def(action).id, c.kind) {
+                    Some(list) if !list.is_empty() => {
+                        let f = &list[frame.rem_euclid(list.len() as i64) as usize];
+                        (f.number as u32, f.apd.as_deref())
+                    }
+                    _ => (0, None),
+                },
             };
-            let flipped = (4..=6).contains(&dir);
-            let k = if action_apd == "lay" { 0 } else { 67 };
-            for &item in items(part, geometry) {
-                if self.hidden.contains(&item) || (dir == 7 && (item == kind!("fc") || item == kind!("ey"))) {
+            if let Some(a) = frame_apd {
+                apd = a;
+            }
+            let exception = flipped && keeps_direction_when_flipped(c.kind, apd);
+            let (asset_kind, asset_dir) = if flipped && !exception { (c.flipped, 6 - dir) } else { (c.kind, dir) };
+            let Some((library, found)) = self.resolve(inputs, source, c, (scale, apd, base), (asset_kind, asset_dir, number)) else {
+                continue;
+            };
+            let w = found.w as i32;
+            let ox = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 };
+            let ox = if exception { ox + scale.exception_shift() } else { ox };
+            self.drawn.push(Drawn { library, frame: found, reg: (ox, found.reg_y as i32), exception, tint: c.tint, alpha: c.alpha });
+        }
+        if self.drawn.is_empty() {
+            return;
+        }
+        let shift_x = if flipped && apd != "lay" { scale.flip_shift() } else { 0 };
+        let reg_x = |d: &Drawn| if d.exception { -d.reg.0 + d.frame.w as i32 } else { d.reg.0 };
+        let left = self.drawn.iter().map(|d| -reg_x(d)).min().unwrap_or(0);
+        let right = self.drawn.iter().map(|d| -reg_x(d) + d.frame.w as i32).max().unwrap_or(0);
+        let top = self.drawn.iter().map(|d| -d.reg.1).min().unwrap_or(0);
+        let width = right - left;
+        let canvas = target.canvas;
+        let union_x = if flipped { -right } else { left } + shift_x;
+        let px = (2 * (union_x + offset.0 + canvas.dx) + (canvas.width - scale.size())) / 2;
+        let py = canvas.height - scale.floor_margin() + top + offset.1 + canvas.dy;
+        let (room_x, room_y) = target.origin;
+        for d in &self.drawn {
+            let w = d.frame.w as i32;
+            let local = -left - reg_x(d);
+            let x = if flipped { width - (local + w) } else { local };
+            out.push(Placed {
+                library: d.library,
+                frame: d.frame,
+                x: room_x + px + x,
+                y: room_y + py - top - d.reg.1,
+                mirrored: (flipped != d.exception) != d.frame.flip_h,
+                tint: d.tint,
+                alpha: d.alpha,
+            });
+        }
+    }
+
+    fn collect_parts(
+        &mut self,
+        inputs: &Inputs,
+        figure: &[FigureEntry],
+        part: BodyPart,
+        dir: u8,
+        action: Active,
+        items: &[(PartKind, Param)],
+    ) {
+        let def = inputs.actions.def(action.action);
+        self.containers.clear();
+        self.figure_parts.clear();
+        self.libs.clear();
+        self.active_parts.clear();
+        self.active_parts.extend_from_slice(inputs.actions.active_parts(&def.part_set));
+        let anim = action.animation.filter(|_| def.animation).map(|r| inputs.effects.at(r));
+        let count = anim.map_or(1, |a| a.frame_count(action.overriding.as_str()).max(1) as u32);
+        if let Some(anim) = anim {
+            let mut animated = false;
+            anim.animated_body_parts(action.overriding.as_str(), |p| animated |= p == part);
+            if animated {
+                for d in self.dynamic.iter().filter(|d| d.part == part && d.geometry == self.geometry) {
+                    self.active_parts.push(d.kind);
+                }
+            }
+        }
+        let frames = |kind: PartKind| {
+            if inputs.animations.frames(&def.id, kind).is_some() { Frames::Part(action.action) } else { Frames::Count(count) }
+        };
+        inputs.geometry.items(self.geometry, part, dir, &self.dynamic, &mut self.items);
+        for entry in figure {
+            if items.iter().any(|(k, _)| *k == entry.kind) {
+                continue;
+            }
+            let Some((settype, set)) = inputs.data.set(entry.kind, entry.set) else { continue };
+            if !inputs.data.has_palette(settype.palette) {
+                continue;
+            }
+            let lib_start = self.libs.len();
+            for p in &set.parts {
+                for lib in inputs.map.libraries(p.kind, p.id) {
+                    if !self.libs[lib_start..].contains(&lib) {
+                        self.libs.push(lib);
+                    }
+                }
+            }
+            let libs = (lib_start as u16, self.libs.len() as u16);
+            self.hidden.extend_from_slice(&set.hidden);
+            for p in set.parts.iter().filter(|p| self.items.contains(&p.kind)) {
+                let tint = (p.color_index > 0 && p.kind != kind!("ey"))
+                    .then(|| entry.colors.get(p.color_index as usize - 1))
+                    .flatten()
+                    .and_then(|&c| inputs.data.color(settype.palette, c));
+                self.figure_parts.push(Container {
+                    kind: p.kind,
+                    id: Param::number(p.id),
+                    flipped: inputs.actions.flipped(p.kind),
+                    tint,
+                    alpha: 255,
+                    frames: frames(p.kind),
+                    libs,
+                });
+            }
+        }
+        for i in 0..self.items.len() {
+            let kind = self.items[i];
+            let mut matched = false;
+            for c in &self.figure_parts {
+                if c.kind != kind {
                     continue;
                 }
-                for i in 0..self.collected.len() {
-                    let Collected { kind, id, tint, library: fallback } = self.collected[i];
-                    if kind != item {
-                        continue;
-                    }
-                    let exception = keeps_direction_when_flipped(kind) || arm_exception(kind, action_apd);
-                    let (asset_kind, asset_dir, mirrored) = match (flipped, exception) {
-                        (true, false) => (flipped_kind(kind), 6 - dir, true),
-                        _ => (kind, dir, false),
-                    };
-                    let frame_index = step.map_or(pose.counter as usize, |o| o.frame as usize);
-                    let (number, apd) = match inputs.animations.frames(&action.id, kind) {
-                        Some(frames) if !frames.is_empty() => {
-                            let f = &frames[frame_index % frames.len()];
-                            (f.number, f.apd.as_deref().unwrap_or(action_apd))
-                        }
-                        _ => (0, action_apd),
-                    };
-                    let Some(library) = inputs.map.library(asset_kind, id).or_else(|| inputs.map.library(kind, id)).or(fallback) else {
-                        continue;
-                    };
-                    let Some(frame) = self.resolve(
-                        source,
-                        inputs.map.name(library),
-                        AssetKey { scale, apd, base, kind: asset_kind, id, dir: asset_dir, frame: number },
-                    ) else {
-                        continue;
-                    };
-                    let (oy, w) = (frame.reg_y as i32, frame.w as i32);
-                    let ox = if frame.flip_h { w - frame.reg_x as i32 } else { frame.reg_x as i32 };
-                    let y = canvas.dy + (canvas.height - 16) - oy;
-                    let x = match (flipped, exception) {
-                        (false, _) => canvas.reg_x + canvas.dx - ox,
-                        (true, false) => canvas.reg_x + canvas.dx + k + ox - w,
-                        (true, true) => canvas.reg_x + canvas.dx + k - 65 - ox,
-                    };
-                    let mirrored = mirrored != frame.flip_h;
-                    out.push(Placed { library, frame, x: room_x + x + shift_x, y: room_y + y + shift_y, mirrored, tint });
+                matched = true;
+                if !self.hidden.contains(&kind) {
+                    self.containers.push(*c);
                 }
+            }
+            if matched {
+                continue;
+            }
+            if let Some(&(_, base)) = items.iter().find(|(k, _)| *k == kind) {
+                self.containers.push(Container {
+                    kind,
+                    id: base,
+                    flipped: kind,
+                    tint: None,
+                    alpha: 255,
+                    frames: frames(kind),
+                    libs: (0, 0),
+                });
+                continue;
+            }
+            if !self.active_parts.contains(&kind) || inputs.geometry.body_part_of(self.geometry, kind, &self.dynamic) != Some(part) {
+                continue;
+            }
+            let Some(static_id) = self.append_to_figure(inputs, kind) else { continue };
+            let id = match static_id {
+                Some(s) => Param::number(s),
+                None if action.param.is_empty() => Param::new("1"),
+                None => action.param,
+            };
+            let blend = anim.and_then(|a| a.add(kind)).map_or(1.0, |a| a.blend);
+            let alpha = (blend.clamp(0.0, 1.0) * 255.0).round() as u8;
+            self.containers.push(Container { kind, id, flipped: kind, tint: None, alpha, frames: frames(kind), libs: (0, 0) });
+        }
+    }
+
+    fn resolve(
+        &mut self,
+        inputs: &Inputs,
+        source: &impl AssetSource,
+        c: Container,
+        (scale, apd, base): (Scale, &str, &str),
+        (kind, dir, frame): (PartKind, u8, u32),
+    ) -> Option<(LibraryId, AssetFrame)> {
+        let prefix = scale.prefix();
+        let numeric = c.id.as_str().parse::<u32>().ok();
+        for (action, f) in [(apd, frame), (apd, 0), (base, frame), (base, 0)] {
+            self.name.clear();
+            let _ = write!(self.name, "{prefix}_{action}_{kind}_{}_{dir}_{f}", c.id);
+            let own = numeric.into_iter().flat_map(|id| inputs.map.libraries(kind, id).chain(inputs.map.libraries(c.kind, id)));
+            let set = self.libs[c.libs.0 as usize..c.libs.1 as usize].iter().copied();
+            let all = self.figure_libs.iter().copied();
+            for lib in own.chain(set).chain(all) {
+                if let Some(found) = source.frame(inputs.map.name(lib), &self.name) {
+                    return Some((lib, found));
+                }
+            }
+        }
+        None
+    }
+
+    fn place_sprites(&mut self, inputs: &Inputs, source: &impl AssetSource, counter: u32, dir: u8, scale: Scale) {
+        let size = scale.size();
+        for i in 0..self.actions.len() {
+            let active = self.actions[i];
+            let Some(anim) = active.animation.map(|r| inputs.effects.at(r)) else { continue };
+            let def = inputs.actions.def(active.action);
+            let effect = &*def.state == "fx";
+            let elapsed = counter as i64 - if effect { active.start as i64 } else { 0 };
+            self.key.clear();
+            if effect {
+                let _ = write!(self.key, "{}", active.param);
+            } else {
+                let _ = write!(self.key, "{}.{}", def.state, active.param);
+            }
+            let libraries = inputs.effect_map.libraries(&self.key);
+            for sprite in &anim.sprites {
+                let layer = anim.sprite_layer(elapsed, &sprite.id, active.overriding.as_str());
+                let [ox, oy, oz] = sprite.offset(dir);
+                let (mut dx, mut dy) = (ox, oy);
+                if let Some(l) = layer {
+                    dx += l.dx;
+                    dy += l.dy;
+                }
+                if scale == Scale::Small {
+                    dx /= 2;
+                    dy /= 2;
+                }
+                if &*sprite.id == "avatar" {
+                    self.avatar_shift = (self.avatar_shift.0 + dx, self.avatar_shift.1 + dy);
+                    continue;
+                }
+                let mut sdir = if sprite.directions { dir as i32 } else { 0 } + layer.map_or(0, |l| l.dd);
+                if sdir < 0 {
+                    sdir += 8;
+                } else if sdir > 7 {
+                    sdir -= 8;
+                }
+                let frame = layer.map_or(0, |l| l.frame);
+                self.name.clear();
+                let _ = write!(self.name, "{}_{}_{}_{}", scale.prefix(), sprite.member, sdir, frame);
+                let Some((library, found)) =
+                    libraries.iter().find_map(|&lib| source.frame(inputs.map.name(lib), &self.name).map(|f| (lib, f)))
+                else {
+                    continue;
+                };
+                let w = found.w as i32;
+                let rx = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 };
+                self.sprites.push(EffectSprite {
+                    library,
+                    frame: found,
+                    x: -rx - size / 2 + dx,
+                    y: -(found.reg_y as i32) + dy + if sprite.static_y { 0 } else { self.lift },
+                    mirrored: found.flip_h,
+                    static_y: sprite.static_y,
+                    dz: oz,
+                    additive: sprite.ink == 33,
+                });
             }
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct Fake;
-    impl AssetSource for Fake {
-        fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
-            let known = [
-                "h_std_bd_1_2_0",
-                "h_std_hd_1_2_0",
-                "h_std_lh_1_2_0",
-                "h_std_rh_1_2_0",
-                "h_wlk_bd_1_2_1",
-                "h_std_hr_115_2_0",
-                "h_wav_lh_1_2_0",
-            ];
-            (library == "hh_human_body" || library == "hair").then_some(())?;
-            known.contains(&asset).then_some(AssetFrame {
-                x: 0,
-                y: 0,
-                w: 20,
-                h: 30,
-                reg_x: -22,
-                reg_y: 50,
-                flip_h: false,
-                flip_v: false,
-                uses_palette: false,
-            })
-        }
-    }
-
-    const ACTIONS: &str = r#"<actions>
-        <action id="Move" state="mv" precedence="600" geometrytype="vertical" activepartset="walk" assetpartdefinition="wlk"/>
-        <action id="Wave" state="wave" precedence="205" geometrytype="vertical" activepartset="handLeft" assetpartdefinition="wav"/>
-        <action id="Default" precedence="1000" state="std" main="1" isdefault="1" geometrytype="vertical" activepartset="figure" assetpartdefinition="std"/></actions>"#;
-    const PART_SETS: &str = r#"<partSets>
-        <activePartSet id="figure"><activePart set-type="bd"/><activePart set-type="hd"/><activePart set-type="lh"/><activePart set-type="rh"/><activePart set-type="hr"/></activePartSet>
-        <activePartSet id="walk"><activePart set-type="bd"/><activePart set-type="lh"/><activePart set-type="rh"/></activePartSet>
-        <activePartSet id="handLeft"><activePart set-type="lh"/></activePartSet></partSets>"#;
-
-    fn actions() -> Actions {
-        Actions::parse(ACTIONS, PART_SETS).unwrap()
-    }
-
-    fn inputs() -> (FigureData, FigureMap, Animations) {
-        let data = FigureData::parse_json(
-            r#"{"figuredata":{"colors":{"palette":[{"id":1,"color":[{"id":1,"content":"FFCB98"},{"id":42,"content":"333333"}]}]},
-               "sets":{"settype":[{"type":"hd","paletteid":1,"set":[{"id":180,"part":[{"type":"hd","id":1,"colorindex":1},{"type":"bd","id":1,"colorindex":1},{"type":"lh","id":1,"colorindex":1},{"type":"rh","id":1,"colorindex":1}]}]},
-                                  {"type":"hr","paletteid":1,"set":[{"id":115,"part":[{"type":"hr","id":115,"colorindex":1}]}]}]}}}"#,
-        )
-        .unwrap();
-        let map = FigureMap::parse(
-            r#"<map><lib id="hh_human_body" revision="1"><part id="1" type="bd"/><part id="1" type="hd"/><part id="1" type="lh"/><part id="1" type="rh"/></lib><lib id="hair" revision="2"><part id="115" type="hr"/></lib></map>"#,
-        )
-        .unwrap();
-        let anim = Animations::parse(r#"<animationSet><action id="Move"><part set-type="bd"><frame number="0" assetpartdefinition="wlk"/><frame number="1" assetpartdefinition="wlk"/></part></action></animationSet>"#).unwrap();
-        (data, map, anim)
-    }
-
-    #[test]
-    fn composes_standing_figure_in_paint_order() {
-        let (data, map, animations) = inputs();
-        let figure = crate::figure::parse_figure("hd-180-1.hr-115-42");
-        let mut c = Composer::default();
-        let mut out = Vec::new();
-        let actions = actions();
-        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions, dances: &[] };
-        c.compose(
-            &inputs,
-            &Fake,
-            &figure,
-            Pose { posture: Posture::Stand, gesture: None, dance: None, carry: None, body: 2, head: 2, counter: 0 },
-            &mut out,
-        );
-        let libs: Vec<&str> = out.iter().map(|p| map.name(p.library)).collect();
-        assert_eq!(libs, vec!["hh_human_body", "hh_human_body", "hh_human_body", "hair", "hh_human_body"]);
-        let bd = out[1];
-        assert_eq!((bd.x, bd.y), (-32 + 22, -50), "unflipped part: obj + (-32 - ox, -oy)");
-        assert_eq!(bd.tint, Some(0xFFCB98));
-        assert_eq!(out[3].tint, Some(0x333333));
-        let mut needed = Vec::new();
-        c.libraries(&inputs, &figure, Pose::default(), |l| needed.push(map.name(l).to_string()));
-        assert!(needed.iter().any(|n| n == "hair") && needed.iter().any(|n| n == "hh_human_body"));
-    }
-
-    #[test]
-    fn mirrors_for_west_facing_and_walks() {
-        let (data, map, animations) = inputs();
-        let figure = crate::figure::parse_figure("hd-180-1");
-        let mut c = Composer::default();
-        let mut out = Vec::new();
-        let actions = actions();
-        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions, dances: &[] };
-        c.compose(
-            &inputs,
-            &Fake,
-            &figure,
-            Pose { posture: Posture::Stand, gesture: None, dance: None, carry: None, body: 4, head: 4, counter: 0 },
-            &mut out,
-        );
-        let bd = out.iter().find(|p| p.mirrored && p.frame.w == 20).unwrap();
-        assert_eq!(bd.x, -45 + 13 + 67 - 22 - 20);
-        c.compose(
-            &inputs,
-            &Fake,
-            &figure,
-            Pose { posture: Posture::Walk, gesture: None, dance: None, carry: None, body: 2, head: 2, counter: 1 },
-            &mut out,
-        );
-        assert!(!out.is_empty());
-    }
-
-    #[derive(Default)]
-    struct Recorder(std::cell::RefCell<Vec<String>>);
-    impl AssetSource for Recorder {
-        fn frame(&self, _: &str, asset: &str) -> Option<AssetFrame> {
-            self.0.borrow_mut().push(asset.to_string());
-            Fake.frame("hh_human_body", asset)
-        }
-    }
-
-    #[test]
-    fn wave_moves_only_the_left_arm() {
-        let (data, map, animations) = inputs();
-        let actions = actions();
-        let inputs = Inputs { data: &data, map: &map, animations: &animations, actions: &actions, dances: &[] };
-        let figure = crate::figure::parse_figure("hd-180-1");
-        let rec = Recorder::default();
-        let mut out = Vec::new();
-        Composer::default().compose(
-            &inputs,
-            &rec,
-            &figure,
-            Pose { posture: Posture::Stand, gesture: Some(Gesture::Wave), dance: None, carry: None, body: 2, head: 2, counter: 0 },
-            &mut out,
-        );
-        let asked = rec.0.borrow();
-        assert!(asked.iter().any(|a| a == "h_wav_lh_1_2_0"));
-        assert!(asked.iter().any(|a| a == "h_std_rh_1_2_0"));
-        assert!(!asked.iter().any(|a| a.starts_with("h_wav_rh") || a.starts_with("h_wav_bd")));
-    }
-}
+#[path = "compose_tests.rs"]
+mod tests;
