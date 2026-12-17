@@ -10,6 +10,7 @@ use super::product::alert;
 use super::product::{furni_of, product_name};
 use super::view::{Click, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
+use crate::activity_points::CurrencyIcons;
 
 const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
@@ -32,7 +33,15 @@ impl Catalog {
         };
         let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
         let bonus = (self.discount() > 0).then(|| self.bonus_text(ctx));
-        let mut confirmation = Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), bonus.as_deref(), screen);
+        let mut confirmation = Confirmation::new(
+            &boot.content.ui.catalog,
+            purchase,
+            &name,
+            Price::of(offer),
+            bonus.as_deref(),
+            &CurrencyIcons::new(boot.gamedata.clone()),
+            screen,
+        );
         if gift {
             let texts = &boot.gamedata.texts;
             let local = |key: &str| texts.get(key).unwrap_or_default();

@@ -1,7 +1,7 @@
-use std::fmt::Write;
 use crate::engine::compose::Compositions;
 use crate::wired_effects::{EffectTarget, GlowScratch, GlowTarget, sprite_filter};
 use room::wired_effect::Look as WiredLook;
+use std::fmt::Write;
 use std::hash::{BuildHasher, Hasher};
 
 use assets::gamedata::Gamedata;
@@ -68,7 +68,15 @@ pub struct PetPainter<'a> {
 }
 
 impl PetPainter<'_> {
-    pub fn paint(&mut self, pet: &mut PetUnit, index: i32, at: [f32; 2], depth: f64, time_ms: f64, wired: WiredLook) -> Option<SpriteBounds> {
+    pub fn paint(
+        &mut self,
+        pet: &mut PetUnit,
+        index: i32,
+        at: [f32; 2],
+        depth: f64,
+        time_ms: f64,
+        wired: WiredLook,
+    ) -> Option<SpriteBounds> {
         if pet.key.is_none() {
             let name = pet.object.figure.type_id.and_then(|id| self.gamedata.pets.name(id))?;
             pet.key = Some(format!("{KEY_PREFIX}{name}").into());

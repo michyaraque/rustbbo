@@ -31,6 +31,7 @@ use self::pets::Pets;
 use self::view::{Category, Click, InventoryView, Menu, Phase, classify, icon_slot, thumb_name};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
+use crate::unseen::UnseenCategory;
 use crate::windows::{WindowPainter, drop_list};
 
 const NAME: &str = "game_inventory";
@@ -112,6 +113,7 @@ impl ModuleDef<Client> for Inventory {
             "TradingCompleted",
             "TradingOtherNotAllowed",
             "TradingYouAreNotAllowed",
+            "UnseenItems",
         ]);
 }
 
@@ -126,8 +128,33 @@ impl Inventory {
         self.requested = true;
     }
 
+    fn reset_unseen(ctx: &mut Ctx, category: Category) {
+        let unseen = match category {
+            Category::Furni => UnseenCategory::OwnedFurni,
+            Category::Pets => UnseenCategory::Pet,
+            Category::Bots => UnseenCategory::Bot,
+            Category::Badges => UnseenCategory::Badge,
+        };
+        if ctx.state.unseen.reset_category(unseen) {
+            ctx.send("ResetUnseenItems", |w| {
+                w.int(unseen.id());
+            });
+        }
+    }
+
+    fn hide(&mut self, ctx: &mut Ctx) {
+        if self.visible && self.view.is_some() {
+            Self::reset_unseen(ctx, self.current());
+        }
+        self.visible = false;
+    }
+
     fn toggle(&mut self, ctx: &mut Ctx) {
-        self.visible = !self.visible;
+        if self.visible {
+            self.hide(ctx);
+            return;
+        }
+        self.visible = true;
         if self.visible && !self.loaded && !self.requested {
             self.request(ctx);
         }
@@ -381,13 +408,18 @@ impl Inventory {
             return;
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
-            Some(Click::Close) => self.visible = false,
+            Some(Click::Close) => self.hide(ctx),
             Some(Click::Select(i)) => {
                 self.selected = i;
                 self.rebuild_thumbs();
             }
             Some(Click::Place) => self.place(ctx),
-            Some(Click::Tab(category)) => self.show_category(ctx, category),
+            Some(Click::Tab(category)) => {
+                if category != self.current() {
+                    Self::reset_unseen(ctx, self.current());
+                }
+                self.show_category(ctx, category);
+            }
             Some(Click::Menu(menu)) => self.open_menu(ctx, menu),
             Some(Click::Filter(category)) => self.focus_filter(ctx, category),
             Some(Click::ClearFilter(category)) => self.clear_filter(ctx, category),
@@ -600,6 +632,7 @@ impl Module<Client> for Inventory {
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
+            "UnseenItems" => ctx.state.unseen.parse(r),
             "FurniList" => {
                 let Ok(fragment) = parse_furni_list(r) else { return };
                 let total = fragment.total.max(1) as usize;

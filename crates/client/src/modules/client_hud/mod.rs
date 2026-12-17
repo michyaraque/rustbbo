@@ -13,7 +13,10 @@ const TYPED_COLOR: &str = "0x000000";
 const CHAT_WIDTH: i32 = 471;
 const CHAT_HEIGHT: i32 = 100;
 const INPUT_TOP: i32 = 60;
-const HIDDEN: [&str; 2] = ["chatstyles_menu", "habbicon_menu"];
+const HIDDEN: [&str; 3] = ["chatstyles_menu", "habbicon_menu", HELP_BUTTON];
+const HELP_BUTTON: &str = "helpbutton";
+const HELP_HOVER_REGION: &str = "helpbutton_show_hover_region";
+const HELP_HIDE_MS: f64 = 400.0;
 const GAP: i32 = 12;
 const MIN_ROOM: i32 = 100;
 const BOTTOM_DOCKED: i32 = 104;
@@ -39,6 +42,35 @@ pub struct Hud {
     selector: Option<StyleSelector>,
     styles_enabled: bool,
     focused: bool,
+    help: HelpButton,
+}
+
+#[derive(Default)]
+struct HelpButton {
+    visible: bool,
+    over_button: bool,
+    hide_at: Option<f64>,
+}
+
+impl HelpButton {
+    fn hover(&mut self, over_region: bool, over_button: bool, now_ms: f64) {
+        if over_region || over_button {
+            self.visible = true;
+            self.hide_at = None;
+        } else if self.visible && self.hide_at.is_none() {
+            self.hide_at = Some(now_ms + HELP_HIDE_MS);
+        }
+        self.over_button = over_button;
+    }
+
+    fn tick(&mut self, now_ms: f64) {
+        if self.hide_at.is_some_and(|at| now_ms >= at) {
+            self.hide_at = None;
+            if !self.over_button {
+                self.visible = false;
+            }
+        }
+    }
 }
 
 impl ModuleDef<Client> for Hud {
@@ -171,6 +203,10 @@ impl Module<Client> for Hud {
                 if let Some(selector) = self.selector.as_mut().filter(|s| s.open) {
                     selector.hover(x as i32, y as i32);
                 }
+                let path = self.chat_input.as_ref().filter(|w| w.contains(x as i32, y as i32)).and_then(|w| w.hit(x as i32, y as i32));
+                let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
+                let over_button = self.help.visible && on(HELP_BUTTON);
+                self.help.hover(on(HELP_HOVER_REGION), over_button, ctx.time() * 1000.0);
             }
             Event::RoomEntered { .. } => {
                 self.selector = None;
@@ -190,10 +226,15 @@ impl Module<Client> for Hud {
         if self.chat_input.is_none() {
             self.build(ctx);
         }
+        let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let Some(window) = self.chat_input.as_mut() else { return };
+        self.help.tick(now_ms);
+        if let Some(help) = window.node_mut(HELP_BUTTON) {
+            help.visible = self.help.visible;
+        }
         if let Some(input) = window.node_mut("chat_input") {
             if self.placeholder.is_empty() {
                 self.placeholder = input.caption.clone();

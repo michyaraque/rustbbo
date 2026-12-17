@@ -2,7 +2,9 @@ use assets::gamedata::Gamedata;
 use assets::library::AssetFrame;
 use avatar::compose::{AssetSource, Composer, Placed, Portrait, Pose, Scale, standing_origin};
 use avatar::figure::FigureEntry;
-use render::{Clip, Quad};
+use render::{Clip, ComposeKind, Quad, TexRect};
+
+use crate::engine::compose::{Compositions, ImageKey};
 
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
@@ -53,6 +55,34 @@ impl FaceIcon {
 }
 
 const HEAD_DIRECTION: u8 = 2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Crop {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+pub const FACE_ICON_SIZE: i32 = 50;
+const FACE_CROP: [(i32, i32); 8] = [(-100, -100), (-100, -100), (21, 28), (21, 30), (-100, -100), (-100, -100), (-100, -100), (-100, -100)];
+
+pub fn face_crop(dir: u8, zoom: f32) -> Crop {
+    let (x, y) = FACE_CROP[dir as usize % 8];
+    let size = (FACE_ICON_SIZE as f32 * zoom) as i32;
+    Crop { x: (x as f32 * zoom) as i32, y: (y as f32 * zoom) as i32, width: size, height: size }
+}
+
+fn image_key(figure: &[FigureEntry], portrait: Portrait, crop: Option<Crop>, half: bool) -> ImageKey {
+    use std::hash::{Hash, Hasher};
+    let mut h = ahash::AHasher::default();
+    for e in figure {
+        (e.kind, e.set, &e.colors).hash(&mut h);
+    }
+    (portrait.scale == Scale::Large, portrait.dir, portrait.head_only, half).hash(&mut h);
+    crop.map(|c| (c.x, c.y, c.width, c.height)).hash(&mut h);
+    ImageKey(h.finish())
+}
 
 pub struct Faces<'a> {
     pub avatar: &'a AvatarContent,
@@ -163,6 +193,37 @@ impl Faces<'_> {
                 .scaled(tex.w as f32 * zoom, tex.h as f32 * zoom);
             out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
+    }
+
+    pub fn avatar_image(
+        &mut self,
+        composer: &mut Composer,
+        compositions: &mut Compositions,
+        figure: &[FigureEntry],
+        portrait: Portrait,
+        half: bool,
+        crop: Option<Crop>,
+    ) -> Option<TexRect> {
+        let parts = self.compose_parts(composer, figure, portrait);
+        if parts.is_empty() {
+            return None;
+        }
+        let canvas = composer.canvas();
+        let factor = if half { 2 } else { 1 };
+        let full = Crop { x: 0, y: 0, width: (canvas.width + factor / 2) / factor, height: (canvas.height + factor / 2) / factor };
+        let area = crop.unwrap_or(full);
+        let map = &self.avatar.map;
+        let mut quads = Vec::with_capacity(parts.len());
+        for p in &parts {
+            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            let x = p.x - canvas.x - area.x * factor;
+            let y = p.y - canvas.y - area.y * factor;
+            quads.push(Quad::sprite(tex, x as f32, y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), p.alpha));
+        }
+        let kind = if half { ComposeKind::Half } else { ComposeKind::Image };
+        let size = (area.width.max(1) as u32, area.height.max(1) as u32);
+        Some(compositions.request_image(image_key(figure, portrait, crop, half), size, kind, &quads))
     }
 
     pub fn cropped_head(&mut self, composer: &mut Composer, figure: &[FigureEntry], out: &mut Vec<Quad>) {

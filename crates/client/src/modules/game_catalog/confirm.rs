@@ -2,6 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::price::{Price, fill_price};
+use crate::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
 
 pub const IMAGE_SLOT: &str = "product_image";
@@ -46,7 +47,15 @@ fn remove(node: &mut Node, name: &str) {
 }
 
 impl Confirmation {
-    pub fn new(layouts: &CatalogLayouts, purchase: Purchase, name: &str, price: Price, bonus: Option<&str>, screen: (i32, i32)) -> Self {
+    pub fn new(
+        layouts: &CatalogLayouts,
+        purchase: Purchase,
+        name: &str,
+        price: Price,
+        bonus: Option<&str>,
+        icons: &CurrencyIcons,
+        screen: (i32, i32),
+    ) -> Self {
         let mut root = layouts.confirmation.root.clone();
         for name in REMOVED {
             remove(&mut root, name);
@@ -71,7 +80,7 @@ impl Confirmation {
             n.caption = name.to_string();
         }
         if let Some(holder) = root.find_mut("purchase_cost_box") {
-            holder.children = vec![fill_price(&layouts.price.root, &price.times(purchase.quantity))];
+            holder.children = vec![fill_price(&layouts.price.root, &price.times(purchase.quantity), icons)];
         }
         let mut window = Window::new(root);
         window.arrange();

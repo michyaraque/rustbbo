@@ -1,5 +1,5 @@
 use super::{CatalogView, set_var};
-use crate::modules::game_catalog::price::{Price, icon_style};
+use crate::modules::game_catalog::price::Price;
 
 pub const QUANTITY_INPUT: &str = "text_value";
 const SPINNER: &str = "spinnerWidget";
@@ -54,11 +54,11 @@ impl CatalogView {
                 ("amount_text_right", "currency_indicator_bitmap_right")
             };
             set(amount, Some(price.credits.to_string()), None);
-            set(icon, None, Some(icon_style(CREDITS, true)));
+            set(icon, None, Some(self.currency.style(CREDITS, true)));
         }
         if price.points > 0 {
             set("amount_text_right", Some(price.points.to_string()), None);
-            set("currency_indicator_bitmap_right", None, Some(icon_style(price.points_type, true)));
+            set("currency_indicator_bitmap_right", None, Some(self.currency.style(price.points_type, true)));
         }
         let Some(spinner) = page.find_mut(SPINNER) else { return };
         spinner.visible = true;
