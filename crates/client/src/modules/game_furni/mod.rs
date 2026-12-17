@@ -13,7 +13,7 @@ use proto::messages::{
     parse_furniture_labels_and_regions, parse_furniture_labels_and_regions_update, parse_wired_movements,
 };
 use proto::wire::{Reader, WireResult};
-use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
+use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, pushable};
 use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
@@ -30,6 +30,7 @@ pub struct Furni {
     pub motion: MovingObject,
     pub label_logic: LabelLogic,
     pub received_ms: f64,
+    pub pushable: bool,
 }
 
 fn object_location(o: &FloorObject) -> DVec3 {
@@ -100,7 +101,17 @@ impl FurniLayer {
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
             f.visual.set_direction(object.direction);
             f.visual.receive(state, values);
-            f.motion.set_location(object_location(&object));
+            let location = object_location(&object);
+            if f.pushable {
+                let now = received_ms as i64;
+                match pushable::move_start(f.motion.position(), location) {
+                    Some(start) => f.motion.move_to(start, Move::to(Some(location)), now),
+                    None => f.motion.move_to(location, Move::to(None), now),
+                }
+                f.motion.set_interval(pushable::move_interval(state));
+            } else {
+                f.motion.set_location(location);
+            }
             f.object = object;
             f.received_ms = received_ms;
             return;
@@ -108,7 +119,10 @@ impl FurniLayer {
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.receive(state, values);
         let motion = MovingObject::at(object_location(&object));
-        floor.insert(object.id, Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other, received_ms });
+        floor.insert(
+            object.id,
+            Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other, received_ms, pushable: false },
+        );
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
@@ -256,7 +270,11 @@ impl FurniLayer {
     fn receive(ctx: &mut Ctx, id: i32, data: StuffData) {
         ctx.state.furni.revision += 1;
         if let Some(f) = ctx.state.furni.floor.get_mut(&id) {
-            f.visual.receive(data.state_number(), data.values.clone());
+            let state = data.state_number();
+            if f.pushable {
+                f.motion.set_interval(pushable::move_interval(state));
+            }
+            f.visual.receive(state, data.values.clone());
             f.object.data = data;
         }
     }
@@ -318,13 +336,19 @@ impl Module<Client> for FurniLayer {
             let Some(sheet) = content.loaded.sheet else { continue };
             if !f.ready {
                 f.ready = true;
-                f.label_logic = content.loaded.library.furni.as_ref().map_or(LabelLogic::Other, |m| LabelLogic::of(&m.logic_type));
+                let logic_type = content.loaded.library.furni.as_ref().map(|m| &*m.logic_type);
+                f.label_logic = logic_type.map_or(LabelLogic::Other, LabelLogic::of);
+                f.pushable = logic_type == Some(pushable::LOGIC_TYPE);
                 state.wired_effects.restore(EffectTarget::Floor(id), now as i32);
                 state.furni_labels.restore(id, f.label_logic);
             }
             let wired = state.wired_effects.look(EffectTarget::Floor(id)).unwrap_or_default();
             f.visual.set_wired_look(wired);
+            let before = f.motion.position();
             f.motion.update(now as i64);
+            if f.pushable && f.motion.position() == before {
+                f.visual.settle_state(pushable::ANIMATION_NOT_MOVING);
+            }
             let (target, faded) = match moving {
                 Some((moved, valid)) if moved == id => (None, Some(valid)),
                 _ => (Some(Target::Furni(id)), None),

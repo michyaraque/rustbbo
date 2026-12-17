@@ -18,7 +18,8 @@ use crate::view::Painter;
 use assets::gamedata::Gamedata;
 
 const FRAME_MS: f64 = 82.0;
-const SHADOW: &str = "std_sd_1_0_0";
+const SHADOW_LARGE_NAME: &str = "h_std_sd_1_0_0";
+const SHADOW_SMALL_NAME: &str = "sh_std_sd_1_0_0";
 const SHADOW_LARGE: (f32, f32, f32) = (-17.0, -7.0, 10.0);
 const SHADOW_SMALL: (f32, f32, f32) = (-8.0, -3.0, 6.0);
 pub const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
@@ -119,13 +120,13 @@ impl AvatarPainter<'_> {
         }
         let can_stand_up = unit.posture.as_deref() == Some("sit") && unit.can_stand_up;
         let (sx, sy, sy_sitting) = if self.scale == Scale::Small { SHADOW_SMALL } else { SHADOW_LARGE };
-        let shadow = format!("{}_{SHADOW}", self.scale.prefix());
+        let shadow = if self.scale == Scale::Small { SHADOW_SMALL_NAME } else { SHADOW_LARGE_NAME };
         let mut shadow_bounds = None;
         let effect_hides_shadow = matches!(unit.effect.id, SNOWBOARDING_EFFECT | FREEZE_EFFECT);
         if (matches!(pose.posture, Posture::Stand | Posture::Walk) || can_stand_up)
             && !effect_hides_shadow
             && let Some(lib) = self.assets.peek("hh_human_body")
-            && let Some((tex, _)) = lib.sprite(&shadow)
+            && let Some((tex, _)) = lib.sprite(shadow)
         {
             let y = if can_stand_up { sy_sitting } else { sy };
             let shadow = Quad::sprite(tex, at[0] + sx, at[1] + y, false).tint(0xFFFFFF, 50).opacity(self.wired.alpha_multiplier as f32);
