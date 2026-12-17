@@ -21,6 +21,7 @@ mod stock;
 #[cfg(test)]
 mod tests;
 mod trading;
+mod variable_fx;
 mod wired;
 mod wired_menu;
 
