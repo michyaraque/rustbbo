@@ -265,6 +265,8 @@ pub struct CatalogLayouts {
     pub grid_item_single: Layout,
     pub grid_item_multi: Layout,
     pub confirmation: Layout,
+    pub gift_wrapping: Layout,
+    pub gift_palette_item: Layout,
 }
 
 pub struct UiContent {
@@ -351,6 +353,8 @@ impl UiContent {
             grid_item_single: parse(7, "grid_item_with_price_single")?,
             grid_item_multi: parse(7, "grid_item_with_price_multi")?,
             confirmation: parse(7, "purchase_confirmation")?,
+            gift_wrapping: parse(7, "gift_wrapping")?,
+            gift_palette_item: parse(7, "gift_palette_item")?,
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let (style_menu, style_cell, font_cell) = (

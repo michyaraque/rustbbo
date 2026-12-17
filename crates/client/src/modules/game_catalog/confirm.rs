@@ -36,6 +36,7 @@ pub struct Confirmation {
     pub window: Window,
     pub purchase: Purchase,
     pub pending: bool,
+    pub gift: bool,
 }
 
 fn remove(node: &mut Node, name: &str) {
@@ -75,8 +76,16 @@ impl Confirmation {
         let mut window = Window::new(root);
         window.arrange();
         let rect = window.root.rect;
-        window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
-        Self { window, purchase, pending: false }
+        window.origin = ((screen.0 - rect.w) / 2 - rect.x, (screen.1 - rect.h) / 2 - rect.y);
+        Self { window, purchase, pending: false, gift: false }
+    }
+
+    pub fn turn_into_gifting(&mut self, button: &str, title: &str) {
+        self.gift = true;
+        if let Some(n) = self.window.node_mut("buy_button") {
+            n.set_caption(button);
+        }
+        self.window.root.set_caption(title);
     }
 
     pub fn send(&mut self) {

@@ -2,6 +2,8 @@ mod amount;
 mod browse;
 mod bundle;
 mod confirm;
+mod gift;
+mod gifting;
 mod input;
 mod price;
 mod product;
@@ -10,6 +12,8 @@ mod tree;
 mod view;
 
 use assets::gamedata::color_index;
+use avatar::compose::Composer;
+use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, parse_catalog_index, parse_catalog_page,
@@ -20,6 +24,7 @@ use render::Quad;
 
 use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
+use self::gift::GiftDialog;
 use self::product::{alert, furni_of, is_wall, not_enough};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
@@ -76,6 +81,11 @@ pub struct Catalog {
     bundle: bool,
     ruleset: Option<BundleDiscountRuleset>,
     wrapping: Option<GiftWrappingConfiguration>,
+    gift: Option<GiftDialog>,
+    gift_box: Vec<Quad>,
+    gift_head: Vec<Quad>,
+    composer: Composer,
+    figure: (String, Vec<FigureEntry>),
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -163,6 +173,7 @@ impl Module<Client> for Catalog {
             SearchStep::Idle => {}
         }
         self.observe_quantity(ctx);
+        self.observe_gift(ctx);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -214,6 +225,9 @@ impl Module<Client> for Catalog {
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.voucherredeem.error.title}", summary));
             }
             "PurchaseOK" => {
+                if self.close_gift(ctx) {
+                    return;
+                }
                 if let Some(c) = self.confirmation.take()
                     && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
                     && !self.product_image.is_empty()
@@ -232,15 +246,21 @@ impl Module<Client> for Catalog {
                 };
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchaseerror.title}", summary));
                 self.confirmation = None;
+                self.close_gift(ctx);
             }
             "NotEnoughBalance" => {
                 let (Ok(balance), Some(boot)) = (parse_not_enough_balance(r), ctx.state.boot.clone()) else { return };
                 if let Some(event) = not_enough(&boot.gamedata, &balance) {
                     ctx.emit(event);
                 }
+                if let Some(g) = self.gift.as_mut() {
+                    g.enable_give(true);
+                    g.window.enable("header_button_close", true);
+                }
             }
             "BundleDiscountRuleset" => self.ruleset = BundleDiscountRuleset::parse(r).ok(),
             "GiftWrappingConfiguration" => self.wrapping = GiftWrappingConfiguration::parse(r).ok(),
+            "GiftReceiverNotFound" => self.gift_receiver_not_found(ctx),
             "CatalogPublished" => {
                 self.requested = false;
                 self.navigation = None;
@@ -266,6 +286,7 @@ impl Module<Client> for Catalog {
                 self.voucher.clear();
                 self.redeem(ctx, &focus.text.clone());
             }
+            Event::Submit { ref focus } if focus.is(NAME, gift::NAME_FIELD) => self.submit_gift_name(ctx),
             Event::Submit { ref focus } if focus.is(NAME, SEARCH_FIELD) => {
                 if let SearchStep::Search(text) = self.search.submit(&focus.text) {
                     self.run_search(ctx, &text);
@@ -285,7 +306,7 @@ impl Module<Client> for Catalog {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.visible && self.confirmation.is_none() {
+        if !self.visible && self.confirmation.is_none() && self.gift.is_none() {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -310,6 +331,7 @@ impl Module<Client> for Catalog {
             }
         }
         self.draw_images(ctx);
+        self.draw_gift_images(ctx);
         let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
         if let Some(view) = self.view.as_mut() {
             if let Some(rotatable) = self.rotatable {
@@ -338,6 +360,15 @@ impl Module<Client> for Catalog {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&c.window, &mut state.ui);
+        }
+        if let Some(g) = self.gift.as_mut() {
+            crate::windows::autosize(&mut g.window, ui, &mut state.text);
+        }
+        if let Some(g) = self.gift.as_ref() {
+            let slots = [(gift::BOX_IMAGE, self.gift_box.as_slice()), (gift::AVATAR_IMAGE, self.gift_head.as_slice())];
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                .with_bitmaps(&slots)
+                .window(&g.window, &mut state.ui);
         }
     }
 }
