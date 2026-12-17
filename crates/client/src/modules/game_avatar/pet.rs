@@ -65,6 +65,7 @@ pub struct PetPainter<'a> {
     pub glow: &'a mut GlowScratch,
     pub scale: i32,
     pub key: &'a mut String,
+    pub holder: bool,
 }
 
 impl PetPainter<'_> {
@@ -87,6 +88,7 @@ impl PetPainter<'_> {
         pet.visualization.set_wired_look(wired);
         pet.visualization.update(name, &loaded.library, &pet.object, self.scale, time_ms);
         let filter = sprite_filter(None, &pet.visualization.wired_look().highlight);
+        let filter = if self.holder { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
         let base = loaded.sheet;
         let mut bounds = None;
         let body = pet.visualization.body_sprites().len();

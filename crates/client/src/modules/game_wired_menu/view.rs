@@ -904,3 +904,43 @@ impl View {
         }
     }
 }
+
+impl View {
+    pub fn preferences_updated(&mut self, env: &mut Env) {
+        if self.active == Some(TabId::Settings) {
+            with_tab!(self, TabId::Settings, |n| self.settings.update_preferences(env, n));
+        }
+    }
+}
+
+impl View {
+    pub fn highlights(&self) -> (crate::holder_highlight::HolderHighlights, Vec<(super::bubbles::Holder, String)>) {
+        use super::bubbles::Holder;
+        let mut out = crate::holder_highlight::HolderHighlights::default();
+        let mut values = Vec::new();
+        let mut add = |holder: Holder| match holder {
+            Holder::Floor(id) => {
+                out.floor.insert(id);
+            }
+            Holder::Wall(id) => {
+                out.wall.insert(id);
+            }
+            Holder::User(index) => {
+                out.users.insert(index);
+            }
+        };
+        for &(target, id, ref value) in &self.overview.highlighted {
+            let Some(holder) = Holder::of(target, id) else { continue };
+            add(holder);
+            if let Some(v) = value {
+                values.push((holder, v.clone()));
+            }
+        }
+        for &id in &self.inspection.highlighted {
+            if let Some(holder) = Holder::of(super::variables::TARGET_FURNI, id) {
+                add(holder);
+            }
+        }
+        (out, values)
+    }
+}

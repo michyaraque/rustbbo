@@ -4,6 +4,7 @@ macro_rules! menu_env {
     };
 }
 
+mod bubbles;
 mod chests;
 mod holder;
 mod inspection;
@@ -156,6 +157,7 @@ pub struct WiredMenu {
     field: Option<secondary::Field>,
     editing: Option<secondary::Win>,
     drag: Option<(secondary::Win, i32, i32)>,
+    bubbles: bubbles::Bubbles,
 }
 
 impl Default for WiredMenu {
@@ -176,6 +178,7 @@ impl Default for WiredMenu {
             field: None,
             editing: None,
             drag: None,
+            bubbles: bubbles::Bubbles::default(),
         }
     }
 }
@@ -239,6 +242,16 @@ impl WiredMenu {
     }
 
     fn link(&mut self, ctx: &mut Ctx, link: &MenuLink) {
+        if *link == MenuLink::SwitchPlayTest {
+            let mut p = ctx.state.preferences.wired.clone();
+            p.play_test = !self.play_test;
+            self.apply_preferences(ctx, p);
+            let mut env = menu_env!(self, ctx);
+            if let Some(view) = self.view.as_mut() {
+                view.preferences_updated(&mut env);
+            }
+            return;
+        }
         {
             let env = menu_env!(self, ctx);
             if !Self::enabled(&env) || !env.read {
@@ -253,6 +266,7 @@ impl WiredMenu {
         }
         match link {
             MenuLink::Toggle => self.toggle(ctx),
+            MenuLink::SwitchPlayTest => {}
             MenuLink::Open { tab, route } => {
                 self.show(ctx);
                 let Some(tab) = tab else { return };
@@ -311,8 +325,22 @@ impl WiredMenu {
         self.request_variables(ctx, more);
     }
 
+    fn sync_highlights(&mut self, ctx: &mut Ctx) {
+        let (highlights, values) = match self.view.as_ref() {
+            Some(view) => view.highlights(),
+            None => Default::default(),
+        };
+        if ctx.state.holder_highlights != highlights {
+            ctx.state.holder_highlights = highlights;
+        }
+        if let Some(boot) = ctx.state.boot.clone() {
+            self.bubbles.sync(&boot.content.ui.wired_menu.bubble.root, &values);
+        }
+    }
+
     fn apply_preferences(&mut self, ctx: &mut Ctx, p: WiredPreferences) {
         ctx.state.preferences.wired = p.clone();
+        ctx.emit(Event::WiredMenuButtonChanged);
         ctx.send("WiredSetPreferences", |w| p.write(w));
         if p.play_test != self.play_test {
             self.play_test = p.play_test;
@@ -614,6 +642,7 @@ impl Module<Client> for WiredMenu {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.typed(ctx);
         self.secondary_update(ctx);
+        self.sync_highlights(ctx);
         let mut env = menu_env!(self, ctx);
         let Some(view) = self.view.as_mut() else { return };
         view.update(&mut env);
@@ -625,6 +654,7 @@ impl Module<Client> for WiredMenu {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let now = ctx.time() * 1000.0;
+        self.bubbles.draw(&boot.content.ui, ctx.state, frame);
         if let Some(view) = self.view.as_mut() {
             view.draw(&boot.content.ui, ctx.state, frame, now);
         }

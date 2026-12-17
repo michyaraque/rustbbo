@@ -89,6 +89,7 @@ impl Default for DemoWiredMenu {
             values: vec![
                 ((INSPECTION_TYPE_USER, 0), "10".into(), 120),
                 ((INSPECTION_TYPE_USER, 0), "11".into(), 1),
+                ((INSPECTION_TYPE_USER, 2), "10".into(), 35),
                 ((INSPECTION_TYPE_FURNI, 1001), "12".into(), 1),
                 ((INSPECTION_TYPE_FURNI, 1001), "-3".into(), 0x0906),
                 ((INSPECTION_TYPE_FURNI, 1001), "-4".into(), 0),
