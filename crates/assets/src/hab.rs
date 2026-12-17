@@ -38,6 +38,14 @@ pub struct Alias {
     pub name: String,
     #[serde(rename = "ref")]
     pub target: String,
+    #[serde(default)]
+    pub params: serde_json::Map<String, serde_json::Value>,
+}
+
+impl Alias {
+    pub fn is_rename(&self) -> bool {
+        self.params.is_empty()
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -107,7 +115,7 @@ pub(crate) fn build(name: &str, files: &[(&str, &str, &[u8])]) -> Vec<u8> {
 }
 
 #[cfg(test)]
-pub(crate) fn build_aliased(name: &str, files: &[(&str, &str, &[u8])], aliases: &[(&str, &str)]) -> Vec<u8> {
+pub(crate) fn build_aliased(name: &str, files: &[(&str, &str, &[u8])], aliases: &[(&str, &str, Option<&str>)]) -> Vec<u8> {
     use flate2::Compression;
     use flate2::write::ZlibEncoder;
     use std::io::Write;
@@ -125,7 +133,10 @@ pub(crate) fn build_aliased(name: &str, files: &[(&str, &str, &[u8])], aliases: 
         payload.extend(packed);
     }
     let index = serde_json::to_vec(&serde_json::json!({"format": "hab", "version": 1, "name": name, "entries": entries,
-        "aliases": aliases.iter().map(|(n, r)| serde_json::json!({"name": n, "ref": r})).collect::<Vec<_>>()})).unwrap();
+        "aliases": aliases.iter().map(|(n, r, region)| match region {
+            Some(region) => serde_json::json!({"name": n, "ref": r, "params": {"region": region}}),
+            None => serde_json::json!({"name": n, "ref": r, "params": {}}),
+        }).collect::<Vec<_>>()})).unwrap();
     let packed = deflate(&index);
     let mut out = b"HAB\0".to_vec();
     out.extend(1u16.to_le_bytes());
@@ -154,8 +165,9 @@ mod tests {
 
     #[test]
     fn aliases_name_their_target() {
-        let bytes = build_aliased("lib", &[("skin_png", "image/png", &[1])], &[("button_png", "skin_png")]);
-        let hab = HabArchive::parse(Bytes::from(bytes)).unwrap();
+        let aliases = [("button_png", "skin_png", None), ("corner", "skin_png", Some("0,0,3,3"))];
+        let hab = HabArchive::parse(Bytes::from(build_aliased("lib", &[("skin_png", "image/png", &[1])], &aliases))).unwrap();
         assert_eq!((hab.aliases[0].name.as_str(), hab.aliases[0].target.as_str()), ("button_png", "skin_png"));
+        assert_eq!((hab.aliases[0].is_rename(), hab.aliases[1].is_rename()), (true, false));
     }
 }
