@@ -8,3 +8,5 @@ pub mod gamedata;
 pub mod hab;
 pub mod image;
 pub mod library;
+pub mod palette;
+pub mod pets;

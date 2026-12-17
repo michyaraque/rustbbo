@@ -1,5 +1,11 @@
+mod animation;
+mod pet;
+
 use serde::Deserialize;
 use serde_json::Value;
+
+pub use animation::{Animation, AnimationLayer, DirectionalOffset, Frame, Sequence, TRANSITION_FROM, TRANSITION_TO};
+pub use pet::{ANIMATION_NOT_DEFINED, PetPostures};
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -59,33 +65,6 @@ impl Default for Layer {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Frame {
-    pub id: i32,
-    pub x: i16,
-    pub y: i16,
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct Sequence {
-    pub loop_count: u32,
-    pub frames: Vec<Frame>,
-}
-
-#[derive(Debug, Clone)]
-pub struct AnimationLayer {
-    pub layer: u8,
-    pub loop_count: i32,
-    pub frame_repeat: u32,
-    pub sequences: Vec<Sequence>,
-}
-
-#[derive(Debug, Clone)]
-pub struct Animation {
-    pub id: u32,
-    pub layers: Vec<AnimationLayer>,
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct SizeData {
     pub size: u16,
@@ -94,6 +73,7 @@ pub struct SizeData {
     pub directions: Vec<(u16, Vec<Layer>)>,
     pub colors: Vec<(u16, Vec<(u8, u32)>)>,
     pub animations: Vec<Animation>,
+    pub pet: Option<PetPostures>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -127,8 +107,6 @@ fn sound_sample(logic: Option<&Value>) -> Option<SoundSample> {
     Some(SoundSample { id, no_pitch: sample.get("noPitch").and_then(Value::as_bool) == Some(true) })
 }
 
-pub const TRANSITION_TO: u32 = 1_000_000;
-pub const TRANSITION_FROM: u32 = 2_000_000;
 
 fn num(v: Option<&Value>) -> Option<f64> {
     match v? {
@@ -179,34 +157,8 @@ fn apply_layer(base: &Layer, v: &Value) -> Layer {
     l
 }
 
-fn parse_animation(id: u32, v: &Value) -> Animation {
-    let layers = sorted(v.get("layers"))
-        .into_iter()
-        .map(|(layer, lv)| AnimationLayer {
-            layer: layer as u8,
-            loop_count: num(lv.get("loopCount")).unwrap_or(1.0) as i32,
-            frame_repeat: num(lv.get("frameRepeat")).unwrap_or(1.0).max(1.0) as u32,
-            sequences: sorted(lv.get("frameSequences"))
-                .into_iter()
-                .map(|(_, sv)| Sequence {
-                    loop_count: num(sv.get("loopCount")).unwrap_or(1.0).max(1.0) as u32,
-                    frames: sorted(sv.get("frames"))
-                        .into_iter()
-                        .map(|(_, fv)| Frame {
-                            id: num(fv.get("id")).unwrap_or(0.0) as i32,
-                            x: num(fv.get("x")).unwrap_or(0.0) as i16,
-                            y: num(fv.get("y")).unwrap_or(0.0) as i16,
-                        })
-                        .collect(),
-                })
-                .collect(),
-        })
-        .collect();
-    Animation { id, layers }
-}
-
-fn parse_size(v: &Value) -> Option<SizeData> {
-    let size = num(v.get("size"))? as u16;
+fn parse_size(v: &Value, pet: bool) -> Option<Option<SizeData>> {
+    let Some(size) = num(v.get("size")).map(|s| s as u16) else { return Some(None) };
     let count = num(v.get("layerCount")).unwrap_or(0.0).clamp(0.0, 26.0) as usize;
     let mut layers = vec![Layer::default(); count];
     for (id, lv) in sorted(v.get("layers")) {
@@ -234,17 +186,9 @@ fn parse_size(v: &Value) -> Option<SizeData> {
             (id as u16, entries)
         })
         .collect();
-    let mut animations = Vec::new();
-    for (id, av) in sorted(v.get("animations")) {
-        if let Some(to) = num(av.get("transitionTo")) {
-            animations.push(parse_animation(TRANSITION_TO + to as u32, av));
-        } else if let Some(from) = num(av.get("transitionFrom")) {
-            animations.push(parse_animation(TRANSITION_FROM + from as u32, av));
-        } else {
-            animations.push(parse_animation(id, av));
-        }
-    }
-    Some(SizeData { size, angle: num(v.get("angle")).unwrap_or(45.0).max(1.0) as u16, layers, directions, colors, animations })
+    let animations = animation::parse_animations(v.get("animations"));
+    let pet = if pet && size > 1 { Some(PetPostures::parse(v)?) } else { None };
+    Some(Some(SizeData { size, angle: num(v.get("angle")).unwrap_or(45.0).max(1.0) as u16, layers, directions, colors, animations, pet }))
 }
 
 impl FurniModel {
@@ -272,7 +216,11 @@ impl FurniModel {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(|d| num(Some(d)).map(|d| d as u16)).collect())
             .unwrap_or_default();
-        let mut sizes: Vec<SizeData> = json.visualizations.unwrap_or_default().iter().filter_map(parse_size).collect();
+        let pet = kind == VisualizationKind::Pet;
+        let mut sizes = Vec::new();
+        for v in json.visualizations.unwrap_or_default() {
+            sizes.extend(parse_size(&v, pet)?);
+        }
         sizes.sort_by_key(|s| s.size);
         Some(Self {
             logic_type: json.logic_type.unwrap_or_default().into(),
@@ -373,30 +321,6 @@ impl SizeData {
     }
 }
 
-impl AnimationLayer {
-    pub fn total_frames(&self) -> u32 {
-        self.sequences.iter().map(|s| s.frames.len() as u32 * s.loop_count).sum()
-    }
-
-    pub fn frame(&self, counter: u32) -> Option<(Frame, bool)> {
-        let total = self.total_frames();
-        if total == 0 {
-            return None;
-        }
-        let t = counter / self.frame_repeat;
-        let finished = (self.loop_count > 0 && t / total >= self.loop_count as u32) || (self.loop_count <= 0 && total == 1);
-        let mut index = if finished { total - 1 } else { t % total };
-        for s in &self.sequences {
-            let span = s.frames.len() as u32 * s.loop_count;
-            if index < span {
-                return Some((s.frames[(index % s.frames.len() as u32) as usize], finished));
-            }
-            index -= span;
-        }
-        None
-    }
-}
-
 #[cfg(test)]
 mod tests {
 
@@ -468,7 +392,7 @@ mod tests {
         assert_eq!(ids, vec![0, 0, 1, 1, 2, 2, 0, 0]);
         let once = &s.animation(TRANSITION_TO + 1).unwrap().layers[0];
         assert_eq!(once.frame(1).unwrap().0.id, 6);
-        assert_eq!(once.frame(9), Some((Frame { id: 6, x: 0, y: 0 }, true)));
+        assert_eq!(once.frame(9), Some((&Frame { id: 6, ..Frame::default() }, true)));
         assert_eq!(m.kind, VisualizationKind::Animated);
     }
 }

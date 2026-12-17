@@ -404,7 +404,7 @@ mod tests {
                 "h_wav_lh_1_2_0",
             ];
             (library == "hh_human_body" || library == "hair").then_some(())?;
-            known.contains(&asset).then_some(AssetFrame { x: 0, y: 0, w: 20, h: 30, reg_x: -22, reg_y: 50, flip_h: false, flip_v: false })
+            known.contains(&asset).then_some(AssetFrame { x: 0, y: 0, w: 20, h: 30, reg_x: -22, reg_y: 50, flip_h: false, flip_v: false, uses_palette: false })
         }
     }
 
