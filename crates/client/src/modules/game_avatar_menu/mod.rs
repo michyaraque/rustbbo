@@ -342,7 +342,7 @@ impl Module<Client> for AvatarMenu {
             && let (Some((sx, sy, _)), Some(bounds)) = (view.screen(unit.motion.position()), unit.bounds)
         {
             let center = state.screen.center();
-            let zoom = state.screen.room_zoom as f64;
+            let zoom = state.screen.room_scale as f64;
             let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
             let rect = ObjectRect { top: location.1 + bounds.top as f64 * zoom, height: bounds.height() as f64 * zoom };
             let b = window.root.rect;
