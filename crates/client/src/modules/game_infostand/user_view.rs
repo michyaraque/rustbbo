@@ -1,0 +1,155 @@
+use assets::gamedata::Gamedata;
+use proto::messages::RelationshipStatusInfo;
+use ui::layout::Node;
+use ui::window::Window;
+
+use crate::content::UiContent;
+use crate::engine::text::TextCache;
+
+pub const BADGE_SLOTS: usize = 5;
+const ITEM_SPACER: i32 = 5;
+const MOTTO_TEXT_OFFSET: i32 = 3;
+const MAX_MOTTO_HEIGHT: i32 = 50;
+const MIN_MOTTO_HEIGHT: i32 = 23;
+const BORDER_PADDING: i32 = 20;
+pub const MOTTO_EDITED_COLOR: &str = "0xaaaaaa";
+pub const MOTTO_UNCHANGED_COLOR: &str = "0xffffff";
+const LINK_DEFAULT: &str = "0xffffff";
+const LINK_HOVER: &str = "0x91c2ff";
+const CROCO_WORD: &str = "crikey";
+pub const AVATAR_SLOT: &str = "avatar_image";
+const RELATIONSHIPS: [(i32, &str); 3] = [(1, "heart"), (2, "smile"), (3, "bobba")];
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Content {
+    pub name: String,
+    pub motto: String,
+    pub motto_color: &'static str,
+    pub motto_caret: bool,
+    pub editable: bool,
+    pub badges: [Option<String>; BADGE_SLOTS],
+    pub group_badge: Option<String>,
+    pub score: Option<String>,
+    pub hand_item: Option<String>,
+    pub relationships_enabled: bool,
+}
+
+pub const CLOSE: &str = "close";
+
+pub fn prepare(template: &Node) -> Window {
+    let mut window = Window::new(template.clone());
+    if let Some(close) = window.root.find_tag_mut(CLOSE) {
+        close.name = CLOSE.into();
+    }
+    if let Some(image) = window.node_mut(AVATAR_SLOT) {
+        image.kind = "bitmap".into();
+        image.vars.remove("asset_uri");
+    }
+    if let Some(home) = window.node_mut("home_icon") {
+        home.kind = "static_bitmap".into();
+        home.vars.insert("asset_uri".into(), "icon_home".into());
+    }
+    for slot in (0..BADGE_SLOTS).map(|i| format!("badge_{i}")).chain(["badge_group".to_string()]) {
+        if let Some(node) = window.node_mut(&slot) {
+            crate::modules::game_groups::view::badge_widget(node, None);
+        }
+    }
+    window
+}
+
+pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut TextCache) {
+    if let Some(name) = window.node_mut("name_text") {
+        name.caption = content.name.clone();
+        name.visible = true;
+    }
+    window.show("profile_link", true);
+    window.show("changemotto.image", content.editable);
+    if let Some(motto) = window.node_mut("motto_text") {
+        motto.caption = content.motto.clone();
+        motto.vars.insert("text_color".into(), content.motto_color.into());
+        motto.vars.insert("caret".into(), if content.motto_caret { "true" } else { "false" }.into());
+        let height = (crate::windows::text_height(ui, text, motto) + ITEM_SPACER).clamp(MIN_MOTTO_HEIGHT, MAX_MOTTO_HEIGHT);
+        motto.rect.h = height;
+        if let Some(container) = window.node_mut("motto_container") {
+            container.rect.h = height + MOTTO_TEXT_OFFSET;
+        }
+    }
+    let croco = content.motto.to_lowercase().contains(CROCO_WORD);
+    window.show("sticker_croco", croco);
+    window.show(AVATAR_SLOT, !croco);
+    for (i, badge) in content.badges.iter().enumerate() {
+        if let Some(node) = window.node_mut(&format!("badge_{i}")) {
+            node.vars.insert(
+                "asset_uri".into(),
+                badge.as_deref().map(crate::modules::game_inventory::badges_view::badge_url).unwrap_or_default().into(),
+            );
+            node.visible = badge.is_some();
+        }
+    }
+    if let Some(node) = window.node_mut("badge_group") {
+        node.visible = content.group_badge.is_some();
+        node.vars.insert("asset_uri".into(), content.group_badge.clone().unwrap_or_default().into());
+    }
+    for name in ["score_spacer", "score_text", "score_value"] {
+        window.show(name, content.score.is_some());
+    }
+    if let Some(score) = content.score.as_ref() {
+        window.caption("score_value", score.clone());
+    }
+    let hand = content.hand_item.is_some();
+    window.show("handitem_spacer", hand);
+    window.show("handitem_txt", hand);
+    if let (Some(item), Some(node)) = (content.hand_item.as_ref(), window.node_mut("handitem_txt")) {
+        node.caption = item.clone();
+        node.rect.h = crate::windows::text_height(ui, text, node) + ITEM_SPACER;
+    }
+    window.show("relationship_status_container", content.relationships_enabled);
+}
+
+pub fn relationships(window: &mut Window, info: Option<&RelationshipStatusInfo>, gamedata: &Gamedata) {
+    for (status, name) in RELATIONSHIPS {
+        let entry = info.and_then(|i| i.get(status));
+        window.show(&format!("relationship_{name}"), entry.is_some_and(|e| e.friend_count > 0));
+        let Some(entry) = entry else { continue };
+        window.caption(&format!("{name}_randomusername"), entry.random_friend_name.clone());
+        window.show(&format!("{name}_others"), entry.friend_count > 1);
+        let others = gamedata.texts.get(&format!("infostand.relstatus.{name}.others")).unwrap_or_default();
+        window.caption(&format!("{name}_others"), others.replace("%amount%", &(entry.friend_count - 1).to_string()));
+    }
+}
+
+pub fn relationship_link(path: &[String]) -> Option<i32> {
+    RELATIONSHIPS.iter().find(|(_, name)| path.iter().any(|p| *p == format!("{name}_randomusername"))).map(|(status, _)| *status)
+}
+
+pub fn hover_name(window: &mut Window) {
+    let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == ui::skin::State::Hovering);
+    if let Some(name) = window.node_mut("name_text") {
+        name.vars.insert("text_color".into(), if hovered { LINK_HOVER } else { LINK_DEFAULT }.into());
+    }
+}
+
+pub fn fit(window: &mut Window) {
+    window.arrange();
+    let Some(list) = window.node_mut("infostand_element_list") else { return };
+    list.rect.h = list.extent;
+    let list_h = list.rect.h;
+    let Some(border) = window.node_mut("info_border") else { return };
+    border.rect.h = list_h + BORDER_PADDING;
+    let (width, height) = (border.rect.w, border.rect.h);
+    window.root.rect.w = width;
+    window.root.rect.h = height;
+    window.arrange();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relationship_links_resolve_their_status() {
+        let path: Vec<String> = ["info_border", "relationship_smile", "smile_randomusername"].iter().map(|s| s.to_string()).collect();
+        assert_eq!(relationship_link(&path), Some(2));
+        assert_eq!(relationship_link(&["name_text".to_string()]), None);
+    }
+}
