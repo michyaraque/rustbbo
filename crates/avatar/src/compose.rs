@@ -29,7 +29,7 @@ pub enum Scale {
 }
 
 impl Scale {
-    fn prefix(self) -> &'static str {
+    pub fn prefix(self) -> &'static str {
         match self {
             Scale::Large => "h",
             Scale::Small => "sh",
@@ -253,7 +253,19 @@ impl Composer {
     }
 
     pub fn compose(&mut self, inputs: &Inputs, source: &impl AssetSource, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Placed>) {
-        self.compose_parts(inputs, source, Request { figure, pose, scale: Scale::Large, only: None }, out);
+        self.compose_scaled(inputs, source, figure, pose, Scale::Large, out);
+    }
+
+    pub fn compose_scaled(
+        &mut self,
+        inputs: &Inputs,
+        source: &impl AssetSource,
+        figure: &[FigureEntry],
+        pose: Pose,
+        scale: Scale,
+        out: &mut Vec<Placed>,
+    ) {
+        self.compose_parts(inputs, source, Request { figure, pose, scale, only: None }, out);
     }
 
     pub fn compose_portrait(

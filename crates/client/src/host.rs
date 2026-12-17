@@ -112,6 +112,7 @@ pub struct Screen {
     pub height: u32,
     pub zoom: u32,
     pub room_zoom: u32,
+    pub room_level: i32,
     pub white: TexRect,
     pub camera: [f32; 2],
     pub fullscreen: bool,
@@ -119,11 +120,32 @@ pub struct Screen {
 
 impl Default for Screen {
     fn default() -> Self {
-        Self { width: 0, height: 0, zoom: 1, room_zoom: 1, white: TexRect::default(), camera: [0.0, 0.0], fullscreen: false }
+        Self {
+            width: 0,
+            height: 0,
+            zoom: 1,
+            room_zoom: 1,
+            room_level: NORMAL_ROOM_LEVEL,
+            white: TexRect::default(),
+            camera: [0.0, 0.0],
+            fullscreen: false,
+        }
     }
 }
 
+pub const MAX_ROOM_LEVEL: i32 = 5;
+pub const NORMAL_ROOM_LEVEL: i32 = 1;
+
 impl Screen {
+    pub fn set_room_level(&mut self, level: i32) {
+        self.room_level = level.clamp(0, MAX_ROOM_LEVEL);
+        self.room_zoom = 1 << (self.room_level - NORMAL_ROOM_LEVEL).max(0);
+    }
+
+    pub fn room_zoomed_out(&self) -> bool {
+        self.room_level < NORMAL_ROOM_LEVEL
+    }
+
     pub fn center(&self) -> [f32; 2] {
         [((self.width / 2) as f32 + self.camera[0]).round(), ((self.height / 2) as f32 + self.camera[1]).round()]
     }
@@ -341,5 +363,19 @@ impl Frame {
     pub fn clear(&mut self) {
         self.painter.clear();
         self.overlay.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn room_levels_follow_the_reference_scales() {
+        let mut screen = Screen::default();
+        for (level, zoom, out) in [(0, 1, true), (1, 1, false), (2, 2, false), (5, 16, false), (9, 16, false), (-3, 1, true)] {
+            screen.set_room_level(level);
+            assert_eq!((screen.room_zoom, screen.room_zoomed_out()), (zoom, out), "level {level}");
+        }
     }
 }

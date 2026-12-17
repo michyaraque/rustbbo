@@ -3,7 +3,7 @@ mod render;
 mod rotation;
 
 use ahash::AHashMap;
-use avatar::compose::{Composer, Gesture, Placed};
+use avatar::compose::{Composer, Gesture, Placed, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
@@ -45,6 +45,7 @@ impl Units {
 pub struct Avatars {
     composer: Composer,
     parts: Vec<Placed>,
+    placeholder: Vec<FigureEntry>,
     rotation: Option<(i32, DragRotation)>,
 }
 
@@ -234,12 +235,16 @@ impl Module<Client> for Avatars {
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref().filter(|v| v.is_ready()), state.boot.as_ref()) else { return };
         let center = state.screen.center();
+        if self.placeholder.is_empty() {
+            self.placeholder = parse_figure(render::PLACEHOLDER_FIGURE);
+        }
         let mut painter = render::AvatarPainter {
             content: &boot.content.avatar,
             gamedata: &boot.gamedata,
             assets: &mut state.assets,
             painter: &mut frame.painter,
-            white: state.screen.white,
+            placeholder: &self.placeholder,
+            scale: Scale::Large,
         };
         for u in state.units.map.values() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };

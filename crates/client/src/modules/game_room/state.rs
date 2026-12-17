@@ -82,6 +82,14 @@ impl RoomView {
         self.rebuild();
     }
 
+    pub fn set_zoomed_out(&mut self, out: bool) {
+        let scale = if out { RoomGeometry::ZOOMED_OUT } else { RoomGeometry::ZOOMED_IN };
+        if self.geometry.scale() != scale {
+            self.geometry = RoomGeometry::new(scale);
+            self.rebuild();
+        }
+    }
+
     pub fn set_entry(&mut self, x: i32, y: i32) {
         self.entry = Some((x, y));
     }
