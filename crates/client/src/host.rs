@@ -77,6 +77,7 @@ pub struct Alert {
 pub struct Settings {
     pub ticket: Option<String>,
     pub hotel: Option<String>,
+    pub fingerprint: Option<String>,
     pub gamedata: String,
     pub client_assets: String,
     pub demo: bool,

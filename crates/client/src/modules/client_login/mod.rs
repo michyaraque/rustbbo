@@ -45,7 +45,7 @@ impl Login {
         let credentials = Credentials {
             ticket: self.ticket.clone(),
             machine_id: identity.machine_id,
-            fingerprint: identity.fingerprint,
+            fingerprint: ctx.state.settings.fingerprint.clone().unwrap_or(identity.fingerprint),
             client_url: boot.gamedata.variables.get(CLIENT_URL).unwrap_or_default(),
             variables_url: hotel::variables_url(&self.hotel, &boot.gamedata),
         };
