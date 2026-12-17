@@ -28,8 +28,33 @@ and update this section at every milestone.
 | incoming messages handled | 200 | 637 | 31.4 |
 | outgoing messages sent | 164 | 618 | 26.5 |
 | protocol (overall) | 364 | 1255 | 29.0 |
+| interfaces (window layouts the reference uses, loaded by the port) | 116 | 584 | 19.9 |
 | roadmap items checked (only what has been planned so far) | 70 | 113 | 61.9 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
+
+Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
+
+| Bundle | Done | Total | % |
+|---|---|---|---|
+| avatar-editor-com | 0 | 7 | 0.0 |
+| catalog-com | 19 | 77 | 24.7 |
+| communication-demo-com | 0 | 3 | 0.0 |
+| friend-bar-com | 6 | 55 | 10.9 |
+| friend-list-com | 12 | 14 | 85.7 |
+| games-com | 0 | 14 | 0.0 |
+| groups-com | 6 | 17 | 35.3 |
+| help-com | 1 | 45 | 2.2 |
+| inventory-com | 4 | 15 | 26.7 |
+| messenger-com | 1 | 2 | 50.0 |
+| moderation-com | 0 | 12 | 0.0 |
+| navigator-com | 12 | 32 | 37.5 |
+| new-navigator | 4 | 4 | 100.0 |
+| notifications-com | 5 | 8 | 62.5 |
+| quest-engine-com | 14 | 24 | 58.3 |
+| room-ui-com | 14 | 155 | 9.0 |
+| toolbar-com | 11 | 32 | 34.4 |
+| user-defined-room-events-com | 1 | 34 | 2.9 |
+| window-manager-com | 6 | 34 | 17.6 |
 
 ## 2. Mapping and status
 
