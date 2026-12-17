@@ -3,6 +3,7 @@ use crate::layout::Node;
 use crate::param::{FORCE_CLIPPING, PARENT_CONTEXT};
 
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
+const SHAPE_COLOR: u32 = 0xFFFF_FFFF;
 const PASSWORD_MASK: char = '*';
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::spec::hex;
@@ -68,6 +69,7 @@ pub struct Painter<'a, S: Skins> {
     pub theme: &'a Theme,
     pub skins: &'a S,
     pieces: Vec<Piece>,
+    spans: Vec<crate::shape::Span>,
     clip: Option<Rect>,
 }
 
@@ -97,7 +99,7 @@ fn role(node: &Node) -> Option<Role> {
 
 impl<'a, S: Skins> Painter<'a, S> {
     pub fn new(theme: &'a Theme, skins: &'a S) -> Self {
-        Self { theme, skins, pieces: Vec::new(), clip: None }
+        Self { theme, skins, pieces: Vec::new(), spans: Vec::new(), clip: None }
     }
 
     pub fn paint(&mut self, node: &'a Node, origin: (i32, i32), out: &mut Vec<Command<'a>>) {
@@ -210,6 +212,18 @@ impl<'a, S: Skins> Painter<'a, S> {
                     }),
                     None if !node.name.is_empty() => out.push(Command::Bitmap { name: &node.name, dest: rect, effect: local }),
                     None => {}
+                }
+            }
+            kind @ ("shape" | "gradient") => {
+                self.spans.clear();
+                if kind == "shape" {
+                    let color = node.color.or_else(|| self.theme.descriptions.get(kind, node.style).and_then(|d| d.color)).unwrap_or(SHAPE_COLOR);
+                    crate::shape::shape(node, rect, color, &mut self.spans);
+                } else {
+                    crate::shape::gradient(node, rect, &mut self.spans);
+                }
+                for span in &self.spans {
+                    out.push(Command::Fill { rect: span.rect, color: span.color, effect: local.fade(span.alpha) });
                 }
             }
             kind => {

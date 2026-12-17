@@ -299,6 +299,7 @@ pub struct UiContent {
     pub offers: crate::layouts::OfferLayouts,
     pub notifications: NotificationLayouts,
     pub help: HelpLayouts,
+    pub habbicons: crate::layouts::HabbiconLayouts,
 }
 
 impl UiContent {
@@ -447,6 +448,7 @@ impl UiContent {
         let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
         let notifications = NotificationLayouts::load(&|name| parse(notices, name), config)?;
         let help = HelpLayouts::load(&|name| parse(help, name))?;
+        let habbicons = crate::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -505,6 +507,7 @@ impl UiContent {
             offers,
             notifications,
             help,
+            habbicons,
         })
     }
 
