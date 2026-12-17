@@ -300,7 +300,23 @@ impl FurniModel {
     }
 }
 
+pub fn rotate_direction(allowed: &[i32], current: i32, forward: bool) -> i32 {
+    if allowed.is_empty() {
+        return current;
+    }
+    let n = allowed.len();
+    let index = allowed.iter().position(|&d| d == current).unwrap_or_else(|| allowed.iter().take_while(|&&d| current > d).count() % n);
+    allowed[if forward { (index + 1) % n } else { (index + n - 1) % n }]
+}
+
 impl SizeData {
+    pub fn allowed_degrees(&self) -> Vec<i32> {
+        let mut degrees: Vec<i32> = self.directions.iter().map(|(d, _)| *d as i32 * self.angle as i32).collect();
+        degrees.sort_unstable();
+        degrees.dedup();
+        degrees
+    }
+
     pub fn layer_count(&self) -> usize {
         self.layers.len()
     }
@@ -368,6 +384,16 @@ impl AnimationLayer {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn rotation_cycles_through_allowed_directions() {
+        let allowed = [90, 180, 270, 360];
+        assert_eq!(rotate_direction(&allowed, 90, true), 180);
+        assert_eq!(rotate_direction(&allowed, 90, false), 360);
+        assert_eq!(rotate_direction(&allowed, 135, true), 270);
+        assert_eq!(rotate_direction(&[], 45, true), 45);
+    }
+
     use super::*;
 
     fn model(json: &str) -> FurniModel {

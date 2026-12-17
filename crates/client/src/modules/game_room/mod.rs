@@ -10,6 +10,7 @@ use room::heightmap::FloorMap;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::modules::game_furni::actions;
+pub use planes::PlanePainter;
 pub use state::RoomView;
 
 const CURSOR: &str = "TileCursor";

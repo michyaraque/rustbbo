@@ -37,15 +37,19 @@ fn channel(value: u32, shift: u32, mul: f32) -> u32 {
 }
 
 fn push(out: &mut DrawList, quad: Quad, color: u32, effect: &Effect) {
+    push_with_alpha(out, quad, color, u8::MAX, effect);
+}
+
+fn push_with_alpha(out: &mut DrawList, quad: Quad, color: u32, alpha: u8, effect: &Effect) {
     if let Some(e) = effect.etching {
-        let alpha = ((e.argb >> 24) as f32 * effect.mul[3]).round() as u8;
+        let alpha = ((e.argb >> 24) as f32 * effect.mul[3] * alpha as f32 / 255.0).round() as u8;
         let mut shadow = quad.tint(0, alpha).brighten(e.argb & 0xFF_FFFF);
         shadow.origin = [quad.origin[0] + e.dx as f32, quad.origin[1] + e.dy as f32];
         out.push(shadow);
     }
     let rgb = channel(color, 16, effect.mul[0]) | channel(color, 8, effect.mul[1]) | channel(color, 0, effect.mul[2]);
     let [r, g, b] = effect.add;
-    out.push(quad.tint(rgb, (255.0 * effect.mul[3]).round() as u8).brighten(u32::from_be_bytes([0, r, g, b])));
+    out.push(quad.tint(rgb, (alpha as f32 * effect.mul[3]).round() as u8).brighten(u32::from_be_bytes([0, r, g, b])));
 }
 
 fn pivoted(tex: TexRect, dest: Rect, mirrored: bool, zoom: u8, pivot: (bool, bool)) -> Quad {
@@ -235,7 +239,13 @@ impl<'a> WindowPainter<'a> {
                         if let Some(&(_, quads)) = self.bitmaps.iter().find(|(n, _)| *n == name) {
                             for q in quads {
                                 let color = u32::from_be_bytes([0, q.color[0], q.color[1], q.color[2]]);
-                                push(self.out, q.translated(dest.x as f32, dest.y as f32), color, &Effect { etching: None, ..effect });
+                                push_with_alpha(
+                                    self.out,
+                                    q.translated(dest.x as f32, dest.y as f32),
+                                    color,
+                                    q.color[3],
+                                    &Effect { etching: None, ..effect },
+                                );
                             }
                         }
                     }

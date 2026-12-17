@@ -16,6 +16,9 @@ const TRIANGLE_DOWN: i32 = 7;
 const TRIANGLE_RIGHT: i32 = 5;
 const SELECTED_OUTLINE: u32 = 0x63C5E9;
 const PRODUCT_TEXT: &str = "0x000000";
+const PRODUCT_TEXT_ON_ROOM: &str = "0xffffff";
+const ROTATE: [&str; 2] = ["rotate_avatar_left", "rotate_avatar_right"];
+pub const CANVAS: &str = "room_canvas";
 const BADGE_MARGIN: i32 = 6;
 const BADGE_CREDITS: u32 = 0xE4C57D;
 const BADGE_DUCKETS: u32 = 0xABC6D7;
@@ -62,6 +65,7 @@ pub enum Click {
     Offer(usize),
     Buy,
     Gift,
+    Rotate(bool),
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -77,6 +81,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if path.iter().any(|p| p == "gift_button") {
         return Some(Click::Gift);
+    }
+    if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
+        return Some(Click::Rotate(left == 0));
     }
     index_in(path, "tab_")
         .map(Click::Tab)
@@ -106,6 +113,7 @@ pub struct Product {
     pub price: Price,
     pub giftable: bool,
     pub rent: bool,
+    pub in_room: bool,
 }
 
 pub struct Header<'a> {
@@ -398,11 +406,18 @@ impl CatalogView {
             Some(p) => (p.name.clone(), p.description.clone()),
             None => (String::new(), self.page_description.clone()),
         };
-        if let Some(n) = view.find_mut("ctlg_product_name") {
-            n.caption = name;
+        let in_room = product.is_some_and(|p| p.in_room);
+        let color = if in_room { PRODUCT_TEXT_ON_ROOM } else { PRODUCT_TEXT };
+        for (field, text) in [("ctlg_product_name", name), ("ctlg_description", description)] {
+            if let Some(n) = view.find_mut(field) {
+                n.caption = text;
+                set_var(n, "text_color", color);
+            }
         }
-        if let Some(n) = view.find_mut("ctlg_description") {
-            n.caption = description;
+        for name in std::iter::once("room_canvas_container").chain(ROTATE) {
+            if let Some(n) = view.find_mut(name) {
+                n.visible = in_room;
+            }
         }
         if let Some(main) = view.children.first_mut() {
             main.children.retain(|c| &*c.name != "price_badge");
@@ -437,7 +452,13 @@ impl CatalogView {
         }
     }
 
-    pub fn preview_rect(&self) -> Option<ui::skin::Rect> {
-        self.window.rect_of(PREVIEW)
+    pub fn canvas_rect(&self) -> Option<ui::skin::Rect> {
+        self.window.rect_of(CANVAS)
+    }
+
+    pub fn set_rotatable(&mut self, rotatable: bool) {
+        for name in ROTATE {
+            self.window.enable(name, rotatable);
+        }
     }
 }

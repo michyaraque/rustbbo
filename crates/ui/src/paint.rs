@@ -215,7 +215,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                     out.push(Command::Text { rect: inner, text: &node.caption, spec });
                 }
             }
-            "static_bitmap" | "bitmap" => {
+            "static_bitmap" | "bitmap" | "display_object_wrapper" => {
                 let mirrored = node.var("zoom_x") == Some("-1");
                 let zoom = node.var("zoom_x").and_then(|z| z.parse::<i32>().ok()).map_or(1, |z| z.unsigned_abs().clamp(1, 8) as u8);
                 let pivot = node.var("pivot_point").unwrap_or_default();
