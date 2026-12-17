@@ -66,14 +66,12 @@ fn fitted(tex: TexRect, dest: Rect, fit: &BitmapFit, outer: Option<Rect>, mut em
     }
 }
 
-fn face(name: &str, bold: bool) -> FontFace {
-    let name = name.to_ascii_lowercase();
-    let bold = bold || name.contains("bold");
-    match (name.contains("volter"), bold) {
-        (true, false) => FontFace::Volter,
-        (true, true) => FontFace::VolterBold,
-        (false, true) => FontFace::UbuntuBold,
-        (false, false) => FontFace::Ubuntu,
+pub fn css_style(style: &ui::text::TextStyle, color: u32) -> Style {
+    let r = style.rendering;
+    Style {
+        antialias: Antialias::Advanced { sharpness: r.sharpness, thickness: r.thickness },
+        kerning: style.kerning,
+        ..Style::new(FontFace::of(&style.face, style.bold, style.italic), style.size, color)
     }
 }
 
@@ -88,7 +86,7 @@ fn style(spec: &TextSpec, color: u32) -> Style {
         Align::Center => text::Align::Center,
         Align::Right => text::Align::Right,
     };
-    Style { antialias, align, ..Style::new(face(spec.face, spec.bold), spec.size, color) }
+    Style { antialias, align, kerning: spec.kerning, ..Style::new(FontFace::of(spec.face, spec.bold, spec.italic), spec.size, color) }
 }
 
 const GUTTER: f32 = 2.0;

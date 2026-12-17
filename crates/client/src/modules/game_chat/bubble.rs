@@ -7,7 +7,7 @@ use render::{Blend, DrawList, Quad, TexRect};
 use super::markup::{self, Look, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
-use crate::engine::text::{FontFace, Style, TextCache};
+use crate::engine::text::{Antialias, Style, TextCache};
 use crate::portrait::StoreSource;
 use crate::view::nine_slice;
 
@@ -65,8 +65,10 @@ struct Line {
     width: f32,
 }
 
+const BUBBLE_ANTIALIAS: Antialias = Antialias::Advanced { sharpness: 80, thickness: -15 };
+
 fn piece_style(body: Style, look: Look) -> Style {
-    Style { face: if look.bold { FontFace::UbuntuBold } else { body.face }, color: look.color.unwrap_or(body.color), ..body }
+    Style { face: if look.bold { body.face.bold() } else { body.face }, color: look.color.unwrap_or(body.color), ..body }
 }
 
 fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], width: f32) -> Vec<Line> {
@@ -125,8 +127,8 @@ impl BubblePainter<'_> {
             return empty;
         };
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
-        let body = Style::new(FontFace::Ubuntu, skin.font_size, skin.text_color);
-        let bold = Style { face: FontFace::UbuntuBold, ..body };
+        let body = Style::new(skin.font_face, skin.font_size, skin.text_color).with_antialias(BUBBLE_ANTIALIAS);
+        let bold = Style { face: skin.font_face.bold(), ..body };
         let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
         let max_width = match anchor {

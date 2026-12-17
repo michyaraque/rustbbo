@@ -10,7 +10,6 @@ use proto::wire::Reader;
 
 use self::popup::RoomInfoPopup;
 use self::view::{Click, NavigatorView};
-use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
 use crate::windows::{WindowPainter, drop_list};
 use ui::window::Window;
@@ -19,7 +18,6 @@ const NAME: &str = "game_navigator";
 const SEARCH_FIELD: &str = "search";
 const DEFAULT_CODE: &str = "official_view";
 const WHEEL_STEP: i32 = 20;
-const TAB_FONT: Style = Style::new(FontFace::Ubuntu, 12, 0);
 
 #[derive(Default)]
 pub struct Navigator {
@@ -101,9 +99,9 @@ impl Navigator {
     fn refresh_tabs(&mut self, ctx: &mut Ctx) {
         let codes = self.contexts.clone();
         let captions: Vec<String> = codes.iter().map(|c| text(ctx, &format!("navigator.toplevelview.{c}"), c)).collect();
-        let Some(view) = self.view.as_mut() else { return };
+        let (Some(view), Some(boot)) = (self.view.as_mut(), ctx.state.boot.clone()) else { return };
         let text = &mut ctx.state.text;
-        let widths: Vec<i32> = captions.iter().map(|c| text.width(TAB_FONT, c).round() as i32).collect();
+        let widths = view.tab_widths(&captions, |n| crate::windows::text_width(&boot.content.ui, text, n));
         view.set_tabs(
             codes,
             |c| captions[self.contexts.iter().position(|x| x == c).unwrap_or(0)].clone(),
