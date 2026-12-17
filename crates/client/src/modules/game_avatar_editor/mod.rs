@@ -39,6 +39,8 @@ const SELLABLE: &str = "avatareditor.support.sellablefurni";
 const SLOTS: &str = "avatareditor.wardrobe.slots";
 const DEFAULT_SLOTS: i32 = 10;
 const CLOTHES_PAGE: &str = "catalog.clothes.page";
+const EFFECTS_TAB: &str = "effects.in.avatar.editor";
+const MISC_TAB: &str = "clothing.misc.tab.enabled";
 
 #[derive(Default)]
 pub struct AvatarEditor {
@@ -140,7 +142,12 @@ impl AvatarEditor {
             ctx.post(&GetUserNftWardrobe);
             ctx.post(&GetSelectedNftWardrobeOutfit);
             self.editor = Some(Editor::new(config(&boot)));
-            self.view = EditorView::new(&boot.content.ui.avatar_editor, &name);
+            let hidden: Vec<Tab> = [(Tab::Effects, EFFECTS_TAB), (Tab::Misc, MISC_TAB)]
+                .into_iter()
+                .filter(|(_, key)| !flag(&boot, key))
+                .map(|(tab, _)| tab)
+                .collect();
+            self.view = EditorView::new(&boot.content.ui.avatar_editor, &name, &hidden);
         }
         let session = Self::session(ctx, &boot, &self.owned_sets);
         if let Some(editor) = self.editor.as_mut() {
