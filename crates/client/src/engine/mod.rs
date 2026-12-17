@@ -1,3 +1,4 @@
+use std::time::Instant;
 pub mod assets;
 pub mod net;
 pub mod pick;
@@ -12,7 +13,7 @@ use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer};
 
 use self::assets::AssetStore;
-use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Screen, Settings, State};
+use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
 use net::{NetEvent, Transport};
 
 const GPU_BUDGET: u64 = 192 << 20;
@@ -222,19 +223,28 @@ impl Engine {
         self.state.screen.height = size.1 / zoom;
         self.state.screen.white = renderer.white();
         self.state.text.white = renderer.white();
+        let start = Instant::now();
         self.commands();
         self.pump_network();
+        self.state.stats.record(Phase::Network, start);
+        let start = Instant::now();
         self.state.assets.pump(renderer);
+        self.state.stats.record(Phase::Assets, start);
+        let start = Instant::now();
         self.modules.update(&mut self.state, dt);
         self.commands();
         self.flush_outbox();
+        self.state.stats.record(Phase::Update, start);
 
         self.frame.clear();
         self.state.ui.time = self.modules.bus.time;
         self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
         self.state.ui.begin();
         self.blink_caret();
+        let start = Instant::now();
         self.modules.draw(&mut self.state, &mut self.frame);
+        self.state.stats.record(Phase::Draw, start);
+        let start = Instant::now();
         self.state.ui.end();
         self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
@@ -243,6 +253,8 @@ impl Engine {
         self.list.quads.append(&mut self.frame.overlay.quads);
         self.state.text.upload(renderer);
         self.state.text.patch(&mut self.list);
+        self.state.stats.record(Phase::Compose, start);
+        self.state.stats.rank_modules(self.modules.costs());
         let stats = &mut self.state.stats;
         stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
         stats.frame_ms = stats.frame_ms * 0.95 + dt * 1000.0 * 0.05;

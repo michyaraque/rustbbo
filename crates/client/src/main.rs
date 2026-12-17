@@ -283,7 +283,10 @@ impl App {
         if wanted != gpu.window.fullscreen().is_some() {
             gpu.window.set_fullscreen(wanted.then_some(winit::window::Fullscreen::Borderless(None)));
         }
-        let texture = match gpu.surface.get_current_texture() {
+        let start = Instant::now();
+        let acquired = gpu.surface.get_current_texture();
+        self.engine.state.stats.record(client::host::Phase::Acquire, start);
+        let texture = match acquired {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 gpu.surface.configure(&gpu.renderer.device, &gpu.config);
@@ -292,9 +295,11 @@ impl App {
             _ => return,
         };
         let view = texture.texture.create_view(&Default::default());
+        let start = Instant::now();
         gpu.renderer.render(&view, size, self.engine.state.screen.zoom, &self.engine.list);
         gpu.window.pre_present_notify();
         gpu.renderer.queue.present(texture);
+        self.engine.state.stats.record(client::host::Phase::Render, start);
         gpu.window.request_redraw();
     }
 }
