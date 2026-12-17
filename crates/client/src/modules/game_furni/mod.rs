@@ -6,9 +6,9 @@ use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{FloorObject, FurnitureAliases, ObjectRemove, parse_object_data_update, parse_objects};
+use proto::messages::{ConfigurationItemStates, FloorObject, FurnitureAliases, ObjectRemove, StuffData, parse_object_data_update, parse_objects};
 use proto::wire::{Reader, WireResult};
-use room::furni::{FurniState, Layer, Visualizer};
+use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
@@ -16,8 +16,7 @@ use crate::host::{Client, Ctx, Event, Frame, Placement};
 pub struct Furni {
     pub object: FloorObject,
     pub class: Box<str>,
-    pub state: FurniState,
-    applied: bool,
+    pub visual: FurniVisualization,
 }
 
 pub struct WallFurni {
@@ -32,6 +31,7 @@ pub struct WallFurni {
 pub struct FurniRegistry {
     pub floor: AHashMap<i32, Furni>,
     pub wall: AHashMap<i32, WallFurni>,
+    pub invisible_hidden: bool,
 }
 
 #[derive(Default)]
@@ -45,7 +45,7 @@ impl ModuleDef<Client> for FurniLayer {
     const MANIFEST: Manifest = Manifest::new("game_furni")
         .describe("Floor furniture in rooms")
         .deps(&["game_room"])
-        .packets(&["FurnitureAliases", "Objects", "ObjectAdd", "ObjectUpdate", "ObjectRemove", "ObjectRemoveMultiple", "ObjectDataUpdate", "ObjectsDataUpdate"])
+        .packets(&["FurnitureAliases", "ConfigurationItemStates", "Objects", "ObjectAdd", "ObjectUpdate", "ObjectRemove", "ObjectRemoveMultiple", "ObjectDataUpdate", "ObjectsDataUpdate"])
         .layer(10);
 }
 
@@ -56,12 +56,25 @@ impl FurniLayer {
             (None, Some(b)) => b.gamedata.furnidata.floor(object.type_id).map_or_else(|| "".into(), |f| f.classname.clone()),
             (None, None) => "".into(),
         };
-        let state = FurniState::new(object.direction, object.data.state_number(), color_index(&class));
-        ctx.state.furni.floor.insert(object.id, Furni { object, class, state, applied: false });
+        let floor = &mut ctx.state.furni.floor;
+        let (state, values) = (object.data.state_number(), object.data.values.clone());
+        if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
+            f.visual.set_direction(object.direction);
+            f.visual.receive(state, values);
+            f.object = object;
+            return;
+        }
+        let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
+        visual.receive(state, values);
+        floor.insert(object.id, Furni { object, class, visual });
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
+            "ConfigurationItemStates" => {
+                let items = ConfigurationItemStates::parse(r)?;
+                ctx.state.furni.invisible_hidden = items.invisible_furni;
+            }
             "FurnitureAliases" => {
                 for (name, alias) in FurnitureAliases::parse(r)?.aliases {
                     ctx.state.assets.aliases.set(&name, &alias);
@@ -96,13 +109,13 @@ impl FurniLayer {
             }
             "ObjectDataUpdate" => {
                 let (id, data) = parse_object_data_update(r)?;
-                Self::set_state(ctx, id, data.state_number());
+                Self::receive(ctx, id, data);
             }
             "ObjectsDataUpdate" => {
                 for _ in 0..r.int()?.max(0) {
                     let id = r.int()?;
                     let data = proto::messages::StuffData::parse(r)?;
-                    Self::set_state(ctx, id, data.state_number());
+                    Self::receive(ctx, id, data);
                 }
             }
             _ => {}
@@ -110,16 +123,10 @@ impl FurniLayer {
         Ok(())
     }
 
-    fn set_state(ctx: &mut Ctx, id: i32, state: i32) {
-        let state_ref = &mut *ctx.state;
-        let Some(f) = state_ref.furni.floor.get_mut(&id) else {
-            return;
-        };
-        if let Some(model) = state_ref.assets.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) {
-            f.state.set_state(model, state);
-        } else {
-            f.state.state = state;
-            f.applied = false;
+    fn receive(ctx: &mut Ctx, id: i32, data: StuffData) {
+        if let Some(f) = ctx.state.furni.floor.get_mut(&id) {
+            f.visual.receive(data.state_number(), data.values.clone());
+            f.object.data = data;
         }
     }
 }
@@ -138,7 +145,7 @@ impl Module<Client> for FurniLayer {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now = ctx.time() * 1000.0;
         let floor = &mut ctx.state.furni.floor;
         self.removals.retain(|&(due, id)| {
@@ -147,22 +154,10 @@ impl Module<Client> for FurniLayer {
             }
             due > now
         });
-        let state = &mut *ctx.state;
-        let store = &state.assets;
-        for f in state.furni.floor.values_mut() {
-            let Some(model) = store.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) else {
-                continue;
-            };
-            if !f.applied {
-                let state = f.state.state;
-                f.state.set_state(model, state);
-                f.applied = true;
-            }
-            f.state.advance(model, dt as f64 * 1000.0);
-        }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let ctx_time_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
             return;
@@ -177,7 +172,9 @@ impl Module<Client> for FurniLayer {
             Some(Placement::Move(id)) => ghost_tile.map(|t| (id, t)),
             _ => None,
         };
-        for (&id, f) in &state.furni.floor {
+        let now = ctx_time_ms;
+        let hidden = state.furni.invisible_hidden;
+        for (&id, f) in state.furni.floor.iter_mut() {
             let key = base_class(&f.class);
             if key.is_empty() {
                 continue;
@@ -193,9 +190,9 @@ impl Module<Client> for FurniLayer {
             let Some((sx, sy, depth)) = view.screen(loc) else {
                 continue;
             };
-            self.layers.clear();
-            self.visualizer.layers(content.kind, &content.loaded.library, scale, &f.state, &mut self.layers);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target);
+            f.visual.set_invisible_hidden(hidden);
+            f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
+            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, f.visual.layers(), target);
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)

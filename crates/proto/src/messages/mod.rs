@@ -174,7 +174,7 @@ mod tests {
             ref_id: 11,
             type_id: 30,
             category: 1,
-            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new() },
+            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
             recyclable: true,
             tradeable: true,
             groupable: true,
@@ -189,7 +189,7 @@ mod tests {
             wall: true,
             type_id: 4001,
             category: 6,
-            data: StuffData { state: "13".into(), unique_serial: None, chest_name: String::new() },
+            data: StuffData { state: "13".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
             ..chair.clone()
         };
         let b = body(|w| {

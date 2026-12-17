@@ -201,14 +201,14 @@ fn dispose(id: i32, logic: &Logic, out: &mut Vec<RoomSound>) {
 
 #[cfg(test)]
 mod tests {
-    use assets::furni::{SoundSample, VisualizationKind};
+    use assets::furni::{SoundSample, Visualization};
 
     use super::*;
 
     fn model(logic: &str, sample: Option<i32>) -> FurniModel {
         FurniModel {
             logic_type: logic.into(),
-            kind: VisualizationKind::Animated,
+            visualization: Visualization::Animated,
             dimensions: [1.0; 3],
             directions: Vec::new(),
             sizes: Vec::new(),

@@ -2,7 +2,7 @@ mod frames;
 mod player;
 
 pub use frames::{frame, frame_from_sequence, has_animation, is_immediate_change, size_data, size_value, start_frame};
-pub use player::{set_sub_animation, update_frames};
+pub use player::{Change, Playback, advance_frames, change_animation, set_sub_animation, update_frames};
 
 use assets::furni::{TRANSITION_FROM, TRANSITION_TO};
 
@@ -125,6 +125,17 @@ impl Default for AnimationState {
 }
 
 impl AnimationState {
+    pub fn clear(&mut self) {
+        self.animation_id = -1;
+        self.after_transition = 0;
+        self.over = false;
+        self.counter = 0;
+        self.frames.clear();
+        self.last_played.clear();
+        self.played.clear();
+        self.layer_count = 0;
+    }
+
     pub fn animation_id(&self) -> i32 {
         self.animation_id
     }
@@ -153,8 +164,10 @@ impl AnimationState {
             let id = f.id(dice);
             *f = AnimationFrame::allocate(id, f.x, f.y, f.repeats, 0, f.last_frame, SEQUENCE_NOT_DEFINED, 0);
         }
-        self.last_played = vec![false; self.layer_count];
-        self.played = vec![false; self.layer_count];
+        self.last_played.clear();
+        self.last_played.resize(self.layer_count, false);
+        self.played.clear();
+        self.played.resize(self.layer_count, false);
     }
 
     pub fn frame(&self, layer: usize) -> Option<&AnimationFrame> {
@@ -175,7 +188,7 @@ impl AnimationState {
         if layer < self.layer_count { self.played[layer] } else { true }
     }
 
-    fn last_played(&self, layer: usize) -> bool {
+    pub fn last_played(&self, layer: usize) -> bool {
         if layer < self.layer_count { self.last_played[layer] } else { true }
     }
 

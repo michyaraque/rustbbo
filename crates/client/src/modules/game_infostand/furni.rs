@@ -300,7 +300,7 @@ impl FurniStand {
                     self.images.preview(
                         &mut state.assets,
                         &boot.gamedata,
-                        FurniLook { class: &f.class, state: f.state.state, color: f.state.color_id },
+                        FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id },
                         center,
                         &mut self.quads,
                     );
