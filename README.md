@@ -57,6 +57,13 @@ load-later, autoload priority, packets, draw layer). They share a typed `State`,
 
 ## Status
 
+| Port progress | Done | Total | % |
+|---|---|---|---|
+| protocol (incoming and outgoing messages handled) | 448 | 1255 | 35.7 |
+| interfaces (window layouts of the original client) | 152 | 589 | 25.8 |
+
+Recompute with `python tools/progress.py`; details per bundle in `docs/migration/blueprint.md`.
+
 Working: login handshake and encryption, room entry, floors and walls with their materials, stairs, floor and wall
 furniture with animation, avatars with walking, chat with the original bubble skins, the original chat input window,
 pixel-exact text, integer zoom, tile picking and walking, sitting, lying, gestures, dances, hand items, the avatar and
