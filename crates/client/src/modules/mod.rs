@@ -43,6 +43,7 @@ pub mod game_wall_items;
 pub mod game_wired;
 pub mod game_wired_effects;
 pub mod game_wired_environment;
+pub mod game_wired_menu;
 
 use crate::host::Modules;
 
@@ -88,6 +89,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired::Wired>()
         .register::<game_wired_effects::WiredEffectsModule>()
         .register::<game_wired_environment::WiredEnvironment>()
+        .register::<game_wired_menu::WiredMenu>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>()

@@ -21,6 +21,7 @@ use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_settings::{self, DemoRoomSettings};
 use super::trading::DemoTrading;
+use super::wired_menu::DemoWiredMenu;
 
 const TICK: Duration = Duration::from_millis(500);
 
@@ -82,6 +83,7 @@ fn serve(
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
     let music = DemoMusic::default();
+    let mut wired_menu = DemoWiredMenu::default();
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     loop {
@@ -270,6 +272,7 @@ fn serve(
                     }
                 }
                 n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
+                n if DemoWiredMenu::handles(n) => wired_menu.reply(&mut out, n, &mut r)?,
                 _ => {}
             }
         }

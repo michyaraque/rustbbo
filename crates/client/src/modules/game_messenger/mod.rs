@@ -1,5 +1,5 @@
 mod model;
-mod time;
+pub(crate) mod time;
 mod view;
 
 use ahash::AHashMap;

@@ -6,7 +6,8 @@ use ui::window::Window;
 use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
 use super::menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
-use crate::host::Ctx;
+use crate::host::{Ctx, Event};
+use crate::modules::game_wired_menu::MenuLink;
 
 const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;
@@ -143,7 +144,7 @@ impl Wired {
                 }
             }
             MenuAction::Reset => self.reopen(ctx, editor::reset),
-            MenuAction::OpenMenu => {}
+            MenuAction::OpenMenu => ctx.emit(Event::WiredMenu(MenuLink::Open { tab: None, route: None })),
             MenuAction::Save => self.send(ctx, UpdateMode::Save, None),
             MenuAction::Close => self.close(ctx),
             MenuAction::Erase => {

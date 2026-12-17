@@ -289,6 +289,7 @@ pub struct UiContent {
     pub font_cell: Layout,
     pub achievements: AchievementLayouts,
     pub wired_style: Layout,
+    pub wired_menu: crate::layouts::WiredMenuLayouts,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
     pub settings: crate::layouts::SettingsLayouts,
@@ -415,6 +416,7 @@ impl UiContent {
             progress_bar: parse(8, "ProgressBar")?,
         };
         let wired_style = parse(10, "wired_style_illumina_xml")?;
+        let wired_menu = crate::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
         let friend_list = FriendListLayouts {
             window: parse(11, "main_window_xml")?,
             tab_content: parse(11, "tab_content_xml")?,
@@ -491,6 +493,7 @@ impl UiContent {
             font_cell,
             achievements,
             wired_style,
+            wired_menu,
             friend_list,
             messenger,
             settings,
