@@ -100,6 +100,21 @@ pub fn search(out: &mut impl Sink, code: &str, filter: &str) -> Result<(), Strin
     })
 }
 
+const CREATED_ROOM: i32 = 6;
+const RANDOM_ROOM: i32 = 2;
+
+pub fn create_flat(out: &mut impl Sink, name: &str) -> Result<(), String> {
+    out.send("FlatCreated", |w| {
+        w.int(CREATED_ROOM).str(name);
+    })
+}
+
+pub fn forward_to_some_room(out: &mut impl Sink) -> Result<(), String> {
+    out.send("RoomForward", |w| {
+        w.int(RANDOM_ROOM);
+    })
+}
+
 pub fn owns(id: i32) -> bool {
     ROOMS.iter().any(|l| l.id == id && l.owner == OWNER)
 }

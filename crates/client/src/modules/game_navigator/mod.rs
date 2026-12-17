@@ -1,17 +1,21 @@
+mod create;
+mod creating;
 mod popup;
 mod view;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    NavigatorSettings, SavedSearch, SearchResults, parse_collapsed_categories, parse_guest_room_result, parse_navigator_metadata,
-    parse_saved_searches, parse_search_results,
+    FlatCategory, NavigatorSettings, SavedSearch, SearchResults, parse_collapsed_categories, parse_flat_categories, parse_guest_room_result,
+    parse_navigator_metadata, parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
+use self::create::CreateRoomView;
 use self::popup::RoomInfoPopup;
 use self::view::{Click, NavigatorView};
 use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
 use crate::notification::HelpRequest;
+use crate::dropdown::DropPopup;
 use crate::windows::{WindowPainter, drop_list};
 use ui::window::Window;
 
@@ -21,6 +25,9 @@ const NAME: &str = "game_navigator";
 const SEARCH_FIELD: &str = "search";
 const DEFAULT_CODE: &str = "official_view";
 const WHEEL_STEP: i32 = 20;
+const RANDOM_ROOM: &str = "random_friending_room";
+const ROOM_AD_PAGE: &str = "room_ad";
+const CLUB_BUY_DISABLED: &str = "habbo_club_buy_disabled";
 
 #[derive(Default)]
 pub struct Navigator {
@@ -36,6 +43,12 @@ pub struct Navigator {
     filter_popup: Option<Window>,
     room_popup: Option<RoomInfoPopup>,
     saved: Vec<SavedSearch>,
+    categories: Vec<FlatCategory>,
+    create: Option<CreateRoomView>,
+    create_visible: bool,
+    create_popup: Option<DropPopup>,
+    create_drag: Option<(i32, i32)>,
+    create_typing: Option<&'static str>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -48,6 +61,8 @@ impl ModuleDef<Client> for Navigator {
         "NavigatorCollapsedCategories",
         "NavigatorSavedSearches",
         "GetGuestRoomResult",
+        "UserFlatCats",
+        "FlatCreated",
     ]);
 }
 
@@ -282,6 +297,21 @@ impl Navigator {
             Click::ClearSearch => view.set_search_text("", false),
             Click::Refresh => self.search(ctx, &current.0, &current.1),
             Click::Filter => self.open_filter(ctx),
+            Click::CreateRoom => {
+                self.room_popup = None;
+                self.show_create(ctx);
+            }
+            Click::RandomRoom => {
+                ctx.send("ForwardToSomeRoom", |w| {
+                    w.str(RANDOM_ROOM);
+                });
+                self.room_popup = None;
+                self.visible = false;
+            }
+            Click::PromoteRoom => {
+                ctx.emit(Event::OpenCatalogPage(ROOM_AD_PAGE.into()));
+                self.room_popup = None;
+            }
         }
     }
 }
@@ -313,6 +343,13 @@ impl Module<Client> for Navigator {
                 Ok(result) if !result.enter_room && result.forward => open_room(ctx, result.room.id),
                 _ => {}
             },
+            "UserFlatCats" => self.categories = parse_flat_categories(r).unwrap_or_default(),
+            "FlatCreated" => {
+                if let Ok(id) = r.int() {
+                    self.close_create();
+                    open_room(ctx, id);
+                }
+            }
             "NavigatorMetaData" => {
                 if let Ok(contexts) = parse_navigator_metadata(r) {
                     self.contexts = contexts.into_iter().map(|c| c.code).collect();
@@ -346,10 +383,22 @@ impl Module<Client> for Navigator {
                 self.search(ctx, code, "");
             }
             Event::RoomEntered { .. } => self.visible = false,
-            &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Release { .. } => self.drag = None,
-            &Event::Press { x, y } => self.press(x as i32, y as i32),
+            &Event::Click { x, y } => {
+                if !self.click_create(ctx, x as i32, y as i32) {
+                    self.click(ctx, x as i32, y as i32);
+                }
+            }
+            Event::Release { .. } => {
+                self.drag = None;
+                self.create_drag = None;
+            }
+            &Event::Press { x, y } => {
+                if !self.press_create(ctx, x as i32, y as i32) {
+                    self.press(x as i32, y as i32);
+                }
+            }
             &Event::Hover { x, y } => {
+                self.hover_create(x as i32, y as i32);
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
                 if let Some((dx, dy)) = self.drag {
                     view.window.origin = (x as i32 - dx, y as i32 - dy);
@@ -360,6 +409,11 @@ impl Module<Client> for Navigator {
                 }
             }
             &Event::Wheel { steps, x, y } => {
+                if let Some(create) = self.create.as_mut().filter(|_| self.create_visible)
+                    && create.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP)
+                {
+                    return;
+                }
                 if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
                     view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
                 }
@@ -376,9 +430,19 @@ impl Module<Client> for Navigator {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.room_popup.take_if(|p| p.expired(dt, ctx.state.ui.mouse));
+        if let Some(create) = self.create.as_mut().filter(|_| self.create_visible) {
+            create.animate(dt);
+        }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_navigator(ctx, frame);
+        self.draw_create(ctx, frame);
+    }
+}
+
+impl Navigator {
+    fn draw_navigator(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         if !self.visible {
             return;
         }

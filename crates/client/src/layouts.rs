@@ -45,3 +45,15 @@ impl RoomSettingsLayouts {
         })
     }
 }
+
+pub struct CreateRoomLayouts {
+    pub window: Layout,
+    pub thumbnail: Layout,
+    pub vip_promo: Layout,
+}
+
+impl CreateRoomLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { window: parse("roc_create_room_xml")?, thumbnail: parse("roc_room_thumbnail_xml")?, vip_promo: parse("roc_vip_promo_xml")? })
+    }
+}
