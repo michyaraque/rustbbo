@@ -1,5 +1,5 @@
 use framework::{Manifest, Module, ModuleDef};
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::windows::WindowPainter;
@@ -38,7 +38,7 @@ fn highlight(window: &mut Window, item: &str, on: bool) {
 
 impl MeMenu {
     fn build(ctx: &Ctx) -> Option<Window> {
-        let mut window = Window::new(ctx.state.boot.as_ref()?.content.ui.me_menu.root.clone());
+        let mut window = Window::new(ctx.state.boot.as_ref()?.content.ui.me_menu.root.clone()).in_context(Context::Popups);
         for item in HIDDEN {
             window.show(item, false);
         }
