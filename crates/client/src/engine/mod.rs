@@ -60,7 +60,7 @@ impl Engine {
             me: None,
             furni: Default::default(),
             placing: None,
-            whisper: None,
+            social: Default::default(),
             hud: Default::default(),
             focus: None,
             loading: Default::default(),

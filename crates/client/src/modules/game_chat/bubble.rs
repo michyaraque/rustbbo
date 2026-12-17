@@ -21,10 +21,12 @@ pub enum Anchor {
     Left { x: f32, max_width: f32 },
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Painted {
     pub height: f32,
     pub extent: f32,
+    pub rect: [f32; 4],
+    pub selectable: bool,
 }
 
 pub struct Bubble<'a> {
@@ -93,8 +95,8 @@ impl BubblePainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> f32 {
-        self.paint_anchored(bubble, Anchor::User, top, composer, parts).height
+    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> Painted {
+        self.paint_anchored(bubble, Anchor::User, top, composer, parts)
     }
 
     pub fn paint_anchored(
@@ -105,7 +107,7 @@ impl BubblePainter<'_> {
         composer: &mut Composer,
         parts: &mut Vec<Placed>,
     ) -> Painted {
-        let empty = Painted { height: 0.0, extent: 0.0 };
+        let empty = Painted::default();
         let (asset, skin) = self.skins.style(bubble.style);
         let (Some(base), pointer, color) = (
             self.image(&format!("style_{asset}_chat_bubble_base")),
@@ -164,7 +166,7 @@ impl BubblePainter<'_> {
                 pen += run.width;
             }
         }
-        Painted { height, extent }
+        Painted { height, extent, rect: [x, y, width, height], selectable: !skin.anonymous }
     }
 
     fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {
