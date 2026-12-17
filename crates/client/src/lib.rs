@@ -24,6 +24,7 @@ pub mod placement;
 pub mod portrait;
 pub mod room_preview;
 pub mod social;
+pub mod unseen;
 pub mod view;
 pub mod wallet;
 pub mod windows;

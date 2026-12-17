@@ -1,4 +1,5 @@
 use ui::layout::Node;
+use ui::param::PARENT_CONTEXT;
 use ui::window::Window;
 
 const ICON_REGION_WIDTH: i32 = 45;
@@ -7,6 +8,9 @@ const EXTRA_WIDTH: i32 = 150;
 const COLLAPSED_AREA: i32 = 185;
 const BORDER_OVERHANG: i32 = 10;
 const BORDER_SINK: i32 = 3;
+const COUNTER: &str = "unseen_counter";
+const COUNTER_MARGIN: i32 = 0;
+const ME_MENU: &str = "MEMENU";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarState {
@@ -76,6 +80,26 @@ impl BottomBar {
         self.bar.show("collapse_left", !collapsed);
         self.bar.show("collapse_right", collapsed);
         self.bar.arrange();
+    }
+
+    pub fn set_unseen(&mut self, region: &str, count: i32, template: &Node) {
+        let Some(icon) = self.bar.node_mut(region) else { return };
+        let width = icon.rect.w;
+        if !icon.children.iter().any(|c| &*c.name == COUNTER) {
+            let mut counter = template.clone();
+            counter.name = COUNTER.into();
+            if region == ME_MENU {
+                counter.params &= !PARENT_CONTEXT;
+            }
+            counter.rect.x = width - counter.rect.w - COUNTER_MARGIN;
+            counter.rect.y = COUNTER_MARGIN;
+            icon.children.push(counter);
+        }
+        let Some(counter) = icon.children.iter_mut().find(|c| &*c.name == COUNTER) else { return };
+        counter.visible = count != 0;
+        if let Some(text) = counter.find_mut("count") {
+            text.caption = if count < 0 { " ".to_string() } else { count.to_string() };
+        }
     }
 
     pub fn width(&self) -> i32 {
