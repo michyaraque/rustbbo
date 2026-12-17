@@ -16,6 +16,13 @@ pub struct FurniLook<'a> {
     pub color: u16,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct Wrapped {
+    pub direction: i32,
+    pub frames: (i32, i32),
+    pub center: [f32; 2],
+}
+
 #[derive(Default)]
 pub struct FurniImages {
     visualizer: Visualizer,
@@ -39,12 +46,30 @@ impl FurniImages {
     }
 
     pub fn preview(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, center: [f32; 2], out: &mut Vec<Quad>) {
-        let FurniLook { class, state, color } = look;
+        let state = FurniState::new(PREVIEW_DIRECTION, look.state, look.color);
+        self.render(assets, gamedata, look.class, &state, center, out);
+    }
+
+    pub fn wrapped(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, gift: Wrapped, out: &mut Vec<Quad>) {
+        let mut state = FurniState::new(gift.direction, look.state, look.color);
+        state.wrapping = Some(gift.frames);
+        self.render(assets, gamedata, look.class, &state, gift.center, out);
+    }
+
+    fn render(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        class: &str,
+        state: &FurniState,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) {
         let key = base_class(class);
         let Some(lib) = assets.library(key, || gamedata.furni_url(class)) else { return };
         let Some(sheet) = lib.sheet else { return };
         self.layers.clear();
-        self.visualizer.layers(key, &lib.library, PREVIEW_SIZE, &FurniState::new(PREVIEW_DIRECTION, state, color), &mut self.layers);
+        self.visualizer.layers(key, &lib.library, PREVIEW_SIZE, state, &mut self.layers);
         self.layers.retain(|l| l.relative_depth < SHADOW_DEPTH);
         self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
         let Some(origin) = self.centered(center) else { return };

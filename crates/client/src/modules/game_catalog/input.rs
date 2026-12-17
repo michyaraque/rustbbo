@@ -1,15 +1,21 @@
 use assets::gamedata::color_index;
 
+use ui::skin::State;
+
 use super::confirm::{self, Answer, Confirmation, Purchase};
+use super::gift;
 use super::price::Price;
 use super::product::alert;
 use super::product::{furni_of, product_name};
 use super::view::{Click, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
+
+const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
+const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
 use crate::host::{AlertKind, Ctx, Focus};
 
 impl Catalog {
-    pub(super) fn buy(&mut self, ctx: &Ctx) {
+    pub(super) fn buy(&mut self, ctx: &Ctx, gift: bool) {
         let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.as_ref()) else { return };
         let Some(offer) = page.offers.get(index) else { return };
         let furni = furni_of(&boot.gamedata, offer);
@@ -25,12 +31,19 @@ impl Catalog {
         };
         let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
         let bonus = (self.discount() > 0).then(|| self.bonus_text(ctx));
-        self.confirmation = Some(Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), bonus.as_deref(), screen));
+        let mut confirmation = Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), bonus.as_deref(), screen);
+        if gift {
+            let texts = &boot.gamedata.texts;
+            let local = |key: &str| texts.get(key).unwrap_or_default();
+            confirmation.turn_into_gifting(&local(GIFT_BUTTON), &local(GIFT_TITLE));
+        }
+        self.confirmation = Some(confirmation);
     }
     pub(super) fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
         let Some(confirmation) = self.confirmation.as_mut() else { return };
         match answer {
             Answer::Cancel => self.confirmation = None,
+            Answer::Buy if confirmation.gift => self.open_gift(ctx),
             Answer::Buy if !confirmation.pending => {
                 confirmation.send();
                 let p = confirmation.purchase.clone();
@@ -42,6 +55,9 @@ impl Catalog {
         }
     }
     pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.gift.as_ref().is_some_and(|g| g.window.accepts(&ctx.state.ui, x, y)) {
+            return;
+        }
         if let Some(c) = self.confirmation.as_ref()
             && c.window.accepts(&ctx.state.ui, x, y)
         {
@@ -65,6 +81,14 @@ impl Catalog {
         }
     }
     pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(g) = self.gift.as_ref()
+            && g.window.accepts(&ctx.state.ui, x, y)
+        {
+            if let Some(click) = g.window.hit(x, y).and_then(|p| gift::classify(&p)) {
+                self.gift_click(ctx, click);
+            }
+            return;
+        }
         if let Some(c) = self.confirmation.as_ref()
             && c.window.accepts(&ctx.state.ui, x, y)
         {
@@ -87,7 +111,8 @@ impl Catalog {
                 let page = self.rows.get(i).map(|r| r.path.clone()).and_then(|path| self.navigation.as_mut()?.activate(&path));
                 self.navigate(ctx, page);
             }
-            Some(Click::Buy) => self.buy(ctx),
+            Some(Click::Buy) => self.buy(ctx, false),
+            Some(Click::Gift) if view.window.root.find("gift_button").is_some_and(|b| b.state != State::Disabled) => self.buy(ctx, true),
             Some(Click::Rotate(left)) => self.rotate(ctx, left),
             Some(Click::VoucherField) => ctx.state.focus = Some(Focus::new(NAME, VOUCHER_FIELD, self.voucher.clone())),
             Some(Click::Redeem) => {
@@ -105,6 +130,9 @@ impl Catalog {
         }
     }
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
+        if let Some(g) = self.gift.as_mut() {
+            g.window.hover(x, y, false);
+        }
         if let Some(c) = self.confirmation.as_mut() {
             c.window.hover(x, y, false);
         }
