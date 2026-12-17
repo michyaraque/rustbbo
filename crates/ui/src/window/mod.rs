@@ -33,6 +33,12 @@ fn fit_button(node: &mut Node) {
     let width = label.rect.w.max(min);
     let width = if max > 0 { width.min(max) } else { width };
     label.rect.x = (width - label.rect.w) / 2;
+    let grown = width - node.rect.w;
+    match node.params & ALIGN_CENTER {
+        ALIGN_CENTER => node.rect.x -= grown / 2,
+        ALIGN_RIGHT => node.rect.x -= grown,
+        _ => {}
+    }
     node.rect.w = width;
 }
 
