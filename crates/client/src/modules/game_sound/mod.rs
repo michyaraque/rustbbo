@@ -1,0 +1,442 @@
+mod furni;
+mod generic;
+mod loader;
+mod logic;
+mod music;
+mod status;
+
+use assets::gamedata::{Variables, base_class};
+use framework::{Manifest, Module, ModuleDef};
+use proto::messages::{
+    FloorObject, JukeboxSongDisks, NowPlaying, PlayList, PlayListEntry, SoundSettings, StuffData, parse_account_preferences,
+    parse_object_data_update, parse_object_remove, parse_objects, parse_song_infos, parse_user_song_disks, write_song_ids,
+};
+use proto::wire::{Reader, WireResult};
+use sound::output::{Output, VoiceId};
+
+use crate::host::{Client, Ctx, Event};
+use furni::FurniSamples;
+use generic::Generic;
+use loader::{Fetched, Job, Loader};
+use logic::{RoomLogic, RoomSound};
+use music::{Music, Query, RoomPlaylist};
+pub use status::{Cue, Playing, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, Volumes};
+
+const DOWNLOAD_URL: &str = "flash.dynamic.download.url";
+const SAMPLES_TEMPLATE: &str = "flash.dynamic.download.samples.template";
+const MEMORY_PURGE: &str = "trax.player.sample.memory.purge.enabled";
+const TYPE_ID: &str = "%typeid%";
+const PERCENT: f32 = 100.0;
+const LEGACY_FULL_UI_VOLUME: i32 = 1;
+const FULL_UI_VOLUME: i32 = 100;
+const DUCKET: i32 = 0;
+
+#[derive(Default)]
+pub struct SoundManager {
+    audio: Option<Output>,
+    loader: Option<Loader>,
+    volumes: Volumes,
+    muted: bool,
+    generic: Generic,
+    furni: FurniSamples,
+    logic: RoomLogic,
+    music: Music,
+    clock: f64,
+    finished: Vec<VoiceId>,
+    first_balance: Option<i32>,
+    configured: bool,
+    playlist_dirty: bool,
+}
+
+impl ModuleDef<Client> for SoundManager {
+    const MANIFEST: Manifest = Manifest::new("game_sound").describe("Sound effects, furni samples and trax music").autoload(40).packets(&[
+        "AccountPreferences",
+        "TraxSongInfo",
+        "UserSongDisksInventory",
+        "NowPlaying",
+        "JukeboxSongDisks",
+        "JukeboxPlayListFull",
+        "PlayList",
+        "PlayListSongAdded",
+        "Objects",
+        "ObjectAdd",
+        "ObjectUpdate",
+        "ObjectDataUpdate",
+        "ObjectsDataUpdate",
+        "ObjectRemove",
+        "ObjectRemoveMultiple",
+        "CreditBalance",
+        "ActivityPointNotification",
+    ]);
+}
+
+pub fn sample_url(variables: &Variables, id: i32) -> Option<String> {
+    let url = format!("{}{}", variables.get(DOWNLOAD_URL)?, variables.get(SAMPLES_TEMPLATE)?);
+    Some(url.replacen(TYPE_ID, &id.to_string(), 1))
+}
+
+fn js_int(text: &str) -> Option<i32> {
+    let t = text.trim_start();
+    let (sign, digits) = match t.as_bytes().first() {
+        Some(b'-') => (-1, &t[1..]),
+        Some(b'+') => (1, &t[1..]),
+        _ => (1, t),
+    };
+    let end = digits.bytes().position(|b| !b.is_ascii_digit()).unwrap_or(digits.len());
+    digits[..end].parse::<i32>().ok().map(|v| sign * v)
+}
+
+impl SoundManager {
+    fn class_of(ctx: &Ctx, object: &FloorObject) -> Box<str> {
+        match (&object.static_class, &ctx.state.boot) {
+            (Some(c), _) => c.as_str().into(),
+            (None, Some(b)) => b.gamedata.furnidata.floor(object.type_id).map_or_else(|| "".into(), |f| f.classname.clone()),
+            (None, None) => "".into(),
+        }
+    }
+
+    fn track(&mut self, ctx: &Ctx, object: FloorObject) {
+        let class = Self::class_of(ctx, &object);
+        self.logic.add(object.id, class, object.z, object.data.state_number());
+    }
+
+    fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
+        match name {
+            "AccountPreferences" => {
+                let p = parse_account_preferences(r)?;
+                let ui = if p.ui_volume == LEGACY_FULL_UI_VOLUME { FULL_UI_VOLUME } else { p.ui_volume };
+                self.update_volume_setting(Volumes {
+                    generic: ui as f32 / PERCENT,
+                    furni: p.furni_volume as f32 / PERCENT,
+                    trax: p.trax_volume as f32 / PERCENT,
+                });
+            }
+            "TraxSongInfo" => {
+                let songs = parse_song_infos(r)?;
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.on_song_info(songs, audio);
+                }
+                self.playlist_dirty = true;
+            }
+            "UserSongDisksInventory" => {
+                self.music.on_song_disk_inventory(parse_user_song_disks(r)?);
+                self.playlist_dirty = true;
+            }
+            "NowPlaying" => {
+                let msg = NowPlaying::parse(r)?;
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.on_now_playing(msg, audio);
+                }
+            }
+            "JukeboxSongDisks" => {
+                self.music.on_jukebox_song_disks(JukeboxSongDisks::parse(r)?);
+                self.playlist_dirty = true;
+            }
+            "JukeboxPlayListFull" => {
+                self.music.on_jukebox_full();
+                self.playlist_dirty = true;
+            }
+            "PlayList" => {
+                let msg = PlayList::parse(r)?;
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.on_play_list(msg, audio);
+                }
+                self.playlist_dirty = true;
+            }
+            "PlayListSongAdded" => {
+                let entry = PlayListEntry::parse(r)?;
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.on_play_list_song_added(entry, audio);
+                }
+                self.playlist_dirty = true;
+            }
+            "Objects" => {
+                self.logic.clear();
+                for o in parse_objects(r)? {
+                    self.track(ctx, o);
+                }
+            }
+            "ObjectAdd" => self.track(ctx, FloorObject::parse(r)?),
+            "ObjectUpdate" => {
+                let o = FloorObject::parse(r)?;
+                self.logic.moved(o.id, o.z, o.data.state_number());
+            }
+            "ObjectDataUpdate" => {
+                let (id, data) = parse_object_data_update(r)?;
+                self.logic.data_changed(id, data.state_number());
+            }
+            "ObjectsDataUpdate" => {
+                for _ in 0..r.int()?.max(0) {
+                    let id = r.int()?;
+                    let data = StuffData::parse(r)?;
+                    self.logic.data_changed(id, data.state_number());
+                }
+            }
+            "ObjectRemove" => self.logic.remove(parse_object_remove(r)?),
+            "ObjectRemoveMultiple" => {
+                for _ in 0..r.int()?.max(0) {
+                    self.logic.remove(r.int()?);
+                }
+            }
+            "CreditBalance" => {
+                let balance = js_int(&r.str()?);
+                let previous = self.first_balance.replace(balance.unwrap_or(0));
+                if let Some(previous) = previous
+                    && balance != Some(previous)
+                {
+                    self.play(Cue::CreditBalance, 0);
+                }
+            }
+            "ActivityPointNotification" => {
+                let (_amount, _change, kind) = (r.int()?, r.int()?, r.int()?);
+                if kind == DUCKET {
+                    self.play(Cue::DucketBalance, 0);
+                }
+            }
+            _ => {}
+        }
+        self.room_sounds(ctx);
+        Ok(())
+    }
+
+    fn play(&mut self, cue: Cue, loops: u32) {
+        let (Some(audio), Some(loader)) = (self.audio.as_mut(), self.loader.as_mut()) else { return };
+        self.generic.play(cue, loops, self.clock, self.volumes.generic, loader, audio);
+    }
+
+    fn update_volume_setting(&mut self, volumes: Volumes) {
+        self.volumes = if self.muted { Volumes { generic: 0.0, furni: 0.0, trax: 0.0 } } else { volumes };
+        self.music.generic_volume = self.volumes.generic;
+        if let Some(audio) = self.audio.as_mut() {
+            self.music.update_volume(self.volumes.trax, audio);
+            self.furni.update_volume(self.volumes.furni, audio);
+        }
+    }
+
+    fn store_volume_setting(&self, ctx: &mut Ctx) {
+        let v = self.volumes;
+        let settings = SoundSettings {
+            trax: (v.trax * PERCENT).floor() as i32,
+            furni: (v.furni * PERCENT).floor() as i32,
+            ui: (v.generic * PERCENT).floor() as i32,
+        };
+        ctx.send("SetSoundSettings", |w| settings.write(w));
+    }
+
+    fn request(&mut self, ctx: &mut Ctx, request: &SoundRequest) {
+        match *request {
+            SoundRequest::Play(cue) => self.play(cue, 0),
+            SoundRequest::Loop(cue, loops) => self.play(cue, loops),
+            SoundRequest::Stop(cue) => {
+                if let Some(audio) = self.audio.as_mut() {
+                    self.generic.stop(cue, audio);
+                }
+            }
+            SoundRequest::SetVolumes(v) => {
+                self.update_volume_setting(v);
+                self.store_volume_setting(ctx);
+            }
+            SoundRequest::PreviewVolumes(v) => self.update_volume_setting(v),
+            SoundRequest::Mute(muted) => {
+                self.muted = muted;
+                self.update_volume_setting(self.volumes);
+            }
+            SoundRequest::PlaySong(s) => {
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.play_song(s, audio);
+                }
+            }
+            SoundRequest::StopSong(priority) => {
+                if let Some(audio) = self.audio.as_mut() {
+                    self.music.stop(priority.level(), audio);
+                }
+            }
+            SoundRequest::ForceNoFadeout(priority) => self.music.force_no_fadeout(priority.level()),
+            SoundRequest::RequestUserSongDisks => self.music.request_user_song_disks(),
+            SoundRequest::RequestPlayList => self.music.request_play_list(),
+        }
+    }
+
+    fn room_sounds(&mut self, ctx: &Ctx) {
+        if self.logic.out.is_empty() {
+            return;
+        }
+        let (Some(audio), Some(loader)) = (self.audio.as_mut(), self.loader.as_mut()) else {
+            self.logic.out.clear();
+            return;
+        };
+        let variables = ctx.state.boot.as_ref().map(|b| &b.gamedata.variables);
+        for sound in std::mem::take(&mut self.logic.out) {
+            match sound {
+                RoomSound::SampleInitialized { object, sample, pitch } => {
+                    self.furni.initialized(object, sample, pitch, |id| variables.and_then(|v| sample_url(v, id)), loader)
+                }
+                RoomSound::SampleDisposed { object } => self.furni.disposed(object, audio),
+                RoomSound::PlaySample { object } => self.furni.play_sample(object, audio),
+                RoomSound::PlayAtPitch { cue, pitch } => self.generic.play_at_pitch(cue, pitch, loader, audio),
+                RoomSound::JukeboxInit => self.music.on_jukebox_init(audio),
+                RoomSound::MachineInit => self.music.on_machine_init(audio),
+                RoomSound::JukeboxDispose | RoomSound::MachineDispose => self.music.dispose_room_playlist(audio),
+                RoomSound::MachineStart => self.music.on_machine_switched(true, audio),
+                RoomSound::MachineStop => self.music.on_machine_switched(false, audio),
+                RoomSound::JukeboxStart | RoomSound::JukeboxStop => {}
+            }
+            self.playlist_dirty = true;
+        }
+    }
+
+    fn fetched(&mut self, ctx: &Ctx) {
+        let (Some(audio), Some(loader)) = (self.audio.as_mut(), self.loader.as_mut()) else { return };
+        while let Some((job, result)) = loader.poll() {
+            if let Err(e) = &result {
+                log::warn!("sound {job:?}: {e}");
+            }
+            let pcm = match result {
+                Ok(Fetched::Audio(pcm)) => Some(pcm),
+                Ok(Fetched::Index(files)) => {
+                    self.generic.set_index(files);
+                    continue;
+                }
+                Err(_) => None,
+            };
+            match job {
+                Job::Index => {}
+                Job::Generic(name) => self.generic.loaded(&name, pcm, self.volumes.generic, audio),
+                Job::Furni(id) => self.furni.sample_loaded(id, pcm.as_deref()),
+                Job::Trax(id) => self.music.sample_arrived(id, pcm),
+            }
+        }
+        let variables = ctx.state.boot.as_ref().map(|b| &b.gamedata.variables);
+        for id in self.music.sample_requests() {
+            match variables.and_then(|v| sample_url(v, id)) {
+                Some(url) => {
+                    loader.request(&Job::Trax(id), &url);
+                }
+                None => self.music.sample_arrived(id, None),
+            }
+        }
+    }
+
+    fn flush(&mut self, ctx: &mut Ctx) {
+        for out in std::mem::take(&mut self.music.outgoing) {
+            match out {
+                Query::SongInfo(ids) => ctx.send("GetSongInfo", |w| write_song_ids(w, &ids)),
+                Query::NowPlaying => ctx.send("GetNowPlaying", |_| {}),
+                Query::JukeboxPlayList => ctx.send("GetJukeboxPlayList", |_| {}),
+                Query::SoundMachinePlayList => ctx.send("GetSoundMachinePlayList", |_| {}),
+                Query::UserSongDisks => ctx.send("GetUserSongDisks", |_| {}),
+            }
+        }
+    }
+
+    fn publish(&mut self, status: &mut SoundStatus) {
+        status.volumes = self.volumes;
+        let position = match &self.music.playlist {
+            Some(RoomPlaylist::Jukebox(j)) => j.play_position,
+            _ => -1,
+        };
+        status.playing = self.music.playing().map(|(priority, song_id)| Playing { priority, song_id, position });
+        if !self.playlist_dirty {
+            return;
+        }
+        self.playlist_dirty = false;
+        status.playlist.clear();
+        if let Some(list) = &self.music.playlist {
+            status.playlist.extend(list.entries().iter().map(|e| Song {
+                id: e.id,
+                length: e.length,
+                name: e.name.clone(),
+                creator: e.creator.clone(),
+                disk_id: e.disk_id,
+            }));
+        }
+        status.playlist_full = matches!(&self.music.playlist, Some(RoomPlaylist::Jukebox(j)) if j.full);
+        status.disks.clear();
+        status.disks.extend_from_slice(self.music.disks());
+    }
+}
+
+impl Module<Client> for SoundManager {
+    fn load(&mut self, ctx: &mut Ctx) {
+        self.audio = Some(Output::open());
+        let mut loader = Loader::new(ctx.state.assets.http.clone());
+        let url = self.generic.index_url(&ctx.state.settings.client_assets);
+        loader.request(&Job::Index, &url);
+        self.loader = Some(loader);
+    }
+
+    fn unload(&mut self, _ctx: &mut Ctx) {
+        if let Some(audio) = self.audio.as_mut() {
+            self.music.dispose(audio);
+            self.furni.clear(audio);
+        }
+        self.audio = None;
+        self.loader = None;
+    }
+
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if let Err(e) = self.handle(ctx, name, r) {
+            log::warn!("{name}: {e}");
+        }
+        self.flush(ctx);
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match event {
+            Event::Authenticated { .. } => ctx.send("GetSoundSettings", |_| {}),
+            Event::RoomEntered { .. } | Event::RoomLeft => {
+                self.logic.clear();
+                self.room_sounds(ctx);
+            }
+            Event::Sound(request) => self.request(ctx, request),
+            _ => {}
+        }
+        self.flush(ctx);
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if !self.configured
+            && let Some(boot) = ctx.state.boot.as_ref()
+        {
+            self.configured = true;
+            self.music.set_memory_purge(boot.gamedata.variables.get(MEMORY_PURGE).as_deref() == Some("true"));
+        }
+        let dt_ms = dt as f64 * 1000.0;
+        self.clock += dt_ms;
+        let assets = &ctx.state.assets;
+        self.logic.attach(|class| assets.peek(base_class(class)).and_then(|l| l.library.furni.as_ref()));
+        self.room_sounds(ctx);
+        self.fetched(ctx);
+        if let Some(audio) = self.audio.as_mut() {
+            self.music.update(dt_ms, audio);
+            self.furni.update(dt_ms, audio);
+            audio.update(dt as f64, &mut self.finished);
+            for voice in std::mem::take(&mut self.finished) {
+                self.music.voice_finished(voice, audio);
+            }
+        }
+        self.fetched(ctx);
+        self.flush(ctx);
+        self.publish(&mut ctx.state.sound);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sample_urls_come_from_the_download_variables() {
+        let mut variables = Variables::default();
+        variables.extend("flash.dynamic.download.url=//host/dcr/\nflash.dynamic.download.samples.template=mp3/sample_%typeid%.mp3");
+        assert_eq!(sample_url(&variables, 42).as_deref(), Some("//host/dcr/mp3/sample_42.mp3"));
+        assert_eq!(sample_url(&Variables::default(), 42), None);
+    }
+
+    #[test]
+    fn balances_parse_like_parse_int() {
+        assert_eq!(js_int("125.0"), Some(125));
+        assert_eq!(js_int("abc"), None);
+        assert_eq!(js_int(" -4"), Some(-4));
+    }
+}

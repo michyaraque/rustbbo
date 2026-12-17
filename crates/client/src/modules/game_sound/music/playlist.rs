@@ -1,0 +1,339 @@
+use proto::messages::{JukeboxSongDisks, NowPlaying, PlayList, PlayListEntry};
+use sound::output::Output;
+
+use super::{Music, PRIORITY_ROOM_PLAYLIST, Query, SongEntry};
+use crate::modules::game_sound::status::{SongPriority, SongRequest};
+
+const SYNC_PER_SECOND: f64 = 1000.0;
+const JUKEBOX_FADE: f64 = 1.0;
+const MACHINE_FADE: f64 = 0.0;
+
+fn room_song(song_id: i32, start: f64, fade: f64) -> SongRequest {
+    SongRequest { song_id, priority: SongPriority::RoomPlaylist, start, play_length: 0.0, fade_in: fade, fade_out: fade }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlaylistSong {
+    pub id: i32,
+    pub length: i32,
+    pub name: String,
+    pub creator: String,
+    pub disk_id: i32,
+    start_play_head: f64,
+}
+
+impl PlaylistSong {
+    fn placeholder(id: i32) -> Self {
+        Self { id, length: -1, name: String::new(), creator: String::new(), disk_id: -1, start_play_head: 0.0 }
+    }
+
+    fn from_entry(entry: &SongEntry) -> Self {
+        Self {
+            id: entry.id,
+            length: entry.length,
+            name: entry.name.clone(),
+            creator: entry.creator.clone(),
+            disk_id: -1,
+            start_play_head: 0.0,
+        }
+    }
+
+    fn from_wire(entry: PlayListEntry) -> Self {
+        Self { id: entry.id, length: entry.length, name: entry.name, creator: entry.creator, disk_id: -1, start_play_head: 0.0 }
+    }
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Jukebox {
+    pub is_playing: bool,
+    pub entries: Vec<PlaylistSong>,
+    pub now_playing: i32,
+    pub play_position: i32,
+    pub full: bool,
+    missing: Vec<i32>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Machine {
+    pub is_playing: bool,
+    pub entries: Vec<PlaylistSong>,
+    pub now_playing: i32,
+}
+
+impl Machine {
+    fn next_entry(&self) -> Option<&PlaylistSong> {
+        if self.entries.is_empty() {
+            return None;
+        }
+        let mut next = 0;
+        for (i, e) in self.entries.iter().enumerate() {
+            if e.id == self.now_playing {
+                next = i + 1;
+            }
+        }
+        if next >= self.entries.len() {
+            next = 0;
+        }
+        self.entries.get(next)
+    }
+}
+
+#[derive(Debug, Clone)]
+pub enum RoomPlaylist {
+    Jukebox(Jukebox),
+    Machine(Machine),
+}
+
+impl RoomPlaylist {
+    pub fn entries(&self) -> &[PlaylistSong] {
+        match self {
+            Self::Jukebox(j) => &j.entries,
+            Self::Machine(m) => &m.entries,
+        }
+    }
+}
+
+impl Music {
+    fn jukebox(&mut self) -> Option<&mut Jukebox> {
+        match self.playlist.as_mut() {
+            Some(RoomPlaylist::Jukebox(j)) => Some(j),
+            _ => None,
+        }
+    }
+
+    fn machine(&mut self) -> Option<&mut Machine> {
+        match self.playlist.as_mut() {
+            Some(RoomPlaylist::Machine(m)) => Some(m),
+            _ => None,
+        }
+    }
+
+    pub fn dispose_room_playlist(&mut self, audio: &mut Output) {
+        match &self.playlist {
+            Some(RoomPlaylist::Jukebox(_)) => self.jukebox_stop_playing(audio),
+            Some(RoomPlaylist::Machine(m)) if m.is_playing => self.machine_stop_playing(audio),
+            _ => {}
+        }
+        self.playlist = None;
+    }
+
+    pub fn on_jukebox_init(&mut self, audio: &mut Output) {
+        self.dispose_room_playlist(audio);
+        self.playlist = Some(RoomPlaylist::Jukebox(Jukebox { now_playing: -1, play_position: -1, ..Default::default() }));
+        self.outgoing.push(Query::NowPlaying);
+    }
+
+    pub fn on_machine_init(&mut self, audio: &mut Output) {
+        self.dispose_room_playlist(audio);
+        self.playlist = Some(RoomPlaylist::Machine(Machine { now_playing: -1, ..Default::default() }));
+    }
+
+    pub fn request_play_list(&mut self) {
+        match &self.playlist {
+            Some(RoomPlaylist::Jukebox(_)) => self.outgoing.push(Query::JukeboxPlayList),
+            Some(RoomPlaylist::Machine(_)) => self.outgoing.push(Query::SoundMachinePlayList),
+            None => {}
+        }
+    }
+
+    fn jukebox_stop_playing(&mut self, audio: &mut Output) {
+        self.stop(PRIORITY_ROOM_PLAYLIST, audio);
+        if let Some(j) = self.jukebox() {
+            j.now_playing = -1;
+            j.play_position = -1;
+            j.is_playing = false;
+        }
+    }
+
+    pub fn on_now_playing(&mut self, msg: NowPlaying, audio: &mut Output) {
+        let Some(j) = self.jukebox() else { return };
+        j.is_playing = msg.current_song_id != -1;
+        if msg.current_song_id >= 0 {
+            let start = msg.sync_count as f64 / SYNC_PER_SECOND;
+            self.play_song(room_song(msg.current_song_id, start, JUKEBOX_FADE), audio);
+            if let Some(j) = self.jukebox() {
+                j.now_playing = msg.current_song_id;
+            }
+        } else {
+            self.jukebox_stop_playing(audio);
+        }
+        if msg.next_song_id >= 0 {
+            self.add_song_info_request(msg.next_song_id);
+        }
+        if let Some(j) = self.jukebox() {
+            j.play_position = msg.current_position;
+        }
+    }
+
+    pub fn on_jukebox_song_disks(&mut self, msg: JukeboxSongDisks) {
+        if self.jukebox().is_none() {
+            return;
+        }
+        let mut entries = Vec::with_capacity(msg.disks.len());
+        for disk in msg.disks {
+            let mut song = match self.song_info(disk.song_id).map(PlaylistSong::from_entry) {
+                Some(song) => song,
+                None => {
+                    let known = self.jukebox().is_some_and(|j| j.missing.contains(&disk.song_id));
+                    if !known {
+                        if let Some(j) = self.jukebox() {
+                            j.missing.push(disk.song_id);
+                        }
+                        self.request_song_info_without_samples(disk.song_id);
+                    }
+                    PlaylistSong::placeholder(disk.song_id)
+                }
+            };
+            song.disk_id = disk.disk_id;
+            entries.push(song);
+        }
+        if let Some(j) = self.jukebox() {
+            j.entries = entries;
+        }
+    }
+
+    pub fn on_jukebox_full(&mut self) {
+        if let Some(j) = self.jukebox() {
+            j.full = true;
+        }
+    }
+
+    fn jukebox_song_info_received(&mut self, song: i32) {
+        let Some(index) = self.jukebox().and_then(|j| j.entries.iter().position(|e| e.id == song)) else {
+            if let Some(j) = self.jukebox() {
+                j.missing.retain(|&m| m != song);
+            }
+            return;
+        };
+        if let Some(mut fresh) = self.song_info(song).map(PlaylistSong::from_entry)
+            && let Some(j) = self.jukebox()
+        {
+            fresh.disk_id = j.entries[index].disk_id;
+            j.entries[index] = fresh;
+        }
+        if let Some(j) = self.jukebox() {
+            j.missing.retain(|&m| m != song);
+        }
+    }
+
+    pub fn on_machine_switched(&mut self, on: bool, audio: &mut Output) {
+        if on { self.machine_start_playing(audio) } else { self.machine_stop_playing(audio) }
+    }
+
+    fn machine_start_playing(&mut self, audio: &mut Output) {
+        let Some(m) = self.machine() else { return };
+        if m.is_playing {
+            return;
+        }
+        if m.entries.is_empty() {
+            m.is_playing = true;
+            self.outgoing.push(Query::SoundMachinePlayList);
+            return;
+        }
+        self.machine_stop_playing(audio);
+        if let Some(m) = self.machine() {
+            m.now_playing = -1;
+            m.is_playing = true;
+        }
+        self.machine_play_next_song(audio);
+    }
+
+    fn machine_check_song_play_state(&mut self, song: i32, audio: &mut Output) {
+        let Some(now) = self.machine().map(|m| m.now_playing) else { return };
+        if now != song {
+            return;
+        }
+        self.machine_play_current_song(now, audio);
+        if let Some(next) = self.machine().and_then(|m| m.next_entry().map(|e| e.id)) {
+            self.add_song_info_request(next);
+        }
+    }
+
+    fn machine_stop_playing(&mut self, audio: &mut Output) {
+        let Some(m) = self.machine() else { return };
+        m.now_playing = -1;
+        m.is_playing = false;
+        self.stop(PRIORITY_ROOM_PLAYLIST, audio);
+    }
+
+    pub(super) fn playlist_song_finished(&mut self, song: i32, audio: &mut Output) {
+        if self.machine().is_some_and(|m| m.now_playing == song) {
+            self.machine_play_next_song(audio);
+        }
+    }
+
+    pub(super) fn playlist_song_info_received(&mut self, song: i32) {
+        match &self.playlist {
+            Some(RoomPlaylist::Jukebox(_)) => self.jukebox_song_info_received(song),
+            Some(RoomPlaylist::Machine(m)) => {
+                let Some(index) = m.entries.iter().position(|e| e.id == song) else { return };
+                if let Some(fresh) = self.song_info(song).map(PlaylistSong::from_entry)
+                    && let Some(m) = self.machine()
+                {
+                    m.entries[index] = fresh;
+                }
+            }
+            None => {}
+        }
+    }
+
+    fn machine_play_next_song(&mut self, audio: &mut Output) {
+        let Some(next) = self.machine().and_then(|m| m.next_entry().map(|e| e.id)) else { return };
+        if let Some(m) = self.machine() {
+            m.now_playing = next;
+        }
+        self.machine_play_current_song(next, audio);
+    }
+
+    fn machine_play_current_song(&mut self, song: i32, audio: &mut Output) {
+        let Some(entry) = self.machine().and_then(|m| m.entries.iter_mut().find(|e| e.id == song)) else { return };
+        let start = entry.start_play_head;
+        entry.start_play_head = 0.0;
+        self.play_song(room_song(song, start, MACHINE_FADE), audio);
+    }
+
+    pub fn on_play_list(&mut self, msg: PlayList, audio: &mut Output) {
+        let Some(m) = self.machine() else { return };
+        let entries: Vec<PlaylistSong> = msg.entries.into_iter().map(PlaylistSong::from_wire).collect();
+        if entries.is_empty() {
+            return;
+        }
+        m.entries = entries;
+        let total: i64 = m.entries.iter().map(|e| e.length as i64).sum();
+        let mut sync = (msg.sync_count as i64).max(0);
+        sync = if total != 0 { sync % total } else { 0 };
+        let mut current = None;
+        for e in m.entries.iter_mut() {
+            if sync > e.length as i64 {
+                sync -= e.length as i64;
+            } else {
+                e.start_play_head = sync as f64 / SYNC_PER_SECOND;
+                current = Some(e.id);
+                break;
+            }
+        }
+        if let Some(id) = current {
+            m.now_playing = id;
+        }
+        if let Some(id) = current
+            && m.is_playing
+        {
+            self.machine_play_current_song(id, audio);
+        }
+    }
+
+    pub fn on_play_list_song_added(&mut self, entry: PlayListEntry, audio: &mut Output) {
+        let Some(m) = self.machine() else { return };
+        let song = PlaylistSong::from_wire(entry);
+        let id = song.id;
+        m.entries.push(song);
+        if !m.is_playing {
+            return;
+        }
+        if m.entries.len() == 1 {
+            self.machine_play_current_song(id, audio);
+        } else {
+            self.machine_check_song_play_state(id, audio);
+        }
+    }
+}
