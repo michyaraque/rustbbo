@@ -5,7 +5,7 @@ use super::buffer::{ChatLine, ENTRY_VERTICAL_OVERLAP, Entry, EntryKind, EntrySiz
 use super::tray::TIMESTAMP_FIXED_WIDTH;
 use crate::content::{AvatarContent, ChatSkins};
 use crate::engine::assets::AssetStore;
-use crate::engine::text::{FontFace, Style, TextCache};
+use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter};
 use crate::view::nine_slice;
 
@@ -16,8 +16,9 @@ const ROOM_CHANGE_TOP_MARGIN: i32 = 4;
 const ROOM_CHANGE_NAME_X: i32 = TIMESTAMP_FIXED_WIDTH + 20;
 const ROOM_CHANGE_EXTRA: i32 = 5;
 const TEXT_GUTTER: f32 = 2.0;
-const TIMESTAMP: Style = Style::new(FontFace::Ubuntu, 12, 0xA0A0A0);
-const ROOM_NAME: Style = Style::new(FontFace::Ubuntu, 12, 0xFF0000);
+const HISTORY_ANTIALIAS: Antialias = Antialias::Advanced { sharpness: 80, thickness: -15 };
+const TIMESTAMP: Style = Style::new(FontFace::UbuntuItalic, 12, 0xA0A0A0).with_antialias(HISTORY_ANTIALIAS);
+const ROOM_NAME: Style = Style::new(FontFace::Ubuntu, 12, 0xFF0000).with_antialias(HISTORY_ANTIALIAS);
 const TRAY_BACKGROUND: (u32, u8) = (0x24231E, 0xA2);
 const SCROLLBAR_BACK_SLICE: [u16; 4] = [2, 2, 5, 5];
 const SCROLLBAR_THUMB_SLICE: [u16; 4] = [2, 2, 1, 1];

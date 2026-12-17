@@ -181,6 +181,17 @@ impl NavigatorView {
         self.window.arrange();
     }
 
+    pub fn tab_widths(&self, captions: &[String], mut measure: impl FnMut(&Node) -> i32) -> Vec<i32> {
+        let mut title = self.templates.tab.find("title").cloned().unwrap_or_default();
+        captions
+            .iter()
+            .map(|c| {
+                title.caption.clone_from(c);
+                measure(&title)
+            })
+            .collect()
+    }
+
     pub fn set_tabs(&mut self, codes: Vec<String>, caption: impl Fn(&str) -> String, width: impl Fn(&str) -> i32) {
         let tabs: Vec<Node> = codes
             .iter()

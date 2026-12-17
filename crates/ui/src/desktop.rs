@@ -23,8 +23,6 @@ pub enum Context {
     Modal,
 }
 
-const CONTEXTS: usize = 4;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Pointer {
     #[default]
@@ -155,33 +153,14 @@ impl Frame {
             let w = self.claims[i].window.as_ref().map_or((Context::Desktop, WindowId(0)), |w| (w.context, w.id));
             (w.0, self.rank(w.1))
         });
-        let mut starts = [0usize; CONTEXTS];
-        for &i in &ranked {
-            if let Some(w) = &self.claims[i].window {
-                for start in starts.iter_mut().skip(w.context as usize + 1) {
-                    *start += 1;
-                }
-            }
-        }
-        let mut cursor = [0usize; CONTEXTS];
-        let mut moved = false;
-        for slot in self.slots.iter_mut() {
-            let Some(w) = &self.claims[*slot].window else { continue };
-            let context = w.context as usize;
-            let source = ranked[starts[context] + cursor[context]];
-            cursor[context] += 1;
-            moved |= source != *slot;
-            ranked.push(source);
-        }
-        let assigned = ranked.split_off(self.slots.len());
-        self.ranked = ranked;
-        if !moved {
+        if ranked == self.slots {
+            self.ranked = ranked;
             return;
         }
         let mut pos = 0;
         let mut stacked = std::mem::take(&mut self.spare);
         stacked.clear();
-        let mut next = assigned.iter();
+        let mut next = ranked.iter();
         for (i, claim) in self.claims.iter().enumerate() {
             let Some(w) = &claim.window else {
                 stacked.push(claim.clone());
@@ -199,6 +178,7 @@ impl Frame {
             stacked.push(chosen);
         }
         self.tail = pos;
+        self.ranked = ranked;
         self.spare = std::mem::replace(&mut self.claims, stacked);
     }
 }
@@ -262,5 +242,17 @@ mod tests {
         frame.activate(a);
         assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 2, 2, 9, 1, 1]);
         assert_eq!(frame.order.len(), 2);
+    }
+
+    #[test]
+    fn higher_contexts_stay_above_lower_ones_whatever_the_draw_order() {
+        let mut frame = Frame::default();
+        let (popup, window, widget) = (WindowId::next(), WindowId::next(), WindowId::next());
+        let r = Rect::new(0, 0, 10, 10);
+        let windows = [(popup, Context::Popups, r, 1), (window, Context::Desktop, r, 2), (widget, Context::Widgets, r, 3)];
+        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        frame.activate(window);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        assert!(frame.topmost(popup, 5, 5));
     }
 }

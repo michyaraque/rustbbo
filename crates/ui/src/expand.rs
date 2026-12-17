@@ -1,7 +1,7 @@
 use ahash::AHashMap;
 
 use crate::layout::{INHERIT_STYLE, Layout, Node};
-use crate::param::{INHERIT_CAPTION, PARENT_CONTEXT};
+use crate::param::INHERIT_CAPTION;
 use crate::skin::{Descriptions, Rect};
 
 const CONTENT: &str = "_CONTENT";
@@ -63,9 +63,6 @@ fn inherit(node: &mut Node, style: i32, caption: &str, color: Option<u32>) {
     }
     if node.has_tag(COLORIZE) && color.is_some() {
         node.color = color;
-    }
-    if node.params & PARENT_CONTEXT != 0 {
-        node.clipping = false;
     }
     for child in &mut node.children {
         inherit(child, style, caption, color);

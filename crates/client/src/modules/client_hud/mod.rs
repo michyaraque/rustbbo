@@ -5,10 +5,9 @@ use render::Quad;
 use ui::window::Window;
 
 use self::styles::{Cells, Pick, StyleSelector, Viewer};
-use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 
-const STATUS: Style = Style::new(FontFace::Volter, 9, 0xFFFFFF);
+const STATUS_COLOR: u32 = 0xFFFFFF;
 const CHAT_WIDTH: i32 = 471;
 const CHAT_HEIGHT: i32 = 100;
 const INPUT_TOP: i32 = 60;
@@ -45,6 +44,8 @@ impl ModuleDef<Client> for Hud {
 
 impl Hud {
     fn status(state: &mut crate::host::State, frame: &mut Frame) {
+        let Some(css) = state.boot.as_ref().and_then(|b| b.content.ui.theme.text.get(ui::text::REGULAR)) else { return };
+        let style = crate::windows::css_style(css, STATUS_COLOR);
         let white = state.screen.white;
         let link = match state.net.link {
             Link::Offline => "offline",
@@ -63,7 +64,7 @@ impl Hud {
             s.atlas_pages
         );
         frame.overlay.push(Quad::sprite(white, 0.0, 0.0, false).scaled(state.screen.width as f32, 14.0).tint(0x000000, 170));
-        state.text.draw(&mut frame.overlay, STATUS, 6.0, 2.0, &status);
+        state.text.draw(&mut frame.overlay, style, 6.0, 2.0, &status);
     }
 }
 
