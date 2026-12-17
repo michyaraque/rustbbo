@@ -58,8 +58,15 @@ pub fn websocket_url(hotel: &str) -> String {
     format!("wss://game-{game}.habbo.com:30001/websocket")
 }
 
+const VARIABLES: &str = "external_variables";
+
 pub fn origin(hotel: &str) -> String {
     format!("https://www.habbo.{hotel}")
+}
+
+pub fn variables_url(hotel: &str, gamedata: &assets::gamedata::Gamedata) -> String {
+    let hash = gamedata.resources.get(VARIABLES).and_then(|u| u.rsplit('/').next()).unwrap_or_default();
+    format!("{}/gamedata/{VARIABLES}/{hash}", origin(hotel))
 }
 
 #[cfg(test)]

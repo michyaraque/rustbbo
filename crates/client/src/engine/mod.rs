@@ -140,7 +140,12 @@ impl Engine {
                     self.state.net.account_id = account_id;
                     self.emit(Event::Authenticated { account_id });
                 }
-                Pumped::Notice(Notice::MachineId(_)) => {}
+                Pumped::Notice(Notice::MachineId(id)) => {
+                    crate::identity::remember_machine_id(self.state.settings.cache_dir.as_deref(), &id)
+                }
+                Pumped::Notice(Notice::Disconnected { reason }) => {
+                    log::warn!("server disconnect reason {reason}: {}", proto::session::disconnect_reason(reason))
+                }
                 Pumped::Message(m) => self.modules.packet(&mut self.state, m.name, &m.frame.body),
                 Pumped::Closed(reason) => {
                     log::warn!("disconnected: {reason}");

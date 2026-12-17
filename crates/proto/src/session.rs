@@ -13,6 +13,8 @@ pub struct Credentials {
     pub ticket: String,
     pub machine_id: String,
     pub fingerprint: String,
+    pub client_url: String,
+    pub variables_url: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -45,6 +47,7 @@ pub struct Incoming {
 #[derive(Debug, Clone)]
 pub enum Notice {
     MachineId(String),
+    Disconnected { reason: i32 },
     Authenticated { account_id: i32 },
 }
 
@@ -66,8 +69,62 @@ pub struct Session {
 }
 
 const PLATFORM_HTML: i32 = 8;
+const VERSION: i32 = 401;
 const DEVICE_DESKTOP: i32 = 4;
 const PRE_ENCRYPTION: [&str; 3] = ["ClientHello", "InitDiffieHandshake", "CompleteDiffieHandshake"];
+
+pub fn disconnect_reason(code: i32) -> &'static str {
+    match code {
+        0 => "logout",
+        1 => "just_banned",
+        2 => "concurrent_login",
+        3 => "connection_lost_to_peer",
+        4 => "avatar_identity_change",
+        5 => "remove_furniture_tool",
+        10 => "still_banned",
+        11 => "dual_login_by_userid",
+        12 => "hotel_closed",
+        13 => "dual_login_by_ip",
+        16 => "peer_connection_missing",
+        17 => "no_login_permission",
+        18 => "duplicate_connection",
+        19 => "hotel_closing",
+        20 => "incorrect_password",
+        22 => "invalid_login_ticket",
+        23 => "version_check_url",
+        24 => "version_check_property",
+        25 => "version_check_machine_id",
+        26 => "no_messenger_session",
+        27 => "user_not_found",
+        28 => "crypto_not_initialized",
+        29 => "dev_crypto_not_allowed",
+        100 => "duplicate_uuid_detected",
+        101 => "old_session_in_proxy",
+        102 => "public_key_not_numeric",
+        103 => "public_key_too_short",
+        104 => "socket_read_generic",
+        105 => "socket_read_first_byte",
+        106 => "socket_read_length",
+        107 => "socket_read_body",
+        108 => "socket_read_policy",
+        109 => "socket_io_exception",
+        110 => "socket_wrong_crypto",
+        111 => "proxy_runtime_exception",
+        112 => "idle_connection",
+        113 => "pong_timeout",
+        114 => "idle_connection_not_auth",
+        115 => "idle_connection_no_user_id",
+        116 => "write_closed_channel",
+        120 => "too_many_bytes_pending_write",
+        121 => "idle_connection_policy_request",
+        122 => "incompatible_client_version",
+        123 => "credentials_removed",
+        124 => "insufficient_security_level",
+        125 => "too_many_undefined_client_messages",
+        126 => "invalid_parameter_range",
+        _ => "unknown",
+    }
+}
 
 impl Session {
     pub fn new(protocol: Arc<Protocol>, credentials: Credentials) -> Self {
@@ -201,6 +258,11 @@ impl Session {
                 self.authenticate()?;
                 Ok(true)
             }
+            "DisconnectReason" => {
+                let reason = if r.remaining() > 0 { r.int().unwrap_or(-1) } else { -1 };
+                self.notices.push_back(Notice::Disconnected { reason });
+                Ok(true)
+            }
             "UniqueMachineID" => {
                 if let Ok(id) = r.string() {
                     self.credentials.machine_id = id.clone();
@@ -228,10 +290,10 @@ impl Session {
 
     fn authenticate(&mut self) -> Result<(), SessionError> {
         self.state = State::Authenticating;
-        let Credentials { ticket, machine_id, fingerprint } = self.credentials.clone();
+        let Credentials { ticket, machine_id, fingerprint, client_url, variables_url } = self.credentials.clone();
         let elapsed = self.started.elapsed().as_millis().min(i32::MAX as u128) as i32;
         self.compose("VersionCheck", |w| {
-            w.int(401).str("").str("");
+            w.int(VERSION).str(&client_url).str(&variables_url);
         })?;
         self.compose("UniqueID", |w| {
             w.str(&machine_id).str(&fingerprint).str("WEB/0,0,0,0");

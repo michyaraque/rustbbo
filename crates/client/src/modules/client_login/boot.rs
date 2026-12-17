@@ -1,10 +1,8 @@
-use std::path::Path;
 use std::sync::Arc;
 
 use assets::fetch::Http;
 use assets::gamedata::Gamedata;
 use crossbeam_channel::{Receiver, bounded};
-use proto::crypto::{OsRandom, Random, hex_encode};
 use proto::protocol::Protocol;
 use serde_json::Value;
 
@@ -42,21 +40,4 @@ fn boot(http: &Http, copy: &str, client_assets: &str, hotel: &str) -> Result<Boo
     let fonts = load_fonts(http, client_assets)?;
     log::info!("release {release}: protocol and gamedata ready");
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content), fonts })
-}
-
-pub fn identity(dir: Option<&Path>) -> (String, String) {
-    let path = dir.map(|d| d.join("identity"));
-    if let Some(text) = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok()) {
-        let mut lines = text.lines();
-        if let (Some(m), Some(f)) = (lines.next(), lines.next()) {
-            return (m.to_string(), f.to_string());
-        }
-    }
-    let mut raw = [0u8; 16];
-    OsRandom.fill(&mut raw);
-    let fingerprint = hex_encode(&raw);
-    if let Some(p) = path {
-        let _ = std::fs::write(p, format!("\n{fingerprint}\n"));
-    }
-    (String::new(), fingerprint)
 }
