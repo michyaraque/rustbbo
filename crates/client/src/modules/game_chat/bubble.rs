@@ -199,11 +199,56 @@ impl BubblePainter<'_> {
         let top = (center[1] - h / 2.0).max(1.0).round() - (full_h - h);
         for p in parts.iter() {
             let Some(sheet) = self.assets.peek(self.avatar.map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            let (x, y) = (left + ((p.x - x0) as f32 * FACE_SCALE).floor(), top + ((p.y - y0) as f32 * FACE_SCALE).floor());
-            let quad = Quad::sprite(tex, x, y, p.mirrored)
-                .scaled((p.frame.w as f32 * FACE_SCALE).round(), (p.frame.h as f32 * FACE_SCALE).round());
+            let Some(half) = HalfGrid::fit(p.x - x0, p.y - y0, p.frame.w, p.frame.h, p.mirrored) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x + half.tex_x, p.frame.y + half.tex_y, half.w * 2, half.h * 2) else { continue };
+            let quad = Quad::sprite(tex, left + half.screen_x as f32, top + half.screen_y as f32, p.mirrored)
+                .scaled(half.w as f32, half.h as f32);
             self.out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct HalfGrid {
+    tex_x: u16,
+    tex_y: u16,
+    w: u16,
+    h: u16,
+    screen_x: i32,
+    screen_y: i32,
+}
+
+impl HalfGrid {
+    fn fit(rel_x: i32, rel_y: i32, w: u16, h: u16, mirrored: bool) -> Option<Self> {
+        let (lead_x, lead_y) = (rel_x.rem_euclid(2) as u16, rel_y.rem_euclid(2) as u16);
+        let (half_w, half_h) = (w.checked_sub(lead_x)? / 2, h.checked_sub(lead_y)? / 2);
+        if half_w == 0 || half_h == 0 {
+            return None;
+        }
+        let tex_x = if mirrored { w - lead_x - half_w * 2 } else { lead_x };
+        Some(Self {
+            tex_x,
+            tex_y: lead_y,
+            w: half_w,
+            h: half_h,
+            screen_x: (rel_x + lead_x as i32) / 2,
+            screen_y: (rel_y + lead_y as i32) / 2,
+        })
+    }
+}
+
+#[cfg(test)]
+mod half_grid_tests {
+    use super::HalfGrid;
+
+    #[test]
+    fn parts_land_on_one_even_grid() {
+        let even = HalfGrid::fit(4, 6, 10, 8, false).unwrap();
+        assert_eq!((even.tex_x, even.tex_y, even.w, even.h, even.screen_x, even.screen_y), (0, 0, 5, 4, 2, 3));
+        let odd = HalfGrid::fit(3, 5, 9, 7, false).unwrap();
+        assert_eq!((odd.tex_x, odd.tex_y, odd.w, odd.h, odd.screen_x, odd.screen_y), (1, 1, 4, 3, 2, 3));
+        let mirrored = HalfGrid::fit(3, 0, 9, 4, true).unwrap();
+        assert_eq!((mirrored.tex_x, mirrored.w), (0, 4));
+        assert!(HalfGrid::fit(1, 0, 1, 4, false).is_none());
     }
 }
