@@ -1,5 +1,5 @@
 use proto::messages::{
-    BadgePart, GroupColor, GroupDetails, GroupEditorData, GroupMember, GroupMemberUpdate, GroupMembers, GroupType, MemberRank,
+    BadgePart, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers, GroupType, MemberRank,
     MembershipStatus, RoomGroup, write_group_badges,
 };
 use proto::wire::Reader;
@@ -179,6 +179,21 @@ fn int(r: &mut Reader) -> i32 {
 }
 
 impl DemoGroups {
+    pub fn entries_for(&self, user_id: i32, favourite: i32) -> Vec<GroupEntry> {
+        self.groups
+            .iter()
+            .filter(|g| g.members.iter().any(|m| m.user_id == user_id && m.is_member() && !m.is_blocked()))
+            .map(|g| GroupEntry {
+                group_id: g.details.group_id,
+                name: g.details.name.clone(),
+                badge_code: g.details.badge_code.clone(),
+                favourite: g.details.group_id == favourite,
+                owner_id: g.members.iter().find(|m| m.is_owner()).map_or(0, |m| m.user_id),
+                ..GroupEntry::default()
+            })
+            .collect()
+    }
+
     fn find(&mut self, id: i32) -> Option<&mut DemoGroup> {
         self.groups.iter_mut().find(|g| g.details.group_id == id)
     }

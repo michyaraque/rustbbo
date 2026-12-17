@@ -9,6 +9,7 @@ mod navigator;
 mod notices;
 mod path;
 mod pets;
+mod profiles;
 mod quests;
 mod room;
 mod room_settings;

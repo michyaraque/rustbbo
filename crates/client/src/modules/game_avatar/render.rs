@@ -71,6 +71,7 @@ pub struct AvatarPainter<'a> {
     pub glow: &'a mut GlowScratch,
     pub image: &'a mut Vec<Quad>,
     pub wired: WiredLook,
+    pub holder: bool,
 }
 
 pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
@@ -144,7 +145,8 @@ impl AvatarPainter<'_> {
         let map = &self.content.map;
         let count = parts.len();
         let ghost = composer.tint().filter(|t| t.ink == GHOST_INK).map(|_| GREEN_TO_ALPHA);
-        let filter = with_ghost(sprite_filter(None, &self.wired.highlight), ghost);
+        let wired = sprite_filter(None, &self.wired.highlight);
+        let filter = with_ghost(if self.holder { Some(crate::holder_highlight::before_existing(wired)) } else { wired }, ghost);
         let composed = self.wired.alpha_multiplier != 1.0 || filter.is_some();
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();

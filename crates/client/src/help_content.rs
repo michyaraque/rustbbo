@@ -14,6 +14,7 @@ pub struct NotificationLayouts {
 
 pub struct HelpLayouts {
     pub topics_flow: Layout,
+    pub reporter_feedback: Layout,
 }
 
 type Parse<'a> = &'a dyn Fn(&str) -> Result<Layout, String>;
@@ -33,6 +34,6 @@ impl NotificationLayouts {
 
 impl HelpLayouts {
     pub fn load(parse: Parse) -> Result<Self, String> {
-        Ok(Self { topics_flow: parse("topics_flow_help_xml")? })
+        Ok(Self { topics_flow: parse("topics_flow_help_xml")?, reporter_feedback: parse("chat_review_reporter_feedback_xml")? })
     }
 }

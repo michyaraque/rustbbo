@@ -51,6 +51,7 @@ pub enum Route {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuLink {
     Toggle,
+    SwitchPlayTest,
     Open { tab: Option<String>, route: Option<Route> },
     Logs,
 }

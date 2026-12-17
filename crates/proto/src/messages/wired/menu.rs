@@ -299,3 +299,169 @@ impl WiredTransactionLogList {
         }
     }
 }
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WiredLogEntry {
+    pub id: i64,
+    pub level: i8,
+    pub source: i8,
+    pub message: String,
+    pub timestamp: i64,
+    pub timestamp_text: String,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct WiredLogPage {
+    pub total_entries: i32,
+    pub current_page: i32,
+    pub amount: i32,
+    pub entries: Vec<WiredLogEntry>,
+    pub level_filter: i32,
+    pub source_filter: i32,
+    pub query: Option<String>,
+}
+
+impl WiredLogPage {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (total_entries, current_page, amount) = (r.int()?, r.int()?, r.int()?);
+        let entries = list(r, |r| {
+            Ok(WiredLogEntry {
+                id: r.long()?,
+                level: r.byte()?,
+                source: r.byte()?,
+                message: r.string()?,
+                timestamp: r.long()?,
+                timestamp_text: r.string()?,
+            })
+        })?;
+        let level_filter = if r.bool()? { i32::from(r.byte()?) } else { -1 };
+        let source_filter = if r.bool()? { i32::from(r.byte()?) } else { -1 };
+        let query = if r.bool()? { Some(r.string()?) } else { None };
+        Ok(Self { total_entries, current_page, amount, entries, level_filter, source_filter, query })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.total_entries).int(self.current_page).int(self.amount).int(self.entries.len() as i32);
+        for e in &self.entries {
+            w.long(e.id).byte(e.level).byte(e.source).str(&e.message).long(e.timestamp).str(&e.timestamp_text);
+        }
+        for filter in [self.level_filter, self.source_filter] {
+            match filter {
+                -1 => w.bool(false),
+                f => w.bool(true).byte(f as i8),
+            };
+        }
+        match &self.query {
+            Some(q) => w.bool(true).str(q),
+            None => w.bool(false),
+        };
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VariableStorage {
+    pub variable_id: Option<String>,
+    pub value: i32,
+    pub creation_time: i64,
+    pub creation_time_text: String,
+    pub last_update_time: i64,
+    pub last_update_time_text: String,
+}
+
+impl VariableStorage {
+    fn parse(r: &mut Reader, with_id: bool) -> WireResult<Self> {
+        Ok(Self {
+            variable_id: if with_id { Some(r.string()?) } else { None },
+            value: r.int()?,
+            creation_time: r.long()?,
+            creation_time_text: r.string()?,
+            last_update_time: r.long()?,
+            last_update_time_text: r.string()?,
+        })
+    }
+
+    fn write(&self, w: &mut Writer) {
+        if let Some(id) = &self.variable_id {
+            w.str(id);
+        }
+        w.int(self.value).long(self.creation_time).str(&self.creation_time_text).long(self.last_update_time).str(&self.last_update_time_text);
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VariableOwner {
+    pub entity_type: i32,
+    pub entity_id: i32,
+    pub entity_name: String,
+    pub storage: VariableStorage,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VariableOwnersPage {
+    pub variable_id: String,
+    pub total_entries: i32,
+    pub current_page: i32,
+    pub amount: i32,
+    pub owners: Vec<VariableOwner>,
+    pub user_type_filter: i32,
+    pub sort_type_filter: i32,
+}
+
+impl VariableOwnersPage {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let variable_id = r.string()?;
+        let (total_entries, current_page, amount) = (r.int()?, r.int()?, r.int()?);
+        let owners = list(r, |r| {
+            Ok(VariableOwner { entity_type: r.int()?, entity_id: r.int()?, entity_name: r.string()?, storage: VariableStorage::parse(r, false)? })
+        })?;
+        Ok(Self { variable_id, total_entries, current_page, amount, owners, user_type_filter: r.int()?, sort_type_filter: r.int()? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.variable_id).int(self.total_entries).int(self.current_page).int(self.amount).int(self.owners.len() as i32);
+        for o in &self.owners {
+            w.int(o.entity_type).int(o.entity_id).str(&o.entity_name);
+            o.storage.write(w);
+        }
+        w.int(self.user_type_filter).int(self.sort_type_filter);
+    }
+}
+
+pub const ENTITY_TYPE_USER: i32 = 1;
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PermanentVariables {
+    pub entity_type: i32,
+    pub entity_id: i32,
+    pub entity_name: String,
+    pub entity_figure: String,
+    pub owner_id: i32,
+    pub owner_name: String,
+    pub owner_figure: String,
+    pub storage: Vec<VariableStorage>,
+}
+
+impl PermanentVariables {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (entity_type, entity_id, entity_name, entity_figure) = (r.int()?, r.int()?, r.string()?, r.string()?);
+        let (owner_id, owner_name, owner_figure) =
+            if entity_type != ENTITY_TYPE_USER { (r.int()?, r.string()?, r.string()?) } else { (0, String::new(), String::new()) };
+        let storage = list(r, |r| VariableStorage::parse(r, true))?;
+        Ok(Self { entity_type, entity_id, entity_name, entity_figure, owner_id, owner_name, owner_figure, storage })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.entity_type).int(self.entity_id).str(&self.entity_name).str(&self.entity_figure);
+        if self.entity_type != ENTITY_TYPE_USER {
+            w.int(self.owner_id).str(&self.owner_name).str(&self.owner_figure);
+        }
+        w.int(self.storage.len() as i32);
+        for s in &self.storage {
+            s.write(w);
+        }
+    }
+
+    pub fn holds(&self, variable_id: &str) -> bool {
+        self.storage.iter().any(|s| s.variable_id.as_deref() == Some(variable_id))
+    }
+}

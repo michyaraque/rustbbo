@@ -131,22 +131,23 @@ impl Quad {
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub struct HalfScale {
+pub struct ZoomProxy {
     pub quads: std::ops::Range<usize>,
     pub pivot: [f32; 2],
+    pub scale: f32,
 }
 
 #[derive(Default)]
 pub struct DrawList {
     pub quads: Vec<Quad>,
-    pub half: Option<HalfScale>,
+    pub proxy: Option<ZoomProxy>,
     filters: Vec<Filter>,
 }
 
 impl DrawList {
     pub fn clear(&mut self) {
         self.quads.clear();
-        self.half = None;
+        self.proxy = None;
         self.filters.clear();
     }
 

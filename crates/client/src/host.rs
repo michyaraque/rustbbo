@@ -52,6 +52,7 @@ pub enum Event {
     Progression(ProgressionItem),
     OpenCatalogPage(String),
     NavigatorSearch { code: &'static str },
+    NavigatorSearchFilter { code: &'static str, filter: String },
     RoomSessionStarted { room_id: i32 },
     RoomEntered { room_id: i32 },
     RoomLeft,
@@ -82,6 +83,7 @@ pub enum Event {
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired_menu::MenuLink),
     UseHabbicon { room_index: i32, habbicon_id: i32 },
+    WiredMenuButtonChanged,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +113,7 @@ pub enum AlertKind {
     Confirm,
     Simple { subtitle: String },
     ConfirmThen(ConfirmAction),
+    AlertThen(ConfirmAction),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,6 +123,9 @@ pub enum ConfirmAction {
     WiredRollback,
     WiredDeleteAllHolders,
     WiredLockAllChests,
+    BlockUser(i32),
+    UnblockUser(i32),
+    FindFriends,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -200,8 +206,12 @@ pub const NORMAL_ROOM_LEVEL: i32 = 1;
 impl Screen {
     pub fn set_room_level(&mut self, level: i32) {
         self.room_level = level.clamp(0, MAX_ROOM_LEVEL);
-        self.room_scale = ROOM_ZOOM_SCALES[self.room_level as usize];
-        self.room_zoom = (self.room_scale as u32).max(1);
+        self.set_room_scale(ROOM_ZOOM_SCALES[self.room_level as usize]);
+    }
+
+    pub fn set_room_scale(&mut self, scale: f32) {
+        self.room_scale = scale;
+        self.room_zoom = (scale as u32).max(1);
     }
 
     pub fn center(&self) -> [f32; 2] {
@@ -251,6 +261,7 @@ pub struct State {
     pub me: Option<Me>,
     pub furni: FurniRegistry,
     pub furni_filters: FurniFilters,
+    pub holder_highlights: crate::holder_highlight::HolderHighlights,
     pub wired_effects: crate::wired_effects::WiredEffects,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub compositions: crate::engine::compose::Compositions,
@@ -258,6 +269,7 @@ pub struct State {
     pub area_selection: crate::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
+    pub placing_unit: Option<PlacingUnit>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
@@ -306,6 +318,13 @@ impl Modifiers {
 pub struct FurniFilters {
     pub floor: ahash::AHashMap<i32, &'static render::Filter>,
     pub wall: ahash::AHashMap<i32, &'static render::Filter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacingUnit {
+    pub kind: proto::messages::UnitKind,
+    pub figure: String,
+    pub posture: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
