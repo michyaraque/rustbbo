@@ -9,6 +9,7 @@ use tungstenite::handshake::server::{Request, Response};
 use tungstenite::{Message, WebSocket};
 
 use super::achievements;
+use super::avatar_actions::DemoAvatarActions;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
@@ -102,6 +103,7 @@ fn serve(
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
     let mut habbicons = DemoHabbicons::default();
+    let mut avatar_actions = DemoAvatarActions::default();
     let mut variable_fx = DemoVariableFx::default();
     let mut floor_plan = DemoFloorPlan::default();
     loop {
@@ -227,6 +229,7 @@ fn serve(
                 "OpenFlatConnection" => {
                     let id = r.int().unwrap_or(0);
                     room.enter(&mut out)?;
+                    avatar_actions.enter(&mut out)?;
                     variable_fx.enter(&mut out)?;
                     floor_plan.enter_room(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
@@ -290,6 +293,7 @@ fn serve(
                     let (x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
                     room.walk_to(x, y);
                 }
+                "StartTyping" | "CancelTyping" => avatar_actions.own_typing(&mut out, name == "StartTyping")?,
                 "Chat" | "Shout" => {
                     let text = r.string().unwrap_or_default();
                     let event = if name == "Shout" { "Shout" } else { "Chat" };
@@ -308,6 +312,7 @@ fn serve(
         if last_tick.elapsed() >= TICK {
             last_tick = Instant::now();
             room.tick(&mut out)?;
+            avatar_actions.tick(&mut out)?;
             quests.tick(&mut out)?;
             variable_fx.tick(&mut out)?;
         }

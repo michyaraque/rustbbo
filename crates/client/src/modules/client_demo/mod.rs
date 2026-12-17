@@ -1,4 +1,5 @@
 mod achievements;
+mod avatar_actions;
 mod badges;
 mod catalog;
 mod clothing;
