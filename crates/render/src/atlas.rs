@@ -49,6 +49,7 @@ pub struct Atlas {
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     used_bytes: u64,
+    generation: u64,
 }
 
 const GROW: u32 = 2;
@@ -95,7 +96,11 @@ impl Atlas {
         let capacity = GROW;
         let texture = layer_texture(device, page_size, capacity);
         let bind_group = bind(device, &layout, &sampler, &texture);
-        Self { layers: Vec::new(), texture, bind_group, capacity, max_layers, page_size, layout, sampler, used_bytes: 0 }
+        Self { layers: Vec::new(), texture, bind_group, capacity, max_layers, page_size, layout, sampler, used_bytes: 0, generation: 0 }
+    }
+
+    pub fn generation(&self) -> u64 {
+        self.generation
     }
 
     pub fn used_bytes(&self) -> u64 {
@@ -123,6 +128,7 @@ impl Atlas {
         self.bind_group = bind(device, &self.layout, &self.sampler, &texture);
         self.texture = texture;
         self.capacity = capacity;
+        self.generation += 1;
     }
 
     fn open_layer(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<usize> {
@@ -189,6 +195,7 @@ impl Atlas {
             }
         };
         self.layers[index].as_mut()?.live += 1;
+        self.generation += 1;
         let region = Region {
             id: alloc.id,
             rect: TexRect {
@@ -210,6 +217,7 @@ impl Atlas {
         };
         layer.alloc.deallocate(region.id);
         layer.live -= 1;
+        self.generation += 1;
         self.used_bytes -= region.rect.w as u64 * region.rect.h as u64 * 4;
         if layer.live == 0 {
             self.layers[index] = None;
