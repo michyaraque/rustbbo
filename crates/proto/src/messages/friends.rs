@@ -10,19 +10,20 @@ pub struct Friend {
     pub figure: String,
     pub category: i32,
     pub motto: String,
+    pub real_name: String,
 }
 
 impl Friend {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let (id, name, gender, online, following_allowed) = (r.int()?, r.string()?, r.int()?, r.bool()?, r.bool()?);
         let (figure, category, motto) = (r.string()?, r.int()?, r.string()?);
-        r.str()?;
+        let real_name = r.string()?;
         r.str()?;
         r.bool()?;
         r.bool()?;
         r.bool()?;
         r.short()?;
-        Ok(Self { id, name, gender, online, following_allowed, figure, category, motto })
+        Ok(Self { id, name, gender, online, following_allowed, figure, category, motto, real_name })
     }
 }
 
