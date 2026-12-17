@@ -4,6 +4,7 @@ mod catalog;
 mod navigator;
 mod path;
 mod pets;
+mod quests;
 mod room;
 mod server;
 mod stock;

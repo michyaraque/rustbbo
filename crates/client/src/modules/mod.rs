@@ -19,6 +19,7 @@ pub mod game_infostand;
 pub mod game_inventory;
 pub mod game_navigator;
 pub mod game_purse;
+pub mod game_quests;
 pub mod game_room;
 pub mod game_room_event;
 pub mod game_room_tools;
@@ -51,6 +52,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_catalog::Catalog>()
         .register::<game_inventory::Inventory>()
         .register::<game_achievements::Achievements>()
+        .register::<game_quests::Quests>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar_menu::AvatarMenu>()
         .register::<game_session::Session>()

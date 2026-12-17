@@ -46,6 +46,8 @@ pub enum Event {
     Submit { focus: Focus },
     Cancel { focus: Focus },
     Toolbar(ToolbarIcon),
+    Progression(ProgressionItem),
+    OpenCatalogPage(String),
     NavigatorSearch { code: &'static str },
     RoomEntered { room_id: i32 },
     RoomLeft,
@@ -206,6 +208,7 @@ pub struct State {
     pub hover_tile: Option<(i32, i32)>,
     pub hover_wall: Option<room::scene::WallSpot>,
     pub pointer_captured: bool,
+    pub extensions: crate::extensions::Extensions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -240,6 +243,29 @@ pub enum Placement {
     Inventory { item: i32, type_id: i32, wall: bool },
     Pet(i32),
     Bot(i32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProgressionItem {
+    DailyTasks,
+    Quests,
+    Achievements,
+    Leaderboards,
+    Introduction,
+}
+
+impl ProgressionItem {
+    pub const ALL: [ProgressionItem; 5] = [Self::DailyTasks, Self::Quests, Self::Achievements, Self::Leaderboards, Self::Introduction];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::DailyTasks => "dailytasks",
+            Self::Quests => "quests",
+            Self::Achievements => "achievements",
+            Self::Leaderboards => "leaderboards",
+            Self::Introduction => "introduction",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

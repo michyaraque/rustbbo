@@ -62,6 +62,7 @@ pub struct Catalog {
     product_image: Vec<Quad>,
     drag: Option<(i32, i32)>,
     dirty: bool,
+    requested_page: Option<String>,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -156,8 +157,13 @@ impl Module<Client> for Catalog {
                 self.page = None;
                 self.loading = None;
                 self.rebuild_tabs(ctx);
-                let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
-                self.navigate(ctx, page);
+                match self.requested_page.take() {
+                    Some(name) => self.open_page(ctx, &name),
+                    None => {
+                        let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
+                        self.navigate(ctx, page);
+                    }
+                }
             }
             "CatalogPage" => {
                 let Ok(page) = parse_catalog_page(r) else { return };
@@ -237,6 +243,16 @@ impl Module<Client> for Catalog {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle(ctx),
+            Event::OpenCatalogPage(ref name) => {
+                if !self.visible {
+                    self.toggle(ctx);
+                }
+                if self.navigation.is_some() {
+                    self.open_page(ctx, name);
+                } else {
+                    self.requested_page = Some(name.clone());
+                }
+            }
             Event::Submit { ref focus } if focus.is(NAME, VOUCHER_FIELD) => {
                 ctx.state.focus = None;
                 self.voucher.clear();

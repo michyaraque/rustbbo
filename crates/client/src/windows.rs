@@ -121,7 +121,7 @@ fn wrap_lines(cache: &mut TextCache, style: Style, text: &str, width: f32) -> Ve
         let mut line = String::new();
         for word in paragraph.split(' ') {
             let candidate = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
-            if !line.is_empty() && cache.width(style, &candidate) > width {
+            if !line.is_empty() && cache.width(style, &candidate).round() > width.round() {
                 lines.push(std::mem::replace(&mut line, word.to_string()));
             } else {
                 line = candidate;
