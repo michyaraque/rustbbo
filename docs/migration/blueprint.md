@@ -138,6 +138,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] chat bubbles: each bubble style carries its own icon (notification and bot styles), not always the user face (`free-flow-chat-com` style assets)
 - [ ] purse buttons: help, exit (leave room / hotel view) and settings do nothing
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
+- [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
 
 ## 4. Verification
 
