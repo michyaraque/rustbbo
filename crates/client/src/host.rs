@@ -17,6 +17,7 @@ use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
 use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
+use crate::notification::{HelpRequest, Notification};
 use crate::view::Painter;
 
 pub struct Client;
@@ -70,6 +71,8 @@ pub enum Event {
     Messenger(MessengerAction),
     FriendOnline { id: i32, online: bool },
     Conversations { open: usize, unread: bool },
+    Notify(Notification),
+    Help(HelpRequest),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -95,6 +98,7 @@ pub struct Flight {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AlertKind {
     Alert,
+    ModalAlert,
     Confirm,
     Simple { subtitle: String },
     ConfirmThen(ConfirmAction),

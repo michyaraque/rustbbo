@@ -15,6 +15,7 @@ use super::groups::{self, DemoGroups};
 use super::messenger::{DemoMessenger, FRIENDS};
 use super::music::DemoMusic;
 use super::navigator;
+use super::notices;
 use super::pets::DemoPets;
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
@@ -113,7 +114,9 @@ fn serve(
                         w.int(1).int(1);
                     })?;
                     achievements::send_score(&mut out)?;
+                    notices::send_topics(&mut out)?;
                 }
+                "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
@@ -238,7 +241,9 @@ fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    room.reply(&text, &mut out)?;
+                    if !notices::command(&mut out, &text)? {
+                        room.reply(&text, &mut out)?;
+                    }
                 }
                 n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
                 _ => {}

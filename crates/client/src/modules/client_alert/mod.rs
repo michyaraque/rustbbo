@@ -29,6 +29,7 @@ struct Dialog {
     window: Window,
     placed: bool,
     simple: bool,
+    modal: bool,
     on_ok: Option<ConfirmAction>,
 }
 
@@ -47,12 +48,12 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
         summary.caption = text(&alert.summary);
     }
-    if alert.kind == AlertKind::Alert
+    if matches!(alert.kind, AlertKind::Alert | AlertKind::ModalAlert)
         && let Some(list) = root.find_mut(BUTTON_LIST)
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
-    let mut window = Window::new(root).in_context(Context::Popups);
+    let mut window = if alert.kind == AlertKind::ModalAlert { crate::modal::window(root) } else { Window::new(root).in_context(Context::Popups) };
     window.arrange();
     window
 }
@@ -70,13 +71,14 @@ impl Module<Client> for Alerts {
                     _ => None,
                 };
                 let (window, simple) = match &alert.kind {
-                    AlertKind::Alert => (build(&ui.alert.root, alert, text), false),
+                    AlertKind::Alert | AlertKind::ModalAlert => (build(&ui.alert.root, alert, text), false),
                     AlertKind::Confirm | AlertKind::ConfirmThen(_) => (build(&ui.confirm.root, alert, text), false),
                     AlertKind::Simple { subtitle } => {
                         (simple::build(&ui.simple_alert.root, &text(&alert.title), &text(subtitle), text(&alert.summary)), true)
                     }
                 };
-                self.open.push(Dialog { window, placed: false, simple, on_ok });
+                let modal = alert.kind == AlertKind::ModalAlert;
+                self.open.push(Dialog { window, placed: false, simple, modal, on_ok });
             }
             Event::Hover { x, y } => {
                 if let Some(top) = self.open.last_mut() {
@@ -113,11 +115,18 @@ impl Module<Client> for Alerts {
                 if dialog.simple {
                     simple::resize(&mut dialog.window, screen.1);
                 }
-                let rect = dialog.window.root.rect;
-                dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+                if dialog.modal {
+                    crate::modal::fit(&mut dialog.window, screen);
+                } else {
+                    let rect = dialog.window.root.rect;
+                    dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+                }
                 dialog.placed = true;
             }
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut dialog.window, &mut state.ui);
+            if dialog.modal {
+                state.ui.activate(dialog.window.id());
+            }
         }
     }
 }

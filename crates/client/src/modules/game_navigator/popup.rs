@@ -42,10 +42,11 @@ fn tag(template: &Node, text: &str, index: usize) -> Node {
 pub struct RoomInfoPopup {
     pub window: Window,
     pub room_id: i32,
+    pub room_name: String,
 }
 
 impl RoomInfoPopup {
-    pub fn new(ui: &UiContent, room: &GuestRoom, own_name: &str, text: impl Fn(&str) -> String) -> Self {
+    pub fn new(ui: &UiContent, room: &GuestRoom, own_name: &str, report_enabled: bool, text: impl Fn(&str) -> String) -> Self {
         let mut window = Window::new(ui.room_info.root.clone());
         let group = room.group.as_ref().filter(|g| !g.badge.is_empty());
         window.show("room_owner_region", room.show_owner);
@@ -55,7 +56,7 @@ impl RoomInfoPopup {
         window.caption("owner_name", room.owner_name.clone());
         window.caption("group_name", group.map(|g| g.name.clone()).unwrap_or_default());
         window.show("settings_container", room.owner_name == own_name);
-        window.show("report_container", false);
+        window.show("report_container", report_enabled && room.owner_name != own_name);
         window.show("event_info", room.ad.as_ref().is_some_and(|a| a.expires_in_min > 0));
         window.show("room_group_badge", false);
         for name in GROUP_MODE {
@@ -80,7 +81,7 @@ impl RoomInfoPopup {
             list.children = tags;
         }
         window.arrange();
-        Self { window, room_id: room.id }
+        Self { window, room_id: room.id, room_name: room.name.clone() }
     }
 
     pub fn place(&mut self, anchor: (i32, i32), screen: (i32, i32)) {
