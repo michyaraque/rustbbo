@@ -304,6 +304,10 @@ impl Gamedata {
         self.variables.get("flash.dynamic.avatar.download.url").map(|u| crate::fetch::absolute(&format!("{u}HabboAvatarActions.xml")))
     }
 
+    pub fn effect_map_url(&self) -> Option<String> {
+        self.variables.get("flash.dynamic.avatar.download.url").map(|u| crate::fetch::absolute(&format!("{u}effectmap.xml")))
+    }
+
     pub fn figure_map_url(&self) -> Option<String> {
         self.variables.get("flash.dynamic.avatar.download.configuration").map(|u| crate::fetch::absolute(&u))
     }

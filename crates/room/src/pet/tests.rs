@@ -48,6 +48,7 @@ fn library() -> Library {
         sheet: None,
         furni: FurniModel::from_json(serde_json::from_str(MODEL).unwrap()),
         palettes: vec![palette("3"), palette("9")],
+        animations: None,
     }
 }
 

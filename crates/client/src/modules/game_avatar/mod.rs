@@ -7,6 +7,7 @@ mod tests;
 use crate::wired_effects::{EffectTarget, GlowScratch, WiredEffects};
 use ahash::AHashMap;
 use avatar::compose::{Composer, Gesture, Placed, Scale};
+use avatar::effects::{EffectAnimation, Effects};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
@@ -22,8 +23,8 @@ pub use self::render::SpriteBounds;
 use self::rotation::DragRotation;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
-use room::motion::{Move, MovingObject};
 use pet::{PetPainter, PetUnit};
+use room::motion::{Move, MovingObject};
 
 const USE_MS: f64 = 1500.0;
 const POSTURE_DEFAULT: &str = "std";
@@ -43,6 +44,70 @@ pub struct Unit {
     pub flat_control: i32,
     pub bounds: Option<SpriteBounds>,
     pub pet: Option<Box<PetUnit>>,
+    pub effect: UnitEffect,
+    pub base_y: f64,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct UnitEffect {
+    pub id: u32,
+    pub since_ms: f64,
+    pending: Option<(u32, f64)>,
+}
+
+const EFFECT_SPLASH: u32 = 28;
+const EFFECT_SWIM: u32 = 29;
+const EFFECT_SPLASH_DARK: u32 = 184;
+const EFFECT_SWIM_DARK: u32 = 185;
+const EFFECT_SPLASH_MS: f64 = 500.0;
+
+impl UnitEffect {
+    fn set(&mut self, id: u32, now_ms: f64) {
+        if self.id != id {
+            self.id = id;
+            self.since_ms = now_ms;
+        }
+    }
+
+    pub fn update(&mut self, effect: u32, delay_ms: u32, now_ms: f64) {
+        let splash = now_ms + EFFECT_SPLASH_MS;
+        let shown = match effect {
+            EFFECT_SPLASH => {
+                self.pending = Some((EFFECT_SWIM, splash));
+                effect
+            }
+            EFFECT_SPLASH_DARK => {
+                self.pending = Some((EFFECT_SWIM_DARK, splash));
+                effect
+            }
+            _ if self.id == EFFECT_SWIM => {
+                self.pending = Some((effect, splash));
+                EFFECT_SPLASH
+            }
+            _ if self.id == EFFECT_SWIM_DARK => {
+                self.pending = Some((effect, splash));
+                EFFECT_SPLASH_DARK
+            }
+            _ if delay_ms == 0 => {
+                self.pending = None;
+                effect
+            }
+            _ => {
+                self.pending = Some((effect, now_ms + delay_ms as f64));
+                return;
+            }
+        };
+        self.set(shown, now_ms);
+    }
+
+    pub fn tick(&mut self, now_ms: f64) {
+        if let Some((effect, at)) = self.pending
+            && now_ms > at
+        {
+            self.pending = None;
+            self.set(effect, now_ms);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -65,6 +130,41 @@ pub struct Avatars {
     pet_key: String,
     glow: GlowScratch,
     image: Vec<::render::Quad>,
+    effects: Option<Effects>,
+    key: String,
+}
+
+fn load_effect(
+    effects: &mut Effects,
+    key: &mut String,
+    content: &crate::content::AvatarContent,
+    gamedata: &assets::gamedata::Gamedata,
+    assets: &mut crate::engine::assets::AssetStore,
+    id: u32,
+) {
+    use std::fmt::Write;
+    key.clear();
+    let _ = write!(key, "fx.{id}");
+    if effects.find(key).is_some() {
+        return;
+    }
+    let name_key = &key[3..];
+    let libraries = content.effect_map.libraries(name_key);
+    let mut parsed = Vec::new();
+    for &lib in libraries {
+        let (name, rev) = (content.map.name(lib), content.map.revision(lib));
+        if assets.is_failed(name) {
+            continue;
+        }
+        let Some(loaded) = assets.library(name, || gamedata.figure_url(name, rev)) else { return };
+        parsed.extend(loaded.library.animations.as_ref().and_then(EffectAnimation::from_animations));
+    }
+    if !parsed.iter().any(|a| *a.name == *key) {
+        parsed.push(EffectAnimation::empty(key));
+    }
+    for animation in parsed {
+        effects.register(animation);
+    }
 }
 
 fn set_move_posture(u: &mut Unit, kind: MoveType) {
@@ -150,6 +250,7 @@ impl ModuleDef<Client> for Avatars {
             "Expression",
             "Sleep",
             "Dance",
+            "AvatarEffect",
             "CarryObject",
             "UseObject",
             "PetFigureUpdate",
@@ -166,6 +267,12 @@ impl Units {
                 let (index, kind) = (r.int()?, r.int()?);
                 if let (Some(u), Some((g, ms))) = (self.map.get_mut(&index), Gesture::from_expression(kind)) {
                     u.gesture = Some((g, ms.map(|ms| now_ms + ms as f64)));
+                }
+            }
+            "AvatarEffect" => {
+                let (index, effect, delay) = (r.int()?, r.int()?, r.int()?);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.effect.update(effect.max(0) as u32, delay.max(0) as u32, now_ms);
                 }
             }
             "CarryObject" => {
@@ -216,6 +323,8 @@ impl Units {
                             flat_control: 0,
                             bounds: None,
                             pet,
+                            effect: UnitEffect::default(),
+                            base_y: 0.0,
                             info,
                         },
                     );
@@ -231,6 +340,7 @@ impl Units {
                     let here = DVec3::new(s.x as f64, s.y as f64, s.z + lift);
                     let target = s.target.map(|(tx, ty, tz)| DVec3::new(tx as f64, ty as f64, tz));
                     u.motion.move_to(here, Move::to(target), now_ms as i64);
+                    u.base_y = lift;
                     u.body = s.body;
                     u.head = s.head;
                     u.can_stand_up = s.sit_can_stand_up;
@@ -362,6 +472,7 @@ impl Module<Client> for Avatars {
         let now_ms = ctx.time() * 1000.0;
         for u in ctx.state.units.map.values_mut() {
             u.motion.update(now_ms as i64);
+            u.effect.tick(now_ms);
             if let Some(pet) = &mut u.pet {
                 pet.object.update(now_ms);
             }
@@ -376,7 +487,12 @@ impl Module<Client> for Avatars {
         if self.placeholder.is_empty() {
             self.placeholder = parse_figure(render::PLACEHOLDER_FIGURE);
         }
+        let effects = self.effects.get_or_insert_with(|| boot.content.avatar.effects.clone());
+        for u in state.units.map.values().filter(|u| u.effect.id > 0 && u.pet.is_none()) {
+            load_effect(effects, &mut self.key, &boot.content.avatar, &boot.gamedata, &mut state.assets, u.effect.id);
+        }
         let mut painter = render::AvatarPainter {
+            effects,
             content: &boot.content.avatar,
             gamedata: &boot.gamedata,
             assets: &mut state.assets,
