@@ -18,17 +18,18 @@ use super::navigator;
 use super::pets::DemoPets;
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
+use super::trading::DemoTrading;
 
 const TICK: Duration = Duration::from_millis(500);
 
-pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom, catalog: DemoCatalog) -> std::io::Result<String> {
+pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom, catalog: DemoCatalog, trading: DemoTrading) -> std::io::Result<String> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let url = format!("ws://{}/websocket", listener.local_addr()?);
     std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
-            let (protocol, room, catalog) = (protocol.clone(), room.clone(), catalog.clone());
+            let (protocol, room, catalog, trading) = (protocol.clone(), room.clone(), catalog.clone(), trading.clone());
             std::thread::spawn(move || {
-                if let Err(e) = serve(stream, &protocol, room, catalog) {
+                if let Err(e) = serve(stream, &protocol, room, catalog, trading) {
                     log::info!("demo hotel: {e}");
                 }
             });
@@ -56,7 +57,13 @@ impl Sink for Out<'_> {
     }
 }
 
-fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog: DemoCatalog) -> Result<(), String> {
+fn serve(
+    stream: TcpStream,
+    protocol: &Protocol,
+    mut room: DemoRoom,
+    mut catalog: DemoCatalog,
+    mut trading: DemoTrading,
+) -> Result<(), String> {
     let subprotocol = protocol.subprotocol.clone();
     let mut socket = tungstenite::accept_hdr(stream, move |_: &Request, mut response: Response| {
         response.headers_mut().insert("Sec-WebSocket-Protocol", subprotocol.parse().expect("header value"));
@@ -95,6 +102,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     out.send("UserObject", |w| {
                         w.int(1).str("Demo").str("hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62").str("M").str("").str("Demo");
                         w.bool(false).int(0).int(3).int(3).bool(false).str("").bool(false).bool(false);
+                        w.bool(false).str("").int(1).int(3);
                     })?;
                     out.send("UserRights", |w| {
                         w.int(2).int(1).bool(false);
@@ -105,6 +113,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     achievements::send_score(&mut out)?;
                 }
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
+                name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
                     out.send("ActivityPoints", |w| {

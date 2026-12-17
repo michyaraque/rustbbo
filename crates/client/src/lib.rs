@@ -16,4 +16,5 @@ pub mod portrait;
 pub mod room_preview;
 pub mod social;
 pub mod view;
+pub mod wallet;
 pub mod windows;

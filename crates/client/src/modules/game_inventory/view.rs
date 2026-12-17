@@ -34,6 +34,7 @@ const THUMB_HIDDEN: [&str; 8] = [
     "rent_state",
 ];
 pub const THUMB_NORMAL: u32 = 0xCCCCCC;
+const THUMB_BLEND_NOT_AVAILABLE: f32 = 0.2;
 const FILTER_INPUT: &str = "filter";
 const CLEAR_FILTER: &str = "clear_filter_button";
 pub const PET_PREFIX: &str = "pet_";
@@ -313,6 +314,7 @@ impl InventoryView {
         }
         if let Some(bitmap) = node.find_mut("bitmap") {
             bitmap.name = thumb.slot.clone().into();
+            bitmap.blend = if thumb.count <= 0 { THUMB_BLEND_NOT_AVAILABLE } else { 1.0 };
         }
         if let Some(n) = node.find_mut("number_container") {
             n.visible = thumb.count >= 2;

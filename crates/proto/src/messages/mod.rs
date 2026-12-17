@@ -12,6 +12,7 @@ mod pets;
 mod quests;
 mod room;
 mod sound;
+mod trading;
 mod units;
 mod users;
 mod wired;
@@ -30,6 +31,7 @@ pub use pets::*;
 pub use quests::*;
 pub use room::*;
 pub use sound::*;
+pub use trading::*;
 pub use units::*;
 pub use users::*;
 pub use wired::*;
@@ -174,7 +176,7 @@ mod tests {
             ref_id: 11,
             type_id: 30,
             category: 1,
-            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new() },
+            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), strings: Vec::new() },
             recyclable: true,
             tradeable: true,
             groupable: true,
@@ -189,7 +191,7 @@ mod tests {
             wall: true,
             type_id: 4001,
             category: 6,
-            data: StuffData { state: "13".into(), unique_serial: None, chest_name: String::new() },
+            data: StuffData { state: "13".into(), unique_serial: None, chest_name: String::new(), strings: Vec::new() },
             ..chair.clone()
         };
         let b = body(|w| {
