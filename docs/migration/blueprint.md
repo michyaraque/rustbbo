@@ -141,6 +141,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [ ] room colouring furni: background toner (room background colour) and dimmer / mood light (room colour and brightness), plus other special room visualizations
 - [ ] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
+- [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
+- [ ] window stacking: clicking a window brings it above the others (window manager z-order and activation)
 - [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
 
 ## 4. Verification
