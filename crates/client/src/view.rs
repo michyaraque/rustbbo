@@ -18,16 +18,38 @@ pub struct PlaneFill {
     pub offset: [f32; 2],
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct RoomColors {
+    pub planes: u32,
+    pub sprites: u32,
+    pub backdrop: Option<Quad>,
+    pub colorizer: Option<Quad>,
+}
+
+impl Default for RoomColors {
+    fn default() -> Self {
+        Self { planes: WHITE, sprites: WHITE, backdrop: None, colorizer: None }
+    }
+}
+
+const WHITE: u32 = 0xFFFFFF;
+
 #[derive(Default)]
 pub struct Painter {
     items: Vec<(f64, Quad)>,
     hits: Vec<(f64, Hit)>,
+    colors: RoomColors,
 }
 
 impl Painter {
     pub fn clear(&mut self) {
         self.items.clear();
         self.hits.clear();
+        self.colors = RoomColors::default();
+    }
+
+    pub fn set_colors(&mut self, colors: RoomColors) {
+        self.colors = colors;
     }
 
     pub fn hit(&mut self, sort: f64, target: Target, quad: &Quad) {
@@ -55,7 +77,7 @@ impl Painter {
             greyscale: false,
             blend: Blend::Normal,
         }
-        .tint(fill.color, 255);
+        .tint(multiply(fill.color, self.colors.planes), 255);
         self.items.push((shape.sort, quad));
     }
 
@@ -81,14 +103,22 @@ impl Painter {
     pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], zoom: u32) {
         self.items.sort_by(|a, b| b.0.total_cmp(&a.0));
         let z = zoom.max(1) as f32;
+        let tint = self.colors.sprites;
+        list.quads.extend(self.colors.backdrop);
         list.quads.extend(self.items.drain(..).map(|(_, mut q)| {
             if zoom > 1 {
                 q.origin = [pivot[0] + (q.origin[0] - pivot[0]) * z, pivot[1] + (q.origin[1] - pivot[1]) * z];
                 q.axis_x = [q.axis_x[0] * z, q.axis_x[1] * z];
                 q.axis_y = [q.axis_y[0] * z, q.axis_y[1] * z];
             }
+            if tint != WHITE && q.blend != Blend::Add {
+                let [r, g, b, a] = q.color;
+                let rgb = multiply(((r as u32) << 16) | ((g as u32) << 8) | b as u32, tint);
+                q.color = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, a];
+            }
             q
         }));
+        list.quads.extend(self.colors.colorizer);
     }
 }
 
