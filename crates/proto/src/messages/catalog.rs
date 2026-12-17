@@ -276,3 +276,142 @@ pub fn parse_not_enough_balance(r: &mut Reader) -> WireResult<NotEnoughBalance> 
     let points_type = if r.remaining() > 0 { Some(r.int()?) } else { None };
     Ok(NotEnoughBalance { credits, points, points_type })
 }
+
+fn ints(r: &mut Reader) -> WireResult<Vec<i32>> {
+    (0..r.int()?.max(0)).map(|_| r.int()).collect()
+}
+
+fn write_ints(w: &mut Writer, values: &[i32]) {
+    w.int(values.len() as i32);
+    for v in values {
+        w.int(*v);
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BundleDiscountRuleset {
+    pub max_purchase_size: i32,
+    pub bundle_size: i32,
+    pub bundle_discount_size: i32,
+    pub bonus_threshold: i32,
+    pub threshold_quantities: Vec<i32>,
+}
+
+impl BundleDiscountRuleset {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (max_purchase_size, bundle_size, bundle_discount_size, bonus_threshold) = (r.int()?, r.int()?, r.int()?, r.int()?);
+        Ok(Self { max_purchase_size, bundle_size, bundle_discount_size, bonus_threshold, threshold_quantities: ints(r)? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.max_purchase_size).int(self.bundle_size).int(self.bundle_discount_size).int(self.bonus_threshold);
+        write_ints(w, &self.threshold_quantities);
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GiftWrappingConfiguration {
+    pub enabled: bool,
+    pub price: i32,
+    pub stuff_types: Vec<i32>,
+    pub box_types: Vec<i32>,
+    pub ribbon_types: Vec<i32>,
+    pub default_stuff_types: Vec<i32>,
+}
+
+impl GiftWrappingConfiguration {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (enabled, price) = (r.bool()?, r.int()?);
+        Ok(Self { enabled, price, stuff_types: ints(r)?, box_types: ints(r)?, ribbon_types: ints(r)?, default_stuff_types: ints(r)? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.bool(self.enabled).int(self.price);
+        for list in [&self.stuff_types, &self.box_types, &self.ribbon_types, &self.default_stuff_types] {
+            write_ints(w, list);
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GiftPurchase {
+    pub page_id: i32,
+    pub offer_id: i32,
+    pub extra: String,
+    pub receiver: String,
+    pub message: String,
+    pub stuff_type: i32,
+    pub box_type: i32,
+    pub ribbon_type: i32,
+    pub show_purchaser: bool,
+}
+
+impl GiftPurchase {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (page_id, offer_id, extra, receiver, message) = (r.int()?, r.int()?, r.string()?, r.string()?, r.string()?);
+        let (stuff_type, box_type, ribbon_type, show_purchaser) = (r.int()?, r.int()?, r.int()?, r.bool()?);
+        Ok(Self { page_id, offer_id, extra, receiver, message, stuff_type, box_type, ribbon_type, show_purchaser })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.page_id).int(self.offer_id).str(&self.extra).str(&self.receiver).str(&self.message);
+        w.int(self.stuff_type).int(self.box_type).int(self.ribbon_type).bool(self.show_purchaser);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        f(&mut w);
+        w.finish();
+        out[6..].to_vec()
+    }
+
+    #[test]
+    fn bundle_ruleset_round_trips() {
+        let ruleset = BundleDiscountRuleset {
+            max_purchase_size: 100,
+            bundle_size: 6,
+            bundle_discount_size: 1,
+            bonus_threshold: 2,
+            threshold_quantities: vec![40, 99],
+        };
+        let data = body(|w| ruleset.write(w));
+        assert_eq!(BundleDiscountRuleset::parse(&mut Reader::new(&data)).unwrap(), ruleset);
+    }
+
+    #[test]
+    fn gift_wrapping_round_trips() {
+        let config = GiftWrappingConfiguration {
+            enabled: true,
+            price: 1,
+            stuff_types: vec![3372, 3373],
+            box_types: vec![0, 1, 2],
+            ribbon_types: vec![0, 1],
+            default_stuff_types: vec![187],
+        };
+        let data = body(|w| config.write(w));
+        assert_eq!(GiftWrappingConfiguration::parse(&mut Reader::new(&data)).unwrap(), config);
+    }
+
+    #[test]
+    fn gift_purchase_round_trips() {
+        let gift = GiftPurchase {
+            page_id: 4,
+            offer_id: 9,
+            extra: String::new(),
+            receiver: "someone".into(),
+            message: "hi".into(),
+            stuff_type: 3372,
+            box_type: 2,
+            ribbon_type: 1,
+            show_purchaser: true,
+        };
+        let data = body(|w| gift.write(w));
+        assert_eq!(GiftPurchase::parse(&mut Reader::new(&data)).unwrap(), gift);
+    }
+}

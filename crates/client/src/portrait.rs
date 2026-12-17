@@ -41,6 +41,8 @@ impl FaceIcon {
     }
 }
 
+const HEAD_DIRECTION: u8 = 2;
+
 pub struct Faces<'a> {
     pub avatar: &'a AvatarContent,
     pub gamedata: &'a Gamedata,
@@ -48,6 +50,37 @@ pub struct Faces<'a> {
 }
 
 impl Faces<'_> {
+    fn compose(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait) -> Vec<Placed> {
+        let inputs = self.avatar.inputs();
+        let (map, gamedata) = (&self.avatar.map, self.gamedata);
+        let assets = &mut *self.assets;
+        composer.libraries(&inputs, figure, Pose::default(), |lib| {
+            let (name, rev) = (map.name(lib), map.revision(lib));
+            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        });
+        let mut parts: Vec<Placed> = Vec::new();
+        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
+        parts
+    }
+
+    pub fn head(&mut self, composer: &mut Composer, figure: &[FigureEntry], out: &mut Vec<Quad>) -> (i32, i32) {
+        out.clear();
+        let portrait = Portrait { scale: Scale::Large, dir: HEAD_DIRECTION, head_only: true };
+        let parts = self.compose(composer, figure, portrait);
+        let map = &self.avatar.map;
+        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+        for p in &parts {
+            (x0, y0) = (x0.min(p.x), y0.min(p.y));
+            (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
+        }
+        for p in &parts {
+            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            out.push(Quad::sprite(tex, (p.x - x0) as f32, (p.y - y0) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
+        }
+        if parts.is_empty() { (0, 0) } else { (x1 - x0, y1 - y0) }
+    }
+
     pub fn cropped(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, center: [f32; 2], out: &mut Vec<Quad>) {
         out.clear();
         let inputs = self.avatar.inputs();

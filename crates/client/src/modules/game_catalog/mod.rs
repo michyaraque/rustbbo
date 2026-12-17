@@ -1,23 +1,36 @@
+mod amount;
 mod browse;
+mod bundle;
 mod confirm;
+mod gift;
+mod gifting;
 mod input;
 mod price;
 mod product;
 mod search;
 mod tree;
+mod trophy;
 mod view;
 
-use assets::gamedata::color_index;
+use assets::gamedata::{FurniType, color_index};
+use avatar::compose::Composer;
+use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{CatalogOffer, CatalogPage, FrontPageItem, parse_catalog_index, parse_catalog_page, parse_not_enough_balance};
+use proto::messages::{
+    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, parse_catalog_index, parse_catalog_page,
+    parse_not_enough_balance,
+};
 use proto::wire::Reader;
 use render::Quad;
 
+use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
-use self::product::{alert, furni_of, is_wall, not_enough};
+use self::gift::GiftDialog;
+use self::product::{alert, furni_of, is_badge, is_wall, not_enough, product_furni};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
-use self::view::{CANVAS, CatalogView, offer_slot};
+use self::trophy::TrophyPicker;
+use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
@@ -27,6 +40,11 @@ const NAME: &str = "game_catalog";
 const SEARCH_HEADER: &str = "${catalog.search.header}";
 const SEARCH_FIELD: &str = "search";
 const VOUCHER_FIELD: &str = "voucher";
+const QUANTITY_FIELD: &str = "quantity";
+const INSCRIPTION_FIELD: &str = "inscription";
+const TROPHY_DIRECTION: i32 = 2;
+const MULTIPLE_PURCHASE: &str = "catalog.multiple.purchase.enabled";
+const BONUS_ITEMS: &str = "shop.bonus.items.count";
 const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
 const START: (i32, i32) = (100, 5);
 const MODE: &str = "NORMAL";
@@ -36,6 +54,7 @@ const PREVIEW_DIRECTION: i32 = 90;
 const FRONT_LAYOUTS: [&str; 2] = ["frontpage4", "frontpage_featured"];
 const IMAGE_LIBRARY: &str = "${image.library.url}";
 const WALL_MIRRORED: i32 = 180;
+const BUNDLE_GRID: &str = "bundleGrid";
 
 #[derive(Default)]
 pub struct Catalog {
@@ -63,6 +82,18 @@ pub struct Catalog {
     drag: Option<(i32, i32)>,
     dirty: bool,
     requested_page: Option<String>,
+    quantity: Quantity,
+    quantity_text: String,
+    bundle: bool,
+    ruleset: Option<BundleDiscountRuleset>,
+    wrapping: Option<GiftWrappingConfiguration>,
+    gift: Option<GiftDialog>,
+    gift_box: Vec<Quad>,
+    gift_head: Vec<Quad>,
+    composer: Composer,
+    figure: (String, Vec<FigureEntry>),
+    trophies: Option<TrophyPicker>,
+    trophy_image: Vec<Quad>,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -77,6 +108,9 @@ impl ModuleDef<Client> for Catalog {
             "PurchaseError",
             "NotEnoughBalance",
             "CatalogPublished",
+            "BundleDiscountRuleset",
+            "GiftWrappingConfiguration",
+            "GiftReceiverNotFound",
         ]);
 }
 
@@ -98,13 +132,22 @@ impl Catalog {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let (Some(page), Some(view)) = (self.page.as_ref(), self.view.as_ref()) else { return };
-        self.icons.resize_with(page.offers.len(), Default::default);
-        self.icons.truncate(page.offers.len());
-        for (i, (slot, offer)) in self.icons.iter_mut().zip(&page.offers).enumerate() {
-            slot.0 = offer_slot(i);
+        let bundle = self.selected.and_then(|i| page.offers.get(i)).filter(|_| view.has(BUNDLE_GRID));
+        let bundled = bundle.into_iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)));
+        let requests: Vec<(String, Option<&FurniType>)> = page
+            .offers
+            .iter()
+            .enumerate()
+            .map(|(i, o)| (offer_slot(i), furni_of(gamedata, o)))
+            .chain(bundled.enumerate().map(|(i, p)| (bundle_slot(i), product_furni(gamedata, p))))
+            .collect();
+        self.icons.resize_with(requests.len(), Default::default);
+        self.icons.truncate(requests.len());
+        for (slot, (name, furni)) in self.icons.iter_mut().zip(requests) {
+            slot.0 = name;
             slot.1.clear();
             let size = view.window.rect_of(&slot.0).map_or([36.0, 36.0], |r| [r.w as f32, r.h as f32]);
-            if let Some(kind) = furni_of(gamedata, offer) {
+            if let Some(kind) = furni {
                 let color = color_index(&kind.classname);
                 self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [size[0] / 2.0, size[1] / 2.0], &mut slot.1);
             }
@@ -126,6 +169,16 @@ impl Catalog {
                 }
             }
         }
+        self.trophy_image.clear();
+        if self.trophies.is_some()
+            && let Some(offer) = self.selected.and_then(|i| page.offers.get(i))
+            && let Some(kind) = furni_of(gamedata, offer)
+            && let Some(rect) = view.window.rect_of(TEASER)
+        {
+            let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
+            let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
+            self.images.oriented(&mut ctx.state.assets, gamedata, look, TROPHY_DIRECTION, center, &mut self.trophy_image);
+        }
         self.product_image.clear();
         if let Some(c) = self.confirmation.as_ref()
             && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
@@ -146,6 +199,9 @@ impl Module<Client> for Catalog {
             SearchStep::Clear => self.clear_search(ctx),
             SearchStep::Idle => {}
         }
+        self.observe_quantity(ctx);
+        self.observe_inscription(ctx);
+        self.observe_gift(ctx);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -202,6 +258,9 @@ impl Module<Client> for Catalog {
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.voucherredeem.error.title}", summary));
             }
             "PurchaseOK" => {
+                if self.close_gift(ctx) {
+                    return;
+                }
                 if let Some(c) = self.confirmation.take()
                     && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
                     && !self.product_image.is_empty()
@@ -220,13 +279,21 @@ impl Module<Client> for Catalog {
                 };
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchaseerror.title}", summary));
                 self.confirmation = None;
+                self.close_gift(ctx);
             }
             "NotEnoughBalance" => {
                 let (Ok(balance), Some(boot)) = (parse_not_enough_balance(r), ctx.state.boot.clone()) else { return };
                 if let Some(event) = not_enough(&boot.gamedata, &balance) {
                     ctx.emit(event);
                 }
+                if let Some(g) = self.gift.as_mut() {
+                    g.enable_give(true);
+                    g.window.enable("header_button_close", true);
+                }
             }
+            "BundleDiscountRuleset" => self.ruleset = BundleDiscountRuleset::parse(r).ok(),
+            "GiftWrappingConfiguration" => self.wrapping = GiftWrappingConfiguration::parse(r).ok(),
+            "GiftReceiverNotFound" => self.gift_receiver_not_found(ctx),
             "CatalogPublished" => {
                 self.requested = false;
                 self.navigation = None;
@@ -242,6 +309,10 @@ impl Module<Client> for Catalog {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::Authenticated { .. } => {
+                ctx.send("GetGiftWrappingConfiguration", |_| {});
+                ctx.send("GetBundleDiscountRuleset", |_| {});
+            }
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle(ctx),
             Event::OpenCatalogPage(ref name) => {
                 if !self.visible {
@@ -258,6 +329,7 @@ impl Module<Client> for Catalog {
                 self.voucher.clear();
                 self.redeem(ctx, &focus.text.clone());
             }
+            Event::Submit { ref focus } if focus.is(NAME, gift::NAME_FIELD) => self.submit_gift_name(ctx),
             Event::Submit { ref focus } if focus.is(NAME, SEARCH_FIELD) => {
                 if let SearchStep::Search(text) = self.search.submit(&focus.text) {
                     self.run_search(ctx, &text);
@@ -277,7 +349,7 @@ impl Module<Client> for Catalog {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.visible && self.confirmation.is_none() {
+        if !self.visible && self.confirmation.is_none() && self.gift.is_none() {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -302,6 +374,7 @@ impl Module<Client> for Catalog {
             }
         }
         self.draw_images(ctx);
+        self.draw_gift_images(ctx);
         let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
         if let Some(view) = self.view.as_mut() {
             if let Some(rotatable) = self.rotatable {
@@ -320,6 +393,7 @@ impl Module<Client> for Catalog {
         {
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
             slots.push((CANVAS, &self.canvas));
+            slots.push((TEASER, &self.trophy_image));
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&mut view.window, &mut state.ui);
@@ -330,6 +404,15 @@ impl Module<Client> for Catalog {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&mut c.window, &mut state.ui);
+        }
+        if let Some(g) = self.gift.as_mut() {
+            crate::windows::autosize(&mut g.window, ui, &mut state.text);
+        }
+        if let Some(g) = self.gift.as_mut() {
+            let slots = [(gift::BOX_IMAGE, self.gift_box.as_slice()), (gift::AVATAR_IMAGE, self.gift_head.as_slice())];
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                .with_bitmaps(&slots)
+                .window(&mut g.window, &mut state.ui);
         }
     }
 }

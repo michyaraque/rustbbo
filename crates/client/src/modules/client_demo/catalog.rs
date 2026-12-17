@@ -2,7 +2,8 @@ use std::sync::Arc;
 
 use assets::gamedata::{FurniType, Furnidata, NO_OFFER};
 use proto::messages::{
-    CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, FrontPageItem, FrontPageTarget, NotEnoughBalance,
+    BundleDiscountRuleset, CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, FrontPageItem, FrontPageTarget,
+    GiftPurchase, GiftWrappingConfiguration, NotEnoughBalance,
 };
 
 use super::room::{DemoRoom, Sink};
@@ -16,6 +17,24 @@ const VOUCHER: &str = "DEMO";
 const VOUCHER_CREDITS: i32 = 100;
 const VOUCHER_UNKNOWN: &str = "1";
 const FRONT_LAYOUT: &str = "frontpage4";
+const WRAPPING_PRICE: i32 = 1;
+const WRAPPINGS: [&str; 10] = [
+    "present_wrap*1",
+    "present_wrap*2",
+    "present_wrap*3",
+    "present_wrap*4",
+    "present_wrap*5",
+    "present_wrap*6",
+    "present_wrap*7",
+    "present_wrap*8",
+    "present_wrap*9",
+    "present_wrap*10",
+];
+const DEFAULT_WRAPPINGS: [&str; 6] = ["present_gen1", "present_gen2", "present_gen3", "present_gen4", "present_gen5", "present_gen6"];
+const BOXES: [i32; 8] = [0, 1, 2, 3, 4, 5, 6, 8];
+const RIBBONS: [i32; 11] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const RULESET: (i32, i32, i32, i32) = (100, 6, 1, 2);
+const RULESET_THRESHOLDS: [i32; 2] = [40, 99];
 const FRONT_ITEMS: [(&str, &str, &str); 4] = [
     ("Norja is back!", "catalogue/catalog_monkey_teaser.gif", "norja"),
     ("Sweet dreams", "catalogue/frontpage_teaser.gif", "beds"),
@@ -56,7 +75,26 @@ struct PageDef {
     icon: i32,
     description: &'static str,
     offers: &'static [(&'static str, i32, i32)],
+    layout: &'static str,
+    texts: &'static [&'static str],
+    images: &'static [&'static str],
+    bundle: Option<(&'static str, i32)>,
+    names: &'static [&'static str],
 }
+
+const PLAIN: PageDef = PageDef {
+    id: 0,
+    name: "",
+    title: "",
+    icon: 0,
+    description: "",
+    offers: &[],
+    layout: LAYOUT,
+    texts: &[],
+    images: &[],
+    bundle: None,
+    names: &[],
+};
 
 struct TabDef {
     name: &'static str,
@@ -85,6 +123,7 @@ const TABS: &[TabDef] = &[
                     ("table_norja_med*3", 4, 0),
                     ("couch_norja", 5, 0),
                 ],
+                ..PLAIN
             },
             PageDef {
                 id: 11,
@@ -93,6 +132,7 @@ const TABS: &[TabDef] = &[
                 icon: 51,
                 description: "Bring some green into your room.",
                 offers: &[("plant_big_cactus", 2, 0), ("plant_yukka", 2, 0), ("plant_fruittree", 3, 0), ("plant_pineapple", 2, 0)],
+                ..PLAIN
             },
             PageDef {
                 id: 12,
@@ -101,6 +141,7 @@ const TABS: &[TabDef] = &[
                 icon: 34,
                 description: "Set the mood with lamps for every wall and floor.",
                 offers: &[("hc_wall_lamp", 3, 0), ("wallmirror", 2, 0), ("rare_dragonlamp*8", 2500, 0)],
+                ..PLAIN
             },
         ],
     },
@@ -115,15 +156,142 @@ const TABS: &[TabDef] = &[
             icon: 4,
             description: "Sweet dreams are made of these.",
             offers: &[("bed_polyfon", 4, 0), ("bed_polyfon*2", 4, 0), ("bed_polyfon_one", 3, 0)],
+            ..PLAIN
         }],
     },
+    TabDef { name: "extras", title: "Extras", icon: 69, pages: EXTRAS },
 ];
+
+const EXTRAS: &[PageDef] = &[
+    PageDef {
+        id: 30,
+        name: "duckets_info",
+        title: "Duckets",
+        icon: 69,
+        layout: "info_duckets",
+        texts: &["<b>Duckets</b> are earned by playing every day.<br><br>Spend them on effects, badges and special furni."],
+        ..PLAIN
+    },
+    PageDef {
+        id: 31,
+        name: "rentables_info",
+        title: "Rentables",
+        icon: 70,
+        layout: "info_rentables",
+        texts: &[
+            "Rent furni for a while.",
+            "Pick something to rent.",
+            "Place it in your room.",
+            "Enjoy it until the time runs out.",
+            "Extend the rent whenever you like.",
+            "Or buy it to keep it forever.",
+        ],
+        ..PLAIN
+    },
+    PageDef {
+        id: 32,
+        name: "pet_info",
+        title: "Pet care",
+        icon: 8,
+        layout: "pets2",
+        texts: &[
+            "Everything about looking after your pet.",
+            "<b>Happy pets</b>",
+            "Feed your pet, give it water and play with it every day.<br>A happy pet learns new tricks.",
+            "Pets get tired too. Give them a bed and let them sleep.",
+        ],
+        images: &[HEADER, "catalog_monkey_teaser"],
+        ..PLAIN
+    },
+    PageDef {
+        id: 33,
+        name: "norja_bundle",
+        title: "Norja bundle",
+        icon: 26,
+        layout: "single_bundle",
+        texts: &[
+            "Everything you need for a Norja room.",
+            "<b>The complete Norja set</b><br>Three pieces in one box, cheaper than buying them one by one.",
+            "<b>Inside the box:</b>",
+            "Only available for a short time!",
+        ],
+        images: &[HEADER, "catalog_monkey_teaser", "ctlg_furnimatic_image"],
+        offers: &[("chair_norja", 1, 0), ("chair_norja", 1, 0), ("table_norja_med", 1, 0), ("couch_norja", 1, 0)],
+        bundle: Some(("norja_bundle", 10)),
+        ..PLAIN
+    },
+    PageDef {
+        id: 34,
+        name: "trophies",
+        title: "Trophies",
+        icon: 71,
+        layout: "trophies",
+        texts: &["Reward your friends with a trophy and write your own message on it.", "Your inscription:"],
+        offers: &[
+            ("prizetrophy*1", 15, 0),
+            ("prizetrophy*2", 10, 0),
+            ("prizetrophy*3", 5, 0),
+            ("prizetrophy2*1", 15, 0),
+            ("prizetrophy2*2", 10, 0),
+            ("prizetrophy2*3", 5, 0),
+            ("prizetrophy3*1", 15, 0),
+            ("prizetrophy3*2", 10, 0),
+            ("prizetrophy3*3", 5, 0),
+        ],
+        names: &[
+            "trophy_classic_g",
+            "trophy_classic_s",
+            "trophy_classic_b",
+            "trophy_duck_g",
+            "trophy_duck_s",
+            "trophy_duck_b",
+            "trophy_globe_g",
+            "trophy_globe_s",
+            "trophy_globe_b",
+        ],
+        ..PLAIN
+    },
+];
+
+struct Item {
+    kind: FurniType,
+    wall: bool,
+    count: i32,
+}
+
+impl Item {
+    fn product(&self) -> CatalogProduct {
+        CatalogProduct {
+            kind: if self.wall { "i" } else { "s" }.into(),
+            class_id: self.kind.id,
+            extra: String::new(),
+            count: self.count,
+            limited: None,
+        }
+    }
+}
+
+fn offer(id: i32, localization: &str, (credits, points): (i32, i32), products: Vec<CatalogProduct>) -> CatalogOffer {
+    CatalogOffer {
+        id,
+        localization: localization.into(),
+        rent: false,
+        credits,
+        points,
+        points_type: if points > 0 { 5 } else { 0 },
+        silver: 0,
+        giftable: true,
+        products,
+        club_level: 0,
+        bundle_allowed: true,
+        preview_image: String::new(),
+    }
+}
 
 struct Offer {
     page: i32,
     data: CatalogOffer,
-    kind: FurniType,
-    wall: bool,
+    items: Vec<Item>,
 }
 
 #[derive(Clone)]
@@ -131,6 +299,7 @@ pub struct DemoCatalog {
     index: Arc<CatalogIndex>,
     pages: Arc<Vec<(i32, CatalogPage)>>,
     offers: Arc<Vec<Offer>>,
+    wrapping: Arc<GiftWrappingConfiguration>,
     pub credits: i32,
 }
 
@@ -152,31 +321,32 @@ impl DemoCatalog {
             let mut children = Vec::new();
             for def in tab.pages {
                 let mut page_offers = Vec::new();
-                for (i, &(class, credits, points)) in def.offers.iter().enumerate() {
-                    let Some((kind, wall)) = furni(furnidata, class) else { continue };
-                    let id = if kind.offer_id == NO_OFFER { def.id * 100 + i as i32 } else { kind.offer_id };
-                    let data = CatalogOffer {
-                        id,
-                        localization: class.into(),
-                        rent: false,
-                        credits,
-                        points,
-                        points_type: if points > 0 { 5 } else { 0 },
-                        silver: 0,
-                        giftable: true,
-                        products: vec![CatalogProduct {
-                            kind: if wall { "i" } else { "s" }.into(),
-                            class_id: kind.id,
-                            extra: String::new(),
-                            count: 1,
-                            limited: None,
-                        }],
-                        club_level: 0,
-                        bundle_allowed: true,
-                        preview_image: String::new(),
-                    };
+                let mut add = |data: CatalogOffer, items: Vec<Item>| {
                     page_offers.push(data.clone());
-                    offers.push(Offer { page: def.id, data, kind: kind.clone(), wall });
+                    offers.push(Offer { page: def.id, data, items });
+                };
+                match def.bundle {
+                    Some((localization, credits)) => {
+                        let mut items: Vec<Item> = Vec::new();
+                        for &(class, _, _) in def.offers {
+                            let Some((kind, wall)) = furni(furnidata, class) else { continue };
+                            match items.iter_mut().find(|i| i.kind.id == kind.id) {
+                                Some(item) => item.count += 1,
+                                None => items.push(Item { kind: kind.clone(), wall, count: 1 }),
+                            }
+                        }
+                        let products = items.iter().map(Item::product).collect();
+                        add(offer(def.id * 100, localization, (credits, 0), products), items);
+                    }
+                    None => {
+                        for (i, &(class, credits, points)) in def.offers.iter().enumerate() {
+                            let Some((kind, wall)) = furni(furnidata, class) else { continue };
+                            let id = if kind.offer_id == NO_OFFER { def.id * 100 + i as i32 } else { kind.offer_id };
+                            let item = Item { kind: kind.clone(), wall, count: 1 };
+                            let name = def.names.get(i).copied().unwrap_or(class);
+                            add(offer(id, name, (credits, points), vec![item.product()]), vec![item]);
+                        }
+                    }
                 }
                 let ids = page_offers.iter().map(|o| o.id).collect();
                 children.push(node(true, def.icon, def.id, def.name, def.title, ids, Vec::new()));
@@ -185,9 +355,17 @@ impl DemoCatalog {
                     CatalogPage {
                         page_id: def.id,
                         catalog_type: CATALOG_TYPE.into(),
-                        layout: LAYOUT.into(),
-                        images: vec![HEADER.into(), String::new()],
-                        texts: vec![def.description.into(), def.description.into()],
+                        layout: def.layout.into(),
+                        images: if def.images.is_empty() {
+                            vec![HEADER.into(), String::new()]
+                        } else {
+                            def.images.iter().map(|&i| i.into()).collect()
+                        },
+                        texts: if def.texts.is_empty() {
+                            vec![def.description.into(), def.description.into()]
+                        } else {
+                            def.texts.iter().map(|&t| t.into()).collect()
+                        },
                         offers: page_offers,
                         offer_id: -1,
                         season_currency_as_credits: false,
@@ -199,7 +377,54 @@ impl DemoCatalog {
         }
         let index =
             CatalogIndex { root: node(true, 0, -1, "root", "", Vec::new(), tabs), new_additions: false, catalog_type: CATALOG_TYPE.into() };
-        Self { index: index.into(), pages: pages.into(), offers: offers.into(), credits: 1337 }
+        let ids = |classes: &[&str]| classes.iter().filter_map(|c| furnidata.find_floor(c).map(|f| f.id)).collect();
+        let wrapping = GiftWrappingConfiguration {
+            enabled: true,
+            price: WRAPPING_PRICE,
+            stuff_types: ids(&WRAPPINGS),
+            box_types: BOXES.to_vec(),
+            ribbon_types: RIBBONS.to_vec(),
+            default_stuff_types: ids(&DEFAULT_WRAPPINGS),
+        };
+        Self { index: index.into(), pages: pages.into(), offers: offers.into(), wrapping: wrapping.into(), credits: 1337 }
+    }
+
+    pub fn send_wrapping(&self, out: &mut impl Sink) -> Result<(), String> {
+        out.send("GiftWrappingConfiguration", |w| self.wrapping.write(w))
+    }
+
+    pub fn send_ruleset(&self, out: &mut impl Sink) -> Result<(), String> {
+        let (max_purchase_size, bundle_size, bundle_discount_size, bonus_threshold) = RULESET;
+        let ruleset = BundleDiscountRuleset {
+            max_purchase_size,
+            bundle_size,
+            bundle_discount_size,
+            bonus_threshold,
+            threshold_quantities: RULESET_THRESHOLDS.to_vec(),
+        };
+        out.send("BundleDiscountRuleset", |w| ruleset.write(w))
+    }
+
+    pub fn purchase_gift(&mut self, out: &mut impl Sink, gift: &GiftPurchase, friends: &[&str]) -> Result<(), String> {
+        if !friends.iter().any(|f| f.eq_ignore_ascii_case(gift.receiver.trim())) {
+            return out.send("GiftReceiverNotFound", |_| {});
+        }
+        let Some(offer) =
+            self.offers.iter().find(|o| (o.page == gift.page_id || gift.page_id == SEARCH_PAGE) && o.data.id == gift.offer_id)
+        else {
+            return out.send("PurchaseError", |w| {
+                w.int(0);
+            });
+        };
+        let wrapped = gift.box_type != 0 || gift.ribbon_type != 0 || !self.wrapping.default_stuff_types.contains(&gift.stuff_type);
+        let cost = offer.data.credits + if wrapped { self.wrapping.price } else { 0 };
+        if cost > self.credits {
+            return out.send("NotEnoughBalance", |w| NotEnoughBalance { credits: true, points: false, points_type: None }.write(w));
+        }
+        self.credits -= cost;
+        let data = offer.data.clone();
+        out.send("PurchaseOK", |w| data.write_purchased(w))?;
+        self.send_balance(out)
     }
 
     pub fn send_index(&self, out: &mut impl Sink) -> Result<(), String> {
@@ -247,8 +472,12 @@ impl DemoCatalog {
             return out.send("NotEnoughBalance", |w| NotEnoughBalance { credits: true, points: false, points_type: None }.write(w));
         }
         self.credits -= cost;
-        let (kind, wall, data) = (offer.kind.clone(), offer.wall, offer.data.clone());
-        room.receive(out, &kind, wall, amount as usize)?;
+        let data = offer.data.clone();
+        let items: Vec<(FurniType, bool, usize)> =
+            offer.items.iter().map(|i| (i.kind.clone(), i.wall, (amount * i.count) as usize)).collect();
+        for (kind, wall, count) in &items {
+            room.receive(out, kind, *wall, *count)?;
+        }
         out.send("PurchaseOK", |w| data.write_purchased(w))?;
         self.send_balance(out)
     }

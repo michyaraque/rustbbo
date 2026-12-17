@@ -24,6 +24,7 @@ pub struct FurniState {
     pub direction_degrees: i32,
     pub state: i32,
     pub color_id: u16,
+    pub wrapping: Option<(i32, i32)>,
     animation: Option<u32>,
     pending: Option<u32>,
     counter: u32,
@@ -147,6 +148,9 @@ impl Visualizer {
                 ox = f.x as i32;
                 oy = f.y as i32;
             }
+            if let Some((packet, ribbon)) = state.wrapping {
+                frame_id = if index <= 1 { packet } else { ribbon };
+            }
             let Some(frame) = self.lookup(library, kind, size, Letter::Index(index), direction, frame_id) else {
                 continue;
             };
@@ -162,7 +166,8 @@ impl Visualizer {
                 ignore_mouse: data.ignore_mouse,
             });
         }
-        if let Some(frame) = self.lookup(library, kind, size, Letter::Shadow, direction, 0) {
+        let shadow_frame = state.wrapping.map_or(0, |(_, ribbon)| ribbon);
+        if let Some(frame) = self.lookup(library, kind, size, Letter::Shadow, direction, shadow_frame) {
             let (ax, ay) = frame.draw_offset();
             out.push(Layer {
                 frame,
