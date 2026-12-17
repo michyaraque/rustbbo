@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod area_selection;
 pub mod chat_skins;
 pub mod content;
 pub mod dropdown;

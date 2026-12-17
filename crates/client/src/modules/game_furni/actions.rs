@@ -1,13 +1,37 @@
 use crate::engine::pick::Target;
-use crate::host::{Ctx, Placement};
+use crate::host::{Ctx, Event, Placement};
 
 const FLOOR: i32 = 2;
 const WALL: i32 = 1;
 const QUARTER: i32 = 2;
 const DEGREES_PER_DIRECTION: i32 = 45;
 
+const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
+
+fn logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
+    let f = state.furni.floor.get(&id)?;
+    let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
+    Some(&model.logic_type)
+}
+
+pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) {
+    match target {
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => {
+            if tag.is_switch() {
+                ctx.send("UseFurniture", |w| {
+                    w.int(id).int(0);
+                });
+            } else {
+                ctx.emit(Event::AreaHideRequested { furni_id: id });
+            }
+        }
+        _ => use_object(ctx, target),
+    }
+}
+
 pub fn use_object(ctx: &mut Ctx, target: Target) {
     match target {
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => ctx.emit(Event::AreaHideRequested { furni_id: id }),
         Target::Furni(id) => ctx.send("UseFurniture", |w| {
             w.int(id).int(0);
         }),

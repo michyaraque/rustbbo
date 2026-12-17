@@ -76,6 +76,7 @@ pub enum Event {
     WiredUserClickHandled { index: i32, open_menu: bool },
     WiredAchievementsUpdated,
     FurnitureLabelSettings { furni_id: i32 },
+    AreaHideRequested { furni_id: i32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -245,6 +246,7 @@ pub struct State {
     pub wired_environment: proto::messages::WiredEnvironment,
     pub compositions: crate::engine::compose::Compositions,
     pub furni_labels: crate::furni_labels::FurniLabels,
+    pub area_selection: crate::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
     pub social: crate::social::Social,

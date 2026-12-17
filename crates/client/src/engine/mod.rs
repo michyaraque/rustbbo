@@ -69,6 +69,7 @@ impl Engine {
             wired_environment: Default::default(),
             compositions: Default::default(),
             furni_labels: Default::default(),
+            area_selection: Default::default(),
             wired_permissions: Default::default(),
             placing: None,
             social: Default::default(),
