@@ -16,7 +16,8 @@ const MUTED: [&str; 2] = ["user_muted_png", "user_muted_small_png"];
 const BLOW_KISS: [&str; 2] = ["user_blowkiss_png", "user_blowkiss_small_png"];
 const GUIDE: &str = "user_guide_bubble_png";
 const GUIDE_REQUESTER: &str = "user_guide_requester_bubble_png";
-const IDLE_LEFT: [[&str; 2]; 2] = [["user_idle_left_1_png", "user_idle_left_1_small_png"], ["user_idle_left_2_png", "user_idle_left_2_small_png"]];
+const IDLE_LEFT: [[&str; 2]; 2] =
+    [["user_idle_left_1_png", "user_idle_left_1_small_png"], ["user_idle_left_2_png", "user_idle_left_2_small_png"]];
 const IDLE_RIGHT: [[&str; 2]; 2] =
     [["user_idle_right_1_png", "user_idle_right_1_small_png"], ["user_idle_right_2_png", "user_idle_right_2_small_png"]];
 const NUMBERS: [[&str; 2]; 5] = [
