@@ -15,6 +15,7 @@ pub mod game_area_hide;
 pub mod game_avatar;
 pub mod game_avatar_editor;
 pub mod game_avatar_menu;
+pub mod game_badge_leaderboard;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_chat_history;
@@ -108,6 +109,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_chat_history::ChatHistory>()
         .register::<game_chat_typing::ChatTyping>()
         .register::<game_groups::Groups>()
+        .register::<game_badge_leaderboard::BadgeLeaderboard>()
         .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()
         .register::<game_help::Help>();

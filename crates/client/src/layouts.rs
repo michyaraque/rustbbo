@@ -205,3 +205,23 @@ impl FloorPlanLayouts {
         Ok(Self { editor: parse("floor_plan_editor_bc_xml")?, import_export: parse("floor_plan_export_import_xml")? })
     }
 }
+
+pub struct NameChangeLayouts {
+    pub paid: Layout,
+    pub welcome: Layout,
+    pub selection: Layout,
+    pub confirmation: Layout,
+    pub suggestion: Layout,
+}
+
+impl NameChangeLayouts {
+    pub fn load(editor: impl Fn(&str) -> Result<Layout, String>, help: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            paid: editor("avatar_editor_paid_name_change")?,
+            welcome: help("welcome_name_change_xml")?,
+            selection: help("welcome_name_selection_xml")?,
+            confirmation: help("welcome_name_confirmation_xml")?,
+            suggestion: help("welcome_name_suggestion_item_xml")?,
+        })
+    }
+}
