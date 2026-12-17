@@ -276,6 +276,20 @@ pub struct CatalogLayouts {
     pub confirmation: Layout,
 }
 
+pub struct QuestLayouts {
+    pub list: Layout,
+    pub entry: Layout,
+    pub campaign: Layout,
+    pub quest: Layout,
+    pub arrows: Layout,
+    pub campaign_completed: Layout,
+    pub details: Layout,
+    pub tracker: Layout,
+    pub progress_bar: Layout,
+    pub completed: Layout,
+    pub next_timer: Layout,
+}
+
 pub struct UiContent {
     pub theme: Theme,
     pub templates: Templates,
@@ -306,6 +320,7 @@ pub struct UiContent {
     pub room_tag: Layout,
     pub room_property: Layout,
     pub catalog: CatalogLayouts,
+    pub quests: QuestLayouts,
     pub alert: Layout,
     pub confirm: Layout,
     pub style_menu: Layout,
@@ -366,6 +381,19 @@ impl UiContent {
             grid_item_multi: parse(7, "grid_item_with_price_multi")?,
             confirmation: parse(7, "purchase_confirmation")?,
         };
+        let quests = QuestLayouts {
+            list: parse(8, "Quests")?,
+            entry: parse(8, "QuestEntry")?,
+            campaign: parse(8, "Campaign")?,
+            quest: parse(8, "Quest")?,
+            arrows: parse(8, "EntryArrows")?,
+            campaign_completed: parse(8, "CampaignCompleted")?,
+            details: parse(8, "QuestDetails")?,
+            tracker: parse(8, "QuestTracker")?,
+            progress_bar: parse(8, "ProgressBar")?,
+            completed: parse(8, "QuestCompletedDialog")?,
+            next_timer: parse(8, "NextQuestTimer")?,
+        };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let (style_menu, style_cell, font_cell) = (
             parse(1, "styleselector_menu_new_xml")?,
@@ -410,6 +438,7 @@ impl UiContent {
             purse,
             room_tools,
             catalog,
+            quests,
             alert,
             confirm,
             style_menu,

@@ -10,7 +10,7 @@ use proto::wire::Reader;
 
 use self::controller::{Controller, Outcome};
 use self::view::{AchievementsView, Click, Texts, classify, hovered_category};
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, ProgressionItem};
 use crate::modules::game_inventory::badges::split_level;
 use crate::windows::WindowPainter;
 
@@ -135,6 +135,7 @@ impl Module<Client> for Achievements {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ShowAchievements { category } => self.show(ctx, category.as_deref()),
+            Event::Progression(ProgressionItem::Achievements) => self.show(ctx, None),
             Event::RoomLeft => self.model.close(),
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),

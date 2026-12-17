@@ -7,6 +7,7 @@ mod inventory;
 mod navigator;
 mod objects;
 mod pets;
+mod quests;
 mod room;
 mod units;
 
@@ -19,6 +20,7 @@ pub use inventory::*;
 pub use navigator::*;
 pub use objects::*;
 pub use pets::*;
+pub use quests::*;
 pub use room::*;
 pub use units::*;
 
