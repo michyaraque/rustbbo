@@ -1,8 +1,10 @@
 use ui::layout::Node;
+use ui::skin::{Rect, State};
 use ui::window::Window;
 
-const SHOWN_TABS: [&str; 3] = ["furni", "pets", "badges"];
-const HIDDEN_TABS: [&str; 4] = ["furni_by_room", "collectibles", "rentables", "bots"];
+const CONTENT: &str = "contentArea";
+const ALWAYS_SHOWN_TABS: [&str; 3] = ["furni", "pets", "badges"];
+const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
 const HIDDEN: [&str; 15] = [
     "furni_extra",
@@ -31,7 +33,11 @@ const THUMB_HIDDEN: [&str; 8] = [
     "rarity_item_overlay_container",
     "rent_state",
 ];
-const THUMB_COLOR: u32 = 0xCCCCCC;
+pub const THUMB_NORMAL: u32 = 0xCCCCCC;
+const FILTER_INPUT: &str = "filter";
+const CLEAR_FILTER: &str = "clear_filter_button";
+pub const PET_PREFIX: &str = "pet_";
+pub const BOT_PREFIX: &str = "bot_";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -41,6 +47,8 @@ pub enum Phase {
 }
 
 pub struct Thumb {
+    pub name: String,
+    pub slot: String,
     pub count: i32,
     pub selected: bool,
 }
@@ -48,53 +56,143 @@ pub struct Thumb {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     Furni,
+    Pets,
+    Bots,
     Badges,
 }
 
 impl Category {
+    pub const ALL: [Self; 4] = [Self::Furni, Self::Pets, Self::Bots, Self::Badges];
+
     pub fn name(self) -> &'static str {
         match self {
             Self::Furni => "furni",
+            Self::Pets => "pets",
+            Self::Bots => "bots",
             Self::Badges => "badges",
         }
+    }
+
+    fn from_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|c| c.name() == name)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Menu {
+    FurniMain,
+    FurniType,
+    FurniSort,
+    PetType,
+    PetLocation,
+    PetRarity,
+}
+
+impl Menu {
+    const ALL: [Self; 6] = [Self::FurniMain, Self::FurniType, Self::FurniSort, Self::PetType, Self::PetLocation, Self::PetRarity];
+
+    pub fn category(self) -> Category {
+        match self {
+            Self::FurniMain | Self::FurniType | Self::FurniSort => Category::Furni,
+            Self::PetType | Self::PetLocation | Self::PetRarity => Category::Pets,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::FurniMain | Self::PetType => "filter.options",
+            Self::FurniType => "placement.options",
+            Self::FurniSort => "sort.options",
+            Self::PetLocation => "filter.location",
+            Self::PetRarity => "filter.rarity",
+        }
+    }
+
+    fn path(self) -> [&'static str; 3] {
+        [CONTENT, self.category().name(), self.name()]
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
     Close,
+    Tab(Category),
+    Menu(Menu),
+    Filter(Category),
+    ClearFilter(Category),
     Place,
     Select(usize),
-    Tab(Category),
+    Preview,
     Badge(String),
     WearBadge,
-    Preview,
+    Pet(i32),
+    PetPlace,
+    PetPreview,
+    Bot(i32),
+    BotPlace,
+    BotPreview,
+}
+
+fn has(path: &[String], name: &str) -> bool {
+    path.iter().any(|p| p == name)
+}
+
+fn id_after(path: &[String], prefix: &str) -> Option<i32> {
+    path.iter().find_map(|p| p.strip_prefix(prefix).and_then(|i| i.parse().ok()))
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
-    if path.iter().any(|p| p == "header_button_close") {
+    if has(path, "header_button_close") {
         return Some(Click::Close);
     }
-    if !path.iter().any(|p| p == "contentArea") {
-        for category in [Category::Furni, Category::Badges] {
-            if path.iter().any(|p| p == category.name()) {
-                return Some(Click::Tab(category));
+    let Some(tab) = path.iter().skip_while(|p| *p != CONTENT).nth(1) else {
+        return Category::ALL.into_iter().find(|c| has(path, c.name())).map(Click::Tab);
+    };
+    let category = Category::from_name(tab)?;
+    if let Some(menu) = Menu::ALL.into_iter().find(|m| m.category() == category && has(path, m.name())) {
+        return Some(Click::Menu(menu));
+    }
+    if has(path, CLEAR_FILTER) {
+        return Some(Click::ClearFilter(category));
+    }
+    if has(path, FILTER_INPUT) {
+        return Some(Click::Filter(category));
+    }
+    match category {
+        Category::Furni => {
+            if has(path, "furni_preview_region") {
+                return Some(Click::Preview);
             }
+            if has(path, "placeinroom_btn") {
+                return Some(Click::Place);
+            }
+            path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
+        }
+        Category::Pets => {
+            if has(path, "place_button") {
+                return Some(Click::PetPlace);
+            }
+            if has(path, "preview_image") {
+                return Some(Click::PetPreview);
+            }
+            id_after(path, PET_PREFIX).map(Click::Pet)
+        }
+        Category::Bots => {
+            if has(path, "place_button") {
+                return Some(Click::BotPlace);
+            }
+            if has(path, "preview_image") {
+                return Some(Click::BotPreview);
+            }
+            id_after(path, BOT_PREFIX).map(Click::Bot)
+        }
+        Category::Badges => {
+            if has(path, "wearBadge_button") {
+                return Some(Click::WearBadge);
+            }
+            path.iter().find_map(|p| p.strip_prefix(super::badges_view::BADGE_PREFIX)).map(|c| Click::Badge(c.to_string()))
         }
     }
-    if path.iter().any(|p| p == "furni_preview_region") {
-        return Some(Click::Preview);
-    }
-    if path.iter().any(|p| p == "wearBadge_button") {
-        return Some(Click::WearBadge);
-    }
-    if let Some(code) = path.iter().find_map(|p| p.strip_prefix(super::badges_view::BADGE_PREFIX)) {
-        return Some(Click::Badge(code.to_string()));
-    }
-    if path.iter().any(|p| p == "placeinroom_btn") {
-        return Some(Click::Place);
-    }
-    path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
 }
 
 pub fn thumb_name(index: usize) -> String {
@@ -111,7 +209,7 @@ pub struct InventoryView {
 }
 
 impl InventoryView {
-    pub fn new(root: Node, mut thumb: Node) -> Self {
+    pub fn new(root: Node, mut thumb: Node, bots: bool) -> Self {
         for name in THUMB_HIDDEN {
             if let Some(n) = thumb.find_mut(name) {
                 n.visible = false;
@@ -121,9 +219,10 @@ impl InventoryView {
         for name in HIDDEN_TABS.iter().chain(HIDDEN.iter()) {
             window.show(name, false);
         }
-        for name in SHOWN_TABS {
+        for name in ALWAYS_SHOWN_TABS {
             window.show(name, true);
         }
+        window.show(Category::Bots.name(), bots);
         let mut view = Self { window, thumb };
         view.show_category(Category::Furni);
         view.prepare_badges();
@@ -131,11 +230,25 @@ impl InventoryView {
         view
     }
 
+    pub fn tab_node_mut(&mut self, category: Category, name: &str) -> Option<&mut Node> {
+        self.window.node_at_mut(&[CONTENT, category.name(), name])
+    }
+
+    pub fn tab_rect(&self, category: Category, name: &str) -> Option<Rect> {
+        self.window.rect_at(&[CONTENT, category.name(), name])
+    }
+
+    pub fn show_in(&mut self, category: Category, name: &str, visible: bool) {
+        if let Some(n) = self.tab_node_mut(category, name) {
+            n.visible = visible;
+        }
+    }
+
     pub fn show_category(&mut self, category: Category) {
-        for c in [Category::Furni, Category::Badges] {
+        for c in Category::ALL {
             self.window.select(c.name(), c == category);
         }
-        if let Some(area) = self.window.node_mut("contentArea") {
+        if let Some(area) = self.window.node_mut(CONTENT) {
             for child in &mut area.children {
                 child.visible = &*child.name == category.name() || !CATEGORIES.contains(&&*child.name);
             }
@@ -149,45 +262,73 @@ impl InventoryView {
         self.window.arrange();
     }
 
-    pub fn set_furni_content(&mut self, shown: bool) {
-        let Some(furni) =
-            self.window.root.find_mut("contentArea").and_then(|a| a.children.iter_mut().find(|c| &*c.name == Category::Furni.name()))
-        else {
-            return;
-        };
-        for name in ["grid_container", "preview_container", "options_container"] {
-            if let Some(n) = furni.find_mut(name) {
-                n.visible = shown;
-            }
+    pub fn set_content(&mut self, category: Category, names: &[&str], shown: bool) {
+        for name in names {
+            self.show_in(category, name, shown);
         }
     }
 
-    pub fn set_thumbs(&mut self, thumbs: &[Thumb]) {
-        let nodes: Vec<Node> = thumbs
-            .iter()
-            .enumerate()
-            .map(|(i, t)| {
-                let mut node = self.thumb.clone();
-                node.name = thumb_name(i).into();
-                if let Some(border) = node.children.iter_mut().find(|c| &*c.kind == "border") {
-                    border.color = Some(THUMB_COLOR);
-                }
-                if let Some(bitmap) = node.find_mut("bitmap") {
-                    bitmap.name = icon_slot(i).into();
-                }
-                if let Some(n) = node.find_mut("number_container") {
-                    n.visible = t.count >= 2;
-                }
-                if let Some(n) = node.find_mut("number") {
-                    n.caption = t.count.to_string();
-                }
-                if let Some(n) = node.find_mut("outline") {
-                    n.visible = t.selected;
-                }
-                node
-            })
-            .collect();
-        if let Some(grid) = self.window.root.find_mut("item_grid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+    pub fn menu(&self, menu: Menu) -> Option<&Node> {
+        self.window.node_at(&menu.path())
+    }
+
+    pub fn menu_rect(&self, menu: Menu) -> Option<Rect> {
+        self.window.rect_at(&menu.path())
+    }
+
+    pub fn menu_enabled(&self, menu: Menu) -> bool {
+        self.menu(menu).is_some_and(|m| m.state != State::Disabled)
+    }
+
+    pub fn populate(&mut self, menu: Menu, items: Vec<String>, selection: usize) {
+        if let Some(node) = self.window.node_at_mut(&menu.path()) {
+            ui::dropmenu::populate(node, items);
+            ui::dropmenu::select(node, selection);
+        }
+    }
+
+    pub fn select(&mut self, menu: Menu, selection: usize) -> bool {
+        self.window.node_at_mut(&menu.path()).is_some_and(|n| ui::dropmenu::select(n, selection))
+    }
+
+    pub fn enable_menu(&mut self, menu: Menu, enabled: bool) {
+        if let Some(node) = self.window.node_at_mut(&menu.path()) {
+            node.state = if enabled { State::Default } else { State::Disabled };
+        }
+    }
+
+    pub fn set_filter_text(&mut self, category: Category, text: &str, focused: bool) {
+        if let Some(input) = self.tab_node_mut(category, FILTER_INPUT) {
+            input.caption = text.to_string();
+            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
+        }
+        self.show_in(category, CLEAR_FILTER, !text.is_empty());
+    }
+
+    pub fn thumb_node(&self, thumb: &Thumb) -> Node {
+        let mut node = self.thumb.clone();
+        node.name = thumb.name.clone().into();
+        if let Some(border) = node.children.iter_mut().find(|c| &*c.kind == "border") {
+            border.color = Some(THUMB_NORMAL);
+        }
+        if let Some(bitmap) = node.find_mut("bitmap") {
+            bitmap.name = thumb.slot.clone().into();
+        }
+        if let Some(n) = node.find_mut("number_container") {
+            n.visible = thumb.count >= 2;
+        }
+        if let Some(n) = node.find_mut("number") {
+            n.caption = thumb.count.to_string();
+        }
+        if let Some(n) = node.find_mut("outline") {
+            n.visible = thumb.selected;
+        }
+        node
+    }
+
+    pub fn set_grid(&mut self, category: Category, grid: &str, thumbs: &[Thumb]) {
+        let nodes: Vec<Node> = thumbs.iter().map(|t| self.thumb_node(t)).collect();
+        if let Some(grid) = self.tab_node_mut(category, grid).and_then(|g| g.find_tag_mut("_ITEMGRID")) {
             grid.children = nodes;
         }
         self.window.arrange();
@@ -197,5 +338,29 @@ impl InventoryView {
         self.window.caption("furni_name", name);
         self.window.caption("furni_description", description);
         self.window.arrange();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn path(parts: &[&str]) -> Vec<String> {
+        parts.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn clicks_resolve_per_tab() {
+        assert_eq!(classify(&path(&["inventoryBase", "tabs", "pets"])), Some(Click::Tab(Category::Pets)));
+        let menu = path(&["inventoryBase", CONTENT, "pets", "options_container", "filter.options", "_DROPLIST_REGION"]);
+        assert_eq!(classify(&menu), Some(Click::Menu(Menu::PetType)));
+        let menu = path(&["inventoryBase", CONTENT, "furni", "options_container", "filter.options", "_DROPLIST_REGION"]);
+        assert_eq!(classify(&menu), Some(Click::Menu(Menu::FurniMain)));
+        assert_eq!(classify(&path(&[CONTENT, "bots", "grid", "bot_12"])), Some(Click::Bot(12)));
+        assert_eq!(classify(&path(&[CONTENT, "pets", "preview_container", "place_button"])), Some(Click::PetPlace));
+        assert_eq!(
+            classify(&path(&[CONTENT, "furni", "options_container", "b", "clear_filter_button"])),
+            Some(Click::ClearFilter(Category::Furni))
+        );
     }
 }

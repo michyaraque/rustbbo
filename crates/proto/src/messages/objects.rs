@@ -6,20 +6,24 @@ use super::float;
 pub struct StuffData {
     pub state: String,
     pub unique_serial: Option<(i32, i32)>,
+    pub chest_name: String,
 }
 
 impl StuffData {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let word = r.int()?;
         let mut state = String::new();
+        let mut chest_name = String::new();
         let mut serial_allowed = true;
         match word & 0xFF {
             0 => state = r.string()?,
             1 => {
                 for _ in 0..r.int()?.max(0) {
                     let (k, v) = (r.string()?, r.string()?);
-                    if k == "state" {
-                        state = v;
+                    match k.as_str() {
+                        "state" => state = v,
+                        "chest_name" => chest_name = v,
+                        _ => {}
                     }
                 }
             }
@@ -63,7 +67,7 @@ impl StuffData {
             _ => {}
         }
         let unique_serial = if serial_allowed && word & 256 != 0 { Some((r.int()?, r.int()?)) } else { None };
-        Ok(Self { state, unique_serial })
+        Ok(Self { state, unique_serial, chest_name })
     }
 
     pub fn state_number(&self) -> i32 {

@@ -44,6 +44,7 @@ pub enum Event {
     Drag { dx: f32, dy: f32 },
     Text(String),
     Submit { focus: Focus },
+    Cancel { focus: Focus },
     Toolbar(ToolbarIcon),
     NavigatorSearch { code: &'static str },
     RoomEntered { room_id: i32 },
@@ -236,6 +237,8 @@ pub enum Placement {
     Move(i32),
     MoveWall(i32),
     Inventory { item: i32, type_id: i32, wall: bool },
+    Pet(i32),
+    Bot(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

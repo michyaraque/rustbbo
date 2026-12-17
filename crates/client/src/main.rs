@@ -386,7 +386,9 @@ impl ApplicationHandler for App {
                     }
                 },
                 Key::Named(NamedKey::Escape) => {
-                    self.engine.state.focus = None;
+                    if let Some(focus) = self.engine.state.focus.take() {
+                        self.engine.emit(Event::Cancel { focus });
+                    }
                     self.engine.state.placing = None;
                 }
                 Key::Named(NamedKey::Backspace) => {

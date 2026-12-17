@@ -48,6 +48,34 @@ pub struct Faces<'a> {
 }
 
 impl Faces<'_> {
+    pub fn cropped(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, center: [f32; 2], out: &mut Vec<Quad>) {
+        out.clear();
+        let inputs = self.avatar.inputs();
+        let (map, gamedata) = (&self.avatar.map, self.gamedata);
+        let assets = &mut *self.assets;
+        composer.libraries(&inputs, figure, Pose::default(), |lib| {
+            let (name, rev) = (map.name(lib), map.revision(lib));
+            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        });
+        let mut parts: Vec<Placed> = Vec::new();
+        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
+        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+        for p in &parts {
+            (x0, y0) = (x0.min(p.x), y0.min(p.y));
+            (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
+        }
+        if parts.is_empty() {
+            return;
+        }
+        let left = (center[0] - (x1 - x0) as f32 / 2.0).floor() - x0 as f32;
+        let top = (center[1] - (y1 - y0) as f32 / 2.0).floor() - y0 as f32;
+        for p in &parts {
+            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            out.push(Quad::sprite(tex, left + p.x as f32, top + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
+        }
+    }
+
     pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) {
         out.clear();
         let inputs = self.avatar.inputs();
