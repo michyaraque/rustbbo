@@ -24,6 +24,7 @@ pub struct FriendBarModule {
     dirty: bool,
     composer: Composer,
     faces: Vec<(String, Vec<Quad>)>,
+    faces_ready: Option<u64>,
     messenger: MessengerIcon,
     blink_clock: f32,
 }
@@ -143,13 +144,14 @@ impl FriendBarModule {
         }
     }
 
-    fn refresh_faces(&mut self, ctx: &mut Ctx) {
+    fn refresh_faces(&mut self, ctx: &mut Ctx) -> bool {
         let state = &mut *ctx.state;
-        let Some(boot) = state.boot.as_ref() else { return };
+        let Some(boot) = state.boot.as_ref() else { return false };
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
         let offset = ((CANVAS - ICON_SIZE) / 2) as f32;
         let tabs = self.bar.as_ref().map_or(&[][..], |b| b.tabs.as_slice());
         self.faces.resize_with(tabs.len(), Default::default);
+        let mut ready = true;
         for (slot, tab) in self.faces.iter_mut().zip(tabs) {
             let Tab::Friend(id) = *tab else {
                 slot.1.clear();
@@ -157,11 +159,12 @@ impl FriendBarModule {
             };
             let Some(friend) = self.friends.iter().find(|f| f.id == id) else { continue };
             slot.0 = Tab::face_slot(id);
-            faces.icon(&mut self.composer, &friend.figure, FaceIcon::FriendBar, &mut slot.1);
+            ready &= faces.icon(&mut self.composer, &friend.figure, FaceIcon::FriendBar, &mut slot.1);
             for q in &mut slot.1 {
                 *q = q.translated(offset, offset);
             }
         }
+        ready
     }
 }
 
@@ -243,10 +246,14 @@ impl Module<Client> for FriendBarModule {
             bar.rebuild(&self.friends, width);
             self.width = width;
             self.dirty = false;
+            self.faces_ready = None;
         }
         bar.place(screen_w, screen_h);
         ctx.state.hud.friend_bar = bar.reserved();
-        self.refresh_faces(ctx);
+        let epoch = ctx.state.assets.epoch();
+        if self.faces_ready != Some(epoch) {
+            self.faces_ready = self.refresh_faces(ctx).then_some(epoch);
+        }
         let state = &mut *ctx.state;
         let Some(bar) = self.bar.as_mut() else { return };
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();

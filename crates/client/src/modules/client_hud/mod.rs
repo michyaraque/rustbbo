@@ -293,9 +293,16 @@ impl Module<Client> for Hud {
             } else if input.caption != state.input {
                 input.caption.clone_from(&state.input);
             }
-            input.vars.insert("text_color".into(), if placeholder { PLACEHOLDER_COLOR.into() } else { TYPED_COLOR.into() });
-            input.vars.insert("italic".into(), if placeholder { "true".into() } else { "false".into() });
-            input.vars.insert("caret".into(), if focused { "true".into() } else { "false".into() });
+            let flag = |on: bool| if on { "true" } else { "false" };
+            for (key, value) in [
+                ("text_color", if placeholder { PLACEHOLDER_COLOR } else { TYPED_COLOR }),
+                ("italic", flag(placeholder)),
+                ("caret", flag(focused)),
+            ] {
+                if input.var(key) != Some(value) {
+                    input.vars.insert(key.into(), value.into());
+                }
+            }
         }
         window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         let origin = window.origin;
