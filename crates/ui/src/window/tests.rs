@@ -64,3 +64,34 @@ fn the_scrollbar_lift_takes_the_press_instead_of_the_window_drag() {
     frame.end();
     assert!(w.accepts(&frame, 60, 60));
 }
+
+#[test]
+fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.arrange();
+    let state = |w: &Window| w.root.find("sit").unwrap().children[0].state;
+    let mut frame = Frame::default();
+    let step = |w: &mut Window, frame: &mut Frame, mouse: (i32, i32)| {
+        frame.begin();
+        frame.mouse = mouse;
+        w.pointer(frame);
+        w.claim(frame, 0..0);
+        frame.end();
+    };
+    w.hover(5, 15, false);
+    frame.press(5, 15);
+    step(&mut w, &mut frame, (5, 15));
+    assert_eq!(state(&w), State::Pressed);
+    w.hover(6, 15, false);
+    step(&mut w, &mut frame, (6, 15));
+    assert_eq!(state(&w), State::Pressed);
+    frame.release();
+    step(&mut w, &mut frame, (6, 15));
+    assert_eq!(state(&w), State::Hovering);
+    frame.press(5, 15);
+    step(&mut w, &mut frame, (5, 15));
+    step(&mut w, &mut frame, (5, 150));
+    assert_eq!(state(&w), State::Default);
+    step(&mut w, &mut frame, (5, 15));
+    assert_eq!(state(&w), State::Default);
+}

@@ -10,6 +10,7 @@ use crate::text::TextStyles;
 use lift::{Hit, LiftDrag};
 
 mod lift;
+mod press;
 
 const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
 
@@ -91,11 +92,12 @@ pub struct Window {
     pub context: Context,
     id: WindowId,
     lift: Option<LiftDrag>,
+    pressed: Option<(Vec<usize>, State)>,
 }
 
 impl Window {
     pub fn new(root: Node) -> Self {
-        Self { root, origin: (0, 0), visible: true, context: Context::default(), id: WindowId::next(), lift: None }
+        Self { root, origin: (0, 0), visible: true, context: Context::default(), id: WindowId::next(), lift: None, pressed: None }
     }
 
     pub fn in_context(mut self, context: Context) -> Self {
@@ -251,6 +253,7 @@ impl Window {
     pub fn pointer(&mut self, frame: &mut Frame) {
         if !self.visible {
             self.lift = None;
+            self.pressed = None;
             return;
         }
         if let Some(drag) = self.lift.clone() {
@@ -263,11 +266,14 @@ impl Window {
         if let Some((x, y)) = frame.pressed
             && frame.receives(self.id, x, y)
         {
-            if target::under(&self.root, self.origin, (x, y)).is_some() {
+            let target = target::under(&self.root, self.origin, (x, y));
+            if target.is_some() {
                 frame.activate(self.id);
             }
+            self.press_down(target);
             self.press_scrollbar(x, y);
         }
+        self.track_press(frame.mouse, frame.down);
     }
 
     pub fn bounds(&self) -> Rect {
