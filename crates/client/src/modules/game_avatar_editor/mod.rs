@@ -33,6 +33,8 @@ const THUMB: Size = Size { w: 50, h: 50 };
 const OUTFIT: Size = Size { w: 35, h: 60 };
 const SLOT: Size = Size { w: 22, h: 48 };
 const PREVIEW_SIZE: Size = Size { w: 125, h: 210 };
+const LINK_ID: &str = "avatareditor";
+const LINK_OPEN: &str = "open";
 const DIMMED: &str = "avatareditor.show.clubitems.dimmed";
 const CLUB_FIRST: &str = "avatareditor.show.clubitems.first";
 const SELLABLE: &str = "avatareditor.support.sellablefurni";
@@ -353,6 +355,7 @@ impl Module<Client> for AvatarEditor {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::OpenAvatarEditor => self.open(ctx),
+            Event::ClientLink(ref link) if link.split('/').take(2).eq([LINK_ID, LINK_OPEN]) => self.open(ctx),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Press { x, y } => {
                 let (Some(view), Some(editor)) = (self.view.as_ref(), self.editor.as_ref()) else { return };
