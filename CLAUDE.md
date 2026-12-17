@@ -25,7 +25,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 13. This is a port: no heuristics, guesses or invented behaviour, constants or offsets. Every behaviour, value and layout comes from the reference (html5 sources, its assets and layouts); when the reference does not cover something, stop and say so instead of making it up.
 14. Keep `docs/migration/blueprint.md` current: update its census, progress percentage (`python tools/progress.py`), mapping and roadmap with every milestone or merge, never let it lag behind the code.
 15. The port is 1:1 with the original in behaviour, layout and look, but not in its internals: performance and the architecture around it must beat the original (no per-frame allocations, cached and batched drawing, work only on change, data structures chosen for speed), as long as what the user sees and the server receives stays identical.
-16. Large batches of work run as at most 4 agents at a time, each in its own worktree on one area with no file overlap; the main session orchestrates, reviews, merges, runs the checks and keeps the blueprint current.
+16. Before starting a large batch of work, ask the user whether it should run with agents or only in the main session. With agents: at most 4 at a time, each in its own worktree on one area with no file overlap; the main session orchestrates, reviews, merges, runs the checks and keeps the blueprint current.
 
 ## Layout
 
