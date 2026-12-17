@@ -307,7 +307,6 @@ impl App {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 gpu.surface.configure(&gpu.renderer.device, &gpu.config);
-                gpu.window.request_redraw();
                 return;
             }
             _ => {
@@ -322,25 +321,23 @@ impl App {
         gpu.window.pre_present_notify();
         gpu.renderer.queue.present(texture);
         self.engine.state.stats.record(client::host::Phase::Render, start);
-        gpu.window.request_redraw();
     }
 }
 
 impl ApplicationHandler for App {
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
-        let Some(gpu) = self.gpu.as_ref() else { return };
-        if self.last.elapsed() >= TICK {
-            if self.occluded {
-                gpu.window.request_redraw();
-            }
-            self.tick();
+        if self.gpu.is_none() {
+            return;
+        }
+        if !self.occluded || self.last.elapsed() >= TICK {
+            self.redraw();
             if self.engine.state.exit {
                 self.engine.shutdown();
                 event_loop.exit();
                 return;
             }
         }
-        event_loop.set_control_flow(ControlFlow::WaitUntil(self.last + TICK));
+        event_loop.set_control_flow(if self.occluded { ControlFlow::WaitUntil(self.last + TICK) } else { ControlFlow::Poll });
     }
 
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
