@@ -300,6 +300,7 @@ pub struct UiContent {
     pub style_menu: Layout,
     pub style_cell: Layout,
     pub font_cell: Layout,
+    pub wired_style: Layout,
 }
 
 impl UiContent {
@@ -313,6 +314,7 @@ impl UiContent {
             Bundle::load(http, root, "new-navigator")?,
             Bundle::load(http, root, "inventory-com")?,
             Bundle::load(http, root, "catalog-com")?,
+            Bundle::load(http, root, "user-defined-room-events-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -358,6 +360,7 @@ impl UiContent {
             parse(1, "chatinput_chatstyle_template_xml")?,
             parse(1, "chatinput_chatfontsize_template_xml")?,
         );
+        let wired_style = parse(8, "wired_style_illumina_xml")?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -392,6 +395,7 @@ impl UiContent {
             style_menu,
             style_cell,
             font_cell,
+            wired_style,
         })
     }
 
