@@ -31,6 +31,15 @@ impl Hint {
         Some(Self { owner, caption, style: node.style, path, delay_ms })
     }
 
+    fn matches(&self, owner: WindowId, path: &[usize], node: &Node) -> bool {
+        self.owner == owner
+            && self.path == path
+            && self.style == node.style
+            && target::shows_tool_tips(node)
+            && node.var(TOOL_TIP_CAPTION).is_some_and(|c| c == self.caption)
+            && node.var(DELAY).and_then(|d| d.parse().ok()).unwrap_or(DEFAULT_DELAY_MS) == self.delay_ms
+    }
+
     pub fn node(&self, descriptions: &Descriptions, templates: &Templates) -> Node {
         let mut node = Node {
             kind: KIND.into(),
@@ -50,6 +59,7 @@ impl Hint {
 pub struct ToolTips {
     seen: Option<Hint>,
     hovered: Option<Hint>,
+    kept: bool,
     since: f64,
     pub window: Option<Window>,
 }
@@ -57,10 +67,23 @@ pub struct ToolTips {
 impl ToolTips {
     pub fn see(&mut self, hint: Hint) {
         self.seen = Some(hint);
+        self.kept = false;
+    }
+
+    pub fn keep(&mut self, owner: WindowId, path: &[usize], node: &Node) -> bool {
+        let kept = self.hovered.as_ref().is_some_and(|h| h.matches(owner, path, node));
+        if kept {
+            self.seen = None;
+            self.kept = true;
+        }
+        kept
     }
 
     pub fn settle(&mut self, time: f64) {
         let seen = self.seen.take();
+        if std::mem::take(&mut self.kept) {
+            return;
+        }
         if seen != self.hovered {
             self.hovered = seen;
             self.since = time;
@@ -112,6 +135,28 @@ mod tests {
         assert!(tips.shown(WindowId::next(), 1.5).is_none());
         tips.settle(1.6);
         assert!(tips.shown(id, 2.0).is_none());
+    }
+
+    #[test]
+    fn keeping_the_same_element_holds_the_tip_without_a_new_hint() {
+        let id = WindowId::next();
+        let node = button(Some("Visit"));
+        let mut tips = ToolTips::default();
+        assert!(!tips.keep(id, &[0], &node));
+        tips.see(Hint::of(id, vec![0], &node).unwrap());
+        tips.settle(1.0);
+        assert!(tips.keep(id, &[0], &node));
+        tips.settle(1.6);
+        assert!(tips.shown(id, 1.6).is_some());
+        assert!(!tips.keep(id, &[1], &node));
+        assert!(!tips.keep(id, &[0], &button(Some("Other"))));
+        tips.see(Hint::of(id, vec![1], &node).unwrap());
+        assert!(tips.keep(id, &[0], &node));
+        tips.settle(1.7);
+        assert!(tips.shown(id, 1.7).is_some());
+        tips.see(Hint::of(id, vec![1], &node).unwrap());
+        tips.settle(1.8);
+        assert!(tips.shown(id, 1.8).is_none());
     }
 
     #[test]
