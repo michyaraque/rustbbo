@@ -152,6 +152,10 @@ impl Module<Client> for Chat {
             self.stage.refresh(prefs.mode, prefs.scroll_speed);
         }
         let state = &*ctx.state;
+        if state.room.is_none() {
+            self.stage.clear();
+            return;
+        }
         let pan_x = state.screen.camera[0] as f64;
         for slot in self.stage.slots_mut() {
             if let Some(shown) = &slot.payload {
