@@ -18,6 +18,7 @@ pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_chat_history;
+pub mod game_floor_plan;
 pub mod game_friend_bar;
 pub mod game_friend_list;
 pub mod game_furni;
@@ -75,6 +76,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::Room>()
         .register::<game_room_tools::RoomTools>()
         .register::<game_room_settings::RoomSettings>()
+        .register::<game_floor_plan::FloorPlanEditor>()
         .register::<game_purse::Purse>()
         .register::<game_settings::Settings>()
         .register::<game_room_event::RoomEvent>()

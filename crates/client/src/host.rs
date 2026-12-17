@@ -87,6 +87,7 @@ pub enum Event {
     UseHabbicon { room_index: i32, habbicon_id: i32 },
     WiredMenuButtonChanged,
     OpenAvatarEditor,
+    OpenFloorPlanEditor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
