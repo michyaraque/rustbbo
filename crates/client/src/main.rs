@@ -54,7 +54,7 @@ const CLICK_INTERVAL: f32 = 0.6;
 
 fn options() -> Options {
     let mut settings = Settings {
-        gamedata: assets::gamedata::DEFAULT_COPY.into(),
+        gamedata: String::new(),
         client_assets: client::content::DEFAULT_CLIENT_ASSETS.into(),
         cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(PathBuf::from("cache"))),
         ticket: std::env::var("OC_TICKET").ok(),

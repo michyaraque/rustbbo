@@ -56,13 +56,13 @@ impl Default for Generic {
 }
 
 impl Generic {
-    pub fn index_url(&mut self, client_assets: &str) -> String {
-        self.base = format!("{}/{BUNDLE}", client_assets.trim_end_matches('/'));
-        format!("{}/bundle.json", self.base)
+    pub fn is_indexed(&self) -> bool {
+        self.files.is_some()
     }
 
-    pub fn set_index(&mut self, files: AHashMap<Box<str>, Box<str>>) {
-        self.files = Some(files);
+    pub fn set_bundle(&mut self, bundle: &crate::content::Bundle) {
+        self.base = bundle.base().to_string();
+        self.files = Some(bundle.files().clone());
     }
 
     fn exists(&self, cue: Cue) -> bool {

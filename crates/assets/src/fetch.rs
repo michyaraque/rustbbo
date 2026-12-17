@@ -1,11 +1,12 @@
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
-use ahash::AHashSet;
+use ahash::{AHashMap, AHashSet};
 use bytes::Bytes;
 use crossbeam_channel::{Receiver, Sender, unbounded};
 
 use crate::cache::DiskCache;
+use crate::hab::HabArchive;
 
 const MAX_BODY: u64 = 64 << 20;
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36";
@@ -21,20 +22,42 @@ pub fn absolute(url: &str) -> String {
     if url.starts_with("//") { format!("https:{url}") } else { url.to_string() }
 }
 
+type Mounts = AHashMap<String, (Arc<HabArchive>, usize)>;
+
 #[derive(Clone)]
 pub struct Http {
     agent: ureq::Agent,
     disk: Option<Arc<DiskCache>>,
+    mounts: Arc<RwLock<Mounts>>,
 }
 
 impl Http {
     pub fn new(disk: Option<DiskCache>) -> Self {
         let agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).user_agent(USER_AGENT).build().new_agent();
-        Self { agent, disk: disk.map(Arc::new) }
+        Self { agent, disk: disk.map(Arc::new), mounts: Arc::default() }
+    }
+
+    pub fn mount(&self, prefix: &str, archive: Arc<HabArchive>) {
+        let mut mounts = self.mounts.write().unwrap_or_else(|e| e.into_inner());
+        for (index, entry) in archive.entries.iter().enumerate() {
+            mounts.insert(format!("{prefix}/{}", entry.name), (archive.clone(), index));
+        }
+    }
+
+    fn mounted(&self, url: &str) -> Option<Result<Bytes, FetchError>> {
+        let mounts = self.mounts.read().unwrap_or_else(|e| e.into_inner());
+        let (archive, index) = mounts.get(url)?;
+        Some(archive.read(&archive.entries[*index]).map_err(|e| FetchError { url: url.into(), reason: e.to_string() }))
     }
 
     pub fn get(&self, url: &str) -> Result<Bytes, FetchError> {
         let url = absolute(url);
+        if let Some(entry) = self.mounted(&url) {
+            return entry;
+        }
+        if let Some(path) = url.strip_prefix("file://") {
+            return std::fs::read(path).map(Bytes::from).map_err(|e| FetchError { url: url.clone(), reason: e.to_string() });
+        }
         if let Some(hit) = self.disk.as_ref().and_then(|d| d.get(&url)) {
             return Ok(Bytes::from(hit));
         }
