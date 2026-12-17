@@ -10,6 +10,7 @@ pub trait Sink {
     fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String>;
 }
 
+const STACK_STEP: f64 = 0.5;
 pub const MODEL: &str = "xxxxxxxxxxxxx\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxx0000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx111100000\rxxxx222200000\rxxxx222200000\rxxxxxxxxxxxxx\r";
 const DOOR: (i32, i32) = (3, 5);
 const FLOOR_SIT: f64 = 0.5;
@@ -218,6 +219,18 @@ impl DemoRoom {
             w.int(1).int(2);
         })?;
         self.status(out, None)
+    }
+
+    pub fn stacked(mut self, layers: usize) -> Self {
+        let base = self.furni.len();
+        for layer in 1..layers {
+            for i in 0..base {
+                let mut f = self.furni[i].clone();
+                f.z += f.height.max(STACK_STEP) * layer as f64;
+                self.furni.push(f);
+            }
+        }
+        self
     }
 
     pub fn walk_to(&mut self, x: i32, y: i32) {

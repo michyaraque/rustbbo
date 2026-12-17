@@ -196,8 +196,10 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
 }
 
+const THUMB_PREFIX: &str = "thumb_";
+
 pub fn thumb_name(index: usize) -> String {
-    format!("thumb_{index}")
+    format!("{THUMB_PREFIX}{index}")
 }
 
 pub fn icon_slot(index: usize) -> String {
@@ -237,6 +239,29 @@ impl InventoryView {
 
     pub fn tab_rect(&self, category: Category, name: &str) -> Option<Rect> {
         self.window.rect_at(&[CONTENT, category.name(), name])
+    }
+
+    pub fn visible_thumbs(&self, category: Category, grid: &str, out: &mut Vec<usize>) {
+        self.visible_ids(category, grid, THUMB_PREFIX, out);
+    }
+
+    pub fn visible_ids<T: std::str::FromStr>(&self, category: Category, grid: &str, prefix: &str, out: &mut Vec<T>) {
+        fn walk<T: std::str::FromStr>(node: &Node, origin: (i32, i32), clip: Rect, prefix: &str, out: &mut Vec<T>) {
+            let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+            if let Some(id) = node.name.strip_prefix(prefix).and_then(|n| n.parse().ok()) {
+                let seen = clip.intersect(r);
+                if seen.w > 0 && seen.h > 0 {
+                    out.push(id);
+                }
+                return;
+            }
+            for child in node.children.iter().filter(|c| c.visible) {
+                walk(child, (r.x, r.y), clip, prefix, out);
+            }
+        }
+        out.clear();
+        let Some(clip) = self.tab_rect(category, grid) else { return };
+        walk(&self.window.root, self.window.origin, clip, prefix, out);
     }
 
     pub fn show_in(&mut self, category: Category, name: &str, visible: bool) {
