@@ -142,7 +142,7 @@ impl DemoRoom {
             furni,
             label: FurnitureLabel {
                 furniture_id: LABEL_ID,
-                text: "-- DEMO --\n'Wired label'\n\ndemo.example/labels".into(),
+                text: "-- DEMO --\r'Wired label'\r\rLabels keep the line breaks of the client that wrote them and wrap long lines at the bubble's widest size.\rdemo.example/labels/a-very-long-address-without-any-spaces".into(),
                 bubble_color: LABEL_DEFAULT_COLOR,
                 visibility: LABEL_VISIBILITY_EVERYONE,
                 always_open: true,
