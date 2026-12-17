@@ -21,6 +21,7 @@ use crate::host::{Client, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
 
 const HISTORY: usize = 64;
+const GUILD_ADMIN: i32 = 3;
 const MAX_HEIGHT: f32 = 108.0;
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
 
@@ -202,6 +203,11 @@ impl Module<Client> for Chat {
                     }
                 }
                 Some(commands::Command::PlayTest) => ctx.emit(Event::WiredMenu(crate::modules::game_wired_menu::MenuLink::SwitchPlayTest)),
+                Some(commands::Command::FloorPlanEditor) => {
+                    if ctx.state.room.as_ref().is_some_and(|r| r.rights.controller >= GUILD_ADMIN) {
+                        ctx.emit(Event::OpenFloorPlanEditor);
+                    }
+                }
                 None => {
                     let style = chat_style(ctx);
                     let out = with_modes(ctx, |m| m.split(text.trim()));
