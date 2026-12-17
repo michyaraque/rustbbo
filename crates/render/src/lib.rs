@@ -307,7 +307,9 @@ impl Renderer {
         let z = zoom.max(1) as f32;
         let g = Globals { scale: [2.0 * z / w, 2.0 * z / h], offset: [0.0, 0.0] };
         self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
-        self.queue.write_buffer(&self.filters, 0, self.filter_table.bytes());
+        if let Some(bytes) = self.filter_table.changes() {
+            self.queue.write_buffer(&self.filters, 0, bytes);
+        }
 
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
         {

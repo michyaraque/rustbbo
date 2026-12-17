@@ -86,13 +86,19 @@ impl GpuFilter {
 
 pub(crate) struct FilterTable {
     used: Vec<&'static Filter>,
-    pub(crate) gpu: [GpuFilter; MAX_FILTERS],
+    uploaded: [Option<&'static Filter>; MAX_FILTERS],
+    gpu: [GpuFilter; MAX_FILTERS],
+    dirty: bool,
 }
 
 impl Default for FilterTable {
     fn default() -> Self {
-        Self { used: Vec::with_capacity(MAX_FILTERS), gpu: [GpuFilter::zeroed(); MAX_FILTERS] }
+        Self { used: Vec::with_capacity(MAX_FILTERS), uploaded: [None; MAX_FILTERS], gpu: [GpuFilter::zeroed(); MAX_FILTERS], dirty: true }
     }
+}
+
+fn same(a: &'static Filter, b: &'static Filter) -> bool {
+    std::ptr::eq(a, b) || *a == *b
 }
 
 impl FilterTable {
@@ -102,20 +108,29 @@ impl FilterTable {
 
     pub(crate) fn index(&mut self, filter: Option<&'static Filter>) -> u32 {
         let Some(filter) = filter else { return 0 };
-        if let Some(i) = self.used.iter().position(|f| std::ptr::eq(*f, filter) || **f == *filter) {
+        if let Some(i) = self.used.iter().position(|f| same(f, filter)) {
             return i as u32 + 1;
         }
         if self.used.len() == MAX_FILTERS {
             log::warn!("more than {MAX_FILTERS} filters in one frame");
             return 0;
         }
-        self.gpu[self.used.len()] = GpuFilter::of(filter);
+        let slot = self.used.len();
+        if !self.uploaded[slot].is_some_and(|f| same(f, filter)) {
+            self.gpu[slot] = GpuFilter::of(filter);
+            self.uploaded[slot] = Some(filter);
+            self.dirty = true;
+        }
         self.used.push(filter);
         self.used.len() as u32
     }
 
     pub(crate) fn bytes(&self) -> &[u8] {
         bytemuck::cast_slice(&self.gpu)
+    }
+
+    pub(crate) fn changes(&mut self) -> Option<&[u8]> {
+        std::mem::take(&mut self.dirty).then(|| bytemuck::cast_slice(&self.gpu))
     }
 }
 
@@ -139,8 +154,14 @@ mod tests {
         assert_eq!(t.index(Some(&A)), 1);
         assert_eq!(t.index(Some(&B)), 2);
         assert_eq!(t.index(Some(&A)), 1);
+        assert!(t.changes().is_some());
+        assert!(t.changes().is_none());
+        t.clear();
+        assert_eq!(t.index(Some(&A)), 1);
+        assert!(t.changes().is_none());
         t.clear();
         assert_eq!(t.index(Some(&B)), 1);
+        assert!(t.changes().is_some());
         assert_eq!(std::mem::size_of::<GpuFilter>() % 16, 0);
     }
 }
