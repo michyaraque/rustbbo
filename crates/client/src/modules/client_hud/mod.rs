@@ -54,7 +54,7 @@ impl Hud {
             Link::Online => "online",
         };
         let room = state.room.as_ref().map_or(String::from("no room"), |r| format!("room {} ({})", r.room_id, r.model));
-        let s = state.stats;
+        let s = &state.stats;
         let status = format!(
             "Rustbbo  {link}  {room}  {:.0} fps  {} quads  {} draws  atlas {} KiB/{} pages",
             s.fps,

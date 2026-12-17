@@ -16,6 +16,7 @@ use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Screen, Settings
 use net::{NetEvent, Transport};
 
 const GPU_BUDGET: u64 = 192 << 20;
+const GPU_MEMORY_PERIOD: f32 = 0.5;
 
 struct Connection {
     session: Session,
@@ -30,6 +31,7 @@ pub struct Engine {
     frame: Frame,
     stacking: Vec<render::Quad>,
     pub list: DrawList,
+    gpu_memory_clock: f32,
 }
 
 enum Pumped {
@@ -79,7 +81,16 @@ impl Engine {
         };
         let mut modules = Modules::new();
         register(&mut modules);
-        Self { state, modules, connection: None, rng: OsRandom, frame: Frame::default(), stacking: Vec::new(), list: DrawList::default() }
+        Self {
+            state,
+            modules,
+            connection: None,
+            rng: OsRandom,
+            frame: Frame::default(),
+            stacking: Vec::new(),
+            list: DrawList::default(),
+            gpu_memory_clock: 0.0,
+        }
     }
 
     pub fn start(&mut self) {
@@ -230,6 +241,13 @@ impl Engine {
         self.state.text.upload(renderer);
         let stats = &mut self.state.stats;
         stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
+        stats.frame_ms = stats.frame_ms * 0.95 + dt * 1000.0 * 0.05;
+        stats.gpu_ms = renderer.gpu_ms();
+        self.gpu_memory_clock -= dt;
+        if self.gpu_memory_clock <= 0.0 {
+            self.gpu_memory_clock = GPU_MEMORY_PERIOD;
+            stats.gpu_memory = renderer.gpu_memory();
+        }
         stats.quads = self.list.quads.len();
         stats.draw_calls = renderer.last_draw_calls();
         stats.atlas_bytes = renderer.atlas.used_bytes();

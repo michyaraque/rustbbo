@@ -2,6 +2,7 @@
 
 pub mod atlas;
 pub mod filter;
+mod gpu_timer;
 mod quad;
 
 use atlas::Atlas;
@@ -60,6 +61,7 @@ pub struct Renderer {
     staging: Vec<Instance>,
     batches: Vec<Batch>,
     white: TexRect,
+    timer: Option<gpu_timer::GpuTimer>,
     pub clear_color: wgpu::Color,
 }
 
@@ -224,6 +226,7 @@ impl Renderer {
         let instances = Self::instance_buffer(&device, instance_capacity);
         let mut atlas = Atlas::new(&device, page_layout);
         let white = atlas.insert(&device, &queue, 1, 1, &[255, 255, 255, 255]).unwrap().rect;
+        let timer = gpu_timer::GpuTimer::new(&device, &queue);
         Self {
             device,
             queue,
@@ -241,6 +244,7 @@ impl Renderer {
             instance_capacity,
             staging: Vec::new(),
             batches: Vec::new(),
+            timer,
             white,
             clear_color: wgpu::Color::BLACK,
         }
@@ -340,7 +344,7 @@ impl Renderer {
                     ops: wgpu::Operations { load: wgpu::LoadOp::Clear(self.clear_color), store: wgpu::StoreOp::Store },
                 })],
                 depth_stencil_attachment: None,
-                timestamp_writes: None,
+                timestamp_writes: self.timer.as_ref().and_then(|t| t.writes()),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -359,7 +363,14 @@ impl Renderer {
                 }
             }
         }
+        let timed = self.timer.as_ref().is_some_and(|t| t.writes().is_some());
+        if let Some(timer) = &self.timer {
+            timer.resolve(&mut encoder);
+        }
         self.queue.submit([encoder.finish()]);
+        if let Some(timer) = &mut self.timer {
+            timer.after_submit(&self.device, timed);
+        }
         if self.staging.capacity() > 65536 && self.staging.len() < 4096 {
             self.staging = Vec::new();
         }
@@ -367,6 +378,14 @@ impl Renderer {
 
     pub fn last_draw_calls(&self) -> usize {
         self.batches.len()
+    }
+
+    pub fn gpu_ms(&self) -> Option<f32> {
+        self.timer.as_ref().and_then(|t| t.last_ms())
+    }
+
+    pub fn gpu_memory(&self) -> Option<u64> {
+        self.device.generate_allocator_report().map(|r| r.total_reserved_bytes)
     }
 
     pub fn render_to_rgba(&mut self, size: (u32, u32), zoom: u32, list: &DrawList) -> Vec<u8> {

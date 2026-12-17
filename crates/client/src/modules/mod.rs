@@ -6,6 +6,7 @@ pub mod client_login;
 pub mod client_me_menu;
 pub mod client_motion;
 pub mod client_prog_menu;
+pub mod client_stats;
 pub mod client_toolbar;
 pub mod game_achievements;
 pub mod game_avatar;
@@ -34,6 +35,7 @@ pub mod game_room_tools;
 pub mod game_session;
 pub mod game_settings;
 pub mod game_sound;
+pub mod game_tracking;
 pub mod game_walk;
 pub mod game_wall_items;
 pub mod game_wired;
@@ -45,6 +47,8 @@ pub fn register(modules: &mut Modules) {
         .register::<client_alert::Alerts>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
+        .register::<client_stats::PerfOverlay>()
+        .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()
         .register::<client_login::Login>()
         .register::<client_toolbar::Toolbar>()

@@ -30,3 +30,4 @@ avatar = { version = "0.1.0", path = "../avatar" }
 ui = { version = "0.1.0", path = "../ui" }
 text = { version = "0.1.0", path = "../text" }
 jiff = "1.1.1"
+sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
