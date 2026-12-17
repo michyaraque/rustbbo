@@ -36,6 +36,16 @@ pub struct PlaneData {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FloorHole {
+    pub id: i32,
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub invert: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Point {
     pub(super) x: i32,
     pub(super) y: i32,
@@ -54,6 +64,7 @@ pub struct RoomPlanes {
     pub wall_thickness: f64,
     pub floor_thickness: f64,
     pub planes: Vec<PlaneData>,
+    pub(super) holes: Vec<bool>,
 }
 
 impl RoomPlanes {
@@ -72,6 +83,27 @@ impl RoomPlanes {
             wall_thickness: 1.0,
             floor_thickness: 1.0,
             planes: Vec::new(),
+            holes: Vec::new(),
+        }
+    }
+
+    pub fn set_holes(&mut self, holes: &[FloorHole]) {
+        self.holes.clear();
+        if holes.is_empty() {
+            return;
+        }
+        let inverted = holes.iter().any(|h| h.invert);
+        self.holes.resize((self.width * self.height).max(0) as usize, inverted);
+        for invert in [true, false] {
+            for h in holes.iter().filter(|h| h.invert == invert) {
+                let (x0, x1) = (h.x.max(0), (h.x + h.width - 1).min(self.width - 1));
+                let (y0, y1) = (h.y.max(0), (h.y + h.height - 1).min(self.height - 1));
+                for y in y0..=y1 {
+                    for x in x0..=x1 {
+                        self.holes[(y * self.width + x) as usize] = !invert;
+                    }
+                }
+            }
         }
     }
 
@@ -153,6 +185,12 @@ impl RoomPlanes {
         self.fixed_wall_height = fixed_wall_height;
         self.planes.clear();
         let entrance = find_entrance(&self.rows());
+        for i in 0..self.holes.len() {
+            if self.holes[i] {
+                let w = self.width.max(1);
+                self.set_tile(i as i32 % w, i as i32 / w, TILE_HOLE);
+            }
+        }
         let mut entrance_height = 0;
         if let Some(e) = entrance {
             entrance_height = self.tile(e.x, e.y);
