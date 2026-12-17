@@ -183,3 +183,14 @@ impl LandingLayouts {
         })
     }
 }
+
+pub struct PagesLayouts {
+    pub window: Layout,
+    pub style_sheet: ui::html::StyleSheet,
+}
+
+impl PagesLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>, text: impl Fn(&str) -> Result<String, String>) -> Result<Self, String> {
+        Ok(Self { window: parse("habbopedia_xml")?, style_sheet: ui::html::StyleSheet::parse(&text("habbopedia_css")?) })
+    }
+}

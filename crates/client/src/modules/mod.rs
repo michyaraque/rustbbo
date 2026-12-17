@@ -6,6 +6,7 @@ pub mod client_login;
 pub mod client_login_flow;
 pub mod client_me_menu;
 pub mod client_motion;
+pub mod client_pages;
 pub mod client_prog_menu;
 pub mod client_stats;
 pub mod client_toolbar;
@@ -65,6 +66,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_me_menu::MeMenu>()
         .register::<client_prog_menu::ProgMenu>()
         .register::<client_motion::Motions>()
+        .register::<client_pages::Pages>()
         .register::<game_friend_bar::FriendBarModule>()
         .register::<game_friend_list::FriendList>()
         .register::<game_messenger::Messenger>()

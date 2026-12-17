@@ -219,7 +219,7 @@ impl TextCache {
         self.fonts.contains_key(&face)
     }
 
-    fn metrics(&self, style: &Style) -> Option<text::FieldMetrics> {
+    pub fn metrics(&self, style: &Style) -> Option<text::FieldMetrics> {
         Some(text::field_metrics(self.fonts.get(&style.face)?, &style.options()))
     }
 
