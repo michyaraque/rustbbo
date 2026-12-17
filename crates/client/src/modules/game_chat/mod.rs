@@ -1,6 +1,7 @@
-mod bubble;
+pub mod bubble;
 mod commands;
 mod markup;
+mod mode;
 
 use std::collections::VecDeque;
 
@@ -10,6 +11,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
 use proto::wire::Reader;
 
+use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 
 const HISTORY: usize = 64;
@@ -32,6 +34,7 @@ pub struct Chat {
     tracking: i32,
     composer: Composer,
     parts: Vec<Placed>,
+    targets: Vec<([f32; 4], i32)>,
 }
 
 impl ModuleDef<Client> for Chat {
@@ -65,6 +68,22 @@ fn chat_style(ctx: &mut Ctx) -> i32 {
     ctx.state.chat_style.preferred
 }
 
+fn with_modes<T>(ctx: &Ctx, f: impl FnOnce(&mode::Modes) -> T) -> T {
+    let text =
+        |key: &str, default: &str| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| default.to_string());
+    let (whisper, shout, speak) = (
+        text(mode::WHISPER_KEY, mode::WHISPER_DEFAULT),
+        text(mode::SHOUT_KEY, mode::SHOUT_DEFAULT),
+        text(mode::SPEAK_KEY, mode::SPEAK_DEFAULT),
+    );
+    f(&mode::Modes { whisper: &whisper, shout: &shout, speak: &speak })
+}
+
+pub fn start_whisper(ctx: &mut Ctx, name: &str) {
+    ctx.state.input = with_modes(ctx, |m| m.whisper_prefix(name));
+    ctx.state.focus = None;
+}
+
 impl Module<Client> for Chat {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         let Ok(m) = ChatMessage::parse(r) else { return };
@@ -85,6 +104,14 @@ impl Module<Client> for Chat {
             Event::RoomEntered { .. } => {
                 self.tracking = 0;
                 self.lines.clear();
+                self.targets.clear();
+            }
+            &Event::Click { x, y } => {
+                let hit = self.targets.iter().rev().find(|(r, _)| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
+                if let Some(&(_, index)) = hit.filter(|(_, i)| *i >= 0) {
+                    ctx.state.selected = Some(Target::Unit(index));
+                    ctx.emit(Event::Selected(Some(Target::Unit(index))));
+                }
             }
             Event::Text(text) if !text.trim().is_empty() => match commands::parse(text.trim()) {
                 Some(commands::Command::Expression(kind)) => ctx.send("AvatarExpression", |w| {
@@ -97,18 +124,23 @@ impl Module<Client> for Chat {
                 Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
                 None => {
                     let style = chat_style(ctx);
-                    match ctx.state.whisper.take() {
-                        Some(to) => ctx.send("Whisper", |w| {
-                            w.str(&format!("{to} {}", text.trim())).int(style);
+                    let out = with_modes(ctx, |m| m.split(text.trim()));
+                    match out.kind {
+                        mode::Kind::Whisper(to) => ctx.send("Whisper", |w| {
+                            w.str(&format!("{to} {}", out.text)).int(style);
                         }),
-                        None => {
+                        mode::Kind::Shout => ctx.send("Shout", |w| {
+                            w.str(&out.text).int(style);
+                        }),
+                        mode::Kind::Speak => {
                             let tracking = self.tracking;
                             self.tracking += 1;
                             ctx.send("Chat", |w| {
-                                w.str(text.trim()).int(style).int(tracking);
+                                w.str(&out.text).int(style).int(tracking);
                             });
                         }
                     }
+                    ctx.state.input = out.keep;
                 }
             },
             _ => {}
@@ -129,6 +161,7 @@ impl Module<Client> for Chat {
         };
         let recent: Vec<&Line> = self.lines.iter().rev().take_while(|l| now - l.at < BUBBLE_SECONDS).collect();
         let mut top = BUBBLE_TOP;
+        self.targets.clear();
         for line in recent.iter().rev() {
             let unit = state.units.get(line.index);
             let user_x = unit.and_then(|u| view.screen(u.motion.position())).map_or(center[0], |(sx, _, _)| sx as f32 + center[0]);
@@ -139,7 +172,13 @@ impl Module<Client> for Chat {
                 figure: unit.map(|u| u.figure.as_slice()),
                 user_x,
             };
-            top += painter.paint(bubble, top, &mut self.composer, &mut self.parts) + BUBBLE_GAP;
+            let painted = painter.paint(bubble, top, &mut self.composer, &mut self.parts);
+            if painted.selectable && unit.is_some() {
+                let [x, y, w, h] = painted.rect;
+                state.ui.claim_rect(ui::skin::Rect::new(x as i32, y as i32, w as i32, h as i32), ui::window::Pointer::Arrow);
+                self.targets.push((painted.rect, line.index));
+            }
+            top += painted.height + BUBBLE_GAP;
         }
     }
 }

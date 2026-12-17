@@ -137,6 +137,8 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
                 name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
+                "GetSelectedBadges" => badges.send_selected(&mut out, r.int().unwrap_or(0))?,
+                "GetRelationshipStatusInfo" => badges.send_relationships(&mut out, r.int().unwrap_or(0))?,
                 "GetAchievements" => achievements::send_all(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
                 "GetCatalogIndex" => catalog.send_index(&mut out)?,

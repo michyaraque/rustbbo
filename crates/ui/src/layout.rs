@@ -6,6 +6,7 @@ use crate::skin::{Rect, State};
 use crate::style::DynamicStyle;
 
 pub const INHERIT_STYLE: i32 = -1;
+pub const TOOL_TIP_CAPTION: &str = "tool_tip_caption";
 
 #[derive(Debug, Clone)]
 pub struct Node {
@@ -106,7 +107,11 @@ impl Node {
             .child("variables")
             .into_iter()
             .flat_map(|v| v.children_named("var"))
-            .filter_map(|v| Some((v.attr("key")?.into(), v.attr("value")?.into())))
+            .filter_map(|v| {
+                let (key, value) = (v.attr("key")?, v.attr("value")?);
+                let value = if key == TOOL_TIP_CAPTION { localize(value, lookup) } else { value.to_string() };
+                Some((key.into(), value.into()))
+            })
             .collect();
         let items = e
             .child("variables")

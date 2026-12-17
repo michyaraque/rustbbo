@@ -10,6 +10,8 @@ use crate::engine::pick::Target;
 use crate::pet_image::KEY_PREFIX;
 use crate::view::Painter;
 
+use super::SpriteBounds;
+
 const MONSTERPLANT: i32 = 16;
 const GESTURE: &str = "gst";
 
@@ -61,16 +63,17 @@ pub struct PetPainter<'a> {
 }
 
 impl PetPainter<'_> {
-    pub fn paint(&mut self, pet: &mut PetUnit, index: i32, at: [f32; 2], depth: f64, time_ms: f64) {
+    pub fn paint(&mut self, pet: &mut PetUnit, index: i32, at: [f32; 2], depth: f64, time_ms: f64) -> Option<SpriteBounds> {
         if pet.key.is_none() {
-            let Some(name) = pet.object.figure.type_id.and_then(|id| self.gamedata.pets.name(id)) else { return };
+            let name = pet.object.figure.type_id.and_then(|id| self.gamedata.pets.name(id))?;
             pet.key = Some(format!("{KEY_PREFIX}{name}").into());
         }
-        let Some(key) = pet.key.as_deref() else { return };
+        let key = pet.key.as_deref()?;
         let name = &key[KEY_PREFIX.len()..];
-        let Some(loaded) = self.assets.pet(key, name, self.gamedata) else { return };
+        let loaded = self.assets.pet(key, name, self.gamedata)?;
         pet.visualization.update(name, &loaded.library, &pet.object, self.scale, time_ms);
         let base = loaded.sheet;
+        let mut bounds = None;
         for sprite in pet.visualization.sprites() {
             let sheet = match sprite.palette {
                 Some(palette) => {
@@ -82,6 +85,10 @@ impl PetPainter<'_> {
             };
             let Some(sheet) = sheet else { continue };
             self.painter.layers(sheet, at, depth, std::slice::from_ref(&sprite.layer), Some(Target::Unit(index)));
+            let l = &sprite.layer;
+            let own = SpriteBounds { left: l.x, top: l.y, right: l.x + l.frame.w as i32, bottom: l.y + l.frame.h as i32 };
+            bounds = Some(bounds.map_or(own, |b: SpriteBounds| b.union(own)));
         }
+        bounds
     }
 }

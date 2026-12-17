@@ -53,6 +53,7 @@ pub enum Event {
     RoomSessionStarted { room_id: i32 },
     RoomEntered { room_id: i32 },
     RoomLeft,
+    ToggleChatHistory,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
@@ -60,6 +61,8 @@ pub enum Event {
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
     FriendList(FriendListAction),
+    AskForFriend { id: i32, name: String },
+    GroupBadgeImage { code: String },
     Messenger(MessengerAction),
     FriendOnline { id: i32, online: bool },
     Conversations { open: usize, unread: bool },
@@ -219,7 +222,7 @@ pub struct State {
     pub me: Option<Me>,
     pub furni: FurniRegistry,
     pub placing: Option<Placement>,
-    pub whisper: Option<String>,
+    pub social: crate::social::Social,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
     pub loading: Loading,
@@ -231,6 +234,7 @@ pub struct State {
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub exit: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -411,7 +415,13 @@ pub struct Me {
     pub club_level: i32,
     pub security_level: i32,
     pub ambassador: bool,
+    pub motto: String,
+    pub real_name: String,
     pub respect_left: i32,
+    pub respect_replenishes_left: i32,
+    pub max_respect_per_day: i32,
+    pub name_change_allowed: bool,
+    pub account_safety_locked: bool,
 }
 
 const CLUB: i32 = 1;

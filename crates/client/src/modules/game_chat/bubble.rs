@@ -15,6 +15,20 @@ const POINTER_LEFT: f32 = 28.0;
 const POINTER_RIGHT: f32 = 15.0;
 const FACE_SCALE: f32 = 0.5;
 
+#[derive(Debug, Clone, Copy)]
+pub enum Anchor {
+    User,
+    Left { x: f32, max_width: f32 },
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Painted {
+    pub height: f32,
+    pub extent: f32,
+    pub rect: [f32; 4],
+    pub selectable: bool,
+}
+
 pub struct Bubble<'a> {
     pub name: &'a str,
     pub text: &'a str,
@@ -81,37 +95,63 @@ impl BubblePainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> f32 {
+    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> Painted {
+        self.paint_anchored(bubble, Anchor::User, top, composer, parts)
+    }
+
+    pub fn paint_anchored(
+        &mut self,
+        bubble: Bubble,
+        anchor: Anchor,
+        top: f32,
+        composer: &mut Composer,
+        parts: &mut Vec<Placed>,
+    ) -> Painted {
+        let empty = Painted::default();
         let (asset, skin) = self.skins.style(bubble.style);
         let (Some(base), pointer, color) = (
             self.image(&format!("style_{asset}_chat_bubble_base")),
             self.image(&format!("style_{asset}_chat_bubble_pointer")),
             self.image(&format!("style_{asset}_chat_bubble_color")),
         ) else {
-            return 0.0;
+            return empty;
         };
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
         let body = Style::new(FontFace::Ubuntu, skin.font_size, skin.text_color);
         let bold = Style { face: FontFace::UbuntuBold, ..body };
         let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
-        let inner = MAX_WIDTH - (ml + mr) as f32;
+        let max_width = match anchor {
+            Anchor::User => MAX_WIDTH,
+            Anchor::Left { max_width, .. } => max_width,
+        };
+        let inner = max_width - (ml + mr) as f32;
         let pieces = markup::parse(bubble.text, self.skins.is_notification(bubble.style), skin.text_color);
         let lines = wrap(self.text, body, label, &pieces, inner);
         let line_h = self.text.line_height(body).round();
         let text_w = lines.iter().map(|l| l.width).fold(0.0, f32::max);
-        let width = (text_w + (ml + mr) as f32).min(MAX_WIDTH).max(base.w as f32).round();
+        let width = (text_w + (ml + mr) as f32).min(max_width).max(base.w as f32).round();
         let height = (lines.len() as f32 * line_h + (mt + mb) as f32).max(base.h as f32).round();
-        let x = (bubble.user_x - width / 2.0).round();
+        let x = match anchor {
+            Anchor::User => (bubble.user_x - width / 2.0).round(),
+            Anchor::Left { x, .. } => x.round(),
+        };
         let y = top.round();
         nine_slice(self.out, base, skin.slice, [x, y, width, height], 0xFFFFFF, Blend::Normal);
         if let (Some(color), Some(figure)) = (color, bubble.figure) {
             let chest = self.avatar.figure.part_color(figure, kind!("ch")).unwrap_or(0xFFFFFF);
             nine_slice(self.out, color, skin.slice, [x, y, width, height], chest, Blend::Darken);
         }
+        let mut extent = height;
         if let Some(p) = pointer.filter(|_| !skin.anonymous) {
-            let px = (bubble.user_x - x - p.w as f32 / 2.0).clamp(POINTER_LEFT, (width - POINTER_RIGHT).max(POINTER_LEFT)).round();
+            let px = match anchor {
+                Anchor::User => {
+                    (bubble.user_x - x - p.w as f32 / 2.0).clamp(POINTER_LEFT, (width - POINTER_RIGHT).max(POINTER_LEFT)).round()
+                }
+                Anchor::Left { .. } => POINTER_LEFT,
+            };
             let py = height - (base.h as f32 - skin.pointer_y as f32);
+            extent = extent.max(py + p.h as f32);
             self.out.push(Quad::sprite(p, x + px, y + py, false));
         }
         if let (Some([fx, fy]), Some(figure)) = (skin.face, bubble.figure) {
@@ -126,7 +166,7 @@ impl BubblePainter<'_> {
                 pen += run.width;
             }
         }
-        height
+        Painted { height, extent, rect: [x, y, width, height], selectable: !skin.anonymous }
     }
 
     fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {

@@ -28,6 +28,7 @@ pub struct Engine {
     connection: Option<Connection>,
     rng: OsRandom,
     frame: Frame,
+    stacking: Vec<render::Quad>,
     pub list: DrawList,
 }
 
@@ -59,7 +60,7 @@ impl Engine {
             me: None,
             furni: Default::default(),
             placing: None,
-            whisper: None,
+            social: Default::default(),
             hud: Default::default(),
             focus: None,
             loading: Default::default(),
@@ -71,10 +72,11 @@ impl Engine {
             extensions: Default::default(),
             sound: Default::default(),
             friends: Default::default(),
+            exit: false,
         };
         let mut modules = Modules::new();
         register(&mut modules);
-        Self { state, modules, connection: None, rng: OsRandom, frame: Frame::default(), list: DrawList::default() }
+        Self { state, modules, connection: None, rng: OsRandom, frame: Frame::default(), stacking: Vec::new(), list: DrawList::default() }
     }
 
     pub fn start(&mut self) {
@@ -212,9 +214,12 @@ impl Engine {
         self.flush_outbox();
 
         self.frame.clear();
+        self.state.ui.time = self.modules.bus.time;
+        self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
         self.state.ui.begin();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.state.ui.end();
+        self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
         self.frame.painter.take_hits(&mut self.state.hits);
