@@ -162,7 +162,10 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                 "RequestFurniInventory" | "RequestFurniInventoryWhenNotInRoom" => room.send_inventory(&mut out)?,
                 "GetPetInventory" => pets.send_pets(&mut out)?,
                 "GetBotInventory" => pets.send_bots(&mut out)?,
-                "PlacePet" => pets.place_pet(&mut out, r.int().unwrap_or(0))?,
+                "PlacePet" => {
+                    let (id, x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    pets.place_pet(&mut out, id, (x, y))?;
+                }
                 "PlaceBot" => pets.place_bot(&mut out, r.int().unwrap_or(0))?,
                 "MoveWallItem" => {
                     let (id, location) = (r.int().unwrap_or(0), r.string().unwrap_or_default());

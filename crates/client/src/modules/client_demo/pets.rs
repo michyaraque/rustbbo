@@ -90,11 +90,16 @@ impl DemoPets {
         out.send("BotInventory", |w| write_bot_inventory(w, &self.bots))
     }
 
-    pub fn place_pet(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {
+    pub fn place_pet(&mut self, out: &mut impl Sink, id: i32, at: (i32, i32)) -> Result<(), String> {
         let Some(pet) = self.pets.iter_mut().find(|p| p.id == id && p.room.is_none()) else { return Ok(()) };
         pet.room = Some(PetRoom { id: DEMO_ROOM, name: String::new(), description: String::new() });
+        let (name, figure, level) = (pet.name.clone(), pet.figure.figure_string(), pet.level);
         out.send("PetRemovedFromInventory", |w| {
             w.int(id);
+        })?;
+        out.send("Users", |w| {
+            w.int(1).int(id).str(&name).str("").str(&figure).int(id).int(at.0).int(at.1).str("0.0").int(2).int(2);
+            w.int(0).int(1).str("Demo").int(0).bool(false).bool(false).bool(false).bool(false).bool(false).bool(false).int(level).str("");
         })
     }
 
