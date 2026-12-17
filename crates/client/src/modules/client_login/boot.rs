@@ -3,7 +3,7 @@ use std::sync::Arc;
 use assets::fetch::Http;
 use assets::gamedata::Gamedata;
 use crossbeam_channel::{Receiver, bounded};
-use proto::protocol::Protocol;
+use proto::protocol::{BUILT_IN_RELEASE, Protocol};
 use serde_json::Value;
 
 use super::hotel::{code, origin};
@@ -45,6 +45,24 @@ pub fn start(http: Http, copy: String, client_assets: String, hotel: String, ove
 
 const URL_PREFIX: &str = "url.prefix";
 
+fn published(versions: &Value, release: &str) -> bool {
+    versions["protocols"].as_array().is_some_and(|list| list.iter().any(|p| p.as_str() == Some(release) || p.as_u64().is_some_and(|n| n.to_string() == release)))
+}
+
+fn protocol_for(http: &Http, copy: &str, release: &str, versions: &Value) -> Protocol {
+    if release.is_empty() || release == BUILT_IN_RELEASE || !published(versions, release) {
+        return Protocol::built_in();
+    }
+    let fetched = http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string());
+    match fetched.and_then(|text| Protocol::from_json(&text).map_err(|e| e.to_string())) {
+        Ok(protocol) => protocol,
+        Err(e) => {
+            log::warn!("the protocol of {release} could not be used, so the built-in one is used: {e}");
+            Protocol::built_in()
+        }
+    }
+}
+
 fn boot(
     http: &Http,
     copy: &str,
@@ -61,8 +79,7 @@ fn boot(
         serde_json::from_str(&http.get_text(&format!("{copy}/versions.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     let release = versions["hotels"][code(hotel)].as_str().ok_or("hotel missing from versions.json")?;
     report(Progress::Step(STEPS[2]));
-    let protocol = Protocol::from_json(&http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())?;
+    let protocol = protocol_for(http, copy, release, &versions);
     report(Progress::Step(STEPS[3]));
     let mut gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
@@ -71,4 +88,24 @@ fn boot(
     let content = ClientContent::load(http, client_assets, &gamedata)?;
     log::info!("release {release}: protocol and gamedata ready");
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_releases_with_a_published_protocol_are_fetched() {
+        let versions: Value = serde_json::from_str(r#"{"hotels":{"com":"140"},"protocols":["134","137"]}"#).unwrap();
+        assert!(published(&versions, "137"));
+        assert!(!published(&versions, "140"));
+        assert!(!published(&serde_json::json!({}), "137"));
+    }
+
+    #[test]
+    fn the_built_in_protocol_is_the_reference_release() {
+        let protocol = Protocol::built_in();
+        assert!(protocol.hello.release.starts_with(BUILT_IN_RELEASE));
+        assert!(protocol.composer_id("ClientHello").is_some());
+    }
 }

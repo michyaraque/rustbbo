@@ -39,7 +39,7 @@ Status: done, partial, missing.
 |---|---|---|
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
-| html5/protocol.js, HabboMessages | proto::protocol | done (words/wordsFor not applied) |
+| html5/protocol.js, HabboMessages | proto::protocol | done: built-in protocol of the reference release (134) used when versions.json lists no protocol for the hotel release or it fails to load, as `extensions/start` (words/wordsFor not applied) |
 | game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close), preferences (full AccountPreferences, chat/wired/sound composers), room settings (data, save, rights, bans, flat categories, entry info), notifications (MOTD, notification dialog, moderation messages, respect, hotel closing/closed, maintenance, room messages posted), help (CfhTopicsInit, CallForHelp), typed stuff values, area hides, item state flags |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | game/session/furniture (furnidata) | assets::gamedata | done |
