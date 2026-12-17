@@ -1,6 +1,7 @@
 use ahash::AHashMap;
 use quick_xml::events::Event;
 
+use crate::data::BodyPart;
 use crate::kind::PartKind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,16 +11,32 @@ pub struct Frame {
 }
 
 #[derive(Debug, Default)]
+struct Action {
+    parts: AHashMap<PartKind, Vec<Frame>>,
+    offsets: AHashMap<i32, Vec<(u8, BodyPart, i32, i32)>>,
+    frame_indexes: Vec<i32>,
+    frame_count: usize,
+}
+
+#[derive(Debug, Default)]
 pub struct Animations {
-    actions: AHashMap<Box<str>, AHashMap<PartKind, Vec<Frame>>>,
+    actions: AHashMap<Box<str>, Action>,
 }
 
 impl Animations {
     pub fn parse(xml: &str) -> Result<Self, quick_xml::Error> {
-        let mut reader = quick_xml::Reader::from_str(xml);
         let mut out = Self::default();
+        out.append(xml)?;
+        Ok(out)
+    }
+
+    pub fn append(&mut self, xml: &str) -> Result<(), quick_xml::Error> {
+        let mut reader = quick_xml::Reader::from_str(xml);
         let mut action: Option<Box<str>> = None;
         let mut part: Option<PartKind> = None;
+        let mut offsets = false;
+        let mut offset_frame: Option<i32> = None;
+        let mut direction: Option<u8> = None;
         loop {
             match reader.read_event()? {
                 Event::Start(e) | Event::Empty(e) => {
@@ -30,18 +47,46 @@ impl Animations {
                             .and_then(|a| a.normalized_value(quick_xml::XmlVersion::Implicit1_0).ok())
                             .map(|v| v.into_owned())
                     };
+                    let int = |name: &str| attr(name).and_then(|v| v.trim().parse::<i32>().ok()).unwrap_or(0);
                     match e.name().as_ref() {
-                        "action" => action = attr("id").map(Into::into),
+                        "action" => {
+                            action = attr("id").map(Into::into);
+                            if let Some(a) = &action {
+                                self.actions.insert(a.clone(), Action::default());
+                            }
+                        }
                         "part" => part = attr("set-type").and_then(|t| PartKind::new(&t)),
+                        "offsets" => offsets = true,
+                        "direction" if offsets => direction = Some(int("id").clamp(0, 7) as u8),
+                        "bodypart" if offsets => {
+                            let (Some(a), Some(f), Some(d), Some(id)) =
+                                (action.as_ref(), offset_frame, direction, attr("id").and_then(|i| BodyPart::parse(&i)))
+                            else {
+                                continue;
+                            };
+                            if let Some(act) = self.actions.get_mut(a) {
+                                act.offsets.entry(f).or_default().push((d, id, int("dx"), int("dy")));
+                            }
+                        }
+                        "frame" if offsets => {
+                            let Some(act) = action.as_ref().and_then(|a| self.actions.get_mut(a)) else { continue };
+                            let id = int("id");
+                            offset_frame = Some(id);
+                            act.frame_count = act.frame_count.max(id.max(0) as usize);
+                            let repeats = int("repeats").max(1) as usize;
+                            act.frame_indexes.extend(std::iter::repeat_n(id, repeats));
+                        }
                         "frame" => {
-                            let (Some(a), Some(p)) = (action.clone(), part) else { continue };
+                            let (Some(a), Some(p)) = (action.as_ref(), part) else { continue };
+                            let Some(act) = self.actions.get_mut(a) else { continue };
                             let frame = Frame {
-                                number: attr("number").and_then(|n| n.parse().ok()).unwrap_or(0),
+                                number: int("number").clamp(0, 255) as u8,
                                 apd: attr("assetpartdefinition").filter(|s| !s.is_empty()).map(Into::into),
                             };
-                            let repeats = attr("repeats").and_then(|n| n.parse::<usize>().ok()).unwrap_or(1).max(1);
-                            let frames = out.actions.entry(a).or_default().entry(p).or_default();
+                            let repeats = int("repeats").max(1) as usize;
+                            let frames = act.parts.entry(p).or_default();
                             frames.extend(std::iter::repeat_n(frame, repeats));
+                            act.frame_count = act.frame_count.max(frames.len());
                         }
                         _ => {}
                     }
@@ -49,17 +94,39 @@ impl Animations {
                 Event::End(e) => match e.name().as_ref() {
                     "action" => action = None,
                     "part" => part = None,
+                    "offsets" => offsets = false,
+                    "direction" => direction = None,
                     _ => {}
                 },
                 Event::Eof => break,
                 _ => {}
             }
         }
-        Ok(out)
+        Ok(())
     }
 
     pub fn frames(&self, action: &str, part: PartKind) -> Option<&[Frame]> {
-        self.actions.get(action)?.get(&part).map(Vec::as_slice)
+        self.actions.get(action)?.parts.get(&part).map(Vec::as_slice)
+    }
+
+    pub fn has_action(&self, action: &str) -> bool {
+        self.actions.contains_key(action)
+    }
+
+    pub fn frame_count(&self, action: &str) -> usize {
+        self.actions.get(action).map_or(0, |a| a.frame_count)
+    }
+
+    pub fn offset(&self, action: &str, dir: u8, frame: u32, part: BodyPart) -> (i32, i32) {
+        let Some(a) = self.actions.get(action) else { return (0, 0) };
+        if a.frame_indexes.is_empty() {
+            return (0, 0);
+        }
+        let id = a.frame_indexes[frame as usize % a.frame_indexes.len()];
+        a.offsets
+            .get(&id)
+            .and_then(|list| list.iter().find(|(d, p, _, _)| *d == dir && *p == part))
+            .map_or((0, 0), |&(_, _, dx, dy)| (dx, dy))
     }
 }
 
@@ -77,5 +144,15 @@ mod tests {
         assert_eq!(f.iter().map(|f| f.number).collect::<Vec<_>>(), vec![0, 1, 1]);
         assert_eq!(f[0].apd.as_deref(), Some("wlk"));
         assert!(a.frames("Move", crate::kind!("hd")).is_none());
+        assert_eq!(a.frame_count("Move"), 3);
+    }
+
+    #[test]
+    fn reads_body_part_offsets_of_the_laugh() {
+        let a = Animations::parse(include_str!("../tests/animation.xml")).unwrap();
+        assert_eq!(a.offset("Laugh", 2, 0, BodyPart::Head), (0, 1));
+        assert_eq!(a.offset("Laugh", 2, 1, BodyPart::Head), (0, 0));
+        assert_eq!(a.offset("Laugh", 2, 0, BodyPart::Torso), (0, 0));
+        assert_eq!(a.offset("Move", 2, 0, BodyPart::Head), (0, 0));
     }
 }

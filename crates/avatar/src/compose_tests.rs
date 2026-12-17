@@ -1,0 +1,217 @@
+use std::cell::RefCell;
+
+use super::*;
+use crate::effects::EffectAnimation;
+use crate::figure::parse_figure;
+
+const ACTIONS: &str = r#"<actions>
+    <action id="Lay" state="lay" precedence="100" main="1" geometrytype="horizontal" activepartset="figure" assetpartdefinition="lay"/>
+    <action id="AvatarEffect" state="fx" precedence="220" geometrytype="vertical" animation="1" assetpartdefinition="std" prevents="dance"/>
+    <action id="Dance" state="dance" precedence="230" geometrytype="vertical" activepartset="figure" animation="1" assetpartdefinition="std"/>
+    <action id="CarryItem" state="cri" precedence="205" geometrytype="vertical" activepartset="handRight" assetpartdefinition="crr"><param id="default" value="1"/></action>
+    <action id="Wave" state="wave" precedence="205" geometrytype="vertical" activepartset="handLeft" assetpartdefinition="wav"/>
+    <action id="Move" state="mv" precedence="600" geometrytype="vertical" activepartset="walk" assetpartdefinition="wlk"/>
+    <action id="Default" precedence="1000" state="std" main="1" isdefault="1" geometrytype="vertical" activepartset="figure" assetpartdefinition="std"/></actions>"#;
+
+const FIGURE_DATA: &str = r#"{"figuredata":{"colors":{"palette":[{"id":1,"color":[{"id":1,"content":"FFCB98"},{"id":42,"content":"333333"},{"id":7,"content":"AA0000"}]}]},
+   "sets":{"settype":[{"type":"hd","paletteid":1,"set":[{"id":180,"part":[{"type":"hd","id":1,"colorindex":1},{"type":"bd","id":1,"colorindex":1},{"type":"lh","id":1,"colorindex":1},{"type":"rh","id":1,"colorindex":1}]}]},
+                      {"type":"hr","paletteid":1,"set":[{"id":115,"part":[{"type":"hr","id":115,"colorindex":1}]}]},
+                      {"type":"cc","paletteid":1,"set":[{"id":900,"part":[{"type":"cc","id":901,"colorindex":1},{"type":"lc","id":902,"colorindex":1},{"type":"rc","id":902,"colorindex":1},{"type":"lc","id":903,"colorindex":2},{"type":"rc","id":903,"colorindex":2}],"hiddenlayers":{"layer":{"parttype":"ls"}}}]}]}}}"#;
+
+const MAP: &str = r#"<map><lib id="hh_human_body" revision="1"><part id="1" type="bd"/><part id="1" type="hd"/><part id="1" type="lh"/><part id="1" type="rh"/></lib>
+    <lib id="hair" revision="2"><part id="115" type="hr"/></lib>
+    <lib id="robe_f" revision="3"><part id="901" type="cc"/></lib>
+    <lib id="robe_m" revision="3"><part id="902" type="lc"/><part id="902" type="rc"/></lib></map>"#;
+
+struct Fake(&'static [(&'static str, &'static str)]);
+
+impl AssetSource for Fake {
+    fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
+        self.0.iter().any(|(l, a)| *l == library && *a == asset).then_some(AssetFrame {
+            x: 0,
+            y: 0,
+            w: 20,
+            h: 30,
+            reg_x: -22,
+            reg_y: 50,
+            flip_h: false,
+            flip_v: false,
+            uses_palette: false,
+        })
+    }
+}
+
+#[derive(Default)]
+struct Recorder(RefCell<Vec<String>>);
+
+impl AssetSource for Recorder {
+    fn frame(&self, library: &str, asset: &str) -> Option<AssetFrame> {
+        self.0.borrow_mut().push(format!("{library}/{asset}"));
+        None
+    }
+}
+
+struct World {
+    data: FigureData,
+    map: FigureMap,
+    animations: Animations,
+    actions: Actions,
+    geometry: AvatarGeometry,
+    effects: Effects,
+    effect_map: EffectMap,
+}
+
+impl World {
+    fn new() -> Self {
+        let mut map = FigureMap::parse(MAP).unwrap();
+        let effect_map =
+            EffectMap::parse(r#"<map><effect id="5" lib="Torch" type="fx"/><effect id="2" lib="Hoverboard" type="fx"/></map>"#, &mut map)
+                .unwrap();
+        let mut actions = Actions::parse(ACTIONS, include_str!("../tests/partsets.xml")).unwrap();
+        actions.add_offsets("lay", include_str!("../tests/action_offset_lay.xml")).unwrap();
+        let mut effects = Effects::default();
+        effects.register(
+            EffectAnimation::parse(
+                r#"{"animations":{"Torch":{"name":"fx.5","adds":[{"id":"ri","align":"rightitem","base":"fx5_1"}],
+                "sprites":[{"id":"fx5_2","member":"std_fx5_2_1","ink":33,"directionList":[{"id":2,"dx":-18,"dy":11,"dz":1}]}],
+                "frames":[{"fxs":[{"id":"fx5_2","frame":0,"action":"Default"}],"bodyparts":[{"id":"rightarm","frame":0,"action":"CarryItem"},{"id":"rightitem","frame":0,"base":"fx5_1","action":"CarryItem"}]}]}}}"#,
+            )
+            .unwrap()
+            .unwrap(),
+        );
+        effects.register(
+            EffectAnimation::parse(
+                r#"{"animations":{"Hoverboard":{"name":"fx.2","directions":[{"offset":2}],"sprites":[{"id":"avatar"}],"frames":[{"fxs":[{"id":"avatar","frame":0,"dy":-20}]}]}}}"#,
+            )
+            .unwrap()
+            .unwrap(),
+        );
+        Self {
+            data: FigureData::parse_json(FIGURE_DATA).unwrap(),
+            map,
+            animations: Animations::parse(include_str!("../tests/animation.xml")).unwrap(),
+            actions,
+            geometry: AvatarGeometry::parse(include_str!("../tests/geometry.xml")).unwrap(),
+            effects,
+            effect_map,
+        }
+    }
+
+    fn inputs(&self) -> Inputs<'_> {
+        Inputs {
+            data: &self.data,
+            map: &self.map,
+            animations: &self.animations,
+            actions: &self.actions,
+            geometry: &self.geometry,
+            effects: &self.effects,
+            effect_map: &self.effect_map,
+        }
+    }
+}
+
+const BODY_ASSETS: &[(&str, &str)] = &[
+    ("hh_human_body", "h_std_bd_1_2_0"),
+    ("hh_human_body", "h_std_hd_1_2_0"),
+    ("hh_human_body", "h_std_lh_1_2_0"),
+    ("hh_human_body", "h_std_rh_1_2_0"),
+    ("hh_human_body", "h_std_bd_1_4_0"),
+    ("hair", "h_std_hr_115_2_0"),
+    ("robe_f", "h_std_cc_901_2_0"),
+    ("robe_m", "h_std_lc_902_2_0"),
+    ("robe_m", "h_std_lc_903_2_0"),
+    ("Torch", "h_crr_ri_fx5_1_2_0"),
+    ("Torch", "h_std_fx5_2_1_0_0"),
+];
+
+fn stand(body: u8) -> Pose {
+    Pose { body, head: body, ..Pose::default() }
+}
+
+#[test]
+fn composes_standing_figure_in_paint_order() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1.hr-115-42");
+    let mut out = Vec::new();
+    Composer::default().compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, stand(2), &mut out);
+    let libs: Vec<&str> = out.iter().map(|p| world.map.name(p.library)).collect();
+    assert_eq!(libs, vec!["hh_human_body", "hh_human_body", "hh_human_body", "hair", "hh_human_body"]);
+    let bd = out[1];
+    assert_eq!((bd.x, bd.y), (-32 + 22, -50));
+    assert_eq!(bd.tint, Some(0xFFCB98));
+    assert_eq!(out[3].tint, Some(0x333333));
+}
+
+#[test]
+fn mirrors_west_facing_parts_around_the_body_part_union() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let mut out = Vec::new();
+    Composer::default().compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, stand(4), &mut out);
+    let bd = out.iter().find(|p| p.mirrored && p.frame.w == 20).unwrap();
+    assert_eq!(bd.x, -45 + 13 + 67 - 22 - 20);
+}
+
+#[test]
+fn finds_robe_sleeves_in_another_library_of_the_same_set() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1.cc-900-7-7");
+    let mut out = Vec::new();
+    Composer::default().compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, stand(2), &mut out);
+    let libs: Vec<&str> = out.iter().map(|p| world.map.name(p.library)).collect();
+    assert!(libs.contains(&"robe_f"));
+    assert_eq!(libs.iter().filter(|l| **l == "robe_m").count(), 2, "both sleeve layers, including the unmapped 903");
+}
+
+#[test]
+fn wave_moves_only_the_left_arm() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let rec = Recorder::default();
+    let mut out = Vec::new();
+    let pose = Pose { gesture: Some(Gesture::Wave), ..stand(2) };
+    Composer::default().compose(&world.inputs(), &rec, &figure, pose, &mut out);
+    let asked = rec.0.borrow();
+    assert!(asked.iter().any(|a| a.ends_with("/h_wav_lh_1_2_0")));
+    assert!(asked.iter().any(|a| a.ends_with("/h_std_rh_1_2_0")));
+    assert!(!asked.iter().any(|a| a.contains("h_wav_rh") || a.contains("h_wav_bd")));
+}
+
+#[test]
+fn torch_effect_adds_its_hand_item_and_sprite() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let mut composer = Composer::default();
+    let mut out = Vec::new();
+    let pose = Pose { effect: Some(EffectPose { id: 5, start: 0 }), ..stand(2) };
+    composer.compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, pose, &mut out);
+    assert!(out.iter().any(|p| world.map.name(p.library) == "Torch"), "ri drawn from the effect library with the layer base");
+    let sprite = composer.sprites()[0];
+    assert_eq!(world.map.name(sprite.library), "Torch");
+    assert_eq!((sprite.x, sprite.y, sprite.dz, sprite.additive), (22 - 32 - 18, -50 + 11, 1, true));
+}
+
+#[test]
+fn hoverboard_turns_the_body_and_lifts_the_avatar() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let rec = Recorder::default();
+    let mut composer = Composer::default();
+    let mut out = Vec::new();
+    let pose = Pose { effect: Some(EffectPose { id: 2, start: 0 }), ..stand(0) };
+    composer.compose(&world.inputs(), &rec, &figure, pose, &mut out);
+    assert_eq!(composer.avatar_shift(), (0, -20));
+    assert!(rec.0.borrow().iter().any(|a| a.ends_with("/h_std_bd_1_2_0")));
+}
+
+#[test]
+fn lay_uses_the_action_canvas_offsets() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let mut composer = Composer::default();
+    let mut out = Vec::new();
+    let pose = Pose { posture: Posture::Lay, ..stand(2) };
+    composer.compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, pose, &mut out);
+    let c = composer.canvas();
+    assert_eq!((c.x, c.y, c.width, c.height), (-32 + 22 - 32, -80 + 16 + 17 + 32, 128, 80));
+}
