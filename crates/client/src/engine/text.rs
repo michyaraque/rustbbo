@@ -176,6 +176,7 @@ pub struct TextCache {
     caret_reset: f64,
     pub caret_visible: bool,
     pub white: TexRect,
+    pub field: crate::editing::FieldState,
 }
 
 impl Default for TextCache {
@@ -193,6 +194,7 @@ impl Default for TextCache {
             caret_reset: 0.0,
             caret_visible: true,
             white: TexRect::default(),
+            field: Default::default(),
         }
     }
 }
@@ -247,6 +249,29 @@ impl TextCache {
         let width = text::measure(font, &supported(font, text), &style.options()).map_or(0.0, |l| l.text_width as f32);
         self.widths.insert(key, Width(width, text.len() + 64));
         width
+    }
+
+    pub fn stops(&mut self, style: Style, text: &str, out: &mut Vec<f32>) {
+        out.clear();
+        let measured = self.fonts.get(&style.face).and_then(|font| {
+            let shown = supported(font, text);
+            let layout = text::measure(font, &shown, &style.options()).ok()?;
+            (shown.encode_utf16().count() == layout.placements.len() && shown.chars().count() == text.chars().count()).then(|| {
+                let mut unit = 0;
+                for c in shown.chars() {
+                    out.push((layout.placements[unit].pen_x * 20.0).floor() as f32 / 20.0);
+                    unit += c.len_utf16();
+                }
+                out.push(layout.text_width as f32);
+            })
+        });
+        if measured.is_none() {
+            out.clear();
+            out.push(0.0);
+            for (i, c) in text.char_indices() {
+                out.push(self.width(style, &text[..i + c.len_utf8()]));
+            }
+        }
     }
 
     fn key(&self, style: &Style, text: &str, tone: Option<ColorType>) -> TextKey {

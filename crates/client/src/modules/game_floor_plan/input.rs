@@ -279,7 +279,7 @@ impl FloorPlanEditor {
 
     pub(super) fn new_line(&mut self, ctx: &mut Ctx) {
         if let Some(focus) = ctx.state.focus.as_mut().filter(|f| f.is(NAME, DATA)) {
-            focus.text.push(ROW_END);
+            focus.insert(ROW_END.encode_utf8(&mut [0; 4]));
         }
     }
 
