@@ -196,7 +196,15 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                         w.int(0).int(style);
                     })?;
                 }
-                "UseFurniture" => room.use_furni(&mut out, r.int().unwrap_or(0))?,
+                "UseFurniture" => {
+                    let id = r.int().unwrap_or(0);
+                    if !room.wired.use_furni(&mut out, id)? {
+                        room.use_furni(&mut out, id)?;
+                    }
+                }
+                "UpdateTrigger" | "UpdateAction" | "UpdateCondition" | "UpdateAddon" | "UpdateSelector" | "UpdateVariable" => {
+                    room.wired.update(&mut out, name, &mut r)?;
+                }
                 "MoveObject" => {
                     let (id, x, y, dir) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     room.move_furni(&mut out, id, x, y, dir)?;

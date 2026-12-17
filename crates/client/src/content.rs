@@ -337,6 +337,7 @@ pub struct UiContent {
     pub style_cell: Layout,
     pub font_cell: Layout,
     pub achievements: AchievementLayouts,
+    pub wired_style: Layout,
 }
 
 impl UiContent {
@@ -352,6 +353,7 @@ impl UiContent {
             Bundle::load(http, root, "catalog-com")?,
             Bundle::load(http, root, "quest-engine-com")?,
             Bundle::load(http, root, "groups-com")?,
+            Bundle::load(http, root, "user-defined-room-events-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -426,6 +428,7 @@ impl UiContent {
             achievement: parse(8, "Achievement")?,
             progress_bar: parse(8, "ProgressBar")?,
         };
+        let wired_style = parse(10, "wired_style_illumina_xml")?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -466,6 +469,7 @@ impl UiContent {
             style_cell,
             font_cell,
             achievements,
+            wired_style,
         })
     }
 

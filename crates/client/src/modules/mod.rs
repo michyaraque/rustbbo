@@ -27,6 +27,7 @@ pub mod game_room_tools;
 pub mod game_session;
 pub mod game_walk;
 pub mod game_wall_items;
+pub mod game_wired;
 
 use crate::host::Modules;
 
@@ -59,6 +60,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_session::Session>()
         .register::<game_walk::Walk>()
         .register::<game_wall_items::WallItems>()
+        .register::<game_wired::Wired>()
         .register::<game_chat::Chat>()
         .register::<game_groups::Groups>();
 }
