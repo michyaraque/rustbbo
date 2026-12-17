@@ -434,15 +434,7 @@ mod tests {
     use super::*;
 
     fn category(id: i32, visible: bool, automatic: bool, staff_only: bool) -> FlatCategory {
-        FlatCategory {
-            id,
-            name: format!("c{id}"),
-            visible,
-            automatic,
-            automatic_key: String::new(),
-            global_key: String::new(),
-            staff_only,
-        }
+        FlatCategory { id, name: format!("c{id}"), visible, automatic, automatic_key: String::new(), global_key: String::new(), staff_only }
     }
 
     #[test]
@@ -467,7 +459,12 @@ mod tests {
 
     #[test]
     fn categories_skip_hidden_automatic_and_staff_only() {
-        let all = [category(1, true, false, false), category(2, false, false, false), category(3, true, true, false), category(4, true, false, true)];
+        let all = [
+            category(1, true, false, false),
+            category(2, false, false, false),
+            category(3, true, true, false),
+            category(4, true, false, true),
+        ];
         assert_eq!(selectable_categories(&all, 0).map(|c| c.id).collect::<Vec<_>>(), [1]);
         assert_eq!(selectable_categories(&all, COMMUNITY).map(|c| c.id).collect::<Vec<_>>(), [1, 4]);
     }

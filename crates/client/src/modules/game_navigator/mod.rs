@@ -5,17 +5,17 @@ mod view;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FlatCategory, NavigatorSettings, SavedSearch, SearchResults, parse_collapsed_categories, parse_flat_categories, parse_guest_room_result,
-    parse_navigator_metadata, parse_saved_searches, parse_search_results,
+    FlatCategory, NavigatorSettings, SavedSearch, SearchResults, parse_collapsed_categories, parse_flat_categories,
+    parse_guest_room_result, parse_navigator_metadata, parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
 use self::create::CreateRoomView;
 use self::popup::RoomInfoPopup;
 use self::view::{Click, NavigatorView};
+use crate::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
 use crate::notification::HelpRequest;
-use crate::dropdown::DropPopup;
 use crate::windows::{WindowPainter, drop_list};
 use ui::window::Window;
 

@@ -1,3 +1,4 @@
+use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -25,13 +26,13 @@ pub enum OfferClick {
 }
 
 pub struct Texts<'a> {
-    pub lookup: &'a dyn Fn(&str) -> Option<String>,
+    pub texts: &'a Variables,
     pub image_library: &'a str,
 }
 
 impl Texts<'_> {
     pub fn get(&self, key: &str, fallback: &str, offer: &Offer) -> String {
-        (self.lookup)(key).unwrap_or_else(|| fallback.to_string()).replace("%itemsleft%", &offer.data.purchase_limit.to_string())
+        self.texts.get(key).unwrap_or_else(|| fallback.to_string()).replace("%itemsleft%", &offer.data.purchase_limit.to_string())
     }
 }
 
@@ -100,7 +101,15 @@ impl OfferView {
         Self { kind: Kind::Dialog, window, quantity, time_template, timed: true }
     }
 
-    pub fn confirmation(template: &Node, price_template: &Node, offer: &Offer, quantity: i32, texts: &Texts, icons: &CurrencyIcons, disclaimer: bool) -> Self {
+    pub fn confirmation(
+        template: &Node,
+        price_template: &Node,
+        offer: &Offer,
+        quantity: i32,
+        texts: &Texts,
+        icons: &CurrencyIcons,
+        disclaimer: bool,
+    ) -> Self {
         let mut root = template.clone();
         if !disclaimer {
             root.take("disclaimer");
@@ -199,9 +208,10 @@ mod tests {
 
     #[test]
     fn dialog_time_left_splits_the_template_around_the_token() {
-        let template = Node { children: vec![text(TIME_LEFT), text("txt_time_left_label_1"), text("txt_time_left_label_2")], ..Node::default() };
-        let lookup = |k: &str| (k == "targeted.offer.timeleft").then(|| "Ends in %timeleft% hurry".to_string());
-        let texts = Texts { lookup: &lookup, image_library: "" };
+        let template =
+            Node { children: vec![text(TIME_LEFT), text("txt_time_left_label_1"), text("txt_time_left_label_2")], ..Node::default() };
+        let vars = Variables::parse("targeted.offer.timeleft=Ends in %timeleft% hurry");
+        let texts = Texts { texts: &vars, image_library: "" };
         let mut view = OfferView::dialog(&template, &offer(2), 1, &texts, "");
         view.set_time_left("01:00".into());
         let caption = |n: &str| view.window.root.find(n).map(|n| n.caption.clone()).unwrap_or_default();
@@ -213,8 +223,8 @@ mod tests {
     #[test]
     fn quantity_input_rejects_values_above_the_limit() {
         let template = Node { children: vec![text(QUANTITY_INPUT)], ..Node::default() };
-        let lookup = |_: &str| None;
-        let texts = Texts { lookup: &lookup, image_library: "" };
+        let vars = Variables::default();
+        let texts = Texts { texts: &vars, image_library: "" };
         let o = offer(3);
         let mut view = OfferView::dialog(&template, &o, 1, &texts, "");
         assert_eq!(view.typed_quantity(&o, "2"), None);

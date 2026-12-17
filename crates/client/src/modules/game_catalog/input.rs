@@ -6,11 +6,11 @@ use super::amount::TrophyStep;
 use super::confirm::{self, Answer, Confirmation, Purchase};
 use super::gift;
 use super::price::Price;
-use crate::activity_points::CurrencyIcons;
 use super::product::alert;
 use super::product::{furni_of, product_name};
 use super::view::{Click, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
+use crate::activity_points::CurrencyIcons;
 
 const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
