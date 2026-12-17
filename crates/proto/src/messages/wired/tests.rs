@@ -336,3 +336,35 @@ fn variable_diffs_and_transaction_logs_round_trip() {
     let b = body(|w| logs.write(w));
     assert_eq!(WiredTransactionLogList::parse(&mut Reader::new(&b)).unwrap(), logs);
 }
+
+#[test]
+fn room_logs_and_variable_owners_round_trip() {
+    let entry = WiredLogEntry { id: 9, level: 1, source: 2, message: "hello".into(), timestamp: 5, timestamp_text: "now".into() };
+    let page = WiredLogPage { total_entries: 1, current_page: 1, amount: 50, entries: vec![entry], level_filter: 2, source_filter: -1, query: Some("x".into()) };
+    let b = body(|w| page.write(w));
+    assert_eq!(WiredLogPage::parse(&mut Reader::new(&b)).unwrap(), page);
+    let storage = VariableStorage { value: 3, creation_time_text: "a".into(), ..Default::default() };
+    let owners = VariableOwnersPage {
+        variable_id: "7".into(),
+        total_entries: 1,
+        current_page: 1,
+        amount: 50,
+        owners: vec![VariableOwner { entity_type: 1, entity_id: 4, entity_name: "someone".into(), storage }],
+        user_type_filter: -1,
+        sort_type_filter: 0,
+    };
+    let b = body(|w| owners.write(w));
+    assert_eq!(VariableOwnersPage::parse(&mut Reader::new(&b)).unwrap(), owners);
+    let pet = PermanentVariables {
+        entity_type: 2,
+        entity_id: 8,
+        owner_id: 3,
+        owner_name: "owner".into(),
+        storage: vec![VariableStorage { variable_id: Some("7".into()), value: 1, ..Default::default() }],
+        ..Default::default()
+    };
+    let b = body(|w| pet.write(w));
+    let parsed = PermanentVariables::parse(&mut Reader::new(&b)).unwrap();
+    assert_eq!(parsed, pet);
+    assert!(parsed.holds("7"));
+}

@@ -82,6 +82,7 @@ pub enum Event {
     ClientLink(String),
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired_menu::MenuLink),
+    WiredMenuButtonChanged,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -259,6 +260,7 @@ pub struct State {
     pub me: Option<Me>,
     pub furni: FurniRegistry,
     pub furni_filters: FurniFilters,
+    pub holder_highlights: crate::holder_highlight::HolderHighlights,
     pub wired_effects: crate::wired_effects::WiredEffects,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub compositions: crate::engine::compose::Compositions,

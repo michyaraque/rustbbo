@@ -335,6 +335,7 @@ impl Module<Client> for FurniLayer {
             f.visual.set_invisible_hidden(hidden);
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
+            let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             match faded {
                 Some(false) => continue,

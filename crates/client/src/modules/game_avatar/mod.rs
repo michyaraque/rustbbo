@@ -510,6 +510,7 @@ impl Module<Client> for Avatars {
             glow: &mut self.glow,
             image: &mut self.image,
             wired: Default::default(),
+            holder: false,
         };
         let scale = view.geometry.scale() as i32;
         for u in state.units.map.values_mut() {
@@ -525,10 +526,12 @@ impl Module<Client> for Avatars {
                     glow: painter.glow,
                     scale,
                     key: &mut self.pet_key,
+                    holder: state.holder_highlights.users.contains(&u.info.index),
                 }
                 .paint(pet, u.info.index, at, depth, time_ms, wired),
                 None => {
                     painter.wired = wired;
+                    painter.holder = state.holder_highlights.users.contains(&u.info.index);
                     painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms)
                 }
             };
@@ -560,6 +563,7 @@ impl Module<Client> for Avatars {
                 glow: painter.glow,
                 scale,
                 key: &mut self.pet_key,
+                holder: false,
             }
             .paint(pet, placing::PREVIEW_INDEX, at, depth, time_ms, wired),
             None => {
