@@ -1,4 +1,4 @@
-use crate::planes::{RoomPlanes, TILE_BLOCKED};
+use crate::planes::{FloorHole, RoomPlanes, TILE_BLOCKED};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Door {
@@ -66,6 +66,10 @@ impl FloorMap {
     }
 
     pub fn planes(&self, wall_thickness: f64, floor_thickness: f64) -> RoomPlanes {
+        self.planes_with_holes(wall_thickness, floor_thickness, &[])
+    }
+
+    pub fn planes_with_holes(&self, wall_thickness: f64, floor_thickness: f64, holes: &[FloorHole]) -> RoomPlanes {
         let mut planes = RoomPlanes::new(self.width, self.height);
         planes.wall_thickness = wall_thickness;
         planes.floor_thickness = floor_thickness;
@@ -74,6 +78,7 @@ impl FloorMap {
                 planes.set_tile(x as i32, y as i32, self.tiles[y * self.width + x]);
             }
         }
+        planes.set_holes(holes);
         planes.build(self.fixed_walls_height);
         planes
     }
@@ -110,6 +115,20 @@ mod tests {
         assert_eq!(count(PlaneKind::Landscape), 4);
         let top = planes.planes.iter().filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0).count();
         assert!(top >= 2);
+    }
+
+    #[test]
+    fn floor_holes_cut_the_floor_and_inverted_holes_keep_only_their_area() {
+        let m = FloorMap::parse("xxxxxx\rx0000x\rx0000x\rx0000x\rxxxxxx\r", false, -1);
+        let area = |planes: &RoomPlanes| {
+            planes.planes.iter().filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0).map(|p| p.left.length() * p.right.length()).sum::<f64>()
+        };
+        let hole = FloorHole { id: 1, x: 1, y: 1, width: 2, height: 3, invert: false };
+        assert_eq!(area(&m.planes(1.0, 1.0)), 12.0);
+        assert_eq!(area(&m.planes_with_holes(1.0, 1.0, &[hole])), 6.0);
+        assert_eq!(area(&m.planes_with_holes(1.0, 1.0, &[FloorHole { invert: true, ..hole }])), 6.0);
+        let both = [FloorHole { invert: true, ..hole }, FloorHole { id: 2, x: 1, y: 1, width: 1, height: 1, invert: false }];
+        assert_eq!(area(&m.planes_with_holes(1.0, 1.0, &both)), 5.0);
     }
 
     #[test]

@@ -5,7 +5,7 @@ mod tests;
 
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec2;
-use proto::messages::{FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
+use proto::messages::{AreaHide, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
@@ -34,6 +34,7 @@ impl ModuleDef<Client> for Room {
             "RoomReady",
             "RoomProperty",
             "FloorHeightMap",
+            "AreaHide",
             "HeightMap",
             "HeightMapUpdate",
             "RoomVisualizationSettings",
@@ -88,7 +89,9 @@ impl Room {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
                 view.set_floor(FloorMap::parse(&m.map, m.small, m.fixed_walls_height));
+                view.set_area_hides(&m.area_hides);
             }
+            "AreaHide" => view.update_area_hide(AreaHide::parse(r)?),
             "HeightMap" => view.set_stack(HeightMap::parse(r)?),
             "HeightMapUpdate" => {
                 for _ in 0..(r.byte()? as u8) {
