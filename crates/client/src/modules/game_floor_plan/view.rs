@@ -160,6 +160,13 @@ impl EditorView {
             node.rect.h = size.1;
         }
         self.window.arrange();
+        if let Some(list) = self.window.node_mut(pane.wrapper()) {
+            let max = (list.extent - list.rect.h).max(0);
+            if list.scroll > max {
+                list.scroll = max;
+                self.window.arrange();
+            }
+        }
         self.apply_h_scroll(pane);
     }
 
@@ -329,6 +336,42 @@ mod tests {
 
     fn path(names: &[&str]) -> Vec<String> {
         names.iter().map(|s| s.to_string()).collect()
+    }
+
+    const XML: &str = r#"<layout><window><container x="0" y="0" width="120" height="140" params="0" style="0" name="root"><children>
+        <itemlist_vertical x="0" y="0" width="100" height="100" params="0" style="0" name="heightmap_wrapper"><children>
+          <container x="0" y="0" width="30" height="29" params="16" style="0"/>
+          <bitmap x="0" y="29" width="100" height="100" params="17" style="0" name="heightmap_bitmap"/>
+          <container x="0" y="0" width="15" height="29" params="16" style="0"/>
+        </children></itemlist_vertical>
+        <scrollbar_vertical x="100" y="0" width="13" height="100" params="0" style="0" name="heightmap_scroll_vertical">
+          <variables><var key="scrollable" value="heightmap_wrapper" type="String"/></variables></scrollbar_vertical>
+        <scrollbar_horizontal x="0" y="100" width="100" height="13" params="0" style="0" name="heightmap_scroll_horizontal"><children>
+          <region x="0" y="0" width="16" height="13" params="1" style="0" name="decrement"/>
+          <region x="16" y="0" width="68" height="13" params="1" style="0" name="slider_track"><children>
+            <region x="0" y="0" width="24" height="13" params="1" style="0" name="slider_bar"/></children></region>
+          <region x="84" y="0" width="16" height="13" params="1" style="0" name="increment"/>
+        </children></scrollbar_horizontal>
+      </children></container></window></layout>"#;
+
+    fn editor() -> EditorView {
+        let root = ui::layout::Layout::parse(XML, |_| None).unwrap().root;
+        EditorView::new(&root, (400, 300))
+    }
+
+    #[test]
+    fn bitmaps_wider_than_their_pane_scroll_horizontally() {
+        let mut view = editor();
+        view.set_bitmap_size(Pane::Heightmap, (300, 200));
+        view.center_scrolls();
+        assert_eq!(view.window.root.find(HEIGHTMAP_BITMAP).unwrap().rect.x, -100);
+        assert_eq!(view.window.root.find("heightmap_wrapper").unwrap().scroll, 79);
+        let bar = view.window.rect_of(HEIGHTMAP_HSCROLL).unwrap();
+        assert!(view.press_bars(bar.x + 90, bar.y + 5));
+        assert_eq!(view.window.root.find(HEIGHTMAP_BITMAP).unwrap().rect.x, -115);
+        view.set_bitmap_size(Pane::Heightmap, (50, 20));
+        assert_eq!(view.window.root.find(HEIGHTMAP_BITMAP).unwrap().rect.x, 0);
+        assert_eq!(view.window.root.find("heightmap_wrapper").unwrap().scroll, 0);
     }
 
     #[test]
