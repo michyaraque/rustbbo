@@ -23,6 +23,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 11. Never use the "Habbo" brand in names: no `Habbo…` identifiers, types, modules or message names. Protocol names drop it when normalized (`HabboUserBadgesMessageEvent` → `UserBadges`, `GetHabboGroupBadges` → `GetGroupBadges`). Only external data keeps it, such as asset file names fetched at runtime.
 12. Never test against the live hotel and never put real data (user names, mottos, ids, tickets, cookies, room names, captured traffic) in code, tests, docs or commits. Work from html5, the reference sources and the demo hotel; tests use invented values.
 13. This is a port: no heuristics, guesses or invented behaviour, constants or offsets. Every behaviour, value and layout comes from the reference (html5 sources, its assets and layouts); when the reference does not cover something, stop and say so instead of making it up.
+14. Keep `docs/migration/blueprint.md` current: update its census, mapping and roadmap with every milestone or merge, never let it lag behind the code.
 
 ## Layout
 
