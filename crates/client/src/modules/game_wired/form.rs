@@ -276,6 +276,7 @@ pub fn section(title: Caption, child: Block) -> Block {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Hit {
     Close,
+    Menu,
     Save,
     Cancel,
     Snapshot,
@@ -291,11 +292,13 @@ pub enum Hit {
 
 const PREFIX: &str = "wired_";
 const CLOSE: &str = "header_button_close";
+const MENU: &str = "header_button_menu";
 
 impl Hit {
     pub fn name(self) -> String {
         match self {
             Self::Close => CLOSE.into(),
+            Self::Menu => MENU.into(),
             Self::Save => format!("{PREFIX}save"),
             Self::Cancel => format!("{PREFIX}cancel"),
             Self::Snapshot => format!("{PREFIX}snapshot"),
@@ -311,8 +314,10 @@ impl Hit {
     }
 
     pub fn parse(name: &str) -> Option<Self> {
-        if name == CLOSE {
-            return Some(Self::Close);
+        match name {
+            CLOSE => return Some(Self::Close),
+            MENU => return Some(Self::Menu),
+            _ => {}
         }
         let rest = name.strip_prefix(PREFIX)?;
         match rest {
@@ -356,6 +361,7 @@ mod tests {
         let c = ControlId(3);
         for hit in [
             Hit::Close,
+            Hit::Menu,
             Hit::Save,
             Hit::Cancel,
             Hit::Snapshot,

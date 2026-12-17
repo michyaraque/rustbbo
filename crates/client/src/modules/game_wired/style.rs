@@ -17,6 +17,7 @@ pub const LR_CONTAINER_MARGIN: i32 = 9;
 pub const LR_CONTAINER_SPACING: i32 = 6;
 pub const LR_CONTAINER_TOP_BOTTOM_PADDING: i32 = 4;
 pub const BUTTON_ROW_SPACING: i32 = 12;
+pub const MENU_RIGHT_OFFSET: i32 = 12;
 pub const FRAME_COLOR: u32 = 14869218;
 pub const INVALID_INPUT_BACKGROUND_COLOR: u32 = 16762569;
 pub const SOFT_TEXT_COLOR: u32 = 4473924;
@@ -84,6 +85,10 @@ impl<'a> WiredStyle<'a> {
 
     pub fn frame(&self) -> Node {
         self.element("frame")
+    }
+
+    pub fn quick_menu(&self) -> Node {
+        self.element("quick_menu")
     }
 }
 

@@ -31,6 +31,7 @@ pub enum SaveStep {
 
 pub struct Editor {
     pub def: WiredDefinition,
+    pub name: String,
     pub spec: &'static Spec,
     pub element: Element,
     pub form: Form,
@@ -47,7 +48,7 @@ impl Editor {
         let spec = elements::find(def.kind(), def.code)?;
         let mut form = Form::default();
         let button = spec.state_snapshot.then_some(HeaderButton::Snapshot);
-        form.blocks.push(Block::Header { name, button });
+        form.blocks.push(Block::Header { name: name.clone(), button });
         let element = spec.build(&mut form);
         let selector_options = matches!(def.specifics, Specifics::Selector { .. }).then(|| {
             form.checks_section(
@@ -60,6 +61,7 @@ impl Editor {
             picks: def.stuff_ids.clone(),
             picks2: def.stuff_ids2.clone(),
             def,
+            name,
             spec,
             element,
             form,
@@ -156,6 +158,24 @@ impl Editor {
         }
     }
 
+    pub fn has_picks(&self) -> bool {
+        !self.picks.is_empty() || !self.picks2.is_empty()
+    }
+
+    pub fn clear_picks(&mut self) {
+        self.picks.clear();
+        self.picks2.clear();
+        self.refresh_picks();
+    }
+
+    pub fn clipboard_key(&self) -> (WiredKind, i32) {
+        (self.spec.kind, self.spec.code)
+    }
+
+    pub fn same_element(&self, def: &WiredDefinition) -> bool {
+        elements::find(def.kind(), def.code).is_some_and(|s| (s.kind, s.code) == self.clipboard_key())
+    }
+
     pub fn save_disabled(&self) -> bool {
         self.form.blocks.iter().any(|b| matches!(b, Block::Footer { save_disabled: true }))
     }
@@ -181,12 +201,16 @@ impl Editor {
         if !owner && !change_confirmed {
             return SaveStep::Confirm(Confirmation::NonOwner);
         }
-        self.update()
+        self.step()
     }
 
-    pub fn update(&self) -> SaveStep {
+    pub fn step(&self) -> SaveStep {
+        self.update().map_or_else(SaveStep::Invalid, SaveStep::Send)
+    }
+
+    pub fn update(&self) -> Result<WiredUpdate, String> {
         if let Some(error) = self.element.validate(&self.form) {
-            return SaveStep::Invalid(error.into());
+            return Err(error.into());
         }
         let extra = match self.def.specifics {
             Specifics::Action { .. } => UpdateExtra::Delay(self.delay.and_then(|id| self.form.delay(id)).map_or(0, |d| d.encoded())),
@@ -197,7 +221,7 @@ impl Editor {
             }
             Specifics::Trigger | Specifics::Addon | Specifics::Variable => UpdateExtra::None,
         };
-        SaveStep::Send(WiredUpdate {
+        Ok(WiredUpdate {
             id: self.def.id,
             int_params: self.element.int_params(&self.form),
             variable_ids: Vec::new(),
@@ -216,6 +240,38 @@ impl Editor {
         self.def.string_param = update.string_param.clone();
         self.def.stuff_ids = update.stuff_ids.clone();
         self.def.stuff_ids2 = update.stuff_ids2.clone();
+    }
+}
+
+pub fn paste(def: &mut WiredDefinition, entry: &WiredUpdate) {
+    def.int_params = entry.int_params.clone();
+    def.string_param = entry.string_param.clone();
+    def.variable_ids = entry.variable_ids.clone();
+    def.stuff_ids = entry.stuff_ids.clone();
+    def.stuff_ids2 = entry.stuff_ids2.clone();
+    def.furni_sources = entry.furni_sources.clone();
+    def.user_sources = entry.user_sources.clone();
+    match (&mut def.specifics, entry.extra) {
+        (Specifics::Action { delay_in_pulses }, UpdateExtra::Delay(delay)) => *delay_in_pulses = delay,
+        (Specifics::Condition { quantifier_code, .. }, UpdateExtra::Quantifier(code)) => *quantifier_code = code,
+        (Specifics::Selector { filter, invert }, UpdateExtra::Selector { filter: f, invert: i }) => (*filter, *invert) = (f, i),
+        _ => {}
+    }
+}
+
+pub fn reset(def: &mut WiredDefinition) {
+    def.int_params = def.default_int_params.clone();
+    def.string_param.clear();
+    def.variable_ids = def.variable_ids.iter().map(|_| "0".to_string()).collect();
+    def.stuff_ids.clear();
+    def.stuff_ids2.clear();
+    def.furni_sources = def.input_sources.default_furni.clone();
+    def.user_sources = def.input_sources.default_users.clone();
+    match &mut def.specifics {
+        Specifics::Action { delay_in_pulses } => *delay_in_pulses = 0,
+        Specifics::Condition { quantifier_code, .. } => *quantifier_code = 0,
+        Specifics::Selector { filter, invert } => (*filter, *invert) = (false, false),
+        Specifics::Trigger | Specifics::Addon | Specifics::Variable => {}
     }
 }
 
@@ -267,7 +323,7 @@ mod tests {
         assert!(!e.stuff_selected(-8));
         assert!(e.stuff_selected(5));
         assert!(e.stuff_selected(7));
-        let SaveStep::Send(update) = e.update() else { panic!() };
+        let update = e.update().unwrap();
         assert_eq!(update.stuff_ids, vec![6, 7]);
         let has_caption = e.form.blocks.iter().any(|b| {
             matches!(b, Block::Section(Section { title: TitleSource::Fixed(Caption::Params { params, .. }), .. }) if params[0].1 == "2")
@@ -295,5 +351,39 @@ mod tests {
         .unwrap();
         let SaveStep::Send(update) = c.save(true, false) else { panic!() };
         assert_eq!(update.extra, UpdateExtra::Quantifier(0));
+    }
+
+    #[test]
+    fn paste_and_reset_rewrite_the_definition() {
+        let mut d = def(11, Specifics::Action { delay_in_pulses: 6 });
+        d.int_params = vec![3];
+        d.default_int_params = vec![1];
+        d.variable_ids = vec!["7".into()];
+        let e = Editor::open(d.clone(), "x".into(), true).unwrap();
+        let mut entry = e.update().unwrap();
+        entry.stuff_ids = vec![8];
+        entry.extra = UpdateExtra::Delay(2);
+        let mut pasted = d.clone();
+        paste(&mut pasted, &entry);
+        assert_eq!((pasted.stuff_ids.clone(), pasted.specifics), (vec![8], Specifics::Action { delay_in_pulses: 2 }));
+        assert!(pasted.variable_ids.is_empty());
+        let mut fresh = d.clone();
+        reset(&mut fresh);
+        assert_eq!(fresh.variable_ids, vec!["0".to_string()]);
+        reset(&mut pasted);
+        assert_eq!(pasted.int_params, vec![1]);
+        assert!(pasted.stuff_ids.is_empty());
+        assert_eq!(pasted.specifics, Specifics::Action { delay_in_pulses: 0 });
+        assert_eq!(pasted.furni_sources, vec![FURNI_SOURCE_FURNI_PICKS_1]);
+    }
+
+    #[test]
+    fn clearing_picks_and_matching_elements_use_the_element_code() {
+        let mut e = Editor::open(def(18, Specifics::Action { delay_in_pulses: 0 }), "x".into(), true).unwrap();
+        assert!(e.has_picks());
+        e.clear_picks();
+        assert!(!e.has_picks());
+        assert!(e.same_element(&def(36, Specifics::Action { delay_in_pulses: 0 })));
+        assert!(!e.same_element(&def(18, Specifics::Trigger)));
     }
 }
