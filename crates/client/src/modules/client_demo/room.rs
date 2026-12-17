@@ -334,12 +334,21 @@ impl DemoRoom {
     }
 
     pub fn reply(&mut self, text: &str, out: &mut impl Sink) -> Result<(), String> {
+        if text.trim() == MARKUP_COMMAND {
+            return out.send("Chat", |w| {
+                w.int(1).str(MARKUP_SAMPLE).int(0).int(NOTIFICATION_STYLE).int(0).int(0);
+            });
+        }
         let answer = format!("You said: {text}");
         out.send("Chat", |w| {
             w.int(1).str(&answer).int(0).int(2).int(0).int(0);
         })
     }
 }
+
+const MARKUP_COMMAND: &str = ":markup";
+const NOTIFICATION_STYLE: i32 = 34;
+const MARKUP_SAMPLE: &str = "A [red][b]red token[/b][/red] is not ready yet.\rA [blue][b]blue token[/b][/blue] is waiting,\rand a [green]green one[/green] is done!";
 
 struct UnitSpec<'a> {
     id: i32,

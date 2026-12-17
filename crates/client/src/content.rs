@@ -130,11 +130,19 @@ impl BubbleSkin {
     }
 }
 
+struct ChatStyle {
+    asset: Box<str>,
+    notification: bool,
+}
+
 pub struct ChatSkins {
     pub bundle: Bundle,
-    styles: AHashMap<i32, Box<str>>,
+    styles: AHashMap<i32, ChatStyle>,
     skins: AHashMap<Box<str>, BubbleSkin>,
 }
+
+const DEFAULT_BUBBLE: &str = "normal";
+const SKIN_LOADERS: usize = 8;
 
 impl ChatSkins {
     pub fn load(http: &Http, root: &str) -> Result<Self, String> {
@@ -142,23 +150,49 @@ impl ChatSkins {
         let xml = bundle.text(http, "chatstyles_xml")?;
         let mut styles = AHashMap::new();
         for tag in xml.split("<style ").skip(1) {
-            let attr = |name: &str| tag.split(&format!("{name}=\"")).nth(1).and_then(|v| v.split('"').next());
+            let attr = |name: &str| {
+                tag.split(&format!(" {name}=\""))
+                    .nth(1)
+                    .or_else(|| tag.strip_prefix(&format!("{name}=\"")))
+                    .and_then(|v| v.split('"').next())
+            };
             if let (Some(id), Some(asset)) = (attr("id").and_then(|i| i.parse().ok()), attr("assetId")) {
-                styles.insert(id, asset.into());
+                styles.insert(id, ChatStyle { asset: asset.into(), notification: attr("notification") == Some("true") });
             }
         }
-        let mut skins = AHashMap::new();
-        for asset in ["normal", "bot", "generic"] {
-            if let Ok(text) = bundle.text(http, &format!("style_{asset}_regpoints")) {
-                skins.insert(asset.into(), BubbleSkin::parse(&text));
-            }
-        }
+        let mut assets: Vec<&str> = styles.values().map(|s| &*s.asset).collect();
+        assets.push(DEFAULT_BUBBLE);
+        assets.sort_unstable();
+        assets.dedup();
+        let per_thread = assets.len().div_ceil(SKIN_LOADERS).max(1);
+        let skins: AHashMap<Box<str>, BubbleSkin> = std::thread::scope(|scope| {
+            let workers: Vec<_> = assets
+                .chunks(per_thread)
+                .map(|chunk| {
+                    let bundle = &bundle;
+                    scope.spawn(move || {
+                        chunk
+                            .iter()
+                            .filter_map(|&asset| {
+                                let text = bundle.text(http, &format!("style_{asset}_regpoints")).ok()?;
+                                Some((Box::<str>::from(asset), BubbleSkin::parse(&text)))
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                })
+                .collect();
+            workers.into_iter().flat_map(|w| w.join().unwrap_or_default()).collect()
+        });
         Ok(Self { bundle, styles, skins })
     }
 
     pub fn style(&self, id: i32) -> (&str, BubbleSkin) {
-        let asset = self.styles.get(&id).map(|a| &**a).filter(|a| self.skins.contains_key(*a)).unwrap_or("normal");
+        let asset = self.styles.get(&id).map(|s| &*s.asset).filter(|a| self.skins.contains_key(*a)).unwrap_or(DEFAULT_BUBBLE);
         (asset, self.skins.get(asset).copied().unwrap_or_default())
+    }
+
+    pub fn is_notification(&self, id: i32) -> bool {
+        self.styles.get(&id).is_some_and(|s| s.notification)
     }
 }
 
