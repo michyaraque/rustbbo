@@ -112,6 +112,19 @@ pub struct FurniModel {
     pub dimensions: [f32; 3],
     pub directions: Vec<u16>,
     pub sizes: Vec<SizeData>,
+    pub sound_sample: Option<SoundSample>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SoundSample {
+    pub id: i32,
+    pub no_pitch: bool,
+}
+
+fn sound_sample(logic: Option<&Value>) -> Option<SoundSample> {
+    let sample = logic?.get("soundSample")?;
+    let id = sample.get("id")?.as_f64().filter(|v| v.is_finite())?.trunc() as i32;
+    Some(SoundSample { id, no_pitch: sample.get("noPitch").and_then(Value::as_bool) == Some(true) })
 }
 
 pub const TRANSITION_TO: u32 = 1_000_000;
@@ -250,6 +263,7 @@ impl FurniModel {
             v if v.starts_with("furniture_") || v == "tile_cursor" => VisualizationKind::Animated,
             _ => VisualizationKind::Other,
         };
+        let sound_sample = sound_sample(json.logic.as_ref());
         let model = json.logic.as_ref().and_then(|l| l.get("model"));
         let dims = model.and_then(|m| m.get("dimensions"));
         let dim = |k| dims.and_then(|d| num(d.get(k))).unwrap_or(1.0) as f32;
@@ -266,6 +280,7 @@ impl FurniModel {
             dimensions: [dim("x"), dim("y"), dim("z")],
             directions,
             sizes,
+            sound_sample,
         })
     }
 
@@ -398,6 +413,17 @@ mod tests {
 
     fn model(json: &str) -> FurniModel {
         FurniModel::from_json(serde_json::from_str(json).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn sound_sample_from_logic() {
+        let m = model(
+            r#"{"logicType":"furniture_soundblock","visualizationType":"furniture_animated",
+                "logic":{"model":{"dimensions":{"x":1,"y":1,"z":1}},"soundSample":{"id":12,"noPitch":true}}}"#,
+        );
+        assert_eq!(m.sound_sample, Some(SoundSample { id: 12, no_pitch: true }));
+        let plain = model(r#"{"logicType":"furniture_soundblock","visualizationType":"furniture_animated","logic":{"soundSample":{}}}"#);
+        assert_eq!(plain.sound_sample, None);
     }
 
     #[test]

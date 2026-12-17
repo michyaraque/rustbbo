@@ -21,6 +21,7 @@ pub mod game_room;
 pub mod game_room_event;
 pub mod game_room_tools;
 pub mod game_session;
+pub mod game_sound;
 pub mod game_walk;
 pub mod game_wall_items;
 
@@ -50,6 +51,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_avatar::Avatars>()
         .register::<game_avatar_menu::AvatarMenu>()
         .register::<game_session::Session>()
+        .register::<game_sound::SoundManager>()
         .register::<game_walk::Walk>()
         .register::<game_wall_items::WallItems>()
         .register::<game_chat::Chat>();

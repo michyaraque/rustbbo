@@ -6,6 +6,7 @@ mod inventory;
 mod navigator;
 mod objects;
 mod room;
+mod sound;
 mod units;
 
 pub use badges::*;
@@ -16,6 +17,7 @@ pub use inventory::*;
 pub use navigator::*;
 pub use objects::*;
 pub use room::*;
+pub use sound::*;
 pub use units::*;
 
 pub(crate) fn float(s: &str) -> f64 {
