@@ -290,6 +290,7 @@ pub struct State {
     pub wallet: crate::wallet::Wallet,
     pub unseen: crate::unseen::UnseenItems,
     pub habbicons: crate::habbicons::Habbicons,
+    pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub exit: bool,
 }
 

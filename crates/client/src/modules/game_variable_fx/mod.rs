@@ -198,6 +198,7 @@ impl VariableFx {
         }
         self.furni = Configs::default();
         self.avatar = Configs::default();
+        ctx.state.stacked_additions.clear_variable_fx();
         self.pending.clear();
         self.captured.clear();
         self.hovered = None;
@@ -319,6 +320,13 @@ impl Module<Client> for VariableFx {
             holder.tick(configs, assets.as_ref(), &mut self.next_addition, now);
         }
         self.holders.retain(|_, h| !h.is_finished() || !h.textures.is_empty());
+        let stacks = &mut ctx.state.stacked_additions;
+        stacks.clear_variable_fx();
+        for (&entity, holder) in &self.holders {
+            if let Entity::Unit(index) = entity {
+                stacks.set_variable_fx_top(index, holder.stack.next_target());
+            }
+        }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
