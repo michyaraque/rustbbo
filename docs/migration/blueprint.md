@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 308 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 53 771 |
+| files | 6254 | 320 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 55 635 |
 | largest file | | 844 lines; 5 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -26,7 +26,7 @@ Status: done, partial, missing.
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
 | html5/protocol.js, HabboMessages | proto::protocol | done (words/wordsFor not applied) |
-| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience |
+| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close) |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | game/session/furniture (furnidata) | assets::gamedata | done |
 | html5/cache.js | assets::cache, assets::fetch | done |
@@ -43,12 +43,12 @@ Status: done, partial, missing.
 | game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces, markup, bubble style selector, bubble click selects the user, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin); no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window); no pet and bot infostands, bot name bubble, badge details popup, rarity and limited plaques, purchase buttons |
-| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), extension stack; no settings, help, seasonal rows |
+| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, extension stack; no settings, help, seasonal rows |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets, notifications |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup; no tiles, quick links, saved searches, preferences |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
-| window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert and confirm |
-| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters; no holiday, rarity overlay, unseen reset |
+| window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
+| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
 | game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats, report |
 | game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members; no guild creation and management, extended profile |
@@ -130,7 +130,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] screen flickers now and then
 - [x] user context menu: almost no action works (trade, report and replenish respect wait for their windows)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
-- [ ] trading
+- [x] trading
 - [x] pets get stuck while loading in rooms: pets now drawn (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
 - [x] furniture aliases: handle FurnitureAliases and use the alias in furni download names (RoomContentLoader.getRoomObjectAlias)
 - [x] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
@@ -161,7 +161,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] progression menu: leaderboards (badge and competition leaderboards)
 - [ ] progression menu: introduction and the reward track / battle pass (`game/quest/rewardtrack`)
 - [x] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
-- [ ] replenish respect (confirm dialog with a callback and the ducket balance)
+- [x] replenish respect (confirm dialog with a callback and the ducket balance)
+- [ ] text ignores node blend in some windows (disabled sections and blended captions, e.g. trading help text 0.6, disabled inventory tabs)
 - [ ] bot and pet context views (name bubble with fade) and bot/pet infostands
 - [ ] blocked users (BlockedUsersManager) in the avatar menu and infostand
 - [ ] infostand badge details popup, rarity glow and group badge click
