@@ -44,6 +44,27 @@ impl Chat {
     }
 }
 
+const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
+const NORMAL_STYLE: i32 = 0;
+
+fn chat_style(ctx: &mut Ctx) -> i32 {
+    let enabled = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(STYLES_ENABLED)).as_deref() == Some("true");
+    if !enabled {
+        return NORMAL_STYLE;
+    }
+    let chat = &mut ctx.state.chat_style;
+    if let Some(chosen) = chat.chosen.take()
+        && chosen != chat.preferred
+    {
+        chat.preferred = chosen;
+        let (style, size) = (chosen, chat.font_mode);
+        ctx.send("SetChatStylePreference", |w| {
+            w.int(style).int(size);
+        });
+    }
+    ctx.state.chat_style.preferred
+}
+
 impl Module<Client> for Chat {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         let Ok(m) = ChatMessage::parse(r) else { return };
@@ -74,18 +95,21 @@ impl Module<Client> for Chat {
                 }),
                 Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
                 Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
-                None => match ctx.state.whisper.take() {
-                    Some(to) => ctx.send("Whisper", |w| {
-                        w.str(&format!("{to} {}", text.trim())).int(0);
-                    }),
-                    None => {
-                        let tracking = self.tracking;
-                        self.tracking += 1;
-                        ctx.send("Chat", |w| {
-                            w.str(text.trim()).int(0).int(tracking);
-                        });
+                None => {
+                    let style = chat_style(ctx);
+                    match ctx.state.whisper.take() {
+                        Some(to) => ctx.send("Whisper", |w| {
+                            w.str(&format!("{to} {}", text.trim())).int(style);
+                        }),
+                        None => {
+                            let tracking = self.tracking;
+                            self.tracking += 1;
+                            ctx.send("Chat", |w| {
+                                w.str(text.trim()).int(style).int(tracking);
+                            });
+                        }
                     }
-                },
+                }
             },
             _ => {}
         }

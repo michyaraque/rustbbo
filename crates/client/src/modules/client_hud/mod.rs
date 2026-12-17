@@ -1,9 +1,12 @@
+mod styles;
+
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
-use ui::layout::Node;
+use ui::window::Window;
 
+use self::styles::{Cells, Pick, StyleSelector, Viewer};
 use crate::engine::text::{FontFace, Style};
-use crate::host::{Client, Ctx, Frame, HudLayout, Link};
+use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 
 const STATUS: Style = Style::new(FontFace::Volter, 9, 0xFFFFFF);
 const CHAT_WIDTH: i32 = 471;
@@ -14,6 +17,9 @@ const GAP: i32 = 12;
 const MIN_ROOM: i32 = 100;
 const BOTTOM_DOCKED: i32 = 104;
 const BOTTOM_RAISED: i32 = 160;
+const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
+const STYLES_DISABLED: &str = "disabled.custom.chat.styles";
+const STYLES_REGION: &str = "styles";
 
 fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
     let (area, friends) = (hud.toolbar_area, hud.friend_bar);
@@ -27,8 +33,10 @@ fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
 
 #[derive(Default)]
 pub struct Hud {
-    chat_input: Option<Node>,
+    chat_input: Option<Window>,
     placeholder: String,
+    selector: Option<StyleSelector>,
+    styles_enabled: bool,
 }
 
 impl ModuleDef<Client> for Hud {
@@ -59,25 +67,123 @@ impl Hud {
     }
 }
 
-impl Module<Client> for Hud {
-    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let state = &mut *ctx.state;
-        if state.settings.stats {
-            Self::status(state, frame);
-        }
-        let (Some(boot), true) = (state.boot.as_ref(), state.room.is_some()) else { return };
+impl Hud {
+    fn build(&mut self, ctx: &Ctx) {
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
         let ui = &boot.content.ui;
-        let node = self.chat_input.get_or_insert_with(|| {
-            let mut root = ui.chat_input.root.clone();
-            for name in HIDDEN {
-                if let Some(n) = root.find_mut(name) {
-                    n.visible = false;
+        self.styles_enabled = boot.gamedata.variables.get(STYLES_ENABLED).as_deref() == Some("true");
+        let mut root = ui.chat_input.root.clone();
+        for name in HIDDEN {
+            if let Some(n) = root.find_mut(name) {
+                n.visible = false;
+            }
+        }
+        root.resize(CHAT_WIDTH, CHAT_HEIGHT);
+        self.chat_input = Some(Window::new(root));
+    }
+
+    fn build_selector(&mut self, ctx: &Ctx) -> Option<StyleSelector> {
+        let boot = ctx.state.boot.as_ref()?;
+        let me = ctx.state.me.as_ref();
+        let disabled: Vec<i32> =
+            boot.gamedata.variables.get(STYLES_DISABLED).unwrap_or_default().split(',').filter_map(|s| s.trim().parse().ok()).collect();
+        let chat = &ctx.state.chat_style;
+        let viewer = Viewer {
+            employee: me.is_some_and(|m| m.is_employee()),
+            ambassador: me.is_some_and(|m| m.ambassador),
+            club: me.is_some_and(|m| m.has_club()),
+            nft: &chat.nft,
+            purchasable: &chat.purchasable,
+            disabled: &disabled,
+        };
+        let skins = &boot.content.chat;
+        let ids = styles::selectable(skins.styles(), &viewer);
+        let entries: Vec<(i32, String)> = ids
+            .iter()
+            .filter_map(|&id| skins.selector_preview(id).and_then(|asset| skins.bundle.url(&asset)).map(|url| (id, url)))
+            .collect();
+        let ui = &boot.content.ui;
+        let mut selector =
+            StyleSelector::new(Cells { menu: &ui.style_menu.root, style: &ui.style_cell.root, font: &ui.font_cell.root }, &entries);
+        if let Some(id) = chat.chosen {
+            selector.select_style(id);
+        }
+        Some(selector)
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(selector) = self.selector.as_mut().filter(|s| s.open)
+            && selector.window.contains(x, y)
+        {
+            match selector.window.hit(x, y).and_then(|p| styles::classify(&p)) {
+                Some(Pick::Style(id)) => {
+                    ctx.state.chat_style.chosen = Some(id);
+                    selector.select_style(id);
+                }
+                Some(Pick::Font(mode)) => {
+                    let chat = &mut ctx.state.chat_style;
+                    chat.font_mode = mode;
+                    let style = chat.preferred;
+                    selector.select_font(mode);
+                    ctx.send("SetChatStylePreference", |w| {
+                        w.int(style).int(mode);
+                    });
+                }
+                None => {}
+            }
+            return;
+        }
+        let on_styles = self
+            .chat_input
+            .as_ref()
+            .filter(|w| w.contains(x, y))
+            .and_then(|w| w.hit(x, y))
+            .is_some_and(|p| p.iter().any(|n| n == STYLES_REGION));
+        if on_styles && self.styles_enabled {
+            if self.selector.is_none() {
+                self.selector = self.build_selector(ctx);
+            }
+            if let Some(selector) = self.selector.as_mut() {
+                selector.open = !selector.open;
+                selector.select_font(ctx.state.chat_style.font_mode);
+            }
+            return;
+        }
+        if let Some(selector) = self.selector.as_mut() {
+            selector.open = false;
+        }
+    }
+}
+
+impl Module<Client> for Hud {
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match *event {
+            Event::Click { x, y } if ctx.state.room.is_some() => self.click(ctx, x as i32, y as i32),
+            Event::Hover { x, y } => {
+                if let Some(selector) = self.selector.as_mut().filter(|s| s.open) {
+                    selector.hover(x as i32, y as i32);
                 }
             }
-            root.resize(CHAT_WIDTH, CHAT_HEIGHT);
-            root
-        });
-        if let Some(input) = node.find_mut("chat_input") {
+            Event::RoomEntered { .. } => self.selector = None,
+            _ => {}
+        }
+    }
+
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if ctx.state.settings.stats {
+            Self::status(ctx.state, frame);
+        }
+        if ctx.state.boot.is_none() || ctx.state.room.is_none() {
+            return;
+        }
+        if self.chat_input.is_none() {
+            self.build(ctx);
+        }
+        let state = &mut *ctx.state;
+        let Some(boot) = state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        let Some(window) = self.chat_input.as_mut() else { return };
+        if let Some(input) = window.node_mut("chat_input") {
             if self.placeholder.is_empty() {
                 self.placeholder = input.caption.clone();
             }
@@ -85,11 +191,18 @@ impl Module<Client> for Hud {
             input.caption = if typing { state.input.clone() } else { self.placeholder.clone() };
             input.vars.insert("text_color".into(), if typing { "0x000000".into() } else { "0x777777".into() });
         }
-        let origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
+        window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
+        let origin = window.origin;
         state.ui.claim_rect(
             ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP),
             ui::window::Pointer::Text,
         );
-        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(node, origin);
+        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(&window.root, origin);
+        let anchor = window.rect_of(STYLES_REGION);
+        if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {
+            selector.place(anchor);
+            crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                .window(&selector.window, &mut state.ui);
+        }
     }
 }

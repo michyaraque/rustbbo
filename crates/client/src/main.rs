@@ -77,6 +77,7 @@ fn options() -> Options {
             "--ticket" => settings.ticket = args.next(),
             "--hotel" => settings.hotel = args.next(),
             "--fingerprint" => settings.fingerprint = args.next(),
+            "--var" => settings.variables.extend(args.next()),
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
             "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
             "--demo" => settings.demo = true,

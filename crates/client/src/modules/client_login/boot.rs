@@ -28,7 +28,7 @@ pub struct Booting {
     pub progress: Receiver<Progress>,
 }
 
-pub fn start(http: Http, copy: String, client_assets: String, hotel: String) -> Booting {
+pub fn start(http: Http, copy: String, client_assets: String, hotel: String, overrides: Vec<String>) -> Booting {
     let (tx, result) = bounded(1);
     let (step, progress) = crossbeam_channel::unbounded();
     std::thread::Builder::new()
@@ -37,13 +37,20 @@ pub fn start(http: Http, copy: String, client_assets: String, hotel: String) -> 
             let report = |p: Progress| {
                 let _ = step.send(p);
             };
-            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, report));
+            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, report));
         })
         .expect("spawn boot");
     Booting { result, progress }
 }
 
-fn boot(http: &Http, copy: &str, client_assets: &str, hotel: &str, report: impl Fn(Progress)) -> Result<Booted, String> {
+fn boot(
+    http: &Http,
+    copy: &str,
+    client_assets: &str,
+    hotel: &str,
+    overrides: &[String],
+    report: impl Fn(Progress),
+) -> Result<Booted, String> {
     let copy = copy.trim_end_matches('/');
     report(Progress::Step(STEPS[0]));
     report(Progress::Fonts(load_fonts(http, client_assets)?));
@@ -55,7 +62,8 @@ fn boot(http: &Http, copy: &str, client_assets: &str, hotel: &str, report: impl 
     let protocol = Protocol::from_json(&http.get_text(&format!("{copy}/protocols/{release}.json")).map_err(|e| e.to_string())?)
         .map_err(|e| e.to_string())?;
     report(Progress::Step(STEPS[3]));
-    let gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
+    let mut gamedata = Gamedata::load(http, copy, code(hotel)).map_err(|e| e.to_string())?;
+    gamedata.variables.extend(&overrides.join("\n"));
     report(Progress::Step(STEPS[4]));
     let content = ClientContent::load(http, client_assets, &gamedata)?;
     log::info!("release {release}: protocol and gamedata ready");

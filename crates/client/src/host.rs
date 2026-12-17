@@ -78,6 +78,7 @@ pub struct Settings {
     pub ticket: Option<String>,
     pub hotel: Option<String>,
     pub fingerprint: Option<String>,
+    pub variables: Vec<String>,
     pub gamedata: String,
     pub client_assets: String,
     pub demo: bool,
@@ -197,6 +198,7 @@ pub struct State {
     pub hud: HudLayout,
     pub focus: Option<Focus>,
     pub loading: Loading,
+    pub chat_style: ChatStyleState,
     pub modifiers: Modifiers,
     pub hover_tile: Option<(i32, i32)>,
     pub hover_wall: Option<room::scene::WallSpot>,
@@ -354,14 +356,44 @@ pub struct Me {
     pub name: String,
     pub figure: String,
     pub club_level: i32,
+    pub security_level: i32,
+    pub ambassador: bool,
     pub respect_left: i32,
 }
+
+const CLUB: i32 = 1;
+const EMPLOYEE: i32 = 4;
 
 impl Me {
     pub fn has_vip(&self) -> bool {
         self.club_level >= 2
     }
+
+    pub fn has_club(&self) -> bool {
+        self.club_level >= CLUB
+    }
+
+    pub fn is_employee(&self) -> bool {
+        self.security_level >= EMPLOYEE
+    }
 }
+
+#[derive(Debug, Clone)]
+pub struct ChatStyleState {
+    pub preferred: i32,
+    pub font_mode: i32,
+    pub chosen: Option<i32>,
+    pub nft: Vec<i32>,
+    pub purchasable: Vec<i32>,
+}
+
+impl Default for ChatStyleState {
+    fn default() -> Self {
+        Self { preferred: DEFAULT_CHAT_STYLE, font_mode: 0, chosen: None, nft: Vec::new(), purchasable: Vec::new() }
+    }
+}
+
+const DEFAULT_CHAT_STYLE: i32 = 1;
 
 impl State {
     pub fn typing(&mut self) -> &mut String {
