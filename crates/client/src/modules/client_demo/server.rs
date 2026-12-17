@@ -11,6 +11,7 @@ use tungstenite::{Message, WebSocket};
 use super::achievements;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
+use super::groups::{self, DemoGroups};
 use super::navigator;
 use super::pets::DemoPets;
 use super::quests::DemoQuests;
@@ -74,6 +75,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut badges = DemoBadges::default();
     let mut pets = DemoPets::default();
     let mut quests = DemoQuests::default();
+    let mut groups = DemoGroups::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -143,6 +145,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
+                name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "GetAchievements" => achievements::send_all(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
@@ -168,7 +171,13 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     room.move_wall_item(&mut out, id, &location)?;
                 }
                 "PlaceObject" => room.place_from_stock(&mut out, &r.string().unwrap_or_default())?,
-                "OpenFlatConnection" => room.enter(&mut out)?,
+                "OpenFlatConnection" => {
+                    let id = r.int().unwrap_or(0);
+                    room.enter(&mut out)?;
+                    out.send("RoomEntryInfo", |w| {
+                        w.int(id).bool(false);
+                    })?;
+                }
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
                     out.send("Expression", |w| {
