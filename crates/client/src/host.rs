@@ -49,6 +49,20 @@ pub enum Event {
     RoomEntered { room_id: i32 },
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
+    Alert(Alert),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlertKind {
+    Alert,
+    Confirm,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Alert {
+    pub kind: AlertKind,
+    pub title: String,
+    pub summary: String,
 }
 
 #[derive(Debug, Clone, Default)]

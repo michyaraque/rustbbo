@@ -1,3 +1,4 @@
+pub mod client_alert;
 pub mod client_demo;
 pub mod client_hud;
 pub mod client_login;
@@ -24,6 +25,7 @@ use crate::host::Modules;
 
 pub fn register(modules: &mut Modules) {
     modules
+        .register::<client_alert::Alerts>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
         .register::<client_login::Login>()

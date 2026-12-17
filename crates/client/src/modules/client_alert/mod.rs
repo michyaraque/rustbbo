@@ -1,0 +1,117 @@
+use framework::{Manifest, Module, ModuleDef};
+use ui::layout::{Node, localize};
+use ui::window::Window;
+
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
+use crate::windows::WindowPainter;
+
+const BUTTON_LIST: &str = "_alert_button_list";
+const UNUSED_BUTTONS: [&str; 2] = ["_alert_button_cancel", "_alert_button_custom"];
+const DESCRIPTION: &str = "DESCRIPTION";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Answer {
+    Ok,
+    Cancel,
+}
+
+fn classify(path: &[String]) -> Option<Answer> {
+    path.iter().find_map(|p| match p.as_str() {
+        "_alert_button_ok" => Some(Answer::Ok),
+        "_alert_button_cancel" | "header_button_close" => Some(Answer::Cancel),
+        _ => None,
+    })
+}
+
+struct Dialog {
+    window: Window,
+    placed: bool,
+}
+
+#[derive(Default)]
+pub struct Alerts {
+    open: Vec<Dialog>,
+}
+
+impl ModuleDef<Client> for Alerts {
+    const MANIFEST: Manifest = Manifest::new("client_alert").describe("Alert and confirm dialogs").autoload(15).layer(200);
+}
+
+fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Window {
+    let mut root = template.clone();
+    root.set_caption(&text(&alert.title));
+    if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
+        summary.caption = text(&alert.summary);
+    }
+    if alert.kind == AlertKind::Alert
+        && let Some(list) = root.find_mut(BUTTON_LIST)
+    {
+        list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
+    }
+    let mut window = Window::new(root);
+    window.arrange();
+    window
+}
+
+impl Module<Client> for Alerts {
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match event {
+            Event::Alert(alert) => {
+                let Some(boot) = ctx.state.boot.clone() else { return };
+                let ui = &boot.content.ui;
+                let template = match alert.kind {
+                    AlertKind::Alert => &ui.alert.root,
+                    AlertKind::Confirm => &ui.confirm.root,
+                };
+                let texts = &boot.gamedata.texts;
+                let window = build(template, alert, |t| localize(t, |k| texts.get(k)));
+                self.open.push(Dialog { window, placed: false });
+            }
+            Event::Hover { x, y } => {
+                if let Some(top) = self.open.last_mut() {
+                    top.window.hover(*x as i32, *y as i32, false);
+                }
+            }
+            Event::Click { x, y } => {
+                let (x, y) = (*x as i32, *y as i32);
+                let Some(top) = self.open.last() else { return };
+                if top.window.accepts(&ctx.state.ui, x, y) && top.window.hit(x, y).and_then(|p| classify(&p)).is_some() {
+                    self.open.pop();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if self.open.is_empty() {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        let state = &mut *ctx.state;
+        let screen = (state.screen.width as i32, state.screen.height as i32);
+        for dialog in &mut self.open {
+            if !dialog.placed {
+                crate::windows::autosize(&mut dialog.window, ui, &mut state.text);
+                let rect = dialog.window.root.rect;
+                dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+                dialog.placed = true;
+            }
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&dialog.window, &mut state.ui);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn buttons_answer_the_dialog() {
+        let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(classify(&path(&["_alert_frame", "_alert_button_list", "_alert_button_ok"])), Some(Answer::Ok));
+        assert_eq!(classify(&path(&["_alert_frame", "header_button_close"])), Some(Answer::Cancel));
+        assert_eq!(classify(&path(&["_alert_frame"])), None);
+    }
+}

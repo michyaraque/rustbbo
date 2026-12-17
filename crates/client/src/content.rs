@@ -222,6 +222,8 @@ pub struct UiContent {
     pub room_tag: Layout,
     pub room_property: Layout,
     pub catalog: CatalogLayouts,
+    pub alert: Layout,
+    pub confirm: Layout,
 }
 
 impl UiContent {
@@ -271,6 +273,7 @@ impl UiContent {
             grid_item_multi: parse(7, "grid_item_with_price_multi")?,
             confirmation: parse(7, "purchase_confirmation")?,
         };
+        let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -297,6 +300,8 @@ impl UiContent {
             purse,
             room_tools,
             catalog,
+            alert,
+            confirm,
         })
     }
 

@@ -206,11 +206,11 @@ impl Navigator {
         if self.pick_filter(x, y) {
             return;
         }
-        if self.room_popup.as_ref().is_some_and(|p| p.window.contains(x, y)) {
+        if self.room_popup.as_ref().is_some_and(|p| p.window.accepts(&ctx.state.ui, x, y)) {
             return;
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-        if !view.window.contains(x, y) {
+        if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }
         let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };

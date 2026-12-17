@@ -60,7 +60,7 @@ const TABS: &[TabDef] = &[
                 title: "Lighting",
                 icon: 34,
                 description: "Set the mood with lamps for every wall and floor.",
-                offers: &[("hc_wall_lamp", 3, 0), ("wallmirror", 2, 0), ("rare_dragonlamp*8", 25, 0)],
+                offers: &[("hc_wall_lamp", 3, 0), ("wallmirror", 2, 0), ("rare_dragonlamp*8", 2500, 0)],
             },
         ],
     },
