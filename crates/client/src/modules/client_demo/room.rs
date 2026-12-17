@@ -16,7 +16,7 @@ pub trait Sink {
 
 const STACK_STEP: f64 = 0.5;
 pub const MODEL: &str = "xxxxxxxxxxxxx\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxx0000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx111100000\rxxxx222200000\rxxxx222200000\rxxxxxxxxxxxxx\r";
-const DOOR: (i32, i32) = (3, 5);
+pub(super) const DOOR: (i32, i32) = (3, 5);
 const FLOOR_SIT: f64 = 0.5;
 
 const FURNI: &[(&str, i32, i32, f64, i32, &str)] = &[
