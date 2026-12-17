@@ -8,6 +8,7 @@ const CONTENT: &str = "_CONTENT";
 const COLORIZE: &str = "_COLORIZE";
 const ITEMLIST: &str = "_ITEMLIST";
 const SELECTOR: &str = "_SELECTOR";
+pub const INTERNAL: &str = "_INTERNAL";
 const ITEMGRID: &str = "_ITEMGRID";
 const POINTER: &str = "_POINTER";
 
@@ -70,6 +71,15 @@ fn margin(node: &Node, key: &str) -> Option<i32> {
     node.var(key).and_then(|v| v.parse().ok())
 }
 
+fn mark_internal(node: &mut Node) {
+    if !node.has_tag(INTERNAL) {
+        node.tags.push(INTERNAL.into());
+    }
+    for child in &mut node.children {
+        mark_internal(child);
+    }
+}
+
 pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Templates) {
     for child in &mut node.children {
         expand(child, descriptions, templates);
@@ -81,6 +91,7 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
     for internal in &mut shell.children {
         inherit(internal, node.style, &node.caption, color);
         expand(internal, descriptions, templates);
+        mark_internal(internal);
     }
     shell.resize(node.rect.w, node.rect.h);
     let mut originals = std::mem::take(&mut node.children);

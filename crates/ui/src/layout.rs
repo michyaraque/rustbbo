@@ -213,7 +213,7 @@ impl Node {
 
     pub fn set_caption(&mut self, text: &str) {
         fn inherited(node: &mut Node, text: &str) {
-            for child in &mut node.children {
+            for child in node.children.iter_mut().filter(|c| c.has_tag(crate::expand::INTERNAL)) {
                 if child.params & param::INHERIT_CAPTION != 0 {
                     child.caption = text.to_string();
                 }

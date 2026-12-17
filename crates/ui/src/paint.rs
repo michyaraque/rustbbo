@@ -197,14 +197,14 @@ impl<'a, S: Skins> Painter<'a, S> {
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
-        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text");
+        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text" | "link");
         let clip = if node.clipping && !sized_by_text { Some(inherited.clip.map_or(rect, |c| c.intersect(rect))) } else { inherited.clip };
         if out.is_empty() || self.clip != clip {
             self.clip = clip;
             out.push(Command::Clip(clip));
         }
         match &*node.kind {
-            "text" | "input" | "label" | "formatted_text" => {
+            "text" | "input" | "label" | "formatted_text" | "link" => {
                 if node.background && node.alpha > 0 {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND), effect: local });
                 }

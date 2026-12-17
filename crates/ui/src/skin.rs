@@ -15,6 +15,10 @@ impl Rect {
         Self { x, y, w, h }
     }
 
+    pub fn contains(self, x: i32, y: i32) -> bool {
+        x >= self.x && y >= self.y && x < self.x + self.w && y < self.y + self.h
+    }
+
     pub fn intersect(self, other: Rect) -> Rect {
         let (x0, y0) = (self.x.max(other.x), self.y.max(other.y));
         let (x1, y1) = ((self.x + self.w).min(other.x + other.w), (self.y + self.h).min(other.y + other.h));
