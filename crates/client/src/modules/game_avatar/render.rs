@@ -1,6 +1,7 @@
-use avatar::compose::{Carry, Composer, Gesture, Placed, Pose, Posture};
+use avatar::compose::{Carry, Composer, Gesture, Placed, Pose, Posture, Scale};
+use avatar::figure::FigureEntry;
 use proto::messages::UnitKind;
-use render::{Quad, TexRect};
+use render::Quad;
 
 use super::Unit;
 use crate::content::AvatarContent;
@@ -11,16 +12,18 @@ use crate::view::Painter;
 use assets::gamedata::Gamedata;
 
 const FRAME_MS: f64 = 82.0;
-const SHADOW: &str = "h_std_sd_1_0_0";
-const SHADOW_Y: f32 = -7.0;
-const SHADOW_Y_SITTING: f32 = 10.0;
+const SHADOW: &str = "std_sd_1_0_0";
+const SHADOW_LARGE: (f32, f32, f32) = (-17.0, -7.0, 10.0);
+const SHADOW_SMALL: (f32, f32, f32) = (-8.0, -3.0, 6.0);
+pub const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
 
 pub struct AvatarPainter<'a> {
     pub content: &'a AvatarContent,
     pub gamedata: &'a Gamedata,
     pub assets: &'a mut AssetStore,
     pub painter: &'a mut Painter,
-    pub white: TexRect,
+    pub scale: Scale,
+    pub placeholder: &'a [FigureEntry],
 }
 
 pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
@@ -47,30 +50,26 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
 
 impl AvatarPainter<'_> {
     pub fn paint(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, unit: &Unit, at: [f32; 2], depth: f64, time_ms: f64) {
-        if matches!(unit.info.kind, UnitKind::Pet | UnitKind::Unknown(_)) || unit.figure.is_empty() {
-            self.placeholder(at, depth);
+        if matches!(unit.info.kind, UnitKind::Pet | UnitKind::Unknown(_)) {
             return;
         }
-        let inputs = self.content.inputs();
-        let (gamedata, map) = (self.gamedata, &self.content.map);
-        let assets = &mut *self.assets;
         let pose = pose(unit, time_ms);
-        composer.libraries(&inputs, &unit.figure, pose, |lib| {
-            let (name, rev) = (map.name(lib), map.revision(lib));
-            let _ = assets.library(name, || gamedata.figure_url(name, rev));
-        });
-        composer.compose(&inputs, &StoreSource(self.assets), &unit.figure, pose, parts);
+        self.compose(composer, &unit.figure, pose, parts);
         if parts.is_empty() {
-            self.placeholder(at, depth);
+            let placeholder = self.placeholder;
+            self.compose(composer, placeholder, pose, parts);
         }
         let can_stand_up = unit.posture.as_deref() == Some("sit") && unit.can_stand_up;
+        let (sx, sy, sy_sitting) = if self.scale == Scale::Small { SHADOW_SMALL } else { SHADOW_LARGE };
+        let shadow = format!("{}_{SHADOW}", self.scale.prefix());
         if (matches!(pose.posture, Posture::Stand | Posture::Walk) || can_stand_up)
             && let Some(lib) = self.assets.peek("hh_human_body")
-            && let Some((tex, _)) = lib.sprite(SHADOW)
+            && let Some((tex, _)) = lib.sprite(&shadow)
         {
-            let y = if can_stand_up { SHADOW_Y_SITTING } else { SHADOW_Y };
-            self.painter.push(depth + 1.0, Quad::sprite(tex, at[0] - 17.0, at[1] + y, false).tint(0xFFFFFF, 50));
+            let y = if can_stand_up { sy_sitting } else { sy };
+            self.painter.push(depth + 1.0, Quad::sprite(tex, at[0] + sx, at[1] + y, false).tint(0xFFFFFF, 50));
         }
+        let map = &self.content.map;
         let count = parts.len();
         for (i, p) in parts.iter().enumerate() {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
@@ -82,7 +81,14 @@ impl AvatarPainter<'_> {
         }
     }
 
-    fn placeholder(&mut self, at: [f32; 2], depth: f64) {
-        self.painter.push(depth - 0.01, Quad::sprite(self.white, at[0] - 11.0, at[1] - 70.0, false).scaled(22.0, 70.0).tint(0x8A8A8A, 255));
+    fn compose(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose, parts: &mut Vec<Placed>) {
+        let inputs = self.content.inputs();
+        let (gamedata, map) = (self.gamedata, &self.content.map);
+        let assets = &mut *self.assets;
+        composer.libraries(&inputs, figure, pose, |lib| {
+            let (name, rev) = (map.name(lib), map.revision(lib));
+            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        });
+        composer.compose_scaled(&inputs, &StoreSource(self.assets), figure, pose, self.scale, parts);
     }
 }

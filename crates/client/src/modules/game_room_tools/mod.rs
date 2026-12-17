@@ -2,7 +2,7 @@ use framework::{Manifest, Module, ModuleDef};
 use ui::layout::Node;
 use ui::window::Window;
 
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::windows::WindowPainter;
 
 const LEFT: i32 = -5;
@@ -12,7 +12,6 @@ const HIDDEN: [&str; 4] = ["button_zoom", "button_achievements", "button_like", 
 const STRETCHED: [&str; 6] = ["side_bar_collapse", "button_collapse", "side_bar_expand", "button_expand", "itemlist_buttons", "window_bg"];
 const ARROWS: [&str; 2] = ["arrow_collapse", "arrow_expand"];
 const HISTORY: [&str; 3] = ["button_history_back", "button_history", "button_history_forward"];
-const MAX_ZOOM: i32 = 3;
 
 #[derive(Default)]
 pub struct RoomTools {
@@ -28,10 +27,6 @@ impl ModuleDef<Client> for RoomTools {
         .deps(&["game_room"])
         .autoload(37)
         .layer(94);
-}
-
-fn zoom_level(room_zoom: u32) -> i32 {
-    room_zoom.max(1).ilog2() as i32 + 1
 }
 
 impl RoomTools {
@@ -92,8 +87,8 @@ impl Module<Client> for RoomTools {
             Event::Click { x, y } => {
                 let Some(item) = window.hit(x as i32, y as i32).and_then(|p| p.last().cloned()) else { return };
                 match item.as_str() {
-                    "zoom_in_btn" => ctx.emit(Event::Zoom { level: (self.zoom + 1).min(MAX_ZOOM) }),
-                    "zoom_out_btn" => ctx.emit(Event::Zoom { level: (self.zoom - 1).max(1) }),
+                    "zoom_in_btn" => ctx.emit(Event::Zoom { level: (self.zoom + 1).min(MAX_ROOM_LEVEL) }),
+                    "zoom_out_btn" => ctx.emit(Event::Zoom { level: (self.zoom - 1).max(0) }),
                     "button_collapse" => self.collapsed = true,
                     "button_expand" => self.collapsed = false,
                     other => log::info!("room tools: {other} is not ported yet"),
@@ -115,12 +110,12 @@ impl Module<Client> for RoomTools {
             self.window = Some(window);
             self.zoom_caption = caption;
         }
-        self.zoom = zoom_level(ctx.state.screen.room_zoom);
+        self.zoom = ctx.state.screen.room_level;
         let caption = self.zoom_caption.replace("%zoom_level%", &self.zoom.to_string());
         if let Some(window) = self.window.as_mut() {
             window.caption("zoom_text", caption);
-            window.enable("zoom_in_btn", self.zoom < MAX_ZOOM);
-            window.enable("zoom_out_btn", self.zoom > 1);
+            window.enable("zoom_in_btn", self.zoom < MAX_ROOM_LEVEL);
+            window.enable("zoom_out_btn", self.zoom > 0);
         }
         self.layout(ctx.state.screen.height as i32);
         ctx.state.hud.room_tools_right = self.right();

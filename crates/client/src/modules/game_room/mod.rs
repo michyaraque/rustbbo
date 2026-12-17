@@ -8,13 +8,12 @@ use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL};
 use crate::modules::game_furni::actions;
 pub use planes::PlanePainter;
 pub use state::RoomView;
 
 const CURSOR: &str = "TileCursor";
-const MAX_ZOOM: i32 = 4;
 
 #[derive(Default)]
 pub struct Room {
@@ -46,6 +45,14 @@ impl ModuleDef<Client> for Room {
 }
 
 impl Room {
+    fn zoom_to(&mut self, ctx: &mut Ctx, level: i32) {
+        ctx.state.screen.set_room_level(level);
+        let out = ctx.state.screen.room_zoomed_out();
+        if let Some(view) = ctx.state.room.as_mut() {
+            view.set_zoomed_out(out);
+        }
+    }
+
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         if name == "RoomReady" {
             let m = RoomReady::parse(r)?;
@@ -74,6 +81,7 @@ impl Room {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
                 view.set_floor(FloorMap::parse(&m.map, m.small, m.fixed_walls_height));
+                ctx.state.screen.set_room_level(if m.small { NORMAL_ROOM_LEVEL - 1 } else { NORMAL_ROOM_LEVEL });
             }
             "HeightMap" => view.set_stack(HeightMap::parse(r)?),
             "HeightMapUpdate" => {
@@ -152,10 +160,10 @@ impl Module<Client> for Room {
             }
             Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
             Event::Wheel { steps, .. } => {
-                let zoom = (ctx.state.screen.room_zoom as i32 + steps).clamp(1, MAX_ZOOM);
-                ctx.state.screen.room_zoom = zoom as u32;
+                let level = ctx.state.screen.room_level + steps.signum();
+                self.zoom_to(ctx, level);
             }
-            Event::Zoom { level } => ctx.state.screen.room_zoom = 1u32 << (level - 1).clamp(0, 2),
+            Event::Zoom { level } => self.zoom_to(ctx, level),
             Event::Hover { x, y } if ctx.state.over_ui(x, y) => self.hover = None,
             Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
             Event::Hover { x, y } => {
