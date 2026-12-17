@@ -1,6 +1,6 @@
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    GetIgnoredUsers, IgnoreResult, UserObject, parse_account_preferences, parse_ignored_users, parse_style_change, parse_style_ids,
+    FigureUpdate, GetIgnoredUsers, IgnoreResult, UserObject, parse_account_preferences, parse_ignored_users, parse_style_change, parse_style_ids,
 };
 use proto::wire::Reader;
 
@@ -15,6 +15,7 @@ impl ModuleDef<Client> for Session {
     const MANIFEST: Manifest = Manifest::new("game_session").describe("The logged in user").autoload(15).packets(&[
         "UserObject",
         "UserRights",
+        "FigureUpdate",
         "AccountPreferences",
         "UserNftChatStyles",
         "UserPurchasableChatStyles",
@@ -48,6 +49,7 @@ impl Module<Client> for Session {
                         id: u.id,
                         name: u.name,
                         figure: u.figure,
+                        gender: u.sex.to_uppercase(),
                         club_level,
                         security_level,
                         ambassador,
@@ -64,6 +66,11 @@ impl Module<Client> for Session {
             "UserRights" => {
                 if let (Ok(club), Ok(security), Ok(ambassador), Some(me)) = (r.int(), r.int(), r.bool(), ctx.state.me.as_mut()) {
                     (me.club_level, me.security_level, me.ambassador) = (club, security, ambassador);
+                }
+            }
+            "FigureUpdate" => {
+                if let (Ok(update), Some(me)) = (FigureUpdate::parse(r), ctx.state.me.as_mut()) {
+                    (me.figure, me.gender) = (update.figure, update.gender);
                 }
             }
             "AccountPreferences" => {
