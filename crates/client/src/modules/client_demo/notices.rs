@@ -13,7 +13,10 @@ fn topic(name: &str, id: i32) -> CfhTopic {
 
 fn categories() -> Vec<CfhCategory> {
     vec![
-        CfhCategory { name: "trolling_bad_behavior".into(), topics: vec![topic("bullying", 6), topic("trolling", 9)] },
+        CfhCategory {
+            name: "trolling_bad_behavior".into(),
+            topics: vec![topic("bullying", 6), topic("trolling", 9), topic("inappropiate_room_group_event", 34)],
+        },
         CfhCategory { name: "scamming".into(), topics: vec![topic("scamsites", 14)] },
     ]
 }

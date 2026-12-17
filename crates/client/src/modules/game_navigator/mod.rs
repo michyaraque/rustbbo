@@ -12,8 +12,11 @@ use self::popup::RoomInfoPopup;
 use self::view::{Click, NavigatorView};
 use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
+use crate::notification::HelpRequest;
 use crate::windows::{WindowPainter, drop_list};
 use ui::window::Window;
+
+const ROOM_REPORT_ENABLED: &str = "room.report.enabled";
 
 const NAME: &str = "game_navigator";
 const SEARCH_FIELD: &str = "search";
@@ -191,7 +194,8 @@ impl Navigator {
         let (Some(boot), Some(view)) = (ctx.state.boot.clone(), self.view.as_ref()) else { return };
         let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
         let texts = boot.gamedata.clone();
-        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, &own, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
+        let report = texts.variables.get(ROOM_REPORT_ENABLED).is_some_and(|v| v == "true" || v == "1");
+        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, &own, report, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
         if let Some(row) = view.window.rect_of(&format!("room_{id}")) {
             let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
             popup.place((row.x + row.w, row.y + row.h / 2), screen);
@@ -211,7 +215,12 @@ impl Navigator {
         if self.pick_filter(x, y) {
             return;
         }
-        if self.room_popup.as_ref().is_some_and(|p| p.window.accepts(&ctx.state.ui, x, y)) {
+        if let Some(popup) = self.room_popup.as_ref().filter(|p| p.window.accepts(&ctx.state.ui, x, y)) {
+            if popup.window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "report_region")) {
+                let (room_id, name) = (popup.room_id, popup.room_name.clone());
+                self.room_popup = None;
+                ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id, name }));
+            }
             return;
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
