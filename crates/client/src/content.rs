@@ -356,6 +356,7 @@ pub struct UiContent {
     pub avatar_editor: crate::layouts::AvatarEditorLayouts,
     pub habbicons: crate::layouts::HabbiconLayouts,
     pub pages: crate::layouts::PagesLayouts,
+    pub floor_plan: crate::layouts::FloorPlanLayouts,
 }
 
 impl UiContent {
@@ -514,6 +515,7 @@ impl UiContent {
         let avatar_editor = crate::layouts::AvatarEditorLayouts::load(|name| parse(editor, name))?;
         let habbicons = crate::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
         let pages = crate::layouts::PagesLayouts::load(|name| parse(0, name), |name| bundles[0].text(http, name))?;
+        let floor_plan = crate::layouts::FloorPlanLayouts::load(|name| parse(0, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -576,6 +578,7 @@ impl UiContent {
             avatar_editor,
             habbicons,
             pages,
+            floor_plan,
         })
     }
 
