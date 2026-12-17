@@ -197,6 +197,7 @@ impl Navigator {
             popup.place((row.x + row.w, row.y + row.h / 2), screen);
         }
         crate::windows::autosize(&mut popup.window, &boot.content.ui, &mut ctx.state.text);
+        ctx.state.ui.activate(popup.window.id());
         self.room_popup = Some(popup);
     }
 
