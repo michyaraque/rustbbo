@@ -64,6 +64,15 @@ pub fn hotel_for_code(code: &str) -> String {
     }
 }
 
+pub fn hotel_for_environment(environment: &str) -> String {
+    match environment {
+        "en" => "com".into(),
+        "pt" => "com.br".into(),
+        "tr" => "com.tr".into(),
+        other => other.into(),
+    }
+}
+
 pub fn code(hotel: &str) -> &str {
     hotel.rsplit('.').next().unwrap_or(hotel)
 }
@@ -107,5 +116,6 @@ mod tests {
         assert_eq!(websocket_url("com"), "wss://game-us.habbo.com:30001/websocket");
         assert_eq!(websocket_url("com.tr"), "wss://game-tr.habbo.com:30001/websocket");
         assert_eq!(code("com.br"), "br");
+        assert_eq!(["en", "pt", "tr", "es"].map(hotel_for_environment), ["com", "com.br", "com.tr", "es"]);
     }
 }

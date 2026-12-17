@@ -166,7 +166,8 @@ fn snapshot(o: Options) {
                 None => {}
             }
         }
-        if !acted && engine.state.room.as_ref().is_some_and(|r| r.is_ready()) && simulated > o.seconds / 3.0 {
+        let sessionless = !engine.state.settings.demo && engine.state.settings.ticket.is_none();
+        if !acted && (sessionless || engine.state.room.as_ref().is_some_and(|r| r.is_ready())) && simulated > o.seconds / 3.0 {
             acted = true;
             if let Some((x, y)) = o.walk {
                 engine.emit(Event::TileClicked { x, y });
@@ -425,6 +426,12 @@ impl ApplicationHandler for App {
                 }
                 Key::Character(ref c) if self.ctrl && c == "-" => {
                     self.engine.state.screen.zoom = self.engine.state.screen.zoom.saturating_sub(1).max(1);
+                }
+                Key::Character(ref c) if self.ctrl && c.eq_ignore_ascii_case("v") => {
+                    if let Ok(pasted) = arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
+                        let line: String = pasted.lines().next().unwrap_or_default().chars().filter(|c| !c.is_control()).collect();
+                        self.engine.state.typing().push_str(&line);
+                    }
                 }
                 Key::Named(NamedKey::F11) => {
                     let screen = &mut self.engine.state.screen;

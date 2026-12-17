@@ -29,8 +29,31 @@ struct BundleEntry {
 }
 
 #[derive(Deserialize)]
+struct BundleAlias {
+    name: String,
+    #[serde(rename = "ref")]
+    target: String,
+}
+
+#[derive(Deserialize, Default)]
+struct BundleMeta {
+    #[serde(default)]
+    aliases: Vec<BundleAlias>,
+}
+
+#[derive(Deserialize)]
 struct BundleIndex {
     entries: Vec<BundleEntry>,
+    #[serde(default)]
+    meta: BundleMeta,
+}
+
+fn alias(files: &mut AHashMap<Box<str>, Box<str>>, aliases: impl Iterator<Item = (String, String)>) {
+    for (name, target) in aliases {
+        if let Some(file) = files.get(target.as_str()).cloned() {
+            files.entry(name.into_boxed_str()).or_insert(file);
+        }
+    }
 }
 
 pub struct Bundle {
@@ -47,13 +70,17 @@ impl Bundle {
         let base = format!("file://{root}/{folder}");
         let index: BundleIndex =
             serde_json::from_str(&http.get_text(&format!("{base}/bundle.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        let files = index.entries.into_iter().map(|e| (e.name.into_boxed_str(), e.file.into_boxed_str())).collect();
+        let mut files: AHashMap<Box<str>, Box<str>> =
+            index.entries.into_iter().map(|e| (e.name.into_boxed_str(), e.file.into_boxed_str())).collect();
+        alias(&mut files, index.meta.aliases.into_iter().map(|a| (a.name, a.target)));
         Ok(Self { base, files })
     }
 
     fn archive(http: &Http, url: &str) -> Result<Self, String> {
         let archive = assets::hab::HabArchive::parse(http.get(url).map_err(|e| e.to_string())?).map_err(|e| format!("{url}: {e}"))?;
-        let files = archive.entries.iter().map(|e| (e.name.clone().into_boxed_str(), e.name.clone().into_boxed_str())).collect();
+        let mut files: AHashMap<Box<str>, Box<str>> =
+            archive.entries.iter().map(|e| (e.name.clone().into_boxed_str(), e.name.clone().into_boxed_str())).collect();
+        alias(&mut files, archive.aliases.iter().map(|a| (a.name.clone(), a.target.clone())));
         http.mount(url, std::sync::Arc::new(archive));
         Ok(Self { base: url.to_string(), files })
     }
