@@ -273,6 +273,7 @@ pub struct GroupLayouts {
     pub room_info: Layout,
     pub members_window: Layout,
     pub member_entry: Layout,
+    pub club_required: Layout,
 }
 
 pub struct UiContent {
@@ -369,6 +370,7 @@ impl UiContent {
             room_info: parse(groups_bundle, "group_room_info")?,
             members_window: parse(groups_bundle, "guild_members_window")?,
             member_entry: parse(groups_bundle, "member_entry")?,
+            club_required: parse(groups_bundle, "club_required")?,
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let (style_menu, style_cell, font_cell) = (
