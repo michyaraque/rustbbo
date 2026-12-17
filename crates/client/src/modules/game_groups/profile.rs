@@ -7,7 +7,7 @@ use proto::messages::{
 use render::Quad;
 use ui::window::Window;
 
-use super::Dialog;
+use super::{Dialog, event_log};
 use super::images::BadgeImages;
 use super::profile_view::{self as view, Action, BADGE_SLOTS, BadgeDetails, DEFAULT_FIGURE, Header, RELATIONSHIPS};
 use super::view::Texts;
@@ -26,6 +26,9 @@ const FRIEND_BAR_CATEGORY: &str = "Navigation";
 const FRIEND_BAR_TYPE: &str = "Friend Bar";
 const FIND_FRIENDS_ACTION: &str = "find_friends_btn_click";
 const FRIENDLY_THRESHOLD: f64 = 3.0;
+const NAME_CHANGE_LINK: &str = "avatareditor/namechange";
+const AVATAR_EDITOR_LINK: &str = "avatareditor/open";
+const BADGES_LINK: &str = "inventory/open/badges";
 const SOUTH_EAST: u8 = 2;
 const SOUTH_WEST: u8 = 4;
 const AVATAR: Portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: false };
@@ -36,6 +39,7 @@ struct Figure {
     source: String,
     parsed: Vec<FigureEntry>,
     quads: Vec<Quad>,
+    size: (i32, i32),
 }
 
 impl Figure {
@@ -44,6 +48,7 @@ impl Figure {
         if self.source != figure {
             self.source = figure.to_string();
             self.parsed = parse_figure(figure);
+            self.size = (0, 0);
         }
     }
 }
@@ -74,12 +79,6 @@ pub struct Profile {
 
 fn texts(ctx: &Ctx) -> Option<Texts> {
     ctx.state.boot.as_ref().map(|b| Texts(b.gamedata.clone()))
-}
-
-fn event_log(ctx: &mut Ctx, category: &str, kind: &str, action: &str) {
-    ctx.send("EventLog", |w| {
-        w.str(category).str(kind).str(action).str("").int(0);
-    });
 }
 
 pub fn last_login(texts: &Texts, seconds: i32) -> String {
@@ -368,9 +367,15 @@ impl Profile {
                 self.selected = group.group_id;
             }
             Action::ChangeName if !self.own(ctx) => {}
-            Action::ChangeLooks | Action::ChangeBadges | Action::ChangeName | Action::BadgeCount | Action::ViewGroups => {
-                log::info!("extended profile: {action:?} is not ported yet");
-            }
+            Action::ChangeName => ctx.emit(Event::ClientLink(NAME_CHANGE_LINK.into())),
+            Action::ChangeLooks => ctx.emit(Event::ClientLink(AVATAR_EDITOR_LINK.into())),
+            Action::ChangeBadges => ctx.emit(Event::ClientLink(BADGES_LINK.into())),
+            Action::BadgeCount => ctx.emit(Event::ClientLink(super::badge_leaderboard_link(
+                super::LEADERBOARD_TOTAL_BADGES,
+                super::LEADERBOARD_DEFAULT_RARITY,
+                super::LEADERBOARD_DEFAULT_PAGE,
+            ))),
+            Action::ViewGroups => ctx.emit(Event::NavigatorSearch { code: super::GUILD_BASE_SEARCH }),
         }
     }
 
@@ -415,13 +420,32 @@ impl Profile {
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+        let template = &boot.content.ui.groups.profile.root;
+        let window = self.dialog.window.as_mut();
+        let head_names = RELATIONSHIPS.map(|(_, n)| view::head_slot(n));
+        let mut resized: Vec<(&str, (i32, i32))> = Vec::new();
         let avatar = &mut self.avatar;
-        faces.at_origin(&mut self.composer, &avatar.parsed, AVATAR, &mut avatar.quads);
-        for head in &mut self.heads {
+        let size = faces.at_origin(&mut self.composer, &avatar.parsed, AVATAR, &mut avatar.quads);
+        if size != (0, 0) && size != avatar.size {
+            avatar.size = size;
+            resized.push((view::AVATAR_SLOT, size));
+        }
+        for (head, name) in self.heads.iter_mut().zip(&head_names) {
             if head.source.is_empty() {
                 head.set(DEFAULT_FIGURE);
             }
-            faces.at_origin(&mut self.composer, &head.parsed, HEAD, &mut head.quads);
+            let size = faces.at_origin(&mut self.composer, &head.parsed, HEAD, &mut head.quads);
+            if size != (0, 0) && size != head.size {
+                head.size = size;
+                resized.push((name.as_str(), size));
+            }
+        }
+        if let Some(window) = window {
+            for (name, size) in resized {
+                if let Some(base) = template.find(name).map(|n| n.rect) {
+                    view::fit_figure(window, name, base, size);
+                }
+            }
         }
     }
 
