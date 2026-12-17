@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 73 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 9 757 |
-| largest file | | under 400 lines |
+| files | 6254 | 247 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 45 730 |
+| largest file | | 838 lines; 7 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -26,32 +26,38 @@ Status: done, partial, missing.
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
 | html5/protocol.js, HabboMessages | proto::protocol | done (words/wordsFor not applied) |
-| game/communication/messages (2221 files) | proto::messages | partial: room entry, objects, items, units, chat |
+| game/communication/messages (2221 files) | proto::messages | partial: room entry, objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | game/session/furniture (furnidata) | assets::gamedata | done |
 | html5/cache.js | assets::cache, assets::fetch | done |
 | room/utils/RoomGeometry | room::geometry | done |
 | game/room/object/RoomPlaneParser, RoomWallData | room::planes | done, golden parity |
 | room visualization planes, PlaneRasterizer, materials | room::materials, client::game_room::planes | partial: first cell only, no landscapes, door mask only |
-| furniture visualizations (static, animated) | room::furni | partial: no pets, posters, special types |
+| furniture visualizations (static, animated) | room::furni | partial: gift wrapping; no pets (AnimatedPetVisualization), posters, special types |
 | LegacyWallGeometry | room::scene::WallSpot | done |
 | room/renderer (sprite canvas, sorting) | client::view::Painter | done |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
-| game/freeflowchat | client::game_chat | partial: bubbles, faces; no history, no flow scrolling |
-| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, surfaces, clipping, box sizers, item lists, scroll viewports, drop lists, text focus and caret, word wrap, autosize, drag handles |
+| game/freeflowchat | client::game_chat, client::client_hud::styles | partial: bubbles, faces, markup, bubble style selector; no history, no flow scrolling, no font size scaling |
+| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, BitmapDataRenderer placement, text focus and caret, word wrap, autosize, drag handles; no horizontal scrollbars, tooltips, html text |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input, furni infostand, avatar menus, room tools |
-| game/toolbar | client::client_toolbar, game_purse | partial: bottom bar, me icon, purse; no me menu, settings, seasonal rows |
-| game/friendbar | client::game_friend_bar | partial: online friend tabs, paging, collapse; no selection controls, notifications |
+| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse, extension stack; no settings, seasonal rows |
+| game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets, notifications |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup; no tiles, quick links, saved searches, preferences |
-| game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabbed window, navigation tree, default_3x3 page with grid, product view with room previewer and rotation, price badge, purchase confirmation, alerts; no search, gifts, other layouts, quantity spinner |
+| game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert and confirm |
-| game/inventory | client::game_inventory | partial: furni tab, badges tab (wear, rarity, achievements); no pets, bots, filters, unseen reset |
-| friendlist, messenger, groups, quest, help, moderation, sound | | missing |
-| game/roomevents (wired) | | missing |
-| room zoom, camera follow | client::game_room | partial: pan, integer zoom |
+| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters; no pet images, holiday, rarity overlay, unseen reset |
+| game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
+| game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats, report |
+| game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members; no guild creation and management, extended profile |
+| game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; no resolutions, level-up notification bubble |
+| game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
+| game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; no settings or playlist UI |
+| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, common trigger/action/condition/addon/selector types; no variables, advanced sections, frame menu, highlighter |
+| help, moderation, notifications, campaign, nux | | missing |
+| room zoom, camera follow | client::game_room | partial: pan, reference zoom levels 0 to 5, normal zoom on entry; no small avatars at level 0 |
 
 ## 3. Roadmap
 
@@ -84,12 +90,26 @@ Phase C, interface
 - [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use, drag to rotate the own avatar, look at users, system cursors
 - [x] catalog: index, tabs, tree, default 3x3 pages, room previewer, purchases, alerts
 - [x] catalog: search, front page, vouchers, purchase flight to the toolbar
-- [ ] catalog: gifts, other layouts, multiple purchase
+- [x] catalog: gifts, info and bundle layouts, trophies, multiple purchase
+- [ ] catalog: spaces_new, pets, club, marketplace, recycler layouts
 - [x] inventory badges
-- [ ] inventory pets, bots
+- [x] inventory filters, pets, bots
+- [ ] pet visualization for inventory images
+- [x] hotel view backgrounds
+- [x] scrollbars
 
 Phase D, the rest of the hotel
-- [ ] friends, messenger, groups, achievements, quests, help, moderation, sound, wired
+- [x] friend list and messenger (core)
+- [x] groups: info, badges, members, room panel
+- [ ] groups: creation and management, badge editor
+- [x] achievements window, progression menu, quests
+- [x] sound manager and trax
+- [x] wired configuration window (core element types)
+- [ ] notifications, help, moderation
+
+Phase E, consolidation
+- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), proto wired, content, ui window
+- [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 ## 4. Verification
 
