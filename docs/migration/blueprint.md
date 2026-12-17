@@ -147,6 +147,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] avatar editor and wardrobe (`avatar-editor-com`)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
 - [ ] group forums (forum list, threads, posts, moderation)
+- [ ] progression menu: leaderboards (badge and competition leaderboards)
+- [ ] progression menu: introduction and the reward track / battle pass (`game/quest/rewardtrack`)
 - [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
 
 ## 4. Verification
