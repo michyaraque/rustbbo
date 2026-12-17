@@ -59,6 +59,7 @@ pub enum Logic {
     Chest,
     Branding,
     Stickie,
+    Pushable,
 }
 
 impl Logic {
@@ -71,6 +72,7 @@ impl Logic {
             "furniture_furnichest" | "furniture_coinschest" => Self::Chest,
             "furniture_bg" | "furniture_bb" => Self::Branding,
             "furniture_stickie" => Self::Stickie,
+            super::pushable::LOGIC_TYPE => Self::Pushable,
             _ => Self::Plain,
         }
     }
@@ -118,6 +120,10 @@ impl Logic {
             }
             Self::Branding => {
                 *object_state = 0;
+                return;
+            }
+            Self::Pushable => {
+                *object_state = super::pushable::animation_value(state);
                 return;
             }
             Self::Plain | Self::Stickie => {}

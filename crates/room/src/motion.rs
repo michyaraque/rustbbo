@@ -23,7 +23,7 @@ pub struct MovingObject {
     delta: DVec3,
     last_update: i64,
     change_time: i64,
-    interval: i64,
+    interval: f64,
     overshoot: Option<i64>,
     curve: Option<f64>,
 }
@@ -36,7 +36,7 @@ impl MovingObject {
             delta: DVec3::ZERO,
             last_update: 0,
             change_time: 0,
-            interval: DEFAULT_UPDATE_INTERVAL,
+            interval: DEFAULT_UPDATE_INTERVAL as f64,
             overshoot: None,
             curve: None,
         }
@@ -63,29 +63,40 @@ impl MovingObject {
 
     pub fn move_to(&mut self, location: DVec3, m: Move, now: i64) {
         self.set_location(location);
-        self.interval = m.animation_time.unwrap_or(DEFAULT_UPDATE_INTERVAL).max(1);
+        self.interval = m.animation_time.unwrap_or(DEFAULT_UPDATE_INTERVAL).max(1) as f64;
         self.overshoot = m.overshoot.filter(|&o| o != 0);
         self.curve = m.curve.filter(|c| !c.is_nan() && *c != 0.0);
         self.change_time = if self.last_update > 0 { self.last_update } else { now };
         self.delta = m.target.unwrap_or(location) - self.loc;
         if let Some(overshoot) = self.overshoot
-            && self.interval != 0
+            && self.interval != 0.0
         {
+            let overshoot = overshoot as f64;
             let z = self.delta.z;
-            self.delta *= (self.interval + overshoot) as f64 / self.interval as f64;
+            self.delta *= (self.interval + overshoot) / self.interval;
             self.delta.z = z;
             self.interval += overshoot;
         }
     }
 
+    pub fn set_interval(&mut self, interval: f64) {
+        self.interval = if interval <= 0.0 { 1.0 } else { interval };
+        self.overshoot = None;
+        self.curve = None;
+    }
+
+    fn half_interval(&self) -> f64 {
+        if self.interval.is_finite() { ((self.interval as i64 as i32) >> 1) as f64 } else { 0.0 }
+    }
+
     pub fn update(&mut self, now: i64) {
         if self.is_moving() {
-            let mut elapsed = now - self.change_time;
-            if elapsed == self.interval >> 1 {
-                elapsed += 1;
+            let mut elapsed = (now - self.change_time) as f64;
+            if elapsed == self.half_interval() {
+                elapsed += 1.0;
             }
             elapsed = elapsed.min(self.interval);
-            let mut at = self.loc + self.delta * (elapsed as f64 / self.interval as f64);
+            let mut at = self.loc + self.delta * (elapsed / self.interval);
             at.z += self.curve_offset(elapsed);
             self.location = at;
             if elapsed == self.interval {
@@ -95,9 +106,9 @@ impl MovingObject {
         self.last_update = now;
     }
 
-    fn curve_offset(&self, elapsed: i64) -> f64 {
+    fn curve_offset(&self, elapsed: f64) -> f64 {
         let Some(curve) = self.curve else { return 0.0 };
-        let (e, t) = (elapsed as f64, self.interval as f64);
+        let (e, t) = (elapsed, self.interval);
         4.0 * ((curve / 100.0) * (self.delta.length() / 4.0) / (t * t)) * e * (t - e)
     }
 }
@@ -137,6 +148,28 @@ mod tests {
         m.move_to(tile(0.0, 0.0, 0.0), step, 1);
         m.update(501);
         assert_eq!(m.position(), tile(2.5, 0.0, 1.0));
+    }
+
+    #[test]
+    fn a_fractional_interval_still_completes() {
+        let mut m = MovingObject::at(tile(0.0, 0.0, 0.0));
+        m.move_to(tile(0.0, 0.0, 0.0), Move::to(Some(tile(1.0, 0.0, 0.0))), 100);
+        m.set_interval(500.0 / 3.0);
+        m.update(183);
+        assert!((m.position().x - 84.0 / (500.0 / 3.0)).abs() < 1e-9);
+        m.update(300);
+        assert_eq!(m.position(), tile(1.0, 0.0, 0.0));
+        assert!(!m.is_moving());
+    }
+
+    #[test]
+    fn an_infinite_interval_never_leaves_the_start() {
+        let mut m = MovingObject::at(tile(0.0, 0.0, 0.0));
+        m.move_to(tile(0.0, 0.0, 0.0), Move::to(Some(tile(1.0, 0.0, 0.0))), 100);
+        m.set_interval(f64::INFINITY);
+        m.update(10_000);
+        assert_eq!(m.position(), tile(0.0, 0.0, 0.0));
+        assert!(m.is_moving());
     }
 
     #[test]
