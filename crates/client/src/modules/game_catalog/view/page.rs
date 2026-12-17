@@ -2,7 +2,7 @@ use ui::layout::Node;
 
 use super::{CANVAS, CatalogView, Featured, OfferCard, PREVIEW, Product, ROTATE, bundle_slot, offer_slot, set_var};
 use crate::content::CatalogLayouts;
-use crate::modules::game_catalog::price::{Price, fill_price, icon_style};
+use crate::modules::game_catalog::price::{Price, fill_price};
 
 const SELECTED_OUTLINE: u32 = 0x63C5E9;
 const PRODUCT_TEXT: &str = "0x000000";
@@ -197,7 +197,7 @@ impl CatalogView {
                 n.caption = price.points.to_string();
             }
             if let Some(n) = node.find_mut("currency_indicator_bitmap_right") {
-                n.style = icon_style(price.points_type, false);
+                n.style = self.currency.style(price.points_type, false);
             }
         }
         node
@@ -221,7 +221,7 @@ impl CatalogView {
         badge.name = "price_badge".into();
         badge.color = Some(badge_color(price));
         if let Some(holder) = badge.find_mut("price_box_new") {
-            holder.children = vec![fill_price(&self.templates.price, price)];
+            holder.children = vec![fill_price(&self.templates.price, price, &self.currency)];
         }
         badge
     }

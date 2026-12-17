@@ -5,7 +5,7 @@ use ui::window::Window;
 
 use super::categories::Category;
 use super::controller::Controller;
-use super::currency::icon_style;
+use crate::activity_points::icon_style;
 use super::progress::{ProgressBar, attach};
 use crate::content::AchievementLayouts;
 use crate::modules::game_inventory::badges::{badge_description, badge_name, split_level};

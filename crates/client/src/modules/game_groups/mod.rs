@@ -796,7 +796,9 @@ impl Module<Client> for Groups {
         let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
         let attach = Texts(boot.gamedata.clone()).flag(ROOM_INFO_ATTACH);
         if attach && self.room.visible() {
-            ctx.state.extensions.attach(Extension::RoomGroupInfo, self.room.height());
+            ctx.state.extensions.attach_before(Extension::RoomGroupInfo, self.room.height(), |e| {
+                matches!(e, Extension::QuestTracker(_) | Extension::RoomEvent)
+            });
         } else {
             ctx.state.extensions.detach(Extension::RoomGroupInfo);
         }
