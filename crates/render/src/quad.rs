@@ -1,0 +1,134 @@
+use crate::atlas::TexRect;
+use crate::filter::Filter;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum Blend {
+    #[default]
+    Normal,
+    Add,
+    Darken,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Quad {
+    pub origin: [f32; 2],
+    pub axis_x: [f32; 2],
+    pub axis_y: [f32; 2],
+    pub tex: TexRect,
+    pub repeat: [f32; 2],
+    pub offset: [f32; 2],
+    pub color: [u8; 4],
+    pub add: [u8; 3],
+    pub clip: Clip,
+    pub greyscale: bool,
+    pub blend: Blend,
+    pub filter: Option<&'static Filter>,
+}
+
+pub(crate) const GREYSCALE: u8 = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub enum Clip {
+    #[default]
+    None,
+    Rect {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+    },
+    Circle {
+        cx: f32,
+        cy: f32,
+        r: f32,
+    },
+}
+
+impl Clip {
+    pub(crate) fn encode(self) -> ([f32; 4], u8) {
+        match self {
+            Clip::None => ([0.0; 4], 0),
+            Clip::Rect { x, y, w, h } => ([x, y, x + w, y + h], 1),
+            Clip::Circle { cx, cy, r } => ([cx, cy, r, 0.0], 2),
+        }
+    }
+}
+
+impl Quad {
+    pub fn sprite(tex: TexRect, x: f32, y: f32, flip: bool) -> Self {
+        Self {
+            origin: [x, y],
+            axis_x: [tex.w as f32, 0.0],
+            axis_y: [0.0, tex.h as f32],
+            tex,
+            repeat: [if flip { -1.0 } else { 1.0 }, 1.0],
+            offset: [0.0, 0.0],
+            color: [255; 4],
+            add: [0; 3],
+            clip: Clip::None,
+            greyscale: false,
+            blend: Blend::Normal,
+            filter: None,
+        }
+    }
+
+    pub fn scaled(mut self, w: f32, h: f32) -> Self {
+        self.axis_x = [w, 0.0];
+        self.axis_y = [0.0, h];
+        self
+    }
+
+    pub fn tint(mut self, rgb: u32, alpha: u8) -> Self {
+        self.color = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, alpha];
+        self
+    }
+
+    pub fn brighten(mut self, rgb: u32) -> Self {
+        self.add = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8];
+        self
+    }
+
+    pub fn translated(mut self, dx: f32, dy: f32) -> Self {
+        self.origin = [self.origin[0] + dx, self.origin[1] + dy];
+        self.clip = match self.clip {
+            Clip::None => Clip::None,
+            Clip::Rect { x, y, w, h } => Clip::Rect { x: x + dx, y: y + dy, w, h },
+            Clip::Circle { cx, cy, r } => Clip::Circle { cx: cx + dx, cy: cy + dy, r },
+        };
+        self
+    }
+
+    pub fn greyscale(mut self) -> Self {
+        self.greyscale = true;
+        self
+    }
+
+    pub fn clip(mut self, clip: Clip) -> Self {
+        self.clip = clip;
+        self
+    }
+
+    pub fn blend(mut self, blend: Blend) -> Self {
+        self.blend = blend;
+        self
+    }
+
+    pub fn filter(mut self, filter: Option<&'static Filter>) -> Self {
+        self.filter = filter;
+        self
+    }
+}
+
+#[derive(Default)]
+pub struct DrawList {
+    pub quads: Vec<Quad>,
+}
+
+impl DrawList {
+    pub fn clear(&mut self) {
+        self.quads.clear();
+    }
+    pub fn push(&mut self, q: Quad) {
+        self.quads.push(q);
+    }
+}

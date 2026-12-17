@@ -1,0 +1,265 @@
+use super::form::{Control, ControlId, delay_mode_options};
+use super::hit::Hit;
+use super::layout::slider_reference;
+use super::menu::item_at;
+use super::style::WiredStyle;
+use super::{FIELD, ModeMenu, NAME, Wired};
+use crate::host::{Ctx, Focus};
+
+const MODE_MENU_WIDTH: i32 = 90;
+const CONFIRM_OK: &str = "_alert_button_ok";
+const CONFIRM_CANCEL: [&str; 2] = ["_alert_button_cancel", "header_button_close"];
+
+impl Wired {
+    fn with_control(&mut self, id: ControlId, f: impl FnOnce(&mut Control)) {
+        let Some(editor) = self.editor.as_mut() else { return };
+        if let Some(control) = editor.form.control_mut(id) {
+            f(control);
+        }
+        editor.element.changed(&mut editor.form);
+        self.dirty = true;
+    }
+
+    fn focus(&mut self, ctx: &mut Ctx, id: ControlId) {
+        let Some(editor) = self.editor.as_ref() else { return };
+        let text = match editor.form.control(id) {
+            Some(Control::Input(t)) if !t.disabled => t.text.clone(),
+            Some(Control::Slider(s)) => s.number.as_ref().map(|n| n.text.clone()).unwrap_or_default(),
+            Some(Control::Delay(d)) => d.number.text.clone(),
+            _ => return,
+        };
+        self.focused = Some(id);
+        ctx.state.focus = Some(Focus::new(NAME, FIELD, text));
+        self.dirty = true;
+    }
+
+    pub(super) fn typed(&mut self, text: &str) -> Option<String> {
+        let id = self.focused?;
+        let editor = self.editor.as_mut()?;
+        let accepted = match editor.form.control_mut(id)? {
+            Control::Input(t) => {
+                if t.text == text {
+                    return None;
+                }
+                t.set(text);
+                t.text.clone()
+            }
+            Control::Slider(s) => {
+                let number = s.number.as_ref()?;
+                if number.text == text {
+                    return None;
+                }
+                let filtered: String = text.chars().filter(|&c| number.allows(c)).collect();
+                s.typed(&filtered);
+                filtered
+            }
+            Control::Delay(d) => {
+                if d.number.text == text {
+                    return None;
+                }
+                let filtered: String = text.chars().filter(|&c| d.number.allows(c)).collect();
+                d.typed(&filtered);
+                filtered
+            }
+            _ => return None,
+        };
+        editor.element.changed(&mut editor.form);
+        self.dirty = true;
+        (accepted != text).then_some(accepted)
+    }
+
+    fn close_menu(&mut self) {
+        self.menu_open = false;
+        self.menu_window = None;
+        self.menu.hovered = None;
+    }
+
+    pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.confirm.is_some() {
+            return;
+        }
+        if self.menu_window.as_ref().is_some_and(|m| m.contains(x, y)) {
+            return;
+        }
+        self.close_menu();
+        let Some(window) = self.window.as_ref() else { return };
+        if !window.accepts(&ctx.state.ui, x, y) {
+            return;
+        }
+        if let Some(Hit::Knob(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p)) {
+            self.knob = Some(id);
+            return;
+        }
+        if window.drag_handle(x, y) {
+            self.drag = Some((x - window.origin.0, y - window.origin.1));
+        }
+    }
+
+    pub(super) fn hover(&mut self, x: i32, y: i32) {
+        if let (Some((dx, dy)), Some(window)) = (self.drag, self.window.as_mut()) {
+            window.origin = (x - dx, y - dy);
+        }
+        if let Some(id) = self.knob {
+            self.drag_knob(id, x);
+        }
+        if let Some(c) = self.confirm.as_mut() {
+            c.window.hover(x, y, false);
+            return;
+        }
+        if let Some(menu) = self.mode_menu.as_mut() {
+            menu.window.hover(x, y, false);
+        }
+        if let Some(menu) = self.menu_window.as_ref() {
+            let hovered = menu.hit(x, y).and_then(|p| item_at(&p));
+            if hovered != self.menu.hovered {
+                self.menu.hovered = hovered;
+                self.dirty = true;
+            }
+        }
+        if let Some(window) = self.window.as_mut() {
+            window.hover(x, y, false);
+        }
+    }
+
+    fn drag_knob(&mut self, id: ControlId, x: i32) {
+        let Some(window) = self.window.as_ref() else { return };
+        let Some((area, reference)) = slider_reference(&window.root, id) else { return };
+        let local = (x - window.origin.0 - area.x).clamp(0, reference.max(0));
+        self.with_control(id, |control| match control {
+            Control::Slider(s) => {
+                s.bar.drag_to(local, reference);
+                s.slider_changed();
+            }
+            Control::Delay(d) => {
+                d.active_mut_bar().drag_to(local, reference);
+                d.slider_changed();
+            }
+            _ => {}
+        });
+    }
+
+    fn menu_clicked(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        let Some(menu) = self.menu_window.as_ref() else { return false };
+        if !menu.contains(x, y) {
+            self.close_menu();
+            return false;
+        }
+        let action = menu.hit(x, y).and_then(|p| item_at(&p)).and_then(|i| self.menu.action(i));
+        let Some(action) = action.filter(|a| !a.disabled(self.permissions(ctx))) else { return true };
+        if !action.has_checkbox() {
+            self.close_menu();
+        }
+        self.menu_action(ctx, action);
+        true
+    }
+
+    pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(c) = self.confirm.as_ref() {
+            if !c.window.accepts(&ctx.state.ui, x, y) {
+                return;
+            }
+            let path = c.window.hit(x, y).unwrap_or_default();
+            if path.iter().any(|p| p == CONFIRM_OK) {
+                self.confirm = None;
+                self.confirmed(ctx);
+            } else if path.iter().any(|p| CONFIRM_CANCEL.contains(&p.as_str())) {
+                self.confirm = None;
+            }
+            return;
+        }
+        if let Some(menu) = self.mode_menu.take()
+            && menu.window.contains(x, y)
+        {
+            let index = menu.window.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")?.parse::<usize>().ok()));
+            if let Some(mode) = index.and_then(|i| delay_mode_options().get(i).map(|o| o.0)) {
+                self.with_control(menu.control, |c| {
+                    if let Control::Delay(d) = c {
+                        d.set_mode(mode);
+                    }
+                });
+            }
+            return;
+        }
+        if self.menu_clicked(ctx, x, y) {
+            return;
+        }
+        let Some(window) = self.window.as_ref() else { return };
+        if !window.accepts(&ctx.state.ui, x, y) {
+            return;
+        }
+        let Some(hit) = window.hit(x, y).and_then(|p| Hit::from_path(&p)) else { return };
+        match hit {
+            Hit::Close | Hit::Cancel => self.close(ctx),
+            Hit::Menu => {
+                self.close_menu();
+                self.menu_open = true;
+            }
+            Hit::Save => {
+                if !self.editor.as_ref().is_some_and(|e| e.save_disabled()) {
+                    self.save(ctx);
+                }
+            }
+            Hit::Snapshot => {
+                if let Some(id) = self.editor.as_ref().map(|e| e.def.id) {
+                    ctx.send("ApplySnapshot", |w| {
+                        w.int(id);
+                    });
+                }
+            }
+            Hit::Radio(id, option) => self.with_control(id, |c| {
+                if let Control::Radio(r) = c {
+                    r.select(option);
+                }
+            }),
+            Hit::Check(id, option) => self.with_control(id, |c| {
+                if let Control::Checks(checks) = c {
+                    let on = checks.get(option);
+                    checks.set(option, !on);
+                }
+            }),
+            Hit::Input(id) | Hit::Number(id) => self.focus(ctx, id),
+            Hit::Left(id) | Hit::Right(id) => {
+                let right = matches!(hit, Hit::Right(_));
+                self.with_control(id, |c| match c {
+                    Control::Slider(s) => {
+                        if right {
+                            s.bar.right()
+                        } else {
+                            s.bar.left()
+                        }
+                        s.slider_changed();
+                    }
+                    Control::Delay(d) => {
+                        let bar = d.active_mut_bar();
+                        if right {
+                            bar.right()
+                        } else {
+                            bar.left()
+                        }
+                        d.slider_changed();
+                    }
+                    _ => {}
+                });
+            }
+            Hit::Knob(_) => {}
+            Hit::Mode(id) => self.open_mode_menu(ctx, id),
+        }
+    }
+
+    fn open_mode_menu(&mut self, ctx: &Ctx, id: ControlId) {
+        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.as_ref(), self.window.as_ref(), self.editor.as_ref()) else {
+            return;
+        };
+        let Some(delay) = editor.form.delay(id) else { return };
+        let Some(button) = window.rect_of(&Hit::Mode(id).name()) else { return };
+        let ui = &boot.content.ui;
+        let texts = &boot.gamedata.texts;
+        let mut menu = WiredStyle::new(&ui.wired_style.root).dropdown();
+        menu.rect.w = MODE_MENU_WIDTH;
+        menu.items = delay_mode_options().iter().map(|(_, key)| texts.get(key).unwrap_or_else(|| key.to_string())).collect();
+        let selected = delay_mode_options().iter().position(|(m, _)| *m == delay.mode).unwrap_or(0);
+        let mut list = crate::windows::drop_list(ui, &menu, selected);
+        list.origin = (button.x + button.w - MODE_MENU_WIDTH, button.y + button.h);
+        self.mode_menu = Some(ModeMenu { control: id, window: list });
+    }
+}

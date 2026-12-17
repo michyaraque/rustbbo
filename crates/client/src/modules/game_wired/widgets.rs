@@ -1,0 +1,224 @@
+use ui::layout::Node;
+use ui::skin::{Rect, State};
+
+use super::controls::{Invalid, NumberInput, SliderBar};
+use super::form::{Caption, Control, ControlId, Radio, Text};
+use super::hit::Hit;
+use super::layout::{Env, Layouter, at, container, row, stack};
+use super::style as s;
+
+const NUMBER_WIDTH: i32 = 40;
+
+struct OptionStyle {
+    text_y: i32,
+    spacing: i32,
+}
+
+const RADIO_OPTION: OptionStyle = OptionStyle { text_y: 0, spacing: s::RADIO_BUTTON_SPACING };
+const CHECKBOX_OPTION: OptionStyle = OptionStyle { text_y: s::CHECKBOX_Y_OFFSET, spacing: s::CHECKBOX_SPACING };
+
+impl<E: Env> Layouter<'_, E> {
+    pub(super) fn number(&mut self, id: ControlId, n: &NumberInput) -> Node {
+        let mut anchor = self.style.text_input();
+        let margin = anchor.rect.w - anchor.find("field").map_or(0, |f| f.rect.w);
+        let h = anchor.rect.h;
+        anchor.resize(NUMBER_WIDTH.max(n.width) + margin, h);
+        let focused = self.focus == Some(id);
+        if let Some(field) = anchor.find_mut("field") {
+            field.name = Hit::Number(id).name().into();
+            field.caption = n.text.clone();
+            if focused {
+                field.vars.insert("caret".into(), "true".into());
+            }
+        }
+        if let Some(invalid) = &n.invalid {
+            let message = self.invalid_message(invalid);
+            anchor.color = Some(s::INVALID_INPUT_BACKGROUND_COLOR);
+            if let Some(text) = anchor.find_mut("error_text") {
+                text.caption = message;
+            }
+            if let Some(warning) = anchor.find_mut("warning_display") {
+                warning.visible = true;
+            }
+        }
+        at(anchor, 0, 0)
+    }
+
+    fn invalid_message(&self, invalid: &Invalid) -> String {
+        let get = |key: &str, fallback: &str| self.env.text(key).unwrap_or_else(|| fallback.to_string());
+        match invalid {
+            Invalid::Number => get("wiredfurni.params.number_input.invalid", "Number is invalid"),
+            Invalid::Range { min: Some(min), max: Some(max) } => {
+                get("wiredfurni.params.number_input.between", "Number needs to be between %min% and %max%")
+                    .replace("%min%", min)
+                    .replace("%max%", max)
+            }
+            Invalid::Range { min: Some(min), max: None } => {
+                get("wiredfurni.params.number_input.min", "Number needs to be %min% or higher").replace("%min%", min)
+            }
+            Invalid::Range { min: None, max: Some(max) } => {
+                get("wiredfurni.params.number_input.max", "Number needs to be %max% or lower").replace("%max%", max)
+            }
+            Invalid::Range { min: None, max: None } => get("wiredfurni.params.number_input.invalid", "Number is invalid"),
+        }
+    }
+
+    pub(super) fn control(&mut self, id: ControlId, e: i32) -> Node {
+        match self.form.control(id) {
+            Some(Control::Radio(radio)) => self.radio(id, radio, e),
+            Some(Control::Checks(checks)) => {
+                let options: Vec<(i32, String, bool)> =
+                    checks.options.iter().zip(&checks.selected).map(|((o, c), on)| (*o, self.localize(c), *on)).collect();
+                let count = options.len();
+                let mut boxes: Vec<Node> = options
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (option, caption, on))| {
+                        let mut checkbox = self.style.checkbox();
+                        checkbox.name = Hit::Check(id, *option).name().into();
+                        if *on {
+                            checkbox.state = State::Selected;
+                        }
+                        self.option(checkbox, None, caption, &CHECKBOX_OPTION, e, i + 1 == count)
+                    })
+                    .collect();
+                let h = stack(&mut boxes, 0);
+                container(e, h, boxes)
+            }
+            Some(Control::Input(input)) => {
+                let mut anchor = self.style.text_input();
+                let h = anchor.rect.h;
+                anchor.resize(e, h);
+                let focused = self.focus == Some(id);
+                if let Some(field) = anchor.find_mut("field") {
+                    field.name = Hit::Input(id).name().into();
+                    field.caption = input.text.clone();
+                    if focused {
+                        field.vars.insert("caret".into(), "true".into());
+                    }
+                    if input.disabled {
+                        field.state = State::Disabled;
+                    }
+                }
+                if input.warn() {
+                    let limit = format!("{}/{}", input.text.chars().count(), input.max_chars);
+                    if let Some(text) = anchor.find_mut("limit_text") {
+                        text.caption = limit;
+                    }
+                    if let Some(warn) = anchor.find_mut("char_limit_warn") {
+                        warn.visible = true;
+                    }
+                }
+                if input.disabled {
+                    anchor.blend = 0.5;
+                }
+                container(e, h, vec![at(anchor, 0, 0)])
+            }
+            Some(Control::Slider(slider)) => self.slider_bar(id, slider.bar, e),
+            Some(Control::Delay(delay)) => {
+                let bar = *delay.active();
+                let node = self.slider_bar(id, bar, e);
+                let h = node.rect.h;
+                container(e, h, vec![node])
+            }
+            None => Node::default(),
+        }
+    }
+
+    fn radio(&mut self, id: ControlId, radio: &Radio, e: i32) -> Node {
+        let columns = radio.columns.max(1) as i32;
+        let spacing = s::GENERIC_HORIZONTAL_SPACING;
+        let cell = (e - (columns - 1) * spacing) / columns;
+        let count = radio.items.len();
+        let mut rows: Vec<Vec<Node>> = Vec::new();
+        let mut column = 0;
+        for (i, item) in radio.items.iter().enumerate() {
+            let mut button = self.style.radio_button();
+            button.name = Hit::Radio(id, item.id).name().into();
+            if item.id == radio.selected {
+                button.state = State::Selected;
+            }
+            let icon = item.icon.map(|name| self.icon(name));
+            let caption = self.localize(&item.caption);
+            let width = if columns > 1 && item.new_line { cell.max(e - column * cell - column * spacing) } else { cell };
+            let node = self.option(button, icon, &caption, &RADIO_OPTION, width, i + 1 == count);
+            if column == 0 {
+                rows.push(Vec::new());
+            }
+            if let Some(r) = rows.last_mut() {
+                r.push(node);
+            }
+            column = if columns == 1 || item.new_line || column == columns - 1 { 0 } else { column + 1 };
+        }
+        let mut lines: Vec<Node> = rows
+            .into_iter()
+            .map(|mut cells| {
+                let h = cells.iter().map(|c| c.rect.h).max().unwrap_or(0);
+                row(&mut cells, spacing);
+                container(e, h, cells)
+            })
+            .collect();
+        let h = stack(&mut lines, 0);
+        container(e, h, lines)
+    }
+
+    fn icon(&mut self, name: &str) -> Node {
+        let asset = s::asset_full_name(name, |n| self.env.has_asset(n));
+        let (w, h) = self.env.image_size(&asset).unwrap_or((0, 0));
+        let mut node = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
+        node.vars.insert("asset_uri".into(), asset.into());
+        node.vars.insert("stretched_x".into(), "false".into());
+        node.vars.insert("stretched_y".into(), "false".into());
+        node.vars.insert("fit_size_to_contents".into(), "true".into());
+        node
+    }
+
+    fn option(&mut self, mut button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32, last: bool) -> Node {
+        let OptionStyle { text_y, spacing } = *style;
+        let mut items = Vec::new();
+        button.rect.x = 0;
+        button.rect.y = 0;
+        let mut x = button.rect.w + spacing;
+        let mut t = button.rect.h + button.rect.y;
+        items.push(button);
+        if let Some(icon) = icon {
+            t = t.max(icon.rect.h);
+            let w = icon.rect.w;
+            items.push(at(icon, x, 0));
+            x += w + spacing;
+        }
+        if !caption.is_empty() {
+            let text = at(self.text(&Text::multiline(Caption::Raw(String::new())), caption, e - x), x, text_y);
+            t = t.max(text.rect.h + text.rect.y);
+            items.push(text);
+        }
+        let line = container(e, t, items);
+        let h = if last { t } else { (t + s::MINIMUM_OPTION_SPACING).max(s::MINIMUM_OPTION_HEIGHT) };
+        container(e, h, vec![line])
+    }
+
+    fn slider_bar(&mut self, id: ControlId, bar: SliderBar, e: i32) -> Node {
+        let inner = e - s::LR_CONTAINER_MARGIN * 2;
+        let mut left = self.style.icon_button("left");
+        left.name = Hit::Left(id).name().into();
+        let mut right = self.style.icon_button("right");
+        right.name = Hit::Right(id).name().into();
+        let width = inner - 2 * s::LR_CONTAINER_SPACING - left.rect.w - right.rect.w;
+        let mut slider = self.style.slider();
+        let sh = slider.rect.h;
+        slider.resize(width.max(0), sh);
+        let area_w = slider.find("slider_movement_area").map_or(width, |a| a.rect.w);
+        if let Some(knob) = slider.find_mut("slider_button") {
+            knob.name = Hit::Knob(id).name().into();
+            knob.rect.x = bar.position(area_w - knob.rect.w);
+        }
+        let d = left.rect.h.max(slider.rect.h).max(right.rect.h);
+        let mut items = vec![left, slider, right];
+        row(&mut items, s::LR_CONTAINER_SPACING);
+        for item in &mut items {
+            item.rect.y = (d as f32 / 2.0 - item.rect.h as f32 / 2.0) as i32;
+        }
+        let list = at(container(inner, d, items), s::LR_CONTAINER_MARGIN, s::LR_CONTAINER_TOP_BOTTOM_PADDING);
+        container(e, d + 2 * s::LR_CONTAINER_TOP_BOTTOM_PADDING, vec![list])
+    }
+}

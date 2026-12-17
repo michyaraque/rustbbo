@@ -59,6 +59,7 @@ impl Engine {
             ui: Default::default(),
             me: None,
             furni: Default::default(),
+            furni_filters: Default::default(),
             placing: None,
             social: Default::default(),
             hud: Default::default(),

@@ -221,6 +221,7 @@ pub struct State {
     pub ui: ui::window::Frame,
     pub me: Option<Me>,
     pub furni: FurniRegistry,
+    pub furni_filters: FurniFilters,
     pub placing: Option<Placement>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
@@ -260,6 +261,12 @@ impl Modifiers {
     pub fn only_alt(self) -> bool {
         self.alt && !self.ctrl && !self.shift
     }
+}
+
+#[derive(Debug, Default)]
+pub struct FurniFilters {
+    pub floor: ahash::AHashMap<i32, &'static render::Filter>,
+    pub wall: ahash::AHashMap<i32, &'static render::Filter>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
