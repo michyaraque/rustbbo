@@ -301,7 +301,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 tiled: p.tiled,
                 fit: None,
                 greyscale: false,
-                color: node.color.or(description.color).filter(|_| p.colorize),
+                color: node.color.or(description.color).filter(|_| p.colorize && !node.background),
                 effect: Effect { etching: None, ..effect },
             });
         }

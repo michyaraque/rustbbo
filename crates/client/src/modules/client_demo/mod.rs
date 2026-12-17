@@ -1,6 +1,7 @@
 mod achievements;
 mod badges;
 mod catalog;
+mod groups;
 mod navigator;
 mod path;
 mod pets;

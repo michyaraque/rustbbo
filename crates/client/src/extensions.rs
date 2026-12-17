@@ -6,6 +6,7 @@ pub const WIDTH: i32 = 192;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Extension {
     Purse,
+    RoomGroupInfo,
     RoomEvent,
     QuestTracker(u32),
 }
