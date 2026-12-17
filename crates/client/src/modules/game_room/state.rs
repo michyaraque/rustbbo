@@ -189,6 +189,15 @@ impl RoomView {
         [-(self.bounds[0] + self.bounds[2]) / 2.0, -(self.bounds[1] + self.bounds[3]) / 2.0]
     }
 
+    pub fn round_location(&self, loc: DVec3) -> DVec3 {
+        let (Some(at), Some(above)) = (self.geometry.screen(loc), self.geometry.screen(DVec3::new(loc.x, loc.y, loc.z + 0.01))) else {
+            return loc;
+        };
+        let per_unit = (at.y - above.y) * 100.0;
+        let fraction = at.y - (at.y + 0.5).floor();
+        DVec3::new(loc.x, loc.y, loc.z + fraction / per_unit)
+    }
+
     pub fn screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {
         room::scene::object_depth(&self.geometry, loc, false)
     }

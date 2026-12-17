@@ -5,6 +5,7 @@ pub mod furni;
 pub mod geometry;
 pub mod heightmap;
 pub mod materials;
+pub mod motion;
 pub mod pet;
 pub mod planes;
 pub mod scene;

@@ -1,9 +1,10 @@
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{WallItem, parse_wall_items};
+use proto::messages::{WallItem, parse_wall_items, parse_wired_movements};
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
+use room::motion::{Move, MovingObject};
 use room::scene::WallSpot;
 
 use crate::engine::pick::Target;
@@ -14,6 +15,7 @@ struct Item {
     spot: WallSpot,
     class: Box<str>,
     visual: FurniVisualization,
+    motion: Option<MovingObject>,
 }
 
 #[derive(Default)]
@@ -22,13 +24,14 @@ pub struct WallItems {
     visualizer: Visualizer,
     layers: Vec<Layer>,
     glow: GlowScratch,
+    last_frame: i64,
 }
 
 impl ModuleDef<Client> for WallItems {
     const MANIFEST: Manifest = Manifest::new("game_wall_items")
         .describe("Furniture hung on walls")
         .deps(&["game_room"])
-        .packets(&["Items", "ItemAdd", "ItemUpdate", "ItemRemove", "ItemStateUpdate", "ItemDataUpdate", "ItemsStateUpdate"])
+        .packets(&["Items", "ItemAdd", "ItemUpdate", "ItemRemove", "ItemStateUpdate", "ItemDataUpdate", "ItemsStateUpdate", "WiredMovements"])
         .layer(9);
 }
 
@@ -59,13 +62,14 @@ impl WallItems {
         ctx.state.furni.revision += 1;
         if let Some(old) = self.items.get_mut(&item.id).filter(|old| old.class == class) {
             old.spot = spot;
+            old.motion = None;
             old.visual.set_direction(spot.direction());
             old.visual.receive_item(&item.data);
             return;
         }
         let mut visual = FurniVisualization::new(FurniState::new(spot.direction(), 0, color_index(&class)), item.id as u64);
         visual.receive_item(&item.data);
-        self.items.insert(item.id, Item { spot, class, visual });
+        self.items.insert(item.id, Item { spot, class, visual, motion: None });
     }
 
     fn set_state(&mut self, ctx: &mut Ctx, id: i32, data: &str) {
@@ -97,6 +101,30 @@ impl WallItems {
                     ctx.state.wired_effects.dispose(EffectTarget::Wall(id), capture);
                 }
                 ctx.state.furni.revision += 1;
+            }
+            "WiredMovements" => {
+                let m = parse_wired_movements(r)?;
+                let now = (ctx.time() * 1000.0) as i64;
+                let Some(view) = ctx.state.room.as_ref() else { return Ok(()) };
+                for mv in &m.wall_item_moves {
+                    let Some(item) = self.items.get_mut(&mv.item_id) else { continue };
+                    let spot = |(wall_x, wall_y): (i32, i32), (local_x, local_y): (i32, i32)| WallSpot {
+                        wall_x,
+                        wall_y,
+                        local_x,
+                        local_y,
+                        right: mv.direction_right,
+                    };
+                    let (Some(from), Some(to)) =
+                        (view.wall_location(&spot(mv.old_wall, mv.old_offset)), view.wall_location(&spot(mv.new_wall, mv.new_offset)))
+                    else {
+                        continue;
+                    };
+                    let (from, to) = (view.round_location(from), view.round_location(to));
+                    let step = Move { target: Some(to), animation_time: Some(i64::from(mv.animation_time)), overshoot: None, curve: None };
+                    let motion = item.motion.get_or_insert_with(|| MovingObject::at(from).updated_at(self.last_frame));
+                    motion.move_to(from, step, now);
+                }
             }
             "ItemStateUpdate" => {
                 let id = r.int()?;
@@ -144,6 +172,7 @@ impl Module<Client> for WallItems {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let now = ctx.time() * 1000.0;
+        self.last_frame = now as i64;
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref().filter(|v| v.is_ready()), state.boot.as_ref()) else { return };
         let center = state.screen.center();
@@ -168,7 +197,14 @@ impl Module<Client> for WallItems {
             };
             item.visual.set_direction(spot.direction());
             item.visual.set_invisible_hidden(hidden);
-            let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { continue };
+            let location = match (item.motion.as_mut(), target) {
+                (Some(m), Some(_)) => {
+                    m.update(now as i64);
+                    Some(m.position())
+                }
+                _ => view.wall_location(&spot),
+            };
+            let Some((sx, sy, depth)) = location.and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
