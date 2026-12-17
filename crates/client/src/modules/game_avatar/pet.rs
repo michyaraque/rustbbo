@@ -7,11 +7,11 @@ use room::pet::{POSTURE_DEFAULT, PetObject, PetVisualization};
 
 use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
+use crate::pet_image::KEY_PREFIX;
 use crate::view::Painter;
 
 const MONSTERPLANT: i32 = 16;
 const GESTURE: &str = "gst";
-const KEY_PREFIX: &str = "pet/";
 
 pub struct PetUnit {
     pub object: PetObject,
