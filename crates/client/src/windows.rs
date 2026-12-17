@@ -129,36 +129,111 @@ fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str, width: f32
 }
 
 fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
+    if spec.caret {
+        return draw_field(cache, out, rect, text, spec);
+    }
     let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
     if spec.multiline {
         let mut y = rect.y as f32 + GUTTER;
         let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
-        let mut end = None;
         for line in wrap_lines(cache, style, text, width) {
             if y >= (rect.y + rect.h) as f32 {
                 break;
             }
             let x = line_x(rect, spec.align, cache.width(style, line));
-            end = Some((x + draw_line(cache, out, style, spec, (x, y), line), y));
+            draw_line(cache, out, style, spec, (x, y), line);
             y += line_height;
-        }
-        if spec.caret
-            && cache.caret_visible
-            && let Some((x, y)) = end
-        {
-            out.push(Quad::sprite(cache.white, x, y, false).scaled(1.0, line_height).tint(spec.color, 255));
         }
         return;
     }
     let text = ui::wrap::single_line(text);
     let width = cache.width(style, &text);
-    let y = rect.y as f32 + GUTTER;
     let x = line_x(rect, spec.align, width);
-    draw_line(cache, out, style, spec, (x, y), &text);
-    if spec.caret && cache.caret_visible {
-        out.push(Quad::sprite(cache.white, x + width, y, false).scaled(1.0, line_height).tint(spec.color, 255));
+    draw_line(cache, out, style, spec, (x, rect.y as f32 + GUTTER), &text);
+}
+
+const SELECTION_COLOR: u32 = 0x0A84FF;
+const SELECTION_ALPHA: f32 = 0.35;
+
+fn field_lines<'t>(cache: &mut TextCache, style: Style, rect: Rect, text: &'t str, spec: &TextSpec) -> Vec<(usize, std::borrow::Cow<'t, str>)> {
+    if !spec.multiline {
+        return vec![(0, ui::wrap::single_line(text))];
     }
+    let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
+    let base = text.as_ptr() as usize;
+    wrap_lines(cache, style, text, width)
+        .into_iter()
+        .map(|line| {
+            let byte = (line.as_ptr() as usize).saturating_sub(base).min(text.len());
+            (text[..byte].chars().count(), line.into())
+        })
+        .collect()
+}
+
+fn record_field(cache: &mut TextCache, style: Style, field: (f32, f32, f32, f32), lines: &[(usize, f32, std::borrow::Cow<str>)]) {
+    let line_height = cache.line_height(style);
+    let mut stops = std::mem::take(&mut cache.field.stops);
+    let mut layout = std::mem::take(&mut cache.field.layout);
+    layout.begin(field);
+    let mut y = field.1 + GUTTER;
+    for (start, x, line) in lines {
+        cache.stops(style, line, &mut stops);
+        layout.push_line(*start, *x, y, line_height, &stops);
+        y += line_height;
+    }
+    cache.field.stops = stops;
+    cache.field.layout = layout;
+}
+
+fn draw_selection_and_caret(cache: &mut TextCache, out: &mut DrawList, selection: ui::edit::Selection, color: u32) {
+    let white = cache.white;
+    let alpha = (SELECTION_ALPHA * 255.0).round() as u8;
+    cache.field.layout.selection_rects(selection.begin(), selection.end(), |r| {
+        out.push(Quad::sprite(white, r.x, r.y, false).scaled(r.width, r.height.round().max(1.0)).tint(SELECTION_COLOR, alpha));
+    });
+    if cache.caret_visible {
+        let caret = cache.field.layout.caret_rect(selection.caret);
+        out.push(Quad::sprite(white, caret.x, caret.y, false).scaled(1.0, caret.height.round().max(1.0)).tint(color, 255));
+    }
+}
+
+pub fn draw_edited_line(cache: &mut TextCache, out: &mut DrawList, style: Style, field: (f32, f32, f32, f32), shown: &str) {
+    let lines = [(0, field.0 + GUTTER, std::borrow::Cow::Borrowed(shown))];
+    record_field(cache, style, field, &lines);
+    cache.field.resolve(shown);
+    let selection = cache.field.selection.clamp(shown.chars().count());
+    cache.field.layout.scroll_to(selection.caret);
+    let scroll = cache.field.layout.scroll;
+    cache.draw(out, style, field.0 + GUTTER - scroll, field.1 + GUTTER, shown);
+    draw_selection_and_caret(cache, out, selection, style.color);
+}
+
+fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
+    let style = style(spec, spec.color);
+    let line_height = cache.line_height(style);
+    let lines: Vec<(usize, f32, std::borrow::Cow<str>)> = field_lines(cache, style, rect, text, spec)
+        .into_iter()
+        .map(|(start, line)| {
+            let x = line_x(rect, spec.align, cache.width(style, &line));
+            (start, x, line)
+        })
+        .collect();
+    record_field(cache, style, (rect.x as f32, rect.y as f32, rect.w as f32, rect.h as f32), &lines);
+    cache.field.set_rules(spec.newlines, spec.wrap, spec.max_chars, spec.restrict);
+    cache.field.resolve(text);
+    let selection = cache.field.selection.clamp(text.chars().count());
+    cache.field.layout.scroll_to(selection.caret);
+    let scroll = cache.field.layout.scroll;
+    let mut y = rect.y as f32 + GUTTER;
+    for (_, x, line) in &lines {
+        if y >= (rect.y + rect.h) as f32 {
+            break;
+        }
+        draw_line(cache, out, style, spec, (x - scroll, y), line);
+        y += line_height;
+    }
+    draw_selection_and_caret(cache, out, selection, spec.color);
 }
 
 fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, spec: &TextSpec) {
@@ -338,6 +413,7 @@ impl<'a> WindowPainter<'a> {
         }
         if shows_caret(root) {
             self.text.caret_visible.hash(&mut h);
+            self.text.field.fingerprint(&mut h);
         }
         h.finish()
     }

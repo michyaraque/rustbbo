@@ -26,6 +26,9 @@ pub struct TextSpec<'a> {
     pub caret: bool,
     pub wrap: bool,
     pub multiline: bool,
+    pub newlines: bool,
+    pub max_chars: usize,
+    pub restrict: Option<&'a str>,
     pub alpha: f32,
 }
 
@@ -76,6 +79,9 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         caret: node.var("caret") == Some("true"),
         wrap: node.var("word_wrap") == Some("true"),
         multiline: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
+        newlines: node.var("multiline") == Some("true"),
+        max_chars: node.var("max_chars").and_then(|m| m.parse().ok()).unwrap_or(0),
+        restrict: node.var("restrict").filter(|r| !r.is_empty()),
         alpha: 1.0,
     }
 }
