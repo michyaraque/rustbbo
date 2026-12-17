@@ -28,6 +28,7 @@ pub mod game_room;
 pub mod game_room_event;
 pub mod game_room_tools;
 pub mod game_session;
+pub mod game_settings;
 pub mod game_sound;
 pub mod game_walk;
 pub mod game_wall_items;
@@ -53,6 +54,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::Room>()
         .register::<game_room_tools::RoomTools>()
         .register::<game_purse::Purse>()
+        .register::<game_settings::Settings>()
         .register::<game_room_event::RoomEvent>()
         .register::<game_furni::FurniLayer>()
         .register::<game_hotel_view::HotelView>()
