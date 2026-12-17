@@ -98,11 +98,25 @@ impl Module<Client> for Toolbar {
         bar.place(state.screen.width as i32, state.screen.height as i32);
         state.hud.toolbar_right = bar.bar.bounds().x + bar.bar.bounds().w;
         state.hud.toolbar_area = bar.area();
+        for icon in ToolbarIcon::ALL {
+            state.hud.icons[icon.index()] = bar.bar.rect_of(icon.region()).filter(|r| r.w > 0);
+        }
+        let bounced = state.hud.bounce.and_then(|(icon, dy)| bar.bar.node_mut(icon.region()).map(|n| (icon, dy, n.rect.y)));
+        if let Some((icon, dy, y)) = bounced
+            && let Some(node) = bar.bar.node_mut(icon.region())
+        {
+            node.rect.y = y + dy;
+        }
         let ui = &boot.content.ui;
         state.ui.claim_rect(bar.border.bounds(), ui::window::Pointer::Arrow);
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         painter.paint(&bar.border.root, bar.border.origin);
         let slots = [(ME_ICON, self.head.as_slice())];
         painter.with_bitmaps(&slots).window(&bar.bar, &mut state.ui);
+        if let Some((icon, _, y)) = bounced
+            && let Some(node) = bar.bar.node_mut(icon.region())
+        {
+            node.rect.y = y;
+        }
     }
 }

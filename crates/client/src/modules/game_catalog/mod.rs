@@ -19,7 +19,7 @@ use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
 use self::view::{CANVAS, CatalogView, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
-use crate::host::{AlertKind, Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
@@ -195,7 +195,16 @@ impl Module<Client> for Catalog {
                 let summary = format!("${{catalog.alert.voucherredeem.error.description.{code}}}");
                 ctx.emit(alert(AlertKind::Alert, "${catalog.alert.voucherredeem.error.title}", summary));
             }
-            "PurchaseOK" => self.confirmation = None,
+            "PurchaseOK" => {
+                if let Some(c) = self.confirmation.take()
+                    && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
+                    && !self.product_image.is_empty()
+                {
+                    let flight =
+                        Flight { icon: ToolbarIcon::Inventory, from: (rect.x, rect.y), image: std::mem::take(&mut self.product_image) };
+                    ctx.emit(Event::FlyToIcon(Box::new(flight)));
+                }
+            }
             "PurchaseError" => {
                 let code = r.int().unwrap_or(0);
                 let summary = if code > 0 {

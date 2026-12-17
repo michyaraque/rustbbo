@@ -3,6 +3,7 @@ pub mod client_demo;
 pub mod client_hud;
 pub mod client_login;
 pub mod client_me_menu;
+pub mod client_motion;
 pub mod client_toolbar;
 pub mod game_avatar;
 pub mod game_avatar_menu;
@@ -31,6 +32,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_login::Login>()
         .register::<client_toolbar::Toolbar>()
         .register::<client_me_menu::MeMenu>()
+        .register::<client_motion::Motions>()
         .register::<game_friend_bar::FriendBarModule>()
         .register::<game_navigator::Navigator>()
         .register::<game_room::Room>()
