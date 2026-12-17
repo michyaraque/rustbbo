@@ -17,6 +17,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--ticket`, `OC_TICKET` | SSO ticket from the Habbo site: the websocket needs the V2 one (`hhXX-…/….V2`, from `/api/client/clientv2url`); its prefix picks the hotel |
 | `--hotel com|de|com.br|…` | hotel when the ticket has no prefix |
 | `--fingerprint`, `OC_FINGERPRINT` | browser fingerprint (`x-habbo-fingerprint`) the ticket was issued for |
+| `--var key=value` | override an external variable (repeatable), e.g. `custom.chat.styles.enabled=true` |
 | `--gamedata <url>` | gamedata copy (default www.habbo.com) |
 | `--client-assets <url>` | client bundles (default the reference's `src/assets` on GitHub) |
 | `--demo` | start a local hotel that speaks the real protocol |

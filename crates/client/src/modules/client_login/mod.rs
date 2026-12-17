@@ -68,7 +68,13 @@ impl Module<Client> for Login {
             log::warn!("no ticket: pass --ticket <sso ticket> or --demo");
         }
         log::info!("hotel {}: loading protocol and gamedata", self.hotel);
-        self.pending = Some(boot::start(ctx.state.assets.http.clone(), settings.gamedata, settings.client_assets, self.hotel.clone()));
+        self.pending = Some(boot::start(
+            ctx.state.assets.http.clone(),
+            settings.gamedata,
+            settings.client_assets,
+            self.hotel.clone(),
+            settings.variables,
+        ));
         ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
     }
 

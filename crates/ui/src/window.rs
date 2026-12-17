@@ -14,6 +14,7 @@ fn interactive(node: &Node) -> bool {
 }
 
 const ITEMLIST: &str = "_ITEMLIST";
+const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const ITEMGRID: &str = "_ITEMGRID";
 
 fn viewport(node: &Node) -> bool {
@@ -145,6 +146,9 @@ fn arrange(node: &mut Node) {
                 row = row.max(c.rect.h);
             }
             node.extent = (y + row - top).max(0);
+            if !viewport(node) && node.var(RESIZE_ON_ITEM_UPDATE) == Some("true") {
+                node.rect.h = node.extent;
+            }
         }
         "scrollable_itemlist_vertical" | "scrollable_itemgrid_vertical" => sync_scrollbar(node),
         _ => {}

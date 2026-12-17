@@ -138,11 +138,22 @@ impl BubbleSkin {
 struct ChatStyle {
     asset: Box<str>,
     notification: bool,
+    flags: StyleFlags,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct StyleFlags {
+    pub system: bool,
+    pub purchasable: bool,
+    pub hc_only: bool,
+    pub staff_overrideable: bool,
+    pub ambassador_only: bool,
 }
 
 pub struct ChatSkins {
     pub bundle: Bundle,
     styles: AHashMap<i32, ChatStyle>,
+    order: Vec<i32>,
     skins: AHashMap<Box<str>, BubbleSkin>,
 }
 
@@ -154,6 +165,7 @@ impl ChatSkins {
         let bundle = Bundle::load(http, root, "free-flow-chat-com")?;
         let xml = bundle.text(http, "chatstyles_xml")?;
         let mut styles = AHashMap::new();
+        let mut order = Vec::new();
         for tag in xml.split("<style ").skip(1) {
             let attr = |name: &str| {
                 tag.split(&format!(" {name}=\""))
@@ -162,7 +174,16 @@ impl ChatSkins {
                     .and_then(|v| v.split('"').next())
             };
             if let (Some(id), Some(asset)) = (attr("id").and_then(|i| i.parse().ok()), attr("assetId")) {
-                styles.insert(id, ChatStyle { asset: asset.into(), notification: attr("notification") == Some("true") });
+                let flag = |name: &str| attr(name) == Some("true");
+                let flags = StyleFlags {
+                    system: flag("systemStyle"),
+                    purchasable: flag("purchasable"),
+                    hc_only: flag("hcOnly"),
+                    staff_overrideable: flag("staffOverrideable"),
+                    ambassador_only: flag("ambassadorOnly"),
+                };
+                order.push(id);
+                styles.insert(id, ChatStyle { asset: asset.into(), notification: flag("notification"), flags });
             }
         }
         let mut assets: Vec<&str> = styles.values().map(|s| &*s.asset).collect();
@@ -188,12 +209,21 @@ impl ChatSkins {
                 .collect();
             workers.into_iter().flat_map(|w| w.join().unwrap_or_default()).collect()
         });
-        Ok(Self { bundle, styles, skins })
+        order.retain(|id| styles.get(id).is_some_and(|s| skins.contains_key(&s.asset)));
+        Ok(Self { bundle, styles, order, skins })
     }
 
     pub fn style(&self, id: i32) -> (&str, BubbleSkin) {
         let asset = self.styles.get(&id).map(|s| &*s.asset).filter(|a| self.skins.contains_key(*a)).unwrap_or(DEFAULT_BUBBLE);
         (asset, self.skins.get(asset).copied().unwrap_or_default())
+    }
+
+    pub fn styles(&self) -> impl Iterator<Item = (i32, StyleFlags)> + '_ {
+        self.order.iter().filter_map(|id| self.styles.get(id).map(|s| (*id, s.flags)))
+    }
+
+    pub fn selector_preview(&self, id: i32) -> Option<String> {
+        self.styles.get(&id).map(|s| format!("style_{}_selector_preview", s.asset))
     }
 
     pub fn is_notification(&self, id: i32) -> bool {
@@ -266,6 +296,9 @@ pub struct UiContent {
     pub catalog: CatalogLayouts,
     pub alert: Layout,
     pub confirm: Layout,
+    pub style_menu: Layout,
+    pub style_cell: Layout,
+    pub font_cell: Layout,
 }
 
 impl UiContent {
@@ -318,6 +351,11 @@ impl UiContent {
             confirmation: parse(7, "purchase_confirmation")?,
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
+        let (style_menu, style_cell, font_cell) = (
+            parse(1, "styleselector_menu_new_xml")?,
+            parse(1, "chatinput_chatstyle_template_xml")?,
+            parse(1, "chatinput_chatfontsize_template_xml")?,
+        );
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -348,6 +386,9 @@ impl UiContent {
             catalog,
             alert,
             confirm,
+            style_menu,
+            style_cell,
+            font_cell,
         })
     }
 

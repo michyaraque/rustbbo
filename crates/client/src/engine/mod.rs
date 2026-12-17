@@ -63,6 +63,7 @@ impl Engine {
             hud: Default::default(),
             focus: None,
             loading: Default::default(),
+            chat_style: Default::default(),
             modifiers: Default::default(),
             hover_tile: None,
             hover_wall: None,
