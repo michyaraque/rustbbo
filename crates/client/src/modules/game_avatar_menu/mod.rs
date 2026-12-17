@@ -52,6 +52,7 @@ pub struct AvatarMenu {
     anchors: [Anchor; 2],
     mouse_over: bool,
     settings: Option<RoomSettings>,
+    deferred: Option<i32>,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
@@ -115,6 +116,18 @@ impl AvatarMenu {
             ambassador: me.is_some_and(|m| m.ambassador),
             wired_inspect: false,
         }
+    }
+
+    fn select(&mut self, ctx: &mut Ctx, index: i32) {
+        self.deferred = None;
+        let waits = ctx.state.wired_environment.has_click_user_wired
+            && ctx.state.units.get(index).is_some_and(|u| matches!(u.info.kind, UnitKind::User | UnitKind::RentableBot));
+        if !waits {
+            return self.open(ctx, index);
+        }
+        self.window = None;
+        self.unit = None;
+        self.deferred = Some(index);
     }
 
     fn open(&mut self, ctx: &mut Ctx, index: i32) {
@@ -289,8 +302,15 @@ impl Module<Client> for AvatarMenu {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Selected(Some(Target::Unit(index))) => self.open(ctx, index),
-            Event::Selected(_) | Event::RoomEntered { .. } => self.close(ctx),
+            Event::Selected(Some(Target::Unit(index))) => self.select(ctx, index),
+            Event::WiredUserClickHandled { index, open_menu: true } if self.deferred == Some(index) => {
+                self.deferred = None;
+                self.open(ctx, index);
+            }
+            Event::Selected(_) | Event::RoomEntered { .. } => {
+                self.deferred = None;
+                self.close(ctx);
+            }
             Event::Hover { x, y } => {
                 let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
                 if let Some(w) = self.window.as_mut() {

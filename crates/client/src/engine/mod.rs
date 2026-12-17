@@ -65,6 +65,7 @@ impl Engine {
             furni: Default::default(),
             furni_filters: Default::default(),
             wired_effects: Default::default(),
+            wired_environment: Default::default(),
             placing: None,
             social: Default::default(),
             hud: Default::default(),

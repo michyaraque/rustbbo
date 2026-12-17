@@ -220,6 +220,12 @@ fn serve(
                         room.use_furni(&mut out, id)?;
                     }
                 }
+                "WiredClickUser" => {
+                    let index = r.int().unwrap_or(-1);
+                    out.send("WiredClickUserResponse", |w| {
+                        w.int(index).bool(true);
+                    })?;
+                }
                 "UpdateTrigger" | "UpdateAction" | "UpdateCondition" | "UpdateAddon" | "UpdateSelector" | "UpdateVariable" => {
                     room.wired.update(&mut out, name, &mut r)?;
                 }
