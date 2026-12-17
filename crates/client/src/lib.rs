@@ -24,3 +24,4 @@ pub mod social;
 pub mod view;
 pub mod wallet;
 pub mod windows;
+pub mod wired_effects;

@@ -5,6 +5,7 @@ mod rotation;
 #[cfg(test)]
 mod tests;
 
+use crate::wired_effects::{EffectTarget, WiredEffects};
 use ahash::AHashMap;
 use avatar::compose::{Composer, Gesture, Placed, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
@@ -100,7 +101,7 @@ impl ModuleDef<Client> for Avatars {
 }
 
 impl Units {
-    fn handle(&mut self, name: &str, r: &mut Reader, now_ms: f64) -> WireResult<()> {
+    fn handle(&mut self, name: &str, r: &mut Reader, now_ms: f64, effects: &mut WiredEffects) -> WireResult<()> {
         match name {
             "Expression" => {
                 let (index, kind) = (r.int()?, r.int()?);
@@ -140,8 +141,9 @@ impl Units {
                     let at = DVec3::new(info.x as f64, info.y as f64, info.z);
                     let body = info.direction;
                     let pet = (info.kind == UnitKind::Pet).then(|| Box::new(PetUnit::new(&info)));
+                    let index = info.index;
                     self.map.insert(
-                        info.index,
+                        index,
                         Unit {
                             figure: parse_figure(&info.figure),
                             motion: Motion::at(at),
@@ -158,6 +160,7 @@ impl Units {
                             info,
                         },
                     );
+                    effects.restore(EffectTarget::Unit(index), now_ms as i32);
                 }
             }
             "UserUpdate" => {
@@ -189,6 +192,7 @@ impl Units {
             "UserRemove" => {
                 let index: i32 = r.str()?.trim().parse().unwrap_or(-1);
                 self.map.remove(&index);
+                effects.dispose(EffectTarget::Unit(index), false);
             }
             "PetFigureUpdate" => {
                 let m = PetFigureUpdate::parse(r)?;
@@ -228,7 +232,8 @@ impl Module<Client> for Avatars {
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         let now_ms = ctx.time() * 1000.0;
-        if let Err(e) = ctx.state.units.handle(name, r, now_ms) {
+        let state = &mut *ctx.state;
+        if let Err(e) = state.units.handle(name, r, now_ms, &mut state.wired_effects) {
             log::warn!("{name}: {e}");
         }
     }
@@ -309,11 +314,13 @@ impl Module<Client> for Avatars {
             painter: &mut frame.painter,
             placeholder: &self.placeholder,
             scale: Scale::Large,
+            click_through: false,
         };
         let scale = view.geometry.scale() as i32;
         for u in state.units.map.values_mut() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            let wired = state.wired_effects.look(EffectTarget::Unit(u.info.index)).unwrap_or_default();
             u.bounds = match &mut u.pet {
                 Some(pet) => PetPainter {
                     gamedata: painter.gamedata,
@@ -322,8 +329,11 @@ impl Module<Client> for Avatars {
                     scale,
                     key: &mut self.pet_key,
                 }
-                .paint(pet, u.info.index, at, depth, time_ms),
-                None => painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms),
+                .paint(pet, u.info.index, at, depth, time_ms, wired),
+                None => {
+                    painter.click_through = wired.click_through;
+                    painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms)
+                }
             };
         }
     }

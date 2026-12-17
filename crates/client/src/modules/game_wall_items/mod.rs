@@ -8,6 +8,7 @@ use room::scene::WallSpot;
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::wired_effects::{EffectTarget, sprite_filter};
 
 struct Item {
     spot: WallSpot,
@@ -43,7 +44,9 @@ impl WallItems {
             (true, Some(old)) => old.owner_name.clone(),
             _ => item.owner_name,
         };
+        let ready = ctx.state.furni.wall.get(&item.id).is_some_and(|old| old.ready && old.class == class);
         let furni = crate::modules::game_furni::WallFurni {
+            ready,
             class: class.clone(),
             type_id: item.type_id,
             usage_policy: item.usage_policy,
@@ -85,8 +88,13 @@ impl WallItems {
             "ItemUpdate" => self.add(ctx, WallItem::parse(r)?),
             "ItemRemove" => {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
+                let _picker = r.int()?;
+                let capture = r.bool()?;
                 self.items.remove(&id);
-                ctx.state.furni.wall.remove(&id);
+                let ready = ctx.state.furni.wall.remove(&id).is_some_and(|w| w.ready);
+                if ready || !capture {
+                    ctx.state.wired_effects.dispose(EffectTarget::Wall(id), capture);
+                }
                 ctx.state.furni.revision += 1;
             }
             "ItemStateUpdate" => {
@@ -148,6 +156,11 @@ impl Module<Client> for WallItems {
             let image = crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual);
             let Some(content) = state.assets.furni(&item.class, &boot.gamedata) else { continue };
             let Some(sheet) = content.loaded.sheet else { continue };
+            if let Some(furni) = state.furni.wall.get_mut(&id).filter(|w| !w.ready) {
+                furni.ready = true;
+                state.wired_effects.restore(EffectTarget::Wall(id), now as i32);
+            }
+            item.visual.set_wired_look(state.wired_effects.look(EffectTarget::Wall(id)).unwrap_or_default());
             let (spot, target) = match (state.placing, state.hover_wall) {
                 (Some(Placement::MoveWall(moved)), Some(spot)) if moved == id => (spot, None),
                 _ => (item.spot, Some(Target::WallItem(id))),
@@ -156,9 +169,9 @@ impl Module<Client> for WallItems {
             item.visual.set_invisible_hidden(hidden);
             let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
-            let filter = state.furni_filters.wall.get(&id).copied();
+            let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
-            frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter);
+            frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
         }
         let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };

@@ -13,7 +13,7 @@ pub use atlas::premultiply;
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;
-pub use quad::{Blend, Clip, DrawList, Quad};
+pub use quad::{Blend, Clip, DrawList, FilterId, Quad, intern};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -294,7 +294,7 @@ impl Renderer {
         let page_size = self.atlas.page_size;
         self.staging.clear();
         self.batches.clear();
-        self.filter_table.clear();
+        self.filter_table.sync(list.filters());
         for q in &list.quads {
             if !self.atlas.contains(q.tex.page) {
                 continue;

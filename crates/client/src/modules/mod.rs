@@ -39,6 +39,7 @@ pub mod game_tracking;
 pub mod game_walk;
 pub mod game_wall_items;
 pub mod game_wired;
+pub mod game_wired_effects;
 
 use crate::host::Modules;
 
@@ -80,6 +81,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_walk::Walk>()
         .register::<game_wall_items::WallItems>()
         .register::<game_wired::Wired>()
+        .register::<game_wired_effects::WiredEffectsModule>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>()

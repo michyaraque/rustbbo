@@ -1,4 +1,6 @@
 use std::fmt::Write;
+use crate::wired_effects::sprite_filter;
+use room::wired_effect::Look as WiredLook;
 use std::hash::{BuildHasher, Hasher};
 
 use assets::gamedata::Gamedata;
@@ -63,7 +65,7 @@ pub struct PetPainter<'a> {
 }
 
 impl PetPainter<'_> {
-    pub fn paint(&mut self, pet: &mut PetUnit, index: i32, at: [f32; 2], depth: f64, time_ms: f64) -> Option<SpriteBounds> {
+    pub fn paint(&mut self, pet: &mut PetUnit, index: i32, at: [f32; 2], depth: f64, time_ms: f64, wired: WiredLook) -> Option<SpriteBounds> {
         if pet.key.is_none() {
             let name = pet.object.figure.type_id.and_then(|id| self.gamedata.pets.name(id))?;
             pet.key = Some(format!("{KEY_PREFIX}{name}").into());
@@ -71,7 +73,9 @@ impl PetPainter<'_> {
         let key = pet.key.as_deref()?;
         let name = &key[KEY_PREFIX.len()..];
         let loaded = self.assets.pet(key, name, self.gamedata)?;
+        pet.visualization.set_wired_look(wired);
         pet.visualization.update(name, &loaded.library, &pet.object, self.scale, time_ms);
+        let filter = sprite_filter(None, &pet.visualization.wired_look().highlight);
         let base = loaded.sheet;
         let mut bounds = None;
         for sprite in pet.visualization.sprites() {
@@ -84,7 +88,8 @@ impl PetPainter<'_> {
                 None => base,
             };
             let Some(sheet) = sheet else { continue };
-            self.painter.layers(sheet, at, depth, std::slice::from_ref(&sprite.layer), Some(Target::Unit(index)));
+            let layers = std::slice::from_ref(&sprite.layer);
+            self.painter.draw_layers(sheet, None, at, depth, layers, Some(Target::Unit(index)), filter.as_ref());
             let l = &sprite.layer;
             let own = SpriteBounds { left: l.x, top: l.y, right: l.x + l.frame.w as i32, bottom: l.y + l.frame.h as i32 };
             bounds = Some(bounds.map_or(own, |b: SpriteBounds| b.union(own)));

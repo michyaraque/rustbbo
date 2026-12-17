@@ -16,7 +16,7 @@ struct Chain {
     before: Matrix,
     glow_color: vec4<f32>,
     blur: vec4<f32>,
-    after: array<Matrix, 3>,
+    after: array<Matrix, 4>,
 };
 
 @group(0) @binding(0) var<uniform> globals: Globals;

@@ -1,5 +1,6 @@
 use std::fmt::Write;
 
+use crate::wired_effect::Look as WiredLook;
 use assets::furni::{FurniModel, Ink, SizeData};
 use assets::library::{AssetFrame, Library};
 
@@ -50,6 +51,8 @@ pub struct PetVisualization {
     model_revision: Option<u64>,
     sprites: Vec<PetSprite>,
     name: String,
+    wired_pending: WiredLook,
+    wired: WiredLook,
 }
 
 impl PetVisualization {
@@ -77,11 +80,21 @@ impl PetVisualization {
             model_revision: None,
             sprites: Vec::new(),
             name: String::with_capacity(48),
+            wired_pending: WiredLook::default(),
+            wired: WiredLook::default(),
         }
     }
 
     pub fn sprites(&self) -> &[PetSprite] {
         &self.sprites
+    }
+
+    pub fn set_wired_look(&mut self, look: WiredLook) {
+        self.wired_pending = look;
+    }
+
+    pub fn wired_look(&self) -> &WiredLook {
+        &self.wired
     }
 
     pub fn update(&mut self, kind: &str, library: &Library, object: &PetObject, scale: i32, time_ms: f64) -> bool {
@@ -99,6 +112,10 @@ impl PetVisualization {
             self.object_direction = Some(object.direction);
             self.visualization_scale = scale;
             dirty = true;
+        }
+        if self.wired_pending != self.wired {
+            dirty |= self.wired_pending.sprite_changed(&self.wired);
+            self.wired = self.wired_pending;
         }
         if self.model_revision != Some(object.revision()) {
             self.model_revision = Some(object.revision());
@@ -277,10 +294,10 @@ impl PetVisualization {
                     x: ax + data.x as i32 + fx,
                     y: ay + data.y as i32 + fy,
                     relative_depth: (z - layer as f64 * 0.001) * Z_MULTIPLIER,
-                    alpha: data.alpha,
+                    alpha: self.wired.layer_alpha(data.alpha),
                     color: self.color,
                     ink: data.ink,
-                    ignore_mouse: data.ignore_mouse,
+                    ignore_mouse: data.ignore_mouse || self.wired.click_through,
                     external: false,
                 },
                 palette,
@@ -299,7 +316,7 @@ impl PetVisualization {
                     x: ax,
                     y: ay,
                     relative_depth: Z_MULTIPLIER,
-                    alpha: SHADOW_ALPHA,
+                    alpha: self.wired.layer_alpha(SHADOW_ALPHA),
                     color: DEFAULT_COLOR,
                     ink: Ink::Normal,
                     ignore_mouse: true,

@@ -1,7 +1,9 @@
 use bytemuck::{Pod, Zeroable};
 
+use crate::quad::FilterId;
+
 pub const MAX_FILTERS: usize = 16;
-pub const MAX_AFTER: usize = 3;
+pub const MAX_AFTER: usize = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ColorMatrix(pub [f32; 20]);
@@ -85,44 +87,38 @@ impl GpuFilter {
 }
 
 pub(crate) struct FilterTable {
-    used: Vec<&'static Filter>,
-    uploaded: [Option<&'static Filter>; MAX_FILTERS],
+    uploaded: [Option<Filter>; MAX_FILTERS],
     gpu: [GpuFilter; MAX_FILTERS],
+    count: usize,
     dirty: bool,
 }
 
 impl Default for FilterTable {
     fn default() -> Self {
-        Self { used: Vec::with_capacity(MAX_FILTERS), uploaded: [None; MAX_FILTERS], gpu: [GpuFilter::zeroed(); MAX_FILTERS], dirty: true }
+        Self { uploaded: [None; MAX_FILTERS], gpu: [GpuFilter::zeroed(); MAX_FILTERS], count: 0, dirty: true }
     }
-}
-
-fn same(a: &'static Filter, b: &'static Filter) -> bool {
-    std::ptr::eq(a, b) || *a == *b
 }
 
 impl FilterTable {
-    pub(crate) fn clear(&mut self) {
-        self.used.clear();
+    pub(crate) fn sync(&mut self, filters: &[Filter]) {
+        if filters.len() > MAX_FILTERS {
+            log::warn!("more than {MAX_FILTERS} filters in one frame");
+        }
+        self.count = filters.len().min(MAX_FILTERS);
+        for (slot, filter) in filters.iter().take(MAX_FILTERS).enumerate() {
+            if self.uploaded[slot].as_ref() != Some(filter) {
+                self.gpu[slot] = GpuFilter::of(filter);
+                self.uploaded[slot] = Some(*filter);
+                self.dirty = true;
+            }
+        }
     }
 
-    pub(crate) fn index(&mut self, filter: Option<&'static Filter>) -> u32 {
-        let Some(filter) = filter else { return 0 };
-        if let Some(i) = self.used.iter().position(|f| same(f, filter)) {
-            return i as u32 + 1;
+    pub(crate) fn index(&self, filter: Option<FilterId>) -> u32 {
+        match filter {
+            Some(id) if (id.0 as usize) < self.count => id.0 as u32 + 1,
+            _ => 0,
         }
-        if self.used.len() == MAX_FILTERS {
-            log::warn!("more than {MAX_FILTERS} filters in one frame");
-            return 0;
-        }
-        let slot = self.used.len();
-        if !self.uploaded[slot].is_some_and(|f| same(f, filter)) {
-            self.gpu[slot] = GpuFilter::of(filter);
-            self.uploaded[slot] = Some(filter);
-            self.dirty = true;
-        }
-        self.used.push(filter);
-        self.used.len() as u32
     }
 
     pub(crate) fn bytes(&self) -> &[u8] {
@@ -148,19 +144,15 @@ mod tests {
     }
 
     #[test]
-    fn filters_share_slots_per_frame() {
+    fn filters_upload_only_when_a_slot_changes() {
         let mut t = FilterTable::default();
         assert_eq!(t.index(None), 0);
-        assert_eq!(t.index(Some(&A)), 1);
-        assert_eq!(t.index(Some(&B)), 2);
-        assert_eq!(t.index(Some(&A)), 1);
+        t.sync(&[A, B]);
+        assert_eq!((t.index(Some(FilterId(0))), t.index(Some(FilterId(1))), t.index(Some(FilterId(2)))), (1, 2, 0));
         assert!(t.changes().is_some());
+        t.sync(&[A]);
         assert!(t.changes().is_none());
-        t.clear();
-        assert_eq!(t.index(Some(&A)), 1);
-        assert!(t.changes().is_none());
-        t.clear();
-        assert_eq!(t.index(Some(&B)), 1);
+        t.sync(&[B]);
         assert!(t.changes().is_some());
         assert_eq!(std::mem::size_of::<GpuFilter>() % 16, 0);
     }

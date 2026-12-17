@@ -39,12 +39,14 @@ pub struct Painter {
     items: Vec<(f64, Quad)>,
     hits: Vec<(f64, Hit)>,
     colors: RoomColors,
+    filters: Vec<Filter>,
 }
 
 impl Painter {
     pub fn clear(&mut self) {
         self.items.clear();
         self.hits.clear();
+        self.filters.clear();
         self.colors = RoomColors::default();
     }
 
@@ -105,7 +107,7 @@ impl Painter {
         depth: f64,
         layers: &[Layer],
         target: Option<Target>,
-        filter: Option<&'static Filter>,
+        filter: Option<&Filter>,
     ) {
         self.draw_layers(sheet, None, at, depth, layers, target, filter);
     }
@@ -119,8 +121,9 @@ impl Painter {
         depth: f64,
         layers: &[Layer],
         target: Option<Target>,
-        filter: Option<&'static Filter>,
+        filter: Option<&Filter>,
     ) {
+        let filter = filter.map(|f| render::intern(&mut self.filters, f));
         for l in layers {
             let source = if l.external { image } else { Some(sheet) };
             let Some(tex) = source.and_then(|s| s.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)) else {
@@ -147,7 +150,7 @@ impl Painter {
         let z = zoom.max(1) as f32;
         let tint = self.colors.sprites;
         list.quads.extend(self.colors.backdrop);
-        list.quads.extend(self.items.drain(..).map(|(_, mut q)| {
+        list.extend_from(&self.filters, self.items.drain(..).map(|(_, mut q)| {
             if zoom > 1 {
                 q.origin = [pivot[0] + (q.origin[0] - pivot[0]) * z, pivot[1] + (q.origin[1] - pivot[1]) * z];
                 q.axis_x = [q.axis_x[0] * z, q.axis_x[1] * z];

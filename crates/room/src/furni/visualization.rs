@@ -8,6 +8,7 @@ use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::logic::Logic;
 use super::{FurniState, Layer};
+use crate::wired_effect::Look as WiredLook;
 use crate::animation::{
     AnimationState, Change, Playback, UpdateClock, XorShiftDice, advance_frames, change_animation, has_animation, is_transition_from,
     is_transition_to, size_data, size_value,
@@ -47,6 +48,8 @@ pub struct FurniVisualization {
     slots: Vec<Option<Layer>>,
     layers: Vec<Layer>,
     name: String,
+    wired_pending: WiredLook,
+    wired: WiredLook,
 }
 
 impl FurniVisualization {
@@ -78,6 +81,8 @@ impl FurniVisualization {
             slots: Vec::new(),
             layers: Vec::new(),
             name: String::new(),
+            wired_pending: WiredLook::default(),
+            wired: WiredLook::default(),
         }
     }
 
@@ -144,6 +149,14 @@ impl FurniVisualization {
         self.data.invisible_hidden = hidden;
     }
 
+    pub fn set_wired_look(&mut self, look: WiredLook) {
+        self.wired_pending = look;
+    }
+
+    pub fn wired_look(&self) -> &WiredLook {
+        &self.wired
+    }
+
     pub fn update(&mut self, kind: &str, library: &Library, scale: i32, time_ms: f64) -> bool {
         let Some(model) = library.furni.as_ref() else { return false };
         let logic = self.logic.get_or_insert_with(|| Logic::of(&model.logic_type));
@@ -165,6 +178,10 @@ impl FurniVisualization {
         }
         let behaviour = *self.behaviour.get_or_insert_with(|| Behaviour::of(model.visualization));
         let mut full = self.update_object(model, scale);
+        if self.wired_pending != self.wired {
+            full |= self.wired_pending.sprite_changed(&self.wired);
+            self.wired = self.wired_pending;
+        }
         if self.seen_data != Some(self.data) || self.branding_changed {
             self.seen_data = Some(self.data);
             self.branding_changed = false;
@@ -350,8 +367,10 @@ impl FurniVisualization {
         };
         let (ax, ay) = asset.draw_offset();
         let (ox, oy, z) = self.offsets(behaviour, data, layer, scale, size_value);
-        let mut alpha = if behaviour.hides(tag, self.look.state, &self.data) { 0 } else { data.alpha };
-        let mut ignore_mouse = data.ignore_mouse || matches!(behaviour, Behaviour::Branding { background: true });
+        let base = if behaviour.hides(tag, self.look.state, &self.data) { 0 } else { data.alpha };
+        let mut alpha = self.wired.layer_alpha(base);
+        let mut ignore_mouse =
+            data.ignore_mouse || matches!(behaviour, Behaviour::Branding { background: true }) || self.wired.click_through;
         if self.data.invisible_hidden && tag == INVISIBLE_TAG {
             alpha = 0;
             ignore_mouse = true;
@@ -380,7 +399,7 @@ impl FurniVisualization {
             x: ax,
             y: ay,
             relative_depth: Z_MULTIPLIER,
-            alpha: SHADOW_ALPHA,
+            alpha: self.wired.layer_alpha(SHADOW_ALPHA),
             color: 0xFFFFFF,
             ink: Ink::Normal,
             ignore_mouse: true,

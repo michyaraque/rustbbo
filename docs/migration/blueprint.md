@@ -19,16 +19,16 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **27%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **27.5%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 184 | 637 | 28.9 |
+| incoming messages handled | 190 | 637 | 29.8 |
 | outgoing messages sent | 155 | 618 | 25.1 |
-| protocol (overall) | 339 | 1255 | 27.0 |
-| roadmap items checked (only what has been planned so far) | 61 | 103 | 59.2 |
+| protocol (overall) | 345 | 1255 | 27.5 |
+| roadmap items checked (only what has been planned so far) | 64 | 109 | 58.7 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
 
 ## 2. Mapping and status
@@ -70,7 +70,7 @@ Status: done, partial, missing.
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; sound settings window; no playlist UI |
-| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types; no variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
+| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types, wired furni and user transparency and highlight (`WiredFurnitureEffectState` transitions and pulse in room::wired_effect, buffered until the object is ready, colour matrix highlights; client::wired_effects, game_wired_effects); no outline/glow highlight composite, no avatar alpha and highlight, no movements, variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
 | game/notifications | client::game_notifications, client::notification, client::modal | partial: bubble stack (config styles/views, fade, hover, links), MOTD, popups, moderation/hotel/broadcast alerts, wired toasts; no new-feature, club gift, safety lock, treasure hunt, NFT, friend online, feed |
 | game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen, IM/photo/forum reports |
 | game/tracking (LatencyTracker) | client::game_tracking | done: latency ping every latencytest.interval, report after latencytest.report.index samples |
@@ -152,7 +152,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
 - [x] performance: inventory spent 62 ms per frame looking up every thumb by name in the whole window tree (O(n²)); visible thumbs now come from one tree pass and pet and bot images are cached
 - [ ] performance: atlas occupancy and VRAM (84 pages at 14 % use on the live hotel before the guillotine allocator); verify with the overlay
-- [ ] unhandled packets seen on the live hotel, to port: WiredMovements, WiredFurniHighlight, WiredFurniVisualizationState, WiredUserVisualizationState, WiredEnvironment, VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurnitureLabelsAndRegions, FurniRecolorUpdate, AvatarEffect, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, UnseenItems, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
+- [ ] unhandled packets seen on the live hotel, to port: WiredMovements, WiredEnvironment, VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurnitureLabelsAndRegions, FurniRecolorUpdate, AvatarEffect, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, UnseenItems, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
@@ -166,6 +166,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
 - [ ] chat bubbles: each bubble style carries its own icon (notification and bot styles), not always the user face (`free-flow-chat-com` style assets)
 - [x] purse buttons: help opens the help window, settings opens the settings dropdown, logout exits the client as the reference reboot
+- [x] wired furni and user transparency, click-through and colour matrix highlights (darken, tint, brighten) with their transitions and pulse, on floor, wall and pet layers
+- [ ] wired highlight outline, soft glow and glow with outline: one silhouette composite per object with knockout outer glows (`FurnitureHighlightComposite`, needs offscreen composition)
+- [ ] wired avatar transparency and highlight: the avatar is one composited sprite in the reference, so alpha and filters apply to the composite (needs offscreen composition) and its float alpha
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [x] room colouring furni: background toner and dimmer / mood light, plus bottle, wheel, val randomizer, queue tile, recolorable, chest, stickie, room background and billboard visualizations
 - [x] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state

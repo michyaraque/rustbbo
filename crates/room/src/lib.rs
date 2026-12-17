@@ -8,3 +8,4 @@ pub mod materials;
 pub mod pet;
 pub mod planes;
 pub mod scene;
+pub mod wired_effect;
