@@ -15,7 +15,7 @@ use ui::layout::localize;
 use self::badges::{Badges, badge_description, badge_name, rarity_key, rarity_tag_color};
 use self::badges_view::{BadgeDetails, BadgeThumb};
 use self::model::{Group, group};
-use self::view::{Category, Click, InventoryView, Phase, Thumb, classify, icon_slot};
+use self::view::{Category, Click, InventoryView, Phase, Thumb, classify, icon_slot, thumb_name};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Frame, Placement, ToolbarIcon};
 use crate::windows::WindowPainter;
@@ -43,6 +43,8 @@ pub struct Inventory {
     icons: Vec<(String, Vec<Quad>)>,
     preview: Vec<Quad>,
     drag: Option<(i32, i32)>,
+    pressed: Option<usize>,
+    mover: Vec<Quad>,
 }
 
 impl ModuleDef<Client> for Inventory {
@@ -113,11 +115,48 @@ impl Inventory {
         self.visible = false;
     }
 
-    fn press(&mut self, x: i32, y: i32) {
+    fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
+        if !view.window.accepts(&ctx.state.ui, x, y) {
+            return;
+        }
         if view.window.drag_handle(x, y) {
             self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+            return;
         }
+        match view.window.hit(x, y).and_then(|p| classify(&p)) {
+            Some(Click::Select(i)) => {
+                self.selected = i;
+                self.pressed = Some(i);
+                self.rebuild_thumbs();
+            }
+            Some(Click::Preview) => self.place(ctx),
+            _ => {}
+        }
+    }
+
+    fn drag_out(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(index) = self.pressed else { return };
+        let inside = self.view.as_ref().and_then(|v| v.window.rect_of(&thumb_name(index))).is_some_and(|r| r.contains(x, y));
+        if !inside {
+            self.pressed = None;
+            self.place(ctx);
+        }
+    }
+
+    fn draw_mover(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.mover.clear();
+        let Some(Placement::Inventory { type_id, wall, .. }) = ctx.state.placing else { return };
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let gamedata = &boot.gamedata;
+        let valid =
+            if wall { ctx.state.hover_wall.is_some() } else { crate::placement::floor_ghost(ctx.state, gamedata, type_id).is_some() };
+        let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
+        let (Some(kind), false) = (kind, valid) else { return };
+        let (mx, my) = ctx.state.ui.mouse;
+        let color = assets::gamedata::color_index(&kind.classname);
+        self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [mx as f32, my as f32], &mut self.mover);
+        frame.overlay.quads.extend_from_slice(&self.mover);
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -138,6 +177,7 @@ impl Inventory {
                 self.refresh_badges(ctx);
             }
             Some(Click::WearBadge) => self.toggle_badge(ctx),
+            Some(Click::Preview) => {}
             None => {}
         }
     }
@@ -206,10 +246,14 @@ impl Inventory {
     }
 
     fn place_on_tile(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let Some(Placement::Inventory { item, wall: false, .. }) = ctx.state.placing else { return };
+        let Some(Placement::Inventory { item, type_id, wall: false }) = ctx.state.placing else { return };
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(ghost) = crate::placement::floor_ghost(ctx.state, &boot.gamedata, type_id).filter(|g| (g.x, g.y) == (x, y)) else {
+            return;
+        };
         ctx.state.placing = None;
         ctx.send("PlaceObject", |w| {
-            w.str(&format!("{item} {x} {y} 0"));
+            w.str(&format!("{item} {x} {y} {}", ghost.wire_direction()));
         });
     }
 
@@ -316,9 +360,19 @@ impl Module<Client> for Inventory {
                 self.place_on_wall(ctx, x, y);
                 self.click(ctx, x as i32, y as i32);
             }
-            Event::Release { .. } => self.drag = None,
-            Event::Press { x, y } => self.press(x as i32, y as i32),
+            Event::Release { .. } => {
+                self.drag = None;
+                self.pressed = None;
+            }
+            Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
+            Event::DoubleClick { x, y } => {
+                let hit = self.view.as_ref().filter(|_| self.visible).and_then(|v| v.window.hit(x as i32, y as i32));
+                if let Some(Click::Select(_)) = hit.and_then(|p| classify(&p)) {
+                    self.place(ctx);
+                }
+            }
             Event::Hover { x, y } => {
+                self.drag_out(ctx, x as i32, y as i32);
                 let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
                 if let Some((dx, dy)) = self.drag {
                     view.window.origin = (x as i32 - dx, y as i32 - dy);
@@ -336,6 +390,7 @@ impl Module<Client> for Inventory {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_mover(ctx, frame);
         if !self.visible {
             return;
         }

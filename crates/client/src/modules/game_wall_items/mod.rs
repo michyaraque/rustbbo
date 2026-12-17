@@ -145,6 +145,7 @@ impl Module<Client> for WallItems {
         let look = FurniState::new(spot.direction(), 0, color_index(&kind.classname));
         self.layers.clear();
         self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+        crate::placement::fade(&mut self.layers);
         frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
     }
 }

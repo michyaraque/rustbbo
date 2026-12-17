@@ -85,6 +85,11 @@ impl FurniState {
     }
 }
 
+pub fn footprint(xdim: u8, ydim: u8, direction_degrees: i32) -> (i32, i32) {
+    let (w, l) = (xdim.max(1) as i32, ydim.max(1) as i32);
+    if direction_degrees.rem_euclid(180) == 90 { (l, w) } else { (w, l) }
+}
+
 pub struct Visualizer {
     name: String,
 }
@@ -187,4 +192,17 @@ impl Visualizer {
 enum Letter {
     Index(usize),
     Shadow,
+}
+
+#[cfg(test)]
+mod footprint_tests {
+    use super::footprint;
+
+    #[test]
+    fn sideways_furni_swap_their_dimensions() {
+        assert_eq!(footprint(2, 1, 0), (2, 1));
+        assert_eq!(footprint(2, 1, 90), (1, 2));
+        assert_eq!(footprint(2, 1, 270), (1, 2));
+        assert_eq!(footprint(0, 0, 180), (1, 1));
+    }
 }
