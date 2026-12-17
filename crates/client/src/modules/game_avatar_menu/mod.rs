@@ -1,6 +1,6 @@
 use framework::{Manifest, Module, ModuleDef};
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
@@ -62,7 +62,7 @@ const NAME_DEFAULT: &str = "0xffffff";
 const NAME_HOVER: &str = "0x91c2ff";
 
 fn menu_window(template: &ui::layout::Node) -> (Window, i32) {
-    let mut window = Window::new(template.clone());
+    let mut window = Window::new(template.clone()).in_context(Context::Widgets);
     let content = window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
     if let Some(border) = window.node_mut("border") {
         border.rect.h = content;

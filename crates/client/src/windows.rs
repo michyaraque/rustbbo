@@ -236,8 +236,9 @@ impl<'a> WindowPainter<'a> {
     pub fn window(&mut self, window: &mut ui::window::Window, frame: &mut ui::window::Frame) {
         window.pointer(frame);
         if window.visible {
-            frame.claim(window);
+            let start = self.out.quads.len();
             self.paint(&window.root, window.origin);
+            window.claim(frame, start..self.out.quads.len());
         }
     }
 

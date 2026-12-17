@@ -28,6 +28,7 @@ pub struct Engine {
     connection: Option<Connection>,
     rng: OsRandom,
     frame: Frame,
+    stacking: Vec<render::Quad>,
     pub list: DrawList,
 }
 
@@ -74,7 +75,7 @@ impl Engine {
         };
         let mut modules = Modules::new();
         register(&mut modules);
-        Self { state, modules, connection: None, rng: OsRandom, frame: Frame::default(), list: DrawList::default() }
+        Self { state, modules, connection: None, rng: OsRandom, frame: Frame::default(), stacking: Vec::new(), list: DrawList::default() }
     }
 
     pub fn start(&mut self) {
@@ -215,6 +216,7 @@ impl Engine {
         self.state.ui.begin();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.state.ui.end();
+        self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
         self.frame.painter.take_hits(&mut self.state.hits);

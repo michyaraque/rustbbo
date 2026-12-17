@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 
+mod arrange;
 pub mod bitmap;
+pub mod desktop;
 pub mod dom;
 pub mod dropmenu;
 pub mod expand;
@@ -10,5 +12,6 @@ pub mod param;
 pub mod scrollbar;
 pub mod skin;
 pub mod style;
+pub mod target;
 pub mod text;
 pub mod window;

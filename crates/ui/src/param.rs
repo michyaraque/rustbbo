@@ -1,4 +1,5 @@
 pub const INPUT_PROCESSOR: u32 = 1;
+pub const ROUTE_TO_PARENT: u32 = INPUT_PROCESSOR | 2;
 pub const PARENT_CONTEXT: u32 = 16;
 pub const BOUND_TO_PARENT: u32 = 32;
 pub const H_MOVE: u32 = 64;
@@ -26,7 +27,7 @@ pub const INHERIT_CAPTION: u32 = 1 << 31;
 pub fn named(name: &str) -> u32 {
     match name {
         "input_event_processor" => INPUT_PROCESSOR,
-        "route_input_events_to_parent" => INPUT_PROCESSOR | 2,
+        "route_input_events_to_parent" => ROUTE_TO_PARENT,
         "observe_parent_input_events" => INPUT_PROCESSOR | 4,
         "internal_event_handling" => INPUT_PROCESSOR | 8,
         "use_parent_graphic_context" => PARENT_CONTEXT,
