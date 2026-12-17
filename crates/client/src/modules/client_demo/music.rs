@@ -6,7 +6,7 @@ use proto::wire::Reader;
 use super::room::Sink;
 
 pub const FURNI: &[(&str, i32, i32, f64, i32, &str)] =
-    &[("jukebox*1", 11, 5, 0.0, 4, "1"), ("soundblock", 10, 8, 0.0, 2, "0"), ("soundblock_breakbeat", 5, 11, 2.0, 2, "0")];
+    &[("soundblock", 10, 8, 0.0, 2, "0"), ("soundblock_breakbeat", 5, 11, 2.0, 2, "0")];
 
 const FULL_VOLUME: i32 = 100;
 const CHAT_STYLE: i32 = 1;
