@@ -2,6 +2,7 @@ use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredU
 
 use super::elements::{self, Element, Spec};
 use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
+use super::highlight::Picks;
 use super::style::SOFT_TEXT_COLOR;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
@@ -156,6 +157,10 @@ impl Editor {
                 *title = caption.clone();
             }
         }
+    }
+
+    pub fn picks(&self) -> Picks<'_> {
+        Picks { active: self.def.id, first: &self.picks, second: &self.picks2, dual: self.dual }
     }
 
     pub fn has_picks(&self) -> bool {

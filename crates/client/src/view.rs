@@ -1,5 +1,5 @@
 use assets::furni::Ink;
-use render::{Blend, DrawList, Quad, TexRect};
+use render::{Blend, DrawList, Filter, Quad, TexRect};
 
 use crate::engine::pick::{Hit, Target};
 use room::furni::Layer;
@@ -54,19 +54,34 @@ impl Painter {
             clip: render::Clip::None,
             greyscale: false,
             blend: Blend::Normal,
+            filter: None,
         }
         .tint(fill.color, 255);
         self.items.push((shape.sort, quad));
     }
 
     pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer], target: Option<Target>) {
+        self.filtered_layers(sheet, at, depth, layers, target, None);
+    }
+
+    pub fn filtered_layers(
+        &mut self,
+        sheet: TexRect,
+        at: [f32; 2],
+        depth: f64,
+        layers: &[Layer],
+        target: Option<Target>,
+        filter: Option<&'static Filter>,
+    ) {
         for l in layers {
             let Some(tex) = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h) else {
                 continue;
             };
             let blend = if l.ink == Ink::Add { Blend::Add } else { Blend::Normal };
             let color = if blend == Blend::Add { 0xFFFFFF } else { l.color };
-            let quad = Quad::sprite(tex, at[0] + l.x as f32, at[1] + l.y as f32, l.frame.flip_h).tint(color, l.alpha).blend(blend);
+            let filter = if blend == Blend::Add { None } else { filter };
+            let quad =
+                Quad::sprite(tex, at[0] + l.x as f32, at[1] + l.y as f32, l.frame.flip_h).tint(color, l.alpha).blend(blend).filter(filter);
             if let (Some(t), false) = (target, l.ignore_mouse) {
                 self.hit(depth + l.relative_depth, t, &quad);
             }
