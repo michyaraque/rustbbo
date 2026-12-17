@@ -205,7 +205,22 @@ mod tests {
             }],
             offer_id: -1,
             season_currency_as_credits: false,
-            front_page: vec![],
+            front_page: vec![
+                FrontPageItem {
+                    position: 0,
+                    name: "Sale".into(),
+                    image: "a.png".into(),
+                    target: FrontPageTarget::Page("chairs".into()),
+                    expires_in: -1,
+                },
+                FrontPageItem {
+                    position: 1,
+                    name: "Chair".into(),
+                    image: "b.png".into(),
+                    target: FrontPageTarget::Offer(100),
+                    expires_in: 60,
+                },
+            ],
         };
         let b = body(|w| page.write(w));
         assert_eq!(parse_catalog_page(&mut Reader::new(&b)).unwrap(), page);

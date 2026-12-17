@@ -5,14 +5,17 @@ mod view;
 
 use assets::gamedata::{FurniType, Gamedata, color_index};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{CatalogOffer, CatalogPage, NotEnoughBalance, parse_catalog_index, parse_catalog_page, parse_not_enough_balance};
+use proto::messages::{
+    CatalogOffer, CatalogPage, FrontPageItem, FrontPageTarget, NotEnoughBalance, parse_catalog_index, parse_catalog_page,
+    parse_not_enough_balance,
+};
 use proto::wire::Reader;
 use render::Quad;
 
 use self::confirm::{Answer, Confirmation, IMAGE_SLOT, Purchase};
 use self::price::Price;
 use self::tree::{Navigation, Row};
-use self::view::{CANVAS, CatalogView, Click, Header, OfferCard, Product, RowView, classify, offer_slot};
+use self::view::{CANVAS, CatalogView, Click, Featured, Header, OfferCard, Product, RowView, classify, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
@@ -28,6 +31,8 @@ const WALL: &str = "i";
 const BADGE: &str = "b";
 const PREVIEW_DIRECTION: i32 = 90;
 const DUCKETS: i32 = 0;
+const FRONT_LAYOUTS: [&str; 2] = ["frontpage4", "frontpage_featured"];
+const IMAGE_LIBRARY: &str = "${image.library.url}";
 const CURRENCY_NAME: &str = "%currencyname%";
 const WALL_MIRRORED: i32 = 180;
 
@@ -40,6 +45,7 @@ pub struct Catalog {
     rows: Vec<Row>,
     hovered: Option<usize>,
     page: Option<CatalogPage>,
+    front_items: Vec<FrontPageItem>,
     loading: Option<i32>,
     selected: Option<usize>,
     extra: String,
@@ -113,20 +119,39 @@ impl Catalog {
         }
     }
 
-    fn load_page(&mut self, ctx: &mut Ctx, page_id: i32) {
+    fn load_page(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
         if self.page.as_ref().is_some_and(|p| p.page_id == page_id) || self.loading == Some(page_id) {
+            if offer_id > -1
+                && let Some(index) = self.page.as_ref().and_then(|p| p.offers.iter().position(|o| o.id == offer_id))
+            {
+                self.select(ctx, Some(index));
+            }
             return;
         }
         self.loading = Some(page_id);
         ctx.send("GetCatalogPage", |w| {
-            w.int(page_id).int(-1).str(MODE);
+            w.int(page_id).int(offer_id).str(MODE);
         });
     }
 
     fn navigate(&mut self, ctx: &mut Ctx, page: Option<i32>) {
         if let Some(page) = page {
-            self.load_page(ctx, page);
+            self.load_page(ctx, page, -1);
         }
+        self.refresh_tree(ctx);
+    }
+
+    fn follow(&mut self, ctx: &mut Ctx, index: usize) {
+        let Some(item) = self.front_items.get(index) else { return };
+        let target = item.target.clone();
+        let Some(nav) = self.navigation.as_mut() else { return };
+        let (path, offer) = match target {
+            FrontPageTarget::Page(name) => (nav.find(|n| n.visible && n.page_name == name), -1),
+            FrontPageTarget::Offer(id) => (nav.find(|n| n.visible && n.offer_ids.contains(&id)), id),
+            FrontPageTarget::Product(_) | FrontPageTarget::Unknown(_) => (None, -1),
+        };
+        let Some(page) = path.and_then(|p| nav.open_at(&p)) else { return };
+        self.load_page(ctx, page, offer);
         self.refresh_tree(ctx);
     }
 
@@ -171,10 +196,20 @@ impl Catalog {
         let node = self.navigation.as_ref().and_then(|nav| nav.page_node(page.page_id));
         let title = node.map(|n| n.localization.clone()).unwrap_or_default();
         let icon = node.filter(|n| n.icon > 0).map(|n| format!("{base}icon_{}.png", n.icon));
-        let description = text(0);
+        let front = FRONT_LAYOUTS.contains(&page.layout.as_str());
+        let description = if front { String::new() } else { text(0) };
         view.set_header(Header { title: &title, icon, description: &description, image: image(0) });
-        let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), selected: false }).collect();
-        view.show_page(&cards, image(1), &text(1));
+        if front {
+            let items: Vec<Featured> = self
+                .front_items
+                .iter()
+                .map(|i| Featured { title: i.name.clone(), image: (!i.image.is_empty()).then(|| format!("{IMAGE_LIBRARY}{}", i.image)) })
+                .collect();
+            view.show_front_page(&items, &text(1));
+        } else {
+            let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), selected: false }).collect();
+            view.show_page(&cards, image(1), &text(1));
+        }
         self.selected = None;
         if page.offer_id > -1 {
             let index = page.offers.iter().position(|o| o.id == page.offer_id);
@@ -270,8 +305,10 @@ impl Catalog {
             self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
             return;
         }
-        if let Some(Click::Offer(i)) = view.window.hit(x, y).and_then(|p| classify(&p)) {
-            self.select(ctx, Some(i));
+        match view.window.hit(x, y).and_then(|p| classify(&p)) {
+            Some(Click::Offer(i)) => self.select(ctx, Some(i)),
+            Some(Click::Featured(i)) => self.follow(ctx, i),
+            _ => {}
         }
     }
 
@@ -300,7 +337,7 @@ impl Catalog {
             }
             Some(Click::Buy) => self.buy(ctx),
             Some(Click::Rotate(left)) => self.rotate(ctx, left),
-            Some(Click::Gift | Click::Offer(_)) | None => {}
+            Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }
 
@@ -386,6 +423,9 @@ impl Module<Client> for Catalog {
                     return;
                 }
                 self.loading = None;
+                if !page.front_page.is_empty() {
+                    self.front_items = page.front_page.clone();
+                }
                 self.page = Some(page);
                 self.show_page(ctx);
             }

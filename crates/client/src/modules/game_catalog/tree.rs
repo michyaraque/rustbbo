@@ -53,10 +53,10 @@ fn path_to_layout(node: &CatalogNode, base: &Path) -> Vec<Path> {
     Vec::new()
 }
 
-fn find_page(node: &CatalogNode, page_id: i32, base: &mut Path) -> bool {
+fn find(node: &CatalogNode, wanted: &impl Fn(&CatalogNode) -> bool, base: &mut Path) -> bool {
     for (i, child) in node.children.iter().enumerate() {
         base.push(i);
-        if child.page_id == page_id || find_page(child, page_id, base) {
+        if wanted(child) || find(child, wanted, base) {
             return true;
         }
         base.pop();
@@ -117,9 +117,24 @@ impl Navigation {
         page
     }
 
-    pub fn page_node(&self, page_id: i32) -> Option<&CatalogNode> {
+    pub fn find(&self, wanted: impl Fn(&CatalogNode) -> bool) -> Option<Path> {
         let mut path = Path::new();
-        find_page(&self.root, page_id, &mut path).then(|| node_at(&self.root, &path)).flatten()
+        find(&self.root, &wanted, &mut path).then_some(path)
+    }
+
+    pub fn page_node(&self, page_id: i32) -> Option<&CatalogNode> {
+        self.find(|n| n.page_id == page_id).and_then(|p| node_at(&self.root, &p))
+    }
+
+    pub fn open_at(&mut self, path: &[usize]) -> Option<i32> {
+        self.tab = path.first().copied();
+        self.chain.clear();
+        self.open.clear();
+        for depth in 2..path.len() {
+            self.open.push(path[..depth].to_vec());
+            self.chain.push(path[..depth].to_vec());
+        }
+        self.activate(path)
     }
 
     fn style(&self, depth: usize) -> RowStyle {
@@ -208,6 +223,17 @@ mod tests {
         assert_eq!(names(&nav).len(), 4);
         assert_eq!(nav.activate(&[0, 1]), Some(12));
         assert_eq!(names(&nav).last().unwrap(), &("lights".into(), RowStyle::Top, true, true));
+    }
+
+    #[test]
+    fn opening_a_page_by_name_reveals_its_branch() {
+        let mut nav = Navigation::new(tree(), true);
+        let path = nav.find(|n| n.page_name == "plants").unwrap();
+        assert_eq!(nav.open_at(&path), Some(11));
+        assert_eq!(nav.tab(), Some(0));
+        let rows = names(&nav);
+        assert_eq!(rows[0], ("shop".into(), RowStyle::Top, true, false));
+        assert_eq!(rows[2], ("plants".into(), RowStyle::Sub, true, true));
     }
 
     #[test]
