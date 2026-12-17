@@ -3,7 +3,6 @@ use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{WallItem, parse_wall_items};
 use proto::wire::{Reader, WireResult};
-use proto::messages::StuffValues;
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 use room::scene::WallSpot;
 
@@ -40,7 +39,6 @@ impl WallItems {
             .as_ref()
             .and_then(|b| b.gamedata.furnidata.wall(item.type_id))
             .map_or_else(|| "".into(), |f| f.classname.clone());
-        let state = item.data.trim().parse().unwrap_or(0);
         let owner_name = match (item.owner_name.is_empty(), ctx.state.furni.wall.get(&item.id)) {
             (true, Some(old)) => old.owner_name.clone(),
             _ => item.owner_name,
@@ -58,11 +56,11 @@ impl WallItems {
         if let Some(old) = self.items.get_mut(&item.id).filter(|old| old.class == class) {
             old.spot = spot;
             old.visual.set_direction(spot.direction());
-            old.visual.receive(state, StuffValues::Legacy);
+            old.visual.receive_item(&item.data);
             return;
         }
         let mut visual = FurniVisualization::new(FurniState::new(spot.direction(), 0, color_index(&class)), item.id as u64);
-        visual.receive(state, StuffValues::Legacy);
+        visual.receive_item(&item.data);
         self.items.insert(item.id, Item { spot, class, visual });
     }
 
@@ -72,7 +70,7 @@ impl WallItems {
             ctx.state.furni.revision += 1;
         }
         if let Some(item) = self.items.get_mut(&id) {
-            item.visual.receive(data.trim().parse().unwrap_or(0), StuffValues::Legacy);
+            item.visual.receive_item(data);
         }
     }
 

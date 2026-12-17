@@ -29,6 +29,7 @@ pub struct FurniVisualization {
     data: ModelData,
     seen_data: Option<ModelData>,
     pending: Option<(i32, StuffValues)>,
+    item_data: Option<Box<str>>,
     branding: Branding,
     branding_changed: bool,
     size_value: i32,
@@ -59,6 +60,7 @@ impl FurniVisualization {
             data: ModelData::default(),
             seen_data: None,
             pending: None,
+            item_data: None,
             branding: Branding::default(),
             branding_changed: false,
             size_value: 0,
@@ -119,6 +121,11 @@ impl FurniVisualization {
         self.data_revision += 1;
     }
 
+    pub fn receive_item(&mut self, data: &str) {
+        self.receive(data.trim().parse().unwrap_or(0), StuffValues::Legacy);
+        self.item_data = Some(data.into());
+    }
+
     pub fn branding(&self) -> Option<&Branding> {
         self.branding.url().map(|_| &self.branding)
     }
@@ -145,6 +152,10 @@ impl FurniVisualization {
             if matches!(logic, Logic::Branding) && self.branding.receive(&values) {
                 self.branding_changed = true;
             }
+        }
+        if let Some(color) = self.item_data.take().and_then(|data| logic.item_color(&data)) {
+            self.look.color_id = color;
+            self.object_revision += 1;
         }
         if logic.tick(&mut self.look.state, &mut self.data, time_ms) {
             self.object_revision += 1;

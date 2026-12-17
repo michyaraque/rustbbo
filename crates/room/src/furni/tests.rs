@@ -167,3 +167,18 @@ fn invisible_layers_vanish_when_the_room_hides_them() {
     vis.update("box", &lib, 64, 41.0);
     assert_eq!((vis.layers()[1].alpha, vis.layers()[1].ignore_mouse), (0, true));
 }
+
+const STICKIE: &str = r#"{"logicType":"furniture_stickie","visualizationType":"furniture_stickie","visualizations":[{"size":64,"layerCount":1,"angle":45,
+    "directions":{"2":{}},"colors":{"1":{"layers":{"0":{"color":10276607}}},"4":{"layers":{"0":{"color":16776243}}}}}]}"#;
+
+#[test]
+fn stickies_take_their_colour_from_the_item_data() {
+    let lib = library(STICKIE, &["note_64_a_2_0"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.receive_item("9CCEFF");
+    vis.update("note", &lib, 64, 0.0);
+    assert_eq!(vis.layers()[0].color, 10276607);
+    vis.receive_item("not a colour");
+    vis.update("note", &lib, 64, 41.0);
+    assert_eq!(vis.layers()[0].color, 16776243);
+}
