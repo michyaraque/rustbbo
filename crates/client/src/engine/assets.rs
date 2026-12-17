@@ -41,6 +41,10 @@ fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
     Ok(Decoded::Image(decode_premultiplied(&bytes).map_err(|e| e.to_string())?))
 }
 
+fn decode_half_image(bytes: Bytes) -> Result<Decoded, String> {
+    Ok(Decoded::Image(::assets::image::half_nearest(&decode_premultiplied(&bytes).map_err(|e| e.to_string())?)))
+}
+
 fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {
     let text = std::str::from_utf8(&bytes).map_err(|e| e.to_string())?;
     Ok(Decoded::Skin(Skin::parse(text).map_err(|e| e.to_string())?))
@@ -194,6 +198,10 @@ impl AssetStore {
 
     pub fn request_image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
         let _ = self.touch(key, url, decode_image);
+    }
+
+    pub fn request_half_image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
+        let _ = self.touch(key, url, decode_half_image);
     }
 
     pub fn request_skin(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {

@@ -1,10 +1,11 @@
 use std::fmt::Write;
 
 use assets::furni::{FurniModel, Ink, SizeData};
-use assets::library::Library;
+use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
 use super::behaviour::{Behaviour, ModelData, Request};
+use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::logic::Logic;
 use super::{FurniState, Layer};
 use crate::animation::{
@@ -28,6 +29,9 @@ pub struct FurniVisualization {
     data: ModelData,
     seen_data: Option<ModelData>,
     pending: Option<(i32, StuffValues)>,
+    branding: Branding,
+    branding_changed: bool,
+    size_value: i32,
     logic: Option<Logic>,
     behaviour: Option<Behaviour>,
     dice: XorShiftDice,
@@ -55,6 +59,9 @@ impl FurniVisualization {
             data: ModelData::default(),
             seen_data: None,
             pending: None,
+            branding: Branding::default(),
+            branding_changed: false,
+            size_value: 0,
             logic: None,
             behaviour: None,
             dice: XorShiftDice::new(seed),
@@ -112,6 +119,20 @@ impl FurniVisualization {
         self.data_revision += 1;
     }
 
+    pub fn branding(&self) -> Option<&Branding> {
+        self.branding.url().map(|_| &self.branding)
+    }
+
+    pub fn branding_half(&self) -> bool {
+        self.branding.wants_half(self.size_value)
+    }
+
+    pub fn set_branding_image(&mut self, dims: Option<(u32, u32)>) {
+        if self.branding.set_image(dims) {
+            self.branding_changed = true;
+        }
+    }
+
     pub fn set_invisible_hidden(&mut self, hidden: bool) {
         self.data.invisible_hidden = hidden;
     }
@@ -121,6 +142,9 @@ impl FurniVisualization {
         let logic = self.logic.get_or_insert_with(|| Logic::of(&model.logic_type));
         if let Some((state, values)) = self.pending.take() {
             logic.receive(state, &values, &mut self.look.state, &mut self.data, time_ms);
+            if matches!(logic, Logic::Branding) && self.branding.receive(&values) {
+                self.branding_changed = true;
+            }
         }
         if logic.tick(&mut self.look.state, &mut self.data, time_ms) {
             self.object_revision += 1;
@@ -130,8 +154,9 @@ impl FurniVisualization {
         }
         let behaviour = *self.behaviour.get_or_insert_with(|| Behaviour::of(model.visualization));
         let mut full = self.update_object(model, scale);
-        if self.seen_data != Some(self.data) {
+        if self.seen_data != Some(self.data) || self.branding_changed {
             self.seen_data = Some(self.data);
+            self.branding_changed = false;
             full = true;
         }
         let changed = if behaviour.is_animated() { self.update_animation(model, scale) } else { 0 };
@@ -151,6 +176,7 @@ impl FurniVisualization {
         self.seen_revision = Some(self.object_revision);
         self.scale = scale;
         self.direction = size_data(model, scale).map_or(0, |s| s.direction(self.look.direction_degrees) as i32);
+        self.size_value = size_value(model, scale);
         if self.look.state != self.state {
             self.set_animation(model, self.look.state);
             self.state = self.look.state;
@@ -248,7 +274,7 @@ impl FurniVisualization {
         }
         for layer in 0..count {
             if full || (layer < 64 && changed & (1 << layer) != 0) {
-                self.slots[layer] = self.sprite(kind, library, size, size_value, layer);
+                self.slots[layer] = self.sprite(kind, library, size, scale, size_value, layer);
             }
         }
         if full {
@@ -267,32 +293,68 @@ impl FurniVisualization {
         };
     }
 
-    fn sprite(&mut self, kind: &str, library: &Library, size: &SizeData, size_value: i32, layer: usize) -> Option<Layer> {
+    fn branded_asset(&self, tag: &str, size_value: i32) -> Option<AssetFrame> {
+        if tag != BRANDED_IMAGE_TAG || !self.branding.ready() {
+            return None;
+        }
+        let (w, h) = self.branding.image_size(size_value)?;
+        Some(AssetFrame { x: 0, y: 0, w: w as u16, h: h as u16, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false })
+    }
+
+    fn offsets(&self, behaviour: Behaviour, data: &assets::furni::Layer, layer: usize, scale: i32, size_value: i32) -> (f64, f64, f64) {
+        let (fx, fy) = if behaviour.is_animated() { self.animation.frame(layer).map_or((0, 0), |f| (f.x, f.y)) } else { (0, 0) };
+        let (mut x, mut y) = ((data.x as i32 + fx) as f64, (data.y as i32 + fy) as f64);
+        let mut z = data.depth as f64;
+        if let Behaviour::Branding { background } = behaviour {
+            let [ox, oy, oz] = self.branding.offset();
+            if background {
+                if let Some((dx, dy)) = self.branding.directional_offset(size_value, self.direction) {
+                    (x, y) = (dx, dy);
+                }
+                x += Branding::scaled(ox, scale);
+                y += Branding::scaled(oy, scale);
+            } else {
+                x += ox as f64;
+                y += oy as f64;
+            }
+            z -= oz as f64;
+        }
+        (x, y, z)
+    }
+
+    fn sprite(&mut self, kind: &str, library: &Library, size: &SizeData, scale: i32, size_value: i32, layer: usize) -> Option<Layer> {
         let behaviour = self.behaviour?;
         let data = size.layer(self.direction as u16, layer)?;
         let tag = data.tag.as_deref().unwrap_or("");
         let frame = self.frame_number(behaviour, tag, layer);
-        let letter = LAYER_NAMES[layer] as char;
-        let mut buf = [0u8; 4];
-        self.asset_name(kind, size_value, letter.encode_utf8(&mut buf), frame);
-        let asset = *library.asset(&self.name)?;
+        let branded = self.branded_asset(tag, size_value);
+        let asset = match branded {
+            Some(asset) => asset,
+            None => {
+                let letter = LAYER_NAMES[layer] as char;
+                let mut buf = [0u8; 4];
+                self.asset_name(kind, size_value, letter.encode_utf8(&mut buf), frame);
+                *library.asset(&self.name)?
+            }
+        };
         let (ax, ay) = asset.draw_offset();
-        let (fx, fy) = if behaviour.is_animated() { self.animation.frame(layer).map_or((0, 0), |f| (f.x, f.y)) } else { (0, 0) };
+        let (ox, oy, z) = self.offsets(behaviour, data, layer, scale, size_value);
         let mut alpha = if behaviour.hides(tag, self.look.state, &self.data) { 0 } else { data.alpha };
-        let mut ignore_mouse = data.ignore_mouse;
+        let mut ignore_mouse = data.ignore_mouse || matches!(behaviour, Behaviour::Branding { background: true });
         if self.data.invisible_hidden && tag == INVISIBLE_TAG {
             alpha = 0;
             ignore_mouse = true;
         }
         Some(Layer {
             frame: asset,
-            x: ax + data.x as i32 + fx,
-            y: ay + data.y as i32 + fy,
-            relative_depth: (data.depth as f64 - layer as f64 * 0.001) * Z_MULTIPLIER,
+            x: (ax as f64 + ox + 0.5).floor() as i32,
+            y: (ay as f64 + oy + 0.5).floor() as i32,
+            relative_depth: (z - layer as f64 * 0.001) * Z_MULTIPLIER,
             alpha,
             color: behaviour.color(tag, &self.data).unwrap_or_else(|| size.color(self.look.color_id, layer)),
             ink: data.ink,
             ignore_mouse,
+            external: branded.is_some(),
         })
     }
 
@@ -311,6 +373,7 @@ impl FurniVisualization {
             color: 0xFFFFFF,
             ink: Ink::Normal,
             ignore_mouse: true,
+            external: false,
         })
     }
 }

@@ -55,6 +55,7 @@ pub enum Logic {
     VoteMajority,
     Recolorable,
     Chest,
+    Branding,
 }
 
 impl Logic {
@@ -65,6 +66,7 @@ impl Logic {
             "furniture_vote_majority" => Self::VoteMajority,
             "furniture_recolorable" => Self::Recolorable,
             "furniture_furnichest" | "furniture_coinschest" => Self::Chest,
+            "furniture_bg" | "furniture_bb" => Self::Branding,
             _ => Self::Plain,
         }
     }
@@ -109,6 +111,10 @@ impl Logic {
                 if let StuffValues::Map(_) = values {
                     data.chest_wired = values.get(WIRED_ENABLED_KEY) == Some("1");
                 }
+            }
+            Self::Branding => {
+                *object_state = 0;
+                return;
             }
             Self::Plain => {}
         }

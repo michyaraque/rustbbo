@@ -281,6 +281,7 @@ impl PetVisualization {
                     color: self.color,
                     ink: data.ink,
                     ignore_mouse: data.ignore_mouse,
+                    external: false,
                 },
                 palette,
             });
@@ -302,6 +303,7 @@ impl PetVisualization {
                     color: DEFAULT_COLOR,
                     ink: Ink::Normal,
                     ignore_mouse: true,
+                    external: false,
                 },
                 palette,
             });

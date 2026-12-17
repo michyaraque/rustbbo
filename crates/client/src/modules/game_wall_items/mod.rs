@@ -147,6 +147,7 @@ impl Module<Client> for WallItems {
             if key.is_empty() {
                 continue;
             }
+            let image = crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual);
             let Some(content) = state.assets.furni(&item.class, &boot.gamedata) else { continue };
             let Some(sheet) = content.loaded.sheet else { continue };
             let (spot, target) = match (state.placing, state.hover_wall) {
@@ -157,7 +158,7 @@ impl Module<Client> for WallItems {
             item.visual.set_invisible_hidden(hidden);
             let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
-            frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, item.visual.layers(), target);
+            frame.painter.layers_with_image(sheet, image, [sx as f32 + center[0], sy as f32 + center[1]], depth, item.visual.layers(), target);
         }
         let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };

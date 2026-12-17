@@ -63,6 +63,7 @@ pub enum Behaviour {
     Wheel { queue: Pending, running: bool },
     Randomizer { queue: Pending, running: bool },
     QueueTile { queue: Pending, counter: i32 },
+    Branding { background: bool },
 }
 
 pub enum Request {
@@ -85,13 +86,15 @@ impl Behaviour {
             Visualization::Wheel => Self::Wheel { queue: Pending::default(), running: false },
             Visualization::ValRandomizer => Self::Randomizer { queue: Pending::default(), running: false },
             Visualization::QueueTile => Self::QueueTile { queue: Pending::default(), counter: 0 },
+            Visualization::Background => Self::Branding { background: true },
+            Visualization::Billboard => Self::Branding { background: false },
             v if v.is_animated() => Self::Animated { resetting: false },
             _ => Self::Static,
         }
     }
 
     pub fn is_animated(&self) -> bool {
-        !matches!(self, Self::Static | Self::GiftWrapped)
+        !matches!(self, Self::Static | Self::GiftWrapped | Self::Branding { .. })
     }
 
     pub fn resetting(&self) -> bool {
