@@ -158,6 +158,27 @@ pub fn parse_object_remove(r: &mut Reader) -> WireResult<i32> {
     Ok(r.str()?.trim().parse().unwrap_or(0))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ObjectRemove {
+    pub id: i32,
+    pub expired: bool,
+    pub picker_id: i32,
+    pub delay_ms: i32,
+    pub by_invisible_furni_manager: bool,
+}
+
+impl ObjectRemove {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self {
+            id: parse_object_remove(r)?,
+            expired: r.bool()?,
+            picker_id: r.int()?,
+            delay_ms: r.int()?,
+            by_invisible_furni_manager: r.bool()?,
+        })
+    }
+}
+
 pub fn parse_object_data_update(r: &mut Reader) -> WireResult<(i32, StuffData)> {
     let id = r.str()?.trim().parse().unwrap_or(0);
     Ok((id, StuffData::parse(r)?))

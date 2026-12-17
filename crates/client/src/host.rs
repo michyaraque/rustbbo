@@ -50,6 +50,7 @@ pub enum Event {
     Progression(ProgressionItem),
     OpenCatalogPage(String),
     NavigatorSearch { code: &'static str },
+    RoomSessionStarted { room_id: i32 },
     RoomEntered { room_id: i32 },
     RoomLeft,
     TileClicked { x: i32, y: i32 },
