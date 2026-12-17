@@ -1,3 +1,5 @@
+use std::hash::{Hash, Hasher};
+
 use ahash::AHashMap;
 
 use crate::dom::{self, Element};
@@ -112,6 +114,48 @@ fn localize_tool_tip(text: &str, lookup: impl Fn(&str) -> Option<String>) -> Str
 }
 
 impl Node {
+    pub fn fingerprint(&self, h: &mut impl Hasher) {
+        let Node {
+            kind,
+            name,
+            rect,
+            params,
+            style,
+            visible,
+            caption,
+            color,
+            alpha,
+            vars,
+            tags,
+            dynamic,
+            blend,
+            background,
+            clipping,
+            children,
+            state,
+            scroll,
+            extent,
+            scrolled,
+            items,
+            selection,
+            width_limits,
+            height_limits,
+            margins,
+        } = self;
+        (kind, name, rect, params, style, visible, caption, color, alpha).hash(h);
+        let entries = vars.iter().fold(0u64, |sum, entry| {
+            let mut one = ahash::AHasher::default();
+            entry.hash(&mut one);
+            sum.wrapping_add(one.finish())
+        });
+        (vars.len(), entries, tags, dynamic, blend.to_bits(), background, clipping, state).hash(h);
+        (scroll, extent, scrolled, items, selection, width_limits, height_limits, margins).hash(h);
+        children.len().hash(h);
+        for child in children {
+            child.fingerprint(h);
+        }
+    }
+
     fn from_element(e: &Element, lookup: &impl Fn(&str) -> Option<String>) -> Self {
         let num = |k: &str| e.num(k).unwrap_or(0);
         let vars: AHashMap<Box<str>, Box<str>> = e
@@ -350,5 +394,34 @@ mod tests {
         root.resize(140, 60);
         assert_eq!(root.children[0].rect, Rect::new(10, 10, 120, 20));
         assert_eq!(root.children[1].rect, Rect::new(130, 50, 10, 10));
+    }
+
+    fn print(node: &Node) -> u64 {
+        let mut h = ahash::AHasher::default();
+        node.fingerprint(&mut h);
+        h.finish()
+    }
+
+    #[test]
+    fn fingerprint_follows_every_painted_change() {
+        let child = Node { name: "label".into(), caption: "Hi".into(), ..Node::default() };
+        let mut root = Node { children: vec![child], ..Node::default() };
+        root.vars.insert("a".into(), "1".into());
+        root.vars.insert("b".into(), "2".into());
+        let before = print(&root);
+        assert_eq!(print(&root.clone()), before);
+        let mut changed = root.clone();
+        changed.children[0].caption.push('!');
+        assert_ne!(print(&changed), before);
+        let mut changed = root.clone();
+        changed.children[0].state = State::Hovering;
+        assert_ne!(print(&changed), before);
+        let mut changed = root.clone();
+        changed.vars.insert("a".into(), "2".into());
+        changed.vars.insert("b".into(), "1".into());
+        assert_ne!(print(&changed), before);
+        let mut changed = root.clone();
+        changed.blend = 0.5;
+        assert_ne!(print(&changed), before);
     }
 }

@@ -1,3 +1,6 @@
+use std::hash::{Hash, Hasher};
+
+use ahash::AHasher;
 use render::atlas::TexRect;
 use render::{Clip, DrawList, Quad};
 use ui::bitmap::BitmapFit;
@@ -275,7 +278,7 @@ impl<'a> WindowPainter<'a> {
         window.pointer(frame);
         if window.visible {
             let start = self.out.quads.len();
-            self.paint(&window.root, window.origin);
+            self.retained(Slot::Window(window.id()), &window.root, window.origin);
             window.claim(frame, start..self.out.quads.len());
             if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
                 self.tool_tip(&hint, window.context, frame);
@@ -294,7 +297,7 @@ impl<'a> WindowPainter<'a> {
         });
         ui::tooltip::place(tip, frame.mouse, frame.desktop);
         let start = self.out.quads.len();
-        self.paint(&tip.root, tip.origin);
+        self.retained(Slot::Window(tip.id()), &tip.root, tip.origin);
         let (id, quads) = (tip.id(), start..self.out.quads.len());
         let tip = frame.tips.window.take();
         if let Some(tip) = &tip {
@@ -305,6 +308,42 @@ impl<'a> WindowPainter<'a> {
     }
 
     pub fn paint(&mut self, root: &Node, origin: (i32, i32)) {
+        self.retained(Slot::Node(root as *const Node as usize), root, origin);
+    }
+
+    fn key(&self, slot: u64, root: &Node, origin: (i32, i32)) -> u64 {
+        let mut h = AHasher::default();
+        (slot, origin, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
+        root.fingerprint(&mut h);
+        for (name, quads) in self.bitmaps {
+            (name, quads.len()).hash(&mut h);
+            for q in *quads {
+                q.fingerprint(&mut h);
+            }
+        }
+        if shows_caret(root) {
+            self.text.caret_visible.hash(&mut h);
+        }
+        h.finish()
+    }
+
+    fn retained(&mut self, slot: Slot, root: &Node, origin: (i32, i32)) {
+        let slot = slot.id();
+        let key = self.key(slot, root, origin);
+        if self.out.retained.replay(slot, key, &mut self.out.quads) {
+            return;
+        }
+        let start = self.out.quads.len();
+        let complete = self.draw(root, origin);
+        let painted = &self.out.quads[start..];
+        if complete && painted.iter().all(settled) {
+            self.out.retained.store(slot, key, painted);
+        } else {
+            self.out.retained.forget(slot);
+        }
+    }
+
+    fn draw(&mut self, root: &Node, origin: (i32, i32)) -> bool {
         let mut wanted_images = Vec::new();
         let missing_skins = {
             let skins = StoreSkins { assets: self.assets, missing: Default::default() };
@@ -384,6 +423,8 @@ impl<'a> WindowPainter<'a> {
             }
             skins.missing.into_inner()
         };
+        let assets = &*self.assets;
+        let complete = wanted_images.iter().chain(&missing_skins).all(|asset| assets.is_failed(asset));
         let ui = self.ui;
         for asset in wanted_images {
             self.assets.request_image(&asset, || ui.url(&asset));
@@ -391,7 +432,32 @@ impl<'a> WindowPainter<'a> {
         for asset in missing_skins {
             self.assets.request_skin(&asset, || ui.url(&asset));
         }
+        complete
     }
+}
+
+#[derive(Debug, Clone, Copy, Hash)]
+enum Slot {
+    Window(ui::window::WindowId),
+    Node(usize),
+}
+
+impl Slot {
+    fn id(self) -> u64 {
+        let mut h = AHasher::default();
+        self.hash(&mut h);
+        h.finish()
+    }
+}
+
+const TEXT_KINDS: [&str; 7] = ["text", "input", "password", "label", "formatted_text", "html", "link"];
+
+fn shows_caret(node: &Node) -> bool {
+    node.visible && ((TEXT_KINDS.contains(&&*node.kind) && node.var("caret") == Some("true")) || node.children.iter().any(shows_caret))
+}
+
+fn settled(q: &Quad) -> bool {
+    q.filter.is_none() && q.tex.page != text::PENDING_PAGE && q.tex.page != crate::engine::compose::PENDING_PAGE
 }
 
 const DISABLED_BLEND: f32 = 0.5;
@@ -464,4 +530,34 @@ fn disable_with(node: &mut Node, disabled: bool, factor: f32) {
         }
     }
     node.state = if disabled { ui::skin::State::Disabled } else { ui::skin::State::Default };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_visible_text_fields_with_a_caret_follow_the_blink() {
+        let mut input = Node { kind: "input".into(), ..Node::default() };
+        input.vars.insert("caret".into(), "true".into());
+        let mut root = Node { children: vec![input], ..Node::default() };
+        assert!(shows_caret(&root));
+        root.children[0].visible = false;
+        assert!(!shows_caret(&root));
+        root.children[0].visible = true;
+        root.children[0].kind = "container".into();
+        assert!(!shows_caret(&root));
+    }
+
+    #[test]
+    fn pending_and_filtered_quads_are_never_retained() {
+        let quad = Quad::sprite(TexRect::default(), 0.0, 0.0, false);
+        assert!(settled(&quad));
+        let pending = |page| Quad::sprite(TexRect { page, ..TexRect::default() }, 0.0, 0.0, false);
+        assert!(!settled(&pending(text::PENDING_PAGE)));
+        assert!(!settled(&pending(crate::engine::compose::PENDING_PAGE)));
+        let mut list = DrawList::default();
+        let filter = list.filter(&render::Filter { before: None, glow: None, after: [None; render::filter::MAX_AFTER] });
+        assert!(!settled(&quad.filter(Some(filter))));
+    }
 }

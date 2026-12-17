@@ -5,7 +5,7 @@ use render::{ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer
 
 use crate::wired_effects::EffectTarget;
 
-const PENDING_PAGE: u16 = u16::MAX - 1;
+pub const PENDING_PAGE: u16 = u16::MAX - 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Purpose {
