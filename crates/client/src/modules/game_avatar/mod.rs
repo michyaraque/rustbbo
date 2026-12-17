@@ -1,13 +1,16 @@
 mod motion;
+mod pet;
 mod render;
 mod rotation;
+#[cfg(test)]
+mod tests;
 
 use ahash::AHashMap;
 use avatar::compose::{Composer, Gesture, Placed, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{RoomUnit, UnitKind, parse_statuses, parse_units};
+use proto::messages::{PetExperience, PetFigureUpdate, RoomUnit, UnitKind, parse_statuses, parse_units};
 use proto::wire::{Reader, WireResult};
 
 pub use self::render::SpriteBounds;
@@ -15,6 +18,7 @@ use self::rotation::DragRotation;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 use motion::Motion;
+use pet::{PetPainter, PetUnit};
 
 const USE_MS: f64 = 1500.0;
 
@@ -31,6 +35,7 @@ pub struct Unit {
     pub carry: Option<(u32, Option<f64>)>,
     pub flat_control: i32,
     pub bounds: Option<SpriteBounds>,
+    pub pet: Option<Box<PetUnit>>,
 }
 
 #[derive(Default)]
@@ -50,6 +55,7 @@ pub struct Avatars {
     parts: Vec<Placed>,
     placeholder: Vec<FigureEntry>,
     rotation: Option<(i32, DragRotation)>,
+    pet_key: String,
 }
 
 fn own_unit(state: &crate::host::State) -> Option<i32> {
@@ -77,7 +83,7 @@ impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
         .describe("Users, pets and bots in the room")
         .deps(&["game_room"])
-        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep", "Dance", "CarryObject", "UseObject"])
+        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep", "Dance", "CarryObject", "UseObject", "PetFigureUpdate", "PetExperience"])
         .layer(20);
 }
 
@@ -112,12 +118,16 @@ impl Units {
                 let (index, asleep) = (r.int()?, r.bool()?);
                 if let Some(u) = self.map.get_mut(&index) {
                     u.gesture = asleep.then_some((Gesture::Sleep, None));
+                    if let Some(pet) = &mut u.pet {
+                        pet.object.set_sleeping(asleep);
+                    }
                 }
             }
             "Users" => {
                 for info in parse_units(r)? {
                     let at = DVec3::new(info.x as f64, info.y as f64, info.z);
                     let body = info.direction;
+                    let pet = (info.kind == UnitKind::Pet).then(|| Box::new(PetUnit::new(&info)));
                     self.map.insert(
                         info.index,
                         Unit {
@@ -132,6 +142,7 @@ impl Units {
                             carry: None,
                             flat_control: 0,
                             bounds: None,
+                            pet,
                             info,
                         },
                     );
@@ -157,12 +168,27 @@ impl Units {
                     } else if s.actions.iter().any(|(k, _)| k == "sign") {
                         u.gesture = Some((Gesture::Sign, Some(now_ms + 5000.0)));
                     }
+                    if let Some(pet) = &mut u.pet {
+                        pet.apply_status(&s, now_ms);
+                    }
                     u.posture = s.posture.map(|p| p.0);
                 }
             }
             "UserRemove" => {
                 let index: i32 = r.str()?.trim().parse().unwrap_or(-1);
                 self.map.remove(&index);
+            }
+            "PetFigureUpdate" => {
+                let m = PetFigureUpdate::parse(r)?;
+                if let Some(pet) = self.map.get_mut(&m.room_index).and_then(|u| u.pet.as_mut()) {
+                    pet.object.set_figure(&m.figure.figure_string(), m.riding);
+                }
+            }
+            "PetExperience" => {
+                let m = PetExperience::parse(r)?;
+                if let Some(pet) = self.map.get_mut(&m.room_index).and_then(|u| u.pet.as_mut()) {
+                    pet.object.set_experience(now_ms, m.gained);
+                }
             }
             "UserChange" => {
                 let index = r.int()?;
@@ -247,8 +273,12 @@ impl Module<Client> for Avatars {
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        let now_ms = ctx.time() * 1000.0;
         for u in ctx.state.units.map.values_mut() {
             u.motion.advance(dt as f64 * 1000.0);
+            if let Some(pet) = &mut u.pet {
+                pet.object.update(now_ms);
+            }
         }
     }
 
@@ -268,10 +298,21 @@ impl Module<Client> for Avatars {
             placeholder: &self.placeholder,
             scale: Scale::Large,
         };
+        let scale = view.geometry.scale() as i32;
         for u in state.units.map.values_mut() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
-            u.bounds =
-                painter.paint(&mut self.composer, &mut self.parts, u, [sx as f32 + center[0], sy as f32 + center[1]], depth, time_ms);
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            u.bounds = match &mut u.pet {
+                Some(pet) => PetPainter {
+                    gamedata: painter.gamedata,
+                    assets: painter.assets,
+                    painter: painter.painter,
+                    scale,
+                    key: &mut self.pet_key,
+                }
+                .paint(pet, u.info.index, at, depth, time_ms),
+                None => painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms),
+            };
         }
     }
 }
