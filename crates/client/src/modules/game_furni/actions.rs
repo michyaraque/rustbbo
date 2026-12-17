@@ -7,9 +7,16 @@ const QUARTER: i32 = 2;
 const DEGREES_PER_DIRECTION: i32 = 45;
 
 const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
+pub const STICKIE_LOGIC: &str = "furniture_stickie";
 
 fn logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
     let f = state.furni.floor.get(&id)?;
+    let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
+    Some(&model.logic_type)
+}
+
+fn wall_logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
+    let f = state.furni.wall.get(&id)?;
     let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
     Some(&model.logic_type)
 }
@@ -25,6 +32,9 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
                 ctx.emit(Event::AreaHideRequested { furni_id: id });
             }
         }
+        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
+            w.int(id);
+        }),
         _ => use_object(ctx, target),
     }
 }
