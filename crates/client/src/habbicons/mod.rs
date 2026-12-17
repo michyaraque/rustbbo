@@ -1,5 +1,6 @@
 pub mod bitmap;
 pub mod library;
+pub mod picker;
 pub mod sections;
 pub mod store;
 

@@ -78,6 +78,7 @@ pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
 }
 
 pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
+    let spin = unit.habbicon.spin_offset(time_ms);
     let posture = match unit.posture.as_deref() {
         Some("sit") => Posture::Sit,
         Some("lay") => Posture::Lay,
@@ -90,8 +91,8 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
         dance: unit.dance.filter(|_| unit.posture.as_deref() != Some(super::POSTURE_WALK)),
         carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
         effect: (unit.effect.id > 0).then(|| EffectPose { id: unit.effect.id, start: (unit.effect.since_ms / FRAME_MS) as u32 }),
-        body: (unit.body / 45).rem_euclid(8) as u8,
-        head: (unit.head / 45).rem_euclid(8) as u8,
+        body: ((unit.body + spin).rem_euclid(360) / 45) as u8,
+        head: ((unit.head + spin).rem_euclid(360) / 45) as u8,
         counter: (time_ms / FRAME_MS) as u32,
     }
 }

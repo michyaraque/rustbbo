@@ -19,8 +19,9 @@ const HISTORY: &[(bool, &str, i32)] = &[(false, "hey, are you around?", 720), (t
 const LIMITS: (i32, i32, i32) = (300, 300, 1100);
 const FOLLOW_HOTEL_VIEW: i32 = 2;
 
-pub const COMPOSERS: [&str; 10] = [
+pub const COMPOSERS: [&str; 11] = [
     "MessengerInit",
+    "SendHabbicon",
     "GetFriendRequests",
     "AcceptFriend",
     "DeclineFriend",
@@ -63,6 +64,33 @@ impl DemoMessenger {
     fn message_id(&mut self) -> String {
         self.next_message += 1;
         format!("demo-{}", self.next_message)
+    }
+
+    fn echo(&mut self, out: &mut impl Sink, chat: i32, content: MessageContent, confirmation: i32) -> Result<(), String> {
+        let (me, my_name, my_figure) = ME;
+        let own = ConsoleMessage {
+            chat_id: chat,
+            content: content.clone(),
+            seconds_since_sent: 0,
+            message_id: self.message_id(),
+            confirmation_id: confirmation,
+            sender_id: me,
+            sender_name: my_name.into(),
+            sender_figure: my_figure.into(),
+        };
+        out.send("NewConsole", |w| own.write(w))?;
+        let Some(friend) = self.friends.iter().find(|f| f.id == chat && f.online).cloned() else { return Ok(()) };
+        let reply = ConsoleMessage {
+            chat_id: chat,
+            content,
+            seconds_since_sent: 0,
+            message_id: self.message_id(),
+            confirmation_id: 0,
+            sender_id: friend.id,
+            sender_name: friend.name,
+            sender_figure: friend.figure,
+        };
+        out.send("NewConsole", |w| reply.write(w))
     }
 
     pub fn handle(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {
@@ -140,30 +168,11 @@ impl DemoMessenger {
             }),
             "SendMsg" => {
                 let (chat, text, confirmation) = (r.int().unwrap_or(0), r.string().unwrap_or_default(), r.int().unwrap_or(0));
-                let (me, my_name, my_figure) = ME;
-                let own = ConsoleMessage {
-                    chat_id: chat,
-                    content: MessageContent::Text(text.clone()),
-                    seconds_since_sent: 0,
-                    message_id: self.message_id(),
-                    confirmation_id: confirmation,
-                    sender_id: me,
-                    sender_name: my_name.into(),
-                    sender_figure: my_figure.into(),
-                };
-                out.send("NewConsole", |w| own.write(w))?;
-                let Some(friend) = self.friends.iter().find(|f| f.id == chat && f.online).cloned() else { return Ok(()) };
-                let reply = ConsoleMessage {
-                    chat_id: chat,
-                    content: MessageContent::Text(text),
-                    seconds_since_sent: 0,
-                    message_id: self.message_id(),
-                    confirmation_id: 0,
-                    sender_id: friend.id,
-                    sender_name: friend.name,
-                    sender_figure: friend.figure,
-                };
-                out.send("NewConsole", |w| reply.write(w))
+                self.echo(out, chat, MessageContent::Text(text), confirmation)
+            }
+            "SendHabbicon" => {
+                let (chat, habbicon, confirmation) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
+                self.echo(out, chat, MessageContent::Habbicon(habbicon), confirmation)
             }
             "GetMessengerHistory" => {
                 let (chat, before) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
