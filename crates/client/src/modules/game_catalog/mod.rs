@@ -31,6 +31,7 @@ use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
+use crate::activity_points::CurrencyIcons;
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
@@ -361,6 +362,7 @@ impl Module<Client> for Catalog {
                 return;
             };
             view.window.origin = START;
+            view.currency = CurrencyIcons::new(boot.gamedata.clone());
             self.view = Some(view);
             self.rebuild_tabs(ctx);
             if self.page.is_some() {

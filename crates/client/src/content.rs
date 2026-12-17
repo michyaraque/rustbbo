@@ -232,6 +232,7 @@ pub struct UiContent {
     pub hotel_view: Layout,
     pub friend_facebook: Layout,
     pub purse: Layout,
+    pub purse_seasonal: Layout,
     pub room_tools: RoomToolsLayouts,
     pub event_info: Layout,
     pub navigator: Layout,
@@ -305,6 +306,7 @@ impl UiContent {
         let prog_menu = parse(2, "prog_menu_view_xml")?;
         let (bottom_border, bottom_bar, purse) =
             (parse(2, "bottom_background_border_xml")?, parse(2, "bottom_bar_left_xml")?, parse(2, "purse_xml")?);
+        let purse_seasonal = parse(2, "purse_indicator_seasonal_xml")?;
         let (friend_bar, friend_tab, find_tab) =
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
         let (friend_controls, friend_facebook) = (parse(3, "new_controls_piece_xml")?, parse(3, "facebook_piece_xml")?);
@@ -436,6 +438,7 @@ impl UiContent {
             friend_facebook,
             hotel_view,
             purse,
+            purse_seasonal,
             room_tools,
             catalog,
             quests,

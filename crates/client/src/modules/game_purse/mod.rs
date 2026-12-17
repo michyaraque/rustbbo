@@ -1,14 +1,17 @@
+mod seasonal;
+
 use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
 use ui::window::Window;
 
+use self::seasonal::{FIRST_SLOT, SeasonalIndicator};
+use crate::activity_points::{DIAMONDS, diamonds_enabled};
 use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::notification::HelpRequest;
 use crate::wallet::{DUCKETS, Wallet};
 use crate::windows::WindowPainter;
 
-const DIAMONDS: i32 = 5;
 const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
 const DUCKETS_INFO: &str = "ducket_info";
 const LOYALTY_POINTS_INFO: &str = "loyalty_info";
@@ -39,6 +42,7 @@ fn classify(path: &[String]) -> Option<PurseClick> {
 pub struct Purse {
     window: Option<Window>,
     dirty: bool,
+    seasonal: Vec<SeasonalIndicator>,
 }
 
 impl ModuleDef<Client> for Purse {
@@ -50,6 +54,48 @@ impl ModuleDef<Client> for Purse {
 }
 
 impl Purse {
+    fn balance_changed(&mut self, kind: i32, amount: i32) {
+        for indicator in self.seasonal.iter_mut().filter(|i| i.kind == kind) {
+            indicator.on_balance(amount);
+        }
+    }
+
+    fn create(&mut self, ctx: &mut Ctx) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        let mut window = Window::new(ui.purse.root.clone());
+        if !diamonds_enabled(&boot.gamedata.variables)
+            && let Some(list) = window.node_mut("purse_itemlist")
+        {
+            list.children.retain(|c| &*c.name != "diamond_count_button");
+        }
+        window.arrange();
+        self.window = Some(window);
+        self.dirty = true;
+        self.seasonal = seasonal::active_types(&boot.gamedata)
+            .into_iter()
+            .map(|kind| {
+                let mut indicator = SeasonalIndicator::new(&ui.purse_seasonal.root, kind, &boot.gamedata);
+                indicator.on_balance(ctx.state.wallet.points(kind));
+                crate::windows::autosize(&mut indicator.window, ui, &mut ctx.state.text);
+                indicator
+            })
+            .collect();
+    }
+
+    fn draw_seasonal(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let state = &mut *ctx.state;
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        for (index, indicator) in self.seasonal.iter_mut().enumerate() {
+            let id = Extension::SeasonalCurrency(indicator.kind);
+            state.extensions.attach_at(id, indicator.window.root.rect.h, FIRST_SLOT + index);
+            let top = state.extensions.top(id).unwrap_or_default();
+            indicator.window.origin = (Extensions::left(state.screen.width), top);
+            painter.window(&mut indicator.window, &mut state.ui);
+        }
+    }
+
     fn refresh(&mut self, wallet: &Wallet, club: String) {
         let (credits, duckets, diamonds) = (wallet.credits, wallet.points(DUCKETS), wallet.points(DIAMONDS));
         let Some(window) = self.window.as_mut() else { return };
@@ -76,12 +122,14 @@ impl Module<Client> for Purse {
                 for _ in 0..r.int().unwrap_or(0).max(0) {
                     let (Ok(kind), Ok(amount)) = (r.int(), r.int()) else { break };
                     wallet.set_points(kind, amount);
+                    self.balance_changed(kind, amount);
                     self.dirty = true;
                 }
             }
             "ActivityPointNotification" => {
                 if let (Ok(amount), Ok(_), Ok(kind)) = (r.int(), r.int(), r.int()) {
                     wallet.set_points(kind, amount);
+                    self.balance_changed(kind, amount);
                     self.dirty = true;
                 }
             }
@@ -89,7 +137,26 @@ impl Module<Client> for Purse {
         }
     }
 
+    fn update(&mut self, _ctx: &mut Ctx, dt: f32) {
+        for indicator in &mut self.seasonal {
+            indicator.update(dt);
+        }
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::Hover { x, y } = *event {
+            for indicator in &mut self.seasonal {
+                indicator.hover(x as i32, y as i32);
+            }
+        }
+        if let Event::Click { x, y } = *event
+            && self.seasonal.iter().any(|i| i.window.accepts(&ctx.state.ui, x as i32, y as i32))
+        {
+            if let Some(boot) = ctx.state.boot.as_ref() {
+                ctx.emit(Event::OpenCatalogPage(seasonal::catalog_page(&boot.gamedata)));
+            }
+            return;
+        }
         let Some(window) = self.window.as_mut() else { return };
         match *event {
             Event::Authenticated { .. } => ctx.send("GetCreditsInfo", |_| {}),
@@ -111,8 +178,7 @@ impl Module<Client> for Purse {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         if self.window.is_none() {
-            self.window = Some(Window::new(ui.purse.root.clone()));
-            self.dirty = true;
+            self.create(ctx);
         }
         if self.dirty {
             self.refresh(&ctx.state.wallet, boot.gamedata.texts.get(ZERO_CLUB).unwrap_or_else(|| "Get".into()));
@@ -126,6 +192,7 @@ impl Module<Client> for Purse {
         let top = state.extensions.top(Extension::Purse).unwrap_or_default();
         window.origin = (Extensions::left(state.screen.width), top);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        self.draw_seasonal(ctx, frame);
     }
 }
 
