@@ -1,7 +1,5 @@
 use crate::layout::Node;
-use crate::param::{
-    ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, EXPAND_TO_CHILDREN, H_CENTER, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN,
-};
+use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN};
 use crate::scrollbar::{self, Range};
 
 const ITEMLIST: &str = "_ITEMLIST";
@@ -31,20 +29,6 @@ fn sync_scrollbars(node: &mut Node) {
         let Some(path) = scrollbar::target(node, i) else { continue };
         let range = Range::of(scrollbar::at_path(node, &path));
         scrollbar::sync(&mut node.children[i], range);
-    }
-}
-
-fn realign(node: &mut Node, old: (i32, i32)) {
-    let (dw, dh) = (node.rect.w - old.0, node.rect.h - old.1);
-    match node.params & ALIGN_CENTER {
-        ALIGN_CENTER => node.rect.x -= dw / 2,
-        ALIGN_RIGHT => node.rect.x -= dw,
-        _ => {}
-    }
-    match node.params & ALIGN_MIDDLE {
-        ALIGN_MIDDLE => node.rect.y -= dh / 2,
-        ALIGN_BOTTOM => node.rect.y -= dh,
-        _ => {}
     }
 }
 
@@ -140,5 +124,5 @@ pub(crate) fn arrange(node: &mut Node) {
             node.rect.w = node.rect.w.max(right);
         }
     }
-    realign(node, old);
+    node.realign(old);
 }
