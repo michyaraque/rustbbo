@@ -5,6 +5,7 @@ mod compose;
 pub mod filter;
 mod gpu_timer;
 mod quad;
+mod retained;
 mod zoom_proxy;
 
 use atlas::Atlas;
@@ -18,6 +19,7 @@ use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;
 pub use quad::{Blend, Clip, DrawList, FilterId, ZoomProxy, Quad, intern};
+pub use retained::Retained;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -63,9 +65,20 @@ impl Instance {
     }
 }
 
+#[derive(Debug, Clone, PartialEq)]
 struct Batch {
     blend: Blend,
     range: std::ops::Range<u32>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Shown {
+    size: (u32, u32),
+    zoom: u32,
+    proxy: Option<([f32; 2], f32)>,
+    composite_at: Option<usize>,
+    atlas: u64,
+    clear: wgpu::Color,
 }
 
 pub struct Renderer {
@@ -85,6 +98,11 @@ pub struct Renderer {
     instance_capacity: u64,
     staging: Vec<Instance>,
     batches: Vec<Batch>,
+    shown_staging: Vec<Instance>,
+    shown_batches: Vec<Batch>,
+    shown_proxy_batches: Vec<Batch>,
+    shown: Option<Shown>,
+    composite_at: Option<usize>,
     white: TexRect,
     timer: Option<gpu_timer::GpuTimer>,
     compositor: Compositor,
@@ -279,6 +297,11 @@ impl Renderer {
             instance_capacity,
             staging: Vec::new(),
             batches: Vec::new(),
+            shown_staging: Vec::new(),
+            shown_batches: Vec::new(),
+            shown_proxy_batches: Vec::new(),
+            shown: None,
+            composite_at: None,
             timer,
             white,
             compositor,
@@ -353,8 +376,20 @@ impl Renderer {
     }
 
     pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), zoom: u32, list: &DrawList) {
+        self.prepare(size, zoom, list);
+        self.draw(target);
+    }
+
+    pub fn invalidate(&mut self) {
+        self.shown = None;
+    }
+
+    pub fn prepare(&mut self, size: (u32, u32), zoom: u32, list: &DrawList) -> bool {
         self.atlas.shrink(&self.device, &self.queue);
         let page_size = self.atlas.page_size;
+        std::mem::swap(&mut self.staging, &mut self.shown_staging);
+        std::mem::swap(&mut self.batches, &mut self.shown_batches);
+        std::mem::swap(&mut self.proxy_batches, &mut self.shown_proxy_batches);
         self.staging.clear();
         self.batches.clear();
         self.proxy_batches.clear();
@@ -381,7 +416,28 @@ impl Renderer {
                 self.stage(q, page_size, split, false);
             }
         }
-        let composite_at = proxy.map(|_| composite_at.unwrap_or(self.batches.len()));
+        self.composite_at = proxy.map(|_| composite_at.unwrap_or(self.batches.len()));
+        let shown = Shown {
+            size,
+            zoom,
+            proxy: proxy.map(|h| (h.pivot, h.scale)),
+            composite_at: self.composite_at,
+            atlas: self.atlas.generation(),
+            clear: self.clear_color,
+        };
+        let filters = self.filter_table.changes();
+        let same = filters.is_none()
+            && self.shown == Some(shown)
+            && self.batches == self.shown_batches
+            && self.proxy_batches == self.shown_proxy_batches
+            && bytemuck::cast_slice::<Instance, u8>(&self.staging) == bytemuck::cast_slice::<Instance, u8>(&self.shown_staging);
+        if let Some(bytes) = filters {
+            self.queue.write_buffer(&self.filters, 0, bytes);
+        }
+        self.shown = Some(shown);
+        if same {
+            return false;
+        }
         let needed = self.staging.len() as u64;
         if needed > self.instance_capacity {
             self.instance_capacity = needed.next_power_of_two();
@@ -394,16 +450,17 @@ impl Renderer {
         let z = zoom.max(1) as f32;
         let g = Globals { scale: [2.0 * z / w, 2.0 * z / h], offset: [0.0, 0.0] };
         self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
-        if let Some(bytes) = self.filter_table.changes() {
-            self.queue.write_buffer(&self.filters, 0, bytes);
-        }
         match proxy {
             Some(h) => self.proxy.prepare(&self.device, &self.queue, size, zoom, h.pivot, h.scale),
             None => self.proxy.release(),
         }
+        true
+    }
 
+    pub fn draw(&mut self, target: &wgpu::TextureView) {
+        let composite_at = self.composite_at;
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
-        if let (Some(_), Some(view)) = (proxy, self.proxy.view()) {
+        if let (Some(_), Some(view)) = (composite_at, self.proxy.view()) {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("zoom proxy scene"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -464,7 +521,7 @@ impl Renderer {
             timer.after_submit(&self.device, timed);
         }
         if self.staging.capacity() > 65536 && self.staging.len() < 4096 {
-            self.staging = Vec::new();
+            self.staging.shrink_to(4096);
         }
     }
 
@@ -566,5 +623,24 @@ mod tests {
         let px = at(1, 1);
         assert!(px.iter().zip([128u8, 128, 128, 255]).all(|(&a, b)| a.abs_diff(b) <= 1), "{px:?}");
         assert_eq!(at(0, 0), &[0, 0, 0, 255]);
+    }
+
+    #[test]
+    fn an_unchanged_frame_needs_no_new_draw() {
+        let Some(mut renderer) = headless() else { return };
+        let tex = renderer.upload(1, 1, &[255; 4]).expect("upload").rect;
+        let mut list = DrawList::default();
+        list.push(Quad::sprite(tex, 2.0, 2.0, false));
+        assert!(renderer.prepare((8, 8), 1, &list));
+        assert!(!renderer.prepare((8, 8), 1, &list));
+        assert!(renderer.prepare((8, 9), 1, &list));
+        list.quads[0].origin[0] = 3.0;
+        assert!(renderer.prepare((8, 9), 1, &list));
+        assert!(!renderer.prepare((8, 9), 1, &list));
+        renderer.upload(1, 1, &[0; 4]).expect("upload");
+        assert!(renderer.prepare((8, 9), 1, &list));
+        renderer.invalidate();
+        assert!(renderer.prepare((8, 9), 1, &list));
+        assert!(!renderer.prepare((8, 9), 1, &list));
     }
 }

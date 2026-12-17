@@ -261,15 +261,29 @@ struct Gpu {
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
     renderer: Renderer,
+    interval: Duration,
 }
 
-const TICK: std::time::Duration = std::time::Duration::from_micros(16_667);
+const TICK: Duration = Duration::from_micros(16_667);
+const VSYNC_LEAD: u32 = 8;
+
+fn refresh_interval(window: &Window) -> Duration {
+    let millihertz = window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|&mhz| mhz > 0);
+    millihertz.map_or(TICK, |mhz| Duration::from_nanos(1_000_000_000_000 / mhz as u64))
+}
+
+enum Shown {
+    Presented,
+    Unchanged,
+    Retry,
+    Occluded,
+}
 
 struct App {
     engine: Engine,
     gpu: Option<Gpu>,
     last: Instant,
-    occluded: bool,
+    due: Instant,
     cursor: (f32, f32),
     pointer: client::input::PointerInput,
     ctrl: bool,
@@ -304,7 +318,8 @@ impl App {
         renderer.clear_color = wgpu::Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
         let info = adapter.get_info();
         let adapter = format!("{} ({:?})", info.name, info.backend);
-        Gpu { window, surface, config, renderer, adapter }
+        let interval = refresh_interval(&window);
+        Gpu { window, surface, config, renderer, adapter, interval }
     }
 
     fn tick(&mut self) -> f32 {
@@ -317,9 +332,9 @@ impl App {
         dt
     }
 
-    fn redraw(&mut self) {
+    fn redraw(&mut self) -> Shown {
         let dt = self.tick();
-        let Some(gpu) = self.gpu.as_mut() else { return };
+        let Some(gpu) = self.gpu.as_mut() else { return Shown::Retry };
         let size = (gpu.config.width, gpu.config.height);
         self.engine.draw(&mut gpu.renderer, dt);
         let icon = match self.engine.state.ui.pointer {
@@ -336,26 +351,35 @@ impl App {
             gpu.window.set_fullscreen(wanted.then_some(winit::window::Fullscreen::Borderless(None)));
         }
         let start = Instant::now();
+        let changed = gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list);
+        if !changed {
+            self.engine.state.stats.record(client::host::Phase::Render, start);
+            return Shown::Unchanged;
+        }
+        let render = start.elapsed();
+        let start = Instant::now();
         let acquired = gpu.surface.get_current_texture();
         self.engine.state.stats.record(client::host::Phase::Acquire, start);
         let texture = match acquired {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 gpu.surface.configure(&gpu.renderer.device, &gpu.config);
-                return;
+                gpu.renderer.invalidate();
+                return Shown::Retry;
             }
             _ => {
-                self.occluded = true;
-                return;
+                gpu.renderer.invalidate();
+                return Shown::Occluded;
             }
         };
-        self.occluded = false;
         let view = texture.texture.create_view(&Default::default());
-        let start = Instant::now();
-        gpu.renderer.render(&view, size, self.engine.state.screen.zoom, &self.engine.list);
+        let now = Instant::now();
+        let start = now.checked_sub(render).unwrap_or(now);
+        gpu.renderer.draw(&view);
         gpu.window.pre_present_notify();
         gpu.renderer.queue.present(texture);
         self.engine.state.stats.record(client::host::Phase::Render, start);
+        Shown::Presented
     }
 }
 
@@ -364,15 +388,23 @@ impl ApplicationHandler for App {
         if self.gpu.is_none() {
             return;
         }
-        if !self.occluded || self.last.elapsed() >= TICK {
-            self.redraw();
+        let now = Instant::now();
+        if now >= self.due {
+            let shown = self.redraw();
             if self.engine.state.exit {
                 self.engine.shutdown();
                 event_loop.exit();
                 return;
             }
+            let interval = self.gpu.as_ref().map_or(TICK, |g| g.interval);
+            self.due = match shown {
+                Shown::Presented => now + interval - interval / VSYNC_LEAD,
+                Shown::Retry => now,
+                Shown::Unchanged => now + interval,
+                Shown::Occluded => now + TICK,
+            };
         }
-        event_loop.set_control_flow(if self.occluded { ControlFlow::WaitUntil(self.last + TICK) } else { ControlFlow::Poll });
+        event_loop.set_control_flow(if self.due > Instant::now() { ControlFlow::WaitUntil(self.due) } else { ControlFlow::Poll });
     }
 
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
@@ -397,9 +429,19 @@ impl ApplicationHandler for App {
                     gpu.config.width = size.width.max(1);
                     gpu.config.height = size.height.max(1);
                     gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+                    gpu.renderer.invalidate();
+                    gpu.interval = refresh_interval(&gpu.window);
+                }
+            }
+            WindowEvent::Moved(_) => {
+                if let Some(gpu) = self.gpu.as_mut() {
+                    gpu.interval = refresh_interval(&gpu.window);
                 }
             }
             WindowEvent::RedrawRequested => {
+                if let Some(gpu) = self.gpu.as_mut() {
+                    gpu.renderer.invalidate();
+                }
                 self.redraw();
                 if self.engine.state.exit {
                     self.engine.shutdown();
@@ -516,7 +558,7 @@ fn main() {
         engine,
         gpu: None,
         last: Instant::now(),
-        occluded: false,
+        due: Instant::now(),
         cursor: (0.0, 0.0),
         pointer: Default::default(),
         ctrl: false,

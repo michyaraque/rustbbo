@@ -153,16 +153,17 @@ impl Faces<'_> {
         }
     }
 
-    pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) {
+    pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) -> bool {
         let (portrait, crop) = icon.portrait();
-        self.compose(composer, figure, portrait, crop, icon.zoom(), out);
+        let complete = self.compose(composer, figure, portrait, crop, icon.zoom(), out);
         for q in out.iter_mut() {
             *q = q.clip(icon.clip());
         }
+        complete
     }
 
     pub fn canvas(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, zoom: f32, out: &mut Vec<Quad>) {
-        self.compose(composer, figure, portrait, (0, 0), zoom, out);
+        let _ = self.compose(composer, figure, portrait, (0, 0), zoom, out);
     }
 
     fn compose(
@@ -173,14 +174,15 @@ impl Faces<'_> {
         crop: (i32, i32),
         zoom: f32,
         out: &mut Vec<Quad>,
-    ) {
+    ) -> bool {
         out.clear();
         let inputs = self.avatar.inputs();
         let (map, gamedata) = (&self.avatar.map, self.gamedata);
         let assets = &mut *self.assets;
+        let mut complete = true;
         composer.libraries(&inputs, figure, Pose::default(), |lib| {
             let (name, rev) = (map.name(lib), map.revision(lib));
-            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+            complete &= assets.library(name, || gamedata.figure_url(name, rev)).is_some();
         });
         let mut parts: Vec<Placed> = Vec::new();
         composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
@@ -193,6 +195,7 @@ impl Faces<'_> {
                 .scaled(tex.w as f32 * zoom, tex.h as f32 * zoom);
             out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
+        complete && !out.is_empty() && out.len() == parts.len()
     }
 
     pub fn avatar_image(

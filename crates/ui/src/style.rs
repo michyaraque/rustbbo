@@ -1,6 +1,6 @@
 use crate::skin::State;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum DynamicStyle {
     LiftedHover,
     BrightnessAndShadowUnder,
