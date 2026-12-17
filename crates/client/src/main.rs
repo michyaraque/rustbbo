@@ -46,6 +46,7 @@ struct Options {
     select: Option<client::engine::pick::Target>,
     say: Option<String>,
     open: Option<client::host::ToolbarIcon>,
+    room_level: Option<i32>,
     steps: Vec<Step>,
 }
 
@@ -69,6 +70,7 @@ fn options() -> Options {
         select: None,
         say: None,
         open: None,
+        room_level: None,
         steps: Vec::new(),
     };
     let mut args = std::env::args().skip(1);
@@ -110,6 +112,7 @@ fn options() -> Options {
                 })
             }
             "--say" => o.say = args.next(),
+            "--room-level" => o.room_level = args.next().and_then(|s| s.parse().ok()),
             other => log::warn!("unknown argument {other}"),
         }
     }
@@ -182,6 +185,9 @@ fn snapshot(o: Options) {
             }
             if let Some(text) = o.say.clone() {
                 engine.emit(Event::Text(text));
+            }
+            if let Some(level) = o.room_level {
+                engine.emit(Event::Zoom { level });
             }
             if let Some(icon) = o.open {
                 engine.emit(Event::Toolbar(icon));

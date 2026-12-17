@@ -9,6 +9,7 @@ pub mod client_prog_menu;
 pub mod client_stats;
 pub mod client_toolbar;
 pub mod game_achievements;
+pub mod game_area_hide;
 pub mod game_avatar;
 pub mod game_avatar_menu;
 pub mod game_catalog;
@@ -73,6 +74,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room_color::RoomColor>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni_label::FurniLabelWidget>()
+        .register::<game_area_hide::AreaHide>()
         .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()

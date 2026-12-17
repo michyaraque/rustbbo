@@ -38,6 +38,7 @@ const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("roombg_color", 12, 3, 2, "1", Stuff::Ints(&[1, 140, 200, 90])),
     ("bottle", 11, 2, 2, "3", Stuff::Legacy),
     ("ads_background", 4, 1, 1, "0", Stuff::Map(BACKGROUND)),
+    ("conf_area_hide", 10, 8, 0, "0", Stuff::Ints(&[0, 9, 7, 2, 2, 0, 0, 0])),
 ];
 
 const BACKGROUND: &[(&str, &str)] = &[

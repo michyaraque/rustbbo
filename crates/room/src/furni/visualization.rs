@@ -7,7 +7,7 @@ use proto::messages::StuffValues;
 use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::logic::Logic;
-use super::{FurniState, Layer};
+use super::{FurniState, Layer, SpriteTag};
 use crate::wired_effect::Look as WiredLook;
 use crate::animation::{
     AnimationState, Change, Playback, UpdateClock, XorShiftDice, advance_frames, change_animation, has_animation, is_transition_from,
@@ -392,6 +392,7 @@ impl FurniVisualization {
             ink: data.ink,
             ignore_mouse,
             external: branded.is_some(),
+            tag: SpriteTag::of(tag),
         })
     }
 
@@ -411,6 +412,7 @@ impl FurniVisualization {
             ink: Ink::Normal,
             ignore_mouse: true,
             external: false,
+            tag: SpriteTag::Plain,
         })
     }
 }

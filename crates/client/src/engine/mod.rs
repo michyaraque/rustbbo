@@ -69,6 +69,7 @@ impl Engine {
             wired_environment: Default::default(),
             compositions: Default::default(),
             furni_labels: Default::default(),
+            area_selection: Default::default(),
             wired_permissions: Default::default(),
             placing: None,
             social: Default::default(),
@@ -255,7 +256,7 @@ impl Engine {
         self.state.ui.end();
         self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
-        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
+        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_scale);
         self.frame.painter.take_hits(&mut self.state.hits);
         self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);

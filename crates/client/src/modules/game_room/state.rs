@@ -7,9 +7,17 @@ use room::scene::WallSpot;
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
 const STACKING_BLOCKED: i16 = 0x4000;
+const TILE_HEIGHT_MASK: i16 = STACKING_BLOCKED - 1;
+const NOT_ROOM_TILE: i16 = -1;
+const HEIGHT_UNITS: f64 = 256.0;
+const HEIGHT_EPSILON: f64 = 0.01;
 const UNIT_PX: f64 = 32.0;
 const DOOR_MASK_PX: (f64, f64) = (32.0, 86.0);
 const DOOR_BELOW: f64 = 0.0;
+
+fn decode_height(raw: i16) -> f64 {
+    if raw == NOT_ROOM_TILE { -1.0 } else { (raw & TILE_HEIGHT_MASK) as f64 / HEIGHT_UNITS }
+}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RoomRights {
@@ -104,14 +112,6 @@ impl RoomView {
         }
     }
 
-    pub fn set_zoomed_out(&mut self, out: bool) {
-        let scale = if out { RoomGeometry::ZOOMED_OUT } else { RoomGeometry::ZOOMED_IN };
-        if self.geometry.scale() != scale {
-            self.geometry = RoomGeometry::new(scale);
-            self.rebuild();
-        }
-    }
-
     pub fn set_entry(&mut self, x: i32, y: i32) {
         self.entry = Some((x, y));
     }
@@ -144,6 +144,54 @@ impl RoomView {
                     Some(&raw) => raw >= 0 && raw & STACKING_BLOCKED == 0,
                     None => map.get(tx, ty) >= 0,
                 }
+            })
+        })
+    }
+
+    fn stack_cell(&self, x: i32, y: i32) -> Option<i16> {
+        let rows = if self.stack_width > 0 { self.stack.len() as i32 / self.stack_width } else { 0 };
+        (x >= 0 && x < self.stack_width && y >= 0 && y < rows).then(|| self.stack[(y * self.stack_width + x) as usize])
+    }
+
+    pub fn tile_height(&self, x: i32, y: i32) -> f64 {
+        self.stack_cell(x, y).map_or(0.0, decode_height)
+    }
+
+    pub fn validate_location(&self, at: (i32, i32), size: (i32, i32), old: (i32, i32), old_size: (i32, i32), always_stackable: bool) -> bool {
+        self.validate_location_at(at, size, old, old_size, always_stackable, None)
+    }
+
+    pub fn validate_location_at(
+        &self,
+        at: (i32, i32),
+        size: (i32, i32),
+        old: (i32, i32),
+        old_size: (i32, i32),
+        always_stackable: bool,
+        height: Option<f64>,
+    ) -> bool {
+        let rows = if self.stack_width > 0 { self.stack.len() as i32 / self.stack_width } else { 0 };
+        let inside = |x: i32, y: i32| x >= 0 && x < self.stack_width && y >= 0 && y < rows;
+        let ((x, y), (w, l)) = (at, size);
+        if !inside(x, y) || !inside(x + w - 1, y + l - 1) {
+            return false;
+        }
+        let ox = if old.0 < 0 || old.0 >= self.stack_width { 0 } else { old.0 };
+        let oy = if old.1 < 0 || old.1 >= rows { 0 } else { old.1 };
+        let ow = old_size.0.min(self.stack_width - ox);
+        let ol = old_size.1.min(rows - oy);
+        let base = height.unwrap_or_else(|| self.tile_height(x, y));
+        (y..y + l).all(|ty| {
+            (x..x + w).all(|tx| {
+                if tx >= ox && tx < ox + ow && ty >= oy && ty < oy + ol {
+                    return true;
+                }
+                let raw = self.stack[(ty * self.stack_width + tx) as usize];
+                let room = raw != NOT_ROOM_TILE;
+                if always_stackable {
+                    return room;
+                }
+                room && raw & STACKING_BLOCKED == 0 && (decode_height(raw) - base).abs() <= HEIGHT_EPSILON
             })
         })
     }
