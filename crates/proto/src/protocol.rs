@@ -63,8 +63,11 @@ struct FileHello {
     capabilities: Option<Vec<serde_json::Value>>,
 }
 
-pub fn short_name(name: &str) -> &str {
-    ["MessageEvent", "MessageComposer", "Event", "Composer"].iter().find_map(|s| name.strip_suffix(s)).unwrap_or(name)
+const BRAND: &str = "Habbo";
+
+pub fn short_name(name: &str) -> String {
+    let base = ["MessageEvent", "MessageComposer", "Event", "Composer"].iter().find_map(|s| name.strip_suffix(s)).unwrap_or(name);
+    base.replace(BRAND, "")
 }
 
 pub fn intern(name: &str) -> &'static str {
@@ -96,9 +99,10 @@ impl Protocol {
         if key.as_deref().is_some_and(|k| !k.bytes().all(|b| b.is_ascii_hexdigit())) {
             return Err(ProtocolError::Field("key"));
         }
-        let events = file.events.iter().map(|(n, &v)| Ok::<_, ProtocolError>((id(v)?, intern(short_name(n))))).collect::<Result<_, _>>()?;
+        let events =
+            file.events.iter().map(|(n, &v)| Ok::<_, ProtocolError>((id(v)?, intern(&short_name(n))))).collect::<Result<_, _>>()?;
         let composers =
-            file.composers.iter().map(|(n, &v)| Ok::<_, ProtocolError>((intern(short_name(n)), id(v)?))).collect::<Result<_, _>>()?;
+            file.composers.iter().map(|(n, &v)| Ok::<_, ProtocolError>((intern(&short_name(n)), id(v)?))).collect::<Result<_, _>>()?;
         let hello = file.hello.unwrap_or(FileHello { release: None, kind: None, capabilities: None });
         let capabilities = hello
             .capabilities
@@ -155,13 +159,14 @@ mod tests {
         let p = Protocol::from_json(
             r#"{"format":1,"release":"r1","hello":{"type":"FLASH34","capabilities":["a",3]},
                 "events":{"UsersMessageEvent":3154,"PingMessageEvent":2977,"InitDiffieHandshakeEvent":1941},
-                "composers":{"ChatMessageComposer":1793,"AcceptTradingComposer":1915}}"#,
+                "composers":{"ChatMessageComposer":1793,"AcceptTradingComposer":1915,"GetHabboGroupBadgesMessageComposer":959}}"#,
         )
         .unwrap();
         assert_eq!(p.event_name(3154), Some("Users"));
         assert_eq!(p.event_name(1941), Some("InitDiffieHandshake"));
         assert_eq!(p.composer_id("Chat"), Some(1793));
         assert_eq!(p.composer_id("AcceptTrading"), Some(1915));
+        assert_eq!(p.composer_id("GetGroupBadges"), Some(959));
         assert_eq!(p.hello.release, "r1");
         assert_eq!(p.hello.capabilities, vec![Capability::Text("a".into()), Capability::Int(3)]);
         assert_eq!(p.subprotocol, DEFAULT_SUBPROTOCOL);
