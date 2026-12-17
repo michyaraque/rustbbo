@@ -45,3 +45,15 @@ impl RoomSettingsLayouts {
         })
     }
 }
+
+pub struct WiredMenuLayouts {
+    pub view: Layout,
+    pub error_info: Layout,
+    pub table: Layout,
+}
+
+impl WiredMenuLayouts {
+    pub fn load(wired: impl Fn(&str) -> Result<Layout, String>, window: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { view: wired("wired_menu_view_xml")?, error_info: wired("error_info_view_xml")?, table: window("table_view_xml")? })
+    }
+}
