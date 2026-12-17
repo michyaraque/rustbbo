@@ -10,6 +10,7 @@ mod pets;
 mod quests;
 mod room;
 mod server;
+mod special;
 mod stock;
 #[cfg(test)]
 mod tests;
