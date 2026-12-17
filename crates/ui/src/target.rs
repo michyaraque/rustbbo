@@ -53,38 +53,52 @@ pub fn processes_input(node: &Node) -> bool {
     node.params & INPUT_PROCESSOR != 0 || PROCESSORS.contains(&&*node.kind)
 }
 
-fn accept(root: &Node, path: &[usize]) -> Option<Vec<usize>> {
-    let node = scrollbar::at_path(root, path);
-    if node.state == State::Disabled {
-        return None;
-    }
-    match path.split_last() {
-        Some((_, parent)) if node.params & ROUTE_TO_PARENT == ROUTE_TO_PARENT => accept(root, parent),
-        _ => Some(path.to_vec()),
+fn accepted(root: &Node, path: &[usize]) -> Option<usize> {
+    let mut depth = path.len();
+    loop {
+        let node = scrollbar::at_path(root, &path[..depth]);
+        if node.state == State::Disabled {
+            return None;
+        }
+        match depth {
+            0 => return Some(0),
+            _ if node.params & ROUTE_TO_PARENT == ROUTE_TO_PARENT => depth -= 1,
+            _ => return Some(depth),
+        }
     }
 }
 
-fn visit(root: &Node, node: &Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<usize>) -> Option<Vec<usize>> {
+fn visit(root: &Node, node: &Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<usize>) -> bool {
     if !node.visible {
-        return None;
+        return false;
     }
     let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
     let inside = r.contains(point.0, point.1);
     if inside || !node.clipping {
         for (i, child) in node.children.iter().enumerate().rev() {
             path.push(i);
-            let found = visit(root, child, (r.x, r.y), point, path);
-            path.pop();
-            if found.is_some() {
-                return found;
+            if visit(root, child, (r.x, r.y), point, path) {
+                return true;
             }
+            path.pop();
         }
     }
-    if inside && processes_input(node) { accept(root, path) } else { None }
+    if !inside || !processes_input(node) {
+        return false;
+    }
+    let Some(depth) = accepted(root, path) else { return false };
+    path.truncate(depth);
+    true
+}
+
+pub fn under_into(root: &Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<usize>) -> bool {
+    path.clear();
+    visit(root, root, origin, point, path)
 }
 
 pub fn under(root: &Node, origin: (i32, i32), point: (i32, i32)) -> Option<Vec<usize>> {
-    visit(root, root, origin, point, &mut Vec::new())
+    let mut path = Vec::new();
+    under_into(root, origin, point, &mut path).then_some(path)
 }
 
 pub fn drag_target(root: &Node, target: &[usize]) -> Option<Vec<usize>> {
