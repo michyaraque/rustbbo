@@ -150,7 +150,7 @@ impl Room {
             ctx.state.selected = None;
             ctx.emit(Event::Selected(None));
         }
-        if let Some(id) = plan.rotate {
+        if let Some(id) = plan.rotate.filter(|&id| actions::can_manipulate(ctx.state, Target::Furni(id))) {
             actions::rotate(ctx, id);
         }
         if let Some(target) = plan.pickup {
@@ -343,7 +343,10 @@ impl Module<Client> for Room {
             }
             Event::RoomSessionStarted { .. } => ctx.state.room = None,
             Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
-                if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
+                if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y)
+                    && ctx.state.placing.is_none()
+                    && actions::can_manipulate(ctx.state, target)
+                {
                     actions::start_move(ctx, target);
                 }
             }
