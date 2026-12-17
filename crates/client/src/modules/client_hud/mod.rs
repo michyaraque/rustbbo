@@ -202,7 +202,7 @@ impl Module<Client> for Hud {
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {
             selector.place(anchor);
             crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-                .window(&selector.window, &mut state.ui);
+                .window(&mut selector.window, &mut state.ui);
         }
     }
 }

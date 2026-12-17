@@ -114,7 +114,7 @@ impl Module<Client> for Toolbar {
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         painter.paint(&bar.border.root, bar.border.origin);
         let slots = [(ME_ICON, self.head.as_slice())];
-        painter.with_bitmaps(&slots).window(&bar.bar, &mut state.ui);
+        painter.with_bitmaps(&slots).window(&mut bar.bar, &mut state.ui);
         if let Some((icon, _, y)) = bounced
             && let Some(node) = bar.bar.node_mut(icon.region())
         {

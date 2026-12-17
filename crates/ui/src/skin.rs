@@ -25,9 +25,13 @@ impl Rect {
         Rect::new(x0, y0, (x1 - x0).max(0), (y1 - y0).max(0))
     }
 
-    fn from_element(e: &Element) -> Option<Self> {
+    fn from_element(e: &Element, variables: &AHashMap<&str, &str>) -> Option<Self> {
         let r = e.child("region")?.child("Rectangle")?;
-        Some(Self::new(r.num("x")? as i32, r.num("y")? as i32, r.num("width")? as i32, r.num("height")? as i32))
+        let num = |key: &str| {
+            let raw = r.attr(key)?.trim();
+            raw.strip_prefix('$').map_or(Some(raw), |k| variables.get(k).copied())?.parse::<f64>().ok().map(|v| v as i32)
+        };
+        Some(Self::new(num("x")?, num("y")?, num("width")?, num("height")?))
     }
 }
 
@@ -156,7 +160,7 @@ impl Skin {
                     .child("entities")
                     .into_iter()
                     .flat_map(|e| e.children_named("entity"))
-                    .filter_map(|e| Some((e.attr("name")?.into(), Rect::from_element(e)?)))
+                    .filter_map(|e| Some((e.attr("name")?.into(), Rect::from_element(e, &variables)?)))
                     .collect();
                 Some((t.attr("name")?.into(), Template { asset: resolve(t.attr("asset").unwrap_or_default()).into(), sources }))
             })
@@ -172,7 +176,7 @@ impl Skin {
                     .into_iter()
                     .flat_map(|e| e.children_named("entity"))
                     .filter_map(|e| {
-                        let region = Rect::from_element(e)?;
+                        let region = Rect::from_element(e, &variables)?;
                         size = (size.0.max(region.x + region.w), size.1.max(region.y + region.h));
                         let scale = e.child("scale");
                         Some(SkinEntity {

@@ -810,19 +810,19 @@ impl Module<Client> for Groups {
         let state = &mut *ctx.state;
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
-        if let Some(w) = self.room.window.as_ref() {
+        if let Some(w) = self.room.window.as_mut() {
             painter.window(w, &mut state.ui);
         }
-        if let Some(w) = self.details.window.as_ref() {
+        if let Some(w) = self.details.window.as_mut() {
             painter.window(w, &mut state.ui);
         }
-        if let Some(w) = self.members.window.as_ref() {
+        if let Some(w) = self.members.window.as_mut() {
             painter.window(w, &mut state.ui);
         }
-        if let Some(menu) = self.search.menu.as_ref() {
+        if let Some(menu) = self.search.menu.as_mut() {
             painter.window(menu, &mut state.ui);
         }
-        if let Some(w) = self.club.window.as_ref() {
+        if let Some(w) = self.club.window.as_mut() {
             painter.window(w, &mut state.ui);
         }
         for dialog in &mut self.confirms {
@@ -832,7 +832,7 @@ impl Module<Client> for Groups {
                 dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
                 dialog.placed = true;
             }
-            painter.window(&dialog.window, &mut state.ui);
+            painter.window(&mut dialog.window, &mut state.ui);
         }
     }
 }

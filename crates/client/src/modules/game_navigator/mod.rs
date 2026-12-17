@@ -388,12 +388,12 @@ impl Module<Client> for Navigator {
             }
         }
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.window(&view.window, &mut state.ui);
-        if let Some(popup) = self.filter_popup.as_ref() {
+        painter.window(&mut view.window, &mut state.ui);
+        if let Some(popup) = self.filter_popup.as_mut() {
             painter.window(popup, &mut state.ui);
         }
-        if let Some(popup) = self.room_popup.as_ref() {
-            painter.window(&popup.window, &mut state.ui);
+        if let Some(popup) = self.room_popup.as_mut() {
+            painter.window(&mut popup.window, &mut state.ui);
         }
     }
 }
