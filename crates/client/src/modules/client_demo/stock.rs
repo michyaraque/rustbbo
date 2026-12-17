@@ -104,7 +104,7 @@ impl DemoRoom {
         entry.1 = location.to_string();
         let (type_id, state) = (entry.0, entry.2.clone());
         out.send("ItemUpdate", |w| {
-            w.str(&id.to_string()).int(type_id).str(location).str(&state).int(-1).int(0).int(1);
+            w.str(&id.to_string()).int(type_id).str(location).str(&state).int(-1).int(2).int(1);
         })
     }
 
@@ -114,7 +114,7 @@ impl DemoRoom {
         let wall_id = 2000 + self.wall.len() as i32;
         self.wall.push((kind.id, location.to_string(), "0".to_string()));
         out.send("ItemAdd", |w| {
-            w.str(&wall_id.to_string()).int(kind.id).str(location).str("0").int(-1).int(0).int(1).str("Demo");
+            w.str(&wall_id.to_string()).int(kind.id).str(location).str("0").int(-1).int(2).int(1).str("Demo");
         })?;
         out.send("FurniListRemove", |w| {
             w.int(id);

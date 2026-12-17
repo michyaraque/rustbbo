@@ -182,17 +182,17 @@ impl DemoRoom {
             w.int(1).int(4);
         })?;
         out.send("Objects", |w| {
-            w.int(1).int(1).str("demo");
+            w.int(1).int(1).str("Demo");
             w.int(self.furni.len() as i32);
             for (i, f) in self.furni.iter().enumerate() {
                 Self::object(w, i, f);
             }
         })?;
         out.send("Items", |w| {
-            w.int(1).int(1).str("demo");
+            w.int(1).int(1).str("Demo");
             w.int(self.wall.len() as i32);
             for (i, (type_id, at, state)) in self.wall.iter().enumerate() {
-                w.str(&(2000 + i).to_string()).int(*type_id).str(at).str(state).int(-1).int(0).int(1);
+                w.str(&(2000 + i).to_string()).int(*type_id).str(at).str(state).int(-1).int(2).int(1);
             }
         })?;
         out.send("Users", |w| {
@@ -299,7 +299,7 @@ impl DemoRoom {
     pub(super) fn object(w: &mut Writer, i: usize, f: &Furni) {
         w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
         w.int(0).str(&f.state);
-        w.int(-1).int(0).int(1);
+        w.int(-1).int(2).int(1);
     }
 
     fn index(id: i32) -> usize {

@@ -21,6 +21,9 @@ pub struct Furni {
 pub struct WallFurni {
     pub class: Box<str>,
     pub type_id: i32,
+    pub usage_policy: i32,
+    pub owner_id: i32,
+    pub owner_name: String,
 }
 
 #[derive(Default)]
@@ -63,7 +66,14 @@ impl FurniLayer {
                 }
                 log::info!("{} floor items", ctx.state.furni.floor.len());
             }
-            "ObjectAdd" | "ObjectUpdate" => Self::add(ctx, FloorObject::parse(r)?),
+            "ObjectAdd" => Self::add(ctx, FloorObject::parse_added(r)?),
+            "ObjectUpdate" => {
+                let mut object = FloorObject::parse(r)?;
+                if let Some(old) = ctx.state.furni.floor.get(&object.id) {
+                    object.owner_name = old.object.owner_name.clone();
+                }
+                Self::add(ctx, object);
+            }
             "ObjectRemove" => {
                 ctx.state.furni.floor.remove(&parse_object_remove(r)?);
             }
