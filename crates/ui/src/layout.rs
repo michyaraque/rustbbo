@@ -250,6 +250,27 @@ impl Node {
         }
     }
 
+    pub fn resize_aligned(&mut self, width: i32, height: i32) {
+        let old = (self.rect.w, self.rect.h);
+        self.resize(width, height);
+        self.realign(old);
+    }
+
+    pub(crate) fn realign(&mut self, old: (i32, i32)) {
+        use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT};
+        let (dw, dh) = (self.rect.w - old.0, self.rect.h - old.1);
+        match self.params & ALIGN_CENTER {
+            ALIGN_CENTER => self.rect.x -= dw / 2,
+            ALIGN_RIGHT => self.rect.x -= dw,
+            _ => {}
+        }
+        match self.params & ALIGN_MIDDLE {
+            ALIGN_MIDDLE => self.rect.y -= dh / 2,
+            ALIGN_BOTTOM => self.rect.y -= dh,
+            _ => {}
+        }
+    }
+
     pub fn follow_parent(&mut self, dw: i32, dh: i32) {
         let (mut w, mut h) = (self.rect.w, self.rect.h);
         match self.params & H_CENTER {
