@@ -11,6 +11,7 @@ mod pets;
 mod quests;
 mod room;
 mod units;
+mod wired;
 
 pub use achievements::*;
 pub use badges::*;
@@ -25,6 +26,7 @@ pub use pets::*;
 pub use quests::*;
 pub use room::*;
 pub use units::*;
+pub use wired::*;
 
 pub(crate) fn float(s: &str) -> f64 {
     s.trim().parse().unwrap_or(0.0)

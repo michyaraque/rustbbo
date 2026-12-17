@@ -88,6 +88,7 @@ pub struct DemoRoom {
     pub(super) furni: Vec<Furni>,
     pub(super) stock: Vec<super::stock::Stocked>,
     pub(super) wall: Vec<(i32, String, String)>,
+    pub(super) wired: super::wired::DemoWired,
     me: (i32, i32),
     facing: i32,
     posture: Posture,
@@ -112,10 +113,11 @@ impl Grid for DemoRoom {
 
 impl DemoRoom {
     pub fn new(furnidata: &Furnidata) -> Self {
-        let furni = FURNI
+        let mut furni = FURNI
             .iter()
             .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
             .collect();
+        let wired = super::wired::DemoWired::place(furnidata, &mut furni);
         let wall = WALL
             .iter()
             .filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at.to_string(), state.to_string())))
@@ -126,6 +128,7 @@ impl DemoRoom {
             furni,
             stock,
             wall,
+            wired,
             me: DOOR,
             facing: 2,
             posture: Posture::Stand,

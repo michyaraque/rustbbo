@@ -1,0 +1,299 @@
+use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredUpdate};
+
+use super::elements::{self, Element, Spec};
+use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
+use super::style::SOFT_TEXT_COLOR;
+
+pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
+const PICK_FURNIS_DESC: &str = "wiredfurni.pickfurnis.desc";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Confirmation {
+    Danger,
+    NonOwner,
+}
+
+impl Confirmation {
+    pub fn keys(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Danger => ("${wiredfurni.danger.1.change.confirm.title}", "${wiredfurni.danger.1.change.confirm.body}"),
+            Self::NonOwner => ("${wiredfurni.nonowner.change.confirm.title}", "${wiredfurni.nonowner.change.confirm.body}"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SaveStep {
+    Confirm(Confirmation),
+    Invalid(String),
+    Send(WiredUpdate),
+}
+
+pub struct Editor {
+    pub def: WiredDefinition,
+    pub spec: &'static Spec,
+    pub element: Element,
+    pub form: Form,
+    selector_options: Option<ControlId>,
+    delay: Option<ControlId>,
+    picks: Vec<i32>,
+    picks2: Vec<i32>,
+    active_picks: u8,
+    dual: bool,
+}
+
+impl Editor {
+    pub fn open(def: WiredDefinition, name: String, can_write: bool) -> Option<Self> {
+        let spec = elements::find(def.kind(), def.code)?;
+        let mut form = Form::default();
+        let button = spec.state_snapshot.then_some(HeaderButton::Snapshot);
+        form.blocks.push(Block::Header { name, button });
+        let element = spec.build(&mut form);
+        let selector_options = matches!(def.specifics, Specifics::Selector { .. }).then(|| {
+            form.checks_section(
+                Caption::params("selector_options_selector"),
+                vec![(-1, Caption::params("selector_option.0")), (-1, Caption::params("selector_option.1"))],
+            )
+        });
+        let mut editor = Self {
+            dual: def.input_sources.dual_furni_picking(),
+            picks: def.stuff_ids.clone(),
+            picks2: def.stuff_ids2.clone(),
+            def,
+            spec,
+            element,
+            form,
+            selector_options,
+            delay: None,
+            active_picks: 1,
+        };
+        if editor.selection_mode() && !editor.hide_pick_furni_instructions() {
+            let mut text = Text::multiline(Caption::key(PICK_FURNIS_DESC));
+            text.color = Some(SOFT_TEXT_COLOR);
+            editor.form.blocks.push(section(Caption::key(PICK_FURNIS_CAPTION), Block::Text(text)));
+        }
+        if editor.def.kind() == WiredKind::Action && spec.allow_delaying() {
+            editor.delay = Some(editor.form.delay_section());
+        }
+        editor.form.blocks.push(Block::Footer { save_disabled: !can_write });
+        editor.edit_start();
+        Some(editor)
+    }
+
+    fn edit_start(&mut self) {
+        let def = self.def.clone();
+        if let (Some(id), Specifics::Selector { filter, invert }) = (self.selector_options, def.specifics)
+            && let Some(c) = self.form.checks_mut(id)
+        {
+            c.set(0, filter);
+            c.set(1, invert);
+        }
+        self.refresh_picks();
+        if let (Some(id), Specifics::Action { delay_in_pulses }) = (self.delay, def.specifics)
+            && let Some(d) = self.form.delay_mut(id)
+        {
+            d.set_encoded(delay_in_pulses);
+        }
+        self.element.edit_start(&def, &mut self.form);
+    }
+
+    pub fn width_modifier(&self) -> f32 {
+        self.spec.width_modifier
+    }
+
+    pub fn selection_mode(&self) -> bool {
+        self.def.input_sources.allow_furni_selection() || self.spec.force_furni_selection
+    }
+
+    fn hide_pick_furni_instructions(&self) -> bool {
+        if self.spec.force_hide_pick_furni {
+            return true;
+        }
+        !self.def.input_sources.furni_selection_default() && !self.spec.force_furni_selection
+    }
+
+    fn active(&mut self) -> &mut Vec<i32> {
+        if !self.dual || self.active_picks == 1 { &mut self.picks } else { &mut self.picks2 }
+    }
+
+    pub fn stuff_selected(&mut self, id: i32) -> bool {
+        if !self.selection_mode() || (!self.def.allow_wall_furni && id < 0) {
+            return false;
+        }
+        let limit = self.def.furni_limit.max(0) as usize;
+        let active = self.active();
+        if let Some(i) = active.iter().position(|&p| p == id) {
+            active.remove(i);
+        } else if active.len() < limit {
+            active.push(id);
+        }
+        self.refresh_picks();
+        true
+    }
+
+    pub fn stuff_removed(&mut self, id: i32) -> bool {
+        let before = self.picks.len() + self.picks2.len();
+        self.picks.retain(|&p| p != id);
+        self.picks2.retain(|&p| p != id);
+        let changed = before != self.picks.len() + self.picks2.len();
+        if changed {
+            self.refresh_picks();
+        }
+        changed
+    }
+
+    fn refresh_picks(&mut self) {
+        let caption = Caption::Params {
+            key: PICK_FURNIS_CAPTION.into(),
+            params: vec![("count", self.picks.len().to_string()), ("limit", self.def.furni_limit.to_string())],
+        };
+        for block in &mut self.form.blocks {
+            if let Block::Section(Section { title: TitleSource::Fixed(title), .. }) = block
+                && matches!(title, Caption::Key(k) | Caption::Params { key: k, .. } if k == PICK_FURNIS_CAPTION)
+            {
+                *title = caption.clone();
+            }
+        }
+    }
+
+    pub fn save_disabled(&self) -> bool {
+        self.form.blocks.iter().any(|b| matches!(b, Block::Footer { save_disabled: true }))
+    }
+
+    pub fn set_save_disabled(&mut self, disabled: bool) {
+        for block in &mut self.form.blocks {
+            if let Block::Footer { save_disabled } = block {
+                *save_disabled = disabled;
+            }
+        }
+    }
+
+    fn selector_flags(&self) -> (bool, bool) {
+        let checks = self.selector_options.and_then(|id| self.form.checks(id));
+        (checks.is_some_and(|c| c.selected[0]), checks.is_some_and(|c| c.selected[1]))
+    }
+
+    pub fn save(&self, owner: bool, change_confirmed: bool) -> SaveStep {
+        let (filter, invert) = self.selector_flags();
+        if self.selector_options.is_some() && invert && !filter {
+            return SaveStep::Confirm(Confirmation::Danger);
+        }
+        if !owner && !change_confirmed {
+            return SaveStep::Confirm(Confirmation::NonOwner);
+        }
+        self.update()
+    }
+
+    pub fn update(&self) -> SaveStep {
+        if let Some(error) = self.element.validate(&self.form) {
+            return SaveStep::Invalid(error.into());
+        }
+        let extra = match self.def.specifics {
+            Specifics::Action { .. } => UpdateExtra::Delay(self.delay.and_then(|id| self.form.delay(id)).map_or(0, |d| d.encoded())),
+            Specifics::Condition { .. } => UpdateExtra::Quantifier(0),
+            Specifics::Selector { .. } => {
+                let (filter, invert) = self.selector_flags();
+                UpdateExtra::Selector { filter, invert }
+            }
+            Specifics::Trigger | Specifics::Addon | Specifics::Variable => UpdateExtra::None,
+        };
+        SaveStep::Send(WiredUpdate {
+            id: self.def.id,
+            int_params: self.element.int_params(&self.form),
+            variable_ids: Vec::new(),
+            string_param: self.element.string_param(&self.form),
+            stuff_ids: self.picks.clone(),
+            stuff_ids2: self.picks2.clone(),
+            extra,
+            furni_sources: self.def.furni_sources.clone(),
+            user_sources: self.def.user_sources.clone(),
+        })
+    }
+
+    pub fn store(&mut self, update: &WiredUpdate) {
+        self.def.int_params = update.int_params.clone();
+        self.def.variable_ids = update.variable_ids.clone();
+        self.def.string_param = update.string_param.clone();
+        self.def.stuff_ids = update.stuff_ids.clone();
+        self.def.stuff_ids2 = update.stuff_ids2.clone();
+    }
+}
+
+pub fn element_name(name: Option<&str>, type_id: i32) -> String {
+    name.map_or_else(|| format!("NAME: {type_id}"), str::to_string)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proto::messages::{FURNI_SOURCE_FURNI_PICKS_1, InputSources, QuantifierType, WiredContext};
+
+    fn def(code: i32, specifics: Specifics) -> WiredDefinition {
+        WiredDefinition {
+            furni_limit: 2,
+            stuff_ids: vec![5],
+            stuff_ids2: vec![],
+            stuff_type_id: 1,
+            id: 9,
+            string_param: String::new(),
+            int_params: vec![],
+            variable_ids: vec![],
+            furni_sources: vec![FURNI_SOURCE_FURNI_PICKS_1],
+            user_sources: vec![],
+            code,
+            specifics,
+            advanced_mode: false,
+            input_sources: InputSources {
+                allowed_furni: vec![vec![FURNI_SOURCE_FURNI_PICKS_1]],
+                default_furni: vec![FURNI_SOURCE_FURNI_PICKS_1],
+                ..InputSources::default()
+            },
+            allow_wall_furni: false,
+            context: WiredContext::default(),
+            default_int_params: vec![],
+        }
+    }
+
+    #[test]
+    fn unknown_elements_do_not_open() {
+        assert!(Editor::open(def(999, Specifics::Trigger), "x".into(), true).is_none());
+    }
+
+    #[test]
+    fn furni_picks_toggle_within_the_limit_and_skip_wall_items() {
+        let mut e = Editor::open(def(1, Specifics::Trigger), "x".into(), true).unwrap();
+        assert!(e.stuff_selected(6));
+        assert!(e.stuff_selected(7));
+        assert!(!e.stuff_selected(-8));
+        assert!(e.stuff_selected(5));
+        assert!(e.stuff_selected(7));
+        let SaveStep::Send(update) = e.update() else { panic!() };
+        assert_eq!(update.stuff_ids, vec![6, 7]);
+        let has_caption = e.form.blocks.iter().any(|b| {
+            matches!(b, Block::Section(Section { title: TitleSource::Fixed(Caption::Params { params, .. }), .. }) if params[0].1 == "2")
+        });
+        assert!(has_caption);
+    }
+
+    #[test]
+    fn actions_carry_their_delay_and_ask_non_owners() {
+        let e = Editor::open(def(11, Specifics::Action { delay_in_pulses: 6 }), "x".into(), true).unwrap();
+        assert_eq!(e.save(false, false), SaveStep::Confirm(Confirmation::NonOwner));
+        let SaveStep::Send(update) = e.save(true, false) else { panic!() };
+        assert_eq!(update.extra, UpdateExtra::Delay(6));
+    }
+
+    #[test]
+    fn inverted_selectors_without_filter_need_confirmation() {
+        let e = Editor::open(def(5, Specifics::Selector { filter: false, invert: true }), "x".into(), true).unwrap();
+        assert_eq!(e.save(true, true), SaveStep::Confirm(Confirmation::Danger));
+        let c = Editor::open(
+            def(2, Specifics::Condition { quantifier_code: 0, quantifier_type: QuantifierType::None, invert: false }),
+            "x".into(),
+            true,
+        )
+        .unwrap();
+        let SaveStep::Send(update) = c.save(true, false) else { panic!() };
+        assert_eq!(update.extra, UpdateExtra::Quantifier(0));
+    }
+}
