@@ -151,7 +151,7 @@ impl DemoMessenger {
                     sender_name: my_name.into(),
                     sender_figure: my_figure.into(),
                 };
-                out.send("NewConsoleMessage", |w| own.write(w))?;
+                out.send("NewConsole", |w| own.write(w))?;
                 let Some(friend) = self.friends.iter().find(|f| f.id == chat && f.online).cloned() else { return Ok(()) };
                 let reply = ConsoleMessage {
                     chat_id: chat,
@@ -163,7 +163,7 @@ impl DemoMessenger {
                     sender_name: friend.name,
                     sender_figure: friend.figure,
                 };
-                out.send("NewConsoleMessage", |w| reply.write(w))
+                out.send("NewConsole", |w| reply.write(w))
             }
             "GetMessengerHistory" => {
                 let (chat, before) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
