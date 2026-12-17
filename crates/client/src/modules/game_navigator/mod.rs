@@ -282,10 +282,9 @@ impl Module<Client> for Navigator {
         match name {
             "NavigatorSettings" if !self.entered => {
                 let Ok(s) = NavigatorSettings::parse(r) else { return };
-                let target = if s.room_to_enter > 0 { s.room_to_enter } else { s.home_room };
-                if target > 0 {
-                    self.entered = true;
-                    open_room(ctx, target);
+                self.entered = true;
+                if s.room_to_enter > 0 {
+                    open_room(ctx, s.room_to_enter);
                 }
             }
             "RoomEntryInfo" => {
