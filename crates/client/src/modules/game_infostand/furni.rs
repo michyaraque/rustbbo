@@ -2,7 +2,7 @@ use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
 use crate::furni_image::{FurniImages, FurniLook};
-use crate::host::{Ctx, Event, Frame, Placement};
+use crate::host::{Ctx, Event, Frame};
 use crate::modules::game_furni::actions;
 use crate::windows::WindowPainter;
 
@@ -253,16 +253,6 @@ impl FurniStand {
 impl FurniStand {
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::TileClicked { x, y } => {
-                let Some(Placement::Move(id)) = ctx.state.placing else { return };
-                ctx.state.placing = None;
-                if let Some(f) = ctx.state.furni.floor.get(&id) {
-                    let dir = f.object.direction / 45;
-                    ctx.send("MoveObject", |w| {
-                        w.int(id).int(x).int(y).int(dir);
-                    });
-                }
-            }
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
                     w.hover(x as i32, y as i32, false);

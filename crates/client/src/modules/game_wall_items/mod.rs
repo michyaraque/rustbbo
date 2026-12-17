@@ -25,6 +25,8 @@ pub struct WallItems {
     layers: Vec<Layer>,
     glow: GlowScratch,
     last_frame: i64,
+    images: crate::furni_image::FurniImages,
+    mover: Vec<render::Quad>,
 }
 
 impl ModuleDef<Client> for WallItems {
@@ -162,6 +164,11 @@ impl Module<Client> for WallItems {
             Event::Click { x, y } if !ctx.state.over_ui(x, y) => {
                 let (Some(Placement::MoveWall(id)), Some(spot)) = (ctx.state.placing, ctx.state.hover_wall) else { return };
                 ctx.state.placing = None;
+                if let Some(item) = self.items.get_mut(&id) {
+                    item.spot = spot;
+                    item.motion = None;
+                    item.visual.set_direction(spot.direction());
+                }
                 ctx.send("MoveWallItem", |w| {
                     w.int(id).str(&spot.to_location_string());
                 });
@@ -191,9 +198,18 @@ impl Module<Client> for WallItems {
                 state.wired_effects.restore(EffectTarget::Wall(id), now as i32);
             }
             item.visual.set_wired_look(state.wired_effects.look(EffectTarget::Wall(id)).unwrap_or_default());
-            let (spot, target) = match (state.placing, state.hover_wall) {
-                (Some(Placement::MoveWall(moved)), Some(spot)) if moved == id => (spot, None),
-                _ => (item.spot, Some(Target::WallItem(id))),
+            let (spot, target, faded) = match (state.placing, state.hover_wall) {
+                (Some(Placement::MoveWall(moved)), hover) if moved == id => match hover {
+                    Some(spot) => (spot, None, true),
+                    None => {
+                        let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
+                        self.mover.clear();
+                        self.images.icon(&mut state.assets, &boot.gamedata, &item.class, color_index(&item.class), mouse, &mut self.mover);
+                        frame.overlay.quads.extend_from_slice(&self.mover);
+                        continue;
+                    }
+                },
+                _ => (item.spot, Some(Target::WallItem(id)), false),
             };
             item.visual.set_direction(spot.direction());
             item.visual.set_invisible_hidden(hidden);
@@ -208,6 +224,13 @@ impl Module<Client> for WallItems {
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            if faded {
+                self.layers.clear();
+                self.layers.extend_from_slice(item.visual.layers());
+                crate::placement::fade(&mut self.layers);
+                frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
+                continue;
+            }
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);

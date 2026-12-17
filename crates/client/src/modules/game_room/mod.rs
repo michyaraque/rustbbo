@@ -193,6 +193,18 @@ impl Module<Client> for Room {
                     actions::use_object(ctx, target);
                 }
             }
+            Event::Click { x, y } if matches!(ctx.state.placing, Some(crate::host::Placement::Move(_))) => {
+                if let Some(picked) = picked_at(ctx.state, x, y) {
+                    ctx.state.selected = Some(picked);
+                    ctx.emit(Event::Selected(Some(picked)));
+                    return;
+                }
+                let (lx, ly) = ctx.state.screen.room_point(x, y);
+                let local = DVec2::new(lx, ly);
+                if ctx.state.room.as_ref().is_some_and(|v| v.pick(local).is_some() || v.wall_spot(local).is_some()) {
+                    actions::confirm_move(ctx);
+                }
+            }
             Event::Click { x, y } => {
                 let picked = if ctx.state.placing.is_some() { None } else { picked_at(ctx.state, x, y) };
                 let modifiers = ctx.state.modifiers;
