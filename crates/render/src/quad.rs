@@ -1,5 +1,8 @@
+use std::hash::{Hash, Hasher};
+
 use crate::atlas::TexRect;
 use crate::filter::Filter;
+use crate::retained::Retained;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Blend {
@@ -128,6 +131,18 @@ impl Quad {
         self.filter = filter;
         self
     }
+
+    pub fn fingerprint(&self, h: &mut impl Hasher) {
+        let Quad { origin, axis_x, axis_y, tex, repeat, offset, color, add, clip, greyscale, blend, filter, opacity } = self;
+        for v in [origin, axis_x, axis_y, repeat, offset].into_iter().flatten() {
+            v.to_bits().hash(h);
+        }
+        let (bounds, mode) = clip.encode();
+        for v in bounds {
+            v.to_bits().hash(h);
+        }
+        (tex, color, add, mode, greyscale, blend, filter, opacity.to_bits()).hash(h);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -141,6 +156,7 @@ pub struct ZoomProxy {
 pub struct DrawList {
     pub quads: Vec<Quad>,
     pub proxy: Option<ZoomProxy>,
+    pub retained: Retained,
     filters: Vec<Filter>,
 }
 
@@ -149,6 +165,7 @@ impl DrawList {
         self.quads.clear();
         self.proxy = None;
         self.filters.clear();
+        self.retained.sweep();
     }
 
     pub fn push(&mut self, q: Quad) {

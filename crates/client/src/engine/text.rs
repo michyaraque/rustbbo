@@ -157,7 +157,7 @@ struct Pending {
     slot: u16,
 }
 
-const PENDING_PAGE: u16 = u16::MAX;
+pub const PENDING_PAGE: u16 = u16::MAX;
 const CARET_BLINK_SECONDS: f64 = 0.5;
 
 const RUN_BUDGET: usize = 4 * 1024 * 1024;
@@ -172,6 +172,7 @@ pub struct TextCache {
     retired: Vec<Region>,
     resolved: Vec<(u16, TexRect)>,
     next_slot: u16,
+    epoch: u64,
     caret_reset: f64,
     pub caret_visible: bool,
     pub white: TexRect,
@@ -188,6 +189,7 @@ impl Default for TextCache {
             retired: Vec::new(),
             resolved: Vec::new(),
             next_slot: 0,
+            epoch: 0,
             caret_reset: 0.0,
             caret_visible: true,
             white: TexRect::default(),
@@ -213,6 +215,11 @@ impl TextCache {
     pub fn add_font(&mut self, face: FontFace, font: Font) {
         self.fonts.insert(face, font);
         self.widths = ByteLru::new(WIDTH_BUDGET);
+        self.epoch += 1;
+    }
+
+    pub fn epoch(&self) -> u64 {
+        self.epoch
     }
 
     pub fn is_ready(&self, face: FontFace) -> bool {
@@ -299,7 +306,11 @@ impl TextCache {
             let Some(region) = renderer.upload(p.width, p.height, &p.rgba) else { continue };
             self.resolved.push((p.slot, region.rect));
             let run = Run { region, baseline: p.baseline, text_width: p.text_width };
+            let retired = self.retired.len();
             self.retired.extend(self.runs.insert(key, run).into_iter().map(|(_, r)| r.region));
+            if self.retired.len() > retired {
+                self.epoch += 1;
+            }
         }
     }
 

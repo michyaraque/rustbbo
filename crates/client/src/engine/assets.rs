@@ -14,6 +14,7 @@ use ui::skin::Skin;
 use super::pick::HitMasks;
 
 const IDLE_FRAMES: u64 = 1800;
+const KEEP_ALIVE_FRAMES: u64 = IDLE_FRAMES / 2;
 
 type PaletteSource = (Bytes, Option<Packing>);
 
@@ -131,6 +132,7 @@ pub struct AssetStore {
     adopted: Vec<(Box<str>, Decoded)>,
     slots: AHashMap<Box<str>, Slot>,
     frame: u64,
+    evictions: u64,
     pub gpu_budget: u64,
     pub http: Http,
 }
@@ -144,6 +146,7 @@ impl AssetStore {
             adopted: Vec::new(),
             slots: AHashMap::new(),
             frame: 0,
+            evictions: 0,
             gpu_budget,
             http,
         }
@@ -315,8 +318,13 @@ impl AssetStore {
             }
             if let Some(Slot::Ready { region: Some(region), .. }) = self.slots.remove(&key) {
                 renderer.free(region);
+                self.evictions += 1;
             }
         }
+    }
+
+    pub fn epoch(&self) -> u64 {
+        self.evictions.wrapping_add(self.frame / KEEP_ALIVE_FRAMES)
     }
 
     pub fn stats(&self) -> (usize, usize) {
