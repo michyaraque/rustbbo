@@ -1,4 +1,5 @@
-use super::form::{Control, ControlId, Hit, delay_mode_options};
+use super::form::{Control, ControlId, delay_mode_options};
+use super::hit::Hit;
 use super::layout::slider_reference;
 use super::menu::item_at;
 use super::style::WiredStyle;
