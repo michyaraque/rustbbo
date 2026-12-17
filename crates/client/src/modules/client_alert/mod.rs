@@ -124,6 +124,9 @@ impl Module<Client> for Alerts {
                 dialog.placed = true;
             }
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut dialog.window, &mut state.ui);
+            if dialog.modal {
+                state.ui.activate(dialog.window.id());
+            }
         }
     }
 }
