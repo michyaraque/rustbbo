@@ -24,6 +24,8 @@ const BACK: &str = "button_history_back";
 const FORWARD: &str = "button_history_forward";
 const LIST: &str = "button_history";
 const HISTORY_BUTTONS_DELAY: f64 = 2.0;
+const ACHIEVEMENTS: &str = "button_achievements";
+const WIRED_GAMES: &str = "wired_games";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct HistoryButtons {
@@ -44,6 +46,7 @@ pub struct RoomTools {
     list: Option<HistoryList>,
     share: Option<ShareWindow>,
     entered: Option<EnteredRoom>,
+    achievements: bool,
 }
 
 impl ModuleDef<Client> for RoomTools {
@@ -169,6 +172,7 @@ impl RoomTools {
             "button_share" => self.toggle_share(ctx),
             "button_chat_history" => ctx.emit(Event::ToggleChatHistory),
             "button_settings" => ctx.emit(Event::ToggleRoomInfo),
+            ACHIEVEMENTS => ctx.emit(Event::ShowAchievements { category: Some(WIRED_GAMES.into()) }),
             BACK | FORWARD | LIST => {}
             other => log::info!("room tools: {other} is not ported yet"),
         }
@@ -206,6 +210,10 @@ impl Module<Client> for RoomTools {
         if let Event::RoomLeft = event {
             self.list = None;
             self.share = None;
+            return;
+        }
+        if let Event::WiredAchievementsUpdated = event {
+            self.achievements = !ctx.state.wired_environment.enabled_achievements.is_empty();
             return;
         }
         if ctx.state.room.is_none() {
@@ -264,6 +272,7 @@ impl Module<Client> for RoomTools {
             window.enable(BACK, self.buttons.back);
             window.enable(FORWARD, self.buttons.forward);
             window.enable(LIST, self.buttons.list);
+            window.show(ACHIEVEMENTS, self.achievements);
         }
         self.layout(ctx.state.screen.height as i32);
         ctx.state.hud.room_tools_right = self.right();

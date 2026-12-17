@@ -241,7 +241,9 @@ impl Module<Client> for Avatars {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::RoomEntered { .. } => ctx.state.units.map.clear(),
-            Event::Selected(Some(Target::Unit(index))) if Some(index) != own_unit(ctx.state) => {
+            Event::Selected(Some(Target::Unit(index)))
+                if Some(index) != own_unit(ctx.state) && !ctx.state.wired_environment.has_click_user_wired =>
+            {
                 if let Some(unit) = ctx.state.units.get(index) {
                     let (x, y) = tile_of(unit);
                     ctx.send("LookTo", |w| {

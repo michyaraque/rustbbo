@@ -73,6 +73,8 @@ pub enum Event {
     Conversations { open: usize, unread: bool },
     Notify(Notification),
     Help(HelpRequest),
+    WiredUserClickHandled { index: i32, open_menu: bool },
+    WiredAchievementsUpdated,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -239,6 +241,7 @@ pub struct State {
     pub furni: FurniRegistry,
     pub furni_filters: FurniFilters,
     pub wired_effects: crate::wired_effects::WiredEffects,
+    pub wired_environment: proto::messages::WiredEnvironment,
     pub placing: Option<Placement>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
