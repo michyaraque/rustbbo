@@ -1,6 +1,8 @@
 use proto::messages::CatalogOffer;
 use ui::layout::Node;
 
+use crate::activity_points::CurrencyIcons;
+
 const CREDITS: i32 = -1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,20 +33,7 @@ impl Price {
     }
 }
 
-pub fn icon_style(kind: i32, big: bool) -> i32 {
-    let (large, small) = match kind {
-        -1 | 7 => (34, 35),
-        0 => (32, 33),
-        3 => (36, 37),
-        5 => (53, 54),
-        1000 => (56, 57),
-        1001 => (70, 71),
-        _ => (32, 33),
-    };
-    if big { large } else { small }
-}
-
-pub fn fill_price(template: &Node, price: &Price) -> Node {
+pub fn fill_price(template: &Node, price: &Price, icons: &CurrencyIcons) -> Node {
     let mut node = template.clone();
     let entries = price.entries();
     for (i, &(amount, kind)) in entries.iter().enumerate() {
@@ -52,7 +41,7 @@ pub fn fill_price(template: &Node, price: &Price) -> Node {
             text.caption = if i > 0 { format!("+ {amount}") } else { amount.to_string() };
         }
         if let Some(icon) = node.find_mut(&format!("unit_{i}")) {
-            icon.style = icon_style(kind, true);
+            icon.style = icons.style(kind, true);
         }
     }
     let surplus = |name: &str| {
@@ -74,13 +63,6 @@ pub fn fill_price(template: &Node, price: &Price) -> Node {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn icon_styles_follow_the_currency() {
-        assert_eq!((icon_style(-1, true), icon_style(-1, false)), (34, 35));
-        assert_eq!(icon_style(0, true), 32);
-        assert_eq!(icon_style(1000, false), 57);
-    }
 
     #[test]
     fn price_lists_credits_before_points() {

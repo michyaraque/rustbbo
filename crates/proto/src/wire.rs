@@ -132,6 +132,10 @@ impl<'a> Writer<'a> {
         self.out.extend_from_slice(&v.to_be_bytes());
         self
     }
+    pub fn double(&mut self, v: f64) -> &mut Self {
+        self.out.extend_from_slice(&v.to_be_bytes());
+        self
+    }
     pub fn long(&mut self, v: i64) -> &mut Self {
         self.out.extend_from_slice(&v.to_be_bytes());
         self

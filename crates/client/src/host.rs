@@ -80,6 +80,7 @@ pub enum Event {
     OpenCatalogOffer { offer_id: i32 },
     ClientLink(String),
     RentConfirmation { furni_id: i32, buyout: bool },
+    WiredMenu(crate::modules::game_wired_menu::MenuLink),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -114,6 +115,10 @@ pub enum AlertKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfirmAction {
     ReplenishRespect,
+    IgnoreUser(i32),
+    WiredRollback,
+    WiredDeleteAllHolders,
+    WiredLockAllChests,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -266,6 +271,7 @@ pub struct State {
     pub preferences: Preferences,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::wallet::Wallet,
+    pub unseen: crate::unseen::UnseenItems,
     pub exit: bool,
 }
 

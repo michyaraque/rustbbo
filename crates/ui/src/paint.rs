@@ -6,7 +6,7 @@ const TEXT_BACKGROUND: u32 = 0xFFFFFF;
 const PASSWORD_MASK: char = '*';
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::spec::hex;
-pub use crate::spec::{Align, TextSpec, plain_html, text_spec};
+pub use crate::spec::{Align, HtmlRun, TextSpec, html_runs, plain_html, text_spec};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
 use crate::text::{EtchingPosition, TextStyles};
 
@@ -47,6 +47,11 @@ pub enum Command<'a> {
         effect: Effect,
     },
     Clip(Option<Rect>),
+    Html {
+        rect: Rect,
+        html: &'a str,
+        spec: TextSpec<'a>,
+    },
     Text {
         rect: Rect,
         text: std::borrow::Cow<'a, str>,
@@ -175,14 +180,19 @@ impl<'a, S: Skins> Painter<'a, S> {
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = node.margins;
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
-                    let text = if matches!(&*node.kind, "formatted_text" | "html") {
-                        plain_html(&node.caption)
-                    } else if node.var("display_as_password") == Some("true") {
-                        PASSWORD_MASK.to_string().repeat(node.caption.chars().count()).into()
+                    let rich = matches!(&*node.kind, "formatted_text" | "html") && node.caption.contains("<font") && !spec.wrap;
+                    if rich {
+                        out.push(Command::Html { rect: inner, html: &node.caption, spec });
                     } else {
-                        node.caption.as_str().into()
-                    };
-                    out.push(Command::Text { rect: inner, text, spec });
+                        let text = if matches!(&*node.kind, "formatted_text" | "html") {
+                            plain_html(&node.caption)
+                        } else if node.var("display_as_password") == Some("true") {
+                            PASSWORD_MASK.to_string().repeat(node.caption.chars().count()).into()
+                        } else {
+                            node.caption.as_str().into()
+                        };
+                        out.push(Command::Text { rect: inner, text, spec });
+                    }
                 }
             }
             "static_bitmap" | "bitmap" | "display_object_wrapper" => {

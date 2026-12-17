@@ -15,6 +15,7 @@ use ui::window::Window;
 
 use super::price::Price;
 use super::tree::{Row, RowStyle};
+use crate::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
 
 const NORMAL_FRAME: u32 = 0x418DB0;
@@ -162,6 +163,7 @@ pub struct CatalogView {
     templates: Templates,
     teaser: Option<String>,
     page_description: String,
+    pub currency: CurrencyIcons,
 }
 
 fn set_var(node: &mut Node, key: &str, value: &str) {
@@ -209,7 +211,7 @@ impl CatalogView {
             badge: layouts.price_badge.root.clone(),
         };
         window.arrange();
-        Some(Self { window, templates, teaser: None, page_description: String::new() })
+        Some(Self { window, templates, teaser: None, page_description: String::new(), currency: CurrencyIcons::default() })
     }
 
     pub fn set_tabs(&mut self, titles: &[String]) {

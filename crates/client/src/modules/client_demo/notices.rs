@@ -5,6 +5,9 @@ use super::room::Sink;
 
 const ALMA_INDEX: i32 = 2;
 const ALMA_LINES: [&str; 2] = ["this demo line can be reported", "and so can this one"];
+const STYLE_SAMPLES: [(i32, &str); 5] =
+    [(130, "Red team scores"), (200, "A red notification"), (222, "Correct answer"), (253, "Wired speaker line"), (37, "Ambassador here")];
+
 const MOTD: [&str; 2] = ["Welcome to the demo hotel.", "Messages of the day appear in this window."];
 
 fn topic(name: &str, id: i32) -> CfhTopic {
@@ -56,6 +59,13 @@ pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
         ":alert" => out.send("Moderator", |w| {
             w.str("This is an invented moderation message for the demo hotel.").str("");
         })?,
+        ":styles" => {
+            for (style, line) in STYLE_SAMPLES {
+                out.send("Chat", |w| {
+                    w.int(ALMA_INDEX).str(line).int(0).int(style).int(0).int(0);
+                })?;
+            }
+        }
         ":report" => {
             for line in ALMA_LINES {
                 out.send("Chat", |w| {

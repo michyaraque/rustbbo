@@ -26,8 +26,7 @@ pub fn not_enough(gamedata: &Gamedata, balance: &NotEnoughBalance) -> Option<Eve
         return None;
     }
     let kind = balance.points_type.unwrap_or(DUCKETS);
-    let key = gamedata.variables.get(&format!("activitypoint.name.{kind}")).unwrap_or_default();
-    let name = gamedata.texts.get(&key).unwrap_or(key);
+    let name = crate::activity_points::name(kind, gamedata);
     let text = |key: &str| gamedata.texts.get(key).unwrap_or_default().replace(CURRENCY_NAME, &name);
     let dialog = if kind == DUCKETS { AlertKind::Confirm } else { AlertKind::Alert };
     Some(alert(dialog, text("catalog.alert.notenough.activitypoints.title"), text("catalog.alert.notenough.activitypoints.description")))

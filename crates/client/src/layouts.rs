@@ -45,3 +45,47 @@ impl RoomSettingsLayouts {
         })
     }
 }
+
+pub struct CreateRoomLayouts {
+    pub window: Layout,
+    pub thumbnail: Layout,
+    pub vip_promo: Layout,
+}
+
+impl CreateRoomLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            window: parse("roc_create_room_xml")?,
+            thumbnail: parse("roc_room_thumbnail_xml")?,
+            vip_promo: parse("roc_vip_promo_xml")?,
+        })
+    }
+}
+
+pub struct OfferLayouts {
+    pub minimized: Layout,
+    pub dialog: Layout,
+    pub confirmation: Layout,
+}
+
+impl OfferLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            minimized: parse("targeted_offer_minimized_xml")?,
+            dialog: parse("targeted_offer_dialog_xml")?,
+            confirmation: parse("targeted_offer_purchase_confirmation_xml")?,
+        })
+    }
+}
+
+pub struct WiredMenuLayouts {
+    pub view: Layout,
+    pub error_info: Layout,
+    pub table: Layout,
+}
+
+impl WiredMenuLayouts {
+    pub fn load(wired: impl Fn(&str) -> Result<Layout, String>, window: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { view: wired("wired_menu_view_xml")?, error_info: wired("error_info_view_xml")?, table: window("table_view_xml")? })
+    }
+}

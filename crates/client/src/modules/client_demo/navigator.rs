@@ -100,6 +100,42 @@ pub fn search(out: &mut impl Sink, code: &str, filter: &str) -> Result<(), Strin
     })
 }
 
+const CREATED_ROOM: i32 = 6;
+const RANDOM_ROOM: i32 = 2;
+
+pub fn create_flat(out: &mut impl Sink, name: &str) -> Result<(), String> {
+    out.send("FlatCreated", |w| {
+        w.int(CREATED_ROOM).str(name);
+    })
+}
+
+pub fn forward_to_some_room(out: &mut impl Sink) -> Result<(), String> {
+    out.send("RoomForward", |w| {
+        w.int(RANDOM_ROOM);
+    })
+}
+
+pub fn targeted_offer(out: &mut impl Sink) -> Result<(), String> {
+    let offer = proto::messages::TargetedOfferData {
+        tracking_state: 4,
+        id: 1,
+        identifier: "demo_offer".into(),
+        product_code: "demo_bundle".into(),
+        price_in_credits: 25,
+        price_in_activity_points: 5,
+        activity_point_type: 5,
+        purchase_limit: 3,
+        seconds_to_expiration: 2 * 3600 + 1800,
+        title: "Demo bundle".into(),
+        description: "An invented offer from the demo hotel.".into(),
+        image_url: String::new(),
+        icon_image_url: String::new(),
+        kind: 1,
+        sub_product_codes: Vec::new(),
+    };
+    out.send("TargetedOffer", |w| offer.write(w))
+}
+
 pub fn owns(id: i32) -> bool {
     ROOMS.iter().any(|l| l.id == id && l.owner == OWNER)
 }
