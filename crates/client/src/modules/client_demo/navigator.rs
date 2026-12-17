@@ -42,6 +42,7 @@ fn guest_room(l: &Listing) -> GuestRoom {
         group: None,
         ad: None,
         show_owner: true,
+        allow_pets: false,
     }
 }
 

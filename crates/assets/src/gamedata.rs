@@ -128,6 +128,16 @@ pub struct FurniType {
     pub rent_offer_id: i32,
     #[serde(default, rename = "excludeddynamic")]
     pub excluded_dynamic: bool,
+    #[serde(default, deserialize_with = "text")]
+    pub category: Box<str>,
+    #[serde(default)]
+    pub canputstuffon: bool,
+    #[serde(default, deserialize_with = "text")]
+    pub furniline: Box<str>,
+    #[serde(default, deserialize_with = "text")]
+    pub environment: Box<str>,
+    #[serde(default = "yes")]
+    pub tradeable: bool,
 }
 
 pub const NO_OFFER: i32 = -1;
@@ -138,6 +148,10 @@ fn no_offer() -> i32 {
 
 fn text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Box<str>, D::Error> {
     Ok(Option::<String>::deserialize(d)?.unwrap_or_default().into_boxed_str())
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn one() -> u8 {

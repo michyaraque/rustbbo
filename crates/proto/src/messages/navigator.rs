@@ -4,6 +4,7 @@ const THUMBNAIL: i32 = 1;
 const GROUP: i32 = 2;
 const ROOM_AD: i32 = 4;
 const SHOW_OWNER: i32 = 8;
+const ALLOW_PETS: i32 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DoorMode {
@@ -72,6 +73,7 @@ pub struct GuestRoom {
     pub group: Option<RoomGroup>,
     pub ad: Option<RoomAd>,
     pub show_owner: bool,
+    pub allow_pets: bool,
 }
 
 impl GuestRoom {
@@ -103,6 +105,7 @@ impl GuestRoom {
             group,
             ad,
             show_owner: bits & SHOW_OWNER != 0,
+            allow_pets: bits & ALLOW_PETS != 0,
         })
     }
 }
@@ -119,7 +122,8 @@ impl GuestRoom {
         let bits = flag(self.thumbnail.is_some(), THUMBNAIL)
             | flag(self.group.is_some(), GROUP)
             | flag(self.ad.is_some(), ROOM_AD)
-            | flag(self.show_owner, SHOW_OWNER);
+            | flag(self.show_owner, SHOW_OWNER)
+            | flag(self.allow_pets, ALLOW_PETS);
         w.int(bits);
         if let Some(t) = &self.thumbnail {
             w.str(t);

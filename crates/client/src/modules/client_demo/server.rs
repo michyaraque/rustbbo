@@ -11,6 +11,7 @@ use tungstenite::{Message, WebSocket};
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::navigator;
+use super::pets::DemoPets;
 use super::room::{DemoRoom, Sink};
 
 const TICK: Duration = Duration::from_millis(500);
@@ -69,6 +70,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut last_tick = Instant::now();
     let mut saved = navigator::SavedSearches::default();
     let mut badges = DemoBadges::default();
+    let mut pets = DemoPets::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -148,6 +150,10 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     catalog.purchase(&mut out, &mut room, page, offer, amount)?;
                 }
                 "RequestFurniInventory" | "RequestFurniInventoryWhenNotInRoom" => room.send_inventory(&mut out)?,
+                "GetPetInventory" => pets.send_pets(&mut out)?,
+                "GetBotInventory" => pets.send_bots(&mut out)?,
+                "PlacePet" => pets.place_pet(&mut out, r.int().unwrap_or(0))?,
+                "PlaceBot" => pets.place_bot(&mut out, r.int().unwrap_or(0))?,
                 "MoveWallItem" => {
                     let (id, location) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
                     room.move_wall_item(&mut out, id, &location)?;

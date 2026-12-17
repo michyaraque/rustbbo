@@ -1,7 +1,12 @@
+use assets::gamedata::FurniType;
 use proto::messages::InventoryItem;
 
 const POSTIT: i32 = 5;
+const WALL_PAPER: i32 = 2;
+const FLOOR: i32 = 3;
+const LANDSCAPE: i32 = 4;
 const POSTER: i32 = 6;
+const TRAX_SONG: i32 = 8;
 const ALWAYS_GROUPED: [i32; 3] = [19, 24, 25];
 
 #[derive(Debug, Clone, PartialEq)]
@@ -10,6 +15,9 @@ pub struct Group {
     pub wall: bool,
     pub category: i32,
     pub items: Vec<InventoryItem>,
+    pub name: String,
+    pub description: String,
+    pub creation: usize,
 }
 
 impl Group {
@@ -25,8 +33,34 @@ impl Group {
         &self.items[0]
     }
 
+    pub fn peek(&self) -> &InventoryItem {
+        self.items.last().expect("groups are never empty")
+    }
+
     fn accepts(&self, item: &InventoryItem) -> bool {
         self.type_id == item.type_id && self.wall == item.wall && (item.category != POSTER || self.first().data.state == item.data.state)
+    }
+}
+
+pub fn label(group: &Group, kind: Option<&FurniType>, texts: impl Fn(&str) -> Option<String>) -> (String, String) {
+    let fixed = match group.category {
+        WALL_PAPER => Some("wallpaper"),
+        FLOOR => Some("floor"),
+        LANDSCAPE => Some("landscape"),
+        _ => None,
+    };
+    if let Some(key) = fixed {
+        let text = |part: &str| texts(&format!("inventory.furni.item.{key}.{part}")).unwrap_or_default();
+        return (text("name"), text("desc"));
+    }
+    match group.category {
+        POSTER => {
+            let state = &group.peek().data.state;
+            let text = |part: &str| texts(&format!("poster_{state}_{part}")).unwrap_or_default();
+            (text("name"), text("desc"))
+        }
+        TRAX_SONG => (String::new(), String::new()),
+        _ => kind.map_or_else(Default::default, |k| (k.name.to_string(), k.description.to_string())),
     }
 }
 
@@ -40,7 +74,15 @@ pub fn group(items: &[InventoryItem]) -> Vec<Group> {
         let target = if groupable(item) { groups.iter_mut().find(|g| groupable(g.first()) && g.accepts(item)) } else { None };
         match target {
             Some(g) => g.items.push(item.clone()),
-            None => groups.push(Group { type_id: item.type_id, wall: item.wall, category: item.category, items: vec![item.clone()] }),
+            None => groups.push(Group {
+                type_id: item.type_id,
+                wall: item.wall,
+                category: item.category,
+                items: vec![item.clone()],
+                name: String::new(),
+                description: String::new(),
+                creation: groups.len(),
+            }),
         }
     }
     groups
