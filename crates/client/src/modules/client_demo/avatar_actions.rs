@@ -2,8 +2,9 @@ use super::room::Sink;
 
 const TYPIST: i32 = 2;
 const SLEEPER: i32 = 5;
-const SIGN_HOLDER: (i32, (i32, i32), i32) = (6, (8, 9), 4);
+const SIGN_HOLDER: (i32, (i32, i32), i32) = (5, (12, 4), 2);
 const PLAYER: i32 = 1;
+const OWN: i32 = 0;
 const BLOW_EVERY: u32 = 4;
 const SIGN_EVERY: u32 = 8;
 const NUMBER_EVERY: u32 = 8;
@@ -44,6 +45,12 @@ impl DemoAvatarActions {
             })?;
         }
         Ok(())
+    }
+
+    pub fn own_typing(&self, out: &mut impl Sink, typing: bool) -> Result<(), String> {
+        out.send("UserTyping", |w| {
+            w.int(OWN).int(i32::from(typing));
+        })
     }
 
     fn sign(&self, out: &mut impl Sink) -> Result<(), String> {
