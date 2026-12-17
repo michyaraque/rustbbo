@@ -13,6 +13,7 @@ use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
 use super::groups::{self, DemoGroups};
+use super::habbicons::DemoHabbicons;
 use super::messenger::{DemoMessenger, FRIENDS};
 use super::music::DemoMusic;
 use super::navigator;
@@ -90,6 +91,7 @@ fn serve(
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
+    let mut habbicons = DemoHabbicons::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -125,11 +127,13 @@ fn serve(
                         w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
                     })?;
                     DemoClothing::send_owned_sets(&mut out)?;
+                    habbicons.send_login(&mut out)?;
                 }
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
+                name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
