@@ -1,5 +1,6 @@
 mod badges;
 mod catalog;
+mod music;
 mod navigator;
 mod path;
 mod room;
