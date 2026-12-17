@@ -1,5 +1,5 @@
 mod furni;
-mod generic;
+pub mod generic;
 mod loader;
 mod logic;
 mod music;
@@ -293,14 +293,9 @@ impl SoundManager {
             }
             let pcm = match result {
                 Ok(Fetched::Audio(pcm)) => Some(pcm),
-                Ok(Fetched::Index(files)) => {
-                    self.generic.set_index(files);
-                    continue;
-                }
                 Err(_) => None,
             };
             match job {
-                Job::Index => {}
                 Job::Generic(name) => self.generic.loaded(&name, pcm, self.volumes.generic, audio),
                 Job::Furni(id) => self.furni.sample_loaded(id, pcm.as_deref()),
                 Job::Trax(id) => self.music.sample_arrived(id, pcm),
@@ -359,10 +354,7 @@ impl SoundManager {
 impl Module<Client> for SoundManager {
     fn load(&mut self, ctx: &mut Ctx) {
         self.audio = Some(Output::open());
-        let mut loader = Loader::new(ctx.state.assets.http.clone());
-        let url = self.generic.index_url(&ctx.state.settings.client_assets);
-        loader.request(&Job::Index, &url);
-        self.loader = Some(loader);
+        self.loader = Some(Loader::new(ctx.state.assets.http.clone()));
     }
 
     fn unload(&mut self, _ctx: &mut Ctx) {
@@ -395,6 +387,11 @@ impl Module<Client> for SoundManager {
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if !self.generic.is_indexed()
+            && let Some(boot) = ctx.state.boot.as_ref()
+        {
+            self.generic.set_bundle(&boot.content.sound);
+        }
         if !self.configured
             && let Some(boot) = ctx.state.boot.as_ref()
         {

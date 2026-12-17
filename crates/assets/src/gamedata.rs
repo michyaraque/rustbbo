@@ -5,7 +5,6 @@ use crate::aliases::ObjectAliases;
 use crate::fetch::{FetchError, Http};
 use crate::pets::{self, PetTypes};
 
-pub const DEFAULT_COPY: &str = "https://www.habbo.com";
 
 #[derive(Debug, Default)]
 pub struct Variables {
@@ -304,8 +303,8 @@ pub struct Gamedata {
 }
 
 impl Gamedata {
-    pub fn load(http: &Http, copy: &str, hotel_code: &str) -> Result<Self, FetchError> {
-        let base = format!("{}/{hotel_code}/gamedata/hashes2", copy.trim_end_matches('/'));
+    pub fn load(http: &Http, site: &str) -> Result<Self, FetchError> {
+        let base = format!("{}/gamedata/hashes2", site.trim_end_matches('/'));
         let invalid = |what: &str| FetchError { url: base.clone(), reason: format!("invalid {what}") };
         let resources = resources(&http.get_text(&base)?).map_err(|_| invalid("hashes2"))?;
         let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));

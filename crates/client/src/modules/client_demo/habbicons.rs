@@ -279,7 +279,8 @@ fn metadata() -> String {
 }
 
 fn build(http: &Http, base: &str) -> Option<Files> {
-    let fetch = |file: &str| http.get(&format!("{}/{BUNDLE}/{file}", base.trim_end_matches('/'))).ok();
+    let bundle = crate::content::Bundle::load(http, base, BUNDLE).ok()?;
+    let fetch = |file: &str| bundle.url(file.rsplit_once('.').map_or(file, |(stem, _)| stem)).and_then(|u| http.get(&u).ok());
     let image = |file: &str| fetch(file).and_then(|b| decode_png(&b).ok());
     let mut sheet = Rgba { width: CELL * ICONS.len() as u32, height: CELL, pixels: vec![0; (CELL * CELL * 4) as usize * ICONS.len()] };
     for (i, icon) in ICONS.iter().enumerate() {

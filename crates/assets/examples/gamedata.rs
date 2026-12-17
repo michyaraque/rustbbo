@@ -1,11 +1,11 @@
 use assets::fetch::Http;
-use assets::gamedata::{DEFAULT_COPY, Gamedata};
+use assets::gamedata::Gamedata;
 use assets::library::Library;
 
 fn main() {
     let http = Http::new(None);
     let start = std::time::Instant::now();
-    let g = Gamedata::load(&http, DEFAULT_COPY, "com").expect("gamedata");
+    let g = Gamedata::load(&http, "https://www.habbo.com").expect("gamedata");
     println!("gamedata in {:?}: vars={} texts={} furni={}", start.elapsed(), g.variables.len(), g.texts.len(), g.furnidata.len());
     let url = g.furni_url("chair_norja*2", &Default::default()).unwrap();
     let lib = Library::from_hab(http.get(&url).expect("furni")).expect("lib");

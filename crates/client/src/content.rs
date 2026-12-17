@@ -20,6 +20,7 @@ use crate::help_content::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, Notifi
 use serde::Deserialize;
 
 pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/140_classic-js-017c98ab5911/generated";
+const ARCHIVE_PREFIX: &str = "habbo-";
 
 #[derive(Deserialize)]
 struct BundleEntry {
@@ -39,11 +40,30 @@ pub struct Bundle {
 
 impl Bundle {
     pub fn load(http: &Http, root: &str, folder: &str) -> Result<Self, String> {
-        let base = format!("{}/{folder}", root.trim_end_matches('/'));
+        let root = root.trim_end_matches('/');
+        if root.starts_with("http") {
+            return Self::archive(http, &format!("{root}/{ARCHIVE_PREFIX}{folder}.hab"));
+        }
+        let base = format!("file://{root}/{folder}");
         let index: BundleIndex =
             serde_json::from_str(&http.get_text(&format!("{base}/bundle.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let files = index.entries.into_iter().map(|e| (e.name.into_boxed_str(), e.file.into_boxed_str())).collect();
         Ok(Self { base, files })
+    }
+
+    fn archive(http: &Http, url: &str) -> Result<Self, String> {
+        let archive = assets::hab::HabArchive::parse(http.get(url).map_err(|e| e.to_string())?).map_err(|e| format!("{url}: {e}"))?;
+        let files = archive.entries.iter().map(|e| (e.name.clone().into_boxed_str(), e.name.clone().into_boxed_str())).collect();
+        http.mount(url, std::sync::Arc::new(archive));
+        Ok(Self { base: url.to_string(), files })
+    }
+
+    pub fn base(&self) -> &str {
+        &self.base
+    }
+
+    pub fn files(&self) -> &AHashMap<Box<str>, Box<str>> {
+        &self.files
     }
 
     pub fn url(&self, name: &str) -> Option<String> {
@@ -548,9 +568,16 @@ pub struct Include {
     pub png: bytes::Bytes,
 }
 
+const ARCHIVE_ROOT: &str = "/generated";
+const INCLUDE_ROOT: &str = "/local_include";
+const LOCAL_INCLUDE_ROOT: &str = "/include";
+
 fn include_bundle(http: &Http, root: &str, name: &str) -> Result<Bundle, String> {
-    let base = root.trim_end_matches('/').trim_end_matches("assets").to_string() + "include";
-    Bundle::load(http, &base, name)
+    let root = root.trim_end_matches('/');
+    match root.strip_suffix(ARCHIVE_ROOT) {
+        Some(release) if root.starts_with("http") => Bundle::archive(http, &format!("{release}{INCLUDE_ROOT}/{name}.hab")),
+        _ => Bundle::load(http, &format!("{}{LOCAL_INCLUDE_ROOT}", root.trim_end_matches("/assets")), name),
+    }
 }
 
 fn bundle_bytes(http: &Http, bundle: &Bundle, entry: &str) -> Result<bytes::Bytes, String> {
@@ -580,6 +607,7 @@ pub struct ClientContent {
     pub chat: ChatSkins,
     pub ui: UiContent,
     pub includes: Vec<Include>,
+    pub sound: Bundle,
 }
 
 impl ClientContent {
@@ -593,7 +621,8 @@ impl ClientContent {
             .into_iter()
             .filter_map(|n| Include::load(http, root, n).map_err(|e| log::warn!("{n}: {e}")).ok())
             .collect();
-        Ok(Self { room, materials, avatar, chat, ui, includes })
+        let sound = Bundle::load(http, root, crate::modules::game_sound::generic::BUNDLE)?;
+        Ok(Self { room, materials, avatar, chat, ui, includes, sound })
     }
 }
 
