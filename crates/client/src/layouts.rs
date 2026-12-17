@@ -54,7 +54,11 @@ pub struct CreateRoomLayouts {
 
 impl CreateRoomLayouts {
     pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
-        Ok(Self { window: parse("roc_create_room_xml")?, thumbnail: parse("roc_room_thumbnail_xml")?, vip_promo: parse("roc_vip_promo_xml")? })
+        Ok(Self {
+            window: parse("roc_create_room_xml")?,
+            thumbnail: parse("roc_room_thumbnail_xml")?,
+            vip_promo: parse("roc_vip_promo_xml")?,
+        })
     }
 }
 

@@ -64,20 +64,28 @@ impl Offers {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(offer) = self.offer.as_ref() else { return };
         let gamedata = &boot.gamedata;
-        let lookup = |k: &str| gamedata.texts.get(k);
         let library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
-        let texts = Texts { lookup: &lookup, image_library: &library };
+        let texts = Texts { texts: &gamedata.texts, image_library: &library };
         let layouts = &boot.content.ui.offers;
         let mut view = match kind {
             Kind::Minimized => OfferView::minimized(&layouts.minimized.root, offer, &texts),
             Kind::Dialog => {
-                let preview = gamedata.variables.get(&format!("targeted.offer.override.preview_image.{}", offer.data.id)).unwrap_or_default();
+                let preview =
+                    gamedata.variables.get(&format!("targeted.offer.override.preview_image.{}", offer.data.id)).unwrap_or_default();
                 OfferView::dialog(&layouts.dialog.root, offer, quantity, &texts, &preview)
             }
             Kind::Confirmation => {
                 let icons = CurrencyIcons::new(gamedata.clone());
                 let disclaimer = flag(&gamedata.variables, DISCLAIMER);
-                OfferView::confirmation(&layouts.confirmation.root, &boot.content.ui.catalog.price.root, offer, quantity, &texts, &icons, disclaimer)
+                OfferView::confirmation(
+                    &layouts.confirmation.root,
+                    &boot.content.ui.catalog.price.root,
+                    offer,
+                    quantity,
+                    &texts,
+                    &icons,
+                    disclaimer,
+                )
             }
         };
         if kind == Kind::Dialog {
@@ -251,6 +259,7 @@ impl Module<Client> for Offers {
             state.ui.activate(view.window.id());
             self.placed = true;
         }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut view.window, &mut state.ui);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .window(&mut view.window, &mut state.ui);
     }
 }
