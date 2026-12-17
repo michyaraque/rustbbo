@@ -4,7 +4,7 @@ mod details;
 mod images;
 mod members;
 mod room_info;
-mod view;
+pub(crate) mod view;
 
 use crate::extensions::{Extension, Extensions};
 use avatar::compose::Composer;
@@ -662,6 +662,7 @@ impl Module<Client> for Groups {
             "RoomReady" => ctx.send("GetGroupBadges", |_| {}),
             "GroupBadges" => {
                 for (id, code) in parse_group_badges(r).unwrap_or_default() {
+                    ctx.state.social.group_badges.insert(id, code.clone());
                     self.on_group_badge(ctx, id, code);
                 }
             }
@@ -717,6 +718,11 @@ impl Module<Client> for Groups {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::GroupBadgeImage { code } => {
+                if let Some(asset) = self.images.asset(ctx, code) {
+                    ctx.state.social.group_badge_assets.insert(code.clone(), asset);
+                }
+            }
             &Event::Press { x, y } => {
                 self.members.press(x as i32, y as i32);
                 self.club.press(x as i32, y as i32);

@@ -1,0 +1,94 @@
+use std::fmt::Write;
+use std::hash::{BuildHasher, Hasher};
+
+use assets::gamedata::Gamedata;
+use proto::messages::{PostureUpdate, RoomUnit, UnitStatus};
+use room::pet::{POSTURE_DEFAULT, PetObject, PetVisualization};
+
+use crate::engine::assets::AssetStore;
+use crate::engine::pick::Target;
+use crate::pet_image::KEY_PREFIX;
+use crate::view::Painter;
+
+use super::SpriteBounds;
+
+const MONSTERPLANT: i32 = 16;
+const GESTURE: &str = "gst";
+
+pub struct PetUnit {
+    pub object: PetObject,
+    visualization: PetVisualization,
+    key: Option<Box<str>>,
+}
+
+fn seed(index: i32) -> u64 {
+    let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+    h.write_i32(index);
+    h.finish()
+}
+
+impl PetUnit {
+    pub fn new(info: &RoomUnit) -> Self {
+        let riding = info.pet.as_ref().is_some_and(|p| p.riding);
+        let mut object = PetObject::new(&info.figure, info.direction, riding);
+        if object.figure.type_id == Some(MONSTERPLANT)
+            && let Some(pet) = &info.pet
+        {
+            object.set_posture(&pet.posture);
+        }
+        Self { object, visualization: PetVisualization::new(seed(info.index)), key: None }
+    }
+
+    pub fn apply_status(&mut self, status: &UnitStatus, now_ms: f64) {
+        self.object.set_direction(status.body, status.head);
+        for (kind, parameter) in &status.actions {
+            if kind == GESTURE {
+                self.object.set_gesture(parameter, now_ms);
+            }
+        }
+        match &status.posture_update {
+            PostureUpdate::Set { posture, .. } => self.object.set_posture(posture),
+            PostureUpdate::Default => self.object.set_posture(POSTURE_DEFAULT),
+            PostureUpdate::Keep => {}
+        }
+    }
+}
+
+pub struct PetPainter<'a> {
+    pub gamedata: &'a Gamedata,
+    pub assets: &'a mut AssetStore,
+    pub painter: &'a mut Painter,
+    pub scale: i32,
+    pub key: &'a mut String,
+}
+
+impl PetPainter<'_> {
+    pub fn paint(&mut self, pet: &mut PetUnit, index: i32, at: [f32; 2], depth: f64, time_ms: f64) -> Option<SpriteBounds> {
+        if pet.key.is_none() {
+            let name = pet.object.figure.type_id.and_then(|id| self.gamedata.pets.name(id))?;
+            pet.key = Some(format!("{KEY_PREFIX}{name}").into());
+        }
+        let key = pet.key.as_deref()?;
+        let name = &key[KEY_PREFIX.len()..];
+        let loaded = self.assets.pet(key, name, self.gamedata)?;
+        pet.visualization.update(name, &loaded.library, &pet.object, self.scale, time_ms);
+        let base = loaded.sheet;
+        let mut bounds = None;
+        for sprite in pet.visualization.sprites() {
+            let sheet = match sprite.palette {
+                Some(palette) => {
+                    self.key.clear();
+                    let _ = write!(self.key, "{key}@{palette}");
+                    self.assets.palette_sheet(self.key, key, palette)
+                }
+                None => base,
+            };
+            let Some(sheet) = sheet else { continue };
+            self.painter.layers(sheet, at, depth, std::slice::from_ref(&sprite.layer), Some(Target::Unit(index)));
+            let l = &sprite.layer;
+            let own = SpriteBounds { left: l.x, top: l.y, right: l.x + l.frame.w as i32, bottom: l.y + l.frame.h as i32 };
+            bounds = Some(bounds.map_or(own, |b: SpriteBounds| b.union(own)));
+        }
+        bounds
+    }
+}

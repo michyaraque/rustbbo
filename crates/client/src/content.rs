@@ -357,6 +357,7 @@ pub struct UiContent {
     pub own_avatar_menu: Layout,
     pub avatar_menu: Layout,
     pub furni_view: Layout,
+    pub user_view: Layout,
     pub bottom_border: Layout,
     pub bottom_bar: Layout,
     pub me_menu: Layout,
@@ -425,6 +426,7 @@ impl UiContent {
             history_item: parse(1, "room_tools_history_item_xml")?,
             share: parse(1, "share_room_xml")?,
         };
+        let user_view = parse(1, "user_view")?;
         let me_menu = parse(2, "me_menu_new_view_xml")?;
         let prog_menu = parse(2, "prog_menu_view_xml")?;
         let (bottom_border, bottom_bar, purse) =
@@ -535,6 +537,7 @@ impl UiContent {
             own_avatar_menu,
             avatar_menu,
             furni_view,
+            user_view,
             bottom_border,
             bottom_bar,
             me_menu,

@@ -1,10 +1,12 @@
 pub mod actions;
+#[cfg(test)]
+mod tests;
 
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{FloorObject, ObjectRemove, parse_object_data_update, parse_objects};
+use proto::messages::{FloorObject, FurnitureAliases, ObjectRemove, parse_object_data_update, parse_objects};
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, Layer, Visualizer};
 
@@ -43,7 +45,7 @@ impl ModuleDef<Client> for FurniLayer {
     const MANIFEST: Manifest = Manifest::new("game_furni")
         .describe("Floor furniture in rooms")
         .deps(&["game_room"])
-        .packets(&["Objects", "ObjectAdd", "ObjectUpdate", "ObjectRemove", "ObjectRemoveMultiple", "ObjectDataUpdate", "ObjectsDataUpdate"])
+        .packets(&["FurnitureAliases", "Objects", "ObjectAdd", "ObjectUpdate", "ObjectRemove", "ObjectRemoveMultiple", "ObjectDataUpdate", "ObjectsDataUpdate"])
         .layer(10);
 }
 
@@ -60,6 +62,11 @@ impl FurniLayer {
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
+            "FurnitureAliases" => {
+                for (name, alias) in FurnitureAliases::parse(r)?.aliases {
+                    ctx.state.assets.aliases.set(&name, &alias);
+                }
+            }
             "Objects" => {
                 for o in parse_objects(r)? {
                     Self::add(ctx, o);
@@ -175,10 +182,10 @@ impl Module<Client> for FurniLayer {
             if key.is_empty() {
                 continue;
             }
-            let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&f.class)) else {
+            let Some(content) = state.assets.furni(&f.class, &boot.gamedata) else {
                 continue;
             };
-            let Some(sheet) = lib.sheet else { continue };
+            let Some(sheet) = content.loaded.sheet else { continue };
             let (loc, target) = match moving {
                 Some((moved, tile)) if moved == id => (tile, None),
                 _ => (DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z), Some(Target::Furni(id))),
@@ -187,7 +194,7 @@ impl Module<Client> for FurniLayer {
                 continue;
             };
             self.layers.clear();
-            self.visualizer.layers(key, &lib.library, scale, &f.state, &mut self.layers);
+            self.visualizer.layers(content.kind, &content.loaded.library, scale, &f.state, &mut self.layers);
             let filter = state.furni_filters.floor.get(&id).copied();
             frame.painter.filtered_layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target, filter);
         }
@@ -195,14 +202,13 @@ impl Module<Client> for FurniLayer {
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)
             && let Some(kind) = boot.gamedata.furnidata.floor(type_id)
         {
-            let key = base_class(&kind.classname);
             let tile = DVec3::new(ghost.x as f64, ghost.y as f64, view.floor_z(ghost.x, ghost.y));
-            if let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&kind.classname))
-                && let (Some(sheet), Some((sx, sy, depth))) = (lib.sheet, view.screen(tile))
+            if let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata)
+                && let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, view.screen(tile))
             {
                 let look = FurniState::new(ghost.direction, 0, color_index(&kind.classname));
                 self.layers.clear();
-                self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+                self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
                 crate::placement::fade(&mut self.layers);
                 frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
             }

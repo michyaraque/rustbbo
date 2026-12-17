@@ -167,15 +167,24 @@ pub fn standing_origin() -> (i32, i32) {
     (-SCALE / 2 - (canvas.width - SCALE) / 2, -canvas.height + SCALE / 4)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct CanvasRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
 pub struct Composer {
     name: String,
     collected: Vec<Collected>,
     hidden: Vec<PartKind>,
+    canvas: CanvasRect,
 }
 
 impl Default for Composer {
     fn default() -> Self {
-        Self { name: String::with_capacity(48), collected: Vec::new(), hidden: Vec::new() }
+        Self { name: String::with_capacity(48), collected: Vec::new(), hidden: Vec::new(), canvas: CanvasRect::default() }
     }
 }
 
@@ -256,6 +265,10 @@ impl Composer {
         self.compose_scaled(inputs, source, figure, pose, Scale::Large, out);
     }
 
+    pub fn canvas(&self) -> CanvasRect {
+        self.canvas
+    }
+
     pub fn compose_scaled(
         &mut self,
         inputs: &Inputs,
@@ -315,6 +328,7 @@ impl Composer {
         let lift = if matches!(pose.posture, Posture::Sit | Posture::Lay) { SCALE / 2 } else { 0 };
         let room_x = -SCALE / 2 + t0 - (canvas.width - SCALE) / 2;
         let room_y = -canvas.height + SCALE / 4 + t1 + lift;
+        self.canvas = CanvasRect { x: room_x, y: room_y, width: canvas.width, height: canvas.height };
 
         let dance: &[Override] = match pose.dance.filter(|_| pose.posture == Posture::Stand) {
             Some(d) => inputs.dances.get(d as usize - 1).map_or(&[], |e| e.frame(pose.counter)),
@@ -404,7 +418,7 @@ mod tests {
                 "h_wav_lh_1_2_0",
             ];
             (library == "hh_human_body" || library == "hair").then_some(())?;
-            known.contains(&asset).then_some(AssetFrame { x: 0, y: 0, w: 20, h: 30, reg_x: -22, reg_y: 50, flip_h: false, flip_v: false })
+            known.contains(&asset).then_some(AssetFrame { x: 0, y: 0, w: 20, h: 30, reg_x: -22, reg_y: 50, flip_h: false, flip_v: false, uses_palette: false })
         }
     }
 

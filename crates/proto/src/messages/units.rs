@@ -11,6 +11,41 @@ pub enum UnitKind {
     Unknown(i32),
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RoomPet {
+    pub sub_type: i32,
+    pub owner_id: i32,
+    pub owner_name: String,
+    pub rarity_level: i32,
+    pub has_saddle: bool,
+    pub riding: bool,
+    pub can_breed: bool,
+    pub can_harvest: bool,
+    pub can_revive: bool,
+    pub has_breeding_permission: bool,
+    pub level: i32,
+    pub posture: String,
+}
+
+impl RoomPet {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self {
+            sub_type: r.int()?,
+            owner_id: r.int()?,
+            owner_name: r.string()?,
+            rarity_level: r.int()?,
+            has_saddle: r.bool()?,
+            riding: r.bool()?,
+            can_breed: r.bool()?,
+            can_harvest: r.bool()?,
+            can_revive: r.bool()?,
+            has_breeding_permission: r.bool()?,
+            level: r.int()?,
+            posture: r.string()?,
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomUnit {
     pub web_id: i32,
@@ -24,6 +59,10 @@ pub struct RoomUnit {
     pub direction: i32,
     pub kind: UnitKind,
     pub sex: String,
+    pub group_id: i32,
+    pub group_name: String,
+    pub achievement_score: i32,
+    pub pet: Option<RoomPet>,
 }
 
 impl RoomUnit {
@@ -38,29 +77,23 @@ impl RoomUnit {
         let direction = r.int()?;
         let kind = r.int()?;
         let mut sex = String::new();
+        let (mut group_id, mut group_name, mut achievement_score) = (0, String::new(), 0);
+        let mut pet = None;
         let kind = match kind {
             1 => {
                 sex = r.string()?;
+                group_id = r.int()?;
                 r.int()?;
-                r.int()?;
+                group_name = r.string()?;
                 r.str()?;
-                r.str()?;
-                r.int()?;
+                achievement_score = r.int()?;
                 r.bool()?;
                 r.int()?;
                 r.int()?;
                 UnitKind::User
             }
             2 => {
-                r.int()?;
-                r.int()?;
-                r.str()?;
-                r.int()?;
-                for _ in 0..6 {
-                    r.bool()?;
-                }
-                r.int()?;
-                r.str()?;
+                pet = Some(RoomPet::parse(r)?);
                 UnitKind::Pet
             }
             3 => UnitKind::Bot,
@@ -75,7 +108,23 @@ impl RoomUnit {
             }
             other => UnitKind::Unknown(other),
         };
-        Ok(Self { web_id, name, motto, figure, index, x, y, z, direction: (direction % 8) * 45, kind, sex })
+        Ok(Self {
+            web_id,
+            name,
+            motto,
+            figure,
+            index,
+            x,
+            y,
+            z,
+            direction: (direction % 8) * 45,
+            kind,
+            sex,
+            group_id,
+            group_name,
+            achievement_score,
+            pet,
+        })
     }
 }
 
@@ -86,6 +135,46 @@ pub fn parse_units(r: &mut Reader) -> WireResult<Vec<RoomUnit>> {
         out.push(RoomUnit::parse(r)?);
     }
     Ok(out)
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PostureUpdate {
+    Keep,
+    Default,
+    Set { posture: String, parameter: String },
+}
+
+impl PostureUpdate {
+    pub fn from_actions<'a>(actions: impl ExactSizeIterator<Item = (&'a str, &'a str)>) -> Self {
+        let count = actions.len();
+        let (mut reset, mut set, mut moving, mut swimming) = (true, false, false, false);
+        let (mut posture, mut parameter) = ("", "");
+        for (kind, param) in actions {
+            match kind {
+                "flatctrl" | "wf" | "trd" => {}
+                "sign" | "gst" => {
+                    if count == 1 {
+                        reset = false;
+                    }
+                }
+                "wav" | "mv" => {
+                    (moving, set, posture, parameter) = (true, true, kind, param);
+                }
+                "swim" => {
+                    (swimming, set, posture, parameter) = (true, true, kind, param);
+                }
+                _ => (set, posture, parameter) = (true, kind, param),
+            }
+        }
+        if !moving && swimming {
+            (set, posture) = (true, "float");
+        }
+        match (set, reset) {
+            (true, _) => Self::Set { posture: posture.into(), parameter: parameter.into() },
+            (false, true) => Self::Default,
+            (false, false) => Self::Keep,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -100,6 +189,7 @@ pub struct UnitStatus {
     pub posture: Option<(String, f64)>,
     pub sit_can_stand_up: bool,
     pub actions: Vec<(String, String)>,
+    pub posture_update: PostureUpdate,
 }
 
 impl UnitStatus {
@@ -116,10 +206,14 @@ impl UnitStatus {
         let mut posture = None;
         let mut sit_can_stand_up = false;
         let mut actions = Vec::new();
+        let mut all = Vec::new();
         for part in status.split('/').filter(|p| !p.is_empty()) {
             let mut words = part.split(' ');
             let key = words.next().unwrap_or_default();
             let param = words.next().unwrap_or_default();
+            if !key.is_empty() {
+                all.push((key, param));
+            }
             match key {
                 "mv" => {
                     let mut c = param.split(',');
@@ -135,7 +229,8 @@ impl UnitStatus {
                 _ => actions.push((key.to_string(), param.to_string())),
             }
         }
-        Ok(Self { index, x, y, z, head, body, target, posture, sit_can_stand_up, actions })
+        let posture_update = PostureUpdate::from_actions(all.into_iter());
+        Ok(Self { index, x, y, z, head, body, target, posture, sit_can_stand_up, actions, posture_update })
     }
 }
 
@@ -154,17 +249,46 @@ pub struct UserObject {
     pub name: String,
     pub figure: String,
     pub sex: String,
+    pub motto: String,
+    pub real_name: String,
     pub respect_left: i32,
+    pub name_change_allowed: bool,
+    pub account_safety_locked: bool,
+    pub respect_replenishes_left: i32,
+    pub max_respect_per_day: i32,
 }
 
 impl UserObject {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let (id, name, figure, sex) = (r.int()?, r.string()?, r.string()?, r.string()?);
-        r.str()?;
-        r.str()?;
+        let (motto, real_name) = (r.string()?, r.string()?);
         r.bool()?;
         r.int()?;
         let respect_left = r.int()?;
-        Ok(Self { id, name, figure, sex, respect_left })
+        r.int()?;
+        r.bool()?;
+        r.str()?;
+        let (name_change_allowed, account_safety_locked) = (r.bool()?, r.bool()?);
+        if r.remaining() > 0 {
+            r.bool()?;
+            r.str()?;
+        }
+        let (mut respect_replenishes_left, mut max_respect_per_day) = (0, 0);
+        if r.remaining() > 0 {
+            (respect_replenishes_left, max_respect_per_day) = (r.int()?, r.int()?);
+        }
+        Ok(Self {
+            id,
+            name,
+            figure,
+            sex,
+            motto,
+            real_name,
+            respect_left,
+            name_change_allowed,
+            account_safety_locked,
+            respect_replenishes_left,
+            max_respect_per_day,
+        })
     }
 }

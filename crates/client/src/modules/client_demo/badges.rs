@@ -1,4 +1,4 @@
-use proto::messages::{Badge, BadgesFragment, UserBadges, WornBadge};
+use proto::messages::{Badge, BadgesFragment, RelationshipStatus, RelationshipStatusInfo, UserBadges, WornBadge};
 
 use super::room::Sink;
 
@@ -13,6 +13,7 @@ const OWNED: [(&str, i32); 8] = [
     ("UK183", 4),
 ];
 const USER_ID: i32 = 1;
+const PEER_WORN: [&str; 3] = ["ACH_Login5", "FAN", "UK183"];
 const OWNER_COUNT: i32 = 250;
 
 #[derive(Clone)]
@@ -44,6 +45,30 @@ impl DemoBadges {
     pub fn wear(&mut self, out: &mut impl Sink, worn: Vec<String>) -> Result<(), String> {
         self.worn = worn;
         self.send_worn(out)
+    }
+
+    pub fn send_selected(&self, out: &mut impl Sink, user_id: i32) -> Result<(), String> {
+        if user_id == USER_ID {
+            return self.send_worn(out);
+        }
+        let badges = PEER_WORN
+            .iter()
+            .enumerate()
+            .map(|(i, code)| WornBadge { slot: i as i32 + 1, code: code.to_string(), owner_count: OWNER_COUNT, rarity: rarity(code) })
+            .collect();
+        out.send("UserBadges", |w| UserBadges { user_id, badges }.write(w))
+    }
+
+    pub fn send_relationships(&self, out: &mut impl Sink, user_id: i32) -> Result<(), String> {
+        let heart = RelationshipStatus {
+            status: 1,
+            friend_count: 3,
+            random_friend_id: USER_ID,
+            random_friend_name: "Demo".into(),
+            random_friend_figure: String::new(),
+        };
+        let statuses = if user_id == USER_ID { Vec::new() } else { vec![heart] };
+        out.send("RelationshipStatusInfo", |w| RelationshipStatusInfo { user_id, statuses }.write(w))
     }
 
     fn send_worn(&self, out: &mut impl Sink) -> Result<(), String> {
