@@ -9,9 +9,11 @@ use crate::target;
 use crate::text::TextStyles;
 use crate::tooltip::Hint;
 use lift::{Hit, LiftDrag};
+use scale::ScaleDrag;
 
 mod lift;
 mod press;
+mod scale;
 
 const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
 
@@ -93,12 +95,22 @@ pub struct Window {
     pub context: Context,
     id: WindowId,
     lift: Option<LiftDrag>,
+    scale: Option<ScaleDrag>,
     pressed: Option<(Vec<usize>, State)>,
 }
 
 impl Window {
     pub fn new(root: Node) -> Self {
-        Self { root, origin: (0, 0), visible: true, context: Context::default(), id: WindowId::next(), lift: None, pressed: None }
+        Self {
+            root,
+            origin: (0, 0),
+            visible: true,
+            context: Context::default(),
+            id: WindowId::next(),
+            lift: None,
+            scale: None,
+            pressed: None,
+        }
     }
 
     pub fn in_context(mut self, context: Context) -> Self {
@@ -254,8 +266,16 @@ impl Window {
     pub fn pointer(&mut self, frame: &mut Frame) {
         if !self.visible {
             self.lift = None;
+            self.scale = None;
             self.pressed = None;
             return;
+        }
+        if self.scale.is_some() {
+            if frame.down {
+                self.drag_scale(frame.mouse);
+            } else {
+                self.scale = None;
+            }
         }
         if let Some(drag) = self.lift.clone() {
             if frame.down {
@@ -268,8 +288,9 @@ impl Window {
             && frame.receives(self.id, x, y)
         {
             let target = target::under(&self.root, self.origin, (x, y));
-            if target.is_some() {
+            if let Some(t) = &target {
                 frame.activate(self.id);
+                self.scale = ScaleDrag::begin(&self.root, t, (x, y));
             }
             self.press_down(target);
             self.press_scrollbar(x, y);
