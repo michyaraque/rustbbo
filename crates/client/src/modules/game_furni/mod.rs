@@ -44,6 +44,7 @@ pub struct WallFurni {
     pub owner_id: i32,
     pub owner_name: String,
     pub data: String,
+    pub item_data: String,
 }
 
 #[derive(Default)]

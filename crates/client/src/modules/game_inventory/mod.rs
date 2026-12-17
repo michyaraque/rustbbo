@@ -14,7 +14,7 @@ use ahash::{AHashMap, AHashSet};
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRoom, parse_achievement_level_up, parse_badges, parse_bot_inventory,
+    Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRoom, PostItPlaced, RequestSpamWallPostIt, parse_achievement_level_up, parse_badges, parse_bot_inventory,
     parse_furni_list, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
 };
 use proto::wire::Reader;
@@ -45,6 +45,8 @@ const CLEAR: &str = "${inventory.badges.clearbadge}";
 const OWNER_LIMIT: i32 = 1000;
 const BOTS_ENABLED: &str = "inventory.bots.enabled";
 const BOTS_MAX: &str = "inventory.bots.max";
+const POST_IT_TYPE: &str = "post_it";
+const POST_IT_TYPE_PREFIX: &str = "post_it_";
 
 #[derive(Default)]
 pub struct Inventory {
@@ -91,6 +93,8 @@ impl ModuleDef<Client> for Inventory {
             "FurniListAddOrUpdate",
             "FurniListRemove",
             "FurniListInvalidate",
+            "PostItPlaced",
+            "RequestSpamWallPostIt",
             "Badges",
             "UserBadges",
             "BadgeReceived",
@@ -166,6 +170,12 @@ impl Inventory {
 
     fn current(&self) -> Category {
         self.category.unwrap_or(Category::Furni)
+    }
+
+    fn is_stickie(ctx: &Ctx, type_id: i32) -> bool {
+        let Some(kind) = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.wall(type_id)) else { return false };
+        let model = ctx.state.assets.peek(assets::gamedata::base_class(&kind.classname)).and_then(|l| l.library.furni.as_ref());
+        model.is_some_and(|m| &*m.logic_type == crate::modules::game_furni::actions::STICKIE_LOGIC)
     }
 
     fn room_owner(ctx: &Ctx) -> bool {
@@ -511,14 +521,21 @@ impl Inventory {
     }
 
     fn place_on_wall(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
-        let Some(Placement::Inventory { item, wall: true, .. }) = ctx.state.placing else { return };
+        let Some(Placement::Inventory { item, type_id, wall: true }) = ctx.state.placing else { return };
         if ctx.state.over_ui(x, y) {
             return;
         }
         let Some(spot) = ctx.state.hover_wall else { return };
         ctx.state.placing = None;
+        let location = spot.to_location_string();
+        if Self::is_stickie(ctx, type_id) {
+            ctx.send("PlacePostIt", |w| {
+                w.int(item).str(&location);
+            });
+            return;
+        }
         ctx.send("PlaceObject", |w| {
-            w.str(&format!("{item} {}", spot.to_location_string()));
+            w.str(&format!("{item} {location}"));
         });
     }
 
@@ -662,6 +679,23 @@ impl Module<Client> for Inventory {
                     self.items.retain(|i| i.id != id);
                     self.refresh(ctx);
                 }
+            }
+            "PostItPlaced" => {
+                let Ok(placed) = PostItPlaced::parse(r) else { return };
+                let Some(index) = self.items.iter().position(|i| i.id == placed.id) else { return };
+                let item = self.items.remove(index);
+                if placed.items_left > 0 {
+                    self.items.insert(0, item);
+                }
+                self.refresh(ctx);
+            }
+            "RequestSpamWallPostIt" => {
+                let Ok(request) = RequestSpamWallPostIt::parse(r) else { return };
+                let wall_type = self.items.iter().find(|i| i.id == request.item_id && i.wall).and_then(|i| {
+                    ctx.state.boot.as_ref()?.gamedata.furnidata.wall(i.type_id).map(|k| k.classname.to_string())
+                });
+                let object_type = wall_type.filter(|t| t.contains(POST_IT_TYPE_PREFIX)).unwrap_or_else(|| POST_IT_TYPE.to_string());
+                ctx.emit(Event::SpamWallPostItRequested { item_id: request.item_id, location: request.location, object_type });
             }
             "Badges" => {
                 if let Ok(fragment) = parse_badges(r) {

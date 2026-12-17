@@ -1,7 +1,7 @@
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{WallItem, parse_wall_items, parse_wired_movements};
+use proto::messages::{ItemDataUpdate, WallItem, parse_wall_items, parse_wired_movements};
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 use room::motion::{Move, MovingObject};
@@ -9,6 +9,7 @@ use room::scene::WallSpot;
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::modules::game_furni::actions::STICKIE_LOGIC;
 use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 struct Item {
@@ -51,6 +52,7 @@ impl WallItems {
             _ => item.owner_name,
         };
         let ready = ctx.state.furni.wall.get(&item.id).is_some_and(|old| old.ready && old.class == class);
+        let item_data = ctx.state.furni.wall.get(&item.id).map(|old| old.item_data.clone()).unwrap_or_default();
         let furni = crate::modules::game_furni::WallFurni {
             ready,
             class: class.clone(),
@@ -59,6 +61,7 @@ impl WallItems {
             owner_id: item.owner_id,
             owner_name,
             data: item.data.clone(),
+            item_data,
         };
         ctx.state.furni.wall.insert(item.id, furni);
         ctx.state.furni.revision += 1;
@@ -133,8 +136,13 @@ impl WallItems {
                 self.set_state(ctx, id, &r.str()?);
             }
             "ItemDataUpdate" => {
-                let id = r.str()?.trim().parse().unwrap_or(-1);
-                self.set_state(ctx, id, &r.str()?);
+                let update = ItemDataUpdate::parse(r)?;
+                let Some(furni) = ctx.state.furni.wall.get_mut(&update.id) else { return Ok(()) };
+                furni.item_data = update.item_data;
+                let logic = ctx.state.assets.peek(base_class(&furni.class)).and_then(|l| l.library.furni.as_ref()).map(|m| &*m.logic_type);
+                if logic == Some(STICKIE_LOGIC) {
+                    ctx.emit(Event::StickieDataReceived { id: update.id });
+                }
             }
             "ItemsStateUpdate" => {
                 for _ in 0..r.int()?.max(0) {

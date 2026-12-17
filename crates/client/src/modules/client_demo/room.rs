@@ -135,6 +135,7 @@ impl DemoRoom {
             .iter()
             .filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at.to_string(), state.to_string())))
             .chain(super::special::wall(furnidata))
+            .chain(super::stickies::wall(furnidata))
             .collect();
         let stock = super::stock::initial(furnidata);
         Self {
@@ -210,8 +211,9 @@ impl DemoRoom {
         })?;
         out.send("Items", |w| {
             w.int(1).int(1).str("Demo");
-            w.int(self.wall.len() as i32);
-            for (i, (type_id, at, state)) in self.wall.iter().enumerate() {
+            let hung = || self.wall.iter().enumerate().filter(|(_, (type_id, _, _))| *type_id != super::stickies::REMOVED);
+            w.int(hung().count() as i32);
+            for (i, (type_id, at, state)) in hung() {
                 w.str(&(2000 + i).to_string()).int(*type_id).str(at).str(state).int(-1).int(2).int(1);
             }
         })?;
