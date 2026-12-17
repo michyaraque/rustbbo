@@ -25,8 +25,25 @@ fn split_core(rest: &str) -> Option<String> {
     (valid_core(core) && (end == rest.len() || rest.as_bytes()[end] == b'.')).then(|| core.to_string())
 }
 
+fn parse_v2(s: &str) -> Option<Ticket> {
+    let lower = s.to_ascii_lowercase();
+    let code = lower.get(2..4)?;
+    let (body, version) = lower.get(5..)?.rsplit_once(".v")?;
+    let well_formed = lower.starts_with("hh")
+        && code.bytes().all(|b| b.is_ascii_lowercase())
+        && lower.as_bytes()[4] == b'-'
+        && body.contains('/')
+        && body.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'/')
+        && !version.is_empty()
+        && version.bytes().all(|b| b.is_ascii_digit());
+    well_formed.then(|| Ticket { hotel: Some(hotel_for_code(code)), sso: s.to_string() })
+}
+
 pub fn parse_ticket(raw: &str) -> Option<Ticket> {
     let s = raw.trim();
+    if let Some(ticket) = parse_v2(s) {
+        return Some(ticket);
+    }
     let lower = s.to_ascii_lowercase();
     if lower.len() > 5
         && lower.starts_with("hh")
@@ -81,6 +98,11 @@ mod tests {
         let t = parse_ticket("  0123456789abcdef0123.v12.extra ").unwrap();
         assert_eq!((t.hotel, t.sso.as_str()), (None, "0123456789abcdef0123.v12"));
         assert!(parse_ticket("short.v1").is_none());
+        let v2 = "hhes-617d5a374b5e660b1271bb6490054713/4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2";
+        let t = parse_ticket(&format!(" {v2} ")).unwrap();
+        assert_eq!((t.hotel.as_deref(), t.sso.as_str()), (Some("es"), v2));
+        assert_eq!(parse_ticket("hhus-0123/abc.V2").unwrap().hotel.as_deref(), Some("com"));
+        assert!(parse_ticket("hhes-0123/abc.V").is_none());
         assert_eq!(websocket_url("com"), "wss://game-us.habbo.com:30001/websocket");
         assert_eq!(websocket_url("com.tr"), "wss://game-tr.habbo.com:30001/websocket");
         assert_eq!(code("com.br"), "br");
