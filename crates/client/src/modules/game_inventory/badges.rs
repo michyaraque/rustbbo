@@ -54,7 +54,7 @@ pub fn rarity_tag_color(rarity: i32) -> u32 {
 }
 
 fn fix_localization(text: &str) -> String {
-    text.replace("${", "$").replace('{', "$").replace('}', "$")
+    text.replace("${", "$").replace(['{', '}'], "$")
 }
 
 pub fn badge_name(texts: impl Fn(&str) -> Option<String>, code: &str) -> String {
