@@ -143,6 +143,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
 - [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
 - [ ] window stacking: clicking a window brings it above the others (window manager z-order and activation)
+- [ ] habbicons / chat stickers ("stickermoji"): picker and rendering in chat and messenger (`game/habbicons`, `game/messenger/habbicons`)
+- [ ] avatar editor and wardrobe (`avatar-editor-com`)
+- [ ] NFT collectibles window (collector view, `collectible_view` and related)
 - [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
 
 ## 4. Verification
