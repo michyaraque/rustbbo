@@ -15,7 +15,7 @@ use crate::view::Painter;
 
 use super::SpriteBounds;
 
-const MONSTERPLANT: i32 = 16;
+pub(super) const MONSTERPLANT: i32 = 16;
 const GESTURE: &str = "gst";
 
 pub struct PetUnit {

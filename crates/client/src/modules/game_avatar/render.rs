@@ -71,13 +71,13 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     let posture = match unit.posture.as_deref() {
         Some("sit") => Posture::Sit,
         Some("lay") => Posture::Lay,
-        _ if unit.motion.is_moving() => Posture::Walk,
+        Some(super::POSTURE_WALK) => Posture::Walk,
         _ => Posture::Stand,
     };
     Pose {
         posture,
         gesture: gesture(unit, time_ms),
-        dance: unit.dance.filter(|_| !unit.motion.is_moving()),
+        dance: unit.dance.filter(|_| unit.posture.as_deref() != Some(super::POSTURE_WALK)),
         carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
         body: (unit.body / 45).rem_euclid(8) as u8,
         head: (unit.head / 45).rem_euclid(8) as u8,

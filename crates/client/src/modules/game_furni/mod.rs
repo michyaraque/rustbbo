@@ -8,10 +8,12 @@ use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{
-    ConfigurationItemStates, FloorObject, FurnitureAliases, ObjectRemove, StuffData, parse_object_data_update, parse_objects,
+    ConfigurationItemStates, FloorObject, FurnitureAliases, MovePoint, ObjectRemove, StuffData, parse_object_data_update, parse_objects,
+    parse_wired_movements,
 };
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
+use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
@@ -22,6 +24,11 @@ pub struct Furni {
     pub class: Box<str>,
     pub visual: FurniVisualization,
     pub ready: bool,
+    pub motion: MovingObject,
+}
+
+fn object_location(o: &FloorObject) -> DVec3 {
+    DVec3::new(o.x as f64, o.y as f64, o.z)
 }
 
 pub struct WallFurni {
@@ -64,6 +71,7 @@ impl ModuleDef<Client> for FurniLayer {
             "ObjectRemoveMultiple",
             "ObjectDataUpdate",
             "ObjectsDataUpdate",
+            "WiredMovements",
         ])
         .layer(10);
 }
@@ -81,12 +89,14 @@ impl FurniLayer {
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
             f.visual.set_direction(object.direction);
             f.visual.receive(state, values);
+            f.motion.set_location(object_location(&object));
             f.object = object;
             return;
         }
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.receive(state, values);
-        floor.insert(object.id, Furni { object, class, visual, ready: false });
+        let motion = MovingObject::at(object_location(&object));
+        floor.insert(object.id, Furni { object, class, visual, ready: false, motion });
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
@@ -139,6 +149,24 @@ impl FurniLayer {
                 let capture = r.bool()?;
                 for id in ids {
                     Self::remove(ctx.state, id, capture);
+                }
+            }
+            "WiredMovements" => {
+                let m = parse_wired_movements(r)?;
+                let now = (ctx.time() * 1000.0) as i64;
+                let state = &mut *ctx.state;
+                let Some(view) = state.room.as_ref() else { return Ok(()) };
+                let point = |p: MovePoint| view.round_location(DVec3::new(p.x as f64, p.y as f64, p.z));
+                for mv in &m.furni_moves {
+                    let Some(f) = state.furni.floor.get_mut(&mv.furni_id) else { continue };
+                    f.visual.set_direction((mv.rotation % 8) * 45);
+                    let step = Move {
+                        target: Some(point(mv.target)),
+                        animation_time: Some(i64::from(mv.animation_time)),
+                        overshoot: mv.overshooting_distance.map(i64::from),
+                        curve: mv.curve_strength.map(f64::from),
+                    };
+                    f.motion.move_to(point(mv.source), step, now);
                 }
             }
             "ObjectDataUpdate" => {
@@ -226,9 +254,10 @@ impl Module<Client> for FurniLayer {
             }
             let wired = state.wired_effects.look(EffectTarget::Floor(id)).unwrap_or_default();
             f.visual.set_wired_look(wired);
+            f.motion.update(now as i64);
             let (loc, target) = match moving {
                 Some((moved, tile)) if moved == id => (tile, None),
-                _ => (DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z), Some(Target::Furni(id))),
+                _ => (f.motion.position(), Some(Target::Furni(id))),
             };
             let Some((sx, sy, depth)) = view.screen(loc) else {
                 continue;

@@ -1,4 +1,3 @@
-mod motion;
 mod pet;
 mod render;
 mod rotation;
@@ -11,22 +10,29 @@ use avatar::compose::{Composer, Gesture, Placed, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
-use proto::messages::{PetExperience, PetFigureUpdate, RoomUnit, UnitKind, parse_statuses, parse_units};
+use proto::messages::{
+    MovePoint, MoveType, PetExperience, PetFigureUpdate, PostureUpdate, RoomUnit, UnitKind, WiredMovements, parse_statuses, parse_units,
+    parse_wired_movements,
+};
+
+use crate::modules::game_room::RoomView;
 use proto::wire::{Reader, WireResult};
 
 pub use self::render::SpriteBounds;
 use self::rotation::DragRotation;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
-use motion::Motion;
+use room::motion::{Move, MovingObject};
 use pet::{PetPainter, PetUnit};
 
 const USE_MS: f64 = 1500.0;
+const POSTURE_DEFAULT: &str = "std";
+pub(super) const POSTURE_WALK: &str = "mv";
 
 pub struct Unit {
     pub info: RoomUnit,
     pub figure: Vec<FigureEntry>,
-    pub motion: Motion,
+    pub motion: MovingObject,
     pub body: i32,
     pub head: i32,
     pub posture: Option<String>,
@@ -59,6 +65,56 @@ pub struct Avatars {
     pet_key: String,
     glow: GlowScratch,
     image: Vec<::render::Quad>,
+}
+
+fn set_move_posture(u: &mut Unit, kind: MoveType) {
+    let slid = |current: &str| if current == POSTURE_WALK { POSTURE_DEFAULT.to_string() } else { current.to_string() };
+    if let Some(pet) = &mut u.pet {
+        if pet.object.figure.type_id == Some(pet::MONSTERPLANT) {
+            return;
+        }
+        let posture = match kind {
+            MoveType::Move => POSTURE_WALK.to_string(),
+            MoveType::Slide => slid(&pet.object.posture),
+        };
+        pet.object.set_posture(&posture);
+        return;
+    }
+    u.posture = Some(match kind {
+        MoveType::Move => POSTURE_WALK.to_string(),
+        MoveType::Slide => slid(u.posture.as_deref().unwrap_or_default()),
+    });
+}
+
+fn wired_movements(units: &mut Units, view: &RoomView, m: &WiredMovements, now: i64) {
+    let point = |p: MovePoint| view.round_location(DVec3::new(p.x as f64, p.y as f64, p.z));
+    for mv in &m.user_moves {
+        let Some(u) = units.map.get_mut(&mv.user_index) else { continue };
+        let (body, head) = ((mv.body_direction % 8) * 45, (mv.head_direction % 8) * 45);
+        u.can_stand_up = mv.move_type == MoveType::Slide && u.can_stand_up;
+        u.body = body;
+        u.head = head;
+        if let Some(pet) = &mut u.pet {
+            pet.object.set_direction(body, head);
+        }
+        let step = Move {
+            target: Some(point(mv.target)),
+            animation_time: Some(i64::from(mv.animation_time)),
+            overshoot: None,
+            curve: mv.jump_power.map(f64::from),
+        };
+        u.motion.move_to(point(mv.source), step, now);
+        set_move_posture(u, mv.move_type);
+    }
+    for d in &m.user_direction_updates {
+        let Some(u) = units.map.get_mut(&d.user_index) else { continue };
+        let body = (d.body_direction % 8) * 45;
+        u.body = body;
+        u.head = body;
+        if let Some(pet) = &mut u.pet {
+            pet.object.set_direction(body, body);
+        }
+    }
 }
 
 fn own_unit(state: &crate::host::State) -> Option<i32> {
@@ -98,6 +154,7 @@ impl ModuleDef<Client> for Avatars {
             "UseObject",
             "PetFigureUpdate",
             "PetExperience",
+            "WiredMovements",
         ])
         .layer(20);
 }
@@ -148,7 +205,7 @@ impl Units {
                         index,
                         Unit {
                             figure: parse_figure(&info.figure),
-                            motion: Motion::at(at),
+                            motion: MovingObject::at(at),
                             body,
                             head: body,
                             posture: None,
@@ -172,10 +229,8 @@ impl Units {
                     };
                     let lift = s.posture.as_ref().map_or(0.0, |p| p.1);
                     let here = DVec3::new(s.x as f64, s.y as f64, s.z + lift);
-                    match s.target {
-                        Some((tx, ty, tz)) => u.motion.walk(here, DVec3::new(tx as f64, ty as f64, tz)),
-                        None => u.motion.place(here),
-                    }
+                    let target = s.target.map(|(tx, ty, tz)| DVec3::new(tx as f64, ty as f64, tz));
+                    u.motion.move_to(here, Move::to(target), now_ms as i64);
                     u.body = s.body;
                     u.head = s.head;
                     u.can_stand_up = s.sit_can_stand_up;
@@ -188,7 +243,11 @@ impl Units {
                     if let Some(pet) = &mut u.pet {
                         pet.apply_status(&s, now_ms);
                     }
-                    u.posture = s.posture.map(|p| p.0);
+                    match s.posture_update {
+                        PostureUpdate::Set { ref posture, .. } => u.posture = Some(posture.clone()),
+                        PostureUpdate::Default => u.posture = Some(POSTURE_DEFAULT.into()),
+                        PostureUpdate::Keep => {}
+                    }
                 }
             }
             "UserRemove" => {
@@ -235,6 +294,12 @@ impl Module<Client> for Avatars {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
+        if name == "WiredMovements" {
+            if let (Ok(m), Some(view)) = (parse_wired_movements(r), state.room.as_ref()) {
+                wired_movements(&mut state.units, view, &m, now_ms as i64);
+            }
+            return;
+        }
         if let Err(e) = state.units.handle(name, r, now_ms, &mut state.wired_effects) {
             log::warn!("{name}: {e}");
         }
@@ -293,10 +358,10 @@ impl Module<Client> for Avatars {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now_ms = ctx.time() * 1000.0;
         for u in ctx.state.units.map.values_mut() {
-            u.motion.advance(dt as f64 * 1000.0);
+            u.motion.update(now_ms as i64);
             if let Some(pet) = &mut u.pet {
                 pet.object.update(now_ms);
             }
