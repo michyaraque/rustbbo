@@ -229,8 +229,33 @@ pub struct GuestRoomResult {
     pub enter_room: bool,
     pub room: GuestRoom,
     pub forward: bool,
+    pub staff_pick: bool,
+    pub group_member: bool,
+    pub all_muted: bool,
+    pub moderation: RoomModeration,
+    pub can_mute: bool,
+    pub flood_sensitivity: i32,
+    pub opening_connection: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RoomModeration {
+    pub who_can_mute: i32,
+    pub who_can_kick: i32,
+    pub who_can_ban: i32,
 }
 
 pub fn parse_guest_room_result(r: &mut Reader) -> WireResult<GuestRoomResult> {
-    Ok(GuestRoomResult { enter_room: r.bool()?, room: GuestRoom::parse(r)?, forward: r.bool()? })
+    Ok(GuestRoomResult {
+        enter_room: r.bool()?,
+        room: GuestRoom::parse(r)?,
+        forward: r.bool()?,
+        staff_pick: r.bool()?,
+        group_member: r.bool()?,
+        all_muted: r.bool()?,
+        moderation: RoomModeration { who_can_mute: r.int()?, who_can_kick: r.int()?, who_can_ban: r.int()? },
+        can_mute: r.bool()?,
+        flood_sensitivity: r.int()?,
+        opening_connection: r.bool()?,
+    })
 }
