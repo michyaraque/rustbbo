@@ -100,6 +100,7 @@ pub struct BubbleSkin {
     pub margins: [i32; 4],
     pub text_color: u32,
     pub font_size: u16,
+    pub anonymous: bool,
 }
 
 impl BubbleSkin {
@@ -107,6 +108,10 @@ impl BubbleSkin {
         let mut skin = Self { font_size: 12, ..Self::default() };
         for line in text.lines() {
             let Some((key, value)) = line.split_once('=') else { continue };
+            if key.trim() == "anonymous" {
+                skin.anonymous = value.trim() == "true";
+                continue;
+            }
             let nums: Vec<i64> = value
                 .split(',')
                 .filter_map(|v| {
