@@ -128,3 +128,101 @@ fn validation_error_carries_parameters() {
     let b = body(|w| e.write(w));
     assert_eq!(parse_wired_validation_error(&mut Reader::new(&b)).unwrap(), e);
 }
+
+#[test]
+fn furni_and_user_effect_updates_round_trip() {
+    let t = WiredTransparencyUpdate {
+        targets: vec![5, -9],
+        transparency: WiredTransparency { transparency: 60, allow_click_through: true, easing: 4 },
+    };
+    let b = body(|w| t.write(w));
+    assert_eq!(parse_wired_transparency(&mut Reader::new(&b)).unwrap(), t);
+    let h = WiredHighlightUpdate {
+        targets: vec![3],
+        highlight: WiredHighlight { highlight_type: 5, strength: 80, color: 0xff8800, animation: 1, easing: 2 },
+    };
+    let b = body(|w| h.write(w));
+    assert_eq!(parse_wired_highlight(&mut Reader::new(&b)).unwrap(), h);
+}
+
+#[test]
+fn negative_target_counts_reject_the_message() {
+    let b = body(|w| {
+        w.int(-1).int(50).bool(false).int(0);
+    });
+    assert!(parse_wired_transparency(&mut Reader::new(&b)).is_err());
+    let b = body(|w| {
+        w.int(0).int(-2);
+    });
+    assert!(parse_wired_visualization_state(&mut Reader::new(&b)).is_err());
+}
+
+#[test]
+fn visualization_state_lists_transparencies_then_highlights() {
+    let s = WiredVisualizationState {
+        transparencies: vec![(4, WiredTransparency { transparency: 100, allow_click_through: false, easing: 0 })],
+        highlights: vec![(7, WiredHighlight { highlight_type: 2, strength: 45, color: 0, animation: 0, easing: 1 })],
+    };
+    let b = body(|w| s.write(w));
+    assert_eq!(parse_wired_visualization_state(&mut Reader::new(&b)).unwrap(), s);
+}
+
+#[test]
+fn environment_achievements_are_optional() {
+    let b = body(|w| {
+        w.bool(true);
+    });
+    assert_eq!(parse_wired_environment(&mut Reader::new(&b)).unwrap(), WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec![] });
+    let e = WiredEnvironment { has_click_user_wired: false, enabled_achievements: vec!["ACH_Example1".into()] };
+    let b = body(|w| e.write(w));
+    assert_eq!(parse_wired_environment(&mut Reader::new(&b)).unwrap(), e);
+}
+
+#[test]
+fn movements_split_by_kind_and_keep_optional_fields() {
+    let point = |x, y, z| MovePoint { x, y, z };
+    let m = WiredMovements {
+        user_moves: vec![WiredUserMove {
+            user_index: 2,
+            source: point(1, 2, 0.5),
+            target: point(1, 3, 1.25),
+            move_type: MoveType::Slide,
+            animation_time: 500,
+            body_direction: 4,
+            head_direction: 3,
+            jump_power: Some(7),
+        }],
+        furni_moves: vec![WiredFurniMove {
+            furni_id: 40,
+            source: point(5, 5, 0.0),
+            target: point(6, 5, 2.0),
+            animation_time: 300,
+            rotation: 2,
+            overshooting_distance: None,
+            curve_strength: Some(15),
+        }],
+        wall_item_moves: vec![WiredWallItemMove {
+            item_id: 8,
+            direction_right: true,
+            old_wall: (1, 2),
+            old_offset: (3, 4),
+            new_wall: (5, 6),
+            new_offset: (7, 8),
+            animation_time: 250,
+        }],
+        user_direction_updates: vec![UserDirectionUpdate { user_index: 2, body_direction: 6, head_direction: 5 }],
+    };
+    let b = body(|w| m.write(w));
+    assert_eq!(parse_wired_movements(&mut Reader::new(&b)).unwrap(), m);
+}
+
+#[test]
+fn heights_parse_like_javascript_numbers() {
+    assert_eq!(js_number(""), 0.0);
+    assert_eq!(js_number(" 1.5 "), 1.5);
+    assert_eq!(js_number("0x10"), 16.0);
+    assert_eq!(js_number("-Infinity"), f64::NEG_INFINITY);
+    assert!(js_number("inf").is_nan());
+    assert!(js_number("1,5").is_nan());
+    assert!(js_number(".").is_nan());
+}

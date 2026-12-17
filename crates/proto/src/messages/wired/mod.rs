@@ -1,10 +1,14 @@
 mod context;
 mod definition;
+mod movements;
 #[cfg(test)]
 mod tests;
+mod visual;
 
 pub use context::*;
 pub use definition::*;
+pub use movements::*;
+pub use visual::*;
 
 use crate::wire::{Reader, WireResult, Writer};
 
