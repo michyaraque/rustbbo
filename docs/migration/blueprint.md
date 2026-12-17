@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 375 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 64 637 |
+| files | 6254 | 380 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 65 194 |
 | largest file | | 844 lines; 4 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -42,7 +42,7 @@ Status: done, partial, missing.
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces (large head at 3/4 on one shared sampling grid, centred on the face slot and allowed to overflow slightly; a deliberate deviation from the halved zoom image, asked by the user for legibility), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
-| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
+| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, mouse scaling (scaling triggers resize their scaling target within width/height limits, WindowMouseScaler), caret blinking like the Flash TextField (solid 500 ms after a change, then 500 ms phases), new text runs drawn in the frame they appear, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window); no pet and bot infostands, bot name bubble, badge details popup, rarity and limited plaques, purchase buttons |
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window; no seasonal rows, connected accounts, word filter |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets |
@@ -59,6 +59,7 @@ Status: done, partial, missing.
 | game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types; no variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
 | game/notifications | client::game_notifications, client::notification, client::modal | partial: bubble stack (config styles/views, fade, hover, links), MOTD, popups, moderation/hotel/broadcast alerts, wired toasts; no new-feature, club gift, safety lock, treasure hunt, NFT, friend online, feed |
 | game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen, IM/photo/forum reports |
+| game/tracking (LatencyTracker) | client::game_tracking | done: latency ping every latencytest.interval, report after latencytest.report.index samples |
 | moderation, campaign, nux | | missing |
 | room zoom, camera follow | client::game_room | partial: pan, reference zoom levels 0 to 5, normal zoom on entry; no small avatars at level 0 |
 
@@ -84,6 +85,7 @@ Phase C, interface
 - [x] window manager events: hover, focus, input caret, scroll, drag
 - [x] window manager: press states, tooltips
 - [ ] window manager: text selection
+- [ ] windows rebuilt by their modules lose a size set by mouse scaling
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
 - [ ] group and event panels
@@ -130,6 +132,10 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] user profiles (extended profile)
 - [x] report user (help and moderation)
 - [x] public rooms (cafeteria and others): background image and room ads load (furniture_bg and furniture_bb mapped, map stuff data kept, ad images fetched); not verified on the live hotel
+- [x] chat input: focus on click or typing, italic 0x999999 placeholder until focused, blinking caret, hand pointer over the styles button
+- [x] typing made the whole text blink for a frame (new runs were only drawn after their upload)
+- [ ] temporary performance overlay (client_stats: fps, frame and gpu ms, vram, ram, cpu, quads, adapter): remove when no longer needed
+- [ ] unhandled packets are now logged once per name (`unhandled packet`): use the live log to list the missing room and wired updates
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
