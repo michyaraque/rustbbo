@@ -75,8 +75,11 @@ impl Faces<'_> {
     }
 
     pub fn head(&mut self, composer: &mut Composer, figure: &[FigureEntry], out: &mut Vec<Quad>) -> (i32, i32) {
+        self.at_origin(composer, figure, Portrait { scale: Scale::Large, dir: HEAD_DIRECTION, head_only: true }, out)
+    }
+
+    pub fn at_origin(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, out: &mut Vec<Quad>) -> (i32, i32) {
         out.clear();
-        let portrait = Portrait { scale: Scale::Large, dir: HEAD_DIRECTION, head_only: true };
         let parts = self.compose_parts(composer, figure, portrait);
         let map = &self.avatar.map;
         let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);

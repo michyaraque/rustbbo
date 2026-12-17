@@ -13,5 +13,6 @@ pub mod motion;
 pub mod placement;
 pub mod portrait;
 pub mod room_preview;
+pub mod social;
 pub mod view;
 pub mod windows;
