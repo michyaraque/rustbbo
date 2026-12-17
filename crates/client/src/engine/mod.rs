@@ -68,6 +68,7 @@ impl Engine {
             hover_tile: None,
             hover_wall: None,
             pointer_captured: false,
+            friends: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);

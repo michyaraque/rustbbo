@@ -11,6 +11,7 @@ pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_friend_bar;
+pub mod game_friend_list;
 pub mod game_furni;
 pub mod game_hotel_view;
 pub mod game_infostand;
@@ -37,6 +38,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_me_menu::MeMenu>()
         .register::<client_motion::Motions>()
         .register::<game_friend_bar::FriendBarModule>()
+        .register::<game_friend_list::FriendList>()
         .register::<game_navigator::Navigator>()
         .register::<game_room::Room>()
         .register::<game_room_tools::RoomTools>()

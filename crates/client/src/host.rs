@@ -52,6 +52,23 @@ pub enum Event {
     Selected(Option<Target>),
     Alert(Alert),
     FlyToIcon(Box<Flight>),
+    FriendList(FriendListAction),
+    Messenger(MessengerAction),
+    FriendOnline { id: i32, online: bool },
+    Conversations { open: usize, unread: bool },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FriendListAction {
+    Toggle,
+    OpenSearch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessengerAction {
+    Start(i32),
+    Toggle,
+    Close(i32),
 }
 
 #[derive(Debug, Clone)]
@@ -204,6 +221,7 @@ pub struct State {
     pub hover_tile: Option<(i32, i32)>,
     pub hover_wall: Option<room::scene::WallSpot>,
     pub pointer_captured: bool,
+    pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
