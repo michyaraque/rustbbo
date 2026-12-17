@@ -147,3 +147,39 @@ impl HabbiconLayouts {
         })
     }
 }
+
+pub struct LandingLayouts {
+    pub grid: Layout,
+    pub separator: Layout,
+    pub generic: Layout,
+    pub container: Layout,
+    pub avatar: Layout,
+    pub moving_object: Layout,
+    pub caption: Layout,
+    pub subcaption: Layout,
+    pub bodytext: Layout,
+    pub title: Layout,
+    pub spacing: Layout,
+    pub button: Layout,
+    pub link: Layout,
+}
+
+impl LandingLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            grid: parse("dynamic_widget_grid_xml")?,
+            separator: parse("dynamic_widget_grid_separator_xml")?,
+            generic: parse("generic_widget_xml")?,
+            container: parse("widget_container_widget_xml")?,
+            avatar: parse("avatar_image_xml")?,
+            moving_object: parse("moving_object_floating_xml")?,
+            caption: parse("element_caption_xml")?,
+            subcaption: parse("element_subcaption_xml")?,
+            bodytext: parse("element_bodytext_xml")?,
+            title: parse("element_title_xml")?,
+            spacing: parse("element_spacing_xml")?,
+            button: parse("element_button_xml")?,
+            link: parse("element_link_xml")?,
+        })
+    }
+}

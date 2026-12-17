@@ -14,6 +14,7 @@ use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
+use super::landing::{self, DemoLanding};
 use super::messenger::{DemoMessenger, FRIENDS};
 use super::music::DemoMusic;
 use super::navigator;
@@ -28,14 +29,20 @@ use super::wired_menu::DemoWiredMenu;
 
 const TICK: Duration = Duration::from_millis(500);
 
-pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom, catalog: DemoCatalog, trading: DemoTrading) -> std::io::Result<String> {
+pub fn spawn(
+    protocol: Arc<Protocol>,
+    room: DemoRoom,
+    catalog: DemoCatalog,
+    trading: DemoTrading,
+    landing: DemoLanding,
+) -> std::io::Result<String> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let url = format!("ws://{}/websocket", listener.local_addr()?);
     std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
             let (protocol, room, catalog, trading) = (protocol.clone(), room.clone(), catalog.clone(), trading.clone());
             std::thread::spawn(move || {
-                if let Err(e) = serve(stream, &protocol, room, catalog, trading) {
+                if let Err(e) = serve(stream, &protocol, room, catalog, trading, landing) {
                     log::info!("demo hotel: {e}");
                 }
             });
@@ -69,6 +76,7 @@ fn serve(
     mut room: DemoRoom,
     mut catalog: DemoCatalog,
     mut trading: DemoTrading,
+    landing: DemoLanding,
 ) -> Result<(), String> {
     let subprotocol = protocol.subprotocol.clone();
     let mut socket = tungstenite::accept_hdr(stream, move |_: &Request, mut response: Response| {
@@ -119,7 +127,7 @@ fn serve(
                         w.int(2).int(1).bool(false);
                     })?;
                     out.send("NavigatorSettings", |w| {
-                        w.int(1).int(1);
+                        w.int(1).int(landing.room_to_enter());
                     })?;
                     achievements::send_score(&mut out)?;
                     notices::send_topics(&mut out)?;
@@ -161,8 +169,9 @@ fn serve(
                 }
                 "GetCurrentTimingCode" => {
                     let scheduling = r.string().unwrap_or_default();
+                    let code = landing::timing_code(&scheduling, &landing::now());
                     out.send("CurrentTimingCode", |w| {
-                        w.str(&scheduling).str("");
+                        w.str(&scheduling).str(&code);
                     })?;
                 }
                 "GetQuests" => quests.send_list(&mut out)?,
