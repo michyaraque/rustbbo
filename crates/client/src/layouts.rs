@@ -89,3 +89,25 @@ impl WiredMenuLayouts {
         Ok(Self { view: wired("wired_menu_view_xml")?, error_info: wired("error_info_view_xml")?, table: window("table_view_xml")? })
     }
 }
+
+pub struct HabbiconLayouts {
+    pub selector: Layout,
+    pub picker: Layout,
+    pub hub: Layout,
+    pub purchase: Layout,
+}
+
+impl HabbiconLayouts {
+    pub fn load(
+        room_ui: impl Fn(&str) -> Result<Layout, String>,
+        messenger: impl Fn(&str) -> Result<Layout, String>,
+        catalog: impl Fn(&str) -> Result<Layout, String>,
+    ) -> Result<Self, String> {
+        Ok(Self {
+            selector: room_ui("habbiconselector_menu_xml")?,
+            picker: messenger("messenger_habbicon_picker_xml")?,
+            hub: catalog("habbicon_view_xml")?,
+            purchase: catalog("habbicon_purchase_confirmation_xml")?,
+        })
+    }
+}

@@ -20,6 +20,7 @@ pub mod game_friend_list;
 pub mod game_furni;
 pub mod game_furni_label;
 pub mod game_groups;
+pub mod game_habbicons;
 pub mod game_help;
 pub mod game_hotel_view;
 pub mod game_infostand;
@@ -95,6 +96,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>()
+        .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()
         .register::<game_help::Help>();
 }

@@ -9,6 +9,7 @@ pub enum NotificationStyle {
     RoomMessagesPosted,
     SoundMachine,
     Wired,
+    HabbiconReceived,
 }
 
 impl NotificationStyle {
@@ -23,6 +24,7 @@ impl NotificationStyle {
             Self::RoomMessagesPosted => "roommessagesposted",
             Self::SoundMachine => "soundmachine",
             Self::Wired => "wired",
+            Self::HabbiconReceived => "habbicon_received",
         }
     }
 }
