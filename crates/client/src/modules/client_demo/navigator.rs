@@ -100,6 +100,10 @@ pub fn search(out: &mut impl Sink, code: &str, filter: &str) -> Result<(), Strin
     })
 }
 
+pub fn owns(id: i32) -> bool {
+    ROOMS.iter().any(|l| l.id == id && l.owner == OWNER)
+}
+
 pub fn guest_room_result(out: &mut impl Sink, id: i32, forward: bool) -> Result<(), String> {
     let Some(listing) = ROOMS.iter().find(|l| l.id == id) else { return Ok(()) };
     out.send("GetGuestRoomResult", |w| {

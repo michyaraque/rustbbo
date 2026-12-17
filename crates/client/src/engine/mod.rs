@@ -73,6 +73,8 @@ impl Engine {
             extensions: Default::default(),
             sound: Default::default(),
             friends: Default::default(),
+            wallet: Default::default(),
+            preferences: Default::default(),
             exit: false,
         };
         let mut modules = Modules::new();
