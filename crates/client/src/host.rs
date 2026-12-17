@@ -77,6 +77,8 @@ pub enum Event {
     WiredAchievementsUpdated,
     FurnitureLabelSettings { furni_id: i32 },
     AreaHideRequested { furni_id: i32 },
+    OpenCatalogOffer { offer_id: i32 },
+    RentConfirmation { furni_id: i32, buyout: bool },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

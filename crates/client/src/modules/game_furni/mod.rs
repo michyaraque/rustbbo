@@ -29,6 +29,7 @@ pub struct Furni {
     pub ready: bool,
     pub motion: MovingObject,
     pub label_logic: LabelLogic,
+    pub received_ms: f64,
 }
 
 fn object_location(o: &FloorObject) -> DVec3 {
@@ -93,6 +94,7 @@ impl FurniLayer {
             (None, None) => "".into(),
         };
         ctx.state.furni.revision += 1;
+        let received_ms = ctx.time() * 1000.0;
         let floor = &mut ctx.state.furni.floor;
         let (state, values) = (object.data.state_number(), object.data.values.clone());
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
@@ -100,12 +102,13 @@ impl FurniLayer {
             f.visual.receive(state, values);
             f.motion.set_location(object_location(&object));
             f.object = object;
+            f.received_ms = received_ms;
             return;
         }
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.receive(state, values);
         let motion = MovingObject::at(object_location(&object));
-        floor.insert(object.id, Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other });
+        floor.insert(object.id, Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other, received_ms });
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
