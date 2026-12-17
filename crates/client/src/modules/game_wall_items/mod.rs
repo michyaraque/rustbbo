@@ -8,7 +8,7 @@ use room::scene::WallSpot;
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
-use crate::wired_effects::{EffectTarget, sprite_filter};
+use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 struct Item {
     spot: WallSpot,
@@ -21,6 +21,7 @@ pub struct WallItems {
     items: AHashMap<i32, Item>,
     visualizer: Visualizer,
     layers: Vec<Layer>,
+    glow: GlowScratch,
 }
 
 impl ModuleDef<Client> for WallItems {
@@ -172,6 +173,8 @@ impl Module<Client> for WallItems {
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
+            let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
+            self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);
         }
         let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };

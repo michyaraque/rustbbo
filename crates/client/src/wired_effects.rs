@@ -1,8 +1,14 @@
 use ahash::AHashMap;
 use proto::messages::{WiredHighlight, WiredTransparency};
 use render::filter::MAX_AFTER;
-use render::{ColorMatrix, Filter};
-use room::wired_effect::{EffectState, HighlightFilter, HighlightLook, Look};
+use render::{ColorMatrix, ComposeKind, Filter, Quad, TexRect};
+use room::wired_effect::{EffectState, HighlightFilter, HighlightLook, Look, OuterGlow};
+
+use assets::furni::Ink;
+use room::furni::Layer;
+
+use crate::engine::compose::{CompositeKey, Compositions, Purpose};
+use crate::view::Painter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EffectTarget {
@@ -149,6 +155,146 @@ pub fn sprite_filter(editor: Option<&Filter>, highlight: &HighlightLook) -> Opti
             }
             Some(combined)
         }
+    }
+}
+
+pub const COMPOSITE_PADDING: i32 = 32;
+pub const COMPOSITE_DEPTH_EPSILON: f64 = 5e-4;
+
+fn render_glow(g: OuterGlow) -> render::OuterGlow {
+    render::OuterGlow {
+        color: g.color,
+        alpha: g.alpha,
+        blur_x: g.blur_x,
+        blur_y: g.blur_y,
+        strength: g.strength,
+    }
+}
+
+pub fn glow_kind(highlight: &HighlightLook) -> Option<ComposeKind> {
+    if !highlight.kind.uses_composite_silhouette() {
+        return None;
+    }
+    match highlight.filter()? {
+        HighlightFilter::Glow { first, second } => Some(ComposeKind::Glow { first: render_glow(first), second: second.map(render_glow) }),
+        HighlightFilter::Matrix(_) => None,
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct GlowSource {
+    pub tex: TexRect,
+    pub x: i32,
+    pub y: i32,
+    pub flip: bool,
+    pub depth: f64,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct PlacedComposite {
+    pub tex: TexRect,
+    pub x: i32,
+    pub y: i32,
+    pub depth: f64,
+}
+
+pub fn compose_glow(
+    compositions: &mut Compositions,
+    scratch: &mut Vec<Quad>,
+    key: CompositeKey,
+    kind: ComposeKind,
+    sources: &[GlowSource],
+) -> Option<PlacedComposite> {
+    let first = sources.first()?;
+    let (mut left, mut top) = (first.x, first.y);
+    let (mut right, mut bottom) = (first.x + first.tex.w as i32, first.y + first.tex.h as i32);
+    let mut depth = first.depth;
+    for s in sources {
+        left = left.min(s.x);
+        top = top.min(s.y);
+        right = right.max(s.x + s.tex.w as i32);
+        bottom = bottom.max(s.y + s.tex.h as i32);
+        depth = depth.max(s.depth);
+    }
+    let (x, y) = (left - COMPOSITE_PADDING, top - COMPOSITE_PADDING);
+    let size = ((right - left + COMPOSITE_PADDING * 2) as u32, (bottom - top + COMPOSITE_PADDING * 2) as u32);
+    scratch.clear();
+    scratch.extend(sources.iter().map(|s| Quad::sprite(s.tex, (s.x - x) as f32, (s.y - y) as f32, s.flip)));
+    let tex = compositions.request(key, size, kind, scratch);
+    Some(PlacedComposite { tex, x, y, depth: depth + COMPOSITE_DEPTH_EPSILON })
+}
+
+pub struct LayerSet<'a> {
+    pub layers: &'a [Layer],
+    pub sheet: TexRect,
+    pub image: Option<TexRect>,
+    pub at: [f32; 2],
+    pub depth: f64,
+}
+
+#[derive(Default)]
+pub struct GlowScratch {
+    sources: Vec<GlowSource>,
+    quads: Vec<Quad>,
+}
+
+pub fn avatar_composite_alpha(look: &Look) -> u8 {
+    (255.0 * look.alpha_multiplier).trunc().clamp(0.0, 255.0) as u8
+}
+
+pub fn furni_composite_alpha(look: &Look) -> u8 {
+    (255.0 * look.alpha_multiplier.clamp(0.0, 1.0)).round() as u8
+}
+
+pub struct GlowTarget<'a> {
+    pub painter: &'a mut Painter,
+    pub compositions: &'a mut Compositions,
+    pub target: EffectTarget,
+    pub at: [f32; 2],
+    pub depth: f64,
+}
+
+impl GlowScratch {
+    pub fn clear(&mut self) {
+        self.sources.clear();
+    }
+
+    pub fn add(&mut self, source: Option<TexRect>, l: &Layer) {
+        if l.alpha == 0 || l.ink == Ink::Add {
+            return;
+        }
+        let Some(tex) = source.and_then(|s| s.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)) else { return };
+        self.sources.push(GlowSource { tex, x: l.x, y: l.y, flip: l.frame.flip_h, depth: l.relative_depth });
+    }
+
+    pub fn add_source(&mut self, source: GlowSource) {
+        self.sources.push(source);
+    }
+
+    pub fn finish(&mut self, out: GlowTarget, look: &Look) {
+        self.finish_with_alpha(out, look, furni_composite_alpha(look));
+    }
+
+    pub fn finish_with_alpha(&mut self, out: GlowTarget, look: &Look, alpha: u8) {
+        let Some(kind) = glow_kind(&look.highlight) else { return };
+        if alpha == 0 {
+            return;
+        }
+        let key = CompositeKey { target: out.target, purpose: Purpose::Highlight };
+        let Some(placed) = compose_glow(out.compositions, &mut self.quads, key, kind, &self.sources) else { return };
+        let quad = Quad::sprite(placed.tex, out.at[0] + placed.x as f32, out.at[1] + placed.y as f32, false).tint(0xFFFFFF, alpha);
+        out.painter.push(out.depth + placed.depth, quad);
+    }
+
+    pub fn draw(&mut self, painter: &mut Painter, compositions: &mut Compositions, target: EffectTarget, look: &Look, set: LayerSet) {
+        if glow_kind(&look.highlight).is_none() {
+            return;
+        }
+        self.clear();
+        for l in set.layers {
+            self.add(if l.external { set.image } else { Some(set.sheet) }, l);
+        }
+        self.finish(GlowTarget { painter, compositions, target, at: set.at, depth: set.depth }, look);
     }
 }
 

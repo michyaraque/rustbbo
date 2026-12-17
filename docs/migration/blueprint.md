@@ -28,7 +28,7 @@ and update this section at every milestone.
 | incoming messages handled | 192 | 637 | 30.1 |
 | outgoing messages sent | 156 | 618 | 25.2 |
 | protocol (overall) | 348 | 1255 | 27.7 |
-| roadmap items checked (only what has been planned so far) | 65 | 111 | 58.6 |
+| roadmap items checked (only what has been planned so far) | 67 | 111 | 60.4 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
 
 ## 2. Mapping and status
@@ -50,7 +50,7 @@ Status: done, partial, missing.
 | furniture visualizations | room::furni (FurniVisualization, behaviour, logic, branding), room::animation, room::pet | partial: AnimatedFurnitureVisualization on room::animation (random frames, directional offsets, transitions, resetting), counter clock, score board, vote counter and majority, bottle, wheel, val randomizer, queue tile, recolorable, chest emblem, gift wrapping, stickie colours, room background and billboard branded images, invisible layers; pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); no external image, guild, badge display, planet system, party beamer, fireworks, cuboid, water area, youtube, mannequin, sound block speed, pet experience bubble |
 | RoomDesktop colorizers, ColorTransitioner, background colour and dimmer logics | client::game_room_color, client::view::RoomColors, render Blend::Multiply | done for toner and dimmer colouring; no dimmer, toner and area hide windows |
 | LegacyWallGeometry | room::scene::WallSpot | done |
-| room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference |
+| room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter, render::compose, client::engine::compose | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference, filters interned per frame by value, float sprite opacity, offscreen compositions baked into the atlas only on change (object images and silhouettes with knockout outer glows, 8-bit box blur passes as `GlowRenderFilter`) |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
@@ -70,7 +70,7 @@ Status: done, partial, missing.
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; sound settings window; no playlist UI |
-| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types, wired furni and user transparency and highlight (`WiredFurnitureEffectState` transitions and pulse in room::wired_effect, buffered until the object is ready, colour matrix highlights; client::wired_effects, game_wired_effects), wired environment (click user wired: WiredClickUser instead of LookTo and the avatar menu waits for WiredClickUserResponse, wired achievements button in room tools; game_wired_environment); no click settings, no outline/glow highlight composite, no avatar alpha and highlight, no movements, variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
+| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types, wired furni and user transparency and highlight (`WiredFurnitureEffectState` transitions and pulse in room::wired_effect, buffered until the object is ready, colour matrix highlights, outline and glow silhouette composites as `FurnitureHighlightComposite`, avatars composed into one image for their alpha and filters; client::wired_effects, game_wired_effects), wired environment (click user wired: WiredClickUser instead of LookTo and the avatar menu waits for WiredClickUserResponse, wired achievements button in room tools; game_wired_environment); no click settings, no movements, variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
 | game/notifications | client::game_notifications, client::notification, client::modal | partial: bubble stack (config styles/views, fade, hover, links), MOTD, popups, moderation/hotel/broadcast alerts, wired toasts; no new-feature, club gift, safety lock, treasure hunt, NFT, friend online, feed |
 | game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen, IM/photo/forum reports |
 | game/tracking (LatencyTracker) | client::game_tracking | done: latency ping every latencytest.interval, report after latencytest.report.index samples |
@@ -169,8 +169,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] wired furni and user transparency, click-through and colour matrix highlights (darken, tint, brighten) with their transitions and pulse, on floor, wall and pet layers
 - [x] wired environment: click user wired (WiredClickUser, avatar menu after WiredClickUserResponse) and the wired games achievements button
 - [ ] wired click settings (WiredClickSettings): user and furni click pass-through and the toggle notification for room editors (`WiredEnvironment.applyClickSettings`, `RoomEngine.setClickSettings`)
-- [ ] wired highlight outline, soft glow and glow with outline: one silhouette composite per object with knockout outer glows (`FurnitureHighlightComposite`, needs offscreen composition)
-- [ ] wired avatar transparency and highlight: the avatar is one composited sprite in the reference, so alpha and filters apply to the composite (needs offscreen composition) and its float alpha
+- [x] wired highlight outline, soft glow and glow with outline: one silhouette composite per object with knockout outer glows (`FurnitureHighlightComposite`, needs offscreen composition)
+- [x] wired avatar transparency and highlight: the avatar is one composited sprite in the reference, so alpha and filters apply to the composite (needs offscreen composition) and its float alpha
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [x] room colouring furni: background toner and dimmer / mood light, plus bottle, wheel, val randomizer, queue tile, recolorable, chest, stickie, room background and billboard visualizations
 - [x] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state

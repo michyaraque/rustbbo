@@ -1,5 +1,6 @@
 use std::time::Instant;
 pub mod assets;
+pub mod compose;
 pub mod net;
 pub mod pick;
 pub mod text;
@@ -66,6 +67,7 @@ impl Engine {
             furni_filters: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),
+            compositions: Default::default(),
             placing: None,
             social: Default::default(),
             hud: Default::default(),
@@ -255,6 +257,8 @@ impl Engine {
         self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);
         self.state.text.patch(&mut self.list);
+        self.state.compositions.bake(renderer);
+        self.state.compositions.patch(&mut self.list);
         self.state.stats.record(Phase::Compose, start);
         self.state.stats.rank_modules(self.modules.costs());
         let stats = &mut self.state.stats;

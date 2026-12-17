@@ -79,6 +79,7 @@ impl Painter {
             greyscale: false,
             blend: Blend::Normal,
             filter: None,
+            opacity: 1.0,
         }
         .tint(multiply(fill.color, self.colors.planes), 255);
         self.items.push((shape.sort, quad));
@@ -143,6 +144,11 @@ impl Painter {
 
     pub fn push(&mut self, sort: f64, quad: Quad) {
         self.items.push((sort, quad));
+    }
+
+    pub fn push_filtered(&mut self, sort: f64, quad: Quad, filter: Option<&Filter>) {
+        let filter = filter.map(|f| render::intern(&mut self.filters, f));
+        self.items.push((sort, quad.filter(filter)));
     }
 
     pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], zoom: u32) {

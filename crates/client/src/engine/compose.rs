@@ -1,0 +1,160 @@
+use std::hash::{Hash, Hasher};
+
+use ahash::{AHashMap, AHasher};
+use render::{ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer, TexRect};
+
+use crate::wired_effects::EffectTarget;
+
+const PENDING_PAGE: u16 = u16::MAX - 1;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Purpose {
+    Highlight,
+    Image,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct CompositeKey {
+    pub target: EffectTarget,
+    pub purpose: Purpose,
+}
+
+struct Entry {
+    signature: u64,
+    region: Option<Region>,
+    used: bool,
+}
+
+struct Job {
+    key: CompositeKey,
+    signature: u64,
+    size: (u32, u32),
+    kind: ComposeKind,
+    quads: std::ops::Range<usize>,
+}
+
+#[derive(Default)]
+pub struct Compositions {
+    entries: AHashMap<CompositeKey, Entry>,
+    jobs: Vec<Job>,
+    quads: Vec<Quad>,
+    resolved: Vec<(u16, TexRect)>,
+}
+
+fn hash_glow(h: &mut AHasher, g: &OuterGlow) {
+    (g.color, g.alpha.to_bits(), g.blur_x.to_bits(), g.blur_y.to_bits(), g.strength.to_bits()).hash(h);
+}
+
+fn signature(size: (u32, u32), kind: &ComposeKind, quads: &[Quad]) -> u64 {
+    let mut h = AHasher::default();
+    size.hash(&mut h);
+    match kind {
+        ComposeKind::Image => 0u8.hash(&mut h),
+        ComposeKind::Glow { first, second } => {
+            1u8.hash(&mut h);
+            hash_glow(&mut h, first);
+            if let Some(g) = second {
+                hash_glow(&mut h, g);
+            }
+        }
+    }
+    for q in quads {
+        q.tex.hash(&mut h);
+        q.color.hash(&mut h);
+        for v in [q.origin, q.axis_x, q.axis_y, q.repeat, q.offset].iter().flatten() {
+            v.to_bits().hash(&mut h);
+        }
+        q.opacity.to_bits().hash(&mut h);
+    }
+    h.finish()
+}
+
+impl Compositions {
+    pub fn request(&mut self, key: CompositeKey, size: (u32, u32), kind: ComposeKind, quads: &[Quad]) -> TexRect {
+        let signature = signature(size, &kind, quads);
+        let entry = self.entries.entry(key).or_insert(Entry { signature, region: None, used: false });
+        entry.used = true;
+        if entry.signature == signature
+            && let Some(region) = &entry.region
+        {
+            return region.rect;
+        }
+        entry.signature = signature;
+        let slot = match self.jobs.iter().position(|j| j.key == key) {
+            Some(i) => {
+                self.jobs[i] = Job { key, signature, size, kind, quads: self.quads.len()..self.quads.len() + quads.len() };
+                i
+            }
+            None => {
+                self.jobs.push(Job { key, signature, size, kind, quads: self.quads.len()..self.quads.len() + quads.len() });
+                self.jobs.len() - 1
+            }
+        };
+        self.quads.extend_from_slice(quads);
+        TexRect { page: PENDING_PAGE, x: slot as u16, y: 0, w: size.0 as u16, h: size.1 as u16 }
+    }
+
+    pub fn bake(&mut self, renderer: &mut Renderer) {
+        self.entries.retain(|_, e| {
+            let keep = std::mem::take(&mut e.used);
+            if !keep && let Some(region) = e.region.take() {
+                renderer.free(region);
+            }
+            keep
+        });
+        for (slot, job) in self.jobs.drain(..).enumerate() {
+            let Some(entry) = self.entries.get_mut(&job.key).filter(|e| e.signature == job.signature) else { continue };
+            if let Some(old) = entry.region.take() {
+                renderer.free(old);
+            }
+            let composite = Composite { width: job.size.0, height: job.size.1, quads: &self.quads[job.quads], kind: job.kind };
+            entry.region = renderer.compose(&composite);
+            if let Some(region) = &entry.region {
+                self.resolved.push((slot as u16, region.rect));
+            }
+        }
+        self.quads.clear();
+    }
+
+    pub fn patch(&mut self, list: &mut DrawList) {
+        if self.resolved.is_empty() {
+            return;
+        }
+        for q in list.quads.iter_mut().filter(|q| q.tex.page == PENDING_PAGE) {
+            if let Some(&(_, rect)) = self.resolved.iter().find(|(slot, _)| *slot == q.tex.x) {
+                q.tex = rect;
+            }
+        }
+        self.resolved.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn quad(x: f32) -> Quad {
+        Quad::sprite(TexRect { page: 0, x: 0, y: 0, w: 4, h: 4 }, x, 0.0, false)
+    }
+
+    const KEY: CompositeKey = CompositeKey { target: EffectTarget::Floor(1), purpose: Purpose::Highlight };
+
+    #[test]
+    fn a_changed_source_queues_one_job_per_key() {
+        let mut c = Compositions::default();
+        let first = c.request(KEY, (8, 8), ComposeKind::Image, &[quad(0.0)]);
+        assert_eq!(first.page, PENDING_PAGE);
+        assert_eq!(c.jobs.len(), 1);
+        c.jobs.clear();
+        c.quads.clear();
+        let entry = c.entries.get_mut(&KEY).unwrap();
+        let signature = entry.signature;
+        assert_eq!(signature, super::signature((8, 8), &ComposeKind::Image, &[quad(0.0)]));
+        let again = c.request(KEY, (8, 8), ComposeKind::Image, &[quad(1.0)]);
+        assert_eq!(again.page, PENDING_PAGE);
+        assert_ne!(c.entries[&KEY].signature, signature);
+        assert_eq!(c.jobs.len(), 1);
+        c.request(KEY, (8, 8), ComposeKind::Image, &[quad(2.0)]);
+        assert_eq!(c.jobs.len(), 1);
+    }
+}

@@ -1,5 +1,6 @@
 use std::fmt::Write;
-use crate::wired_effects::sprite_filter;
+use crate::engine::compose::Compositions;
+use crate::wired_effects::{EffectTarget, GlowScratch, GlowTarget, sprite_filter};
 use room::wired_effect::Look as WiredLook;
 use std::hash::{BuildHasher, Hasher};
 
@@ -60,6 +61,8 @@ pub struct PetPainter<'a> {
     pub gamedata: &'a Gamedata,
     pub assets: &'a mut AssetStore,
     pub painter: &'a mut Painter,
+    pub compositions: &'a mut Compositions,
+    pub glow: &'a mut GlowScratch,
     pub scale: i32,
     pub key: &'a mut String,
 }
@@ -78,7 +81,9 @@ impl PetPainter<'_> {
         let filter = sprite_filter(None, &pet.visualization.wired_look().highlight);
         let base = loaded.sheet;
         let mut bounds = None;
-        for sprite in pet.visualization.sprites() {
+        let body = pet.visualization.body_sprites().len();
+        self.glow.clear();
+        for (i, sprite) in pet.visualization.sprites().iter().enumerate() {
             let sheet = match sprite.palette {
                 Some(palette) => {
                     self.key.clear();
@@ -90,10 +95,15 @@ impl PetPainter<'_> {
             let Some(sheet) = sheet else { continue };
             let layers = std::slice::from_ref(&sprite.layer);
             self.painter.draw_layers(sheet, None, at, depth, layers, Some(Target::Unit(index)), filter.as_ref());
+            if i < body {
+                self.glow.add(Some(sheet), &sprite.layer);
+            }
             let l = &sprite.layer;
             let own = SpriteBounds { left: l.x, top: l.y, right: l.x + l.frame.w as i32, bottom: l.y + l.frame.h as i32 };
             bounds = Some(bounds.map_or(own, |b: SpriteBounds| b.union(own)));
         }
+        let out = GlowTarget { painter: self.painter, compositions: self.compositions, target: EffectTarget::Unit(index), at, depth };
+        self.glow.finish(out, pet.visualization.wired_look());
         bounds
     }
 }

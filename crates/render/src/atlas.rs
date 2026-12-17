@@ -143,6 +143,28 @@ impl Atlas {
 
     pub fn insert(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, w: u32, h: u32, rgba: &[u8]) -> Option<Region> {
         assert_eq!(rgba.len(), (w * h * 4) as usize, "pixel buffer size");
+        let region = self.allocate(device, queue, w, h)?;
+        if w > 0 && h > 0 {
+            queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    texture: &self.texture,
+                    mip_level: 0,
+                    origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: region.rect.page as u32 },
+                    aspect: wgpu::TextureAspect::All,
+                },
+                rgba,
+                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
+                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            );
+        }
+        Some(region)
+    }
+
+    pub(crate) fn texture(&self) -> &wgpu::Texture {
+        &self.texture
+    }
+
+    pub fn allocate(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, w: u32, h: u32) -> Option<Region> {
         let (pw, ph) = (w.max(1) as i32 + PAD * 2, h.max(1) as i32 + PAD * 2);
         if pw > self.page_size as i32 || ph > self.page_size as i32 {
             return None;
@@ -175,19 +197,6 @@ impl Atlas {
                 h: h as u16,
             },
         };
-        if w > 0 && h > 0 {
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &self.texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: index as u32 },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                rgba,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
-                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
-            );
-        }
         self.used_bytes += (w * h * 4) as u64;
         Some(region)
     }

@@ -50,6 +50,7 @@ pub struct PetVisualization {
     reset_animation: bool,
     model_revision: Option<u64>,
     sprites: Vec<PetSprite>,
+    has_shadow: bool,
     name: String,
     wired_pending: WiredLook,
     wired: WiredLook,
@@ -79,6 +80,7 @@ impl PetVisualization {
             reset_animation: false,
             model_revision: None,
             sprites: Vec::new(),
+            has_shadow: false,
             name: String::with_capacity(48),
             wired_pending: WiredLook::default(),
             wired: WiredLook::default(),
@@ -87,6 +89,10 @@ impl PetVisualization {
 
     pub fn sprites(&self) -> &[PetSprite] {
         &self.sprites
+    }
+
+    pub fn body_sprites(&self) -> &[PetSprite] {
+        &self.sprites[..self.sprites.len() - usize::from(self.has_shadow)]
     }
 
     pub fn set_wired_look(&mut self, look: WiredLook) {
@@ -267,6 +273,7 @@ impl PetVisualization {
 
     fn update_sprites(&mut self, kind: &str, library: &Library, model: &FurniModel, scale: i32) {
         self.sprites.clear();
+        self.has_shadow = false;
         let Some(size) = size_data(model, scale) else { return };
         let size_value = size_value(model, scale);
         let shadow = size.layer_count();
@@ -324,6 +331,7 @@ impl PetVisualization {
                 },
                 palette,
             });
+            self.has_shadow = true;
         }
     }
 }

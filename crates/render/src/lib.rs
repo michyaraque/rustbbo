@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod atlas;
+mod compose;
 pub mod filter;
 mod gpu_timer;
 mod quad;
@@ -10,6 +11,8 @@ pub use atlas::{Region, TexRect};
 use bytemuck::{Pod, Zeroable};
 
 pub use atlas::premultiply;
+use compose::Compositor;
+pub use compose::{ComposeKind, Composite, OuterGlow};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;
@@ -17,7 +20,7 @@ pub use quad::{Blend, Clip, DrawList, FilterId, Quad, intern};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
-struct Instance {
+pub(crate) struct Instance {
     origin: [f32; 2],
     axis_x: [f32; 2],
     axis_y: [f32; 2],
@@ -29,13 +32,34 @@ struct Instance {
     clip: [f32; 4],
     filter: u32,
     layer: u32,
+    opacity: f32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct Globals {
-    scale: [f32; 2],
-    offset: [f32; 2],
+pub(crate) struct Globals {
+    pub(crate) scale: [f32; 2],
+    pub(crate) offset: [f32; 2],
+}
+
+impl Instance {
+    pub(crate) fn of(q: &Quad, page_size: u32, filter: u32) -> Self {
+        let (clip, clip_mode) = q.clip.encode();
+        Self {
+            origin: q.origin,
+            axis_x: q.axis_x,
+            axis_y: q.axis_y,
+            uv_rect: q.tex.uv_rect(page_size),
+            uv_repeat: q.repeat,
+            color: q.color,
+            uv_offset: q.offset,
+            add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
+            clip,
+            filter,
+            layer: q.tex.page as u32,
+            opacity: q.opacity,
+        }
+    }
 }
 
 struct Batch {
@@ -62,6 +86,7 @@ pub struct Renderer {
     batches: Vec<Batch>,
     white: TexRect,
     timer: Option<gpu_timer::GpuTimer>,
+    compositor: Compositor,
     pub clear_color: wgpu::Color,
 }
 
@@ -123,9 +148,9 @@ impl Renderer {
             immediate_size: 0,
         });
         let attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32, 10 => Uint32
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32, 10 => Uint32, 11 => Float32
         ];
-        let make = |label: &str, blend: wgpu::BlendState, fragment: &str| {
+        let make_for = |label: &str, blend: wgpu::BlendState, fragment: &str, format: wgpu::TextureFormat| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(&layout),
@@ -151,6 +176,11 @@ impl Renderer {
                 multiview_mask: None,
                 cache: None,
             })
+        };
+        let make = |label: &str, blend: wgpu::BlendState, fragment: &str| make_for(label, blend, fragment, format);
+        let compose_pipelines = compose::Pipelines {
+            image: make_for("compose image", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main", wgpu::TextureFormat::Rgba8Unorm),
+            silhouette: make_for("compose silhouette", wgpu::BlendState::REPLACE, "fs_silhouette", wgpu::TextureFormat::Rgba8Unorm),
         };
         let normal = make("quad normal", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main");
         let darken = make(
@@ -222,6 +252,7 @@ impl Renderer {
                 wgpu::BindGroupEntry { binding: 1, resource: filters.as_entire_binding() },
             ],
         });
+        let compositor = Compositor::new(&device, compose_pipelines, &globals_layout, &filters);
         let instance_capacity = 4096;
         let instances = Self::instance_buffer(&device, instance_capacity);
         let mut atlas = Atlas::new(&device, page_layout);
@@ -246,11 +277,12 @@ impl Renderer {
             batches: Vec::new(),
             timer,
             white,
+            compositor,
             clear_color: wgpu::Color::BLACK,
         }
     }
 
-    fn instance_buffer(device: &wgpu::Device, capacity: u64) -> wgpu::Buffer {
+    pub(crate) fn instance_buffer(device: &wgpu::Device, capacity: u64) -> wgpu::Buffer {
         device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("instances"),
             size: capacity * std::mem::size_of::<Instance>() as u64,
@@ -277,12 +309,18 @@ impl Renderer {
             greyscale: false,
             blend: Blend::Normal,
             filter: None,
+            opacity: 1.0,
         }
         .tint(rgb, alpha)
     }
 
     pub fn upload(&mut self, w: u32, h: u32, premultiplied_rgba: &[u8]) -> Option<Region> {
         self.atlas.insert(&self.device, &self.queue, w, h, premultiplied_rgba)
+    }
+
+    pub fn compose(&mut self, job: &Composite) -> Option<Region> {
+        let page_size = self.atlas.page_size;
+        self.compositor.run(&self.device, &self.queue, &mut self.atlas, page_size, job)
     }
 
     pub fn free(&mut self, region: Region) {
@@ -300,20 +338,7 @@ impl Renderer {
                 continue;
             }
             let i = self.staging.len() as u32;
-            let (clip, clip_mode) = q.clip.encode();
-            self.staging.push(Instance {
-                origin: q.origin,
-                axis_x: q.axis_x,
-                axis_y: q.axis_y,
-                uv_rect: q.tex.uv_rect(page_size),
-                uv_repeat: q.repeat,
-                color: q.color,
-                uv_offset: q.offset,
-                add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
-                clip,
-                filter: self.filter_table.index(q.filter),
-                layer: q.tex.page as u32,
-            });
+            self.staging.push(Instance::of(q, page_size, self.filter_table.index(q.filter)));
             match self.batches.last_mut() {
                 Some(b) if b.blend == q.blend => b.range.end = i + 1,
                 _ => self.batches.push(Batch { blend: q.blend, range: i..i + 1 }),
