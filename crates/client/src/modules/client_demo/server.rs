@@ -293,6 +293,7 @@ fn serve(
                     let (x, y) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
                     room.walk_to(x, y);
                 }
+                "StartTyping" | "CancelTyping" => avatar_actions.own_typing(&mut out, name == "StartTyping")?,
                 "Chat" | "Shout" => {
                     let text = r.string().unwrap_or_default();
                     let event = if name == "Shout" { "Shout" } else { "Chat" };
