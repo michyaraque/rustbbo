@@ -59,7 +59,7 @@ impl Module<Client> for RoomEvent {
         if !window.visible {
             return;
         }
-        state.extensions.attach(Extension::RoomEvent, window.root.rect.h);
+        state.extensions.attach_before(Extension::RoomEvent, window.root.rect.h, |e| matches!(e, Extension::QuestTracker(_)));
         let Some(top) = state.extensions.top(Extension::RoomEvent) else { return };
         window.origin = (Extensions::left(state.screen.width), top);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);

@@ -10,11 +10,13 @@ pub enum Extension {
     RoomGroupInfo,
     RoomEvent,
     QuestTracker(u32),
+    SeasonalCurrency(i32),
+    TargetedOffer,
 }
 
 impl Extension {
     fn listed_on_landing_view(self) -> bool {
-        matches!(self, Self::Purse | Self::Settings)
+        matches!(self, Self::Purse | Self::Settings | Self::SeasonalCurrency(_) | Self::TargetedOffer)
     }
 }
 
@@ -36,6 +38,16 @@ impl Extensions {
         match self.attached.iter_mut().find(|(e, _)| *e == id) {
             Some(entry) => entry.1 = height,
             None => self.attached.insert(slot.min(self.attached.len()), (id, height)),
+        }
+    }
+
+    pub fn attach_before(&mut self, id: Extension, height: i32, before: impl Fn(Extension) -> bool) {
+        match self.attached.iter_mut().find(|(e, _)| *e == id) {
+            Some(entry) => entry.1 = height,
+            None => match self.attached.iter().position(|(e, _)| before(*e)) {
+                Some(index) => self.attached.insert(index, (id, height)),
+                None => self.attached.push((id, height)),
+            },
         }
     }
 
@@ -94,6 +106,19 @@ mod tests {
         x.set_landing_view(true);
         assert_eq!(x.top(Extension::RoomEvent), None);
         assert_eq!(x.top(Extension::Purse), Some(-5));
+    }
+
+    #[test]
+    fn room_info_goes_before_the_event_and_quest_widgets() {
+        let mut x = Extensions::default();
+        x.attach(Extension::Purse, 77);
+        x.attach(Extension::QuestTracker(1), 100);
+        x.attach_before(Extension::RoomEvent, 25, |e| matches!(e, Extension::QuestTracker(_)));
+        x.attach_before(Extension::RoomGroupInfo, 60, |e| matches!(e, Extension::QuestTracker(_) | Extension::RoomEvent));
+        let order: Vec<Extension> = x.attached.iter().map(|(e, _)| *e).collect();
+        assert_eq!(order, [Extension::Purse, Extension::RoomGroupInfo, Extension::RoomEvent, Extension::QuestTracker(1)]);
+        x.attach_before(Extension::RoomEvent, 30, |_| true);
+        assert_eq!(x.top(Extension::RoomEvent), Some(74 + 62));
     }
 
     #[test]

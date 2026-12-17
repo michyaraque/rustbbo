@@ -232,6 +232,8 @@ pub struct UiContent {
     pub hotel_view: Layout,
     pub friend_facebook: Layout,
     pub purse: Layout,
+    pub purse_seasonal: Layout,
+    pub unseen_counter: Layout,
     pub room_tools: RoomToolsLayouts,
     pub event_info: Layout,
     pub navigator: Layout,
@@ -256,6 +258,8 @@ pub struct UiContent {
     pub messenger: MessengerLayouts,
     pub settings: crate::layouts::SettingsLayouts,
     pub room_settings: crate::layouts::RoomSettingsLayouts,
+    pub create_room: crate::layouts::CreateRoomLayouts,
+    pub offers: crate::layouts::OfferLayouts,
     pub notifications: NotificationLayouts,
     pub help: HelpLayouts,
 }
@@ -304,6 +308,7 @@ impl UiContent {
         let prog_menu = parse(2, "prog_menu_view_xml")?;
         let (bottom_border, bottom_bar, purse) =
             (parse(2, "bottom_background_border_xml")?, parse(2, "bottom_bar_left_xml")?, parse(2, "purse_xml")?);
+        let purse_seasonal = parse(2, "purse_indicator_seasonal_xml")?;
         let (friend_bar, friend_tab, find_tab) =
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
         let (friend_controls, friend_facebook) = (parse(3, "new_controls_piece_xml")?, parse(3, "facebook_piece_xml")?);
@@ -362,6 +367,7 @@ impl UiContent {
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
+        let unseen_counter = parse(0, "unseen_item_counter_xml")?;
         let (style_menu, style_cell, font_cell) = (
             parse(1, "styleselector_menu_new_xml")?,
             parse(1, "chatinput_chatstyle_template_xml")?,
@@ -395,6 +401,8 @@ impl UiContent {
         };
         let settings = crate::layouts::SettingsLayouts::load(|name| parse(2, name))?;
         let room_settings = crate::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
+        let create_room = crate::layouts::CreateRoomLayouts::load(|name| parse(4, name))?;
+        let offers = crate::layouts::OfferLayouts::load(|name| parse(7, name))?;
         let notices = bundles.iter().position(|b| b.url("layout_notification_xml").is_some()).unwrap_or_default();
         let help = bundles.iter().position(|b| b.url("topics_flow_help_xml").is_some()).unwrap_or_default();
         let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
@@ -434,6 +442,8 @@ impl UiContent {
             friend_facebook,
             hotel_view,
             purse,
+            purse_seasonal,
+            unseen_counter,
             room_tools,
             catalog,
             quests,
@@ -450,6 +460,8 @@ impl UiContent {
             messenger,
             settings,
             room_settings,
+            create_room,
+            offers,
             notifications,
             help,
         })

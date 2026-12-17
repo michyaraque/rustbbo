@@ -115,6 +115,9 @@ fn serve(
                     })?;
                     achievements::send_score(&mut out)?;
                     notices::send_topics(&mut out)?;
+                    out.send("UnseenItems", |w| {
+                        w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
+                    })?;
                 }
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
@@ -127,6 +130,9 @@ fn serve(
                     })?;
                 }
                 "NewNavigatorInit" => navigator::init(&mut out)?,
+                "CreateFlat" => navigator::create_flat(&mut out, &r.string().unwrap_or_default())?,
+                "ForwardToSomeRoom" => navigator::forward_to_some_room(&mut out)?,
+                "GetNextTargetedOffer" => navigator::targeted_offer(&mut out)?,
                 "NavigatorAddSavedSearch" => {
                     let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
                     saved.add(&mut out, code, filter)?;
