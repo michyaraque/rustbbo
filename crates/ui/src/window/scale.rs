@@ -1,0 +1,74 @@
+use super::Window;
+use crate::layout::Node;
+use crate::param::{H_SCALE_TRIGGER, SCALE_TARGET, V_SCALE_TRIGGER};
+use crate::scrollbar;
+
+const TRIGGERS: u32 = H_SCALE_TRIGGER | V_SCALE_TRIGGER;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct ScaleDrag {
+    target: Vec<usize>,
+    flags: u32,
+    mouse: (i32, i32),
+}
+
+impl ScaleDrag {
+    pub(super) fn begin(root: &Node, pressed: &[usize], mouse: (i32, i32)) -> Option<Self> {
+        let flags = scrollbar::at_path(root, pressed).params & TRIGGERS;
+        if flags == 0 {
+            return None;
+        }
+        let target = (0..=pressed.len()).rev().map(|n| &pressed[..n]).find(|p| scrollbar::at_path(root, p).params & SCALE_TARGET != 0)?;
+        Some(Self { target: target.to_vec(), flags, mouse })
+    }
+}
+
+fn limited(value: i32, (min, max): (i32, i32)) -> i32 {
+    let value = value.max(min);
+    if max > 0 { value.min(max) } else { value }
+}
+
+impl Window {
+    pub(super) fn drag_scale(&mut self, mouse: (i32, i32)) {
+        let Some(drag) = self.scale.as_mut() else { return };
+        let dx = if drag.flags & H_SCALE_TRIGGER != 0 { mouse.0 - drag.mouse.0 } else { 0 };
+        let dy = if drag.flags & V_SCALE_TRIGGER != 0 { mouse.1 - drag.mouse.1 } else { 0 };
+        if dx == 0 && dy == 0 {
+            return;
+        }
+        let node = scrollbar::at_path_mut(&mut self.root, &drag.target);
+        let width = limited(node.rect.w + dx, node.width_limits);
+        let height = limited(node.rect.h + dy, node.height_limits);
+        let (applied_x, applied_y) = (width - node.rect.w, height - node.rect.h);
+        node.resize(width, height);
+        drag.mouse = (drag.mouse.0 + applied_x, drag.mouse.1 + applied_y);
+        self.arrange();
+    }
+
+    pub fn scaling(&self) -> bool {
+        self.scale.is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::layout::Layout;
+
+    const XML: &str = r#"<layout><window><frame x="0" y="0" width="200" height="100" width_min="150" params="65536" style="0" name="frame"><children>
+        <region x="190" y="90" width="10" height="10" params="13376" style="0" name="grip"/>
+        </children></frame></window></layout>"#;
+
+    #[test]
+    fn dragging_the_grip_scales_the_target_within_its_limits() {
+        let mut window = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+        let drag = ScaleDrag::begin(&window.root, &[0], (195, 95)).unwrap();
+        assert_eq!(drag.target, Vec::<usize>::new());
+        window.scale = Some(drag);
+        window.drag_scale((215, 105));
+        assert_eq!((window.root.rect.w, window.root.rect.h), (220, 110));
+        assert_eq!(window.root.children[0].rect.x, 210);
+        window.drag_scale((0, 105));
+        assert_eq!(window.root.rect.w, 150);
+    }
+}
