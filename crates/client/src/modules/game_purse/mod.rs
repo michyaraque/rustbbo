@@ -4,6 +4,7 @@ use ui::window::Window;
 
 use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::notification::HelpRequest;
 use crate::wallet::{DUCKETS, Wallet};
 use crate::windows::WindowPainter;
 
@@ -95,6 +96,7 @@ impl Module<Client> for Purse {
             Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => match window.hit(x as i32, y as i32).as_deref().and_then(classify) {
                 Some(PurseClick::Logout) => ctx.state.exit = true,
+                Some(PurseClick::Help) => ctx.emit(Event::Help(HelpRequest::Toggle)),
                 Some(PurseClick::Duckets) => ctx.emit(Event::OpenCatalogPage(DUCKETS_INFO.into())),
                 Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
                 Some(other) => log::info!("purse: {other:?} is not ported yet"),

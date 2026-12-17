@@ -5,7 +5,7 @@ use ui::window::Window;
 
 use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
 use super::menu::{FrameMenu, MenuAction};
-use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert};
+use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
 use crate::host::Ctx;
 
 const DESCRIPTION: &str = "DESCRIPTION";
@@ -44,6 +44,8 @@ impl Wired {
         {
             if editor.same_element(&def) {
                 self.send(ctx, UpdateMode::SaveIntoOther, Some(def.id));
+            } else {
+                toast(ctx, "${notification.wired.pasted_into_fail}");
             }
             return;
         }
@@ -162,6 +164,7 @@ impl Wired {
             Ok(entry) => {
                 self.clipboard.insert(editor.clipboard_key(), entry);
                 self.dirty = true;
+                toast(ctx, "${notification.wired.copied}");
             }
             Err(key) => invalid(ctx, key),
         }

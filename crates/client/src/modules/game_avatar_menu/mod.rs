@@ -18,6 +18,7 @@ use self::info::{AvatarInfo, Peer, ROOM_CONTROLLER, RoomContext};
 use self::peer::{Action, Flags};
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
+use crate::notification::HelpRequest;
 use crate::windows::WindowPainter;
 
 const MAX_HAND_ITEM: u32 = 999_999;
@@ -222,7 +223,8 @@ impl AvatarMenu {
             Action::PassHandItem => ctx.post(&PassCarryItem(id)),
             Action::Relationship(status) => ctx.post(&SetRelationshipStatus { friend_id: id, status }),
             Action::ReplenishRespect => replenish::request(ctx),
-            Action::Report | Action::WiredInspect => {}
+            Action::Report => ctx.emit(Event::Help(HelpRequest::ReportUser { user_id: id })),
+            Action::WiredInspect => {}
         }
         if action.closes(self.info.respect_left) {
             self.close(ctx);

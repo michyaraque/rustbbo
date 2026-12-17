@@ -22,6 +22,7 @@ pub mod game_infostand;
 pub mod game_inventory;
 pub mod game_messenger;
 pub mod game_navigator;
+pub mod game_notifications;
 pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
@@ -70,5 +71,6 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired::Wired>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
-        .register::<game_groups::Groups>();
+        .register::<game_groups::Groups>()
+        .register::<game_notifications::Notifications>();
 }
