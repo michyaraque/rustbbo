@@ -210,6 +210,7 @@ fn snapshot(o: Options) {
 }
 
 struct Gpu {
+    adapter: String,
     window: Arc<Window>,
     surface: wgpu::Surface<'static>,
     config: wgpu::SurfaceConfiguration,
@@ -244,7 +245,9 @@ impl App {
             instance.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() }),
         )
         .expect("gpu adapter");
-        let (device, queue) = render::pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("gpu device");
+        let timestamps = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
+        let descriptor = wgpu::DeviceDescriptor { required_features: timestamps, ..Default::default() };
+        let (device, queue) = render::pollster_block(adapter.request_device(&descriptor)).expect("gpu device");
         let size = window.inner_size();
         let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
         let caps = surface.get_capabilities(&adapter);
@@ -255,7 +258,9 @@ impl App {
         surface.configure(&device, &config);
         let mut renderer = Renderer::new(device, queue, config.format);
         renderer.clear_color = wgpu::Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
-        Gpu { window, surface, config, renderer }
+        let info = adapter.get_info();
+        let adapter = format!("{} ({:?})", info.name, info.backend);
+        Gpu { window, surface, config, renderer, adapter }
     }
 
     fn redraw(&mut self) {
@@ -299,6 +304,7 @@ impl ApplicationHandler for App {
         if self.gpu.is_none() {
             let gpu = Self::create_gpu(event_loop);
             self.engine.state.screen.zoom = (gpu.window.scale_factor().floor() as u32).max(1);
+            self.engine.state.stats.adapter = gpu.adapter.clone();
             gpu.window.request_redraw();
             self.gpu = Some(gpu);
         }

@@ -148,6 +148,7 @@ pub struct Net {
     pub commands: Vec<NetCommand>,
     pub link: Link,
     pub account_id: i32,
+    pub latency_ms: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -495,13 +496,17 @@ impl State {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Stats {
     pub fps: f32,
+    pub frame_ms: f32,
     pub quads: usize,
     pub draw_calls: usize,
     pub atlas_bytes: u64,
     pub atlas_pages: usize,
+    pub gpu_ms: Option<f32>,
+    pub gpu_memory: Option<u64>,
+    pub adapter: String,
 }
 
 #[derive(Default)]
