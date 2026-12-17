@@ -63,6 +63,8 @@ pub enum Event {
     ToggleRoomInfo,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
+    StickieDataReceived { id: i32 },
+    SpamWallPostItRequested { item_id: i32, location: String, object_type: String },
     Alert(Alert),
     Confirmed(ConfirmAction),
     FlyToIcon(Box<Flight>),

@@ -1,11 +1,9 @@
-use assets::gamedata::{Gamedata, base_class};
-use room::furni::{Layer, footprint};
+use room::furni::Layer;
 
 use crate::host::State;
 
 const GHOST_ALPHA: f32 = 0.5;
 const LOOK_THROUGH_ALPHA: f32 = 0.2;
-const DIRECTION_SCALE: u16 = 64;
 const DEGREES_PER_DIRECTION: i32 = 45;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,27 +15,13 @@ pub struct FloorGhost {
 
 impl FloorGhost {
     pub fn wire_direction(self) -> i32 {
-        self.direction / DEGREES_PER_DIRECTION
+        (self.direction / DEGREES_PER_DIRECTION).rem_euclid(8)
     }
 }
 
-pub fn first_direction(state: &State, class: &str) -> i32 {
-    state
-        .assets
-        .peek(base_class(class))
-        .and_then(|l| l.library.furni.as_ref())
-        .and_then(|m| m.size(DIRECTION_SCALE))
-        .and_then(|s| s.allowed_degrees().first().copied())
-        .unwrap_or(0)
-}
-
-pub fn floor_ghost(state: &State, gamedata: &Gamedata, type_id: i32) -> Option<FloorGhost> {
-    let (x, y) = state.hover_tile?;
-    let view = state.room.as_ref()?;
-    let kind = gamedata.furnidata.floor(type_id)?;
-    let direction = first_direction(state, &kind.classname);
-    let (width, length) = footprint(kind.xdim, kind.ydim, direction);
-    view.can_place(x, y, width, length).then_some(FloorGhost { x, y, direction })
+pub fn floor_ghost(state: &State) -> Option<FloorGhost> {
+    let preview = state.furni.placing.as_ref().filter(|p| p.valid)?;
+    Some(FloorGhost { x: preview.location.x.trunc() as i32, y: preview.location.y.trunc() as i32, direction: preview.direction })
 }
 
 pub fn look_through(layers: &mut [Layer]) {

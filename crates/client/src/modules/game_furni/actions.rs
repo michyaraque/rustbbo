@@ -1,15 +1,22 @@
 use crate::engine::pick::Target;
-use crate::host::{Ctx, Event, Placement};
+use crate::host::{Ctx, Event, Placement, State};
 
 const FLOOR: i32 = 2;
 const WALL: i32 = 1;
-const QUARTER: i32 = 2;
 const DEGREES_PER_DIRECTION: i32 = 45;
+const MODERATOR: i32 = 5;
 
 const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
+pub const STICKIE_LOGIC: &str = "furniture_stickie";
 
 fn logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
     let f = state.furni.floor.get(&id)?;
+    let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
+    Some(&model.logic_type)
+}
+
+fn wall_logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
+    let f = state.furni.wall.get(&id)?;
     let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
     Some(&model.logic_type)
 }
@@ -25,6 +32,9 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
                 ctx.emit(Event::AreaHideRequested { furni_id: id });
             }
         }
+        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
+            w.int(id);
+        }),
         _ => use_object(ctx, target),
     }
 }
@@ -42,9 +52,28 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
     }
 }
 
+pub fn can_manipulate(state: &State, target: Target) -> bool {
+    let controller = state.room.as_ref().is_some_and(|r| r.rights.can_control());
+    let staff = state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR);
+    let owner_id = match target {
+        Target::Furni(id) => state.furni.floor.get(&id).map(|f| f.object.owner_id),
+        Target::WallItem(id) => state.furni.wall.get(&id).map(|f| f.owner_id),
+        Target::Unit(_) => None,
+    };
+    let owner = owner_id.is_some_and(|o| state.me.as_ref().is_some_and(|m| m.id == o));
+    controller || staff || owner
+}
+
 pub fn rotate(ctx: &mut Ctx, id: i32) {
-    let Some(f) = ctx.state.furni.floor.get(&id) else { return };
-    let (x, y, dir) = (f.object.x, f.object.y, (f.object.direction / 45 + QUARTER) % 8);
+    let state = &*ctx.state;
+    let (Some(f), Some(view)) = (state.furni.floor.get(&id), state.room.as_ref()) else { return };
+    let Some(model) = state.assets.peek(assets::gamedata::base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) else { return };
+    let location = glam::DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z);
+    let mut preview = super::moving::FurniMove::start(id, location, f.object.direction, model);
+    if !preview.rotate(view, true) {
+        return;
+    }
+    let (x, y, dir) = (f.object.x, f.object.y, preview.direction / DEGREES_PER_DIRECTION);
     ctx.send("MoveObject", |w| {
         w.int(id).int(x).int(y).int(dir);
     });
