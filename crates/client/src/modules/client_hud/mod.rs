@@ -218,6 +218,11 @@ impl Module<Client> for Hud {
             ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP),
             ui::window::Pointer::Text,
         );
+        if self.styles_enabled
+            && let Some(styles) = window.rect_of(STYLES_REGION)
+        {
+            state.ui.claim_rect(styles, ui::window::Pointer::Hand);
+        }
         crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(&window.root, origin);
         let anchor = window.rect_of(STYLES_REGION);
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {

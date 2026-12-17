@@ -329,7 +329,7 @@ impl TextCache {
     }
 
     pub fn blink(&mut self, now: f64) {
-        self.caret_visible = ((now - self.caret_reset).max(0.0) / CARET_BLINK_SECONDS) as u64 % 2 == 0;
+        self.caret_visible = (((now - self.caret_reset).max(0.0) / CARET_BLINK_SECONDS) as u64).is_multiple_of(2);
     }
 
     pub fn patch(&mut self, list: &mut DrawList) {
