@@ -19,6 +19,8 @@ macro_rules! user_id_message {
     )*};
 }
 
+pub(crate) use user_id_message;
+
 user_id_message!(
     KickUser,
     AssignRights,
@@ -43,6 +45,8 @@ macro_rules! empty_message {
         }
     )*};
 }
+
+pub(crate) use empty_message;
 
 empty_message!(ReplenishRespect, GetIgnoredUsers, FriendRequestQuestComplete);
 

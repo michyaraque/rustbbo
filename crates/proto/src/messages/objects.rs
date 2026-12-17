@@ -7,6 +7,7 @@ pub struct StuffData {
     pub state: String,
     pub unique_serial: Option<(i32, i32)>,
     pub chest_name: String,
+    pub strings: Vec<String>,
 }
 
 impl StuffData {
@@ -14,6 +15,7 @@ impl StuffData {
         let word = r.int()?;
         let mut state = String::new();
         let mut chest_name = String::new();
+        let mut strings = Vec::new();
         let mut serial_allowed = true;
         match word & 0xFF {
             0 => state = r.string()?,
@@ -28,12 +30,10 @@ impl StuffData {
                 }
             }
             2 => {
-                for i in 0..r.int()?.max(0) {
-                    let s = r.string()?;
-                    if i == 0 {
-                        state = s;
-                    }
+                for _ in 0..r.int()?.max(0) {
+                    strings.push(r.string()?);
                 }
+                state = strings.first().cloned().unwrap_or_default();
             }
             3 => {
                 state = r.string()?;
@@ -67,7 +67,7 @@ impl StuffData {
             _ => {}
         }
         let unique_serial = if serial_allowed && word & 256 != 0 { Some((r.int()?, r.int()?)) } else { None };
-        Ok(Self { state, unique_serial, chest_name })
+        Ok(Self { state, unique_serial, chest_name, strings })
     }
 
     pub fn state_number(&self) -> i32 {
