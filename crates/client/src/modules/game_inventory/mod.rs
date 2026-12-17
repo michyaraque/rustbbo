@@ -479,6 +479,7 @@ impl Inventory {
                 ctx.send("PlacePet", |w| {
                     w.int(id).int(x).int(y);
                 });
+                self.visible = true;
                 return;
             }
             Some(Placement::Bot(id)) => {
@@ -486,6 +487,7 @@ impl Inventory {
                 ctx.send("PlaceBot", |w| {
                     w.int(id).int(x).int(y);
                 });
+                self.visible = true;
                 return;
             }
             _ => {}
@@ -651,6 +653,7 @@ impl Module<Client> for Inventory {
             }
             "PetAddedToInventory" => {
                 if let Ok(added) = PetAdded::parse(r) {
+                    self.pet_rooms.remove(&added.pet.id);
                     self.pets.add(added.pet);
                     self.refresh_pets(ctx);
                 }
@@ -735,7 +738,10 @@ impl Module<Client> for Inventory {
             &Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),
             Event::Submit { focus } if focus.owner == NAME => self.filter_key(ctx, focus, true),
             Event::Cancel { focus } if focus.owner == NAME => self.filter_key(ctx, focus, false),
-            Event::RoomEntered { .. } | Event::RoomLeft => self.refresh_pets(ctx),
+            Event::RoomEntered { .. } | Event::RoomLeft => {
+                self.refresh_pets(ctx);
+                self.refresh_bots(ctx);
+            }
             _ => {}
         }
     }
