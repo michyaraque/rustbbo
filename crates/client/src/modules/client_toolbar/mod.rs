@@ -13,7 +13,7 @@ use crate::windows::WindowPainter;
 
 const ME_ICON: &str = "icon_me_menu";
 const ME_ICON_BOX: (i32, i32) = (44, 41);
-const FEATURES: Features = Features { builders_club: true, games: false, stories: false, camera: true, wired_menu: false };
+const FEATURES: Features = Features { builders_club: true, games: false, stories: false, camera: true };
 
 #[derive(Default)]
 pub struct Toolbar {
@@ -36,6 +36,12 @@ impl Toolbar {
         Some(bar)
     }
 
+    fn wired_menu_button(ctx: &Ctx) -> bool {
+        let enabled =
+            ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get("wired.menu.enabled")).is_some_and(|v| v == "true" || v == "1");
+        enabled && ctx.state.wired_read() && ctx.state.preferences.wired.menu_button
+    }
+
     fn state(ctx: &Ctx) -> BarState {
         if ctx.state.room.is_some() { BarState::Room } else { BarState::Hotel }
     }
@@ -46,6 +52,7 @@ impl Toolbar {
         match item.as_str() {
             "collapse_left" | "collapse_right" => {
                 bar.collapsed = item == "collapse_left";
+                bar.wired_menu = Self::wired_menu_button(ctx);
                 bar.set_state(Self::state(ctx));
             }
             "RECEPTION" => {
@@ -100,7 +107,14 @@ impl Module<Client> for Toolbar {
                     self.click(ctx, &path);
                 }
             }
-            Event::RoomEntered { .. } => bar.set_state(BarState::Room),
+            Event::RoomEntered { .. } => {
+                bar.wired_menu = Self::wired_menu_button(ctx);
+                bar.set_state(BarState::Room);
+            }
+            Event::WiredMenuButtonChanged => {
+                bar.wired_menu = Self::wired_menu_button(ctx);
+                bar.set_state(Self::state(ctx));
+            }
             _ => {}
         }
     }

@@ -1,5 +1,6 @@
 mod habbicon;
 mod pet;
+mod placing;
 mod render;
 mod rotation;
 #[cfg(test)]
@@ -26,6 +27,7 @@ use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 use pet::{PetPainter, PetUnit};
 use room::motion::{Move, MovingObject};
+use room::wired_effect::Look as WiredLook;
 
 const USE_MS: f64 = 1500.0;
 const SMALL_SCALE_LIMIT: i32 = 48;
@@ -135,6 +137,8 @@ pub struct Avatars {
     image: Vec<::render::Quad>,
     effects: Option<Effects>,
     key: String,
+    preview: placing::Preview,
+    icon: crate::view::Painter,
 }
 
 fn load_effect(
@@ -485,6 +489,9 @@ impl Module<Client> for Avatars {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now_ms = ctx.time() * 1000.0;
+        if !placing_unit(ctx.state.placing) {
+            ctx.state.placing_unit = None;
+        }
         for u in ctx.state.units.map.values_mut() {
             u.motion.update(now_ms as i64);
             u.effect.tick(now_ms);
@@ -507,6 +514,19 @@ impl Module<Client> for Avatars {
         for u in state.units.map.values().filter(|u| u.effect.id > 0 && u.pet.is_none()) {
             load_effect(effects, &mut self.key, &boot.content.avatar, &boot.gamedata, &mut state.assets, u.effect.id);
         }
+        let mut bubble = habbicon::Bubble {
+            library: &mut state.habbicons.library,
+            assets: &mut state.assets,
+            painter: &mut frame.painter,
+            white: state.screen.white,
+            small: (view.geometry.scale() as i32) < SMALL_SCALE_LIMIT,
+        };
+        for u in state.units.map.values_mut().filter(|u| u.habbicon.current.is_some()) {
+            let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            let body = u.body + u.habbicon.spin_offset(time_ms);
+            bubble.paint(&mut u.habbicon, body, u.posture.as_deref(), at, depth, time_ms);
+        }
         let mut painter = render::AvatarPainter {
             effects,
             content: &boot.content.avatar,
@@ -519,6 +539,7 @@ impl Module<Client> for Avatars {
             glow: &mut self.glow,
             image: &mut self.image,
             wired: Default::default(),
+            holder: false,
         };
         let scale = view.geometry.scale() as i32;
         for u in state.units.map.values_mut() {
@@ -534,26 +555,62 @@ impl Module<Client> for Avatars {
                     glow: painter.glow,
                     scale,
                     key: &mut self.pet_key,
+                    holder: state.holder_highlights.users.contains(&u.info.index),
                 }
                 .paint(pet, u.info.index, at, depth, time_ms, wired),
                 None => {
                     painter.wired = wired;
+                    painter.holder = state.holder_highlights.users.contains(&u.info.index);
                     painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms)
                 }
             };
         }
-        let mut bubble = habbicon::Bubble {
-            library: &mut state.habbicons.library,
-            assets: &mut state.assets,
-            painter: &mut frame.painter,
-            white: state.screen.white,
-            small: scale < SMALL_SCALE_LIMIT,
+        let placing = state.placing_unit.as_ref().filter(|_| placing_unit(state.placing));
+        let Some(unit) = self.preview.sync(placing) else { return };
+        let tile = state
+            .hover_tile
+            .and_then(|(x, y)| view.room_tile_height(x, y).map(|h| DVec3::new(x as f64, y as f64, h)))
+            .and_then(|t| view.screen(t).map(|s| (t, s)));
+        let (at, depth, alpha, list_start) = match tile {
+            Some((t, (sx, sy, depth))) => {
+                unit.motion = MovingObject::at(t);
+                ([sx as f32 + center[0], sy as f32 + center[1]], depth, placing::PREVIEW_ALPHA, None)
+            }
+            None => {
+                self.icon.clear();
+                painter.painter = &mut self.icon;
+                ([0.0, 0.0], 0.0, 1.0, Some(frame.overlay.quads.len()))
+            }
         };
-        for u in state.units.map.values_mut().filter(|u| u.habbicon.current.is_some()) {
-            let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
-            let at = [sx as f32 + center[0], sy as f32 + center[1]];
-            let body = u.body + u.habbicon.spin_offset(time_ms);
-            bubble.paint(&mut u.habbicon, body, u.posture.as_deref(), at, depth, time_ms);
+        let wired = WiredLook { alpha_multiplier: alpha, click_through: true, ..WiredLook::default() };
+        let bounds = match &mut unit.pet {
+            Some(pet) => PetPainter {
+                gamedata: painter.gamedata,
+                assets: painter.assets,
+                painter: painter.painter,
+                compositions: painter.compositions,
+                glow: painter.glow,
+                scale,
+                key: &mut self.pet_key,
+                holder: false,
+            }
+            .paint(pet, placing::PREVIEW_INDEX, at, depth, time_ms, wired),
+            None => {
+                painter.wired = wired;
+                painter.paint(&mut self.composer, &mut self.parts, unit, at, depth, time_ms)
+            }
+        };
+        if let (Some(start), Some(b)) = (list_start, bounds) {
+            self.icon.finish(&mut frame.overlay, [0.0, 0.0], 1.0);
+            let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
+            let shift = [(mouse[0] - ((b.left + b.right) / 2) as f32).round(), (mouse[1] - ((b.top + b.bottom) / 2) as f32).round()];
+            for q in &mut frame.overlay.quads[start..] {
+                q.origin = [q.origin[0] + shift[0], q.origin[1] + shift[1]];
+            }
         }
     }
+}
+
+fn placing_unit(placing: Option<crate::host::Placement>) -> bool {
+    matches!(placing, Some(crate::host::Placement::Pet(_) | crate::host::Placement::Bot(_)))
 }

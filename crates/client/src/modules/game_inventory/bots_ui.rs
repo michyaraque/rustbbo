@@ -19,9 +19,9 @@ pub fn thumb(id: i32) -> String {
 
 impl Inventory {
     pub(super) fn place_bot(&mut self, ctx: &mut Ctx, id: i32) {
-        if self.bots.get(id).is_none() || !Self::room_owner(ctx) {
-            return;
-        }
+        let Some(bot) = self.bots.get(id).filter(|_| Self::room_owner(ctx)) else { return };
+        ctx.state.placing_unit =
+            Some(crate::host::PlacingUnit { kind: proto::messages::UnitKind::RentableBot, figure: bot.data.figure.clone(), posture: None });
         ctx.state.placing = Some(Placement::Bot(id));
         self.visible = false;
     }

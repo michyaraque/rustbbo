@@ -12,6 +12,7 @@ pub mod furni_image;
 pub mod furni_labels;
 pub mod habbicons;
 pub mod help_content;
+pub mod holder_highlight;
 pub mod host;
 pub mod identity;
 pub mod input;

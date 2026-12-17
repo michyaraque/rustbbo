@@ -48,7 +48,7 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
         summary.caption = text(&alert.summary);
     }
-    if matches!(alert.kind, AlertKind::Alert | AlertKind::ModalAlert)
+    if matches!(alert.kind, AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_))
         && let Some(list) = root.find_mut(BUTTON_LIST)
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
@@ -68,11 +68,11 @@ impl Module<Client> for Alerts {
                 let texts = &boot.gamedata.texts;
                 let text = |t: &str| localize(t, |k| texts.get(k));
                 let on_ok = match alert.kind {
-                    AlertKind::ConfirmThen(action) => Some(action),
+                    AlertKind::ConfirmThen(action) | AlertKind::AlertThen(action) => Some(action),
                     _ => None,
                 };
                 let (window, simple) = match &alert.kind {
-                    AlertKind::Alert | AlertKind::ModalAlert => (build(&ui.alert.root, alert, text), false),
+                    AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) => (build(&ui.alert.root, alert, text), false),
                     AlertKind::Confirm | AlertKind::ConfirmThen(_) => (build(&ui.confirm.root, alert, text), false),
                     AlertKind::Simple { subtitle } => {
                         (simple::build(&ui.simple_alert.root, &text(&alert.title), &text(subtitle), text(&alert.summary)), true)

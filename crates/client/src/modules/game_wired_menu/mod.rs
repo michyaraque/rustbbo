@@ -1,12 +1,26 @@
+macro_rules! menu_env {
+    ($s:ident, $ctx:expr) => {
+        Env::new($ctx, $s.zone.clone(), &mut $s.history)
+    };
+}
+
+mod bubbles;
 mod chests;
+mod holder;
 mod inspection;
 mod link;
+mod logs;
 mod monitor;
 mod overview;
+mod owners;
+mod paged;
 mod picker;
+mod preview;
+mod secondary;
 mod settings;
 mod table;
 mod variables;
+mod varpick;
 mod view;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -26,12 +40,12 @@ use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, To
 use crate::notification::{Notification, NotificationIcon, NotificationStyle};
 
 const NAME: &str = "game_wired_menu";
-const CELL_FIELD: &str = "cell";
 const NOTIFICATION_ICON: &str = "icon_wired_notification_png";
 const ERROR_ICON: &str = "icon_wired_error_png";
 
 pub struct Env<'a, 'b> {
     ctx: &'a mut Ctx<'b>,
+    pub history: &'a mut varpick::History,
     pub now: f64,
     pub epoch_ms: i64,
     pub zone: jiff::tz::TimeZone,
@@ -42,13 +56,21 @@ pub struct Env<'a, 'b> {
 }
 
 impl<'a, 'b> Env<'a, 'b> {
-    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone) -> Self {
+    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone, history: &'a mut varpick::History) -> Self {
         let now = ctx.time() * 1000.0;
         let epoch_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         let owner_or_staff = owner_or_staff(ctx);
         let (read, write) = (ctx.state.wired_read(), ctx.state.wired_write());
         let preferences = ctx.state.preferences.wired.clone();
-        Self { ctx, now, epoch_ms, zone, read, write, owner_or_staff, preferences }
+        Self { ctx, history, now, epoch_ms, zone, read, write, owner_or_staff, preferences }
+    }
+
+    pub fn room_id(&self) -> i32 {
+        self.ctx.state.room.as_ref().map_or(0, |r| r.room_id)
+    }
+
+    pub fn screen(&self) -> (i32, i32) {
+        (self.ctx.state.screen.width as i32, self.ctx.state.screen.height as i32)
     }
 
     pub fn send(&mut self, name: &'static str, body: impl FnOnce(&mut Writer)) {
@@ -124,11 +146,40 @@ pub struct WiredMenu {
     sync: Synchronizer,
     zone: jiff::tz::TimeZone,
     play_test: bool,
+    history: varpick::History,
+    logs: logs::RoomLogs,
+    owners: owners::VariableOwners,
+    holder: Option<holder::HolderView>,
+    holder_preview: preview::Previewer,
+    pending_owners: Option<proto::messages::VariableOwnersPage>,
+    pending_holder: Option<proto::messages::PermanentVariables>,
+    menu: Option<(secondary::Win, crate::dropdown::DropPopup)>,
+    field: Option<secondary::Field>,
+    editing: Option<secondary::Win>,
+    drag: Option<(secondary::Win, i32, i32)>,
+    bubbles: bubbles::Bubbles,
 }
 
 impl Default for WiredMenu {
     fn default() -> Self {
-        Self { view: None, sync: Synchronizer::default(), zone: jiff::tz::TimeZone::system(), play_test: false }
+        Self {
+            view: None,
+            sync: Synchronizer::default(),
+            zone: jiff::tz::TimeZone::system(),
+            play_test: false,
+            history: varpick::History::default(),
+            logs: logs::RoomLogs::default(),
+            owners: owners::VariableOwners::default(),
+            holder: None,
+            holder_preview: preview::Previewer::default(),
+            pending_owners: None,
+            pending_holder: None,
+            menu: None,
+            field: None,
+            editing: None,
+            drag: None,
+            bubbles: bubbles::Bubbles::default(),
+        }
     }
 }
 
@@ -147,27 +198,27 @@ impl ModuleDef<Client> for WiredMenu {
             "WiredAllVariablesHash",
             "WiredAllVariablesDiffs",
             "WiredTransactionLogList",
+            "WiredRoomLogs",
+            "WiredUserVariablesList",
+            "WiredUserPermanentVariables",
+            "WiredSetUserPermanentVariableResult",
         ]);
 }
 
 impl WiredMenu {
-    fn env<'a, 'b>(&self, ctx: &'a mut Ctx<'b>) -> Env<'a, 'b> {
-        Env::new(ctx, self.zone.clone())
-    }
-
     fn enabled(env: &Env) -> bool {
         env.flag("wired.menu.enabled")
     }
 
     fn show(&mut self, ctx: &mut Ctx) {
-        let mut env = self.env(ctx);
+        let mut env = menu_env!(self, ctx);
         if !Self::enabled(&env) || !env.read {
             return;
         }
         if self.view.is_none() {
             let Some(boot) = env.ctx.state.boot.clone() else { return };
             let layouts = &boot.content.ui.wired_menu;
-            self.view = View::new(&layouts.view.root, &layouts.table.root, &mut env);
+            self.view = View::new(&layouts.view.root, &layouts.table.root, &layouts.picker.root, &mut env);
         }
         let Some(view) = self.view.as_mut() else { return };
         view.show(&mut env);
@@ -184,15 +235,25 @@ impl WiredMenu {
     }
 
     fn hide(&mut self, ctx: &mut Ctx) {
-        let mut env = self.env(ctx);
+        let mut env = menu_env!(self, ctx);
         if let Some(v) = self.view.as_mut() {
             v.hide(&mut env);
         }
     }
 
     fn link(&mut self, ctx: &mut Ctx, link: &MenuLink) {
+        if *link == MenuLink::SwitchPlayTest {
+            let mut p = ctx.state.preferences.wired.clone();
+            p.play_test = !self.play_test;
+            self.apply_preferences(ctx, p);
+            let mut env = menu_env!(self, ctx);
+            if let Some(view) = self.view.as_mut() {
+                view.preferences_updated(&mut env);
+            }
+            return;
+        }
         {
-            let env = self.env(ctx);
+            let env = menu_env!(self, ctx);
             if !Self::enabled(&env) || !env.read {
                 let alert = Alert {
                     kind: AlertKind::Alert,
@@ -205,10 +266,11 @@ impl WiredMenu {
         }
         match link {
             MenuLink::Toggle => self.toggle(ctx),
+            MenuLink::SwitchPlayTest => {}
             MenuLink::Open { tab, route } => {
                 self.show(ctx);
                 let Some(tab) = tab else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 let Some(view) = self.view.as_mut() else { return };
                 let wanted = view.select_tab_key(&mut env, tab);
                 if let Some(route) = route.as_ref().filter(|_| wanted.is_some()) {
@@ -222,14 +284,15 @@ impl WiredMenu {
                 let showing = self.view.as_ref().is_some_and(View::is_showing);
                 if !showing {
                     self.show(ctx);
-                    let mut env = self.env(ctx);
+                    let mut env = menu_env!(self, ctx);
                     if let Some(view) = self.view.as_mut() {
                         view.select_tab(&mut env, TabId::Monitor);
                     }
                 }
-                ctx.send("WiredGetRoomLogs", |w| {
-                    w.int(1).int(view::ROOM_LOGS_PAGE_SIZE).int(-1).int(-1).str("");
-                });
+                if self.logs.view.as_ref().is_some_and(|v| v.is_showing()) {
+                    return;
+                }
+                self.request_room_logs(ctx);
             }
         }
     }
@@ -249,7 +312,10 @@ impl WiredMenu {
     }
 
     fn deliver(&mut self, ctx: &mut Ctx, listeners: &[Listener], list: &[proto::messages::WiredVariable]) {
-        let mut env = self.env(ctx);
+        for l in listeners.iter().filter(|l| matches!(l, Listener::Owners | Listener::Holder | Listener::HolderBubble)) {
+            self.deliver_secondary(ctx, *l, list);
+        }
+        let mut env = menu_env!(self, ctx);
         let Some(view) = self.view.as_mut() else { return };
         for l in listeners {
             view.variables(&mut env, *l, list);
@@ -259,8 +325,34 @@ impl WiredMenu {
         self.request_variables(ctx, more);
     }
 
+    fn sync_highlights(&mut self, ctx: &mut Ctx) {
+        let (highlights, values) = match self.view.as_ref() {
+            Some(view) => view.highlights(),
+            None => Default::default(),
+        };
+        if ctx.state.holder_highlights != highlights {
+            ctx.state.holder_highlights = highlights;
+        }
+        if let Some(boot) = ctx.state.boot.clone() {
+            self.bubbles.sync(&boot.content.ui.wired_menu.bubble.root, &values);
+        }
+    }
+
+    fn apply_preferences(&mut self, ctx: &mut Ctx, p: WiredPreferences) {
+        ctx.state.preferences.wired = p.clone();
+        ctx.emit(Event::WiredMenuButtonChanged);
+        ctx.send("WiredSetPreferences", |w| p.write(w));
+        if p.play_test != self.play_test {
+            self.play_test = p.play_test;
+            let mut env = menu_env!(self, ctx);
+            let state = if p.play_test { "enabled" } else { "disabled" };
+            let text = env.loc(&format!("wiredmenu.settings.preferences.notification.playtest.{state}"));
+            notify(&mut env, text, NOTIFICATION_ICON, Some("wiredmenu/open/settings"));
+        }
+    }
+
     fn permissions(&mut self, ctx: &mut Ctx, can_read: bool) {
-        let mut env = self.env(ctx);
+        let mut env = menu_env!(self, ctx);
         let Some(view) = self.view.as_mut() else { return };
         match can_read {
             true => view.permissions_updated(&mut env),
@@ -287,14 +379,14 @@ impl Module<Client> for WiredMenu {
             }
             "YouAreController" => {
                 if ctx.state.room.is_some() && self.play_test {
-                    let mut env = self.env(ctx);
+                    let mut env = menu_env!(self, ctx);
                     let text = env.loc("wiredmenu.settings.preferences.notification.playtest");
                     notify(&mut env, text, NOTIFICATION_ICON, Some("wiredmenu/open/settings"));
                 }
             }
             "WiredMenuError" => {
                 let Ok(code) = r.short() else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if code == MENU_ERROR_RATE_LIMITED {
                     notify(&mut env, format!("${{wiredmenu.error_message.{code}}}"), ERROR_ICON, None);
                 }
@@ -306,28 +398,28 @@ impl Module<Client> for WiredMenu {
             }
             "WiredRoomStats" => {
                 let Ok(stats) = WiredRoomStats::parse(r) else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if let Some(view) = self.view.as_mut() {
                     view.room_stats(&mut env, stats);
                 }
             }
             "WiredErrorLogs" => {
                 let Ok(errors) = parse_wired_error_logs(r) else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if let Some(view) = self.view.as_mut() {
                     view.error_logs(&mut env, errors);
                 }
             }
             "WiredRoomSettings" => {
                 let Ok(settings) = WiredRoomSettings::parse(r) else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if let Some(view) = self.view.as_mut() {
                     view.room_settings(&mut env, settings);
                 }
             }
             "WiredVariablesForObject" => {
                 let Ok(data) = WiredObjectInspection::parse(r) else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 let Some(view) = self.view.as_mut() else { return };
                 view.inspection_data(&mut env, data);
                 let more = view.take_variable_requests();
@@ -336,7 +428,7 @@ impl Module<Client> for WiredMenu {
             }
             "WiredAllVariableHolders" => {
                 let Ok(holders) = parse_all_variable_holders(r) else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if let Some(view) = self.view.as_mut() {
                     view.holders(&mut env, holders);
                 }
@@ -362,9 +454,29 @@ impl Module<Client> for WiredMenu {
                     self.deliver(ctx, &listeners, &list);
                 }
             }
+            "WiredRoomLogs" => {
+                if let Ok(page) = proto::messages::WiredLogPage::parse(r) {
+                    self.on_logs(ctx, page);
+                }
+            }
+            "WiredUserVariablesList" => {
+                if let Ok(page) = proto::messages::VariableOwnersPage::parse(r) {
+                    self.on_owners(ctx, page);
+                }
+            }
+            "WiredUserPermanentVariables" => {
+                if let Ok(data) = proto::messages::PermanentVariables::parse(r) {
+                    self.on_holder(ctx, data);
+                }
+            }
+            "WiredSetUserPermanentVariableResult" => {
+                if let Ok(success) = r.bool() {
+                    self.on_holder_result(ctx, success);
+                }
+            }
             "WiredTransactionLogList" => {
                 let Ok(list) = WiredTransactionLogList::parse(r) else { return };
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if let Some(view) = self.view.as_mut() {
                     view.transaction_logs(&mut env, list);
                 }
@@ -379,13 +491,23 @@ impl Module<Client> for WiredMenu {
             Event::WiredMenu(link) => self.link(ctx, link),
             Event::RoomLeft => {
                 if let Some(mut view) = self.view.take() {
-                    let mut env = self.env(ctx);
+                    let mut env = menu_env!(self, ctx);
                     view.hide(&mut env);
                 }
+                if let Some(v) = self.logs.view.as_mut() {
+                    v.hide();
+                }
+                if let Some(v) = self.owners.view.as_mut() {
+                    v.hide();
+                }
+                if let Some(h) = self.holder.as_mut() {
+                    h.hide();
+                }
+                self.menu = None;
                 self.sync.clear();
             }
             Event::Selected(Some(target)) => {
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 if !Self::enabled(&env) {
                     return;
                 }
@@ -398,7 +520,7 @@ impl Module<Client> for WiredMenu {
                 }
             }
             Event::Confirmed(action) => {
-                let mut env = self.env(ctx);
+                let mut env = menu_env!(self, ctx);
                 match action {
                     ConfirmAction::WiredRollback => env.send("WiredUpdateRoom", |w| {
                         w.bool(true);
@@ -417,78 +539,112 @@ impl Module<Client> for WiredMenu {
                 }
             }
             Event::Press { x, y } => {
-                let mut env = self.env(ctx);
-                if let Some(view) = self.view.as_mut() {
-                    view.press(&mut env, *x as i32, *y as i32);
+                let (x, y) = (*x as i32, *y as i32);
+                if self.picker_press(ctx, x, y) {
+                    return;
+                }
+                match self.window_at(&ctx.state.ui, x, y) {
+                    Some(secondary::Win::Main) | None => {
+                        let mut env = menu_env!(self, ctx);
+                        if let Some(view) = self.view.as_mut() {
+                            view.press(&mut env, x, y);
+                        }
+                    }
+                    Some(win) => self.secondary_press(ctx, win, x, y),
                 }
             }
             Event::Release { .. } => {
+                self.drag = None;
                 if let Some(view) = self.view.as_mut() {
                     view.release();
                 }
             }
             Event::Hover { x, y } => {
+                let (x, y) = (*x as i32, *y as i32);
                 if let Some(view) = self.view.as_mut() {
-                    view.hover(*x as i32, *y as i32);
+                    view.hover(x, y);
                 }
+                self.secondary_hover(x, y);
+                self.picker_hover(ctx, x, y);
             }
             Event::Wheel { steps, x, y } => {
-                if let Some(view) = self.view.as_mut() {
-                    view.wheel(*x as i32, *y as i32, *steps);
+                let (x, y) = (*x as i32, *y as i32);
+                match self.window_at(&ctx.state.ui, x, y) {
+                    Some(secondary::Win::Main) | None => {
+                        if let Some(view) = self.view.as_mut() {
+                            view.wheel(x, y, *steps);
+                        }
+                    }
+                    Some(win) => self.secondary_wheel(win, x, y, *steps),
                 }
             }
             Event::Click { x, y } => {
-                let mut env = self.env(ctx);
+                let (x, y) = (*x as i32, *y as i32);
+                if self.menu_click(ctx, x, y) || self.picker_click(ctx, x, y) {
+                    return;
+                }
+                if let Some(win) = self.window_at(&ctx.state.ui, x, y).filter(|w| *w != secondary::Win::Main) {
+                    self.secondary_click(ctx, win, x, y);
+                    return;
+                }
+                let mut env = menu_env!(self, ctx);
                 let Some(view) = self.view.as_mut() else { return };
-                if let Some(text) = view.click(&mut env, *x as i32, *y as i32) {
+                if let Some(text) = view.click(&mut env, x, y) {
                     let alert = Alert { kind: AlertKind::ConfirmThen(text.0), title: text.1.into(), summary: text.2.into() };
                     env.emit(Event::Alert(alert));
                 }
                 let more = view.take_variable_requests();
                 let preferences = view.take_preferences();
+                let logs = view.take_room_logs_request();
+                let focus = view.focus.take();
                 drop(env);
+                match focus {
+                    Some(view::Focusing::Value(text)) => self.focus(ctx, secondary::Field::Value, text),
+                    Some(view::Focusing::Picker(text)) => self.focus(ctx, secondary::Field::Picker, text),
+                    None => {}
+                }
+                if logs {
+                    self.request_room_logs(ctx);
+                }
                 if let Some(p) = preferences {
-                    ctx.state.preferences.wired = p.clone();
-                    ctx.send("WiredSetPreferences", |w| p.write(w));
-                    if p.play_test != self.play_test {
-                        self.play_test = p.play_test;
-                        let mut env = self.env(ctx);
-                        let state = if p.play_test { "enabled" } else { "disabled" };
-                        let text = env.loc(&format!("wiredmenu.settings.preferences.notification.playtest.{state}"));
-                        notify(&mut env, text, NOTIFICATION_ICON, Some("wiredmenu/open/settings"));
-                    }
+                    self.apply_preferences(ctx, p);
                 }
                 self.request_variables(ctx, more);
             }
             Event::DoubleClick { x, y } => {
-                let Some(view) = self.view.as_mut() else { return };
-                if let Some(text) = view.double_click(*x as i32, *y as i32) {
-                    ctx.state.focus = Some(crate::host::Focus::new(NAME, CELL_FIELD, text));
+                let (x, y) = (*x as i32, *y as i32);
+                match self.window_at(&ctx.state.ui, x, y) {
+                    Some(secondary::Win::Main) | None => {
+                        let Some(view) = self.view.as_mut() else { return };
+                        if let Some(text) = view.double_click(x, y) {
+                            self.editing = Some(secondary::Win::Main);
+                            self.focus(ctx, secondary::Field::Cell, text);
+                        }
+                    }
+                    Some(win) => self.secondary_double_click(ctx, win, x, y),
                 }
             }
-            Event::Submit { focus } if focus.is(NAME, CELL_FIELD) => {
-                let text = focus.text.clone();
-                let mut env = self.env(ctx);
-                if let Some(view) = self.view.as_mut() {
-                    view.submit_cell(&mut env, &text);
+            Event::Submit { focus } => {
+                if let Some(field) = secondary::focus_of(focus) {
+                    let text = focus.text.clone();
+                    self.submit(ctx, field, &text);
                 }
-                ctx.state.focus = None;
             }
-            Event::Cancel { focus } if focus.is(NAME, CELL_FIELD) => {
-                if let Some(view) = self.view.as_mut() {
-                    view.cancel_cell();
+            Event::Cancel { focus } => {
+                if let Some(field) = secondary::focus_of(focus) {
+                    self.cancel(ctx, field);
                 }
-                ctx.state.focus = None;
             }
             _ => {}
         }
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        self.typed(ctx);
+        self.secondary_update(ctx);
+        self.sync_highlights(ctx);
+        let mut env = menu_env!(self, ctx);
         let Some(view) = self.view.as_mut() else { return };
-        let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, CELL_FIELD)).map(|f| f.text.clone());
-        view.typed(typed.as_deref());
-        let mut env = Env::new(ctx, self.zone.clone());
         view.update(&mut env);
         let more = view.take_variable_requests();
         drop(env);
@@ -496,9 +652,12 @@ impl Module<Client> for WiredMenu {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let Some(view) = self.view.as_mut() else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let now = ctx.time() * 1000.0;
-        view.draw(&boot.content.ui, ctx.state, frame, now);
+        self.bubbles.draw(&boot.content.ui, ctx.state, frame);
+        if let Some(view) = self.view.as_mut() {
+            view.draw(&boot.content.ui, ctx.state, frame, now);
+        }
+        self.secondary_draw(&boot.content.ui, ctx.state, frame, now);
     }
 }

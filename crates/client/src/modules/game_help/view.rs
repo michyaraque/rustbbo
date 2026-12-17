@@ -187,22 +187,25 @@ pub fn fill_rows(window: &mut Window, template: &Node, rows: &[(String, String)]
     set_list(window, "reason_list", items);
 }
 
-pub fn fill_chats(window: &mut Window, template: &Node, rows: &[(u32, String, bool)], text_height: &mut impl FnMut(&Node) -> i32) {
+pub fn fill_chats<F: FnMut(&Node) -> i32>(window: &mut Window, template: &Node, rows: &[(u32, String, bool)], mut text_height: Option<F>) {
     let items = rows
         .iter()
         .map(|(index, text, selected)| {
             let mut item = template.clone();
             item.name = format!("{CHAT_PREFIX}{index}").into();
+            let mut fitted = None;
             if let Some(n) = item.find_mut("chat_text") {
                 n.caption = text.clone();
-                let h = text_height(n);
-                if n.rect.h < h {
-                    n.rect.h = h + ROW_PADDING;
+                if let Some(text_height) = text_height.as_mut() {
+                    let h = text_height(n);
+                    if n.rect.h < h {
+                        n.rect.h = h + ROW_PADDING;
+                    }
+                    fitted = Some(n.rect.h + n.rect.y * 2);
                 }
-                let (y, h) = (n.rect.y, n.rect.h);
-                if item.rect.h < h + y * 2 {
-                    item.rect.h = h + y * 2;
-                }
+            }
+            if let Some(h) = fitted.filter(|&h| item.rect.h < h) {
+                item.rect.h = h;
             }
             if let Some(n) = item.find_mut("chat_check") {
                 n.state = if *selected { State::Selected } else { State::Default };

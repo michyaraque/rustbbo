@@ -2,6 +2,7 @@ mod planes;
 mod state;
 #[cfg(test)]
 mod tests;
+mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec2;
@@ -24,6 +25,7 @@ pub struct Room {
     hover: Option<(i32, i32)>,
     cursor: room::furni::Visualizer,
     cursor_layers: Vec<room::furni::Layer>,
+    zoom: zoom::ZoomAnimation,
 }
 
 impl ModuleDef<Client> for Room {
@@ -49,7 +51,23 @@ impl ModuleDef<Client> for Room {
 
 impl Room {
     fn zoom_to(&mut self, ctx: &mut Ctx, level: i32) {
+        self.zoom.stop();
         ctx.state.screen.set_room_level(level);
+    }
+
+    fn animate_zoom(&mut self, ctx: &mut Ctx, dt: f32) {
+        let screen = &mut ctx.state.screen;
+        let current = screen.room_scale;
+        if let Some(step) = self.zoom.update(current, dt * 1000.0) {
+            if let Some(o) = ctx.state.room.as_ref().filter(|v| v.is_ready()).map(|v| v.center_offset()) {
+                let center = [(screen.width / 2) as f32 + o[0] + self.pan[0], (screen.height / 2) as f32 + o[1] + self.pan[1]];
+                let pivot = step.pivot.unwrap_or([(screen.width / 2) as f32, (screen.height / 2) as f32]);
+                let shift = zoom::pan_shift(center, pivot, current, step.scale);
+                self.pan = [self.pan[0] + shift[0], self.pan[1] + shift[1]];
+            }
+            screen.set_room_scale(step.scale);
+        }
+        screen.room_level = zoom::level(zoom::nearest(self.zoom.controllable(screen.room_scale)));
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
@@ -152,8 +170,9 @@ impl Module<Client> for Room {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.hover_tile = self.hover;
+        self.animate_zoom(ctx, dt);
         if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
             let o = view.center_offset();
             ctx.state.screen.camera = [(o[0] + self.pan[0]).round(), (o[1] + self.pan[1]).round()];
@@ -169,11 +188,10 @@ impl Module<Client> for Room {
                 self.pan[1] += dy;
             }
             Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
-            Event::Wheel { steps, .. } => {
-                let level = ctx.state.screen.room_level + steps.signum();
-                self.zoom_to(ctx, level);
+            Event::Wheel { steps, x, y } if ctx.state.modifiers.only_ctrl() => {
+                self.zoom.zoom_by(ctx.state.screen.room_scale, steps, Some([x, y]));
             }
-            Event::Zoom { level } => self.zoom_to(ctx, level),
+            Event::Zoom { level } => self.zoom.animate(zoom::scale_of_level(level), None),
             Event::Hover { x, y } if ctx.state.over_ui(x, y) => self.hover = None,
             Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
             Event::Hover { x, y } => {

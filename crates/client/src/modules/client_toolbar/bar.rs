@@ -34,13 +34,13 @@ pub struct Features {
     pub games: bool,
     pub stories: bool,
     pub camera: bool,
-    pub wired_menu: bool,
 }
 
 pub struct BottomBar {
     pub border: Window,
     pub bar: Window,
     pub collapsed: bool,
+    pub wired_menu: bool,
     features: Features,
 }
 
@@ -59,12 +59,12 @@ fn count_visible_toggles(node: &Node) -> i32 {
 
 impl BottomBar {
     pub fn new(border: Node, bar: Node, features: Features) -> Self {
-        Self { border: Window::new(border), bar: Window::new(bar), collapsed: false, features }
+        Self { border: Window::new(border), bar: Window::new(bar), collapsed: false, wired_menu: false, features }
     }
 
     pub fn set_state(&mut self, state: BarState) {
         let tag = state.tag(self.collapsed);
-        let (features, collapsed) = (self.features, self.collapsed);
+        let (features, collapsed, wired_menu) = (self.features, self.collapsed, self.wired_menu);
         let in_room = state == BarState::Room;
         toggles(&mut self.bar.root, &mut |n| {
             let shown = n.has_tag(tag);
@@ -73,7 +73,7 @@ impl BottomBar {
                 "BUILDER" if !collapsed => shown && features.builders_club,
                 "GAMES" => shown && features.games,
                 "CAMERA" => in_room && features.camera,
-                "WIRED_MENU" => in_room && features.wired_menu,
+                "WIRED_MENU" => in_room && wired_menu,
                 _ => shown,
             };
         });
@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn room_state_packs_visible_icons_and_sizes_the_bar() {
         let bar = Layout::parse(XML, |_| None).unwrap().root;
-        let features = Features { builders_club: true, games: false, stories: false, camera: false, wired_menu: false };
+        let features = Features { builders_club: true, games: false, stories: false, camera: false };
         let mut b = BottomBar::new(bar.clone(), bar, features);
         b.set_state(BarState::Room);
         let catalogue = b.bar.root.find("CATALOGUE").unwrap().rect;
