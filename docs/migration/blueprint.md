@@ -148,6 +148,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
 - [ ] group management: the Manage buttons open nothing (GuildManagementWindowCtrl, badge editor, colours, settings; see phase D)
 - [ ] group forums (forum list, threads, posts, moderation)
+- [ ] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
+- [ ] change name (avatar name change flow and window)
+- [ ] wired label furni: dark speech-like label bubble with its text over the furni (`FurnitureLabelData`, label settings)
 - [ ] progression menu: leaderboards (badge and competition leaderboards)
 - [ ] progression menu: introduction and the reward track / battle pass (`game/quest/rewardtrack`)
 - [ ] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
