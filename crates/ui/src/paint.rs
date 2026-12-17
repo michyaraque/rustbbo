@@ -219,7 +219,12 @@ impl<'a, S: Skins> Painter<'a, S> {
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
         let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text" | "link");
-        let clip = if node.clipping && !sized_by_text { Some(inherited.clip.map_or(rect, |c| c.intersect(rect))) } else { inherited.clip };
+        let bounded = sized_by_text && node.width_limits.1 > 0;
+        let clip = if (node.clipping && !sized_by_text) || bounded {
+            Some(inherited.clip.map_or(rect, |c| c.intersect(rect)))
+        } else {
+            inherited.clip
+        };
         if out.is_empty() || self.clip != clip {
             self.clip = clip;
             out.push(Command::Clip(clip));

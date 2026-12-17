@@ -75,13 +75,18 @@ struct Template {
 }
 
 type StateMap = AHashMap<Box<str>, (Box<str>, Box<str>)>;
+type StateList = Vec<(Box<str>, Box<str>, Box<str>)>;
 
-fn state_map(e: &Element) -> StateMap {
+fn state_list(e: &Element) -> StateList {
     e.child("states")
         .into_iter()
         .flat_map(|s| s.children_named("state"))
-        .filter_map(|s| Some((s.attr("name")?.into(), (s.attr("layout")?.into(), s.attr("template")?.into()))))
+        .filter_map(|s| Some((s.attr("name")?.into(), s.attr("layout")?.into(), s.attr("template")?.into())))
         .collect()
+}
+
+fn state_map(e: &Element) -> StateMap {
+    state_list(e).into_iter().map(|(name, layout, template)| (name, (layout, template))).collect()
 }
 
 #[derive(Debug, Clone, Default)]
@@ -89,13 +94,14 @@ pub struct Description {
     pub asset: Box<str>,
     pub window_layout: Option<Box<str>>,
     pub color: Option<u32>,
+    pub layout: Option<Box<str>>,
     states: StateMap,
 }
 
 #[derive(Debug, Clone)]
 pub struct Skin {
     pub asset: Box<str>,
-    states: StateMap,
+    states: StateList,
     templates: AHashMap<Box<str>, Template>,
     layouts: AHashMap<Box<str>, SkinLayout>,
 }
@@ -140,7 +146,7 @@ impl Skin {
             .filter_map(|v| Some((v.attr("key")?, v.attr("value")?)))
             .collect();
         let resolve = |a: &str| a.strip_prefix('$').map_or(a, |k| variables.get(k).copied().unwrap_or(a)).to_string();
-        let states = state_map(&root);
+        let states = state_list(&root);
         let templates: AHashMap<Box<str>, Template> = root
             .child("templates")
             .into_iter()
@@ -187,8 +193,17 @@ impl Skin {
 
     fn resolve(&self, description: Option<&Description>, state: State) -> Option<(&Template, &SkinLayout)> {
         let pick = |map: &'_ StateMap| map.get(state.name()).or_else(|| map.get("default")).map(|(l, t)| (l.clone(), t.clone()));
+        let only = description.and_then(|d| d.layout.as_deref()).filter(|o| self.states.iter().any(|(_, l, _)| &**l == *o));
+        let own = |name: &str| {
+            self.states
+                .iter()
+                .rev()
+                .find(|(n, l, _)| &**n == name && only.is_none_or(|o| o == &**l))
+                .map(|(_, l, t)| (l.clone(), t.clone()))
+        };
+        let first = || self.states.iter().find(|(_, l, _)| only.is_none_or(|o| o == &**l)).map(|(_, l, t)| (l.clone(), t.clone()));
         let (layout, template) =
-            description.and_then(|d| pick(&d.states)).or_else(|| pick(&self.states)).or_else(|| self.states.values().next().cloned())?;
+            description.and_then(|d| pick(&d.states)).or_else(|| own(state.name())).or_else(|| own("default")).or_else(first)?;
         Some((self.templates.get(&template)?, self.layouts.get(&layout)?))
     }
 
@@ -253,6 +268,7 @@ impl Descriptions {
                     asset: e.attr("asset").filter(|_| e.attr("renderer") == Some("skin")).unwrap_or_default().into(),
                     window_layout: e.attr("window_layout").map(Into::into),
                     color: e.num("color").map(|c| (c & 0xFF_FFFF) as u32),
+                    layout: e.attr("layout").map(Into::into),
                     states: state_map(e),
                 };
                 out.insert((kind.into(), e.num("style").unwrap_or(0) as i32), description);
@@ -311,6 +327,23 @@ mod tests {
         assert_eq!(out[1].dest, Rect::new(110, 50, 80, 10));
         assert_eq!(out[2].dest, Rect::new(190, 50, 10, 10));
         assert_eq!(out[2].source, Rect::new(34, 140, 10, 10));
+    }
+
+    #[test]
+    fn description_layout_picks_its_own_default_state() {
+        let xml = r#"<skin><states><state name="default" layout="frame" template="t"/><state name="default" layout="item" template="t"/></states>
+          <templates><template name="t" asset="a"><entities><entity name="e"><region><Rectangle x="0" y="0" width="1" height="1"/></region></entity></entities></template></templates>
+          <layouts><layout name="frame"><entities><entity name="e"><region><Rectangle x="0" y="0" width="3" height="3"/></region></entity></entities></layout>
+          <layout name="item"><entities><entity name="e"><region><Rectangle x="0" y="0" width="5" height="5"/></region></entity></entities></layout></layouts></skin>"#;
+        let skin = Skin::parse(xml).unwrap();
+        let d = Descriptions::parse(
+            r#"<skin><windows><window type="dropmenu" style="0" renderer="skin" asset="s" layout="frame"/></windows></skin>"#,
+        )
+        .unwrap();
+        let mut out = Vec::new();
+        skin.layout(d.get("dropmenu", 0), State::Default, Rect::new(0, 0, 3, 3), &mut out);
+        assert_eq!(out[0].dest, Rect::new(0, 0, 1, 1));
+        assert_eq!(skin.size(), (5, 5));
     }
 
     #[test]
