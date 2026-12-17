@@ -33,6 +33,8 @@ struct BundleAlias {
     name: String,
     #[serde(rename = "ref")]
     target: String,
+    #[serde(default)]
+    params: serde_json::Map<String, serde_json::Value>,
 }
 
 #[derive(Deserialize, Default)]
@@ -72,7 +74,7 @@ impl Bundle {
             serde_json::from_str(&http.get_text(&format!("{base}/bundle.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let mut files: AHashMap<Box<str>, Box<str>> =
             index.entries.into_iter().map(|e| (e.name.into_boxed_str(), e.file.into_boxed_str())).collect();
-        alias(&mut files, index.meta.aliases.into_iter().map(|a| (a.name, a.target)));
+        alias(&mut files, index.meta.aliases.into_iter().filter(|a| a.params.is_empty()).map(|a| (a.name, a.target)));
         Ok(Self { base, files })
     }
 
@@ -80,7 +82,7 @@ impl Bundle {
         let archive = assets::hab::HabArchive::parse(http.get(url).map_err(|e| e.to_string())?).map_err(|e| format!("{url}: {e}"))?;
         let mut files: AHashMap<Box<str>, Box<str>> =
             archive.entries.iter().map(|e| (e.name.clone().into_boxed_str(), e.name.clone().into_boxed_str())).collect();
-        alias(&mut files, archive.aliases.iter().map(|a| (a.name.clone(), a.target.clone())));
+        alias(&mut files, archive.aliases.iter().filter(|a| a.is_rename()).map(|a| (a.name.clone(), a.target.clone())));
         http.mount(url, std::sync::Arc::new(archive));
         Ok(Self { base: url.to_string(), files })
     }
