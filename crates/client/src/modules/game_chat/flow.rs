@@ -299,6 +299,9 @@ impl<P> Stage<P> {
     }
 
     pub fn clear(&mut self) {
+        let (line_by_line, attraction, scroll_delay) = (self.line_by_line, self.attraction, self.scroll_delay);
+        let slots = std::mem::take(&mut self.slots);
+        *self = Self { line_by_line, attraction, scroll_delay, slots, ..Self::default() };
         self.slots.clear();
     }
 
