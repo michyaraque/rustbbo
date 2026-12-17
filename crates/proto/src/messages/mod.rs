@@ -1,3 +1,4 @@
+mod badges;
 mod catalog;
 mod chat;
 mod friends;
@@ -7,6 +8,7 @@ mod objects;
 mod room;
 mod units;
 
+pub use badges::*;
 pub use catalog::*;
 pub use chat::*;
 pub use friends::*;

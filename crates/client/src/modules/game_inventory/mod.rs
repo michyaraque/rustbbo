@@ -1,13 +1,21 @@
+mod badges;
+mod badges_view;
 mod model;
 mod view;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{InventoryItem, parse_furni_list, parse_inventory_items};
+use proto::messages::{
+    Badge, InventoryItem, parse_achievement_level_up, parse_badges, parse_furni_list, parse_inventory_items, parse_user_badges,
+    write_activated_badges,
+};
 use proto::wire::Reader;
 use render::Quad;
+use ui::layout::localize;
 
+use self::badges::{Badges, badge_description, badge_name, rarity_key, rarity_tag_color};
+use self::badges_view::{BadgeDetails, BadgeThumb};
 use self::model::{Group, group};
-use self::view::{Click, InventoryView, Phase, Thumb, classify, icon_slot};
+use self::view::{Category, Click, InventoryView, Phase, Thumb, classify, icon_slot};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Frame, Placement, ToolbarIcon};
 use crate::windows::WindowPainter;
@@ -15,10 +23,15 @@ use crate::windows::WindowPainter;
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
+const WEAR: &str = "${inventory.badges.wearbadge}";
+const CLEAR: &str = "${inventory.badges.clearbadge}";
+const OWNER_LIMIT: i32 = 1000;
 
 #[derive(Default)]
 pub struct Inventory {
     view: Option<InventoryView>,
+    category: Option<Category>,
+    badges: Badges,
     visible: bool,
     requested: bool,
     loaded: bool,
@@ -33,11 +46,17 @@ pub struct Inventory {
 }
 
 impl ModuleDef<Client> for Inventory {
-    const MANIFEST: Manifest = Manifest::new("game_inventory")
-        .describe("Furni inventory window and placement")
-        .autoload(39)
-        .layer(111)
-        .packets(&["FurniList", "FurniListAddOrUpdate", "FurniListRemove", "FurniListInvalidate"]);
+    const MANIFEST: Manifest =
+        Manifest::new("game_inventory").describe("Furni inventory window and placement").autoload(39).layer(111).packets(&[
+            "FurniList",
+            "FurniListAddOrUpdate",
+            "FurniListRemove",
+            "FurniListInvalidate",
+            "Badges",
+            "UserBadges",
+            "BadgeReceived",
+            "AchievementNotification",
+        ]);
 }
 
 impl Inventory {
@@ -113,8 +132,65 @@ impl Inventory {
                 self.rebuild_thumbs();
             }
             Some(Click::Place) => self.place(ctx),
+            Some(Click::Tab(category)) => self.show_category(ctx, category),
+            Some(Click::Badge(code)) => {
+                self.badges.select(&code);
+                self.refresh_badges(ctx);
+            }
+            Some(Click::WearBadge) => self.toggle_badge(ctx),
             None => {}
         }
+    }
+
+    fn show_category(&mut self, ctx: &mut Ctx, category: Category) {
+        self.category = Some(category);
+        if let Some(view) = self.view.as_mut() {
+            view.show_category(category);
+        }
+        if category == Category::Badges && !self.badges.loaded && !self.badges.requested {
+            self.badges.requested = true;
+            ctx.send("GetBadges", |_| {});
+        }
+        self.refresh_badges(ctx);
+    }
+
+    fn toggle_badge(&mut self, ctx: &mut Ctx) {
+        let Some(code) = self.badges.selected.clone() else { return };
+        let Some(worn) = self.badges.toggle(&code) else { return };
+        let codes: Vec<&str> = worn.iter().map(String::as_str).collect();
+        ctx.send("SetActivatedBadges", |w| write_activated_badges(w, &codes));
+        self.refresh_badges(ctx);
+    }
+
+    fn refresh_badges(&mut self, ctx: &Ctx) {
+        let (Some(view), Some(boot)) = (self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let texts = |k: &str| boot.gamedata.texts.get(k);
+        let selected = self.badges.selected.as_deref();
+        fn thumb<'a>(b: &'a badges::OwnedBadge, selected: Option<&str>) -> BadgeThumb<'a> {
+            BadgeThumb { code: &b.badge.code, selected: Some(b.badge.code.as_str()) == selected, unseen: b.unseen }
+        }
+        let inactive: Vec<BadgeThumb> = self.badges.inactive().map(|b| thumb(b, selected)).collect();
+        let worn: Vec<BadgeThumb> = self.badges.worn().map(|b| thumb(b, selected)).collect();
+        view.set_badges(&inactive, &worn);
+        let local = |t: &str| localize(t, texts);
+        let details = selected.and_then(|code| self.badges.get(code)).map(|b| {
+            let code = &b.badge.code;
+            let rarity =
+                texts("badge.rarity.badge").unwrap_or_default().replace("%rarity%", &texts(rarity_key(b.badge.rarity)).unwrap_or_default());
+            let count = b.badge.owner_count;
+            BadgeDetails {
+                code: code.clone(),
+                name: badge_name(texts, code),
+                description: badge_description(texts, code),
+                rarity,
+                rarity_color: rarity_tag_color(b.badge.rarity),
+                owners: (count > 0 && count < OWNER_LIMIT)
+                    .then(|| texts("badge.owner_count").unwrap_or_default().replace("%count%", &count.to_string())),
+                button: local(if self.badges.is_worn(code) { CLEAR } else { WEAR }),
+                enabled: self.badges.can_toggle(code),
+            }
+        });
+        view.set_badge_details(details.as_ref(), &local(WEAR));
     }
 
     fn place_on_wall(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
@@ -194,6 +270,35 @@ impl Module<Client> for Inventory {
                     self.refresh();
                 }
             }
+            "Badges" => {
+                if let Ok(fragment) = parse_badges(r) {
+                    self.badges.add_fragment(fragment);
+                    self.refresh_badges(ctx);
+                }
+            }
+            "UserBadges" => {
+                let Ok(user) = parse_user_badges(r) else { return };
+                if ctx.state.me.as_ref().is_none_or(|me| me.id != user.user_id) {
+                    return;
+                }
+                for b in user.badges {
+                    self.badges.update(Badge { id: 0, code: b.code, owner_count: b.owner_count, rarity: b.rarity }, true, false);
+                }
+                self.refresh_badges(ctx);
+            }
+            "AchievementNotification" => {
+                if let Ok(up) = parse_achievement_level_up(r) {
+                    self.badges.update(up.badge, false, true);
+                    self.badges.remove(&up.removed_badge);
+                    self.refresh_badges(ctx);
+                }
+            }
+            "BadgeReceived" => {
+                if let Ok(badge) = Badge::parse(r) {
+                    self.badges.update(badge, false, true);
+                    self.refresh_badges(ctx);
+                }
+            }
             "FurniListInvalidate" => {
                 self.loaded = false;
                 if self.visible {
@@ -250,15 +355,20 @@ impl Module<Client> for Inventory {
         if let Some(view) = self.view.as_mut() {
             crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
         }
-        self.draw_images(ctx);
+        let furni = self.category.is_none_or(|c| c == Category::Furni);
+        if furni {
+            self.draw_images(ctx);
+        }
         let state = &mut *ctx.state;
         let Some(view) = self.view.as_ref() else { return };
         let slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&view.window, &mut state.ui);
-        for q in &self.preview {
-            frame.overlay.push(*q);
+        if furni {
+            for q in &self.preview {
+                frame.overlay.push(*q);
+            }
         }
     }
 }

@@ -45,15 +45,47 @@ pub struct Thumb {
     pub selected: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Category {
+    Furni,
+    Badges,
+}
+
+impl Category {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Furni => "furni",
+            Self::Badges => "badges",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Click {
     Close,
     Place,
     Select(usize),
+    Tab(Category),
+    Badge(String),
+    WearBadge,
 }
 
 pub fn classify(path: &[String]) -> Option<Click> {
     if path.iter().any(|p| p == "header_button_close") {
         return Some(Click::Close);
+    }
+    if !path.iter().any(|p| p == "contentArea") {
+        for category in [Category::Furni, Category::Badges] {
+            if path.iter().any(|p| p == category.name()) {
+                return Some(Click::Tab(category));
+            }
+        }
+    }
+    if path.iter().any(|p| p == "wearBadge_button") {
+        return Some(Click::WearBadge);
+    }
+    if let Some(code) = path.iter().find_map(|p| p.strip_prefix(super::badges_view::BADGE_PREFIX)) {
+        return Some(Click::Badge(code.to_string()));
     }
     if path.iter().any(|p| p == "placeinroom_btn") {
         return Some(Click::Place);
@@ -67,7 +99,7 @@ pub fn icon_slot(index: usize) -> String {
 
 pub struct InventoryView {
     pub window: Window,
-    thumb: Node,
+    pub(super) thumb: Node,
 }
 
 impl InventoryView {
@@ -84,15 +116,23 @@ impl InventoryView {
         for name in SHOWN_TABS {
             window.show(name, true);
         }
-        window.select("furni", true);
-        if let Some(area) = window.node_mut("contentArea") {
-            for child in &mut area.children {
-                child.visible = &*child.name == "furni" || !CATEGORIES.contains(&&*child.name);
-            }
-        }
         let mut view = Self { window, thumb };
+        view.show_category(Category::Furni);
+        view.prepare_badges();
         view.set_phase(Phase::Loading);
         view
+    }
+
+    pub fn show_category(&mut self, category: Category) {
+        for c in [Category::Furni, Category::Badges] {
+            self.window.select(c.name(), c == category);
+        }
+        if let Some(area) = self.window.node_mut("contentArea") {
+            for child in &mut area.children {
+                child.visible = &*child.name == category.name() || !CATEGORIES.contains(&&*child.name);
+            }
+        }
+        self.window.arrange();
     }
 
     pub fn set_phase(&mut self, phase: Phase) {
