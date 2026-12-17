@@ -4,6 +4,7 @@ mod catalog;
 mod clothing;
 mod groups;
 mod habbicons;
+mod landing;
 mod messenger;
 mod music;
 mod navigator;
@@ -60,7 +61,8 @@ impl Module<Client> for Demo {
         let trading = trading::DemoTrading::new(furnidata);
         let layers = boot.gamedata.variables.get(STACK_LAYERS).and_then(|v| v.parse().ok()).unwrap_or(1);
         let room = room::DemoRoom::new(furnidata).stacked(layers);
-        match server::spawn(boot.protocol.clone(), room, catalog::DemoCatalog::new(furnidata), trading) {
+        let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
+        match server::spawn(boot.protocol.clone(), room, catalog::DemoCatalog::new(furnidata), trading, landing) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });
