@@ -1,4 +1,4 @@
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
 use crate::furni_image::{FurniImages, FurniLook};
@@ -131,7 +131,7 @@ impl FurniStand {
             self.close();
             return;
         };
-        let mut window = Window::new(boot.content.ui.furni_view.root.clone());
+        let mut window = Window::new(boot.content.ui.furni_view.root.clone()).in_context(Context::Widgets);
         for name in HIDDEN {
             window.show(name, false);
         }

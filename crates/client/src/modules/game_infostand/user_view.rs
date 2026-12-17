@@ -1,7 +1,7 @@
 use assets::gamedata::Gamedata;
 use proto::messages::RelationshipStatusInfo;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
@@ -37,7 +37,7 @@ pub struct Content {
 pub const CLOSE: &str = "close";
 
 pub fn prepare(template: &Node) -> Window {
-    let mut window = Window::new(template.clone());
+    let mut window = Window::new(template.clone()).in_context(Context::Widgets);
     if let Some(close) = window.root.find_tag_mut(CLOSE) {
         close.name = CLOSE.into();
     }

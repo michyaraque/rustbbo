@@ -317,7 +317,13 @@ impl ApplicationHandler for App {
                     gpu.surface.configure(&gpu.renderer.device, &gpu.config);
                 }
             }
-            WindowEvent::RedrawRequested => self.redraw(),
+            WindowEvent::RedrawRequested => {
+                self.redraw();
+                if self.engine.state.exit {
+                    self.engine.shutdown();
+                    event_loop.exit();
+                }
+            }
             WindowEvent::MouseWheel { delta, .. } => {
                 let steps = match delta {
                     winit::event::MouseScrollDelta::LineDelta(_, y) => y.signum() as i32,
