@@ -19,6 +19,15 @@ pub struct CompositeKey {
     pub purpose: Purpose,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+enum Slot {
+    Effect(CompositeKey),
+    Image(ImageKey),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct ImageKey(pub u64);
+
 struct Entry {
     signature: u64,
     region: Option<Region>,
@@ -26,7 +35,7 @@ struct Entry {
 }
 
 struct Job {
-    key: CompositeKey,
+    key: Slot,
     signature: u64,
     size: (u32, u32),
     kind: ComposeKind,
@@ -35,7 +44,7 @@ struct Job {
 
 #[derive(Default)]
 pub struct Compositions {
-    entries: AHashMap<CompositeKey, Entry>,
+    entries: AHashMap<Slot, Entry>,
     jobs: Vec<Job>,
     quads: Vec<Quad>,
     resolved: Vec<(u16, TexRect)>,
@@ -50,6 +59,7 @@ fn signature(size: (u32, u32), kind: &ComposeKind, quads: &[Quad]) -> u64 {
     size.hash(&mut h);
     match kind {
         ComposeKind::Image => 0u8.hash(&mut h),
+        ComposeKind::Half => 2u8.hash(&mut h),
         ComposeKind::Glow { first, second } => {
             1u8.hash(&mut h);
             hash_glow(&mut h, first);
@@ -71,6 +81,14 @@ fn signature(size: (u32, u32), kind: &ComposeKind, quads: &[Quad]) -> u64 {
 
 impl Compositions {
     pub fn request(&mut self, key: CompositeKey, size: (u32, u32), kind: ComposeKind, quads: &[Quad]) -> TexRect {
+        self.request_slot(Slot::Effect(key), size, kind, quads)
+    }
+
+    pub fn request_image(&mut self, key: ImageKey, size: (u32, u32), kind: ComposeKind, quads: &[Quad]) -> TexRect {
+        self.request_slot(Slot::Image(key), size, kind, quads)
+    }
+
+    fn request_slot(&mut self, key: Slot, size: (u32, u32), kind: ComposeKind, quads: &[Quad]) -> TexRect {
         let signature = signature(size, &kind, quads);
         let entry = self.entries.entry(key).or_insert(Entry { signature, region: None, used: false });
         entry.used = true;
@@ -147,12 +165,12 @@ mod tests {
         assert_eq!(c.jobs.len(), 1);
         c.jobs.clear();
         c.quads.clear();
-        let entry = c.entries.get_mut(&KEY).unwrap();
+        let entry = c.entries.get_mut(&Slot::Effect(KEY)).unwrap();
         let signature = entry.signature;
         assert_eq!(signature, super::signature((8, 8), &ComposeKind::Image, &[quad(0.0)]));
         let again = c.request(KEY, (8, 8), ComposeKind::Image, &[quad(1.0)]);
         assert_eq!(again.page, PENDING_PAGE);
-        assert_ne!(c.entries[&KEY].signature, signature);
+        assert_ne!(c.entries[&Slot::Effect(KEY)].signature, signature);
         assert_eq!(c.jobs.len(), 1);
         c.request(KEY, (8, 8), ComposeKind::Image, &[quad(2.0)]);
         assert_eq!(c.jobs.len(), 1);

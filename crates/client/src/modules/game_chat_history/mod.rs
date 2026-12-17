@@ -4,9 +4,11 @@ mod scroll;
 mod smooth;
 mod tray;
 
-use avatar::compose::{Composer, Placed};
+use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, parse_guest_room_result};
+
+use crate::modules::game_chat::bubble::ChatKind;
 use proto::wire::Reader;
 use render::DrawList;
 use ui::skin::Rect;
@@ -32,7 +34,6 @@ pub struct ChatHistory {
     room_id: Option<i32>,
     room_change_inserted: bool,
     composer: Composer,
-    parts: Vec<Placed>,
     scratch: DrawList,
     bar_w: i32,
     handle: Rect,
@@ -97,7 +98,7 @@ impl ChatHistory {
         ctx.emit(Event::Selected(target));
     }
 
-    fn insert_chat(&mut self, ctx: &Ctx, message: ChatMessage) {
+    fn insert_chat(&mut self, ctx: &Ctx, message: ChatMessage, kind: ChatKind) {
         let Some(room_id) = self.room_id.filter(|_| ctx.state.room.is_some()) else { return };
         let unit = ctx.state.units.get(message.index);
         let line = ChatLine {
@@ -107,6 +108,7 @@ impl ChatHistory {
             figure: unit.map(|u| u.figure.clone()).unwrap_or_default(),
             text: message.text,
             style: message.style,
+            kind,
         };
         self.buffer.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
@@ -125,7 +127,7 @@ impl Module<Client> for ChatHistory {
             return;
         }
         if let Ok(message) = ChatMessage::parse(r) {
-            self.insert_chat(ctx, message);
+            self.insert_chat(ctx, message, ChatKind::of(name));
         }
     }
 
@@ -198,7 +200,8 @@ impl Module<Client> for ChatHistory {
             assets: &mut state.assets,
             text: &mut state.text,
             composer: &mut self.composer,
-            parts: &mut self.parts,
+            gamedata: &boot.gamedata,
+            compositions: &mut state.compositions,
         };
         painter.measure(&mut self.buffer, &mut self.scratch);
         let bh = self.buffer.total_height();
