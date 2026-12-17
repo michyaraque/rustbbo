@@ -5,6 +5,7 @@ mod compose;
 pub mod filter;
 mod gpu_timer;
 mod quad;
+mod zoom_proxy;
 
 use atlas::Atlas;
 pub use atlas::{Region, TexRect};
@@ -16,7 +17,7 @@ pub use compose::{ComposeKind, Composite, OuterGlow};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;
-pub use quad::{Blend, Clip, DrawList, FilterId, Quad, intern};
+pub use quad::{Blend, Clip, DrawList, FilterId, ZoomProxy, Quad, intern};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -87,6 +88,8 @@ pub struct Renderer {
     white: TexRect,
     timer: Option<gpu_timer::GpuTimer>,
     compositor: Compositor,
+    proxy: zoom_proxy::ZoomProxyPass,
+    proxy_batches: Vec<Batch>,
     pub clear_color: wgpu::Color,
 }
 
@@ -253,6 +256,7 @@ impl Renderer {
             ],
         });
         let compositor = Compositor::new(&device, compose_pipelines, &globals_layout, &filters);
+        let proxy = zoom_proxy::ZoomProxyPass::new(&device, format, &globals_layout, &filters);
         let instance_capacity = 4096;
         let instances = Self::instance_buffer(&device, instance_capacity);
         let mut atlas = Atlas::new(&device, page_layout);
@@ -278,6 +282,8 @@ impl Renderer {
             timer,
             white,
             compositor,
+            proxy,
+            proxy_batches: Vec::new(),
             clear_color: wgpu::Color::BLACK,
         }
     }
@@ -327,23 +333,55 @@ impl Renderer {
         self.atlas.remove(region);
     }
 
+    fn stage(&mut self, q: &Quad, page_size: u32, split: bool, proxied: bool) {
+        let i = self.staging.len() as u32;
+        self.staging.push(Instance::of(q, page_size, self.filter_table.index(q.filter)));
+        let batches = if proxied { &mut self.proxy_batches } else { &mut self.batches };
+        match batches.last_mut() {
+            Some(b) if b.blend == q.blend && b.range.end == i && !split => b.range.end = i + 1,
+            _ => batches.push(Batch { blend: q.blend, range: i..i + 1 }),
+        }
+    }
+
+    fn pipeline(&self, blend: Blend) -> &wgpu::RenderPipeline {
+        match blend {
+            Blend::Normal => &self.normal,
+            Blend::Add => &self.add,
+            Blend::Darken => &self.darken,
+            Blend::Multiply => &self.multiply,
+        }
+    }
+
     pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), zoom: u32, list: &DrawList) {
         self.atlas.shrink(&self.device, &self.queue);
         let page_size = self.atlas.page_size;
         self.staging.clear();
         self.batches.clear();
+        self.proxy_batches.clear();
         self.filter_table.sync(list.filters());
-        for q in &list.quads {
-            if !self.atlas.contains(q.tex.page) {
-                continue;
-            }
-            let i = self.staging.len() as u32;
-            self.staging.push(Instance::of(q, page_size, self.filter_table.index(q.filter)));
-            match self.batches.last_mut() {
-                Some(b) if b.blend == q.blend => b.range.end = i + 1,
-                _ => self.batches.push(Batch { blend: q.blend, range: i..i + 1 }),
+        let proxy = list.proxy.as_ref().filter(|h| !h.quads.is_empty() && h.quads.end <= list.quads.len());
+        if let Some(h) = proxy {
+            for q in &list.quads[h.quads.clone()] {
+                if self.atlas.contains(q.tex.page) {
+                    self.stage(q, page_size, false, true);
+                }
             }
         }
+        let mut composite_at = None;
+        for (index, q) in list.quads.iter().enumerate() {
+            let split = match proxy {
+                Some(h) if h.quads.contains(&index) => continue,
+                Some(h) if index >= h.quads.end && composite_at.is_none() => {
+                    composite_at = Some(self.batches.len());
+                    true
+                }
+                _ => false,
+            };
+            if self.atlas.contains(q.tex.page) {
+                self.stage(q, page_size, split, false);
+            }
+        }
+        let composite_at = proxy.map(|_| composite_at.unwrap_or(self.batches.len()));
         let needed = self.staging.len() as u64;
         if needed > self.instance_capacity {
             self.instance_capacity = needed.next_power_of_two();
@@ -359,8 +397,36 @@ impl Renderer {
         if let Some(bytes) = self.filter_table.changes() {
             self.queue.write_buffer(&self.filters, 0, bytes);
         }
+        match proxy {
+            Some(h) => self.proxy.prepare(&self.device, &self.queue, size, zoom, h.pivot, h.scale),
+            None => self.proxy.release(),
+        }
 
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
+        if let (Some(_), Some(view)) = (proxy, self.proxy.view()) {
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("zoom proxy scene"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT), store: wgpu::StoreOp::Store },
+                })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            if !self.proxy_batches.is_empty() {
+                pass.set_bind_group(0, &self.proxy.globals_bg, &[]);
+                pass.set_bind_group(1, self.atlas.bind_group(), &[]);
+                pass.set_vertex_buffer(0, self.instances.slice(..));
+                for b in &self.proxy_batches {
+                    pass.set_pipeline(self.pipeline(b.blend));
+                    pass.draw(0..6, b.range.clone());
+                }
+            }
+        }
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("room"),
@@ -375,19 +441,18 @@ impl Renderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            if needed > 0 {
+            for (index, b) in self.batches.iter().enumerate() {
+                if composite_at == Some(index) {
+                    self.proxy.composite(&mut pass);
+                }
                 pass.set_bind_group(0, &self.globals_bg, &[]);
                 pass.set_bind_group(1, self.atlas.bind_group(), &[]);
                 pass.set_vertex_buffer(0, self.instances.slice(..));
-                for b in &self.batches {
-                    pass.set_pipeline(match b.blend {
-                        Blend::Normal => &self.normal,
-                        Blend::Add => &self.add,
-                        Blend::Darken => &self.darken,
-                        Blend::Multiply => &self.multiply,
-                    });
-                    pass.draw(0..6, b.range.clone());
-                }
+                pass.set_pipeline(self.pipeline(b.blend));
+                pass.draw(0..6, b.range.clone());
+            }
+            if composite_at == Some(self.batches.len()) {
+                self.proxy.composite(&mut pass);
             }
         }
         let timed = self.timer.as_ref().is_some_and(|t| t.writes().is_some());
@@ -404,7 +469,7 @@ impl Renderer {
     }
 
     pub fn last_draw_calls(&self) -> usize {
-        self.batches.len()
+        self.batches.len() + self.proxy_batches.len()
     }
 
     pub fn gpu_ms(&self) -> Option<f32> {
@@ -481,5 +546,25 @@ pub fn pollster_block<F: std::future::Future>(f: F) -> F::Output {
             return v;
         }
         std::thread::yield_now();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zoom_proxy_at_half_scale_averages_each_two_by_two_block() {
+        let Some(mut renderer) = headless() else { return };
+        let pixels = [255, 0, 0, 255, 0, 0, 255, 255, 0, 255, 0, 255, 255, 255, 255, 255];
+        let tex = renderer.upload(2, 2, &pixels).expect("upload").rect;
+        let mut list = DrawList::default();
+        list.push(Quad::sprite(tex, 2.0, 2.0, false));
+        list.proxy = Some(ZoomProxy { quads: 0..1, pivot: [0.0, 0.0], scale: 0.5 });
+        let rgba = renderer.render_to_rgba((4, 4), 1, &list);
+        let at = |x: usize, y: usize| &rgba[(y * 4 + x) * 4..(y * 4 + x) * 4 + 4];
+        let px = at(1, 1);
+        assert!(px.iter().zip([128u8, 128, 128, 255]).all(|(&a, b)| a.abs_diff(b) <= 1), "{px:?}");
+        assert_eq!(at(0, 0), &[0, 0, 0, 255]);
     }
 }

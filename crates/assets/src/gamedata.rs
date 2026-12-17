@@ -154,6 +154,14 @@ pub struct FurniType {
     pub offer_id: i32,
     #[serde(default = "no_offer", rename = "rentofferid")]
     pub rent_offer_id: i32,
+    #[serde(default = "no_offer", rename = "bcofferid")]
+    pub bc_offer_id: i32,
+    #[serde(default)]
+    pub buyout: bool,
+    #[serde(default, rename = "rentbuyout")]
+    pub rent_buyout: bool,
+    #[serde(default, rename = "bc")]
+    pub builders_club: bool,
     #[serde(default, rename = "excludeddynamic")]
     pub excluded_dynamic: bool,
     #[serde(default, deserialize_with = "text")]
