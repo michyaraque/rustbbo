@@ -83,7 +83,13 @@ fn full_handshake_with_rc4_both_ways() {
         private: BigUint::from(0x1234_5678_9abc_def0u64),
     };
     let mut rng = Counter(7);
-    let mut s = Session::new(Arc::new(protocol), Credentials { ticket: "T-1".into(), ..Default::default() });
+    let credentials = Credentials {
+        ticket: "T-1".into(),
+        client_url: "https://images/client/".into(),
+        variables_url: "https://www/gamedata/external_variables/abc".into(),
+        ..Default::default()
+    };
+    let mut s = Session::new(Arc::new(protocol), credentials);
     s.open().unwrap();
 
     let hello = read_plain(&s.poll_transmit().unwrap());
@@ -132,6 +138,12 @@ fn full_handshake_with_rc4_both_ways() {
         let f = read_plain(&bytes);
         if f.id == 3426 {
             assert_eq!(f.reader().str().unwrap(), "T-1");
+        }
+        if f.id == 327 {
+            let mut r = f.reader();
+            assert_eq!(r.int().unwrap(), 401);
+            assert_eq!(r.str().unwrap(), "https://images/client/");
+            assert_eq!(r.str().unwrap(), "https://www/gamedata/external_variables/abc");
         }
         ids.push(f.id);
     }

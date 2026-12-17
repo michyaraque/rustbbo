@@ -10,6 +10,8 @@ use proto::session::Credentials;
 use crate::engine::net::Endpoint;
 use crate::host::{Boot, Client, Ctx, Event, NetCommand};
 
+const CLIENT_URL: &str = "flash.client.url";
+
 #[derive(Default)]
 pub struct Login {
     pending: Option<Receiver<Result<boot::Booted, String>>>,
@@ -34,13 +36,19 @@ impl Login {
         if self.ticket.is_empty() && local.is_none() {
             return;
         }
-        let (machine_id, fingerprint) = boot::identity(ctx.state.settings.cache_dir.as_deref());
+        let identity = crate::identity::load(ctx.state.settings.cache_dir.as_deref());
         let endpoint = Endpoint {
             url: local.clone().unwrap_or_else(|| hotel::websocket_url(&self.hotel)),
             subprotocol: boot.protocol.subprotocol.clone(),
             origin: local.is_none().then(|| hotel::origin(&self.hotel)),
         };
-        let credentials = Credentials { ticket: self.ticket.clone(), machine_id, fingerprint };
+        let credentials = Credentials {
+            ticket: self.ticket.clone(),
+            machine_id: identity.machine_id,
+            fingerprint: identity.fingerprint,
+            client_url: boot.gamedata.variables.get(CLIENT_URL).unwrap_or_default(),
+            variables_url: hotel::variables_url(&self.hotel, &boot.gamedata),
+        };
         ctx.state.net.commands.push(NetCommand::Connect { endpoint, protocol: boot.protocol, credentials });
     }
 }
