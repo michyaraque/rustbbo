@@ -19,16 +19,16 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **33.4%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **35.7%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 225 | 637 | 35.3 |
-| outgoing messages sent | 194 | 618 | 31.4 |
-| protocol (overall) | 419 | 1255 | 33.4 |
-| interfaces (window layouts the reference uses, loaded by the port) | 130 | 584 | 22.3 |
+| incoming messages handled | 237 | 637 | 37.2 |
+| outgoing messages sent | 211 | 618 | 34.1 |
+| protocol (overall) | 448 | 1255 | 35.7 |
+| interfaces (window layouts the reference uses, loaded by the port) | 139 | 584 | 23.8 |
 | roadmap items checked (only what has been planned so far) | 71 | 113 | 62.8 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
 
@@ -36,8 +36,8 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 
 | Bundle | Done | Total | % |
 |---|---|---|---|
-| avatar-editor-com | 0 | 7 | 0.0 |
-| catalog-com | 19 | 77 | 24.7 |
+| avatar-editor-com | 5 | 7 | 71.4 |
+| catalog-com | 21 | 77 | 27.3 |
 | communication-demo-com | 0 | 3 | 0.0 |
 | friend-bar-com | 6 | 55 | 10.9 |
 | friend-list-com | 12 | 14 | 85.7 |
@@ -45,13 +45,13 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | groups-com | 10 | 17 | 58.8 |
 | help-com | 2 | 45 | 4.4 |
 | inventory-com | 4 | 15 | 26.7 |
-| messenger-com | 1 | 2 | 50.0 |
+| messenger-com | 2 | 2 | 100.0 |
 | moderation-com | 0 | 12 | 0.0 |
 | navigator-com | 12 | 32 | 37.5 |
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 5 | 8 | 62.5 |
 | quest-engine-com | 14 | 24 | 58.3 |
-| room-ui-com | 15 | 155 | 9.7 |
+| room-ui-com | 16 | 155 | 10.3 |
 | toolbar-com | 11 | 32 | 34.4 |
 | user-defined-room-events-com | 8 | 34 | 23.5 |
 | window-manager-com | 7 | 34 | 20.6 |
@@ -90,7 +90,7 @@ Status: done, partial, missing.
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
 | game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
 | game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
-| game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats, report |
+| game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats |
 | game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members, extended profile (new_extended_profile: badges with details popup, relationships, groups list with favourite and details, add friend, rooms, block and unblock with the block list; every reference entry point); no guild creation and management |
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
@@ -206,7 +206,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] remaining special furni visualizations: external image, guild, badge display, planet system, party beamer, fireworks, cuboid, water area, youtube, mannequin, cuckoo clock sound, sound block speed
 - [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
 - [x] window stacking: clicking a window brings it above the others (window manager z-order and activation)
-- [ ] habbicons / chat stickers ("stickermoji"): picker and rendering in chat and messenger (`game/habbicons`, `game/messenger/habbicons`)
+- [x] habbicons: store, asset manager, hub, purchase confirmation, chat input selector, room bubbles (`game_habbicons`, `client::habbicons`)
+- [ ] habbicons in the messenger (picker, message bubbles, SendHabbicon) and catalog habbicon products
 - [ ] avatar editor and wardrobe (`avatar-editor-com`)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
 - [ ] group management: the Manage buttons open nothing (GuildManagementWindowCtrl, badge editor, colours, settings; see phase D)
@@ -228,6 +229,10 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] bot and pet context views (name bubble with fade) and bot/pet infostands
 - [ ] blocked users (BlockedUsersManager) in the avatar menu and infostand
 - [ ] infostand badge details popup, rarity glow and group badge click
+
+- [x] avatar editor (clothes window): categories, palettes, club rules, wardrobe, hot looks, collectibles, save (game_avatar_editor)
+- [ ] avatar editor: effects list, HC center links, mandatory parts on hot look and wardrobe images
+- [x] engine ticks while the window is hidden or occluded (logic decoupled from drawing)
 
 ## 4. Verification
 
