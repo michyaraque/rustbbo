@@ -419,9 +419,8 @@ impl FurniStand {
             if let (Some((border, Some(list))), Some(image)) = (list, image) {
                 let center =
                     [(left + border.x + list.x + image.x + image.w / 2) as f32, (top + border.y + list.y + image.y + image.h / 2) as f32];
-                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+                self.quads.clear();
                 if let Some(f) = state.furni.floor.get(&id) {
-                    self.quads.clear();
                     self.images.preview(
                         &mut state.assets,
                         &boot.gamedata,
@@ -429,10 +428,10 @@ impl FurniStand {
                         center,
                         &mut self.quads,
                     );
-                    for q in &self.quads {
-                        frame.overlay.push(*q);
-                    }
                 }
+                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                    .with_content(&self.quads)
+                    .window(window, &mut state.ui);
                 return;
             }
         }

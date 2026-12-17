@@ -34,6 +34,7 @@ pub struct WindowPainter<'a> {
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
     pub bitmaps: &'a [(&'a str, &'a [Quad])],
+    pub content: &'a [Quad],
 }
 
 fn channel(value: u32, shift: u32, mul: f32) -> u32 {
@@ -266,11 +267,16 @@ pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut Text
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[] }
+        Self { ui, assets, text, out, bitmaps: &[], content: &[] }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
         self.bitmaps = bitmaps;
+        self
+    }
+
+    pub fn with_content(mut self, content: &'a [Quad]) -> Self {
+        self.content = content;
         self
     }
 
@@ -279,6 +285,7 @@ impl<'a> WindowPainter<'a> {
         if window.visible {
             let start = self.out.quads.len();
             self.retained(Slot::Window(window.id()), &window.root, window.origin);
+            self.out.quads.extend_from_slice(self.content);
             window.claim(frame, start..self.out.quads.len());
             if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
                 self.tool_tip(&hint, window.context, frame);
@@ -305,6 +312,14 @@ impl<'a> WindowPainter<'a> {
         }
         frame.tips.window = tip;
         frame.activate(id);
+    }
+
+    pub fn passive(&mut self, window: &ui::window::Window, frame: &mut ui::window::Frame) {
+        if window.visible {
+            let start = self.out.quads.len();
+            self.retained(Slot::Window(window.id()), &window.root, window.origin);
+            frame.claim_window(window.id(), window.context, Rect::default(), None, start..self.out.quads.len());
+        }
     }
 
     pub fn paint(&mut self, root: &Node, origin: (i32, i32)) {

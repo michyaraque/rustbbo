@@ -216,7 +216,9 @@ impl Module<Client> for WallItems {
                         let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
                         self.mover.clear();
                         self.images.icon(&mut state.assets, &boot.gamedata, &item.class, color_index(&item.class), mouse, &mut self.mover);
+                        let start = frame.overlay.quads.len();
                         frame.overlay.quads.extend_from_slice(&self.mover);
+                        state.ui.float(start..frame.overlay.quads.len());
                         continue;
                     }
                 },
