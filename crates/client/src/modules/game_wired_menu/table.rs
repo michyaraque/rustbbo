@@ -454,6 +454,15 @@ impl<R: TableRow> Table<R> {
         if let Some(items) = root.find_mut("table_items") {
             let w = items.rect.w;
             items.resize(w, items_h);
+            let fits = total <= items_h;
+            let bar = items.children.iter().position(ui::scrollbar::is_scrollbar);
+            if let Some(i) = bar.filter(|_| fits) {
+                items.children[i].visible = false;
+                if let Some(list) = items.find_tag_mut("_ITEMLIST") {
+                    let h = list.rect.h;
+                    list.resize(w - list.rect.x, h);
+                }
+            }
             if let Some(list) = items.find_tag_mut("_ITEMLIST") {
                 let mut spacer_top = list.children.first().cloned().unwrap_or_default();
                 let mut spacer_bottom = list.children.last().cloned().unwrap_or_default();

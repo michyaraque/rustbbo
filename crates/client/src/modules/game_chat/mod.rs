@@ -121,6 +121,12 @@ impl Module<Client> for Chat {
                 }),
                 Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
                 Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
+                Some(commands::Command::WiredMenu(link)) => {
+                    if let Some(link) = crate::modules::game_wired_menu::MenuLink::parse(link) {
+                        ctx.emit(Event::WiredMenu(link));
+                    }
+                }
+                Some(commands::Command::PlayTest) => ctx.emit(Event::WiredMenu(crate::modules::game_wired_menu::MenuLink::SwitchPlayTest)),
                 None => {
                     let style = chat_style(ctx);
                     let out = with_modes(ctx, |m| m.split(text.trim()));

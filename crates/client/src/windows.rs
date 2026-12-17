@@ -406,8 +406,19 @@ const ENABLEABLE: [&str; 9] = [
     "selectable_button",
     "tooltip",
 ];
-const CONTAINERS: [&str; 10] =
-    ["container", "border", "background", "frame", "header", "region", "boxsizer", "shape", "activator", "tab_container_button"];
+const CONTAINERS: [&str; 11] = [
+    "container",
+    "border",
+    "background",
+    "frame",
+    "header",
+    "region",
+    "boxsizer",
+    "shape",
+    "activator",
+    "tab_container_button",
+    "container_button",
+];
 const SELECTORS: [&str; 2] = ["selector", "selector_list"];
 
 fn blend_tag(node: &mut Node) -> f32 {
