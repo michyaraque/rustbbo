@@ -4,7 +4,7 @@ use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
-use crate::host::{Client, Ctx, Frame, State, Stats};
+use crate::host::{Client, Ctx, Frame, Phase, State, Stats};
 
 const SAMPLE_PERIOD: f32 = 0.5;
 const MARGIN: f32 = 4.0;
@@ -13,6 +13,7 @@ const BELOW_STATUS: f32 = 18.0;
 const TEXT_COLOR: u32 = 0xFFFFFF;
 const BACKDROP_ALPHA: u8 = 170;
 const MIB: f64 = 1024.0 * 1024.0;
+const PHASES_PER_LINE: usize = 4;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 struct Process {
@@ -64,6 +65,18 @@ fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, process
         lines.truncate(7);
     } else {
         lines[7].push_str(&stats.adapter);
+    }
+    for row in Phase::ALL.chunks(PHASES_PER_LINE) {
+        let mut line = String::new();
+        for &phase in row {
+            let _ = write!(line, "{} {:.1}  ", phase.label(), stats.phases[phase as usize]);
+        }
+        lines.push(line);
+    }
+    for &(name, cost) in stats.top_modules.iter().filter(|(name, _)| !name.is_empty()) {
+        let mut line = String::new();
+        let _ = write!(line, "{name} {cost:.2} ms");
+        lines.push(line);
     }
 }
 
@@ -134,11 +147,12 @@ mod tests {
             quads: 1200,
             draw_calls: 9,
             adapter: "Test GPU (Vulkan)".into(),
+            ..Stats::default()
         };
         let mut lines = Vec::new();
         compose(&mut lines, &stats, Some(42), Process { ram: 300 << 20, cpu: 12.0 });
         assert_eq!(
-            lines,
+            lines[..8],
             [
                 "FPS 60",
                 "Frame 16.00 ms",
@@ -154,7 +168,8 @@ mod tests {
         compose(&mut lines, &Stats::default(), None, Process::default());
         assert_eq!(lines[2], "Ping -");
         assert_eq!(lines[3], "GPU -");
-        assert_eq!(lines.len(), 7);
+        assert_eq!(lines.len(), 9);
+        assert_eq!(lines[7], "net 0.0  assets 0.0  update 0.0  draw 0.0  ");
         assert_eq!(lines[0].capacity(), capacity);
     }
 }

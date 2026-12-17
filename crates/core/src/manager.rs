@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use ahash::{AHashMap, AHashSet};
 use proto::wire::Reader;
 
@@ -8,7 +10,11 @@ struct Entry<H: Host> {
     manifest: Manifest,
     create: fn() -> Box<dyn Module<H>>,
     instance: Option<Box<dyn Module<H>>>,
+    spent: f32,
+    cost: f32,
 }
+
+const COST_SMOOTHING: f32 = 0.1;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ModuleError {
@@ -74,7 +80,7 @@ impl<H: Host> Modules<H> {
         let m = M::MANIFEST;
         assert!(!self.by_name.contains_key(m.name), "module {} registered twice", m.name);
         self.by_name.insert(m.name, self.entries.len());
-        self.entries.push(Entry { manifest: m, create: create::<H, M>, instance: None });
+        self.entries.push(Entry { manifest: m, create: create::<H, M>, instance: None, spent: 0.0, cost: 0.0 });
         self
     }
 
@@ -221,7 +227,9 @@ impl<H: Host> Modules<H> {
         for &i in targets {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {
+                let start = Instant::now();
                 m.packet(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, name, &mut Reader::new(body));
+                entry.spent += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
         self.settle(state);
@@ -232,7 +240,9 @@ impl<H: Host> Modules<H> {
         for &i in &self.order {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {
+                let start = Instant::now();
                 m.update(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, dt);
+                entry.spent += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
         self.settle(state);
@@ -242,9 +252,19 @@ impl<H: Host> Modules<H> {
         for &i in &self.drawers {
             let entry = &mut self.entries[i];
             if let Some(m) = entry.instance.as_mut() {
+                let start = Instant::now();
                 m.draw(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, out);
+                entry.spent += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
+        for entry in &mut self.entries {
+            entry.cost += (entry.spent - entry.cost) * COST_SMOOTHING;
+            entry.spent = 0.0;
+        }
+    }
+
+    pub fn costs(&self) -> impl Iterator<Item = (&'static str, f32)> + '_ {
+        self.entries.iter().filter(|e| e.instance.is_some()).map(|e| (e.manifest.name, e.cost))
     }
 
     pub fn emit(&mut self, state: &mut H::State, event: H::Event) {
