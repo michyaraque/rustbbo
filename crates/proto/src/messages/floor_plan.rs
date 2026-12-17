@@ -18,15 +18,7 @@ pub struct UpdateFloorProperties {
 
 impl UpdateFloorProperties {
     pub fn map_only(map: String) -> Self {
-        Self {
-            map,
-            door_x: UNSET,
-            door_y: UNSET,
-            door_direction: UNSET,
-            wall_thickness: UNSET,
-            floor_thickness: UNSET,
-            wall_height: UNSET,
-        }
+        Self { map, door_x: UNSET, door_y: UNSET, door_direction: UNSET, wall_thickness: UNSET, floor_thickness: UNSET, wall_height: UNSET }
     }
 }
 

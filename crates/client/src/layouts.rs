@@ -183,3 +183,14 @@ impl LandingLayouts {
         })
     }
 }
+
+pub struct FloorPlanLayouts {
+    pub editor: Layout,
+    pub import_export: Layout,
+}
+
+impl FloorPlanLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { editor: parse("floor_plan_editor_bc_xml")?, import_export: parse("floor_plan_export_import_xml")? })
+    }
+}

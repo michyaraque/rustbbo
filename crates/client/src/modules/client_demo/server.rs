@@ -12,6 +12,7 @@ use super::achievements;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
+use super::floor_plan::{self, DemoFloorPlan};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
 use super::landing::{self, DemoLanding};
@@ -100,6 +101,7 @@ fn serve(
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
     let mut habbicons = DemoHabbicons::default();
+    let mut floor_plan = DemoFloorPlan::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -136,8 +138,10 @@ fn serve(
                     })?;
                     DemoClothing::send_owned_sets(&mut out)?;
                     habbicons.send_login(&mut out)?;
+                    DemoFloorPlan::send_login(&mut out)?;
                 }
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
+                name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
@@ -221,6 +225,7 @@ fn serve(
                 "OpenFlatConnection" => {
                     let id = r.int().unwrap_or(0);
                     room.enter(&mut out)?;
+                    floor_plan.enter_room(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
                         w.int(id).bool(navigator::owns(id));
                     })?;
