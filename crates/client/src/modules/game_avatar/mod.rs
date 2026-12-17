@@ -5,7 +5,7 @@ mod rotation;
 #[cfg(test)]
 mod tests;
 
-use crate::wired_effects::{EffectTarget, WiredEffects};
+use crate::wired_effects::{EffectTarget, GlowScratch, WiredEffects};
 use ahash::AHashMap;
 use avatar::compose::{Composer, Gesture, Placed, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
@@ -57,6 +57,8 @@ pub struct Avatars {
     placeholder: Vec<FigureEntry>,
     rotation: Option<(i32, DragRotation)>,
     pet_key: String,
+    glow: GlowScratch,
+    image: Vec<::render::Quad>,
 }
 
 fn own_unit(state: &crate::host::State) -> Option<i32> {
@@ -316,7 +318,10 @@ impl Module<Client> for Avatars {
             painter: &mut frame.painter,
             placeholder: &self.placeholder,
             scale: Scale::Large,
-            click_through: false,
+            compositions: &mut state.compositions,
+            glow: &mut self.glow,
+            image: &mut self.image,
+            wired: Default::default(),
         };
         let scale = view.geometry.scale() as i32;
         for u in state.units.map.values_mut() {
@@ -328,12 +333,14 @@ impl Module<Client> for Avatars {
                     gamedata: painter.gamedata,
                     assets: painter.assets,
                     painter: painter.painter,
+                    compositions: painter.compositions,
+                    glow: painter.glow,
                     scale,
                     key: &mut self.pet_key,
                 }
                 .paint(pet, u.info.index, at, depth, time_ms, wired),
                 None => {
-                    painter.click_through = wired.click_through;
+                    painter.wired = wired;
                     painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms)
                 }
             };

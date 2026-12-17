@@ -36,6 +36,7 @@ struct Instance {
     @location(8) clip: vec4<f32>,
     @location(9) chain: u32,
     @location(10) layer: u32,
+    @location(11) opacity: f32,
 };
 
 struct VsOut {
@@ -71,7 +72,7 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     }
     out.t = t + inst.uv_offset;
     out.uv_rect = inst.uv_rect;
-    out.color = inst.color;
+    out.color = vec4(inst.color.rgb, inst.color.a * inst.opacity);
     out.add = inst.add.rgb;
     out.local = inst.origin + inst.axis_x * c.x + inst.axis_y * c.y;
     out.clip = inst.clip;
@@ -204,4 +205,18 @@ fn filtered(in: VsOut, uv: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
         c = apply_matrix(c, f.after[i]);
     }
     return c;
+}
+
+@fragment
+fn fs_silhouette(in: VsOut) -> @location(0) vec4<f32> {
+    let size = vec2<f32>(textureDimensions(page));
+    let half_texel = 0.5 / size;
+    var f = fract(in.t);
+    if (in.t.x >= 1.0 && f.x == 0.0) { f.x = 1.0; }
+    if (in.t.y >= 1.0 && f.y == 0.0) { f.y = 1.0; }
+    let uv = clamp(in.uv_rect.xy + f * in.uv_rect.zw, in.uv_rect.xy + half_texel, in.uv_rect.xy + in.uv_rect.zw - half_texel);
+    if (textureSampleLevel(page, page_sampler, uv, in.layer, 0.0).a <= 0.0) {
+        discard;
+    }
+    return vec4(1.0);
 }

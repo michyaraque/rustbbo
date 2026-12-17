@@ -242,6 +242,7 @@ pub struct State {
     pub furni_filters: FurniFilters,
     pub wired_effects: crate::wired_effects::WiredEffects,
     pub wired_environment: proto::messages::WiredEnvironment,
+    pub compositions: crate::engine::compose::Compositions,
     pub placing: Option<Placement>,
     pub social: crate::social::Social,
     pub hud: HudLayout,

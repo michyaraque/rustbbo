@@ -1,7 +1,11 @@
 use avatar::compose::{CanvasRect, Carry, Composer, Gesture, Placed, Pose, Posture, Scale};
 use avatar::figure::FigureEntry;
 use proto::messages::UnitKind;
-use render::Quad;
+use render::{ComposeKind, Filter, Quad};
+use room::wired_effect::Look as WiredLook;
+
+use crate::engine::compose::{CompositeKey, Compositions, Purpose};
+use crate::wired_effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
 
 use super::Unit;
 use crate::content::AvatarContent;
@@ -53,7 +57,10 @@ pub struct AvatarPainter<'a> {
     pub painter: &'a mut Painter,
     pub scale: Scale,
     pub placeholder: &'a [FigureEntry],
-    pub click_through: bool,
+    pub compositions: &'a mut Compositions,
+    pub glow: &'a mut GlowScratch,
+    pub image: &'a mut Vec<Quad>,
+    pub wired: WiredLook,
 }
 
 pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
@@ -106,27 +113,66 @@ impl AvatarPainter<'_> {
             && let Some((tex, _)) = lib.sprite(&shadow)
         {
             let y = if can_stand_up { sy_sitting } else { sy };
-            self.painter.push(depth + 1.0, Quad::sprite(tex, at[0] + sx, at[1] + y, false).tint(0xFFFFFF, 50));
+            let shadow = Quad::sprite(tex, at[0] + sx, at[1] + y, false).tint(0xFFFFFF, 50).opacity(self.wired.alpha_multiplier as f32);
+            self.painter.push(depth + 1.0, shadow);
             let (left, top) = (sx as i32, y as i32);
             shadow_bounds = Some(SpriteBounds { left, top, right: left + tex.w as i32, bottom: top + tex.h as i32 });
         }
         let bounds = SpriteBounds::avatar(composer.canvas(), parts);
         let map = &self.content.map;
         let count = parts.len();
+        let filter = sprite_filter(None, &self.wired.highlight);
+        let composed = self.wired.alpha_multiplier != 1.0 || filter.is_some();
+        let glows = glow_kind(&self.wired.highlight).is_some();
+        self.image.clear();
+        self.glow.clear();
         for (i, p) in parts.iter().enumerate() {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255);
             let sort = depth - 0.01 + (count - i) as f64 * 1e-7;
-            if !self.click_through {
+            if !self.wired.click_through {
                 self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
             }
-            self.painter.push(sort, quad);
+            if glows {
+                self.glow.add_source(GlowSource { tex, x: p.x, y: p.y, flip: p.mirrored, depth: sort - depth });
+            }
+            if composed {
+                self.image.push(quad);
+            } else {
+                self.painter.push(sort, quad);
+            }
+        }
+        if composed {
+            self.draw_image(unit.info.index, depth, filter.as_ref());
+        }
+        if glows {
+            let out = GlowTarget { painter: self.painter, compositions: self.compositions, target: EffectTarget::Unit(unit.info.index), at, depth };
+            self.glow.finish_with_alpha(out, &self.wired, avatar_composite_alpha(&self.wired));
         }
         match (bounds, shadow_bounds) {
             (Some(a), Some(b)) => Some(a.union(b)),
             (a, b) => a.or(b),
         }
+    }
+
+    fn draw_image(&mut self, index: i32, depth: f64, filter: Option<&Filter>) {
+        let Some(first) = self.image.first() else { return };
+        let (mut left, mut top, mut right, mut bottom) = (first.origin[0], first.origin[1], first.origin[0], first.origin[1]);
+        for q in self.image.iter() {
+            left = left.min(q.origin[0]);
+            top = top.min(q.origin[1]);
+            right = right.max(q.origin[0] + q.axis_x[0]);
+            bottom = bottom.max(q.origin[1] + q.axis_y[1]);
+        }
+        for q in self.image.iter_mut() {
+            q.origin = [q.origin[0] - left, q.origin[1] - top];
+        }
+        let size = ((right - left) as u32, (bottom - top) as u32);
+        let key = CompositeKey { target: EffectTarget::Unit(index), purpose: Purpose::Image };
+        let tex = self.compositions.request(key, size, ComposeKind::Image, self.image);
+        let quad = Quad::sprite(tex, left, top, false).opacity(self.wired.alpha_multiplier as f32);
+        self.painter.push_filtered(depth - 0.01, quad, filter);
     }
 
     fn compose(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose, parts: &mut Vec<Placed>) {

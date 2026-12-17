@@ -49,7 +49,7 @@ pub(crate) struct GpuFilter {
     after: [GpuMatrix; MAX_AFTER],
 }
 
-fn edge_weight(size: f32) -> f32 {
+pub(crate) fn edge_weight(size: f32) -> f32 {
     let radius = (size - 1.0) / 2.0;
     let inner = radius.ceil() - 1.0;
     ((radius - inner) * 255.0).floor() / 255.0

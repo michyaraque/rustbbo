@@ -222,7 +222,17 @@ impl DemoRoom {
                 highlights: vec![
                     (1004, WiredHighlight { highlight_type: 3, strength: 60, color: 0x3399FF, animation: 0, easing: 0 }),
                     (1007, WiredHighlight { highlight_type: 2, strength: 100, color: 0, animation: 0, easing: 0 }),
+                    (1003, WiredHighlight { highlight_type: 0, strength: 100, color: 0xFFCC00, animation: 0, easing: 0 }),
+                    (1002, WiredHighlight { highlight_type: 5, strength: 80, color: 0xFF3366, animation: 0, easing: 0 }),
+                    (-2002, WiredHighlight { highlight_type: 1, strength: 100, color: 0x66FFCC, animation: 0, easing: 0 }),
                 ],
+            };
+            state.write(w);
+        })?;
+        out.send("WiredUserVisualizationState", |w| {
+            let state = WiredVisualizationState {
+                transparencies: vec![(2, WiredTransparency { transparency: 40, allow_click_through: false, easing: 0 })],
+                highlights: vec![(1, WiredHighlight { highlight_type: 0, strength: 100, color: 0x33FF66, animation: 0, easing: 0 })],
             };
             state.write(w);
         })?;

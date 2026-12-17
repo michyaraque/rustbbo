@@ -106,6 +106,13 @@ impl FurniVisualization {
         &self.layers
     }
 
+    pub fn body_layers(&self) -> &[Layer] {
+        match self.slots.last() {
+            Some(Some(_)) => &self.layers[..self.layers.len() - 1],
+            _ => &self.layers,
+        }
+    }
+
     pub fn set_direction(&mut self, degrees: i32) {
         if degrees != self.look.direction_degrees {
             self.look.direction_degrees = degrees;

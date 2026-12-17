@@ -24,6 +24,7 @@ pub struct Quad {
     pub greyscale: bool,
     pub blend: Blend,
     pub filter: Option<FilterId>,
+    pub opacity: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -73,7 +74,13 @@ impl Quad {
             greyscale: false,
             blend: Blend::Normal,
             filter: None,
+            opacity: 1.0,
         }
+    }
+
+    pub fn opacity(mut self, opacity: f32) -> Self {
+        self.opacity = opacity;
+        self
     }
 
     pub fn scaled(mut self, w: f32, h: f32) -> Self {

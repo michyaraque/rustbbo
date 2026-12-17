@@ -1,0 +1,78 @@
+use render::{ComposeKind, Composite, OuterGlow, Quad, headless};
+
+const SIZE: usize = 16;
+const PAD: usize = 6;
+const SQUARE: usize = 4;
+const BLUR: f64 = 4.0;
+const STRENGTH: f64 = 2.0;
+
+fn box_blur(input: &[f64], horizontal: bool) -> Vec<f64> {
+    let radius = (BLUR - 1.0) / 2.0;
+    let extent = radius.ceil() as i32;
+    let edge = ((radius - (extent - 1) as f64) * 255.0).floor() / 255.0;
+    let at = |x: i32, y: i32| input[y.clamp(0, SIZE as i32 - 1) as usize * SIZE + x.clamp(0, SIZE as i32 - 1) as usize];
+    (0..SIZE * SIZE)
+        .map(|i| {
+            let (x, y) = ((i % SIZE) as i32, (i / SIZE) as i32);
+            let total: f64 = (-extent..=extent)
+                .map(|o| {
+                    let w = if o.abs() < extent { 1.0 } else { edge };
+                    let v = if horizontal { at(x + o, y) } else { at(x, y + o) };
+                    v * w
+                })
+                .sum();
+            (total * (255.0 / BLUR) + 0.00001).floor() / 255.0
+        })
+        .collect()
+}
+
+fn expected() -> Vec<[u8; 3]> {
+    let inside = |i: usize| (PAD..PAD + SQUARE).contains(&(i % SIZE)) && (PAD..PAD + SQUARE).contains(&(i / SIZE));
+    let source: Vec<f64> = (0..SIZE * SIZE).map(|i| if inside(i) { 1.0 } else { 0.0 }).collect();
+    let blurred = box_blur(&box_blur(&source, true), false);
+    (0..SIZE * SIZE)
+        .map(|i| {
+            let glow = (blurred[i] * STRENGTH).clamp(0.0, 1.0) * (1.0 - source[i]);
+            [(glow * 255.0).round() as u8, 0, 0]
+        })
+        .collect()
+}
+
+#[test]
+fn outer_knockout_glow_matches_the_reference_filter() {
+    let Some(mut r) = headless() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let pixels = [[90u8, 160, 30, 255]; SQUARE * SQUARE];
+    let bytes: Vec<u8> = pixels.iter().flatten().copied().collect();
+    let sprite = r.upload(SQUARE as u32, SQUARE as u32, &bytes).unwrap();
+    let source = [Quad::sprite(sprite.rect, PAD as f32, PAD as f32, false)];
+    let glow = OuterGlow { color: 0xFF0000, alpha: 1.0, blur_x: BLUR, blur_y: BLUR, strength: STRENGTH };
+    let job = Composite { width: SIZE as u32, height: SIZE as u32, quads: &source, kind: ComposeKind::Glow { first: glow, second: None } };
+    let composed = r.compose(&job).unwrap();
+    let mut list = render::DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    let img = r.render_to_rgba((SIZE as u32, SIZE as u32), 1, &list);
+    for (i, want) in expected().iter().enumerate() {
+        let got = [img[i * 4], img[i * 4 + 1], img[i * 4 + 2]];
+        assert_eq!(&got, want, "pixel {},{}", i % SIZE, i / SIZE);
+    }
+}
+
+#[test]
+fn image_composition_keeps_the_sprite_pixels() {
+    let Some(mut r) = headless() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let bytes = [10u8, 20, 30, 255].repeat(4);
+    let sprite = r.upload(2, 2, &bytes).unwrap();
+    let source = [Quad::sprite(sprite.rect, 1.0, 1.0, false)];
+    let composed = r.compose(&Composite { width: 4, height: 4, quads: &source, kind: ComposeKind::Image }).unwrap();
+    let mut list = render::DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    let img = r.render_to_rgba((4, 4), 1, &list);
+    assert_eq!(&img[(4 + 1) * 4..(4 + 1) * 4 + 3], &[10, 20, 30]);
+    assert_eq!(&img[0..3], &[0, 0, 0]);
+}

@@ -15,7 +15,7 @@ use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
-use crate::wired_effects::{EffectTarget, sprite_filter};
+use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 pub struct Furni {
     pub object: FloorObject,
@@ -47,6 +47,7 @@ pub struct FurniLayer {
     visualizer: Visualizer,
     layers: Vec<Layer>,
     removals: Vec<(f64, i32, bool)>,
+    glow: GlowScratch,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -237,6 +238,8 @@ impl Module<Client> for FurniLayer {
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref());
+            let set = LayerSet { layers: f.visual.body_layers(), sheet, image, at, depth };
+            self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Floor(id), f.visual.wired_look(), set);
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)
