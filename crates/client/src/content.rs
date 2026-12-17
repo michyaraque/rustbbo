@@ -267,7 +267,21 @@ pub struct CatalogLayouts {
     pub confirmation: Layout,
     pub gift_wrapping: Layout,
     pub gift_palette_item: Layout,
+    pub pages: Vec<(&'static str, Layout)>,
 }
+
+pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
+    "info_duckets",
+    "info_loyalty",
+    "info_rentables",
+    "pets2",
+    "pets3",
+    "monkey",
+    "recycler_info",
+    "guild_frontpage",
+    "single_bundle",
+    "trophies",
+];
 
 pub struct UiContent {
     pub theme: Theme,
@@ -355,6 +369,12 @@ impl UiContent {
             confirmation: parse(7, "purchase_confirmation")?,
             gift_wrapping: parse(7, "gift_wrapping")?,
             gift_palette_item: parse(7, "gift_palette_item")?,
+            pages: CATALOG_PAGE_LAYOUTS
+                .iter()
+                .filter_map(|&code| {
+                    parse(7, &format!("layout_{code}")).map_err(|e| log::warn!("catalog layout {code}: {e}")).ok().map(|l| (code, l))
+                })
+                .collect(),
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let (style_menu, style_cell, font_cell) = (

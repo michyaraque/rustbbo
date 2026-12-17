@@ -11,7 +11,7 @@ mod search;
 mod tree;
 mod view;
 
-use assets::gamedata::color_index;
+use assets::gamedata::{FurniType, color_index};
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
@@ -25,10 +25,10 @@ use render::Quad;
 use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
 use self::gift::GiftDialog;
-use self::product::{alert, furni_of, is_wall, not_enough};
+use self::product::{alert, furni_of, is_badge, is_wall, not_enough, product_furni};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
-use self::view::{CANVAS, CatalogView, offer_slot};
+use self::view::{CANVAS, CatalogView, bundle_slot, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
@@ -50,6 +50,7 @@ const PREVIEW_DIRECTION: i32 = 90;
 const FRONT_LAYOUTS: [&str; 2] = ["frontpage4", "frontpage_featured"];
 const IMAGE_LIBRARY: &str = "${image.library.url}";
 const WALL_MIRRORED: i32 = 180;
+const BUNDLE_GRID: &str = "bundleGrid";
 
 #[derive(Default)]
 pub struct Catalog {
@@ -124,13 +125,22 @@ impl Catalog {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let (Some(page), Some(view)) = (self.page.as_ref(), self.view.as_ref()) else { return };
-        self.icons.resize_with(page.offers.len(), Default::default);
-        self.icons.truncate(page.offers.len());
-        for (i, (slot, offer)) in self.icons.iter_mut().zip(&page.offers).enumerate() {
-            slot.0 = offer_slot(i);
+        let bundle = self.selected.and_then(|i| page.offers.get(i)).filter(|_| view.has(BUNDLE_GRID));
+        let bundled = bundle.into_iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)));
+        let requests: Vec<(String, Option<&FurniType>)> = page
+            .offers
+            .iter()
+            .enumerate()
+            .map(|(i, o)| (offer_slot(i), furni_of(gamedata, o)))
+            .chain(bundled.enumerate().map(|(i, p)| (bundle_slot(i), product_furni(gamedata, p))))
+            .collect();
+        self.icons.resize_with(requests.len(), Default::default);
+        self.icons.truncate(requests.len());
+        for (slot, (name, furni)) in self.icons.iter_mut().zip(requests) {
+            slot.0 = name;
             slot.1.clear();
             let size = view.window.rect_of(&slot.0).map_or([36.0, 36.0], |r| [r.w as f32, r.h as f32]);
-            if let Some(kind) = furni_of(gamedata, offer) {
+            if let Some(kind) = furni {
                 let color = color_index(&kind.classname);
                 self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [size[0] / 2.0, size[1] / 2.0], &mut slot.1);
             }
