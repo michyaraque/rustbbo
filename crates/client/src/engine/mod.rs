@@ -72,6 +72,7 @@ impl Engine {
             area_selection: Default::default(),
             wired_permissions: Default::default(),
             placing: None,
+            placing_unit: None,
             social: Default::default(),
             hud: Default::default(),
             focus: None,
