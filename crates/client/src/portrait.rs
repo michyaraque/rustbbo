@@ -60,6 +60,26 @@ pub struct Faces<'a> {
 
 impl Faces<'_> {
     pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) {
+        let (portrait, crop) = icon.portrait();
+        self.compose(composer, figure, portrait, crop, icon.zoom(), out);
+        for q in out.iter_mut() {
+            *q = q.clip(icon.clip());
+        }
+    }
+
+    pub fn canvas(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, zoom: f32, out: &mut Vec<Quad>) {
+        self.compose(composer, figure, portrait, (0, 0), zoom, out);
+    }
+
+    fn compose(
+        &mut self,
+        composer: &mut Composer,
+        figure: &[FigureEntry],
+        portrait: Portrait,
+        crop: (i32, i32),
+        zoom: f32,
+        out: &mut Vec<Quad>,
+    ) {
         out.clear();
         let inputs = self.avatar.inputs();
         let (map, gamedata) = (&self.avatar.map, self.gamedata);
@@ -68,7 +88,6 @@ impl Faces<'_> {
             let (name, rev) = (map.name(lib), map.revision(lib));
             let _ = assets.library(name, || gamedata.figure_url(name, rev));
         });
-        let (portrait, crop) = icon.portrait();
         let mut parts: Vec<Placed> = Vec::new();
         composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
         let (ox, oy) = standing_origin();
@@ -76,10 +95,9 @@ impl Faces<'_> {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let (x, y) = (p.x - ox - crop.0, p.y - oy - crop.1);
-            let zoom = icon.zoom();
             let quad = Quad::sprite(tex, (x as f32 * zoom).floor(), (y as f32 * zoom).floor(), p.mirrored)
                 .scaled(tex.w as f32 * zoom, tex.h as f32 * zoom);
-            out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255).clip(icon.clip()));
+            out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
     }
 }

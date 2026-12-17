@@ -3,6 +3,7 @@ use ui::skin::State;
 
 use super::model::{Category, FriendEntry, Friends, OFFLINE, ONLINE, PAGE_SIZE, Request, RequestState, Requests, Search, TabId, Tabs};
 use crate::content::FriendListLayouts;
+use crate::localization::Params;
 
 const SELECTED_BG: u32 = 4290306812 & 0xFF_FFFF;
 const FRIEND_TEXT: u32 = 4278190080 & 0xFF_FFFF;
@@ -578,7 +579,7 @@ fn request_row(layouts: &FriendListLayouts, request: &Request, odd: bool) -> Nod
 fn search_rows(layouts: &FriendListLayouts, input: &Input, measure: &mut impl Measure, faces: &mut Vec<Face>) -> Vec<Node> {
     let Some(results) = input.search.results.as_ref() else { return Vec::new() };
     let caption = |hits: usize, none: &str, some: &str| {
-        if hits == 0 { measure.text(none) } else { measure.text(some).replace("%cnt%", &hits.to_string()) }
+        if hits == 0 { measure.text(none) } else { measure.text(some).fill_param("cnt", &hits.to_string()) }
     };
     let friends_caption = caption(results.friends.len(), "friendlist.search.nofriendsfound", "friendlist.search.friendscaption");
     let others_caption = caption(results.others.len(), "friendlist.search.noothersfound", "friendlist.search.otherscaption");

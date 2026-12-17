@@ -22,6 +22,7 @@ use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, FriendListAction, MessengerAction};
+use crate::localization::Params;
 use crate::portrait::{FaceIcon, Faces, LIST_FACE_SIZE};
 use crate::windows::WindowPainter;
 
@@ -314,8 +315,8 @@ impl FriendList {
 
     fn limit_alert(&self, ctx: &mut Ctx) {
         let summary = text(ctx, "friendlist.listfull.text")
-            .replace("%mylimit%", &self.limit(ctx).to_string())
-            .replace("%clublimit%", &self.requests.club_limit.to_string());
+            .fill_param("mylimit", &self.limit(ctx).to_string())
+            .fill_param("clublimit", &self.requests.club_limit.to_string());
         alert(ctx, "${friendlist.listfull.title}", summary);
     }
 
@@ -331,7 +332,7 @@ impl FriendList {
                 true
             });
         if asked {
-            let summary = text(ctx, "friendlist.friendrequestsent.text").replace("%user_name%", &name);
+            let summary = text(ctx, "friendlist.friendrequestsent.text").fill_param("user_name", &name);
             alert(ctx, "${friendlist.friendrequestsent.title}", summary);
         } else {
             self.limit_alert(ctx);

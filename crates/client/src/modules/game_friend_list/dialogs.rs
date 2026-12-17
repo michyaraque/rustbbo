@@ -2,6 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use crate::content::FriendListLayouts;
+use crate::localization::Params;
 
 pub const MESSAGE_LIMIT: usize = 120;
 
@@ -42,13 +43,13 @@ fn frame(template: &Node) -> Window {
 
 pub fn remove(layouts: &FriendListLayouts, ids: Vec<i32>, names: &str, text: impl Fn(&str) -> String) -> Dialog {
     let mut window = frame(&layouts.remove_confirm.root);
-    window.caption("remove_info", text("friendlist.removefriendconfirm.userlist").replace("%user_names%", names));
+    window.caption("remove_info", text("friendlist.removefriendconfirm.userlist").fill_param("user_names", names));
     Dialog { kind: DialogKind::Remove { ids }, window, placed: false, drag: None }
 }
 
 pub fn invite(layouts: &FriendListLayouts, ids: Vec<i32>, text: impl Fn(&str) -> String) -> Dialog {
     let mut window = frame(&layouts.invite_confirm.root);
-    window.caption("invite_summary", text("friendlist.invite.summary").replace("%count%", &ids.len().to_string()));
+    window.caption("invite_summary", text("friendlist.invite.summary").fill_param("count", &ids.len().to_string()));
     Dialog { kind: DialogKind::Invite { ids, message: String::new() }, window, placed: false, drag: None }
 }
 

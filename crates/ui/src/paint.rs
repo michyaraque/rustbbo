@@ -215,6 +215,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         if let (Some((s, state)), Some(r)) = (style, role(node)) {
             effect = effect.then(Effect::of(s, r, state));
         }
+        let unblended = effect;
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
@@ -264,7 +265,13 @@ impl<'a, S: Skins> Painter<'a, S> {
                 self.skinned(node, kind, rect, local, out);
             }
         }
-        let passed = Inherited { clip, effect: Effect { etching: None, ..local }, style };
+        let skin_only = node.params & PARENT_CONTEXT != 0
+            && !matches!(
+                &*node.kind,
+                "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "display_object_wrapper"
+            );
+        let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
+        let passed = Inherited { clip, effect: Effect { etching: None, ..inherited_effect }, style };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);
