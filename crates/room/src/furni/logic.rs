@@ -1,0 +1,127 @@
+use proto::messages::StuffValues;
+
+use super::behaviour::ModelData;
+
+const SCORE_INTERVAL: f64 = 50.0;
+const SCORE_MAX_TIME: f64 = 3000.0;
+const VOTE_INTERVAL: f64 = 33.0;
+const VOTE_MAX_TIME: f64 = 1000.0;
+const WIRED_ENABLED_KEY: &str = "is_wired_enabled";
+const CHANNEL_DEFAULT: u32 = 255;
+
+#[derive(Debug, Clone, Copy)]
+pub struct Ticker {
+    target: i32,
+    last_update: f64,
+    interval: f64,
+    base: f64,
+    max_time: f64,
+}
+
+impl Ticker {
+    fn new(base: f64, max_time: f64) -> Self {
+        Self { target: 0, last_update: 0.0, interval: base, base, max_time }
+    }
+
+    fn aim(&mut self, target: i32, current: i32, now: f64) {
+        self.target = target;
+        if target != current {
+            let distance = (target - current).abs() as f64;
+            self.interval = if distance * self.base > self.max_time { (self.max_time / distance).trunc() } else { self.base };
+            self.last_update = now;
+        }
+    }
+
+    fn step(&mut self, current: i32, now: f64) -> Option<i32> {
+        if current == self.target || now < self.last_update + self.interval {
+            return None;
+        }
+        let elapsed = now - self.last_update;
+        let mut steps = (elapsed / self.interval).trunc() as i32;
+        let sign = if self.target < current { -1 } else { 1 };
+        if steps > sign * (self.target - current) {
+            steps = sign * (self.target - current);
+        }
+        self.last_update = now - (elapsed - steps as f64 * self.interval);
+        Some(current + sign * steps)
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum Logic {
+    Plain,
+    Score(Ticker),
+    VoteCounter(Ticker),
+    VoteMajority,
+    Recolorable,
+    Chest,
+}
+
+impl Logic {
+    pub fn of(logic_type: &str) -> Self {
+        match logic_type {
+            "furniture_score" => Self::Score(Ticker::new(SCORE_INTERVAL, SCORE_MAX_TIME)),
+            "furniture_vote_counter" => Self::VoteCounter(Ticker::new(VOTE_INTERVAL, VOTE_MAX_TIME)),
+            "furniture_vote_majority" => Self::VoteMajority,
+            "furniture_recolorable" => Self::Recolorable,
+            "furniture_furnichest" | "furniture_coinschest" => Self::Chest,
+            _ => Self::Plain,
+        }
+    }
+
+    pub fn receive(&mut self, state: i32, values: &StuffValues, object_state: &mut i32, data: &mut ModelData, now: f64) {
+        match self {
+            Self::Score(ticker) => {
+                ticker.aim(state, *object_state, now);
+                return;
+            }
+            Self::VoteCounter(ticker) => {
+                if let StuffValues::VoteResult(result) = *values {
+                    if ticker.last_update == 0.0 {
+                        ticker.target = result;
+                        data.vote_count = Some(result);
+                        ticker.last_update = now;
+                    } else {
+                        ticker.aim(result, data.vote_count.unwrap_or(0), now);
+                    }
+                }
+            }
+            Self::VoteMajority => {
+                if let StuffValues::VoteResult(result) = *values {
+                    data.vote_result = Some(result);
+                }
+            }
+            Self::Recolorable => {
+                let channel = |key| {
+                    values
+                        .get(key)
+                        .filter(|v| (1..=3).contains(&v.len()) && v.bytes().all(|b| b.is_ascii_digit()))
+                        .and_then(|v| v.parse::<u32>().ok())
+                        .filter(|&v| v <= CHANNEL_DEFAULT)
+                        .unwrap_or(CHANNEL_DEFAULT)
+                };
+                data.recolor = Some(match values {
+                    StuffValues::Map(_) => (channel("r") << 16) | (channel("g") << 8) | channel("b"),
+                    _ => 0xFFFFFF,
+                });
+            }
+            Self::Chest => {
+                if let StuffValues::Map(_) = values {
+                    data.chest_wired = values.get(WIRED_ENABLED_KEY) == Some("1");
+                }
+            }
+            Self::Plain => {}
+        }
+        *object_state = state;
+    }
+
+    pub fn tick(&mut self, object_state: &mut i32, data: &mut ModelData, now: f64) -> bool {
+        match self {
+            Self::Score(ticker) => ticker.step(*object_state, now).map(|s| *object_state = s).is_some(),
+            Self::VoteCounter(ticker) => {
+                ticker.step(data.vote_count.unwrap_or(0), now).map(|count| data.vote_count = Some(count)).is_some()
+            }
+            _ => false,
+        }
+    }
+}

@@ -1,0 +1,169 @@
+use ahash::AHashMap;
+use assets::furni::FurniModel;
+use assets::library::{AssetFrame, Library};
+use proto::messages::StuffValues;
+
+use super::{FurniState, FurniVisualization, footprint};
+
+fn library(model: &str, names: &[&str]) -> Library {
+    let mut assets = AHashMap::new();
+    for (i, name) in names.iter().enumerate() {
+        let frame = AssetFrame { x: i as u16 * 4, y: 0, w: 4, h: 4, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false };
+        assets.insert((*name).into(), frame);
+    }
+    Library {
+        name: "test".into(),
+        assets,
+        sheet: None,
+        furni: FurniModel::from_json(serde_json::from_str(model).unwrap()),
+        palettes: Vec::new(),
+    }
+}
+
+fn drawn(vis: &FurniVisualization, lib: &Library) -> Vec<(String, i32, u8)> {
+    vis.layers()
+        .iter()
+        .map(|l| {
+            let name = lib.assets.iter().find(|(_, f)| **f == l.frame).map(|(n, _)| n.to_string()).unwrap_or_default();
+            (name, l.x, l.alpha)
+        })
+        .collect()
+}
+
+fn run(vis: &mut FurniVisualization, kind: &str, lib: &Library, steps: usize) -> Vec<Vec<(String, i32, u8)>> {
+    (0..steps)
+        .map(|i| {
+            vis.update(kind, lib, 64, i as f64 * 41.0);
+            drawn(vis, lib)
+        })
+        .collect()
+}
+
+#[test]
+fn sideways_furni_swap_their_dimensions() {
+    assert_eq!(footprint(2, 1, 0), (2, 1));
+    assert_eq!(footprint(2, 1, 90), (1, 2));
+    assert_eq!(footprint(2, 1, 270), (1, 2));
+    assert_eq!(footprint(0, 0, 180), (1, 1));
+}
+
+const LAMP: &str = r#"{"logicType":"furniture_multistate","visualizationType":"furniture_animated","visualizations":[{"size":64,"layerCount":1,"angle":45,
+    "directions":{"2":{}},
+    "animations":{"1":{"layers":{"0":{"loopCount":0,"frameSequences":{"0":{"frames":{"0":{"id":0},"1":{"id":1,"offsets":{"0":{"direction":2,"x":3}}}}}}}}},
+                  "2":{"transitionTo":1,"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":9}}}}}}}}}]}"#;
+
+#[test]
+fn animated_furni_play_transitions_then_loop_with_directional_offsets() {
+    let lib = library(LAMP, &["lamp_64_a_2_0", "lamp_64_a_2_1", "lamp_64_a_2_9", "lamp_64_sd_2_0"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 5);
+    vis.receive(0, StuffValues::Legacy);
+    let first = run(&mut vis, "lamp", &lib, 1);
+    assert_eq!(first[0], vec![("lamp_64_a_2_0".into(), 0, 255), ("lamp_64_sd_2_0".into(), 0, 48)]);
+    vis.receive(1, StuffValues::Legacy);
+    let seen: Vec<(String, i32)> = (1..6)
+        .map(|i| {
+            vis.update("lamp", &lib, 64, i as f64 * 41.0);
+            let d = drawn(&vis, &lib);
+            (d[0].0.clone(), d[0].1)
+        })
+        .collect();
+    assert_eq!(seen[0], ("lamp_64_a_2_9".into(), 0), "the transition into state 1 plays first");
+    assert!(seen[1..].contains(&("lamp_64_a_2_1".into(), 3)), "frame 1 carries its direction offset: {seen:?}");
+    assert!(seen[1..].contains(&("lamp_64_a_2_0".into(), 0)), "{seen:?}");
+}
+
+const CLOCK: &str = r#"{"logicType":"furniture_counter_clock","visualizationType":"furniture_counter_clock","visualizations":[{"size":64,"layerCount":3,"angle":45,
+    "layers":{"0":{"tag":"seconds_sprite"},"1":{"tag":"ten_seconds_sprite"},"2":{"tag":"minutes_sprite"}},"directions":{"2":{}}}]}"#;
+
+#[test]
+fn counter_clocks_show_the_state_as_minutes_and_seconds() {
+    let names: Vec<String> = (0..10).flat_map(|d| ["a", "b", "c"].map(|l| format!("clock_64_{l}_2_{d}"))).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let lib = library(CLOCK, &refs);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.receive(125, StuffValues::Legacy);
+    vis.update("clock", &lib, 64, 0.0);
+    let shown: Vec<String> = drawn(&vis, &lib).into_iter().map(|d| d.0).collect();
+    assert_eq!(shown, vec!["clock_64_a_2_5", "clock_64_b_2_0", "clock_64_c_2_2"]);
+}
+
+const SCORE: &str = r#"{"logicType":"furniture_score","visualizationType":"furniture_score_board","visualizations":[{"size":64,"layerCount":2,"angle":45,
+    "layers":{"0":{"tag":"ones_sprite"},"1":{"tag":"tens_sprite"}},"directions":{"2":{}}}]}"#;
+
+#[test]
+fn score_boards_count_towards_the_new_score() {
+    let names: Vec<String> = (0..10).flat_map(|d| ["a", "b"].map(|l| format!("score_64_{l}_2_{d}"))).collect();
+    let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+    let lib = library(SCORE, &refs);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.receive(12, StuffValues::Legacy);
+    vis.update("score", &lib, 64, 1000.0);
+    assert_eq!(vis.look().state, 0);
+    vis.update("score", &lib, 64, 1100.0);
+    assert_eq!(vis.look().state, 2, "two 50 ms steps passed");
+    vis.update("score", &lib, 64, 2000.0);
+    assert_eq!(vis.look().state, 12);
+    let shown: Vec<String> = drawn(&vis, &lib).into_iter().map(|d| d.0).collect();
+    assert_eq!(shown, vec!["score_64_a_2_2", "score_64_b_2_1"]);
+}
+
+const VOTES: &str = r#"{"logicType":"furniture_vote_counter","visualizationType":"furniture_vote_counter","visualizations":[{"size":64,"layerCount":1,"angle":45,
+    "layers":{"0":{"tag":"ones_sprite"}},"directions":{"2":{}}}]}"#;
+
+#[test]
+fn vote_counters_hide_their_digits_for_minus_one() {
+    let lib = library(VOTES, &["votes_64_a_2_0", "votes_64_a_2_7"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.receive(0, StuffValues::VoteResult(7));
+    vis.update("votes", &lib, 64, 0.0);
+    assert_eq!(drawn(&vis, &lib), vec![("votes_64_a_2_7".into(), 0, 255)]);
+    let mut hidden = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    hidden.receive(0, StuffValues::VoteResult(-1));
+    hidden.update("votes", &lib, 64, 0.0);
+    assert_eq!(hidden.layers().len(), 0, "digit -1 has no asset, the reference hides it anyway");
+}
+
+const BOTTLE: &str = r#"{"logicType":"furniture_bottle","visualizationType":"furniture_bottle","visualizations":[{"size":64,"layerCount":1,"angle":45,"directions":{"2":{}},
+    "animations":{"-1":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":100}}}}}}},
+                  "3":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":3}}}}}}},
+                  "12":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":12}}}}}}},
+                  "20":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":20}}}}}}}}}]}"#;
+
+#[test]
+fn bottles_spin_then_slow_down_to_the_result() {
+    let lib = library(BOTTLE, &["bottle_64_a_2_0", "bottle_64_a_2_3", "bottle_64_a_2_12", "bottle_64_a_2_20"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.receive(0, StuffValues::Legacy);
+    let mut time = 0.0;
+    let mut step = |vis: &mut FurniVisualization| {
+        vis.update("bottle", &lib, 64, time);
+        time += 41.0;
+        drawn(vis, &lib).first().map(|d| d.0.clone()).unwrap_or_default()
+    };
+    assert_eq!(step(&mut vis), "bottle_64_a_2_0");
+    vis.receive(-1, StuffValues::Legacy);
+    step(&mut vis);
+    vis.receive(3, StuffValues::Legacy);
+    let seen: Vec<String> = (0..6).map(|_| step(&mut vis)).collect();
+    let order: Vec<&str> = ["bottle_64_a_2_20", "bottle_64_a_2_12", "bottle_64_a_2_3"]
+        .into_iter()
+        .filter(|n| seen.iter().any(|s| s == n))
+        .collect();
+    assert_eq!(order, vec!["bottle_64_a_2_20", "bottle_64_a_2_12", "bottle_64_a_2_3"], "{seen:?}");
+    let first = |n: &str| seen.iter().position(|s| s == n).unwrap();
+    assert!(first("bottle_64_a_2_20") < first("bottle_64_a_2_12") && first("bottle_64_a_2_12") < first("bottle_64_a_2_3"));
+}
+
+const INVISIBLE: &str = r#"{"logicType":"furniture_basic","visualizationType":"furniture_static","visualizations":[{"size":64,"layerCount":2,"angle":45,
+    "layers":{"1":{"tag":"invisible"}},"directions":{"2":{}}}]}"#;
+
+#[test]
+fn invisible_layers_vanish_when_the_room_hides_them() {
+    let lib = library(INVISIBLE, &["box_64_a_2_0", "box_64_b_2_0"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.update("box", &lib, 64, 0.0);
+    assert_eq!(vis.layers()[1].alpha, 255);
+    vis.set_invisible_hidden(true);
+    vis.update("box", &lib, 64, 41.0);
+    assert_eq!((vis.layers()[1].alpha, vis.layers()[1].ignore_mouse), (0, true));
+}

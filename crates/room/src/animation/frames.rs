@@ -30,7 +30,7 @@ pub fn size_value(model: &FurniModel, scale: i32) -> i32 {
 }
 
 fn animation(size: Option<&SizeData>, id: i32) -> Option<&assets::furni::Animation> {
-    size.and_then(|s| u32::try_from(id).ok().and_then(|id| s.animation(id)))
+    size.and_then(|s| s.animation(id as u32))
 }
 
 pub fn has_animation(size: Option<&SizeData>, id: i32) -> bool {

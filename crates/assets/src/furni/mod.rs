@@ -1,11 +1,13 @@
 mod animation;
 mod pet;
+mod visualization;
 
 use serde::Deserialize;
 use serde_json::Value;
 
 pub use animation::{Animation, AnimationLayer, DirectionalOffset, Frame, Sequence, TRANSITION_FROM, TRANSITION_TO};
 pub use pet::{ANIMATION_NOT_DEFINED, PetPostures, layer_id_for_tag};
+pub use visualization::Visualization;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -76,19 +78,10 @@ pub struct SizeData {
     pub pet: Option<PetPostures>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum VisualizationKind {
-    Static,
-    Animated,
-    Pet,
-    Room,
-    Other,
-}
-
 #[derive(Debug, Clone)]
 pub struct FurniModel {
     pub logic_type: Box<str>,
-    pub kind: VisualizationKind,
+    pub visualization: Visualization,
     pub dimensions: [f32; 3],
     pub directions: Vec<u16>,
     pub sizes: Vec<SizeData>,
@@ -194,19 +187,7 @@ fn parse_size(v: &Value, pet: bool) -> Option<Option<SizeData>> {
 impl FurniModel {
     pub fn from_json(json: FurniJson) -> Option<Self> {
         let vis = json.visualization_type?;
-        let kind = match vis.as_str() {
-            "furniture_static"
-            | "furniture_label"
-            | "furniture_region"
-            | "furniture_gift_wrapped"
-            | "furniture_billboard"
-            | "furniture_background"
-            | "furniture_stickie" => VisualizationKind::Static,
-            "pet_animated" => VisualizationKind::Pet,
-            "room" => VisualizationKind::Room,
-            v if v.starts_with("furniture_") || v == "tile_cursor" => VisualizationKind::Animated,
-            _ => VisualizationKind::Other,
-        };
+        let visualization = Visualization::parse(&vis);
         let sound_sample = sound_sample(json.logic.as_ref());
         let model = json.logic.as_ref().and_then(|l| l.get("model"));
         let dims = model.and_then(|m| m.get("dimensions"));
@@ -216,7 +197,7 @@ impl FurniModel {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(|d| num(Some(d)).map(|d| d as u16)).collect())
             .unwrap_or_default();
-        let pet = kind == VisualizationKind::Pet;
+        let pet = visualization == Visualization::Pet;
         let mut sizes = Vec::new();
         for v in json.visualizations.unwrap_or_default() {
             sizes.extend(parse_size(&v, pet)?);
@@ -224,7 +205,7 @@ impl FurniModel {
         sizes.sort_by_key(|s| s.size);
         Some(Self {
             logic_type: json.logic_type.unwrap_or_default().into(),
-            kind,
+            visualization,
             dimensions: [dim("x"), dim("y"), dim("z")],
             directions,
             sizes,
@@ -376,7 +357,7 @@ mod tests {
         assert_eq!((l1.depth, l1.ink, l1.ignore_mouse), (0.03, Ink::Add, true));
         assert_eq!(s.color(2, 2), 5395026);
         assert_eq!(s.color(2, 1), 0xFFFFFF);
-        assert_eq!(m.kind, VisualizationKind::Static);
+        assert_eq!(m.visualization, Visualization::Static);
     }
 
     #[test]
@@ -393,6 +374,6 @@ mod tests {
         let once = &s.animation(TRANSITION_TO + 1).unwrap().layers[0];
         assert_eq!(once.frame(1).unwrap().0.id, 6);
         assert_eq!(once.frame(9), Some((&Frame { id: 6, ..Frame::default() }, true)));
-        assert_eq!(m.kind, VisualizationKind::Animated);
+        assert_eq!(m.visualization, Visualization::Animated);
     }
 }

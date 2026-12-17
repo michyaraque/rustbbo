@@ -96,3 +96,27 @@ impl RoomEntryTile {
         Ok(Self { x: r.int()?, y: r.int()?, direction: r.int()? })
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ConfigurationItemStates {
+    pub handitem_control_blocked: bool,
+    pub chooser_disabled: bool,
+    pub free_furni_movements: bool,
+    pub invisible_furni: bool,
+}
+
+impl ConfigurationItemStates {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let mut out = Self { handitem_control_blocked: r.bool()?, ..Self::default() };
+        if r.remaining() > 0 {
+            out.chooser_disabled = r.bool()?;
+        }
+        if r.remaining() > 0 {
+            out.free_furni_movements = r.bool()?;
+        }
+        if r.remaining() > 0 {
+            out.invisible_furni = r.bool()?;
+        }
+        Ok(out)
+    }
+}
