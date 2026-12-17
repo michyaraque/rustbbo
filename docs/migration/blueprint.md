@@ -149,7 +149,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] chat input: focus on click or typing, italic 0x999999 placeholder until focused, blinking caret, hand pointer over the styles button
 - [x] typing made the whole text blink for a frame (new runs were only drawn after their upload)
 - [ ] temporary performance overlay (client_stats: fps, frame and gpu ms, vram, ram, cpu, quads, adapter): remove when no longer needed
-- [ ] unhandled packets are now logged once per name (`unhandled packet`): use the live log to list the missing room and wired updates
+- [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
+- [ ] performance: atlas occupancy and VRAM (84 pages at 14 % use on the live hotel before the guillotine allocator); verify with the overlay
+- [ ] unhandled packets seen on the live hotel, to port: WiredMovements, WiredFurniHighlight, WiredFurniVisualizationState, WiredUserVisualizationState, WiredEnvironment, VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurnitureLabelsAndRegions, FurniRecolorUpdate, AvatarEffect, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, UnseenItems, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
