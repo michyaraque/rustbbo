@@ -16,6 +16,37 @@ const BOTS: [(i32, &str, &str, &str, &str); 3] = [
     (403, "Pixel", "Beep boop", "M", "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62"),
 ];
 
+struct RoomPetSpec {
+    id: i32,
+    name: &'static str,
+    figure: &'static str,
+    index: i32,
+    at: (i32, i32),
+    dir: i32,
+    status: &'static str,
+}
+
+const ROOM_PETS: [RoomPetSpec; 2] = [
+    RoomPetSpec { id: 311, name: "Nugget", figure: "0 3 F2C779", index: 3, at: (6, 7), dir: 2, status: "/sit 0.0/" },
+    RoomPetSpec { id: 312, name: "Mochi", figure: "1 1 8C8C8C", index: 4, at: (11, 8), dir: 2, status: "/" },
+];
+
+pub fn enter_room(out: &mut impl Sink) -> Result<(), String> {
+    out.send("Users", |w| {
+        w.int(ROOM_PETS.len() as i32);
+        for p in &ROOM_PETS {
+            w.int(p.id).str(p.name).str("").str(p.figure).int(p.index).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(2);
+            w.int(0).int(1).str("Demo").int(0).bool(false).bool(false).bool(false).bool(false).bool(false).bool(false).int(5).str("");
+        }
+    })?;
+    out.send("UserUpdate", |w| {
+        w.int(ROOM_PETS.len() as i32);
+        for p in &ROOM_PETS {
+            w.int(p.index).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(p.dir).int(0).str(p.status).int(0);
+        }
+    })
+}
+
 #[derive(Clone)]
 pub struct DemoPets {
     pets: Vec<PetData>,
