@@ -223,10 +223,13 @@ struct Gpu {
     renderer: Renderer,
 }
 
+const TICK: std::time::Duration = std::time::Duration::from_micros(16_667);
+
 struct App {
     engine: Engine,
     gpu: Option<Gpu>,
     last: Instant,
+    occluded: bool,
     cursor: (f32, f32),
     pointer: client::input::PointerInput,
     ctrl: bool,
@@ -269,13 +272,21 @@ impl App {
         Gpu { window, surface, config, renderer, adapter }
     }
 
-    fn redraw(&mut self) {
-        let Some(gpu) = self.gpu.as_mut() else { return };
+    fn tick(&mut self) -> f32 {
+        let Some(gpu) = self.gpu.as_mut() else { return 0.0 };
         let now = Instant::now();
         let dt = (now - self.last).as_secs_f32().min(0.25);
         self.last = now;
         let size = (gpu.config.width, gpu.config.height);
-        self.engine.frame(&mut gpu.renderer, size, dt);
+        self.engine.tick(&mut gpu.renderer, size, dt);
+        dt
+    }
+
+    fn redraw(&mut self) {
+        let dt = self.tick();
+        let Some(gpu) = self.gpu.as_mut() else { return };
+        let size = (gpu.config.width, gpu.config.height);
+        self.engine.draw(&mut gpu.renderer, dt);
         let icon = match self.engine.state.ui.pointer {
             ui::window::Pointer::Arrow => winit::window::CursorIcon::Default,
             ui::window::Pointer::Hand => winit::window::CursorIcon::Pointer,
@@ -296,10 +307,15 @@ impl App {
             wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+                gpu.window.request_redraw();
                 return;
             }
-            _ => return,
+            _ => {
+                self.occluded = true;
+                return;
+            }
         };
+        self.occluded = false;
         let view = texture.texture.create_view(&Default::default());
         let start = Instant::now();
         gpu.renderer.render(&view, size, self.engine.state.screen.zoom, &self.engine.list);
@@ -311,6 +327,22 @@ impl App {
 }
 
 impl ApplicationHandler for App {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(gpu) = self.gpu.as_ref() else { return };
+        if self.last.elapsed() >= TICK {
+            if self.occluded {
+                gpu.window.request_redraw();
+            }
+            self.tick();
+            if self.engine.state.exit {
+                self.engine.shutdown();
+                event_loop.exit();
+                return;
+            }
+        }
+        event_loop.set_control_flow(ControlFlow::WaitUntil(self.last + TICK));
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.gpu.is_none() {
             let gpu = Self::create_gpu(event_loop);
@@ -441,11 +473,11 @@ fn main() {
     let mut engine = Engine::new(o.settings, modules::register);
     engine.start();
     let event_loop = EventLoop::new().expect("event loop");
-    event_loop.set_control_flow(ControlFlow::Poll);
     let mut app = App {
         engine,
         gpu: None,
         last: Instant::now(),
+        occluded: false,
         cursor: (0.0, 0.0),
         pointer: Default::default(),
         ctrl: false,
