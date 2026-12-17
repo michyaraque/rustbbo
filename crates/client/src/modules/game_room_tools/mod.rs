@@ -1,7 +1,16 @@
+mod list;
+mod share;
+mod visits;
+
 use framework::{Manifest, Module, ModuleDef};
+use proto::messages::parse_guest_room_result;
+use proto::wire::Reader;
 use ui::layout::Node;
 use ui::window::Window;
 
+use self::list::HistoryList;
+use self::share::{EnteredRoom, ShareWindow};
+use self::visits::RoomVisits;
 use crate::host::{Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::windows::WindowPainter;
 
@@ -11,7 +20,17 @@ const RIGHT_INSET: i32 = 5;
 const HIDDEN: [&str; 4] = ["button_zoom", "button_achievements", "button_like", "button_camera"];
 const STRETCHED: [&str; 6] = ["side_bar_collapse", "button_collapse", "side_bar_expand", "button_expand", "itemlist_buttons", "window_bg"];
 const ARROWS: [&str; 2] = ["arrow_collapse", "arrow_expand"];
-const HISTORY: [&str; 3] = ["button_history_back", "button_history", "button_history_forward"];
+const BACK: &str = "button_history_back";
+const FORWARD: &str = "button_history_forward";
+const LIST: &str = "button_history";
+const HISTORY_BUTTONS_DELAY: f64 = 2.0;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct HistoryButtons {
+    back: bool,
+    forward: bool,
+    list: bool,
+}
 
 #[derive(Default)]
 pub struct RoomTools {
@@ -19,6 +38,12 @@ pub struct RoomTools {
     zoom_caption: String,
     zoom: i32,
     collapsed: bool,
+    visits: RoomVisits,
+    buttons: HistoryButtons,
+    buttons_at: Option<f64>,
+    list: Option<HistoryList>,
+    share: Option<ShareWindow>,
+    entered: Option<EnteredRoom>,
 }
 
 impl ModuleDef<Client> for RoomTools {
@@ -26,6 +51,7 @@ impl ModuleDef<Client> for RoomTools {
         .describe("Zoom, settings and history at the bottom left of a room")
         .deps(&["game_room"])
         .autoload(37)
+        .packets(&["GetGuestRoomResult"])
         .layer(94);
 }
 
@@ -34,9 +60,6 @@ impl RoomTools {
         let mut window = Window::new(template.clone());
         for name in HIDDEN {
             window.show(name, false);
-        }
-        for name in HISTORY {
-            window.enable(name, false);
         }
         window.arrange();
         let caption = window.root.find("zoom_text").map(|n| n.caption.clone()).unwrap_or_default();
@@ -69,6 +92,87 @@ impl RoomTools {
         window.origin = (LEFT - window.root.rect.x, height - FROM_BOTTOM - content - window.root.rect.y);
     }
 
+    fn update_history_buttons(&mut self, ctx: &Ctx) {
+        let v = &self.visits;
+        self.buttons = HistoryButtons { back: v.can_go_back(), forward: v.can_go_forward(), list: v.len() > 1 };
+        self.repopulate(ctx);
+    }
+
+    fn disable_history_buttons(&mut self) {
+        self.buttons.back = false;
+        self.buttons.forward = false;
+    }
+
+    fn repopulate(&mut self, ctx: &Ctx) {
+        let (Some(list), Some(boot)) = (self.list.as_mut(), ctx.state.boot.as_ref()) else { return };
+        list.populate(&boot.content.ui.room_tools.history_item.root, &self.visits.view());
+    }
+
+    fn toggle_history(&mut self, ctx: &Ctx) {
+        if self.list.take().is_some() {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        self.list = Some(HistoryList::new(&boot.content.ui.room_tools.history.root));
+        self.repopulate(ctx);
+    }
+
+    fn toggle_share(&mut self, ctx: &Ctx) {
+        if self.share.take().is_some() {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        self.share = Some(ShareWindow::new(&boot.content.ui.room_tools.share.root, &boot.gamedata, self.entered.as_ref(), screen));
+    }
+
+    fn go_to(&mut self, ctx: &mut Ctx, flat_id: Option<i32>) {
+        let Some(flat_id) = flat_id else { return };
+        ctx.send("GetGuestRoom", |w| {
+            w.int(flat_id).int(0).int(1);
+        });
+        self.disable_history_buttons();
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(share) = self.share.as_ref().filter(|s| s.window.accepts(&ctx.state.ui, x, y)) {
+            if share.window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "header_button_close")) {
+                self.share = None;
+            }
+            return;
+        }
+        if let Some(list) = self.list.as_ref().filter(|l| l.window.accepts(&ctx.state.ui, x, y)) {
+            let flat = list.window.hit(x, y).and_then(|p| list.flat_at(&p));
+            if let Some(flat_id) = flat {
+                ctx.send("GetGuestRoom", |w| {
+                    w.int(flat_id).int(0).int(1);
+                });
+            }
+            return;
+        }
+        let Some(window) = self.window.as_ref() else { return };
+        let Some(item) = window.hit(x, y).and_then(|p| p.last().cloned()) else { return };
+        match item.as_str() {
+            "zoom_in_btn" => ctx.emit(Event::Zoom { level: (self.zoom + 1).min(MAX_ROOM_LEVEL) }),
+            "zoom_out_btn" => ctx.emit(Event::Zoom { level: (self.zoom - 1).max(0) }),
+            "button_collapse" => self.collapsed = true,
+            "button_expand" => self.collapsed = false,
+            BACK if self.buttons.back => {
+                let flat = self.visits.go_back().map(|v| v.flat_id);
+                self.go_to(ctx, flat);
+            }
+            FORWARD if self.buttons.forward => {
+                let flat = self.visits.go_forward().map(|v| v.flat_id);
+                self.go_to(ctx, flat);
+            }
+            LIST if self.buttons.list => self.toggle_history(ctx),
+            "button_share" => self.toggle_share(ctx),
+            "button_chat_history" => ctx.emit(Event::ToggleChatHistory),
+            BACK | FORWARD | LIST => {}
+            other => log::info!("room tools: {other} is not ported yet"),
+        }
+    }
+
     fn right(&self) -> i32 {
         let Some(window) = self.window.as_ref() else { return 0 };
         let name = if self.collapsed { "side_bar_expand" } else { "window_bg" };
@@ -77,23 +181,63 @@ impl RoomTools {
 }
 
 impl Module<Client> for RoomTools {
+    fn packet(&mut self, ctx: &mut Ctx, _name: &str, r: &mut Reader) {
+        let Ok(result) = parse_guest_room_result(r) else { return };
+        let room = &result.room;
+        self.visits.update_room_name(room.id, &room.name);
+        if result.enter_room {
+            self.entered = Some(EnteredRoom { flat_id: room.id, official_pic: room.thumbnail.clone() });
+            self.visits.on_room_entered(room.id, &room.name);
+            self.disable_history_buttons();
+            self.buttons_at = Some(ctx.time() + HISTORY_BUTTONS_DELAY);
+        }
+        self.repopulate(ctx);
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        if self.buttons_at.is_some_and(|at| ctx.time() >= at) {
+            self.buttons_at = None;
+            self.update_history_buttons(ctx);
+        }
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::RoomLeft = event {
+            self.list = None;
+            self.share = None;
+            return;
+        }
         if ctx.state.room.is_none() {
             return;
         }
-        let Some(window) = self.window.as_mut() else { return };
         match *event {
-            Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
-            Event::Click { x, y } => {
-                let Some(item) = window.hit(x as i32, y as i32).and_then(|p| p.last().cloned()) else { return };
-                match item.as_str() {
-                    "zoom_in_btn" => ctx.emit(Event::Zoom { level: (self.zoom + 1).min(MAX_ROOM_LEVEL) }),
-                    "zoom_out_btn" => ctx.emit(Event::Zoom { level: (self.zoom - 1).max(0) }),
-                    "button_collapse" => self.collapsed = true,
-                    "button_expand" => self.collapsed = false,
-                    other => log::info!("room tools: {other} is not ported yet"),
+            Event::Hover { x, y } => {
+                let (x, y) = (x as i32, y as i32);
+                if let Some(share) = self.share.as_mut() {
+                    if let Some((dx, dy)) = share.drag {
+                        share.window.origin = (x - dx, y - dy);
+                    }
+                    share.window.hover(x, y, false);
+                }
+                if let Some(list) = self.list.as_mut() {
+                    list.window.hover(x, y, false);
+                }
+                if let Some(window) = self.window.as_mut() {
+                    window.hover(x, y, false);
                 }
             }
+            Event::Press { x, y } => {
+                let (x, y) = (x as i32, y as i32);
+                if let Some(share) = self.share.as_mut().filter(|s| s.window.drag_handle(x, y)) {
+                    share.drag = Some((x - share.window.origin.0, y - share.window.origin.1));
+                }
+            }
+            Event::Release { .. } => {
+                if let Some(share) = self.share.as_mut() {
+                    share.drag = None;
+                }
+            }
+            Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             _ => {}
         }
     }
@@ -106,7 +250,7 @@ impl Module<Client> for RoomTools {
         }
         let ui = &boot.content.ui;
         if self.window.is_none() {
-            let (window, caption) = Self::build(&ui.room_tools.root);
+            let (window, caption) = Self::build(&ui.room_tools.toolbar.root);
             self.window = Some(window);
             self.zoom_caption = caption;
         }
@@ -116,6 +260,9 @@ impl Module<Client> for RoomTools {
             window.caption("zoom_text", caption);
             window.enable("zoom_in_btn", self.zoom < MAX_ROOM_LEVEL);
             window.enable("zoom_out_btn", self.zoom > 0);
+            window.enable(BACK, self.buttons.back);
+            window.enable(FORWARD, self.buttons.forward);
+            window.enable(LIST, self.buttons.list);
         }
         self.layout(ctx.state.screen.height as i32);
         ctx.state.hud.room_tools_right = self.right();
@@ -124,6 +271,15 @@ impl Module<Client> for RoomTools {
         if let Some(bg) = window.rect_of(if self.collapsed { "side_bar_expand" } else { "window_bg" }) {
             state.ui.claim_rect(bg, ui::window::Pointer::Arrow);
         }
-        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(&window.root, window.origin);
+        let toolbar_top = window.origin.1 + window.root.rect.y;
+        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        painter.paint(&window.root, window.origin);
+        if let Some(list) = self.list.as_mut() {
+            list.place(state.hud.room_tools_right, toolbar_top);
+            painter.window(&mut list.window, &mut state.ui);
+        }
+        if let Some(share) = self.share.as_mut() {
+            painter.window(&mut share.window, &mut state.ui);
+        }
     }
 }

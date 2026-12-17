@@ -331,6 +331,13 @@ pub struct FriendListLayouts {
     pub pagelink: Layout,
 }
 
+pub struct RoomToolsLayouts {
+    pub toolbar: Layout,
+    pub history: Layout,
+    pub history_item: Layout,
+    pub share: Layout,
+}
+
 pub struct MessengerLayouts {
     pub window: Layout,
     pub chat_bubble: Layout,
@@ -359,7 +366,7 @@ pub struct UiContent {
     pub hotel_view: Layout,
     pub friend_facebook: Layout,
     pub purse: Layout,
-    pub room_tools: Layout,
+    pub room_tools: RoomToolsLayouts,
     pub event_info: Layout,
     pub navigator: Layout,
     pub inventory: Layout,
@@ -409,7 +416,13 @@ impl UiContent {
         };
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
-        let (avatar_menu, room_tools) = (parse(1, "avatar_menu_widget")?, parse(1, "room_tools_toolbar_xml")?);
+        let avatar_menu = parse(1, "avatar_menu_widget")?;
+        let room_tools = RoomToolsLayouts {
+            toolbar: parse(1, "room_tools_toolbar_xml")?,
+            history: parse(1, "room_tools_history_xml")?,
+            history_item: parse(1, "room_tools_history_item_xml")?,
+            share: parse(1, "share_room_xml")?,
+        };
         let me_menu = parse(2, "me_menu_new_view_xml")?;
         let prog_menu = parse(2, "prog_menu_view_xml")?;
         let (bottom_border, bottom_bar, purse) =

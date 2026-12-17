@@ -52,6 +52,7 @@ pub enum Event {
     NavigatorSearch { code: &'static str },
     RoomEntered { room_id: i32 },
     RoomLeft,
+    ToggleChatHistory,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
