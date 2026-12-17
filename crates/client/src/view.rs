@@ -151,13 +151,15 @@ impl Painter {
         self.items.push((sort, quad.filter(filter)));
     }
 
-    pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], zoom: u32) {
+    pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], scale: f32) {
         self.items.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let z = zoom.max(1) as f32;
         let tint = self.colors.sprites;
         list.quads.extend(self.colors.backdrop);
+        let proxied = scale < 1.0 && self.items.iter().all(|(_, q)| q.blend == Blend::Normal);
+        let z = if proxied { 1.0 } else { scale };
+        let start = list.quads.len();
         list.extend_from(&self.filters, self.items.drain(..).map(|(_, mut q)| {
-            if zoom > 1 {
+            if z != 1.0 {
                 q.origin = [pivot[0] + (q.origin[0] - pivot[0]) * z, pivot[1] + (q.origin[1] - pivot[1]) * z];
                 q.axis_x = [q.axis_x[0] * z, q.axis_x[1] * z];
                 q.axis_y = [q.axis_y[0] * z, q.axis_y[1] * z];
@@ -169,6 +171,9 @@ impl Painter {
             }
             q
         }));
+        if proxied {
+            list.half = Some(render::HalfScale { quads: start..list.quads.len(), pivot });
+        }
         list.quads.extend(self.colors.colorizer);
     }
 }

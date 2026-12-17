@@ -50,10 +50,6 @@ impl ModuleDef<Client> for Room {
 impl Room {
     fn zoom_to(&mut self, ctx: &mut Ctx, level: i32) {
         ctx.state.screen.set_room_level(level);
-        let out = ctx.state.screen.room_zoomed_out();
-        if let Some(view) = ctx.state.room.as_mut() {
-            view.set_zoomed_out(out);
-        }
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
