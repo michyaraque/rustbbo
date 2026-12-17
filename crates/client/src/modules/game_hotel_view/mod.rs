@@ -1,31 +1,37 @@
-use framework::{Manifest, Module, ModuleDef};
-use proto::messages::NavigatorSettings;
-use proto::wire::Reader;
-use ui::layout::Node;
-use ui::window::{Context, Window};
+mod compose;
+mod config;
+mod elements;
+mod generic;
+mod grid;
+mod kit;
+mod movers;
+mod view;
+mod widget;
 
-use crate::host::{Client, Ctx, Event, Frame};
+use avatar::compose::{Composer, Portrait, Scale};
+use avatar::figure::parse_figure;
+use framework::{Manifest, Module, ModuleDef};
+use proto::messages::{CurrentTimingCode, GetCurrentTimingCode, NavigatorSettings};
+use proto::wire::Reader;
+use render::Quad;
+
+use self::kit::{Action, Env};
+use self::view::LandingView;
+use self::widget::AVATAR_IMAGE;
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
+use crate::portrait::Faces;
 use crate::windows::WindowPainter;
 
-const TIMING_VARIABLE: &str = "landing.view.bgtiming";
-const BACKGROUNDS: [&str; 9] = [
-    "background_back",
-    "background_front",
-    "background_gradient_top",
-    "background_hotel_top",
-    "background_gradient",
-    "background_right",
-    "background_horizon",
-    "background_left",
-    "background_left_bottom",
-];
-const HIDDEN: [&str; 1] = ["warning"];
+const SOUTH_EAST: u8 = 2;
+const EXTERNAL_LINK_TITLE: &str = "${catalog.alert.external.link.title}";
+const EXTERNAL_LINK_DESCRIPTION: &str = "${catalog.alert.external.link.desc}";
 
 #[derive(Default)]
 pub struct HotelView {
-    window: Option<Window>,
+    view: Option<LandingView>,
     active: bool,
-    timing: String,
+    composer: Composer,
+    avatar: Vec<Quad>,
 }
 
 impl ModuleDef<Client> for HotelView {
@@ -36,44 +42,43 @@ impl ModuleDef<Client> for HotelView {
         .layer(1);
 }
 
-fn prefix(code: &str) -> String {
-    if code.is_empty() { String::new() } else { format!("{code}.") }
-}
-
 impl HotelView {
     fn activate(&mut self, ctx: &mut Ctx) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
         self.active = true;
-        if self.window.is_none() {
-            let Some(boot) = ctx.state.boot.as_ref() else { return };
-            let mut root: Node = boot.content.ui.hotel_view.root.clone();
-            for name in HIDDEN {
-                if let Some(n) = root.find_mut(name) {
-                    n.visible = false;
-                }
-            }
-            self.window = Some(Window::new(root).in_context(Context::Widgets));
-            self.timing = boot.gamedata.variables.get(TIMING_VARIABLE).unwrap_or_default();
+        let view = self.view.get_or_insert_with(|| LandingView::new(&boot.content.ui.hotel_view.root, &boot.gamedata.variables));
+        view.activate();
+        for scheduling in view.requests() {
+            ctx.post(&GetCurrentTimingCode(scheduling));
         }
-        let timing = self.timing.clone();
-        ctx.send("GetCurrentTimingCode", |w| {
-            w.str(&timing);
-        });
     }
 
-    fn apply_timing(&mut self, ctx: &Ctx, code: &str) {
-        let (Some(window), Some(boot)) = (self.window.as_mut(), ctx.state.boot.as_ref()) else { return };
-        let variables = &boot.gamedata.variables;
-        let p = prefix(code);
-        for name in BACKGROUNDS {
-            let Some(node) = window.root.find_mut(name) else { continue };
-            if variables.get(&format!("landing.view.{p}{name}.visible")).as_deref() == Some("false") {
-                node.visible = false;
-                continue;
+    fn perform(ctx: &mut Ctx, action: Action) {
+        match action {
+            Action::Catalog(page) => ctx.emit(Event::OpenCatalogPage(page)),
+            Action::ClientLink(link) => ctx.emit(Event::ClientLink(link)),
+            Action::WebLink(url) => {
+                ctx.emit(Event::Alert(Alert {
+                    kind: AlertKind::Alert,
+                    title: EXTERNAL_LINK_TITLE.into(),
+                    summary: EXTERNAL_LINK_DESCRIPTION.into(),
+                }));
+                log::info!("landing view: opening web pages is not ported, {url} not opened");
             }
-            node.visible = true;
-            if let Some(uri) = variables.get(&format!("landing.view.{p}{name}.uri")).filter(|u| !u.is_empty()) {
-                node.vars.insert("asset_uri".into(), uri.into());
-            }
+        }
+    }
+
+    fn draw_avatar(&mut self, ctx: &mut Ctx) {
+        let state = &mut *ctx.state;
+        let (Some(boot), Some(view)) = (state.boot.clone(), self.view.as_mut()) else { return };
+        let Some(me) = state.me.as_ref() else { return };
+        let figure = parse_figure(&me.figure);
+        let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+        let portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: false };
+        self.avatar.clear();
+        if let Some(tex) = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, false, None) {
+            self.avatar.push(Quad::sprite(tex, 0.0, 0.0, false));
+            view.set_avatar_size((tex.w as i32, tex.h as i32));
         }
     }
 }
@@ -89,34 +94,59 @@ impl Module<Client> for HotelView {
                 }
             }
             "CurrentTimingCode" => {
-                let (Ok(scheduling), Ok(code)) = (r.string(), r.string()) else { return };
-                if scheduling == self.timing {
-                    self.apply_timing(ctx, &code);
+                let (Ok(timing), Some(boot), Some(view)) = (CurrentTimingCode::parse(r), ctx.state.boot.as_ref(), self.view.as_mut())
+                else {
+                    return;
+                };
+                view.on_timing_code(&boot.gamedata.variables, &timing.scheduling, &timing.code);
+            }
+            _ => {}
+        }
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        let Some(view) = self.view.as_mut().filter(|_| self.active && ctx.state.room.is_none()) else { return };
+        let assets = &ctx.state.assets;
+        view.update_movers(dt as f64 * 1000.0, |uri| assets.peek_image(uri).map(|t| (t.w as i32, t.h as i32)));
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match *event {
+            Event::RoomEntered { .. } => self.active = false,
+            Event::RoomLeft => self.activate(ctx),
+            Event::Hover { x, y } if self.active => {
+                if let Some(window) = self.view.as_mut().and_then(|v| v.window.as_mut()) {
+                    window.hover(x as i32, y as i32, false);
+                }
+            }
+            Event::Click { x, y } if self.active && ctx.state.room.is_none() => {
+                let Some(view) = self.view.as_ref() else { return };
+                let Some(window) = view.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x as i32, y as i32)) else { return };
+                let Some(path) = window.hit(x as i32, y as i32) else { return };
+                if let Some(action) = view.actions.find(&path).cloned() {
+                    Self::perform(ctx, action);
                 }
             }
             _ => {}
         }
     }
 
-    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        match event {
-            Event::RoomEntered { .. } => self.active = false,
-            Event::RoomLeft => self.activate(ctx),
-            _ => {}
-        }
-    }
-
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.active || ctx.state.room.is_some() {
+        if !self.active || ctx.state.room.is_some() || self.view.is_none() {
             return;
         }
+        self.draw_avatar(ctx);
         let state = &mut *ctx.state;
-        let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
-        let (w, h) = (state.screen.width as i32, state.screen.height as i32);
-        if (window.root.rect.w, window.root.rect.h) != (w, h) {
-            window.root.resize(w, h);
-            window.arrange();
-        }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        let (Some(boot), Some(view)) = (state.boot.clone(), self.view.as_mut()) else { return };
+        let assets = &state.assets;
+        view.fit_images(|uri| assets.peek_image(uri).map(|t| (t.w as i32, t.h as i32)));
+        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let env = Env { ui: &boot.content.ui, variables: &boot.gamedata.variables, texts: &boot.gamedata.texts, text: &mut state.text };
+        view.prepare(env, screen);
+        let Some(window) = view.window.as_mut() else { return };
+        let slots = [(AVATAR_IMAGE, self.avatar.as_slice())];
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_bitmaps(&slots)
+            .window(window, &mut state.ui);
     }
 }
