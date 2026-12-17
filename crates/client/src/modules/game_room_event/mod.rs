@@ -60,7 +60,7 @@ impl Module<Client> for RoomEvent {
             return;
         }
         let state = &mut *ctx.state;
-        window.origin = (state.screen.width as i32 - COLUMN_WIDTH - MARGIN, PURSE_TOP + PURSE_HEIGHT + SPACING);
+        window.origin = (state.screen.width as i32 - COLUMN_WIDTH - MARGIN, PURSE_TOP + PURSE_HEIGHT + SPACING + state.hud.room_group_info);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

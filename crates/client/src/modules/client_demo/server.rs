@@ -10,6 +10,7 @@ use tungstenite::{Message, WebSocket};
 
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
+use super::groups::{self, DemoGroups};
 use super::navigator;
 use super::room::{DemoRoom, Sink};
 
@@ -69,6 +70,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut last_tick = Instant::now();
     let mut saved = navigator::SavedSearches::default();
     let mut badges = DemoBadges::default();
+    let mut groups = DemoGroups::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -133,6 +135,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                         w.str(&scheduling).str("");
                     })?;
                 }
+                name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
                 "GetCatalogIndex" => catalog.send_index(&mut out)?,
@@ -153,7 +156,13 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     room.move_wall_item(&mut out, id, &location)?;
                 }
                 "PlaceObject" => room.place_from_stock(&mut out, &r.string().unwrap_or_default())?,
-                "OpenFlatConnection" => room.enter(&mut out)?,
+                "OpenFlatConnection" => {
+                    let id = r.int().unwrap_or(0);
+                    room.enter(&mut out)?;
+                    out.send("RoomEntryInfo", |w| {
+                        w.int(id).bool(false);
+                    })?;
+                }
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
                     out.send("Expression", |w| {

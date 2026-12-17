@@ -39,7 +39,7 @@ fn guest_room(l: &Listing) -> GuestRoom {
         category: 1,
         tags: l.tags.iter().map(|t| t.to_string()).collect(),
         thumbnail: None,
-        group: None,
+        group: super::groups::room_group(l.id),
         ad: None,
         show_owner: true,
     }
