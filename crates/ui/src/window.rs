@@ -217,7 +217,11 @@ impl Frame {
     }
 
     pub fn covers(&self, x: i32, y: i32) -> bool {
-        self.rects.iter().any(|r| x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h)
+        self.rects.iter().any(|r| r.contains(x, y))
+    }
+
+    pub fn topmost(&self, rect: Rect, x: i32, y: i32) -> bool {
+        self.rects.iter().rev().find(|r| r.contains(x, y)).is_none_or(|r| *r == rect)
     }
 
     pub fn claim_rect(&mut self, rect: Rect, pointer: Pointer) {
@@ -296,7 +300,8 @@ impl Window {
                 walk(child, styles, measure);
             }
             let sized = &*node.kind == "label"
-                || (matches!(&*node.kind, "text" | "formatted_text") && matches!(node.var("auto_size"), Some("left" | "right" | "center")));
+                || (matches!(&*node.kind, "text" | "formatted_text" | "link")
+                    && matches!(node.var("auto_size"), Some("left" | "right" | "center")));
             if !sized || node.caption.is_empty() {
                 return;
             }
@@ -365,8 +370,11 @@ impl Window {
     }
 
     pub fn contains(&self, x: i32, y: i32) -> bool {
-        let b = self.bounds();
-        self.visible && x >= b.x && y >= b.y && x < b.x + b.w && y < b.y + b.h
+        self.visible && self.bounds().contains(x, y)
+    }
+
+    pub fn accepts(&self, frame: &Frame, x: i32, y: i32) -> bool {
+        self.contains(x, y) && frame.topmost(self.bounds(), x, y)
     }
 
     pub fn hit(&self, x: i32, y: i32) -> Option<Vec<String>> {
