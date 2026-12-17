@@ -374,6 +374,7 @@ pub struct UiContent {
     pub navigator: Layout,
     pub inventory: Layout,
     pub inventory_thumb: Layout,
+    pub inventory_trading: [Layout; 2],
     pub room_info: Layout,
     pub room_tag: Layout,
     pub room_property: Layout,
@@ -382,6 +383,7 @@ pub struct UiContent {
     pub groups: GroupLayouts,
     pub alert: Layout,
     pub confirm: Layout,
+    pub simple_alert: Layout,
     pub style_menu: Layout,
     pub style_cell: Layout,
     pub font_cell: Layout,
@@ -438,6 +440,7 @@ impl UiContent {
         let event_info = parse(4, "iro_event_info_xml")?;
         let navigator = parse(5, "navigator_frame_2_xml")?;
         let (inventory, inventory_thumb) = (parse(6, "inventory_xml")?, parse(6, "inventory_thumb_xml")?);
+        let inventory_trading = [parse(6, "inventory_trading_xml")?, parse(6, "inventory_trading_minimized_xml")?];
         let (room_info, room_tag, room_property) =
             (parse(5, "room_info_popup_bubble_xml")?, parse(5, "tag_xml")?, parse(5, "property_xml")?);
         let catalog = CatalogLayouts {
@@ -487,6 +490,7 @@ impl UiContent {
             club_required: parse(groups_bundle, "club_required")?,
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
+        let simple_alert = parse(0, "simple_alert_xml")?;
         let (style_menu, style_cell, font_cell) = (
             parse(1, "styleselector_menu_new_xml")?,
             parse(1, "chatinput_chatstyle_template_xml")?,
@@ -530,6 +534,7 @@ impl UiContent {
             navigator,
             inventory,
             inventory_thumb,
+            inventory_trading,
             room_info,
             room_tag,
             room_property,
@@ -555,6 +560,7 @@ impl UiContent {
             groups,
             alert,
             confirm,
+            simple_alert,
             style_menu,
             style_cell,
             font_cell,

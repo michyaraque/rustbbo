@@ -1,3 +1,5 @@
+mod simple;
+
 use framework::{Manifest, Module, ModuleDef};
 use ui::layout::{Node, localize};
 use ui::window::{Context, Window};
@@ -17,7 +19,7 @@ enum Answer {
 
 fn classify(path: &[String]) -> Option<Answer> {
     path.iter().find_map(|p| match p.as_str() {
-        "_alert_button_ok" => Some(Answer::Ok),
+        "_alert_button_ok" | "close_button" => Some(Answer::Ok),
         "_alert_button_cancel" | "header_button_close" => Some(Answer::Cancel),
         _ => None,
     })
@@ -26,6 +28,7 @@ fn classify(path: &[String]) -> Option<Answer> {
 struct Dialog {
     window: Window,
     placed: bool,
+    simple: bool,
 }
 
 #[derive(Default)]
@@ -59,13 +62,16 @@ impl Module<Client> for Alerts {
             Event::Alert(alert) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 let ui = &boot.content.ui;
-                let template = match alert.kind {
-                    AlertKind::Alert => &ui.alert.root,
-                    AlertKind::Confirm => &ui.confirm.root,
-                };
                 let texts = &boot.gamedata.texts;
-                let window = build(template, alert, |t| localize(t, |k| texts.get(k)));
-                self.open.push(Dialog { window, placed: false });
+                let text = |t: &str| localize(t, |k| texts.get(k));
+                let (window, simple) = match &alert.kind {
+                    AlertKind::Alert => (build(&ui.alert.root, alert, text), false),
+                    AlertKind::Confirm => (build(&ui.confirm.root, alert, text), false),
+                    AlertKind::Simple { subtitle } => {
+                        (simple::build(&ui.simple_alert.root, &text(&alert.title), &text(subtitle), text(&alert.summary)), true)
+                    }
+                };
+                self.open.push(Dialog { window, placed: false, simple });
             }
             Event::Hover { x, y } => {
                 if let Some(top) = self.open.last_mut() {
@@ -94,6 +100,9 @@ impl Module<Client> for Alerts {
         for dialog in &mut self.open {
             if !dialog.placed {
                 crate::windows::autosize(&mut dialog.window, ui, &mut state.text);
+                if dialog.simple {
+                    simple::resize(&mut dialog.window, screen.1);
+                }
                 let rect = dialog.window.root.rect;
                 dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
                 dialog.placed = true;
