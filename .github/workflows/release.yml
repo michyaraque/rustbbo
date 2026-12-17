@@ -1,0 +1,143 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, without the leading v (e.g. 0.2.0)
+        required: true
+        type: string
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  CARGO_NET_RETRY: "10"
+  TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+
+jobs:
+  build:
+    name: build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            binary: rustbbo.exe
+          - name: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            binary: rustbbo
+          - name: macos-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            binary: rustbbo
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release-${{ matrix.target }}
+          cache-on-failure: true
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+      - name: Build
+        run: cargo build --release --locked -p client --target ${{ matrix.target }}
+
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $name = "rustbbo-$env:TAG-${{ matrix.name }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.binary }}" dist/
+          Copy-Item README.md dist/
+          Compress-Archive -Path dist/* -DestinationPath "$name.zip"
+          "ASSET=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          name="rustbbo-${TAG}-${{ matrix.name }}"
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/${{ matrix.binary }}" README.md dist/
+          tar -czf "${name}.tar.gz" -C dist .
+          echo "ASSET=${name}.tar.gz" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+          retention-days: 7
+
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Release notes
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: ${{ github.event_name == 'workflow_dispatch' && format('--unreleased --tag {0} --strip header', env.TAG) || '--latest --strip header' }}
+        env:
+          OUTPUT: RELEASE_NOTES.md
+
+      - name: Full changelog
+        uses: orhun/git-cliff-action@v4
+        with:
+          config: cliff.toml
+          args: ${{ github.event_name == 'workflow_dispatch' && format('--tag {0}', env.TAG) || '' }}
+        env:
+          OUTPUT: CHANGELOG.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: changelog
+          path: |
+            RELEASE_NOTES.md
+            CHANGELOG.md
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    needs: [build, changelog]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Rustbbo ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
+          body_path: artifacts/RELEASE_NOTES.md
+          fail_on_unmatched_files: true
+          files: |
+            artifacts/*.zip
+            artifacts/*.tar.gz
+            artifacts/CHANGELOG.md
