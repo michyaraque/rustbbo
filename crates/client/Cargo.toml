@@ -34,5 +34,4 @@ sysinfo = { version = "0.39.6", default-features = false, features = ["system"] 
 arboard = { version = "3.7.0", default-features = false }
 
 [build-dependencies]
-png = "0.18.1"
 winresource = "0.1.34"

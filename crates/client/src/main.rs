@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -17,7 +18,17 @@ use winit::window::{Window, WindowId};
 
 const APP_ICON: &[u8] = include_bytes!("../branding/icon.png");
 
+#[cfg(windows)]
+const APP_ICON_RESOURCE: u16 = 1;
+
 fn app_icon() -> Option<winit::window::Icon> {
+    #[cfg(windows)]
+    {
+        use winit::platform::windows::IconExtWindows;
+        if let Ok(icon) = winit::window::Icon::from_resource(APP_ICON_RESOURCE, None) {
+            return Some(icon);
+        }
+    }
     let image = assets::image::decode_png(APP_ICON).ok()?;
     winit::window::Icon::from_rgba(image.pixels, image.width, image.height).ok()
 }
@@ -352,6 +363,7 @@ impl ApplicationHandler for App {
             let gpu = Self::create_gpu(event_loop);
             self.engine.state.screen.zoom = (gpu.window.scale_factor().floor() as u32).max(1);
             self.engine.state.stats.adapter = gpu.adapter.clone();
+            gpu.window.set_window_icon(app_icon());
             gpu.window.request_redraw();
             self.gpu = Some(gpu);
         }
