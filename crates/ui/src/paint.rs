@@ -36,6 +36,7 @@ pub struct TextSpec<'a> {
     pub caret: bool,
     pub wrap: bool,
     pub multiline: bool,
+    pub alpha: f32,
 }
 
 fn hex(value: &str) -> Option<u32> {
@@ -90,6 +91,7 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         caret: node.var("caret") == Some("true"),
         wrap: node.var("word_wrap") == Some("true"),
         multiline: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
+        alpha: 1.0,
     }
 }
 
@@ -237,7 +239,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 if node.background && node.alpha > 0 {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND), effect: local });
                 }
-                let spec = text_spec(node, &self.theme.text);
+                let spec = TextSpec { alpha: effect.mul[3], ..text_spec(node, &self.theme.text) };
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = node.margins;
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
