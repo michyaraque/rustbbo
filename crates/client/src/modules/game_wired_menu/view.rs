@@ -7,7 +7,7 @@ use ui::skin::State as SkinState;
 use ui::window::Window;
 
 use super::chests::{ChestsAction, ChestsTab};
-use super::inspection::{InspectionAction, InspectionTab};
+use super::inspection::{InspectionAction, InspectionTab, Preview};
 use super::link::{Route, TabId};
 use super::monitor::{MonitorAction, MonitorTab};
 use super::overview::{OverviewAction, OverviewTab};
@@ -21,6 +21,11 @@ use crate::host::{ConfirmAction, Frame, State};
 use crate::windows::WindowPainter;
 
 pub const ROOM_LOGS_PAGE_SIZE: i32 = 50;
+const PREVIEW_SLOT: &str = "preview_image_bitmap";
+const PREVIEW_PARENT: &str = "preview_border";
+const PREVIEW_DIRECTION: i32 = 180;
+const AVATAR_PREVIEW: avatar::compose::Portrait =
+    avatar::compose::Portrait { scale: avatar::compose::Scale::Large, dir: 2, head_only: false };
 const FRAME: &str = "wiredmenu_frame";
 const LOADING: &str = "loading_view";
 const TAB_SELECTOR: &str = "_SELECTOR";
@@ -75,6 +80,9 @@ pub struct View {
     editing: Option<TableId>,
     relayout: bool,
     requests: Vec<(Listener, bool)>,
+    furni_images: crate::furni_image::FurniImages,
+    composer: avatar::compose::Composer,
+    preview: Vec<render::Quad>,
     preferences: Option<WiredPreferences>,
     monitor: MonitorTab,
     overview: OverviewTab,
@@ -115,6 +123,9 @@ impl View {
             editing: None,
             relayout: true,
             requests: Vec::new(),
+            furni_images: Default::default(),
+            composer: Default::default(),
+            preview: Vec::new(),
             preferences: None,
             monitor: MonitorTab::new(table, env),
             overview: OverviewTab::new(table, env),
@@ -741,13 +752,55 @@ impl View {
             crate::windows::autosize(&mut self.window, ui, &mut state.text);
             self.relayout = false;
         }
-        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        self.render_preview(state);
+        let slots = [(PREVIEW_SLOT, self.preview.as_slice())];
+        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
         painter.window(&mut self.window, &mut state.ui);
         if let Some(info) = self.error_info.as_mut() {
             painter.window(info, &mut state.ui);
         }
         if let Some(popup) = self.popup.as_mut() {
             painter.window(&mut popup.window, &mut state.ui);
+        }
+    }
+}
+
+impl View {
+    fn render_preview(&mut self, state: &mut State) {
+        self.preview.clear();
+        let shown = self.active == Some(TabId::Inspection) && matches!(self.inspection.preview, Preview::Furni(_) | Preview::User(_));
+        let Some(parent) = self.window.root.find_mut(PREVIEW_PARENT).map(|p| p.rect) else { return };
+        let Some(slot) = self.window.root.find_mut(PREVIEW_SLOT) else { return };
+        slot.visible = shown;
+        if !shown {
+            return;
+        }
+        slot.rect = ui::skin::Rect::new(0, 0, parent.w, parent.h);
+        let center = [(parent.w / 2) as f32, (parent.h / 2) as f32];
+        let Some(boot) = state.boot.clone() else { return };
+        match self.inspection.preview {
+            Preview::Furni(id) if id > 0 => {
+                let Some(f) = state.furni.floor.get(&id) else { return };
+                let look = crate::furni_image::FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id };
+                self.furni_images.oriented(&mut state.assets, &boot.gamedata, look, PREVIEW_DIRECTION, center, &mut self.preview);
+            }
+            Preview::Furni(id) => {
+                let Some(f) = state.furni.wall.get(&-id) else { return };
+                let look = crate::furni_image::FurniLook {
+                    class: &f.class,
+                    state: f.data.parse().unwrap_or(0),
+                    color: assets::gamedata::color_index(&f.class),
+                };
+                self.furni_images.oriented(&mut state.assets, &boot.gamedata, look, PREVIEW_DIRECTION, center, &mut self.preview);
+            }
+            Preview::User(index) => {
+                let Some(unit) = state.units.get(index).filter(|u| u.info.kind != proto::messages::UnitKind::Pet) else { return };
+                let figure = unit.figure.clone();
+                let mut faces =
+                    crate::portrait::Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+                faces.cropped(&mut self.composer, &figure, AVATAR_PREVIEW, center, &mut self.preview);
+            }
+            _ => {}
         }
     }
 }
