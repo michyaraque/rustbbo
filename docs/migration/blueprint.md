@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 247 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 45 730 |
+| files | 6254 | 257 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 47 740 |
 | largest file | | 838 lines; 7 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -40,10 +40,10 @@ Status: done, partial, missing.
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
-| game/freeflowchat | client::game_chat, client::client_hud::styles | partial: bubbles, faces, markup, bubble style selector; no history, no flow scrolling, no font size scaling |
+| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces, markup, bubble style selector, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, word wrap, autosize, drag handles; no horizontal scrollbars, tooltips, html text |
-| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), avatar menus, room tools; no user, pet and bot infostands, rarity and limited plaques, purchase buttons |
-| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse, extension stack; no settings, seasonal rows |
+| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), avatar menus, room tools (zoom, visit history with back/forward and history list, room link window); no user, pet and bot infostands, rarity and limited plaques, purchase buttons |
+| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), extension stack; no settings, help, seasonal rows |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets, notifications |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup; no tiles, quick links, saved searches, preferences |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
@@ -118,7 +118,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] wired: selected furni are not highlighted (`RoomObjectHighLighter` shader)
 - [ ] wired: many element types do not open their window (unported presets, see the wired row)
 - [ ] chests cannot be opened: furni chest window as in the reference (stored item grid with counts, preview with amount and withdraw, lock and auto-lock options, capacity field and max capacity with upgrade, withdraw all, start deposit, logs, notification and settings buttons, stored-stats header)
-- [ ] chat history window
+- [x] chat history window
 - [ ] room settings window
 - [ ] avatar and game settings (settings dropdown, sound and chat preferences)
 - [ ] floor plan editor
@@ -133,12 +133,12 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] pets get stuck while loading in rooms: pets have no room visualization yet (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
 - [ ] furniture aliases: handle FurnitureAliases and use the alias in furni download names (RoomContentLoader.getRoomObjectAlias)
 - [ ] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
-- [ ] room tools: previous, next and room history navigation buttons do nothing
-- [ ] room tools: link to this room
+- [x] room tools: previous, next and room history navigation buttons do nothing
+- [x] room tools: link to this room (no clipboard copy yet)
 - [ ] option to hide invisible furni
 - [ ] area hiding furni: do not render what is inside the hidden area (`areaHideData` from the floor heightmap)
 - [ ] chat bubbles: each bubble style carries its own icon (notification and bot styles), not always the user face (`free-flow-chat-com` style assets)
-- [ ] purse buttons: help, exit (leave room / hotel view) and settings do nothing
+- [ ] purse buttons: help (help not ported) and settings (SettingsExtension not ported); logout done as the reference reboot (exits the client)
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [ ] room colouring furni: background toner (room background colour) and dimmer / mood light (room colour and brightness), plus other special room visualizations
 - [ ] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
