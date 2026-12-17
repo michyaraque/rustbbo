@@ -18,6 +18,7 @@ mod stock;
 mod tests;
 mod trading;
 mod wired;
+mod wired_menu;
 
 use framework::{Manifest, Module, ModuleDef};
 
