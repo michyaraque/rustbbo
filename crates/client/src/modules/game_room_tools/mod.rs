@@ -39,6 +39,7 @@ pub struct RoomTools {
     window: Option<Window>,
     zoom_caption: String,
     zoom: i32,
+    captioned: Option<i32>,
     collapsed: bool,
     visits: RoomVisits,
     buttons: HistoryButtons,
@@ -262,11 +263,14 @@ impl Module<Client> for RoomTools {
             let (window, caption) = Self::build(&ui.room_tools.toolbar.root);
             self.window = Some(window);
             self.zoom_caption = caption;
+            self.captioned = None;
         }
         self.zoom = ctx.state.screen.room_level;
-        let caption = self.zoom_caption.replace("%zoom_level%", &self.zoom.to_string());
         if let Some(window) = self.window.as_mut() {
-            window.caption("zoom_text", caption);
+            if self.captioned != Some(self.zoom) {
+                self.captioned = Some(self.zoom);
+                window.caption("zoom_text", self.zoom_caption.replace("%zoom_level%", &self.zoom.to_string()));
+            }
             window.enable("zoom_in_btn", self.zoom < MAX_ROOM_LEVEL);
             window.enable("zoom_out_btn", self.zoom > 0);
             window.enable(BACK, self.buttons.back);
