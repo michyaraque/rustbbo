@@ -84,6 +84,22 @@ fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Ve
     false
 }
 
+fn found(node: &Node, origin: (i32, i32), point: (i32, i32)) -> Option<&Node> {
+    if !node.visible {
+        return None;
+    }
+    let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+    let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
+    if inside || !node.clipping {
+        for child in node.children.iter().rev() {
+            if let Some(n) = found(child, (r.x, r.y), point) {
+                return Some(n);
+            }
+        }
+    }
+    (inside && interactive(node)).then_some(node)
+}
+
 fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: State) {
     let on_path = target.is_some_and(|t| t.get(depth).is_some_and(|n| *n == *node.name));
     if matches!(node.state, State::Disabled | State::Selected) {
@@ -105,6 +121,7 @@ pub struct Window {
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
     pressed: Option<(Vec<usize>, State)>,
+    scratch: Vec<usize>,
 }
 
 impl Window {
@@ -118,6 +135,7 @@ impl Window {
             lift: None,
             scale: None,
             pressed: None,
+            scratch: Vec::new(),
         }
     }
 
@@ -307,13 +325,19 @@ impl Window {
         self.report_tip(frame);
     }
 
-    fn report_tip(&self, frame: &mut Frame) {
+    fn report_tip(&mut self, frame: &mut Frame) {
         let (x, y) = frame.mouse;
         if !self.contains(x, y) || !frame.receives(self.id, x, y) {
             return;
         }
-        let Some(path) = target::under(&self.root, self.origin, (x, y)) else { return };
-        if let Some(hint) = Hint::of(self.id, path.clone(), scrollbar::at_path(&self.root, &path)) {
+        if !target::under_into(&self.root, self.origin, (x, y), &mut self.scratch) {
+            return;
+        }
+        let node = scrollbar::at_path(&self.root, &self.scratch);
+        if frame.tips.keep(self.id, &self.scratch, node) {
+            return;
+        }
+        if let Some(hint) = Hint::of(self.id, self.scratch.clone(), node) {
             frame.tips.see(hint);
         }
     }
@@ -349,8 +373,8 @@ impl Window {
         if !self.contains(x, y) {
             return None;
         }
-        let Some(path) = self.hit(x, y) else { return Some(Pointer::Arrow) };
-        let target = path.last().and_then(|name| self.root.find(name));
+        let Some(hit) = found(&self.root, self.origin, (x, y)) else { return Some(Pointer::Arrow) };
+        let target = self.root.find(&hit.name);
         Some(match target {
             Some(n) if &*n.kind == "input" => Pointer::Text,
             Some(n) if n.state == State::Disabled => Pointer::Arrow,

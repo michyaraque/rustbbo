@@ -25,6 +25,7 @@ pub struct Toolbar {
     figure: (String, Vec<FigureEntry>),
     composer: Composer,
     head: Vec<Quad>,
+    head_ready: Option<u64>,
     unseen_revision: Option<u32>,
 }
 
@@ -99,11 +100,15 @@ impl Toolbar {
     fn me_head(&mut self, ctx: &mut Ctx) {
         let state = &mut *ctx.state;
         let (Some(me), Some(boot)) = (state.me.as_ref(), state.boot.as_ref()) else { return };
+        let epoch = state.assets.epoch();
         if self.figure.0 != me.figure {
             self.figure = (me.figure.clone(), parse_figure(&me.figure));
+        } else if self.head_ready == Some(epoch) {
+            return;
         }
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-        faces.icon(&mut self.composer, &self.figure.1, FaceIcon::MeMenu, &mut self.head);
+        let ready = faces.icon(&mut self.composer, &self.figure.1, FaceIcon::MeMenu, &mut self.head);
+        self.head_ready = ready.then_some(epoch);
         let (dx, dy) = ((ME_ICON_BOX.0 - ICON_SIZE) / 2, (ME_ICON_BOX.1 - ICON_SIZE) / 2);
         for q in &mut self.head {
             *q = q.translated(dx as f32, dy as f32);

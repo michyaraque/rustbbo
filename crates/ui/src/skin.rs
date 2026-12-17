@@ -2,7 +2,7 @@ use ahash::AHashMap;
 
 use crate::dom::{self, Element};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Rect {
     pub x: i32,
     pub y: i32,
@@ -118,7 +118,7 @@ pub struct Piece {
     pub colorize: bool,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum State {
     #[default]
     Default,

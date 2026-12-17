@@ -14,6 +14,7 @@ use ui::skin::Skin;
 use super::pick::HitMasks;
 
 const IDLE_FRAMES: u64 = 1800;
+const KEEP_ALIVE_FRAMES: u64 = IDLE_FRAMES / 2;
 
 type PaletteSource = (Bytes, Option<Packing>);
 
@@ -134,6 +135,7 @@ pub struct AssetStore {
     frame: u64,
     evict_after: u64,
     idle: Vec<(u64, Box<str>)>,
+    evictions: u64,
     pub gpu_budget: u64,
     pub http: Http,
 }
@@ -150,6 +152,7 @@ impl AssetStore {
             frame: 0,
             evict_after: 0,
             idle: Vec::new(),
+            evictions: 0,
             gpu_budget,
             http,
         }
@@ -333,12 +336,17 @@ impl AssetStore {
             }
             if let Some(Slot::Ready { region: Some(region), .. }) = self.slots.remove(&key) {
                 renderer.free(region);
+                self.evictions += 1;
             }
         }
         self.idle = idle;
         if renderer.atlas.used_bytes() > self.gpu_budget {
             self.evict_after = busy_since.saturating_add(IDLE_FRAMES + 1);
         }
+    }
+
+    pub fn epoch(&self) -> u64 {
+        self.evictions.wrapping_add(self.frame / KEEP_ALIVE_FRAMES)
     }
 
     pub fn stats(&self) -> (usize, usize) {
