@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 344 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 59 576 |
-| largest file | | 844 lines; 5 files over the 600 hard limit, see phase E |
+| files | 6254 | 375 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 64 637 |
+| largest file | | 844 lines; 4 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -26,37 +26,40 @@ Status: done, partial, missing.
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
 | html5/protocol.js, HabboMessages | proto::protocol | done (words/wordsFor not applied) |
-| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close), preferences (full AccountPreferences, chat/wired/sound composers), room settings (data, save, rights, bans, flat categories, entry info) |
+| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close), preferences (full AccountPreferences, chat/wired/sound composers), room settings (data, save, rights, bans, flat categories, entry info), notifications (MOTD, notification dialog, moderation messages, respect, hotel closing/closed, maintenance, room messages posted), help (CfhTopicsInit, CallForHelp), typed stuff values, area hides, item state flags |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | game/session/furniture (furnidata) | assets::gamedata | done |
 | html5/cache.js | assets::cache, assets::fetch | done |
 | room/utils/RoomGeometry | room::geometry | done |
 | game/room/object/RoomPlaneParser, RoomWallData | room::planes | done, golden parity |
-| room visualization planes, PlaneRasterizer, materials | room::materials, client::game_room::planes | partial: first cell only, no landscapes, door mask only |
-| furniture visualizations (static, animated) | room::furni, room::animation, room::pet | partial: gift wrapping, pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); no posters, special types, pet experience bubble |
+| room visualization planes, PlaneRasterizer, materials | room::materials, client::game_room::planes | partial: first cell only, no landscapes, door mask, floor holes (area hide), background colour tint |
+| furniture visualizations | room::furni (FurniVisualization, behaviour, logic, branding), room::animation, room::pet | partial: AnimatedFurnitureVisualization on room::animation (random frames, directional offsets, transitions, resetting), counter clock, score board, vote counter and majority, bottle, wheel, val randomizer, queue tile, recolorable, chest emblem, gift wrapping, stickie colours, room background and billboard branded images, invisible layers; pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); no external image, guild, badge display, planet system, party beamer, fireworks, cuboid, water area, youtube, mannequin, sound block speed, pet experience bubble |
+| RoomDesktop colorizers, ColorTransitioner, background colour and dimmer logics | client::game_room_color, client::view::RoomColors, render Blend::Multiply | done for toner and dimmer colouring; no dimmer, toner and area hide windows |
 | LegacyWallGeometry | room::scene::WallSpot | done |
 | room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
-| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
-| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips |
-| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window); no pet and bot infostands, bot name bubble, badge details popup, rarity and limited plaques, purchase buttons |
-| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; no help, seasonal rows, connected accounts, word filter |
-| game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets, notifications |
-| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup, in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
+| game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces (large head halved on one pixel grid, as the zoom branch of ChatBubbleFactory), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
+| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
+| game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input with whisper/shout/speak modes, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu, other-user AvatarMenuView with every mode and action, ContextInfoView anchoring), room tools (zoom, visit history with back/forward and history list, room link window); no pet and bot infostands, bot name bubble, badge details popup, rarity and limited plaques, purchase buttons |
+| game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window; no seasonal rows, connected accounts, word filter |
+| game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets |
+| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
 | game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
 | game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats, report |
 | game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members; no guild creation and management, extended profile |
-| game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; no resolutions, level-up notification bubble |
+| game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; sound settings window; no playlist UI |
 | game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types; no variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
-| help, moderation, notifications, campaign, nux | | missing |
+| game/notifications | client::game_notifications, client::notification, client::modal | partial: bubble stack (config styles/views, fade, hover, links), MOTD, popups, moderation/hotel/broadcast alerts, wired toasts; no new-feature, club gift, safety lock, treasure hunt, NFT, friend online, feed |
+| game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen, IM/photo/forum reports |
+| moderation, campaign, nux | | missing |
 | room zoom, camera follow | client::game_room | partial: pan, reference zoom levels 0 to 5, normal zoom on entry; no small avatars at level 0 |
 
 ## 3. Roadmap
@@ -106,10 +109,10 @@ Phase D, the rest of the hotel
 - [x] achievements window, progression menu, quests
 - [x] sound manager and trax
 - [x] wired configuration window (core element types)
-- [ ] notifications, help, moderation
+- [x] notifications, help (call for help); moderation tool still missing
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), content
+- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view)
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
@@ -125,10 +128,10 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] floor plan editor
 - [ ] camera
 - [ ] user profiles (extended profile)
-- [ ] report user (help and moderation)
-- [ ] public rooms (cafeteria and others): background image and room ads do not load
-- [ ] screen flickers now and then
-- [x] user context menu: almost no action works (trade, report and replenish respect wait for their windows)
+- [x] report user (help and moderation)
+- [x] public rooms (cafeteria and others): background image and room ads load (furniture_bg and furniture_bb mapped, map stuff data kept, ad images fetched); not verified on the live hotel
+- [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
+- [x] user context menu: almost no action works (trade, report and replenish respect done)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
 - [x] trading
 - [x] pets get stuck while loading in rooms: pets now drawn (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
@@ -136,16 +139,17 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
 - [x] room tools: previous, next and room history navigation buttons do nothing
 - [x] room tools: link to this room (no clipboard copy yet)
-- [ ] option to hide invisible furni
-- [ ] area hiding furni: do not render what is inside the hidden area (`areaHideData` from the floor heightmap)
+- [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
+- [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
 - [ ] chat bubbles: each bubble style carries its own icon (notification and bot styles), not always the user face (`free-flow-chat-com` style assets)
-- [ ] purse buttons: help (help not ported); settings done; logout done as the reference reboot (exits the client)
+- [x] purse buttons: help opens the help window, settings opens the settings dropdown, logout exits the client as the reference reboot
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
-- [ ] room colouring furni: background toner (room background colour) and dimmer / mood light (room colour and brightness), plus other special room visualizations
-- [ ] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
+- [x] room colouring furni: background toner and dimmer / mood light, plus bottle, wheel, val randomizer, queue tile, recolorable, chest, stickie, room background and billboard visualizations
+- [x] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
 - [ ] pet experience bubble (room-object-visualization-lib pet_experience_bubble_png, Volter text)
 - [ ] avatar riding posture on pets
-- [ ] move animated furniture onto room::animation (random frames, directional offsets)
+- [x] move animated furniture onto room::animation (random frames, directional offsets)
+- [ ] remaining special furni visualizations: external image, guild, badge display, planet system, party beamer, fireworks, cuboid, water area, youtube, mannequin, cuckoo clock sound, sound block speed
 - [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
 - [x] window stacking: clicking a window brings it above the others (window manager z-order and activation)
 - [ ] habbicons / chat stickers ("stickermoji"): picker and rendering in chat and messenger (`game/habbicons`, `game/messenger/habbicons`)
@@ -163,8 +167,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] user infostand (InfoStandUserView), opened by clicking an avatar or a user name in a chat bubble
 - [x] replenish respect (confirm dialog with a callback and the ducket balance)
 - [ ] text ignores node blend in some windows (disabled sections and blended captions, e.g. trading help text 0.6, disabled inventory tabs)
-- [ ] Popups context only reorders within its own slots: drop lists hide under activated Desktop windows drawn later (navigator filter dropdown invisible)
-- [ ] text is not clipped to its box as Flash does (room settings guild disclaimer overflows)
+- [x] Popups context only reorders within its own slots: windows now stack by context layer then activation
+- [x] text is not clipped to its box as Flash does: fixed-size text fields clip; labels still unclipped
 - [ ] chat line-by-line mode and scroll speed preferences have no effect (no flow scrolling)
 - [ ] bot and pet context views (name bubble with fade) and bot/pet infostands
 - [ ] blocked users (BlockedUsersManager) in the avatar menu and infostand
