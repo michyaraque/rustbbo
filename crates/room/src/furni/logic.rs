@@ -8,6 +8,8 @@ const VOTE_INTERVAL: f64 = 33.0;
 const VOTE_MAX_TIME: f64 = 1000.0;
 const WIRED_ENABLED_KEY: &str = "is_wired_enabled";
 const CHANNEL_DEFAULT: u32 = 255;
+const STICKIE_COLORS: [&str; 8] = ["9CCEFF", "FF9CFF", "9CFF9C", "FFFF33", "FFFFFF", "FF9C9C", "FFCC66", "9CFFFF"];
+const STICKIE_DEFAULT: usize = 3;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Ticker {
@@ -56,6 +58,7 @@ pub enum Logic {
     Recolorable,
     Chest,
     Branding,
+    Stickie,
 }
 
 impl Logic {
@@ -67,6 +70,7 @@ impl Logic {
             "furniture_recolorable" => Self::Recolorable,
             "furniture_furnichest" | "furniture_coinschest" => Self::Chest,
             "furniture_bg" | "furniture_bb" => Self::Branding,
+            "furniture_stickie" => Self::Stickie,
             _ => Self::Plain,
         }
     }
@@ -116,9 +120,16 @@ impl Logic {
                 *object_state = 0;
                 return;
             }
-            Self::Plain => {}
+            Self::Plain | Self::Stickie => {}
         }
         *object_state = state;
+    }
+
+    pub fn item_color(&self, data: &str) -> Option<u16> {
+        match self {
+            Self::Stickie => Some(STICKIE_COLORS.iter().position(|c| *c == data).unwrap_or(STICKIE_DEFAULT) as u16 + 1),
+            _ => None,
+        }
     }
 
     pub fn tick(&mut self, object_state: &mut i32, data: &mut ModelData, now: f64) -> bool {
