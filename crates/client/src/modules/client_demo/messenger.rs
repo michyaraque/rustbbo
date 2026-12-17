@@ -1,0 +1,250 @@
+use proto::messages::{
+    AvatarSearchHit, AvatarSearchResults, ConsoleMessage, Friend, FriendChange, FriendListFragment, FriendRequest, HistoryEntry,
+    MessageContent, MessageHistory, MessengerInit, parse_decline, parse_id_list, write_friend_requests, write_friend_update,
+};
+use proto::wire::Reader;
+
+use super::room::Sink;
+
+const ME: (i32, &str, &str) = (1, "Demo", "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62");
+pub(super) const FRIENDS: &[(i32, &str, bool, &str)] = &[
+    (2, "Alma", true, "hr-515-33.hd-600-1.ch-635-70.lg-716-66-62.sh-735-68"),
+    (3, "Nico", true, "hr-893-45.hd-180-2.ch-210-66.lg-270-82.sh-290-80"),
+    (4, "Vera", false, "hr-545-40.hd-600-10.ch-665-73.lg-695-73.sh-725-62"),
+];
+const REQUESTS: &[(i32, &str, &str)] = &[(5, "Kira", "hr-890-45.hd-600-2.ch-660-82.lg-715-66.sh-725-62")];
+const STRANGERS: &[(i32, &str, &str)] =
+    &[(6, "Teo", "hr-100-61.hd-180-1.ch-215-82.lg-275-82.sh-295-62"), (7, "Lena", "hr-515-45.hd-600-1.ch-630-66.lg-700-82.sh-725-80")];
+const HISTORY: &[(bool, &str, i32)] = &[(false, "hey, are you around?", 720), (true, "yes, building a room", 700)];
+const LIMITS: (i32, i32, i32) = (300, 300, 1100);
+const FOLLOW_HOTEL_VIEW: i32 = 2;
+
+pub const COMPOSERS: [&str; 10] = [
+    "MessengerInit",
+    "GetFriendRequests",
+    "AcceptFriend",
+    "DeclineFriend",
+    "RemoveFriend",
+    "Search",
+    "FollowFriend",
+    "SendMsg",
+    "GetMessengerHistory",
+    "FriendListUpdate",
+];
+
+fn friend(id: i32, name: &str, online: bool, figure: &str) -> Friend {
+    Friend { id, name: name.into(), online, following_allowed: online, figure: figure.into(), ..Friend::default() }
+}
+
+pub struct DemoMessenger {
+    friends: Vec<Friend>,
+    requests: Vec<FriendRequest>,
+    next_message: u32,
+}
+
+impl Default for DemoMessenger {
+    fn default() -> Self {
+        Self {
+            friends: FRIENDS.iter().map(|&(id, name, online, figure)| friend(id, name, online, figure)).collect(),
+            requests: REQUESTS
+                .iter()
+                .map(|&(id, name, figure)| FriendRequest { request_id: id, requester_name: name.into(), figure: figure.into() })
+                .collect(),
+            next_message: 0,
+        }
+    }
+}
+
+impl DemoMessenger {
+    pub fn handles(name: &str) -> bool {
+        COMPOSERS.contains(&name)
+    }
+
+    fn message_id(&mut self) -> String {
+        self.next_message += 1;
+        format!("demo-{}", self.next_message)
+    }
+
+    pub fn handle(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {
+        match name {
+            "MessengerInit" => {
+                let (user, normal, extended) = LIMITS;
+                let init = MessengerInit {
+                    user_friend_limit: user,
+                    normal_friend_limit: normal,
+                    extended_friend_limit: extended,
+                    categories: Vec::new(),
+                };
+                out.send("MessengerInit", |w| init.write(w))?;
+                let fragment = FriendListFragment { total: 1, index: 0, friends: self.friends.clone() };
+                out.send("FriendListFragment", |w| fragment.write(w))
+            }
+            "GetFriendRequests" => out.send("FriendRequests", |w| write_friend_requests(w, &self.requests)),
+            "AcceptFriend" => {
+                let ids = parse_id_list(r).unwrap_or_default();
+                let accepted: Vec<FriendRequest> = self.requests.iter().filter(|q| ids.contains(&q.request_id)).cloned().collect();
+                self.requests.retain(|q| !ids.contains(&q.request_id));
+                let changes: Vec<FriendChange> = accepted
+                    .into_iter()
+                    .map(|q| {
+                        let f = friend(q.request_id, &q.requester_name, true, &q.figure);
+                        self.friends.push(f.clone());
+                        FriendChange::Added(f)
+                    })
+                    .collect();
+                out.send("FriendListUpdate", |w| write_friend_update(w, &changes))
+            }
+            "DeclineFriend" => {
+                match parse_decline(r).unwrap_or(None) {
+                    Some(ids) => self.requests.retain(|q| !ids.contains(&q.request_id)),
+                    None => self.requests.clear(),
+                }
+                Ok(())
+            }
+            "RemoveFriend" => {
+                let ids = parse_id_list(r).unwrap_or_default();
+                self.friends.retain(|f| !ids.contains(&f.id));
+                let changes: Vec<FriendChange> = ids.into_iter().map(FriendChange::Removed).collect();
+                out.send("FriendListUpdate", |w| write_friend_update(w, &changes))
+            }
+            "Search" => {
+                let query = r.string().unwrap_or_default().to_lowercase();
+                let hit = |id: i32, name: &str, online: bool, figure: &str| AvatarSearchHit {
+                    id,
+                    name: name.into(),
+                    motto: String::new(),
+                    online,
+                    can_follow: online,
+                    gender: 0,
+                    figure: figure.into(),
+                    real_name: String::new(),
+                };
+                let results = AvatarSearchResults {
+                    friends: self
+                        .friends
+                        .iter()
+                        .filter(|f| f.name.to_lowercase().contains(&query))
+                        .map(|f| hit(f.id, &f.name, f.online, &f.figure))
+                        .collect(),
+                    others: STRANGERS
+                        .iter()
+                        .chain(std::iter::once(&ME))
+                        .filter(|(id, name, _)| name.to_lowercase().contains(&query) && !self.friends.iter().any(|f| f.id == *id))
+                        .map(|&(id, name, figure)| hit(id, name, true, figure))
+                        .collect(),
+                };
+                out.send("SearchResult", |w| results.write(w))
+            }
+            "FollowFriend" => out.send("FollowFriendFailed", |w| {
+                w.int(FOLLOW_HOTEL_VIEW);
+            }),
+            "SendMsg" => {
+                let (chat, text, confirmation) = (r.int().unwrap_or(0), r.string().unwrap_or_default(), r.int().unwrap_or(0));
+                let (me, my_name, my_figure) = ME;
+                let own = ConsoleMessage {
+                    chat_id: chat,
+                    content: MessageContent::Text(text.clone()),
+                    seconds_since_sent: 0,
+                    message_id: self.message_id(),
+                    confirmation_id: confirmation,
+                    sender_id: me,
+                    sender_name: my_name.into(),
+                    sender_figure: my_figure.into(),
+                };
+                out.send("NewConsole", |w| own.write(w))?;
+                let Some(friend) = self.friends.iter().find(|f| f.id == chat && f.online).cloned() else { return Ok(()) };
+                let reply = ConsoleMessage {
+                    chat_id: chat,
+                    content: MessageContent::Text(text),
+                    seconds_since_sent: 0,
+                    message_id: self.message_id(),
+                    confirmation_id: 0,
+                    sender_id: friend.id,
+                    sender_name: friend.name,
+                    sender_figure: friend.figure,
+                };
+                out.send("NewConsole", |w| reply.write(w))
+            }
+            "GetMessengerHistory" => {
+                let (chat, before) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
+                let Some(friend) = self.friends.iter().find(|f| f.id == chat) else { return Ok(()) };
+                let entries = if before.is_empty() {
+                    HISTORY
+                        .iter()
+                        .enumerate()
+                        .map(|(i, &(mine, text, ago))| {
+                            let (id, name, figure) =
+                                if mine { (ME.0, ME.1, ME.2) } else { (friend.id, friend.name.as_str(), friend.figure.as_str()) };
+                            HistoryEntry {
+                                sender_id: id,
+                                sender_name: name.into(),
+                                sender_figure: figure.into(),
+                                content: MessageContent::Text(text.into()),
+                                seconds_since_sent: ago,
+                                message_id: format!("history-{chat}-{i}"),
+                            }
+                        })
+                        .collect()
+                } else {
+                    Vec::new()
+                };
+                let history = MessageHistory { chat_id: chat, entries };
+                out.send("ConsoleMessageHistory", |w| history.write(w))
+            }
+            "FriendListUpdate" => out.send("FriendListUpdate", |w| write_friend_update(w, &[])),
+            _ => Ok(()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proto::wire::Writer;
+
+    use super::*;
+
+    #[derive(Default)]
+    struct Names(Vec<String>);
+
+    impl Sink for Names {
+        fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String> {
+            let mut bytes = Vec::new();
+            body(&mut Writer::begin(&mut bytes, 0));
+            self.0.push(name.to_string());
+            Ok(())
+        }
+    }
+
+    fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
+        let mut buf = Vec::new();
+        let mut w = Writer::begin(&mut buf, 1);
+        f(&mut w);
+        w.finish();
+        buf[6..].to_vec()
+    }
+
+    #[test]
+    fn accepting_a_request_adds_a_friend() {
+        let mut demo = DemoMessenger::default();
+        let mut out = Names::default();
+        let ids = body(|w| proto::messages::write_id_list(w, &[5]));
+        demo.handle(&mut out, "AcceptFriend", &mut Reader::new(&ids)).unwrap();
+        assert_eq!(out.0, vec!["FriendListUpdate"]);
+        assert!(demo.requests.is_empty() && demo.friends.iter().any(|f| f.id == 5));
+    }
+
+    #[test]
+    fn messages_are_confirmed_and_answered_by_online_friends() {
+        let mut demo = DemoMessenger::default();
+        let mut out = Names::default();
+        let online = body(|w| {
+            w.int(2).str("hi").int(1);
+        });
+        demo.handle(&mut out, "SendMsg", &mut Reader::new(&online)).unwrap();
+        let offline = body(|w| {
+            w.int(4).str("hi").int(2);
+        });
+        demo.handle(&mut out, "SendMsg", &mut Reader::new(&offline)).unwrap();
+        assert_eq!(out.0.len(), 3);
+    }
+}

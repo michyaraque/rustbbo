@@ -1,6 +1,6 @@
-use crate::wire::{Reader, WireResult};
+use crate::wire::{Reader, WireResult, Writer};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Friend {
     pub id: i32,
     pub name: String,
@@ -11,6 +11,10 @@ pub struct Friend {
     pub category: i32,
     pub motto: String,
     pub real_name: String,
+    pub persisted_message_user: bool,
+    pub vip_member: bool,
+    pub pocket_user: bool,
+    pub relationship_status: i16,
 }
 
 impl Friend {
@@ -19,11 +23,28 @@ impl Friend {
         let (figure, category, motto) = (r.string()?, r.int()?, r.string()?);
         let real_name = r.string()?;
         r.str()?;
-        r.bool()?;
-        r.bool()?;
-        r.bool()?;
-        r.short()?;
-        Ok(Self { id, name, gender, online, following_allowed, figure, category, motto, real_name })
+        let (persisted_message_user, vip_member, pocket_user, relationship_status) = (r.bool()?, r.bool()?, r.bool()?, r.short()?);
+        Ok(Self {
+            id,
+            name,
+            gender,
+            online,
+            following_allowed,
+            figure,
+            category,
+            motto,
+            real_name,
+            persisted_message_user,
+            vip_member,
+            pocket_user,
+            relationship_status,
+        })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.id).str(&self.name).int(self.gender).bool(self.online).bool(self.following_allowed);
+        w.str(&self.figure).int(self.category).str(&self.motto).str(&self.real_name).str("");
+        w.bool(self.persisted_message_user).bool(self.vip_member).bool(self.pocket_user).short(self.relationship_status);
     }
 }
 
@@ -32,6 +53,15 @@ pub struct FriendListFragment {
     pub total: i32,
     pub index: i32,
     pub friends: Vec<Friend>,
+}
+
+impl FriendListFragment {
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.total).int(self.index).int(self.friends.len() as i32);
+        for f in &self.friends {
+            f.write(w);
+        }
+    }
 }
 
 pub fn parse_friend_fragment(r: &mut Reader) -> WireResult<FriendListFragment> {
@@ -45,6 +75,31 @@ pub enum FriendChange {
     Removed(i32),
     Updated(Friend),
     Added(Friend),
+}
+
+impl FriendChange {
+    pub fn write(&self, w: &mut Writer) {
+        match self {
+            FriendChange::Removed(id) => {
+                w.int(-1).int(*id);
+            }
+            FriendChange::Updated(f) => {
+                w.int(0);
+                f.write(w);
+            }
+            FriendChange::Added(f) => {
+                w.int(1);
+                f.write(w);
+            }
+        }
+    }
+}
+
+pub fn write_friend_update(w: &mut Writer, changes: &[FriendChange]) {
+    w.int(0).int(changes.len() as i32);
+    for c in changes {
+        c.write(w);
+    }
 }
 
 pub fn parse_friend_update(r: &mut Reader) -> WireResult<Vec<FriendChange>> {

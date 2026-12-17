@@ -70,6 +70,7 @@ impl Engine {
             pointer_captured: false,
             extensions: Default::default(),
             sound: Default::default(),
+            friends: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);

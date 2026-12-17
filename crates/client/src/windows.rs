@@ -207,6 +207,11 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     (lines as f32 * cache.line_height(style)).round() as i32
 }
 
+pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
+    let spec = ui::paint::text_spec(node, &ui.theme.text);
+    cache.width(style(&spec, 0), &node.caption).round() as i32
+}
+
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
     window.autosize(&ui.theme.text, &mut |caption, spec, wrap| {
         let style = style(spec, 0);

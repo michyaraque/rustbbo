@@ -2,6 +2,7 @@ mod achievements;
 mod badges;
 mod catalog;
 mod groups;
+mod messenger;
 mod music;
 mod navigator;
 mod path;

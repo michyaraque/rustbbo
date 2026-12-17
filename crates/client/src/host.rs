@@ -58,6 +58,23 @@ pub enum Event {
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
+    FriendList(FriendListAction),
+    Messenger(MessengerAction),
+    FriendOnline { id: i32, online: bool },
+    Conversations { open: usize, unread: bool },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FriendListAction {
+    Toggle,
+    OpenSearch,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MessengerAction {
+    Start(i32),
+    Toggle,
+    Close(i32),
 }
 
 #[derive(Debug, Clone)]
@@ -212,6 +229,7 @@ pub struct State {
     pub pointer_captured: bool,
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
+    pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

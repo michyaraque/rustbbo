@@ -7,6 +7,7 @@ pub mod furni_image;
 pub mod host;
 pub mod identity;
 pub mod input;
+pub mod localization;
 pub mod modules;
 pub mod motion;
 pub mod placement;
