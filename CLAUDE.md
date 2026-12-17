@@ -1,6 +1,6 @@
 # Rustbbo
 
-Rust + wgpu port of the Habbo HTML5 client. The original JS lives in `reference/html5` (gitignored, clone it there if missing). Specs extracted from it are in `docs/specs/`.
+Native Rust + wgpu port of the Habbo HTML5 client. The original JS client lives in `reference/html5` (gitignored). Specs extracted from it are in `docs/specs/`.
 
 ## Standing rules
 
@@ -11,7 +11,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 3. Commits: exactly one English ASCII title line in conventional form, e.g. `feat(room): …`, `fix(net): …`, `refactor(core): …`. No body. No AI attribution or Co-Authored-By lines. Commit at each working milestone.
 4. Bump versions only when asked.
 5. Use memory well: bounded caches by bytes, atlas-packed GPU textures, free CPU pixels after upload, zero-copy parsing, reused buffers, no unbounded growth.
-6. Features are modules, compact and split in parts:
+6. Features are modules: every feature is a self-contained folder named `<prefix>_<name>` (`client_` for the shell, `game_` for gameplay) with a manifest (name, description, dependencies, load-later, autoload and priority), load and unload hooks, its logic split into small files by concern and its UI layouts beside it; no feature reaches into another, they talk through shared state and events. Here it is compact and typed:
    - engine pieces are crates in `crates/`: `proto`, `assets`, `room`, `render`, `core` (package `framework`, since `core` is Rust's own crate), `client`;
    - each feature is a folder `crates/client/src/modules/<prefix>_<name>/` (`client_`, `game_`, …) with a `ModuleDef` whose `MANIFEST` declares name, dependencies, load-later, autoload priority, packets and draw layer;
    - registering a module is one line in `crates/client/src/modules/mod.rs`;
@@ -21,8 +21,8 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 9. The project name (Rustbbo) appears only where the product is named: the binary, the window title, the README. Never in crate, folder, module, type or variable names; use plain descriptive names.
 10. The user writes in Spanish; reply in Spanish.
 11. Never use the "Habbo" brand in names: no `Habbo…` identifiers, types, modules or message names. Protocol names drop it when normalized (`HabboUserBadgesMessageEvent` → `UserBadges`, `GetHabboGroupBadges` → `GetGroupBadges`). Only external data keeps it, such as asset file names fetched at runtime.
-12. Never test against the live hotel and never put real data (user names, mottos, ids, tickets, cookies, room names, captured traffic) in code, tests, docs or commits. Work from html5, the reference sources and the demo hotel; tests use invented values. Nothing is ever tested in production, by the main session or any agent: no logging in with tickets or cookies, no calls to the hotel's APIs or game servers; verification runs only with `--demo`.
-13. This is a port: no heuristics, guesses or invented behaviour, constants or offsets. Every behaviour, value and layout comes from the reference (html5 sources, its assets and layouts); when the reference does not cover something, stop and say so instead of making it up.
+12. Never test against the live hotel and never put real data (user names, mottos, ids, tickets, cookies, room names, captured traffic) in code, tests, docs or commits. Work from the reference sources and the demo hotel; tests use invented values. Nothing is ever tested in production, by the main session or any agent: no logging in with tickets or cookies, no calls to the hotel's APIs or game servers; verification runs only with `--demo`.
+13. This is a port: no heuristics, guesses or invented behaviour, constants or offsets. Every behaviour, value and layout comes from the reference (its sources, assets and layouts); when the reference does not cover something, stop and say so instead of making it up.
 14. Keep `docs/migration/blueprint.md` current: update its census, progress (`python tools/progress.py`: protocol coverage and interfaces, the reference window layouts already ported, overall and per bundle), mapping and roadmap with every milestone or merge, never let it lag behind the code.
 15. The port is 1:1 with the original in behaviour, layout and look, but not in its internals: performance and the architecture around it must beat the original (no per-frame allocations, cached and batched drawing, work only on change, data structures chosen for speed), as long as what the user sees and the server receives stays identical.
 16. Before starting a large batch of work, ask the user whether it should run with agents or only in the main session. With agents: at most 4 at a time, each in its own worktree on one area with no file overlap; the main session orchestrates, reviews, merges, runs the checks and keeps the blueprint current.
