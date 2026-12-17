@@ -1,5 +1,6 @@
 use render::atlas::TexRect;
 use render::{Clip, DrawList, Quad};
+use ui::bitmap::BitmapFit;
 use ui::layout::Node;
 use ui::paint::{Align, Command, Painter, Skins, TextSpec};
 use ui::skin::{Rect, Skin};
@@ -52,12 +53,17 @@ fn push_with_alpha(out: &mut DrawList, quad: Quad, color: u32, alpha: u8, effect
     out.push(quad.tint(rgb, (alpha as f32 * effect.mul[3]).round() as u8).brighten(u32::from_be_bytes([0, r, g, b])));
 }
 
-fn pivoted(tex: TexRect, dest: Rect, mirrored: bool, zoom: u8, pivot: (bool, bool)) -> Quad {
-    let (w, h) = (tex.w as i32 * zoom as i32, tex.h as i32 * zoom as i32);
-    let x = if pivot.0 { dest.x + (dest.w - w) / 2 } else { dest.x };
-    let y = if pivot.1 { dest.y + (dest.h - h) / 2 } else { dest.y };
-    let quad = Quad::sprite(tex, x as f32, y as f32, mirrored);
-    if zoom > 1 { quad.scaled(w as f32, h as f32) } else { quad }
+fn fitted(tex: TexRect, dest: Rect, fit: &BitmapFit, outer: Option<Rect>, mut emit: impl FnMut(Quad)) {
+    let Some(p) = fit.place((tex.w as u32, tex.h as u32), dest) else { return };
+    let c = outer.map_or(p.clip, |o| o.intersect(p.clip));
+    let clip = Clip::Rect { x: c.x as f32, y: c.y as f32, w: c.w as f32, h: c.h as f32 };
+    for (x, y) in p.tiles() {
+        let mut quad = Quad::sprite(tex, x, y, p.mirror[0]).scaled(p.w, p.h);
+        if p.mirror[1] {
+            quad.repeat[1] = -1.0;
+        }
+        emit(quad.clip(clip));
+    }
 }
 
 fn face(name: &str, bold: bool) -> FontFace {
@@ -249,7 +255,7 @@ impl<'a> WindowPainter<'a> {
                             }
                         }
                     }
-                    Command::Image { asset, source, dest, tiled, mirrored, zoom, pivot, greyscale, color, effect } => {
+                    Command::Image { asset, source, dest, tiled, fit, greyscale, color, effect } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             wanted_images.push(asset.to_string());
                             continue;
@@ -259,18 +265,18 @@ impl<'a> WindowPainter<'a> {
                             None => Some(sheet),
                         };
                         let Some(tex) = tex else { continue };
-                        let quad = match source {
-                            None => pivoted(tex, dest, mirrored, zoom, pivot),
-                            Some(_) => {
+                        let color = color.unwrap_or(0xFFFFFF);
+                        let finish = |q: Quad| if greyscale { q.greyscale() } else { q };
+                        match (source, fit) {
+                            (None, Some(fit)) => fitted(tex, dest, &fit, clip, |q| push(self.out, finish(q), color, &effect)),
+                            _ => {
                                 let mut q = Quad::sprite(tex, dest.x as f32, dest.y as f32, false).scaled(dest.w as f32, dest.h as f32);
                                 if tiled {
                                     q.repeat = [dest.w as f32 / tex.w.max(1) as f32, dest.h as f32 / tex.h.max(1) as f32];
                                 }
-                                q
+                                push(self.out, finish(q), color, &effect);
                             }
-                        };
-                        let quad = if greyscale { quad.greyscale() } else { quad };
-                        push(self.out, quad, color.unwrap_or(0xFFFFFF), &effect);
+                        }
                     }
                     Command::Fill { rect, color, effect } => {
                         let quad = Quad::sprite(self.text.white, rect.x as f32, rect.y as f32, false).scaled(rect.w as f32, rect.h as f32);

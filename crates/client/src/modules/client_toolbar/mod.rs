@@ -49,6 +49,7 @@ impl Toolbar {
             "RECEPTION" => {
                 ctx.send("Quit", |_| {});
                 ctx.state.room = None;
+                ctx.emit(Event::RoomLeft);
                 bar.set_state(BarState::Hotel);
             }
             other => match ToolbarIcon::from_region(other) {

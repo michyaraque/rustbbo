@@ -64,6 +64,7 @@ impl Room {
         }
         if name == "CloseConnection" {
             ctx.state.room = None;
+            ctx.emit(Event::RoomLeft);
             return Ok(());
         }
         let Some(view) = ctx.state.room.as_mut() else {

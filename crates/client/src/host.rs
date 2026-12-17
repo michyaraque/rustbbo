@@ -47,6 +47,7 @@ pub enum Event {
     Toolbar(ToolbarIcon),
     NavigatorSearch { code: &'static str },
     RoomEntered { room_id: i32 },
+    RoomLeft,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),

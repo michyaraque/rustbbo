@@ -127,6 +127,12 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     navigator::guest_room_result(&mut out, id, forward == 1)?;
                 }
+                "GetCurrentTimingCode" => {
+                    let scheduling = r.string().unwrap_or_default();
+                    out.send("CurrentTimingCode", |w| {
+                        w.str(&scheduling).str("");
+                    })?;
+                }
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
                 "GetCatalogIndex" => catalog.send_index(&mut out)?,

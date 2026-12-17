@@ -1,3 +1,4 @@
+use crate::bitmap::BitmapFit;
 use crate::layout::Node;
 use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
 
@@ -125,9 +126,7 @@ pub enum Command<'a> {
         source: Option<Rect>,
         dest: Rect,
         tiled: bool,
-        mirrored: bool,
-        zoom: u8,
-        pivot: (bool, bool),
+        fit: Option<BitmapFit>,
         greyscale: bool,
         color: Option<u32>,
         effect: Effect,
@@ -239,11 +238,6 @@ impl<'a, S: Skins> Painter<'a, S> {
                 }
             }
             "static_bitmap" | "bitmap" | "display_object_wrapper" => {
-                let mirrored = node.var("zoom_x") == Some("-1");
-                let zoom = node.var("zoom_x").and_then(|z| z.parse::<i32>().ok()).map_or(1, |z| z.unsigned_abs().clamp(1, 8) as u8);
-                let pivot = node.var("pivot_point").unwrap_or_default();
-                let centered =
-                    (pivot.contains("center"), matches!(pivot, "center" | "center left" | "center right" | "center_left" | "center_right"));
                 let local = Effect { etching: local.etching.or_else(|| bitmap_etching(node)), ..local };
                 match node.var("asset_uri") {
                     Some(asset) => out.push(Command::Image {
@@ -251,9 +245,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                         source: None,
                         dest: rect,
                         tiled: false,
-                        mirrored,
-                        zoom,
-                        pivot: centered,
+                        fit: Some(BitmapFit::from_node(node)),
                         greyscale: node.var("greyscale") == Some("true"),
                         color: node.color,
                         effect: local,
@@ -296,9 +288,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 source: Some(p.source),
                 dest: p.dest,
                 tiled: p.tiled,
-                mirrored: false,
-                zoom: 1,
-                pivot: (false, false),
+                fit: None,
                 greyscale: false,
                 color: node.color.or(description.color).filter(|_| p.colorize),
                 effect: Effect { etching: None, ..effect },

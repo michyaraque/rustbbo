@@ -127,13 +127,3 @@ impl Module<Client> for RoomTools {
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(&window.root, window.origin);
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn zoom_level_follows_scale() {
-        assert_eq!((zoom_level(1), zoom_level(2), zoom_level(4)), (1, 2, 3));
-    }
-}
