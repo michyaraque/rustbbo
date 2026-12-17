@@ -1,0 +1,168 @@
+use assets::gamedata::Furnidata;
+use proto::messages::{
+    FURNI_SOURCE_FURNI_PICKS_1, InputSources, QuantifierType, Specifics, UpdateExtra, WiredContext, WiredDefinition, WiredKind,
+    parse_wired_update,
+};
+use proto::wire::Reader;
+
+use super::room::{Furni, Sink};
+
+const FIRST_ID: i32 = 1000;
+const PICK_LIMIT: i32 = 5;
+
+struct WiredBox {
+    class: &'static str,
+    at: (i32, i32),
+    specifics: Specifics,
+    code: i32,
+    ints: &'static [i32],
+    picks: bool,
+}
+
+const CONDITION: Specifics = Specifics::Condition { quantifier_code: 0, quantifier_type: QuantifierType::None, invert: false };
+
+const BOXES: &[WiredBox] = &[
+    WiredBox { class: "wf_trg_says_something", at: (9, 6), specifics: Specifics::Trigger, code: 0, ints: &[0, 0, 0], picks: false },
+    WiredBox { class: "wf_trg_periodically", at: (10, 6), specifics: Specifics::Trigger, code: 6, ints: &[4], picks: false },
+    WiredBox {
+        class: "wf_act_toggle_state",
+        at: (11, 6),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 0,
+        ints: &[0],
+        picks: true,
+    },
+    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false },
+];
+
+#[derive(Clone, Default)]
+pub struct DemoWired {
+    boxes: Vec<WiredDefinition>,
+}
+
+fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
+    let input_sources = if b.picks {
+        InputSources {
+            allowed_furni: vec![vec![FURNI_SOURCE_FURNI_PICKS_1]],
+            default_furni: vec![FURNI_SOURCE_FURNI_PICKS_1],
+            ..InputSources::default()
+        }
+    } else {
+        InputSources::default()
+    };
+    WiredDefinition {
+        furni_limit: if b.picks { PICK_LIMIT } else { 0 },
+        stuff_ids: Vec::new(),
+        stuff_ids2: Vec::new(),
+        stuff_type_id: type_id,
+        id,
+        string_param: String::new(),
+        int_params: b.ints.to_vec(),
+        variable_ids: Vec::new(),
+        furni_sources: input_sources.default_furni.clone(),
+        user_sources: Vec::new(),
+        code: b.code,
+        specifics: b.specifics,
+        advanced_mode: false,
+        input_sources,
+        allow_wall_furni: false,
+        context: WiredContext::default(),
+        default_int_params: b.ints.iter().map(|_| 0).collect(),
+    }
+}
+
+impl DemoWired {
+    pub fn place(furnidata: &Furnidata, furni: &mut Vec<Furni>) -> Self {
+        let mut boxes = Vec::new();
+        for b in BOXES {
+            let Some(kind) = furnidata.find_floor(b.class) else { continue };
+            let id = FIRST_ID + furni.len() as i32;
+            furni.push(Furni::of(kind, b.at.0, b.at.1, 0.0, 0, "0"));
+            boxes.push(definition(id, kind.id, b));
+        }
+        Self { boxes }
+    }
+
+    pub fn use_furni(&self, out: &mut impl Sink, id: i32) -> Result<bool, String> {
+        let Some(def) = self.boxes.iter().find(|d| d.id == id) else { return Ok(false) };
+        out.send(def.kind().event(), |w| def.write(w))?;
+        Ok(true)
+    }
+
+    pub fn update(&mut self, out: &mut impl Sink, composer: &str, r: &mut Reader) -> Result<(), String> {
+        let Some(kind) =
+            [WiredKind::Trigger, WiredKind::Action, WiredKind::Condition, WiredKind::Addon, WiredKind::Selector, WiredKind::Variable]
+                .into_iter()
+                .find(|k| k.update_composer() == composer)
+        else {
+            return Ok(());
+        };
+        let Ok(update) = parse_wired_update(r, kind) else { return Ok(()) };
+        let Some(def) = self.boxes.iter_mut().find(|d| d.id == update.id && d.kind() == kind) else { return Ok(()) };
+        def.int_params = update.int_params;
+        def.string_param = update.string_param;
+        def.stuff_ids = update.stuff_ids;
+        def.stuff_ids2 = update.stuff_ids2;
+        if let (Specifics::Action { delay_in_pulses }, UpdateExtra::Delay(delay)) = (&mut def.specifics, update.extra) {
+            *delay_in_pulses = delay;
+        }
+        out.send("WiredSaveSuccess", |_| {})
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proto::messages::WiredUpdate;
+    use proto::wire::Writer;
+
+    #[derive(Default)]
+    struct Recorder(Vec<(String, Vec<u8>)>);
+
+    impl Sink for Recorder {
+        fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String> {
+            let mut bytes = Vec::new();
+            let mut w = Writer::begin(&mut bytes, 0);
+            body(&mut w);
+            w.finish();
+            self.0.push((name.into(), bytes[6..].to_vec()));
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn wired_boxes_answer_use_with_their_definition_and_store_updates() {
+        let furnidata = Furnidata::parse(
+            br#"{"roomitemtypes":{"furnitype":[{"id":40,"classname":"wf_act_toggle_state"}]},"wallitemtypes":{"furnitype":[]}}"#,
+        )
+        .unwrap();
+        let mut furni = Vec::new();
+        let mut wired = DemoWired::place(&furnidata, &mut furni);
+        assert_eq!(furni.len(), 1);
+        let mut out = Recorder::default();
+        assert!(!wired.use_furni(&mut out, 7).unwrap());
+        assert!(wired.use_furni(&mut out, FIRST_ID).unwrap());
+        assert_eq!(out.0[0].0, "WiredFurniAction");
+        let def = proto::messages::parse_wired_definition(&mut Reader::new(&out.0[0].1), WiredKind::Action).unwrap();
+        assert_eq!((def.stuff_type_id, def.furni_limit), (40, PICK_LIMIT));
+        let update = WiredUpdate {
+            id: FIRST_ID,
+            int_params: vec![1],
+            variable_ids: vec![],
+            string_param: String::new(),
+            stuff_ids: vec![1001],
+            stuff_ids2: vec![],
+            extra: UpdateExtra::Delay(4),
+            furni_sources: vec![FURNI_SOURCE_FURNI_PICKS_1],
+            user_sources: vec![],
+        };
+        let mut bytes = Vec::new();
+        let mut w = Writer::begin(&mut bytes, 0);
+        update.write(&mut w);
+        w.finish();
+        wired.update(&mut out, "UpdateAction", &mut Reader::new(&bytes[6..])).unwrap();
+        assert_eq!(out.0.last().unwrap().0, "WiredSaveSuccess");
+        assert_eq!(wired.boxes[0].int_params, vec![1]);
+        assert_eq!(wired.boxes[0].specifics, Specifics::Action { delay_in_pulses: 4 });
+    }
+}

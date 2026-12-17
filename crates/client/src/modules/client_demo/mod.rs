@@ -7,6 +7,7 @@ mod server;
 mod stock;
 #[cfg(test)]
 mod tests;
+mod wired;
 
 use framework::{Manifest, Module, ModuleDef};
 
