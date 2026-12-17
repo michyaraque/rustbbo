@@ -2,6 +2,7 @@
 
 pub mod content;
 pub mod engine;
+pub mod extensions;
 pub mod furni_image;
 pub mod host;
 pub mod identity;

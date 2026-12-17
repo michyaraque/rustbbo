@@ -2,12 +2,10 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
 use ui::window::Window;
 
+use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
-const COLUMN_WIDTH: i32 = 192;
-const MARGIN: i32 = 3;
-const PURSE_OFFSET: i32 = -8;
 const DUCKETS: i32 = 0;
 const DIAMONDS: i32 = 5;
 const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
@@ -106,7 +104,9 @@ impl Module<Client> for Purse {
         }
         let state = &mut *ctx.state;
         let Some(window) = self.window.as_mut() else { return };
-        window.origin = (state.screen.width as i32 - COLUMN_WIDTH - MARGIN, MARGIN + PURSE_OFFSET);
+        state.extensions.attach(Extension::Purse, window.root.rect.h);
+        let top = state.extensions.top(Extension::Purse).unwrap_or_default();
+        window.origin = (Extensions::left(state.screen.width), top);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

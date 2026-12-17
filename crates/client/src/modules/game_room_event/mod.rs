@@ -1,14 +1,10 @@
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::Window;
 
+use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
-const COLUMN_WIDTH: i32 = 192;
-const MARGIN: i32 = 3;
-const PURSE_TOP: i32 = -5;
-const PURSE_HEIGHT: i32 = 77;
-const SPACING: i32 = 2;
 const CONTRACTED: i32 = 25;
 const HIDDEN: [&str; 9] = [
     "event_bg_owner",
@@ -55,12 +51,17 @@ impl Module<Client> for RoomEvent {
             w.root.rect.h = CONTRACTED;
             w
         });
+        let state = &mut *ctx.state;
+        if !can_control {
+            state.extensions.detach(Extension::RoomEvent);
+        }
         window.visible = can_control;
         if !window.visible {
             return;
         }
-        let state = &mut *ctx.state;
-        window.origin = (state.screen.width as i32 - COLUMN_WIDTH - MARGIN, PURSE_TOP + PURSE_HEIGHT + SPACING);
+        state.extensions.attach(Extension::RoomEvent, window.root.rect.h);
+        let Some(top) = state.extensions.top(Extension::RoomEvent) else { return };
+        window.origin = (Extensions::left(state.screen.width), top);
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }
