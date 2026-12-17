@@ -125,34 +125,8 @@ impl Style {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-struct LayoutKey {
-    face: FontFace,
-    size: u16,
-    antialias: Antialias,
-    align: Align,
-    kerning: bool,
-    text: Box<str>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-struct RunKey {
-    layout: LayoutKey,
-    tone: ColorType,
-}
-
-impl LayoutKey {
-    fn new(style: &Style, text: &str) -> Self {
-        Self {
-            face: style.face,
-            size: style.size,
-            antialias: style.antialias(),
-            align: style.align,
-            kerning: style.kerning,
-            text: text.into(),
-        }
-    }
-}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct TextKey(u64);
 
 struct Width(f32, usize);
 
@@ -191,9 +165,10 @@ const WIDTH_BUDGET: usize = 256 * 1024;
 
 pub struct TextCache {
     fonts: AHashMap<FontFace, Font>,
-    runs: ByteLru<RunKey, Run>,
-    widths: ByteLru<LayoutKey, Width>,
-    pending: AHashMap<RunKey, Pending>,
+    runs: ByteLru<TextKey, Run>,
+    widths: ByteLru<TextKey, Width>,
+    pending: AHashMap<TextKey, Pending>,
+    hasher: ahash::RandomState,
     retired: Vec<Region>,
     resolved: Vec<(u16, TexRect)>,
     next_slot: u16,
@@ -209,6 +184,7 @@ impl Default for TextCache {
             runs: ByteLru::new(RUN_BUDGET),
             widths: ByteLru::new(WIDTH_BUDGET),
             pending: AHashMap::new(),
+            hasher: ahash::RandomState::new(),
             retired: Vec::new(),
             resolved: Vec::new(),
             next_slot: 0,
@@ -257,7 +233,7 @@ impl TextCache {
 
     pub fn width(&mut self, style: Style, text: &str) -> f32 {
         let Some(font) = self.fonts.get(&style.face) else { return 0.0 };
-        let key = LayoutKey::new(&style, text);
+        let key = self.key(&style, text, None);
         if let Some(w) = self.widths.get(&key) {
             return w.0;
         }
@@ -266,15 +242,19 @@ impl TextCache {
         width
     }
 
-    fn rasterize(&mut self, key: &RunKey, style: &Style) -> Option<&Pending> {
-        if self.pending.contains_key(key) {
-            return self.pending.get(key);
+    fn key(&self, style: &Style, text: &str, tone: Option<ColorType>) -> TextKey {
+        TextKey(self.hasher.hash_one((style.face, style.size, style.antialias(), style.align, style.kerning, text, tone)))
+    }
+
+    fn rasterize(&mut self, key: TextKey, style: &Style, text: &str) -> Option<&Pending> {
+        if self.pending.contains_key(&key) {
+            return self.pending.get(&key);
         }
         let font = self.fonts.get(&style.face)?;
-        let bitmap = match text::render(font, &supported(font, &key.layout.text), &style.options()) {
+        let bitmap = match text::render(font, &supported(font, text), &style.options()) {
             Ok(b) => b,
             Err(e) => {
-                log::debug!("native text {:?}: {e}", key.layout.text);
+                log::debug!("native text {text:?}: {e}");
                 return None;
             }
         };
@@ -283,22 +263,22 @@ impl TextCache {
         let slot = self.next_slot;
         self.next_slot = self.next_slot.wrapping_add(1);
         let pending = Pending { width: bitmap.width, height: bitmap.height, rgba, baseline: bitmap.baseline() as f32, text_width, slot };
-        self.pending.insert(key.clone(), pending);
-        self.pending.get(key)
+        self.pending.insert(key, pending);
+        self.pending.get(&key)
     }
 
     pub fn draw(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, text: &str) -> f32 {
         if text.is_empty() {
             return 0.0;
         }
-        let key = RunKey { layout: LayoutKey::new(&style, text), tone: ColorType::of(style.color & 0xFF_FFFF) };
+        let key = self.key(&style, text, Some(ColorType::of(style.color & 0xFF_FFFF)));
         let pen = y + self.ascent(style);
         if let Some(run) = self.runs.get(&key) {
             let quad = Quad::sprite(run.region.rect, js_round(x - 2.0), js_round(pen - run.baseline), false);
             out.push(quad.tint(style.color & 0xFF_FFFF, style.alpha));
             return run.text_width;
         }
-        let Some(p) = self.rasterize(&key, &style) else { return 0.0 };
+        let Some(p) = self.rasterize(key, &style, text) else { return 0.0 };
         let tex = TexRect { page: PENDING_PAGE, x: p.slot, y: 0, w: p.width as u16, h: p.height as u16 };
         let quad = Quad::sprite(tex, js_round(x - 2.0), js_round(pen - p.baseline), false);
         let text_width = p.text_width;
