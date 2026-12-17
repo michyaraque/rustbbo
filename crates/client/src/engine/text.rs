@@ -11,10 +11,40 @@ pub enum FontFace {
     VolterBold,
     Ubuntu,
     UbuntuBold,
+    UbuntuItalic,
+    UbuntuBoldItalic,
 }
 
 impl FontFace {
-    pub const ALL: [FontFace; 4] = [FontFace::Volter, FontFace::VolterBold, FontFace::Ubuntu, FontFace::UbuntuBold];
+    pub const ALL: [FontFace; 6] = [
+        FontFace::Volter,
+        FontFace::VolterBold,
+        FontFace::Ubuntu,
+        FontFace::UbuntuBold,
+        FontFace::UbuntuItalic,
+        FontFace::UbuntuBoldItalic,
+    ];
+
+    pub fn of(family: &str, bold: bool, italic: bool) -> FontFace {
+        let family = family.to_ascii_lowercase();
+        let bold = bold || family.contains("bold");
+        match (family.contains("volter"), bold, italic) {
+            (true, false, _) => FontFace::Volter,
+            (true, true, _) => FontFace::VolterBold,
+            (false, false, false) => FontFace::Ubuntu,
+            (false, true, false) => FontFace::UbuntuBold,
+            (false, false, true) => FontFace::UbuntuItalic,
+            (false, true, true) => FontFace::UbuntuBoldItalic,
+        }
+    }
+
+    pub fn bold(self) -> FontFace {
+        match self {
+            FontFace::Volter | FontFace::VolterBold => FontFace::VolterBold,
+            FontFace::Ubuntu | FontFace::UbuntuBold => FontFace::UbuntuBold,
+            FontFace::UbuntuItalic | FontFace::UbuntuBoldItalic => FontFace::UbuntuBoldItalic,
+        }
+    }
 
     pub fn asset(self) -> &'static str {
         match self {
@@ -22,6 +52,8 @@ impl FontFace {
             FontFace::VolterBold => "volterb_air51",
             FontFace::Ubuntu => "ubuntu_regular_air51",
             FontFace::UbuntuBold => "ubuntu_bold_air51",
+            FontFace::UbuntuItalic => "ubuntu_italic_air51",
+            FontFace::UbuntuBoldItalic => "ubuntu_bold_italic_air51",
         }
     }
 
@@ -51,15 +83,17 @@ pub struct Style {
     pub alpha: u8,
     pub antialias: Antialias,
     pub align: Align,
+    pub kerning: bool,
 }
 
 impl Style {
     pub const fn new(face: FontFace, size: u16, color: u32) -> Self {
-        let antialias = match face {
-            FontFace::Volter | FontFace::VolterBold => Antialias::Normal,
-            FontFace::Ubuntu | FontFace::UbuntuBold => Antialias::Advanced { sharpness: 80, thickness: -15 },
-        };
-        Self { face, size, color, alpha: 255, antialias, align: Align::Left }
+        let antialias = Antialias::Advanced { sharpness: 0, thickness: 0 };
+        Self { face, size, color, alpha: 255, antialias, align: Align::Left, kerning: false }
+    }
+
+    pub const fn with_antialias(self, antialias: Antialias) -> Self {
+        Self { antialias, ..self }
     }
 
     fn antialias(&self) -> Antialias {
@@ -81,7 +115,13 @@ impl Style {
             Align::Center => text::Align::Center,
             Align::Right => text::Align::Right,
         };
-        Options { color: self.color & 0xFF_FFFF, align, quality: Quality::Low, ..Options::new(self.size as u32, antialias) }
+        Options {
+            color: self.color & 0xFF_FFFF,
+            align,
+            kerning: self.kerning,
+            quality: Quality::Low,
+            ..Options::new(self.size as u32, antialias)
+        }
     }
 }
 
@@ -91,6 +131,7 @@ struct LayoutKey {
     size: u16,
     antialias: Antialias,
     align: Align,
+    kerning: bool,
     text: Box<str>,
 }
 
@@ -102,7 +143,14 @@ struct RunKey {
 
 impl LayoutKey {
     fn new(style: &Style, text: &str) -> Self {
-        Self { face: style.face, size: style.size, antialias: style.antialias(), align: style.align, text: text.into() }
+        Self {
+            face: style.face,
+            size: style.size,
+            antialias: style.antialias(),
+            align: style.align,
+            kerning: style.kerning,
+            text: text.into(),
+        }
     }
 }
 

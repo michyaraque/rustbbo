@@ -11,6 +11,7 @@ pub mod paint;
 pub mod param;
 pub mod scrollbar;
 pub mod skin;
+pub mod spec;
 pub mod style;
 pub mod target;
 pub mod text;
