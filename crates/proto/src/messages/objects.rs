@@ -86,7 +86,10 @@ pub struct FloorObject {
     pub size_z: f64,
     pub extra: i32,
     pub data: StuffData,
+    pub expiry: i32,
+    pub usage_policy: i32,
     pub owner_id: i32,
+    pub owner_name: String,
     pub static_class: Option<String>,
 }
 
@@ -99,28 +102,54 @@ impl FloorObject {
         let size_z = float(&r.str()?);
         let extra = r.int()?;
         let data = StuffData::parse(r)?;
-        r.int()?;
-        r.int()?;
-        let owner_id = r.int()?;
+        let (expiry, usage_policy, owner_id) = (r.int()?, r.int()?, r.int()?);
         let static_class = if type_id < 0 { Some(r.string()?) } else { None };
-        Ok(Self { id, type_id, x, y, direction: (direction % 8) * 45, z, size_z, extra, data, owner_id, static_class })
+        Ok(Self {
+            id,
+            type_id,
+            x,
+            y,
+            direction: (direction % 8) * 45,
+            z,
+            size_z,
+            extra,
+            data,
+            expiry,
+            usage_policy,
+            owner_id,
+            owner_name: String::new(),
+            static_class,
+        })
+    }
+
+    pub fn parse_added(r: &mut Reader) -> WireResult<Self> {
+        let mut object = Self::parse(r)?;
+        object.owner_name = r.string()?;
+        Ok(object)
     }
 }
 
-pub(crate) fn owners(r: &mut Reader) -> WireResult<()> {
-    for _ in 0..r.int()?.max(0) {
-        r.int()?;
-        r.str()?;
-    }
-    Ok(())
-}
-
-pub fn parse_objects(r: &mut Reader) -> WireResult<Vec<FloorObject>> {
-    owners(r)?;
+pub(crate) fn owners(r: &mut Reader) -> WireResult<Vec<(i32, String)>> {
     let n = r.int()?.max(0) as usize;
     let mut out = Vec::with_capacity(n.min(4096));
     for _ in 0..n {
-        out.push(FloorObject::parse(r)?);
+        out.push((r.int()?, r.string()?));
+    }
+    Ok(out)
+}
+
+fn owner_name(owners: &[(i32, String)], id: i32) -> String {
+    owners.iter().find(|(o, _)| *o == id).map(|(_, n)| n.clone()).unwrap_or_default()
+}
+
+pub fn parse_objects(r: &mut Reader) -> WireResult<Vec<FloorObject>> {
+    let owners = owners(r)?;
+    let n = r.int()?.max(0) as usize;
+    let mut out = Vec::with_capacity(n.min(4096));
+    for _ in 0..n {
+        let mut object = FloorObject::parse(r)?;
+        object.owner_name = owner_name(&owners, object.owner_id);
+        out.push(object);
     }
     Ok(out)
 }
@@ -140,7 +169,10 @@ pub struct WallItem {
     pub type_id: i32,
     pub location: String,
     pub data: String,
+    pub expiry: i32,
+    pub usage_policy: i32,
     pub owner_id: i32,
+    pub owner_name: String,
 }
 
 impl WallItem {
@@ -149,19 +181,25 @@ impl WallItem {
         let type_id = r.int()?;
         let location = r.string()?;
         let data = r.string()?;
-        r.int()?;
-        r.int()?;
-        let owner_id = r.int()?;
-        Ok(Self { id, type_id, location, data, owner_id })
+        let (expiry, usage_policy, owner_id) = (r.int()?, r.int()?, r.int()?);
+        Ok(Self { id, type_id, location, data, expiry, usage_policy, owner_id, owner_name: String::new() })
+    }
+
+    pub fn parse_added(r: &mut Reader) -> WireResult<Self> {
+        let mut item = Self::parse(r)?;
+        item.owner_name = r.string()?;
+        Ok(item)
     }
 }
 
 pub fn parse_wall_items(r: &mut Reader) -> WireResult<Vec<WallItem>> {
-    owners(r)?;
+    let owners = owners(r)?;
     let n = r.int()?.max(0) as usize;
     let mut out = Vec::with_capacity(n.min(4096));
     for _ in 0..n {
-        out.push(WallItem::parse(r)?);
+        let mut item = WallItem::parse(r)?;
+        item.owner_name = owner_name(&owners, item.owner_id);
+        out.push(item);
     }
     Ok(out)
 }

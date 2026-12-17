@@ -18,6 +18,21 @@ const ITEMLIST: &str = "_ITEMLIST";
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const ITEMGRID: &str = "_ITEMGRID";
 
+const BUTTONS: [&str; 5] = ["button", "button_thick", "button_group_left", "button_group_center", "button_group_right"];
+const BUTTON_TEXT: &str = "_BTN_TEXT";
+
+fn fit_button(node: &mut Node) {
+    if !BUTTONS.contains(&&*node.kind) {
+        return;
+    }
+    let Some(label) = node.children.iter_mut().find(|c| &*c.name == BUTTON_TEXT && !c.caption.is_empty()) else { return };
+    let (min, max) = node.width_limits;
+    let width = label.rect.w.max(min);
+    let width = if max > 0 { width.min(max) } else { width };
+    label.rect.x = (width - label.rect.w) / 2;
+    node.rect.w = width;
+}
+
 fn viewport(node: &Node) -> bool {
     node.has_tag(ITEMLIST) || node.has_tag(ITEMGRID) || node.scrolled
 }
@@ -391,6 +406,7 @@ impl Window {
             for child in &mut node.children {
                 walk(child, styles, measure);
             }
+            fit_button(node);
             let sized = &*node.kind == "label"
                 || (matches!(&*node.kind, "text" | "formatted_text" | "link")
                     && matches!(node.var("auto_size"), Some("left" | "right" | "center")));

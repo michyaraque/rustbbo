@@ -40,7 +40,18 @@ impl WallItems {
             .and_then(|b| b.gamedata.furnidata.wall(item.type_id))
             .map_or_else(|| "".into(), |f| f.classname.clone());
         let state = FurniState::new(spot.direction(), item.data.trim().parse().unwrap_or(0), color_index(&class));
-        ctx.state.furni.wall.insert(item.id, crate::modules::game_furni::WallFurni { class: class.clone(), type_id: item.type_id });
+        let owner_name = match (item.owner_name.is_empty(), ctx.state.furni.wall.get(&item.id)) {
+            (true, Some(old)) => old.owner_name.clone(),
+            _ => item.owner_name,
+        };
+        let furni = crate::modules::game_furni::WallFurni {
+            class: class.clone(),
+            type_id: item.type_id,
+            usage_policy: item.usage_policy,
+            owner_id: item.owner_id,
+            owner_name,
+        };
+        ctx.state.furni.wall.insert(item.id, furni);
         self.items.insert(item.id, Item { spot, class, state });
     }
 
@@ -58,7 +69,8 @@ impl WallItems {
                     self.add(ctx, item);
                 }
             }
-            "ItemAdd" | "ItemUpdate" => self.add(ctx, WallItem::parse(r)?),
+            "ItemAdd" => self.add(ctx, WallItem::parse_added(r)?),
+            "ItemUpdate" => self.add(ctx, WallItem::parse(r)?),
             "ItemRemove" => {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
                 self.items.remove(&id);
