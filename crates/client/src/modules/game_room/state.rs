@@ -11,9 +11,16 @@ const TILE_HEIGHT_MASK: i16 = STACKING_BLOCKED - 1;
 const NOT_ROOM_TILE: i16 = -1;
 const HEIGHT_UNITS: f64 = 256.0;
 const HEIGHT_EPSILON: f64 = 0.01;
-const UNIT_PX: f64 = 32.0;
-const DOOR_MASK_PX: (f64, f64) = (32.0, 86.0);
-const DOOR_BELOW: f64 = 0.0;
+const SMALL_SCALE: f64 = 32.0;
+
+struct DoorMask {
+    width: f64,
+    height: f64,
+    registration_y: f64,
+}
+
+const DOOR_MASK_64: DoorMask = DoorMask { width: 32.0, height: 88.0, registration_y: 86.0 };
+const DOOR_MASK_32: DoorMask = DoorMask { width: 16.0, height: 45.0, registration_y: 42.0 };
 
 fn decode_height(raw: i16) -> f64 {
     if raw == NOT_ROOM_TILE { -1.0 } else { (raw & TILE_HEIGHT_MASK) as f64 / HEIGHT_UNITS }
@@ -257,7 +264,11 @@ impl RoomView {
     pub fn door_hole(&self, plane: usize) -> Option<[f32; 4]> {
         let d = self.door?;
         let p = self.planes.get(plane)?;
-        room::scene::wall_hole(p, DVec3::new(d.x, d.y, d.z), DOOR_MASK_PX.0 / UNIT_PX, DOOR_MASK_PX.1 / UNIT_PX, DOOR_BELOW)
+        let scale = self.geometry.scale();
+        let mask = if scale <= SMALL_SCALE { DOOR_MASK_32 } else { DOOR_MASK_64 };
+        let unit = scale / 2.0;
+        let below = mask.height - mask.registration_y;
+        room::scene::wall_hole(p, DVec3::new(d.x, d.y, d.z), mask.width / unit, mask.registration_y / unit, below / unit)
     }
 
     fn wall_tile_height(&self) -> Option<impl Fn(i32, i32) -> f64 + '_> {
