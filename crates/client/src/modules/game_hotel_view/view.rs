@@ -179,7 +179,8 @@ impl LandingView {
         for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
             *dirty |= widget.prepare(&mut kit);
         }
-        let separators = separators.get_or_insert_with(|| kit.config.separators.clone().map(|t| t.map(|t| compose::separator(&mut kit, &t))));
+        let separators =
+            separators.get_or_insert_with(|| kit.config.separators.clone().map(|t| t.map(|t| compose::separator(&mut kit, &t))));
         if !*dirty && !*resize {
             return;
         }
