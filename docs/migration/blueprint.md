@@ -111,6 +111,21 @@ Phase E, consolidation
 - [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), proto wired, content, ui window
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
+Phase F, reported on the live hotel (2026-12-17)
+- [ ] entering the own room: furni vanish right after the room loads
+- [ ] wired window: header and frame drawn wrong at the top (compare with `wired_style_illumina.xml` and `FramePreset`)
+- [ ] wired window: frame menu button does not open (`FramePreset.createMenuPreset`)
+- [ ] wired: selected furni are not highlighted (`RoomObjectHighLighter` shader)
+- [ ] wired: many element types do not open their window (unported presets, see the wired row)
+- [ ] chests cannot be opened (furni chest logic and views)
+- [ ] chat history window
+- [ ] room settings window
+- [ ] avatar and game settings (settings dropdown, sound and chat preferences)
+- [ ] floor plan editor
+- [ ] camera
+- [ ] user profiles (extended profile)
+- [ ] report user (help and moderation)
+
 ## 4. Verification
 
 - `cargo test --workspace`, `cargo clippy --workspace --all-targets` with 0 warnings, before every commit.
