@@ -64,6 +64,9 @@ impl FloorPlanEditor {
         let ui = &boot.content.ui;
         if let Some(view) = self.view.as_mut().filter(|v| v.window.visible) {
             view.set_mode(self.heightmap.mode);
+            if view.window.scaling() {
+                view.sync_scrolls();
+            }
             let images = &self.images;
             let slots: [(&str, &[Quad]); 4] = [
                 (HEIGHTMAP_BITMAP, &images.heightmap),

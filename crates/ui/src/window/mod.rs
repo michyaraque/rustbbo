@@ -354,6 +354,7 @@ impl Window {
         Some(match target {
             Some(n) if &*n.kind == "input" => Pointer::Text,
             Some(n) if n.state == State::Disabled => Pointer::Arrow,
+            Some(n) if n.var("interactive_cursor_disabled") == Some("true") => Pointer::Arrow,
             _ => Pointer::Hand,
         })
     }

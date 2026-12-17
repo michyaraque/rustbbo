@@ -61,22 +61,13 @@ impl FloorPlanEditor {
         if view.press_bars(x, y) {
             return;
         }
-        if view.targets(MOUSE_CAPTURER, x, y) {
-            self.pointer(ctx, Pointer::Down { shift }, x, y);
-            return;
-        }
-        if view.targets(COLORMAP, x, y) {
-            self.colormap_down = true;
-            return;
-        }
-        if view.targets(WALL_SLIDER, x, y) {
-            if view.wall_controls_enabled() {
-                self.wall_slider_down = true;
-            }
-            return;
-        }
-        if view.window.drag_handle(x, y) {
-            view.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+        let path = view.window.hit(x, y);
+        match path.as_ref().and_then(|p| p.last()).map(String::as_str) {
+            Some(MOUSE_CAPTURER) => self.pointer(ctx, Pointer::Down { shift }, x, y),
+            Some(COLORMAP) => self.colormap_down = true,
+            Some(WALL_SLIDER) => self.wall_slider_down = view.wall_controls_enabled(),
+            _ if view.window.drag_handle(x, y) => view.drag = Some((x - view.window.origin.0, y - view.window.origin.1)),
+            _ => {}
         }
     }
 
@@ -148,18 +139,16 @@ impl FloorPlanEditor {
             return;
         }
         let Some(view) = self.view.as_ref().filter(|v| v.window.accepts(frame, x, y)) else { return };
-        if view.targets(COLORMAP, x, y) {
-            self.pick_level(x);
-            return;
-        }
-        if view.targets(WALL_SLIDER, x, y) {
-            if view.wall_controls_enabled() {
-                self.pick_wall_height(x);
+        let Some(path) = view.window.hit(x, y) else { return };
+        match path.last().map(String::as_str) {
+            Some(COLORMAP) => self.pick_level(x),
+            Some(WALL_SLIDER) if view.wall_controls_enabled() => self.pick_wall_height(x),
+            Some(WALL_SLIDER) => {}
+            _ => {
+                if let Some(click) = view::classify(&path) {
+                    self.click_editor(ctx, click);
+                }
             }
-            return;
-        }
-        if let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) {
-            self.click_editor(ctx, click);
         }
     }
 
