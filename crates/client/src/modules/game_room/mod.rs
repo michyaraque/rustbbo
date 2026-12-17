@@ -29,7 +29,7 @@ pub struct Room {
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color"])
+        .later(&["game_furni", "game_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_area_hide", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color"])
         .packets(&[
             "RoomReady",
             "RoomProperty",
@@ -115,10 +115,14 @@ impl Room {
     }
 }
 
-pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
+pub fn hit_at(state: &crate::host::State, x: f32, y: f32) -> Option<&crate::engine::pick::Hit> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
-    state.hits.iter().find(|h| masks.test(h, px, py)).map(|h| h.target)
+    state.hits.iter().find(|h| masks.test(h, px, py))
+}
+
+pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
+    hit_at(state, x, y).map(|h| h.target)
 }
 
 const BUTTON_LOGICS: [&str; 2] = ["furniture_multistate", "furniture_present"];
@@ -159,6 +163,7 @@ impl Module<Client> for Room {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
+            Event::Drag { .. } if ctx.state.area_selection.phase() == crate::area_selection::Phase::Selecting => {}
             Event::Drag { dx, dy } => {
                 self.pan[0] += dx;
                 self.pan[1] += dy;
@@ -175,6 +180,9 @@ impl Module<Client> for Room {
                 let (lx, ly) = ctx.state.screen.room_point(x, y);
                 let local = DVec2::new(lx, ly);
                 self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
+                if let Some(tile) = self.hover {
+                    ctx.state.area_selection.mouse_move(tile);
+                }
                 let placing_wall = matches!(
                     ctx.state.placing,
                     Some(crate::host::Placement::Inventory { wall: true, .. } | crate::host::Placement::MoveWall(_))
@@ -189,10 +197,19 @@ impl Module<Client> for Room {
                 }
             }
             Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {
-                if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
-                    actions::use_object(ctx, target);
+                if let Some(&crate::engine::pick::Hit { target: target @ (Target::Furni(_) | Target::WallItem(_)), tag, .. }) =
+                    hit_at(ctx.state, x, y)
+                {
+                    actions::double_click(ctx, target, tag);
                 }
             }
+            Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.look_through() => {
+                let shift = ctx.state.modifiers.shift;
+                if let Some(tile) = self.hover {
+                    ctx.state.area_selection.mouse_down(tile, shift);
+                }
+            }
+            Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.finish() => {}
             Event::Click { x, y } if matches!(ctx.state.placing, Some(crate::host::Placement::Move(_))) => {
                 if let Some(picked) = picked_at(ctx.state, x, y) {
                     ctx.state.selected = Some(picked);

@@ -224,11 +224,15 @@ impl Module<Client> for WallItems {
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
-            if faded {
+            if faded || state.area_selection.look_through() {
                 self.layers.clear();
                 self.layers.extend_from_slice(item.visual.layers());
-                crate::placement::fade(&mut self.layers);
-                frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
+                if faded {
+                    crate::placement::fade(&mut self.layers);
+                } else {
+                    crate::placement::look_through(&mut self.layers);
+                }
+                frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
                 continue;
             }
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());

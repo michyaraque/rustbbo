@@ -300,6 +300,7 @@ impl Module<Client> for FurniLayer {
         let center = state.screen.center();
         let scale = view.geometry.scale() as u16;
         let moving = state.furni.moving.as_ref().map(|m| (m.id, m.valid));
+        let see_through = state.area_selection.look_through();
         let now = ctx_time_ms;
         let hidden = state.furni.invisible_hidden;
         for (&id, f) in state.furni.floor.iter_mut() {
@@ -340,6 +341,12 @@ impl Module<Client> for FurniLayer {
                     crate::placement::fade(&mut self.layers);
                     frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
                     continue;
+                }
+                None if see_through => {
+                    self.layers.clear();
+                    self.layers.extend_from_slice(f.visual.layers());
+                    crate::placement::look_through(&mut self.layers);
+                    frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
                 }
                 None => frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref()),
             }

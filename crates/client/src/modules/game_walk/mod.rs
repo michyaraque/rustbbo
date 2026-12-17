@@ -13,6 +13,7 @@ impl Module<Client> for Walk {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::TileClicked { x, y } = *event
             && ctx.state.placing.is_none()
+            && !ctx.state.area_selection.move_blocked()
         {
             ctx.send("MoveAvatar", |w| {
                 w.int(x).int(y);
