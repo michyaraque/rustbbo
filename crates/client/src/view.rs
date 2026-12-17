@@ -176,7 +176,7 @@ impl Painter {
             q
         }));
         if proxied {
-            list.half = Some(render::HalfScale { quads: start..list.quads.len(), pivot });
+            list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale });
         }
         list.quads.extend(self.colors.colorizer);
     }

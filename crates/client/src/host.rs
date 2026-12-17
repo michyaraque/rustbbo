@@ -199,8 +199,12 @@ pub const NORMAL_ROOM_LEVEL: i32 = 1;
 impl Screen {
     pub fn set_room_level(&mut self, level: i32) {
         self.room_level = level.clamp(0, MAX_ROOM_LEVEL);
-        self.room_scale = ROOM_ZOOM_SCALES[self.room_level as usize];
-        self.room_zoom = (self.room_scale as u32).max(1);
+        self.set_room_scale(ROOM_ZOOM_SCALES[self.room_level as usize]);
+    }
+
+    pub fn set_room_scale(&mut self, scale: f32) {
+        self.room_scale = scale;
+        self.room_zoom = (scale as u32).max(1);
     }
 
     pub fn center(&self) -> [f32; 2] {
