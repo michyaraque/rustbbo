@@ -5,7 +5,7 @@ mod view;
 
 use assets::gamedata::{FurniType, Gamedata, color_index};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{CatalogOffer, CatalogPage, parse_catalog_index, parse_catalog_page, parse_not_enough_balance};
+use proto::messages::{CatalogOffer, CatalogPage, NotEnoughBalance, parse_catalog_index, parse_catalog_page, parse_not_enough_balance};
 use proto::wire::Reader;
 use render::Quad;
 
@@ -14,7 +14,7 @@ use self::price::Price;
 use self::tree::{Navigation, Row};
 use self::view::{CANVAS, CatalogView, Click, Header, OfferCard, Product, RowView, classify, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
-use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
@@ -27,6 +27,8 @@ const WHEEL_STEP: i32 = 21;
 const WALL: &str = "i";
 const BADGE: &str = "b";
 const PREVIEW_DIRECTION: i32 = 90;
+const DUCKETS: i32 = 0;
+const CURRENCY_NAME: &str = "%currencyname%";
 const WALL_MIRRORED: i32 = 180;
 
 #[derive(Default)]
@@ -63,6 +65,25 @@ impl ModuleDef<Client> for Catalog {
 
 fn catalogue_url(gamedata: &Gamedata) -> String {
     gamedata.variables.get(CATALOGUE_URL).filter(|u| !u.is_empty()).unwrap_or_else(|| CATALOGUE_FALLBACK.to_string())
+}
+
+fn alert(kind: AlertKind, title: impl Into<String>, summary: impl Into<String>) -> Event {
+    Event::Alert(Alert { kind, title: title.into(), summary: summary.into() })
+}
+
+fn not_enough(gamedata: &Gamedata, balance: &NotEnoughBalance) -> Option<Event> {
+    if balance.credits {
+        return Some(alert(AlertKind::Confirm, "${catalog.alert.notenough.title}", "${catalog.alert.notenough.credits.description}"));
+    }
+    if !balance.points {
+        return None;
+    }
+    let kind = balance.points_type.unwrap_or(DUCKETS);
+    let key = gamedata.variables.get(&format!("activitypoint.name.{kind}")).unwrap_or_default();
+    let name = gamedata.texts.get(&key).unwrap_or(key);
+    let text = |key: &str| gamedata.texts.get(key).unwrap_or_default().replace(CURRENCY_NAME, &name);
+    let dialog = if kind == DUCKETS { AlertKind::Confirm } else { AlertKind::Alert };
+    Some(alert(dialog, text("catalog.alert.notenough.activitypoints.title"), text("catalog.alert.notenough.activitypoints.description")))
 }
 
 fn is_wall(offer: &CatalogOffer) -> bool {
@@ -234,7 +255,7 @@ impl Catalog {
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(c) = self.confirmation.as_ref()
-            && c.window.contains(x, y)
+            && c.window.accepts(&ctx.state.ui, x, y)
         {
             if c.window.drag_handle(x, y) {
                 self.drag = None;
@@ -242,7 +263,7 @@ impl Catalog {
             return;
         }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
-        if !view.window.contains(x, y) {
+        if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }
         if view.window.drag_handle(x, y) {
@@ -256,7 +277,7 @@ impl Catalog {
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(c) = self.confirmation.as_ref()
-            && c.window.contains(x, y)
+            && c.window.accepts(&ctx.state.ui, x, y)
         {
             if let Some(answer) = c.window.hit(x, y).and_then(|p| confirm::classify(&p)) {
                 self.answer(ctx, answer);
@@ -264,7 +285,7 @@ impl Catalog {
             return;
         }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
-        if !view.window.contains(x, y) {
+        if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
@@ -292,7 +313,7 @@ impl Catalog {
             view.window.origin = (x - dx, y - dy);
         }
         view.window.hover(x, y, false);
-        let row = view.window.contains(x, y).then(|| view.window.hit(x, y)).flatten().and_then(|p| match classify(&p) {
+        let row = view.window.accepts(&ctx.state.ui, x, y).then(|| view.window.hit(x, y)).flatten().and_then(|p| match classify(&p) {
             Some(Click::Row(i)) => Some(i),
             _ => None,
         });
@@ -369,11 +390,20 @@ impl Module<Client> for Catalog {
                 self.show_page(ctx);
             }
             "PurchaseOK" => self.confirmation = None,
-            "PurchaseError" => self.confirmation = None,
+            "PurchaseError" => {
+                let code = r.int().unwrap_or(0);
+                let summary = if code > 0 {
+                    format!("${{catalog.alert.purchaseerror.description.{code}}}")
+                } else {
+                    "${catalog.alert.purchaseerror.description}".to_string()
+                };
+                ctx.emit(alert(AlertKind::Alert, "${catalog.alert.purchaseerror.title}", summary));
+                self.confirmation = None;
+            }
             "NotEnoughBalance" => {
-                let _ = parse_not_enough_balance(r);
-                if let Some(c) = self.confirmation.as_mut() {
-                    c.pending = false;
+                let (Ok(balance), Some(boot)) = (parse_not_enough_balance(r), ctx.state.boot.clone()) else { return };
+                if let Some(event) = not_enough(&boot.gamedata, &balance) {
+                    ctx.emit(event);
                 }
             }
             "CatalogPublished" => {

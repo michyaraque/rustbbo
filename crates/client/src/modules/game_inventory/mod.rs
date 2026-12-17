@@ -103,7 +103,7 @@ impl Inventory {
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-        if !view.window.contains(x, y) {
+        if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
