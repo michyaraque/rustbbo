@@ -1,5 +1,7 @@
 mod planes;
 mod state;
+#[cfg(test)]
+mod tests;
 
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec2;
@@ -56,6 +58,9 @@ impl Room {
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         if name == "RoomReady" {
             let m = RoomReady::parse(r)?;
+            if ctx.state.room.as_ref().is_some_and(|v| v.room_id == m.room_id) {
+                return Ok(());
+            }
             log::info!("entering room {} ({})", m.room_id, m.model);
             ctx.state.room = Some(RoomView::new(m.room_id, m.model));
             self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
@@ -178,6 +183,7 @@ impl Module<Client> for Room {
                 ctx.state.hover_wall = if placing_wall { ctx.state.room.as_ref().and_then(|v| v.wall_spot(local)) } else { None };
             }
             Event::RoomEntered { .. } => self.hover = None,
+            Event::RoomSessionStarted { .. } => ctx.state.room = None,
             Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
                 if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
                     actions::start_move(ctx, target);

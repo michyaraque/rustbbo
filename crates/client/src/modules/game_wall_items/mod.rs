@@ -64,7 +64,6 @@ impl WallItems {
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "Items" => {
-                self.items.clear();
                 for item in parse_wall_items(r)? {
                     self.add(ctx, item);
                 }
@@ -105,7 +104,10 @@ impl Module<Client> for WallItems {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::RoomEntered { .. } => self.items.clear(),
+            Event::RoomEntered { .. } => {
+                self.items.clear();
+                ctx.state.furni.wall.clear();
+            }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) => {
                 let (Some(Placement::MoveWall(id)), Some(spot)) = (ctx.state.placing, ctx.state.hover_wall) else { return };
                 ctx.state.placing = None;
