@@ -13,6 +13,7 @@ use crate::view::nine_slice;
 
 const POINTER_LEFT: f32 = 28.0;
 const POINTER_RIGHT: f32 = 15.0;
+const FACE_SCALE: f32 = 0.75;
 
 pub fn max_width(width: BubbleWidth) -> f32 {
     match width {
@@ -194,12 +195,13 @@ impl BubblePainter<'_> {
             (x0, y0) = (x0.min(p.x), y0.min(p.y));
             (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
         }
-        let left = (center[0] - (x1 - x0) as f32 / 2.0).round();
-        let top = (center[1] - (y1 - y0) as f32 / 2.0).round();
+        let left = (center[0] - (x1 - x0) as f32 * FACE_SCALE / 2.0).round();
+        let top = (center[1] - (y1 - y0) as f32 * FACE_SCALE / 2.0).round();
         for p in parts.iter() {
             let Some(sheet) = self.assets.peek(self.avatar.map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            let quad = Quad::sprite(tex, left + (p.x - x0) as f32, top + (p.y - y0) as f32, p.mirrored);
+            let (x, y) = (left + (p.x - x0) as f32 * FACE_SCALE, top + (p.y - y0) as f32 * FACE_SCALE);
+            let quad = Quad::sprite(tex, x, y, p.mirrored).scaled(p.frame.w as f32 * FACE_SCALE, p.frame.h as f32 * FACE_SCALE);
             self.out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
     }
