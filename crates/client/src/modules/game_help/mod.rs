@@ -1,19 +1,26 @@
+mod feedback;
 mod flow;
 mod lists;
 mod registry;
 mod report;
 mod view;
 
+use std::time::Duration;
+
 use avatar::compose::{Composer, Portrait, Scale};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{CfhCategory, Chat, IgnoreUser, parse_cfh_topics, parse_guest_room_result, parse_units, write_id_list};
+use proto::messages::{
+    CallForHelpResult, CfhCategory, Chat, ConsoleMessage, IgnoreUser, IssueCloseNotification, MessageContent, MessageHistory, RoomInvite,
+    parse_cfh_topics, parse_guest_room_result, parse_units, ticket_creation_code, ticket_resolution_code, write_id_list,
+};
 use proto::wire::Reader;
 use render::Quad;
 use ui::layout::localize;
 
+use self::feedback::Feedback;
 use self::flow::{BackStep, Container, ReportKind};
-use self::registry::{ChatRegistry, UserRegistry};
-use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Unlawful, topic_named};
+use self::registry::{ChatRegistry, MessageRegistry, UserRegistry};
+use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Submission, Unlawful, topic_named};
 use self::view::{Click, Templates, UserData};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame};
 use crate::notification::HelpRequest;
@@ -27,6 +34,9 @@ const LICENSES_KEY: &str = "memenu.settings.other.licenses";
 const LICENSES_FALLBACK: &str = "Third-party licenses";
 const MIN_LENGTH_VAR: &str = "help.cfh.length.minimum";
 const WHEEL_STEP: i32 = 21;
+const GUIDES_ENABLED: &str = "guides.enabled";
+const GUARDIANS_ENABLED: &str = "guardians.enabled";
+const FEEDBACK_ENABLED: &str = "chatreviewreporterfeedbackctrl.enabled";
 
 struct Dialog {
     window: ui::window::Window,
@@ -40,6 +50,8 @@ pub struct Help {
     categories: Vec<CfhCategory>,
     users: UserRegistry,
     chats: ChatRegistry,
+    ims: MessageRegistry,
+    feedback: Option<Feedback>,
     entered: Option<(i32, String)>,
     report: Report,
     inputs: [String; 3],
@@ -65,8 +77,28 @@ impl ModuleDef<Client> for Help {
             "Shout",
             "Whisper",
             "CallForHelpDisabledNotify",
+            "NewConsole",
+            "ConsoleMessageHistory",
+            "RoomInvite",
+            "CallForHelpReply",
+            "CallForHelpResult",
+            "IssueCloseNotification",
+            "CallForHelpPendingCallsDeleted",
+            "GuideTicketResolution",
+            "GuideTicketCreationResult",
         ])
         .layer(210);
+}
+
+fn alert(ctx: &mut Ctx, title: &str, summary: String) {
+    ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: title.into(), summary }));
+}
+
+fn message_text(content: &MessageContent) -> &str {
+    match content {
+        MessageContent::Text(text) => text,
+        MessageContent::Habbicon(_) => "",
+    }
 }
 
 fn modal_alert(ctx: &mut Ctx, summary: &str) {
@@ -76,6 +108,33 @@ fn modal_alert(ctx: &mut Ctx, summary: &str) {
 impl Help {
     fn text(ctx: &Ctx, key: &str) -> String {
         ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_default()
+    }
+
+    fn flag(ctx: &Ctx, key: &str) -> bool {
+        ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key)).is_some_and(|v| v == "true" || v == "1")
+    }
+
+    fn show_feedback(&mut self, ctx: &Ctx, code: &str) {
+        if !Self::flag(ctx, FEEDBACK_ENABLED) {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let feedback = self.feedback.get_or_insert_with(|| Feedback::new(&boot.content.ui.help.reporter_feedback.root));
+        feedback.show(code, |k| boot.gamedata.texts.get(k));
+    }
+
+    fn report_instant_messages(&mut self, ctx: &mut Ctx, user_id: i32) {
+        self.report.user_id = user_id;
+        self.report.kind = ReportKind::InstantMessage;
+        self.open(ctx);
+        if let Some(d) = self.dialog.as_mut() {
+            d.window.show("change_user", false);
+        }
+        self.show(ctx, Container::Chat);
+        if !self.populate_messages() {
+            modal_alert(ctx, "${help.cfh.error.no_user_data}");
+            self.close(ctx);
+        }
     }
 
     fn open(&mut self, ctx: &mut Ctx) {
@@ -93,6 +152,7 @@ impl Help {
             window.show("reports_status", false);
         }
         self.chats.deselect();
+        self.ims.deselect();
         self.dialog = Some(Dialog { window, templates, current: Container::Start, placed: false });
         self.faces_ready = false;
     }
@@ -140,12 +200,12 @@ impl Help {
             ReportKind::Room => {
                 view::set_user_data(&mut dialog.window, UserData { kind: ReportKind::Room, name: &self.report.room_name, avatar: false });
             }
-            ReportKind::Default if self.report.user_id > 0 => {
+            kind @ (ReportKind::Default | ReportKind::InstantMessage) if self.report.user_id > 0 => {
                 let entry = self.users.get(self.report.user_id);
                 let name = entry.map_or(self.report.user_name.clone(), |e| e.name.clone());
-                view::set_user_data(&mut dialog.window, UserData { kind: ReportKind::Default, name: &name, avatar: entry.is_some() });
+                view::set_user_data(&mut dialog.window, UserData { kind, name: &name, avatar: entry.is_some() });
             }
-            ReportKind::Default => {}
+            ReportKind::Default | ReportKind::InstantMessage => {}
         }
     }
 
@@ -180,15 +240,22 @@ impl Help {
         self.populate_room_report(ctx);
     }
 
-    fn submit(&mut self, ctx: &mut Ctx) {
+    fn submit(&mut self, ctx: &mut Ctx, from_button: bool) {
+        if self.report.message.is_empty() || self.report.topic.is_none() {
+            return;
+        }
         if let Some(user) = self.report.ignores_reported_user() {
             ctx.post(&IgnoreUser(user));
             if ctx.state.friends.contains_key(&user) {
                 ctx.send("RemoveFriend", |w| write_id_list(w, &[user]));
             }
         }
-        if let Some(call) = self.report.call(&self.chats, &self.inputs[1], &self.inputs[2]) {
-            ctx.post(&call);
+        let chat_review = from_button && Self::flag(ctx, GUIDES_ENABLED) && Self::flag(ctx, GUARDIANS_ENABLED);
+        match self.report.submission(&self.chats, &self.ims, (&self.inputs[1], &self.inputs[2]), chat_review) {
+            Some(Submission::Call(call)) => ctx.post(&call),
+            Some(Submission::InstantMessages(call)) => ctx.post(&call),
+            Some(Submission::ChatReview(review)) => ctx.post(&review),
+            None => {}
         }
     }
 
@@ -232,7 +299,7 @@ impl Help {
             }
             Click::Submit => match self.report.topic.is_some() {
                 true => {
-                    self.submit(ctx);
+                    self.submit(ctx, true);
                     self.close(ctx);
                 }
                 false => modal_alert(ctx, "${help.cfh.error.notopic}"),
@@ -257,9 +324,11 @@ impl Help {
                 self.show(ctx, Container::Message);
             }
             Click::Chat(index) => {
-                if let Some(selected) = self.report.toggle_chat(&mut self.chats, index)
-                    && let Some(d) = self.dialog.as_mut()
-                {
+                let toggled = match self.report.kind {
+                    ReportKind::InstantMessage => self.report.toggle_message(&mut self.ims, index),
+                    _ => self.report.toggle_chat(&mut self.chats, index),
+                };
+                if let (Some(selected), Some(d)) = (toggled, self.dialog.as_mut()) {
                     view::check(&mut d.window, index, selected);
                 }
             }
@@ -301,7 +370,7 @@ impl Help {
                     Err(e) => modal_alert(ctx, e.text()),
                 }
             }
-            Container::Chat if self.chats.selected().next().is_none() => modal_alert(ctx, "${help.cfh.error.chatmissing}"),
+            Container::Chat if !self.report.has_selection(&self.chats, &self.ims) => modal_alert(ctx, "${help.cfh.error.chatmissing}"),
             Container::Chat => {
                 self.show(ctx, Container::Reason);
                 self.populate_reasons(ctx);
@@ -332,6 +401,26 @@ impl Help {
             self.focused = Some(i);
             self.refresh_inputs();
         }
+    }
+}
+
+impl Help {
+    fn draw_feedback(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let Some(f) = self.feedback.as_mut().filter(|f| f.window.visible) else { return };
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        let state = &mut *ctx.state;
+        if !f.laid_out {
+            windows::autosize(&mut f.window, ui, &mut state.text);
+            let caption = f.window.root.find("caption_txt").map_or(0, |n| windows::text_height(ui, &mut state.text, n));
+            f.layout(caption);
+        }
+        if !f.placed {
+            let r = f.window.root.rect;
+            f.window.origin = ((state.screen.width as i32 - r.w) / 2 - r.x, (state.screen.height as i32 - r.h) / 2 - r.y);
+            f.placed = true;
+        }
+        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut f.window, &mut state.ui);
     }
 }
 
@@ -369,6 +458,52 @@ impl Module<Client> for Help {
                     self.register_chat(ctx, &chat);
                 }
             }
+            "NewConsole" => {
+                if let Ok(m) = ConsoleMessage::parse(r) {
+                    self.ims.add(m.chat_id, &m.sender_name, message_text(&m.content), Duration::from_secs_f64(ctx.time()));
+                }
+            }
+            "ConsoleMessageHistory" => {
+                let Ok(history) = MessageHistory::parse(r) else { return };
+                let now = Duration::from_secs_f64(ctx.time());
+                for e in history.entries.iter().filter(|e| e.sender_id == history.chat_id) {
+                    self.ims.add(history.chat_id, &e.sender_name, message_text(&e.content), now);
+                }
+            }
+            "RoomInvite" => {
+                if let Ok(invite) = RoomInvite::parse(r) {
+                    self.ims.add(invite.sender_id, "", &invite.text, Duration::from_secs_f64(ctx.time()));
+                }
+            }
+            "CallForHelpReply" => {
+                if let Ok(message) = r.string() {
+                    alert(ctx, "${help.cfh.reply.title}", message);
+                }
+            }
+            "CallForHelpResult" => {
+                if let Ok(result) = CallForHelpResult::parse(r) {
+                    let text = if result.message.is_empty() { "${help.cfh.sent.text}".to_string() } else { result.message };
+                    alert(ctx, "${help.cfh.sent.title}", text);
+                }
+            }
+            "IssueCloseNotification" => {
+                if let Ok(issue) = IssueCloseNotification::parse(r) {
+                    let text =
+                        if issue.message.is_empty() { format!("${{help.cfh.closed.{}}}", issue.reason.key()) } else { issue.message };
+                    alert(ctx, "${mod.alert.title}", text);
+                }
+            }
+            "CallForHelpPendingCallsDeleted" => self.submit(ctx, false),
+            "GuideTicketResolution" => {
+                if let Ok(resolution) = r.int() {
+                    self.show_feedback(ctx, ticket_resolution_code(resolution));
+                }
+            }
+            "GuideTicketCreationResult" => {
+                if let Ok(result) = r.int() {
+                    self.show_feedback(ctx, ticket_creation_code(result));
+                }
+            }
             "CallForHelpDisabledNotify" => {
                 let _ = r.string();
                 ctx.emit(Event::Alert(Alert {
@@ -385,15 +520,25 @@ impl Module<Client> for Help {
         match event {
             Event::Help(HelpRequest::Toggle) => self.toggle(ctx),
             Event::Help(HelpRequest::ReportUser { user_id }) => self.report_user(ctx, *user_id),
+            Event::Help(HelpRequest::ReportInstantMessages { user_id }) => self.report_instant_messages(ctx, *user_id),
             Event::Help(HelpRequest::ReportRoom { room_id, name }) => self.report_room(ctx, *room_id, name.clone()),
             Event::RoomLeft => self.entered = None,
             &Event::Hover { x, y } => {
                 if let Some(d) = self.dialog.as_mut() {
                     d.window.hover(x as i32, y as i32, false);
                 }
+                if let Some(f) = self.feedback.as_mut().filter(|f| f.window.visible) {
+                    f.window.hover(x as i32, y as i32, false);
+                }
             }
             &Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
+                if let Some(f) = self.feedback.as_mut().filter(|f| f.window.visible && f.window.accepts(&ctx.state.ui, x, y)) {
+                    if f.window.hit(x, y).is_some_and(|p| feedback::closes(&p)) {
+                        f.window.visible = false;
+                    }
+                    return;
+                }
                 let Some(d) = self.dialog.as_ref().filter(|d| d.window.accepts(&ctx.state.ui, x, y)) else { return };
                 if let Some(click) = d.window.hit(x, y).and_then(|p| view::classify(&p)) {
                     self.click(ctx, click);
@@ -415,6 +560,7 @@ impl Module<Client> for Help {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_feedback(ctx, frame);
         if self.dialog.is_none() {
             return;
         }

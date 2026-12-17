@@ -42,6 +42,7 @@ fn main() {
         match c {
             Command::Image { asset, dest, .. } => println!("image {asset} {dest:?}"),
             Command::Text { text, rect, spec } => println!("text {text:?} {rect:?} {} {}", spec.face, spec.size),
+            Command::Html { html, rect, spec } => println!("html {html:?} {rect:?} {} {}", spec.face, spec.size),
             Command::Bitmap { name, dest, .. } => println!("bitmap {name} {dest:?}"),
             Command::Fill { rect, color, .. } => println!("fill {rect:?} {color:06x}"),
             Command::Clip(clip) => println!("clip {clip:?}"),

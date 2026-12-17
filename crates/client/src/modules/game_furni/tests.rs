@@ -20,3 +20,76 @@ fn furniture_aliases_reach_the_content_store() {
     assert_eq!(engine.state.assets.aliases.alias("chair_a"), "chair_b");
     assert_eq!(engine.state.assets.aliases.original("chair_b"), "chair_a");
 }
+
+mod moves {
+    use assets::furni::{FurniModel, Visualization};
+    use glam::DVec3;
+    use proto::messages::HeightMap;
+
+    use super::super::moving::FurniMove;
+    use crate::modules::game_room::RoomView;
+
+    const FLAT: i16 = 0;
+    const RAISED: i16 = 256;
+    const BLOCKED: i16 = 0x4000;
+    const VOID: i16 = -1;
+
+    fn view(rows: &[&[i16]]) -> RoomView {
+        let mut view = RoomView::new(1, "model_test".into());
+        view.set_stack(HeightMap { width: rows[0].len() as i32, heights: rows.iter().flat_map(|r| r.iter().copied()).collect() });
+        view
+    }
+
+    fn model(x: f32, y: f32, directions: &[u16], logic: &str) -> FurniModel {
+        FurniModel {
+            logic_type: logic.into(),
+            visualization: Visualization::Static,
+            dimensions: [x, y, 1.0],
+            directions: directions.to_vec(),
+            sizes: Vec::new(),
+            sound_sample: None,
+        }
+    }
+
+    #[test]
+    fn free_tiles_at_the_same_height_take_the_object() {
+        let view = super::moves::view(&[&[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT]]);
+        let m = FurniMove::start(5, DVec3::new(0.0, 0.0, 0.0), 0, &model(1.0, 1.0, &[0, 90], ""));
+        let t = m.target(&view, Some((2, 1)));
+        assert!(t.valid);
+        assert_eq!((t.location, t.direction), (DVec3::new(2.0, 1.0, 0.0), 0));
+    }
+
+    #[test]
+    fn blocked_or_uneven_tiles_fall_back_to_the_origin() {
+        let view = view(&[&[FLAT, FLAT, BLOCKED], &[FLAT, VOID, RAISED]]);
+        let m = FurniMove::start(5, DVec3::new(0.0, 0.0, 0.0), 0, &model(2.0, 1.0, &[0, 90], ""));
+        for tile in [Some((1, 0)), Some((1, 1)), None] {
+            let t = m.target(&view, tile);
+            assert!(!t.valid, "{tile:?}");
+            assert_eq!(t.location, DVec3::ZERO);
+        }
+    }
+
+    #[test]
+    fn the_own_footprint_never_blocks_and_rotation_is_tried_next() {
+        let view = view(&[&[RAISED, RAISED, FLAT], &[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT]]);
+        let m = FurniMove::start(5, DVec3::new(0.0, 0.0, 1.0), 0, &model(2.0, 1.0, &[90, 0], ""));
+        let t = m.target(&view, Some((1, 0)));
+        assert!(!t.valid);
+        let view = super::moves::view(&[&[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT]]);
+        let m = FurniMove::start(5, DVec3::new(0.0, 0.0, 0.0), 0, &model(2.0, 1.0, &[0, 90], ""));
+        let t = m.target(&view, Some((2, 0)));
+        assert!(t.valid);
+        assert_eq!(t.direction, 90);
+    }
+
+    #[test]
+    fn custom_stack_height_ignores_heights_and_blocking() {
+        let view = view(&[&[FLAT, BLOCKED, RAISED]]);
+        let m = FurniMove::start(5, DVec3::ZERO, 0, &model(1.0, 1.0, &[0], "furniture_custom_stack_height"));
+        let t = m.target(&view, Some((2, 0)));
+        assert!(t.valid);
+        assert_eq!(t.location.z, 1.0);
+    }
+}

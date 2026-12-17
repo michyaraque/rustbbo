@@ -78,6 +78,32 @@ impl OfferLayouts {
     }
 }
 
+pub struct WiredMenuLayouts {
+    pub view: Layout,
+    pub error_info: Layout,
+    pub table: Layout,
+    pub picker: Layout,
+    pub logs: Layout,
+    pub owners: Layout,
+    pub holder: Layout,
+    pub bubble: Layout,
+}
+
+impl WiredMenuLayouts {
+    pub fn load(wired: impl Fn(&str) -> Result<Layout, String>, window: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            view: wired("wired_menu_view_xml")?,
+            error_info: wired("error_info_view_xml")?,
+            table: window("table_view_xml")?,
+            picker: wired("search_tree_dropdown_xml")?,
+            logs: wired("logs_overview_xml")?,
+            owners: wired("variables_management_overview_xml")?,
+            holder: wired("variables_management_detail_xml")?,
+            bubble: wired("variable_value_info_bubble_xml")?,
+        })
+    }
+}
+
 pub const AVATAR_EDITOR_BUNDLE: &str = "avatar-editor-com";
 
 pub struct AvatarEditorLayouts {

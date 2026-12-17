@@ -200,6 +200,10 @@ pub struct GroupLayouts {
     pub members_window: Layout,
     pub member_entry: Layout,
     pub club_required: Layout,
+    pub profile: Layout,
+    pub profile_badge_details: Layout,
+    pub group_entry: Layout,
+    pub no_groups: Layout,
 }
 
 pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
@@ -255,6 +259,7 @@ pub struct UiContent {
     pub furni_view: Layout,
     pub furniture_label: Layout,
     pub furniture_label_settings: Layout,
+    pub area_hide: Layout,
     pub user_view: Layout,
     pub bottom_border: Layout,
     pub bottom_bar: Layout,
@@ -289,6 +294,7 @@ pub struct UiContent {
     pub font_cell: Layout,
     pub achievements: AchievementLayouts,
     pub wired_style: Layout,
+    pub wired_menu: crate::layouts::WiredMenuLayouts,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
     pub settings: crate::layouts::SettingsLayouts,
@@ -334,6 +340,7 @@ impl UiContent {
         let avatar_menu = parse(1, "avatar_menu_widget")?;
         let furniture_label = parse(1, "furniture_label_xml")?;
         let furniture_label_settings = parse(1, "furniture_label_settings_xml")?;
+        let area_hide = parse(1, "area_hide_ui_xml")?;
         let room_tools = RoomToolsLayouts {
             toolbar: parse(1, "room_tools_toolbar_xml")?,
             history: parse(1, "room_tools_history_xml")?,
@@ -401,6 +408,10 @@ impl UiContent {
             members_window: parse(groups_bundle, "guild_members_window")?,
             member_entry: parse(groups_bundle, "member_entry")?,
             club_required: parse(groups_bundle, "club_required")?,
+            profile: parse(groups_bundle, "new_extended_profile")?,
+            profile_badge_details: parse(groups_bundle, "extended_profile_badge_details")?,
+            group_entry: parse(groups_bundle, "group_entry")?,
+            no_groups: parse(groups_bundle, "no_groups")?,
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
@@ -417,6 +428,7 @@ impl UiContent {
             progress_bar: parse(8, "ProgressBar")?,
         };
         let wired_style = parse(10, "wired_style_illumina_xml")?;
+        let wired_menu = crate::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
         let friend_list = FriendListLayouts {
             window: parse(11, "main_window_xml")?,
             tab_content: parse(11, "tab_content_xml")?,
@@ -469,6 +481,7 @@ impl UiContent {
             furni_view,
             furniture_label,
             furniture_label_settings,
+            area_hide,
             user_view,
             bottom_border,
             bottom_bar,
@@ -495,6 +508,7 @@ impl UiContent {
             font_cell,
             achievements,
             wired_style,
+            wired_menu,
             friend_list,
             messenger,
             settings,
