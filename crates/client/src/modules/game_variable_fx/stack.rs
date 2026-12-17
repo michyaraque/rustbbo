@@ -12,7 +12,7 @@ use super::visual::VisualConfigs;
 
 const FADE_IN_DURATION_MS: f64 = 150.0;
 const FADE_OUT_DURATION_MS: f64 = 350.0;
-pub const STACK_SPACING: i32 = 4;
+pub use crate::stacked_additions::STACK_SPACING;
 
 pub struct Visualizer {
     renderer: Renderer,
@@ -326,6 +326,7 @@ pub struct Stack {
     requires_tick: bool,
     sort_needed: bool,
     shown: bool,
+    next_target: f64,
 }
 
 fn compare(a: &Entry, b: &Entry) -> Ordering {
@@ -353,6 +354,10 @@ impl Stack {
 
     pub fn is_idle_invisible(&self) -> bool {
         !self.last_had_visible && !self.layout_dirty && !self.layout_animating && !self.entries.iter().any(|e| e.addition.contributes())
+    }
+
+    pub fn next_target(&self) -> f64 {
+        self.next_target
     }
 
     pub fn visible_entries(&self) -> impl Iterator<Item = &Entry> {
@@ -472,6 +477,7 @@ impl Stack {
             }
         }
         self.layout_dirty = false;
+        self.next_target = previous.map_or(0.0, |h| running - h as f64 - STACK_SPACING as f64);
         if !any {
             self.layout_animating = false;
             self.last_had_visible = false;

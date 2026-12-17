@@ -10,6 +10,7 @@ const ACTIONS: &str = r#"<actions>
     <action id="Dance" state="dance" precedence="230" geometrytype="vertical" activepartset="figure" animation="1" assetpartdefinition="std"/>
     <action id="CarryItem" state="cri" precedence="205" geometrytype="vertical" activepartset="handRight" assetpartdefinition="crr"><param id="default" value="1"/></action>
     <action id="Wave" state="wave" precedence="205" geometrytype="vertical" activepartset="handLeft" assetpartdefinition="wav"/>
+    <action id="Sign" state="sign" precedence="210" geometrytype="vertical" activepartset="handLeft" assetpartdefinition="sig" prevents="dance"/>
     <action id="Move" state="mv" precedence="600" geometrytype="vertical" activepartset="walk" assetpartdefinition="wlk"/>
     <action id="Default" precedence="1000" state="std" main="1" isdefault="1" geometrytype="vertical" activepartset="figure" assetpartdefinition="std"/></actions>"#;
 
@@ -169,12 +170,36 @@ fn wave_moves_only_the_left_arm() {
     let figure = parse_figure("hd-180-1");
     let rec = Recorder::default();
     let mut out = Vec::new();
-    let pose = Pose { gesture: Some(Gesture::Wave), ..stand(2) };
+    let pose = Pose { expression: Some(Expression::Wave), ..stand(2) };
     Composer::default().compose(&world.inputs(), &rec, &figure, pose, &mut out);
     let asked = rec.0.borrow();
     assert!(asked.iter().any(|a| a.ends_with("/h_wav_lh_1_2_0")));
     assert!(asked.iter().any(|a| a.ends_with("/h_std_rh_1_2_0")));
     assert!(!asked.iter().any(|a| a.contains("h_wav_rh") || a.contains("h_wav_bd")));
+}
+
+#[test]
+fn sign_holds_the_card_of_its_type_in_the_left_hand() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let rec = Recorder::default();
+    let mut out = Vec::new();
+    let pose = Pose { sign: Some(14), ..stand(2) };
+    Composer::default().compose(&world.inputs(), &rec, &figure, pose, &mut out);
+    let asked = rec.0.borrow();
+    assert!(asked.iter().any(|a| a.ends_with("/h_sig_li_14_2_0")));
+    assert!(asked.iter().any(|a| a.ends_with("/h_sig_lh_1_2_0")));
+}
+
+#[test]
+fn a_duplicate_action_is_requested_once() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let mut out = Vec::new();
+    let mut composer = Composer::default();
+    let pose = Pose { dance: Some(2), expression: Some(Expression::Jump), ..stand(2) };
+    composer.compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, pose, &mut out);
+    assert_eq!(composer.actions.iter().filter(|a| world.actions.def(a.action).state.as_ref() == "dance").count(), 1);
 }
 
 #[test]

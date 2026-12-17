@@ -1,4 +1,7 @@
+mod actions;
+mod additions;
 mod habbicon;
+mod overhead;
 mod pet;
 mod placing;
 mod render;
@@ -8,7 +11,7 @@ mod tests;
 
 use crate::wired_effects::{EffectTarget, GlowScratch, WiredEffects};
 use ahash::AHashMap;
-use avatar::compose::{Composer, Gesture, Placed, Scale};
+use avatar::compose::{Composer, Placed, Scale};
 use avatar::effects::{EffectAnimation, Effects};
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
@@ -25,6 +28,7 @@ pub use self::render::SpriteBounds;
 use self::rotation::DragRotation;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
+use overhead::leading_int;
 use pet::{PetPainter, PetUnit};
 use room::motion::{Move, MovingObject};
 use room::wired_effect::Look as WiredLook;
@@ -32,6 +36,7 @@ use room::wired_effect::Look as WiredLook;
 const USE_MS: f64 = 1500.0;
 const SMALL_SCALE_LIMIT: i32 = 48;
 const POSTURE_DEFAULT: &str = "std";
+const MUTED_BUBBLES: &str = "avatar.ignored.bubble.enabled";
 pub(super) const POSTURE_WALK: &str = "mv";
 
 pub struct Unit {
@@ -42,7 +47,8 @@ pub struct Unit {
     pub head: i32,
     pub posture: Option<String>,
     pub can_stand_up: bool,
-    pub gesture: Option<(Gesture, Option<f64>)>,
+    pub actions: actions::UnitActions,
+    pub additions: additions::Additions,
     pub dance: Option<u8>,
     pub carry: Option<(u32, Option<f64>)>,
     pub flat_control: i32,
@@ -139,6 +145,7 @@ pub struct Avatars {
     key: String,
     preview: placing::Preview,
     icon: crate::view::Painter,
+    guides: overhead::Guides,
 }
 
 fn load_effect(
@@ -256,6 +263,11 @@ impl ModuleDef<Client> for Avatars {
             "UserChange",
             "Expression",
             "Sleep",
+            "UserTyping",
+            "GamePlayerValue",
+            "Chat",
+            "Shout",
+            "Whisper",
             "Dance",
             "AvatarEffect",
             "CarryObject",
@@ -263,6 +275,9 @@ impl ModuleDef<Client> for Avatars {
             "PetFigureUpdate",
             "PetExperience",
             "WiredMovements",
+            "GuideSessionStarted",
+            "GuideSessionEnded",
+            "GuideSessionError",
         ])
         .layer(20);
 }
@@ -272,8 +287,20 @@ impl Units {
         match name {
             "Expression" => {
                 let (index, kind) = (r.int()?, r.int()?);
-                if let (Some(u), Some((g, ms))) = (self.map.get_mut(&index), Gesture::from_expression(kind)) {
-                    u.gesture = Some((g, ms.map(|ms| now_ms + ms as f64)));
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.actions.set_expression(kind, now_ms);
+                }
+            }
+            "UserTyping" => {
+                let (index, typing) = (r.int()?, r.int()? == 1);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.actions.typing = typing;
+                }
+            }
+            "GamePlayerValue" => {
+                let (index, value) = (r.int()?, r.int()?);
+                if let Some(u) = self.map.get_mut(&index) {
+                    u.actions.set_number(value, now_ms);
                 }
             }
             "AvatarEffect" => {
@@ -303,7 +330,7 @@ impl Units {
             "Sleep" => {
                 let (index, asleep) = (r.int()?, r.bool()?);
                 if let Some(u) = self.map.get_mut(&index) {
-                    u.gesture = asleep.then_some((Gesture::Sleep, None));
+                    u.actions.sleeping = asleep;
                     if let Some(pet) = &mut u.pet {
                         pet.object.set_sleeping(asleep);
                     }
@@ -324,7 +351,8 @@ impl Units {
                             head: body,
                             posture: None,
                             can_stand_up: false,
-                            gesture: None,
+                            actions: actions::UnitActions::new(index, now_ms),
+                            additions: Default::default(),
                             dance: None,
                             carry: None,
                             flat_control: 0,
@@ -353,10 +381,8 @@ impl Units {
                     u.head = s.head;
                     u.can_stand_up = s.sit_can_stand_up;
                     u.flat_control = flat_control(&s.actions);
-                    if s.actions.iter().any(|(k, _)| k == "wav") {
-                        u.gesture = Some((Gesture::Wave, Some(now_ms + 5000.0)));
-                    } else if s.actions.iter().any(|(k, _)| k == "sign") {
-                        u.gesture = Some((Gesture::Sign, Some(now_ms + 5000.0)));
+                    if let Some(sign) = s.actions.iter().find(|(k, _)| k == "sign").map(|(_, v)| leading_int(v)) {
+                        u.actions.set_sign(sign, now_ms);
                     }
                     if let Some(pet) = &mut u.pet {
                         pet.apply_status(&s, now_ms);
@@ -417,6 +443,23 @@ impl Module<Client> for Avatars {
                 wired_movements(&mut state.units, view, &m, now_ms as i64);
             }
             return;
+        }
+        match name {
+            "Chat" | "Shout" | "Whisper" => {
+                if let Ok(m) = proto::messages::Chat::parse(r) {
+                    let own = own_unit(state);
+                    overhead::chat(&mut state.units, own, name == "Whisper", &m, now_ms);
+                }
+                return;
+            }
+            "GuideSessionStarted" => {
+                if let Err(e) = self.guides.started(r) {
+                    log::warn!("{name}: {e}");
+                }
+                return;
+            }
+            "GuideSessionEnded" | "GuideSessionError" => return self.guides.clear(),
+            _ => {}
         }
         if let Err(e) = state.units.handle(name, r, now_ms, &mut state.wired_effects) {
             log::warn!("{name}: {e}");
@@ -500,6 +543,15 @@ impl Module<Client> for Avatars {
                 pet.object.update(now_ms);
             }
         }
+        let state = &mut *ctx.state;
+        let context = overhead::Context {
+            scale: state.room.as_ref().map_or(64, |v| v.geometry.scale() as i32),
+            me: state.me.as_ref().map_or(-1, |m| m.id),
+            muted_bubbles: state.boot.as_ref().and_then(|b| b.gamedata.variables.get(MUTED_BUBBLES)).is_some_and(|v| v == "true" || v == "1"),
+            guides: self.guides,
+        };
+        let social = &state.social;
+        overhead::frame(&mut state.units, &context, |id| social.is_ignored(id), now_ms);
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
@@ -525,8 +577,15 @@ impl Module<Client> for Avatars {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             let body = u.body + u.habbicon.spin_offset(time_ms);
-            bubble.paint(&mut u.habbicon, body, u.posture.as_deref(), at, depth, time_ms);
+            let stack_target = state.stacked_additions.above_variable_fx(u.info.index);
+            bubble.paint(&mut u.habbicon, body, u.posture.as_deref(), at, depth, stack_target, time_ms);
         }
+        let mut additions = additions::AdditionPainter {
+            assets: &mut state.assets,
+            library: &boot.content.avatar.render_lib,
+            painter: &mut frame.painter,
+        };
+        overhead::paint(&state.units, view, center, &mut additions);
         let mut painter = render::AvatarPainter {
             effects,
             content: &boot.content.avatar,

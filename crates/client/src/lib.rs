@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod activity_points;
+pub mod animated_scalar;
 pub mod area_selection;
 pub mod chat_skins;
 pub mod content;
@@ -27,6 +28,7 @@ pub mod placement;
 pub mod portrait;
 pub mod room_preview;
 pub mod social;
+pub mod stacked_additions;
 pub mod unseen;
 pub mod view;
 pub mod wallet;
