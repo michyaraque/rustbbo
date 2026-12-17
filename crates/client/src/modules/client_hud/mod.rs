@@ -1,3 +1,4 @@
+mod habbicons;
 mod styles;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -7,6 +8,7 @@ use ui::window::Window;
 use self::styles::{Cells, Pick, StyleSelector, Viewer};
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 
+pub(crate) const NAME: &str = "client_hud";
 const STATUS_COLOR: u32 = 0xFFFFFF;
 const PLACEHOLDER_COLOR: &str = "0x999999";
 const TYPED_COLOR: &str = "0x000000";
@@ -43,6 +45,7 @@ pub struct Hud {
     styles_enabled: bool,
     focused: bool,
     help: HelpButton,
+    habbicons: habbicons::ChatHabbicons,
 }
 
 #[derive(Default)]
@@ -74,7 +77,7 @@ impl HelpButton {
 }
 
 impl ModuleDef<Client> for Hud {
-    const MANIFEST: Manifest = Manifest::new("client_hud").describe("Status line and the room chat input window").autoload(20).layer(100);
+    const MANIFEST: Manifest = Manifest::new(NAME).describe("Status line and the room chat input window").autoload(20).layer(100);
 }
 
 impl Hud {
@@ -148,6 +151,18 @@ impl Hud {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(window) = self.chat_input.as_ref() {
+            match self.habbicons.click(ctx, window, x, y) {
+                habbicons::Outcome::Handled => return,
+                habbicons::Outcome::HideStyles => {
+                    if let Some(selector) = self.selector.as_mut() {
+                        selector.open = false;
+                    }
+                    return;
+                }
+                habbicons::Outcome::None => {}
+            }
+        }
         if let Some(selector) = self.selector.as_mut().filter(|s| s.open)
             && selector.window.contains(x, y)
         {
@@ -176,6 +191,7 @@ impl Hud {
             .and_then(|w| w.hit(x, y))
             .is_some_and(|p| p.iter().any(|n| n == STYLES_REGION));
         if on_styles && self.styles_enabled {
+            self.habbicons.hide(ctx, true);
             if self.selector.is_none() {
                 self.selector = self.build_selector(ctx);
             }
@@ -195,6 +211,29 @@ impl Hud {
     }
 }
 
+impl Hud {
+    fn draw_habbicons(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if !self.habbicons.visible() {
+            return;
+        }
+        self.habbicons.sync(ctx);
+        let texts = crate::modules::game_habbicons::texts(ctx);
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let anchor = self.chat_input.as_ref().and_then(|w| w.rect_of(habbicons::BUTTON));
+        let state = &mut *ctx.state;
+        let Some(picker) = self.habbicons.picker.as_mut() else { return };
+        if picker.refresh(&state.habbicons, &texts) {
+            crate::windows::autosize(&mut picker.window, &boot.content.ui, &mut state.text);
+        }
+        if let Some(anchor) = anchor {
+            self.habbicons.place(anchor);
+        }
+        if let Some(picker) = self.habbicons.picker.as_mut() {
+            picker.draw(&boot.content.ui, state, &mut frame.overlay);
+        }
+    }
+}
+
 impl Module<Client> for Hud {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
@@ -203,11 +242,16 @@ impl Module<Client> for Hud {
                 if let Some(selector) = self.selector.as_mut().filter(|s| s.open) {
                     selector.hover(x as i32, y as i32);
                 }
+                self.habbicons.hover(x as i32, y as i32);
                 let path = self.chat_input.as_ref().filter(|w| w.contains(x as i32, y as i32)).and_then(|w| w.hit(x as i32, y as i32));
                 let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
                 let over_button = self.help.visible && on(HELP_BUTTON);
                 self.help.hover(on(HELP_HOVER_REGION), over_button, ctx.time() * 1000.0);
             }
+            Event::Wheel { steps, x, y } => {
+                self.habbicons.wheel(x as i32, y as i32, steps);
+            }
+            Event::Cancel { ref focus } if focus.is(NAME, habbicons::SEARCH_FIELD) => self.habbicons.cancel(ctx),
             Event::RoomEntered { .. } => {
                 self.selector = None;
                 self.focused = false;
@@ -264,12 +308,17 @@ impl Module<Client> for Hud {
         {
             state.ui.claim_rect(styles, ui::window::Pointer::Hand);
         }
-        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(&window.root, origin);
+        self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, &ui.unseen_counter.root);
+        let set_icon = [(habbicons::SET_ICON, self.habbicons.set_icon())];
+        crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_bitmaps(&set_icon)
+            .paint(&window.root, origin);
         let anchor = window.rect_of(STYLES_REGION);
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {
             selector.place(anchor);
             crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .window(&mut selector.window, &mut state.ui);
         }
+        self.draw_habbicons(ctx, frame);
     }
 }

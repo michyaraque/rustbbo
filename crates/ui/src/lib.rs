@@ -10,6 +10,7 @@ pub mod layout;
 pub mod paint;
 pub mod param;
 pub mod scrollbar;
+pub mod shape;
 pub mod skin;
 pub mod spec;
 pub mod style;
