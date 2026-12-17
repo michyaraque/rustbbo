@@ -46,7 +46,10 @@ Status: done, partial, missing.
 | game/toolbar | client::client_toolbar, game_purse | partial: bottom bar, me icon, purse; no me menu, settings, seasonal rows |
 | game/friendbar | client::game_friend_bar | partial: online friend tabs, paging, collapse; no selection controls, notifications |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup; no tiles, quick links, saved searches, preferences |
-| game/catalog, inventory, friendlist, messenger, groups, quest, help, moderation, sound | | missing |
+| game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabbed window, navigation tree, default_3x3 page with grid, product view with room previewer and rotation, price badge, purchase confirmation, alerts; no search, gifts, other layouts, quantity spinner |
+| window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert and confirm |
+| game/inventory | client::game_inventory | partial: furni tab |
+| friendlist, messenger, groups, quest, help, moderation, sound | | missing |
 | game/roomevents (wired) | | missing |
 | room zoom, camera follow | client::game_room | partial: pan, integer zoom |
 
@@ -79,7 +82,9 @@ Phase C, interface
 - [x] inventory furni tab: grouping, icons, preview, floor and wall placement
 - [x] me menu
 - [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use, drag to rotate the own avatar, look at users, system cursors
-- [ ] inventory pets, badges, bots; catalog
+- [x] catalog: index, tabs, tree, default 3x3 pages, room previewer, purchases, alerts
+- [ ] catalog: search, gifts, front page and other layouts, multiple purchase
+- [ ] inventory pets, badges, bots
 
 Phase D, the rest of the hotel
 - [ ] friends, messenger, groups, achievements, quests, help, moderation, sound, wired
