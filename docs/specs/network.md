@@ -22,7 +22,7 @@ Big-endian. String = u16 byte length + UTF-8. Bool = 1 byte (non-zero true). Lon
 - Errors: DisconnectReason(optional int), GenericError(int).
 - UserObject: int id, str name, str figure, str sex, str customData, str realName, bool directMail, int respectTotal, int respectLeft, int petRespectLeft, bool streamPublishing, str lastAccess, bool nameChangeAllowed, bool safetyLocked, [bool tradeLocked, str nameColor], [int respectReplenishesLeft, int maxRespect].
 
-## Protocol file (`https://www.habbo.com/protocols/{n}.json`, `versions.json` maps hotels→n)
+## Protocol file (built into the client, `crates/proto/protocols/{release}.json`)
 `{format:1, release, subprotocol, key, hello{release,type,capabilities}, events{ClassName:id}, composers{ClassName:id}, words, wordsFor}`. Names shortened by stripping `MessageEvent|MessageComposer|Event|Composer`. Unlisted messages are neither sent nor read.
 
 ## Room entry
