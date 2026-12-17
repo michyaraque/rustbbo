@@ -32,6 +32,14 @@ impl Variables {
         self.map.shrink_to_fit();
     }
 
+    pub fn fill_missing(&mut self, text: &str) {
+        let mut defaults = Self::parse(text);
+        for (k, v) in defaults.map.drain() {
+            self.map.entry(k).or_insert(v);
+        }
+        self.map.shrink_to_fit();
+    }
+
     pub fn raw(&self, key: &str) -> Option<&str> {
         self.map.get(key).map(|v| &**v)
     }
@@ -324,6 +332,14 @@ fn hab(url: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn embedded_defaults_never_override_external_texts() {
+        let mut texts = Variables::parse("a=external");
+        texts.fill_missing("a=default\nb=default");
+        assert_eq!(texts.get("a").as_deref(), Some("external"));
+        assert_eq!(texts.get("b").as_deref(), Some("default"));
+    }
 
     #[test]
     fn interpolates_variables() {
