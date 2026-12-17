@@ -107,14 +107,9 @@ impl Widget {
     pub fn create(name: &str, slot: usize, code: String, scheduling: String) -> Option<Self> {
         Some(match kind(name)? {
             Kind::Generic => Self::Generic { slot, code, built: None },
-            Kind::Container => Self::Container(ContainerWidget {
-                slot,
-                scheduling,
-                widgets: AHashMap::new(),
-                current: None,
-                pending: None,
-                size: (0, 0),
-            }),
+            Kind::Container => {
+                Self::Container(ContainerWidget { slot, scheduling, widgets: AHashMap::new(), current: None, pending: None, size: (0, 0) })
+            }
             Kind::Avatar => Self::Avatar { size: None },
         })
     }

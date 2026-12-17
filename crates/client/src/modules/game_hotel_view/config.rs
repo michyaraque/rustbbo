@@ -109,9 +109,8 @@ impl LandingConfig {
             }
             (left_pane, right_pane) = (NEW_IDENTITY_PANE, NEW_IDENTITY_PANE);
         }
-        let separator = |slot: usize| {
-            boolean(variables, &slot_key(slot, "separator")).then(|| property(variables, &slot_key(slot, "title")))
-        };
+        let separator =
+            |slot: usize| boolean(variables, &slot_key(slot, "separator")).then(|| property(variables, &slot_key(slot, "title")));
         Self {
             left_pane,
             right_pane,
@@ -163,7 +162,9 @@ mod tests {
 
     #[test]
     fn new_identity_override_fills_the_middle_slots_with_containers() {
-        let v = variables("new.identity=1\nlanding.view.new_identity_override_enabled=true\nlanding.view.new_identity_widgets=a,b\nlanding.view.dynamic.slot.1.widget=x\n");
+        let v = variables(
+            "new.identity=1\nlanding.view.new_identity_override_enabled=true\nlanding.view.new_identity_widgets=a,b\nlanding.view.dynamic.slot.1.widget=x\n",
+        );
         let config = LandingConfig::load(&v);
         assert_eq!(config.slots[0].widget, "");
         assert_eq!(config.slots[1].conf, "2001-01-01 00:00,a");

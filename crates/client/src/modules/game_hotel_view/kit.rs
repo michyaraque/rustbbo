@@ -143,7 +143,8 @@ mod tests {
 
     #[test]
     fn accommodating_wraps_visible_children_from_the_origin() {
-        let mut node = Node { rect: Rect::new(5, 5, 500, 300), children: vec![child(230, 0, 250, 120), child(50, 0, 160, 210)], ..Node::default() };
+        let mut node =
+            Node { rect: Rect::new(5, 5, 500, 300), children: vec![child(230, 0, 250, 120), child(50, 0, 160, 210)], ..Node::default() };
         node.children.push(Node { visible: false, ..child(0, 0, 900, 900) });
         accommodate(&mut node);
         assert_eq!(node.rect, Rect::new(5, 5, 480, 210));
