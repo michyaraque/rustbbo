@@ -139,7 +139,7 @@ impl Module<Client> for Chat {
                 figure: unit.map(|u| u.figure.as_slice()),
                 user_x,
             };
-            top += painter.paint(bubble, top, &mut self.composer, &mut self.parts) + BUBBLE_GAP;
+            top += painter.paint(bubble, top, state.preferences.chat.bubble_width, &mut self.composer, &mut self.parts) + BUBBLE_GAP;
         }
     }
 }
