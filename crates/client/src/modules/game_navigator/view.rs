@@ -53,6 +53,9 @@ pub enum Click {
     QuickLink(usize),
     RemoveQuickLink(usize),
     AddQuickLink(usize),
+    CreateRoom,
+    RandomRoom,
+    PromoteRoom,
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -61,6 +64,11 @@ fn index_in(path: &[String], prefix: &str) -> Option<usize> {
 
 pub fn classify(path: &[String]) -> Option<Click> {
     let last = path.last()?.as_str();
+    for (region, click) in [("create_room", Click::CreateRoom), ("random_room", Click::RandomRoom), ("promote_room", Click::PromoteRoom)] {
+        if path.iter().any(|p| p == region) {
+            return Some(click);
+        }
+    }
     let block = index_in(path, "block_");
     Some(match last {
         "header_button_close" => Click::Close,
@@ -273,7 +281,7 @@ impl NavigatorView {
     fn row(&self, room: &GuestRoom, index: usize) -> Node {
         let mut row = self.templates.row.clone();
         row.name = format!("room_{}", room.id).into();
-        if index % 2 == 0 {
+        if index.is_multiple_of(2) {
             row.color = Some(modulated_background(ODD_ROW_TINT, row.color.unwrap_or(DEFAULT_FILL)));
         }
         if let Some(n) = row.find_mut("room_name") {

@@ -1,7 +1,5 @@
 use ui::layout::Node;
 
-use super::save::Field;
-
 const ERROR_BACKGROUND: u32 = 0xF18F9B;
 const POPUP_PREFIX: &str = "error_popup_";
 const TEXT: &str = "error_text";
@@ -19,13 +17,15 @@ fn parent_of<'a>(node: &'a mut Node, name: &str) -> Option<&'a mut Node> {
     node.children.iter_mut().find_map(|c| parent_of(c, name))
 }
 
-fn popup_name(field: Field) -> String {
-    format!("{POPUP_PREFIX}{}", field.input())
+fn popup_name(input: &str) -> String {
+    format!("{POPUP_PREFIX}{input}")
 }
 
-pub fn display(root: &mut Node, template: &Node, field: Field, message: String, text_width: i32, original: &mut Vec<(Field, Option<u32>)>) {
-    let Some(parent) = parent_of(root, field.input()) else { return };
-    let Some(input) = parent.children.iter_mut().find(|c| &*c.name == field.input()) else { return };
+pub type Originals = Vec<(&'static str, Option<u32>)>;
+
+pub fn display(root: &mut Node, template: &Node, field: &'static str, message: String, text_width: i32, original: &mut Originals) {
+    let Some(parent) = parent_of(root, field) else { return };
+    let Some(input) = parent.children.iter_mut().find(|c| &*c.name == field) else { return };
     if !original.iter().any(|(f, _)| *f == field) {
         original.push((field, input.color));
     }
@@ -60,9 +60,15 @@ pub fn display(root: &mut Node, template: &Node, field: Field, message: String, 
     popup.visible = true;
 }
 
-pub fn clear(root: &mut Node, original: &mut Vec<(Field, Option<u32>)>) {
+pub fn restore_background(root: &mut Node, original: &Originals, field: &str) {
+    if let (Some((_, color)), Some(input)) = (original.iter().find(|(f, _)| *f == field), root.find_mut(field)) {
+        input.color = *color;
+    }
+}
+
+pub fn clear(root: &mut Node, original: &mut Originals) {
     for (field, color) in original.drain(..) {
-        if let Some(input) = root.find_mut(field.input()) {
+        if let Some(input) = root.find_mut(field) {
             input.color = color;
         }
         if let Some(popup) = root.find_mut(&popup_name(field)) {
@@ -89,7 +95,7 @@ mod tests {
         let text = Node { name: TEXT.into(), ..Node::default() };
         let template = Node { rect: Rect::new(0, 0, 184, 33), children: vec![text], ..Node::default() };
         let mut original = Vec::new();
-        display(&mut root, &template, Field::Name, "Bad".into(), 40, &mut original);
+        display(&mut root, &template, "room_name", "Bad".into(), 40, &mut original);
         let popup = root.find("error_popup_room_name").unwrap();
         assert_eq!((popup.rect.x, popup.rect.y, popup.rect.w), (120, -16, 60));
         assert_eq!(root.find("room_name").unwrap().color, Some(ERROR_BACKGROUND));

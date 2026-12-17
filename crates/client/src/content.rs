@@ -256,6 +256,7 @@ pub struct UiContent {
     pub messenger: MessengerLayouts,
     pub settings: crate::layouts::SettingsLayouts,
     pub room_settings: crate::layouts::RoomSettingsLayouts,
+    pub create_room: crate::layouts::CreateRoomLayouts,
     pub notifications: NotificationLayouts,
     pub help: HelpLayouts,
 }
@@ -395,6 +396,7 @@ impl UiContent {
         };
         let settings = crate::layouts::SettingsLayouts::load(|name| parse(2, name))?;
         let room_settings = crate::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
+        let create_room = crate::layouts::CreateRoomLayouts::load(|name| parse(4, name))?;
         let notices = bundles.iter().position(|b| b.url("layout_notification_xml").is_some()).unwrap_or_default();
         let help = bundles.iter().position(|b| b.url("topics_flow_help_xml").is_some()).unwrap_or_default();
         let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
@@ -450,6 +452,7 @@ impl UiContent {
             messenger,
             settings,
             room_settings,
+            create_room,
             notifications,
             help,
         })
