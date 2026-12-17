@@ -138,13 +138,19 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     if spec.multiline {
         let mut y = rect.y as f32 + GUTTER;
         let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
+        let mut end = None;
         for line in wrap_lines(cache, style, text, width) {
             if y >= (rect.y + rect.h) as f32 {
                 break;
             }
             let x = line_x(rect, spec.align, cache.width(style, &line));
-            draw_line(cache, out, style, spec, (x, y), &line);
+            end = Some((x + draw_line(cache, out, style, spec, (x, y), &line), y));
             y += line_height;
+        }
+        if spec.caret
+            && let Some((x, y)) = end
+        {
+            out.push(Quad::sprite(cache.white, x, y, false).scaled(1.0, line_height).tint(spec.color, 255));
         }
         return;
     }
