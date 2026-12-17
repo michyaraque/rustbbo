@@ -6,7 +6,7 @@ mod tray;
 
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{Chat as ChatMessage, parse_guest_room_result};
+use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
 use crate::modules::game_chat::bubble::ChatKind;
 use proto::wire::Reader;
@@ -19,12 +19,15 @@ use self::paint::{HistoryPainter, SCROLLBAR_BACK, TRAY_BAR, TRAY_HANDLE_CLOSE, c
 use self::scroll::ScrollView;
 use self::tray::{Tray, TrayChange};
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
 
 const TRAY_TOOLBAR_BOTTOM_MARGIN: i32 = 50;
 const TRAY_HANDLE_OFFSET_FROM_BOTTOM: i32 = 215;
 const LEGACY_WHEEL_DELTA: f64 = 120.0;
 const LEGACY_WHEEL_DELTA_DIVISOR: f64 = 40.0;
+
+const IGNORE_TITLE: &str = "chat.ignore_user.confirm.title";
+const IGNORE_INFO: &str = "chat.ignore_user.confirm.info";
 
 #[derive(Default)]
 pub struct ChatHistory {
@@ -41,6 +44,8 @@ pub struct ChatHistory {
     thumb: Rect,
     scroll_pending: bool,
     added: bool,
+    ignore: Option<(u64, i32, String)>,
+    ignore_rect: Option<Rect>,
 }
 
 impl ModuleDef<Client> for ChatHistory {
@@ -83,13 +88,25 @@ impl ChatHistory {
         }
     }
 
-    fn select(&self, ctx: &mut Ctx, y: i32) {
+    fn ask_ignore(&mut self, ctx: &mut Ctx) {
+        let Some((_, id, name)) = self.ignore.take() else { return };
+        self.ignore_rect = None;
+        let text =
+            |key: &str| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_default().replace("%username%", &name);
+        let alert =
+            Alert { kind: AlertKind::ConfirmThen(ConfirmAction::IgnoreUser(id)), title: text(IGNORE_TITLE), summary: text(IGNORE_INFO) };
+        ctx.emit(Event::Alert(alert));
+    }
+
+    fn select(&mut self, ctx: &mut Ctx, y: i32) {
         let hit = self.buffer.layout(self.view.top_y).find(|(e, top)| {
             let h = e.size.map_or(0, |s| s.height);
             y >= *top && y <= top + h
         });
         let Some((entry, _)) = hit else { return };
         let EntryKind::Chat(line) = &entry.kind else { return };
+        self.ignore =
+            line.ignore.filter(|id| *id >= 0 && !ctx.state.social.ignored.contains(id)).map(|id| (entry.serial, id, line.name.clone()));
         if line.user_index < 0 || Some(line.room_id) != self.room_id || ctx.state.units.get(line.user_index).is_none() {
             return;
         }
@@ -101,6 +118,11 @@ impl ChatHistory {
     fn insert_chat(&mut self, ctx: &Ctx, message: ChatMessage, kind: ChatKind) {
         let Some(room_id) = self.room_id.filter(|_| ctx.state.room.is_some()) else { return };
         let unit = ctx.state.units.get(message.index);
+        let me = ctx.state.me.as_ref().map_or(0, |m| m.id);
+        let notification = ctx.state.boot.as_ref().is_some_and(|b| b.content.chat.is_notification(message.style));
+        let ignore = unit
+            .filter(|u| u.info.kind == UnitKind::User && u.info.web_id > 0 && u.info.web_id != me && !notification)
+            .map(|u| u.info.web_id);
         let line = ChatLine {
             room_id,
             user_index: message.index,
@@ -109,6 +131,7 @@ impl ChatHistory {
             text: message.text,
             style: message.style,
             kind,
+            ignore,
         };
         self.buffer.push(EntryKind::Chat(line), now_stamp());
         self.added = self.view.active;
@@ -157,6 +180,7 @@ impl Module<Client> for ChatHistory {
                 self.view.deactivate_scrolling();
             }
             Event::ToggleChatHistory if ctx.state.room.is_some() => self.toggle(),
+            Event::Confirmed(ConfirmAction::IgnoreUser(id)) => ctx.post(&IgnoreUser(id)),
             _ if !self.view.active || self.tray.width <= 0 => {}
             Event::Press { x, y } => {
                 let (x, y) = (x as i32, y as i32);
@@ -170,10 +194,14 @@ impl Module<Client> for ChatHistory {
                 let bh = self.buffer.total_height();
                 self.view.moved(y as i32, bh, self.view.viewport_h);
             }
-            Event::Release { y, .. } => {
+            Event::Release { x, y } => {
                 let bh = self.buffer.total_height();
                 if self.view.release(y as i32, bh) {
-                    self.select(ctx, y as i32);
+                    if self.ignore_rect.is_some_and(|r| r.contains(x as i32, y as i32)) {
+                        self.ask_ignore(ctx);
+                    } else {
+                        self.select(ctx, y as i32);
+                    }
                 }
             }
             Event::Click { x, y } if self.handle_rect().is_some_and(|r| r.contains(x as i32, y as i32)) => self.toggle(),
@@ -225,11 +253,18 @@ impl Module<Client> for ChatHistory {
         painter.background(out, width, vh);
         if self.view.active {
             let start = out.quads.len();
+            self.ignore_rect = None;
             for (entry, y) in self.buffer.layout(self.view.top_y) {
                 let h = entry.size.map_or(0, |s| s.height);
                 if y + h >= 0 && y <= vh {
                     painter.entry(out, entry, y);
                 }
+                if self.ignore.as_ref().is_some_and(|(serial, _, _)| *serial == entry.serial) {
+                    self.ignore_rect = painter.ignore_rect(entry, y);
+                }
+            }
+            if let Some(rect) = self.ignore_rect {
+                painter.ignore(out, rect);
             }
             let back_w = painter.image(SCROLLBAR_BACK).map_or(0, |t| t.w as i32);
             self.scrollbar_x = (width - back_w).max(0);

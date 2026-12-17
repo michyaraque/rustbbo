@@ -9,8 +9,9 @@ use super::tray::TIMESTAMP_FIXED_WIDTH;
 use crate::content::{AvatarContent, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter};
+use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Painted};
 use crate::view::nine_slice;
+use ui::skin::Rect;
 
 const LEFT_MARGIN: i32 = 3;
 const ENTRY_TOP_PADDING: i32 = 3;
@@ -31,6 +32,8 @@ pub const TRAY_HANDLE_CLOSE: &str = "tray_handle_close";
 pub const SCROLLBAR_BACK: &str = "scrollbar_back";
 const SCROLLBAR_THUMB: &str = "scrollbar_thumb";
 const ROOM_CHANGE: &str = "room_change";
+const IGNORE: &str = "close_x";
+const IGNORE_GAP: i32 = 5;
 
 pub struct HistoryPainter<'a> {
     pub skins: &'a ChatSkins,
@@ -48,7 +51,7 @@ impl HistoryPainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    fn bubble(&mut self, out: &mut DrawList, line: &ChatLine, x: f32, y: f32) -> f32 {
+    fn bubble(&mut self, out: &mut DrawList, line: &ChatLine, x: f32, y: f32) -> Painted {
         let bubble = Bubble {
             name: &line.name,
             text: &line.text,
@@ -67,22 +70,41 @@ impl HistoryPainter<'_> {
             out,
         };
         let anchor = Anchor::Left { x, max_width: BUBBLE_MAX_WIDTH };
-        painter.paint_anchored(bubble, anchor, y, self.composer).extent
+        painter.paint_anchored(bubble, anchor, y, self.composer)
     }
 
     pub fn measure(&mut self, buffer: &mut HistoryBuffer, scratch: &mut DrawList) {
         for entry in buffer.entries_mut().filter(|e| e.size.is_none()) {
             entry.size = match &entry.kind {
                 EntryKind::Chat(line) => {
-                    let extent = self.bubble(scratch, line, 0.0, 0.0).round() as i32;
+                    let painted = self.bubble(scratch, line, 0.0, 0.0);
                     scratch.clear();
-                    (extent > 0).then(|| EntrySize { height: extent, overlap_y: self.skins.style(line.style).1.overlap[1] })
+                    let extent = painted.extent.round() as i32;
+                    let width = TIMESTAMP_FIXED_WIDTH + painted.rect[2].round() as i32;
+                    (extent > 0).then(|| EntrySize { height: extent, overlap_y: self.skins.style(line.style).1.overlap[1], width })
                 }
                 EntryKind::RoomChange { .. } => {
                     let line = self.text.line_height(ROOM_NAME).round() as i32;
-                    Some(EntrySize { height: line + ROOM_CHANGE_EXTRA + ENTRY_VERTICAL_OVERLAP + ROOM_CHANGE_TOP_MARGIN, overlap_y: 0 })
+                    Some(EntrySize {
+                        height: line + ROOM_CHANGE_EXTRA + ENTRY_VERTICAL_OVERLAP + ROOM_CHANGE_TOP_MARGIN,
+                        overlap_y: 0,
+                        width: 0,
+                    })
                 }
             };
+        }
+    }
+
+    pub fn ignore_rect(&mut self, entry: &Entry, y: i32) -> Option<Rect> {
+        let size = entry.size?;
+        let close = self.image(IGNORE)?;
+        let (w, h) = (close.w as i32, close.h as i32);
+        Some(Rect::new(LEFT_MARGIN + size.width + IGNORE_GAP, y + (size.height - h) / 2, w, h))
+    }
+
+    pub fn ignore(&mut self, out: &mut DrawList, at: Rect) {
+        if let Some(close) = self.image(IGNORE) {
+            out.push(Quad::sprite(close, at.x as f32, at.y as f32, false));
         }
     }
 
@@ -93,7 +115,7 @@ impl HistoryPainter<'_> {
                 let overlap_top = self.skins.style(line.style).1.overlap[1];
                 let stamp_y = ENTRY_TOP_PADDING.max(ENTRY_TOP_PADDING + overlap_top);
                 self.label(out, TIMESTAMP, x, y + stamp_y, &entry.stamp);
-                self.bubble(out, line, (x + TIMESTAMP_FIXED_WIDTH) as f32, y as f32);
+                let _ = self.bubble(out, line, (x + TIMESTAMP_FIXED_WIDTH) as f32, y as f32);
             }
             EntryKind::RoomChange { name } => {
                 if let Some(icon) = self.image(ROOM_CHANGE) {

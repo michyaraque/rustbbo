@@ -110,6 +110,7 @@ pub enum AlertKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfirmAction {
     ReplenishRespect,
+    IgnoreUser(i32),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
