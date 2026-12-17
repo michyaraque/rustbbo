@@ -213,6 +213,8 @@ impl Engine {
         self.flush_outbox();
 
         self.frame.clear();
+        self.state.ui.time = self.modules.bus.time;
+        self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
         self.state.ui.begin();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.state.ui.end();
