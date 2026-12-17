@@ -1,26 +1,25 @@
+mod anchor;
+mod info;
+mod own;
+mod peer;
+mod view;
+
 use framework::{Manifest, Module, ModuleDef};
-use ui::skin::State;
+use proto::messages::{
+    AmbassadorAlert, AssignRights, BanUserWithDuration, GetExtendedProfile, IgnoreUser, KickUser, MuteUser, OpenTrading, PassCarryItem,
+    RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, parse_guest_room_result,
+};
+use proto::wire::Reader;
 use ui::window::Window;
 
+use self::anchor::{AVATAR_OFFSET, Anchor, ObjectRect};
+use self::info::{AvatarInfo, Peer, ROOM_CONTROLLER, RoomContext};
+use self::peer::{Action, Flags};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
-const HEAD_CLEARANCE: i32 = 118;
-const MAIN: [&str; 4] = ["change_looks", "dance", "expressions", "signs"];
-const EXPRESSIONS: [&str; 7] = ["wave", "laugh", "blow", "jump", "idle", "sit", "stand"];
-const DANCES: [&str; 6] = ["dance_stop", "dance_1", "dance_2", "dance_3", "dance_4", "back"];
-const VIP: [&str; 3] = ["laugh", "blow", "jump"];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-enum Mode {
-    #[default]
-    Normal,
-    Expressions,
-    Dances,
-}
-
-const OTHER_USER: [&str; 6] = ["friend", "trade", "whisper", "respect", "ignore", "report"];
+const MAX_HAND_ITEM: u32 = 999_999;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Kind {
@@ -30,213 +29,283 @@ enum Kind {
     Bot,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct RoomSettings {
+    room_id: i32,
+    trade_mode: i32,
+    guild_room: bool,
+    moderation: proto::messages::RoomModeration,
+}
+
 #[derive(Default)]
 pub struct AvatarMenu {
     window: Option<Window>,
     gap: i32,
+    respect_caption: String,
     unit: Option<i32>,
-    mode: Mode,
     kind: Kind,
+    own_mode: own::Mode,
+    peer_mode: peer::Mode,
+    info: AvatarInfo,
+    anchors: [Anchor; 2],
+    mouse_over: bool,
+    settings: Option<RoomSettings>,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
-    const MANIFEST: Manifest = Manifest::new("game_avatar_menu").describe("The own avatar context menu").deps(&["game_avatar"]).layer(90);
+    const MANIFEST: Manifest = Manifest::new("game_avatar_menu")
+        .describe("Avatar context menus for the own user and other users")
+        .deps(&["game_avatar"])
+        .packets(&["GetGuestRoomResult"])
+        .layer(90);
 }
 
-const CONTENT: &str = "_CONTENT";
-
-fn buttons(window: &Window) -> Vec<String> {
-    window.root.find("buttons").map(|list| list.children.iter().map(|c| c.name.to_string()).collect()).unwrap_or_default()
-}
-
-fn list_bottom(window: &Window) -> Option<i32> {
-    window.root.find("buttons").map(|l| l.rect.y + l.rect.h)
-}
-
-const LABEL_ENABLED: &str = "0xffffff";
-const LABEL_DISABLED: &str = "0x585553";
-const BUTTON_DEFAULT: u32 = 0x2D2A27;
-const BUTTON_HOVER: u32 = 0x48A4CD;
-const BUTTON_HOVER_MODERATE: u32 = 0x993300;
-const NAME_DEFAULT: &str = "0xffffff";
-const NAME_HOVER: &str = "0x91c2ff";
-
-fn menu_window(template: &ui::layout::Node) -> (Window, i32) {
-    let mut window = Window::new(template.clone());
-    let content = window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
-    if let Some(border) = window.node_mut("border") {
-        border.rect.h = content;
-    }
-    let gap = content - list_bottom(&window).unwrap_or(content);
-    if let Some(name) = window.node_mut("name") {
-        name.vars.insert("auto_size".into(), "center".into());
-    }
-    (window, gap)
-}
-
-fn fit(window: &mut Window, gap: i32) {
-    let Some(bottom) = list_bottom(window) else { return };
-    let chrome = window.root.rect.h - window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
-    let Some(border) = window.node_mut("border") else { return };
-    let width = border.rect.w;
-    border.resize(width, bottom + gap);
-    let height = border.rect.h + chrome;
-    let root_width = window.root.rect.w;
-    window.root.resize(root_width, height);
-}
-
-fn disable_vip(window: &mut Window, vip: bool) {
-    if vip {
-        return;
-    }
-    for name in VIP {
-        if let Some(b) = window.node_mut(name).and_then(|n| n.children.first_mut()) {
-            b.state = State::Disabled;
-        }
-    }
-}
-
-fn paint_states(window: &mut Window) {
-    if let Some(list) = window.node_mut("buttons") {
-        for item in &mut list.children {
-            let Some(button) = item.children.first_mut() else { continue };
-            let moderate = button.has_tag("moderate");
-            button.color = Some(match button.state {
-                State::Hovering | State::Pressed if moderate => BUTTON_HOVER_MODERATE,
-                State::Hovering | State::Pressed => BUTTON_HOVER,
-                _ => BUTTON_DEFAULT,
-            });
-            let label = if button.state == State::Disabled { LABEL_DISABLED } else { LABEL_ENABLED };
-            if let Some(text) = button.find_mut("label") {
-                text.vars.insert("text_color".into(), label.into());
-            }
-        }
-    }
-    let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == State::Hovering);
-    if let Some(name) = window.node_mut("name") {
-        name.vars.insert("text_color".into(), if hovered { NAME_HOVER } else { NAME_DEFAULT }.into());
-    }
+fn flag(ctx: &Ctx, key: &str) -> bool {
+    ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key)).is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
 }
 
 impl AvatarMenu {
-    fn configure(&mut self, ctx: &Ctx) {
-        let Some(window) = self.window.as_mut() else { return };
-        let unit = self.unit.and_then(|i| ctx.state.units.get(i));
-        let posture = unit.and_then(|u| u.posture.clone());
-        let name = unit.map(|u| u.info.name.clone()).unwrap_or_default();
-        window.caption("name", name);
-        for b in buttons(window) {
-            window.show(&b, false);
+    fn room_context(&self, ctx: &Ctx) -> RoomContext {
+        let room = ctx.state.room.as_ref();
+        let room_id = room.map_or(0, |r| r.room_id);
+        let settings = self.settings.filter(|s| s.room_id == room_id);
+        RoomContext {
+            room_id,
+            am_i_owner: room.is_some_and(|r| r.rights.owner),
+            my_level: room.map_or(0, |r| r.rights.controller),
+            guild_room: settings.is_some_and(|s| s.guild_room),
+            trade_mode: settings.map_or(info::NO_TRADING, |s| s.trade_mode),
+            moderation: settings.map(|s| s.moderation),
         }
-        let shown: Vec<&str> = match (self.kind, self.mode) {
-            (Kind::User, _) => OTHER_USER.to_vec(),
-            (Kind::Bot, _) => Vec::new(),
-            (Kind::Own, mode) => match mode {
-                Mode::Normal => MAIN.to_vec(),
-                Mode::Dances => DANCES.to_vec(),
-                Mode::Expressions => {
-                    let mut list: Vec<&str> = EXPRESSIONS.iter().copied().filter(|b| !matches!(*b, "sit" | "stand")).collect();
-                    list.push(if posture.as_deref() == Some("sit") { "stand" } else { "sit" });
-                    list.push("back");
-                    list
-                }
-            },
-        };
-        for b in shown {
-            window.show(b, true);
-        }
-        let respect = ctx.state.me.as_ref().map_or(0, |m| m.respect_left);
-        if let Some(label) = window.node_mut("respect").and_then(|n| n.find_mut("label")) {
-            label.caption = label.caption.replace("%count%", &respect.to_string());
-        }
-        window.show("respect", self.kind != Kind::User || respect > 0);
-        window.arrange();
-        fit(window, self.gap);
-        disable_vip(window, ctx.state.me.as_ref().is_some_and(|m| m.has_vip()));
-        paint_states(window);
     }
 
-    fn act(&mut self, ctx: &mut Ctx, button: &str) {
-        let expression = |n: i32| {
-            move |w: &mut proto::wire::Writer| {
-                w.int(n);
-            }
+    fn peer_info(&self, ctx: &Ctx, index: i32) -> Option<AvatarInfo> {
+        let unit = ctx.state.units.get(index)?;
+        let id = unit.info.web_id;
+        let me = ctx.state.me.as_ref();
+        let social = &ctx.state.social;
+        let is_friend = ctx.state.friends.contains_key(&id);
+        let peer = Peer {
+            target_level: unit.flat_control,
+            is_friend,
+            is_ignored: social.is_ignored(id),
+            is_blocked: false,
+            can_be_asked_as_friend: social.can_ask_for_friend(id, is_friend),
+            respect_left: me.map_or(0, |m| m.respect_left),
+            respect_replenishes_left: me.map_or(0, |m| m.respect_replenishes_left),
+            system_shutdown: false,
         };
-        match button {
-            "expressions" => self.mode = Mode::Expressions,
-            "dance" => self.mode = Mode::Dances,
-            "back" => self.mode = Mode::Normal,
-            "wave" => ctx.send("AvatarExpression", expression(1)),
-            "blow" => ctx.send("AvatarExpression", expression(2)),
-            "laugh" => ctx.send("AvatarExpression", expression(3)),
-            "idle" => ctx.send("AvatarExpression", expression(5)),
-            "jump" => ctx.send("AvatarExpression", expression(6)),
-            "sit" => ctx.send("ChangePosture", expression(1)),
-            "stand" => ctx.send("ChangePosture", expression(0)),
-            "dance_stop" => ctx.send("Dance", expression(0)),
-            d if d.starts_with("dance_") => ctx.send("Dance", expression(d[6..].parse().unwrap_or(1))),
-            _ => return,
+        Some(AvatarInfo::peer(self.room_context(ctx), peer))
+    }
+
+    fn flags(&self, ctx: &Ctx) -> Flags {
+        let me = ctx.state.me.as_ref();
+        let own_carry = me
+            .and_then(|m| ctx.state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User))
+            .and_then(|u| u.carry)
+            .is_some_and(|(item, _)| item > 0 && item < MAX_HAND_ITEM);
+        Flags {
+            report: flag(ctx, "infostand.report.show"),
+            account_safety_locked: me.is_some_and(|m| m.account_safety_locked),
+            citizenship: flag(ctx, "talent.track.citizenship.enabled"),
+            pass_hand_item: flag(ctx, "handitem.give.enabled") && own_carry,
+            relationships: flag(ctx, "relationship.status.enabled"),
+            ambassador: me.is_some_and(|m| m.ambassador),
+            wired_inspect: false,
         }
-        if !matches!(button, "expressions" | "dance" | "back") {
+    }
+
+    fn open(&mut self, ctx: &mut Ctx, index: i32) {
+        let own = ctx.state.me.as_ref().map(|m| m.id);
+        let Some(unit) = ctx.state.units.get(index) else { return };
+        self.kind = match unit.info.kind {
+            _ if Some(unit.info.web_id) == own => Kind::Own,
+            UnitKind::User => Kind::User,
+            _ => Kind::Bot,
+        };
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let layout = if self.kind == Kind::Own { &boot.content.ui.own_avatar_menu } else { &boot.content.ui.avatar_menu };
+        let (window, gap, respect_caption) = view::menu_window(&layout.root);
+        self.window = Some(window);
+        self.gap = gap;
+        self.respect_caption = respect_caption;
+        self.unit = Some(index);
+        self.own_mode = own::Mode::Normal;
+        self.peer_mode = peer::Mode::Actions;
+        self.mouse_over = false;
+        if self.kind == Kind::User {
+            self.info = self.peer_info(ctx, index).unwrap_or_default();
+        }
+        self.configure(ctx);
+    }
+
+    fn configure(&mut self, ctx: &Ctx) {
+        let flags = self.flags(ctx);
+        let Some(window) = self.window.as_mut() else { return };
+        let unit = self.unit.and_then(|i| ctx.state.units.get(i));
+        let name = unit.map(|u| u.info.name.clone()).unwrap_or_default();
+        window.caption("name", name);
+        let shown = match self.kind {
+            Kind::User => peer::buttons(self.peer_mode, &self.info, flags),
+            Kind::Bot => Vec::new(),
+            Kind::Own => own::buttons(self.own_mode, unit.and_then(|u| u.posture.as_deref()) == Some("sit")),
+        };
+        view::show_buttons(window, &shown, self.kind == Kind::User);
+        if self.kind == Kind::User {
+            let relationship = unit.and_then(|u| ctx.state.friends.get(&u.info.web_id)).map_or(0, |f| f.relationship_status as i32);
+            view::relationship_icon(window, relationship);
+        }
+        let respect = if self.kind == Kind::User { self.info.respect_left } else { ctx.state.me.as_ref().map_or(0, |m| m.respect_left) };
+        if let Some(label) = window.node_mut("respect").and_then(|n| n.find_mut("label")) {
+            label.caption = self.respect_caption.replace("%count%", &respect.to_string());
+        }
+        window.arrange();
+        view::fit(window, self.gap);
+        let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
+        view::disable_vip(window, vip);
+        view::paint_states(window);
+    }
+
+    fn act_own(&mut self, ctx: &mut Ctx, button: &str) {
+        match own::act(ctx, button) {
+            own::Outcome::Switch(mode) => {
+                self.own_mode = mode;
+                self.configure(ctx);
+            }
+            own::Outcome::Done => self.close(ctx),
+            own::Outcome::Ignored => {}
+        }
+    }
+
+    fn act_peer(&mut self, ctx: &mut Ctx, action: Action) {
+        let Some(unit) = self.unit.and_then(|i| ctx.state.units.get(i)) else { return };
+        let (id, index, name) = (unit.info.web_id, unit.info.index, unit.info.name.clone());
+        let room_id = ctx.state.room.as_ref().map_or(0, |r| r.room_id);
+        match action {
+            Action::Switch(mode) => self.peer_mode = mode,
+            Action::Whisper => crate::modules::game_chat::start_whisper(ctx, &name),
+            Action::Friend => {
+                self.info.can_be_asked_as_friend = false;
+                ctx.emit(Event::AskForFriend { id, name });
+            }
+            Action::Respect => {
+                self.info.respect_left -= 1;
+                if let Some(me) = ctx.state.me.as_mut().filter(|m| id >= 0 && m.respect_left > 0) {
+                    me.respect_left -= 1;
+                    ctx.post(&RespectUser(id));
+                }
+            }
+            Action::OpenProfile => ctx.post(&GetExtendedProfile { user_id: id, open: true }),
+            Action::Ignore => {
+                self.info.is_ignored = true;
+                ctx.post(&IgnoreUser(id));
+            }
+            Action::Unignore => {
+                self.info.is_ignored = false;
+                ctx.post(&UnignoreUser(id));
+            }
+            Action::Kick | Action::AmbassadorKick => ctx.post(&KickUser(id)),
+            Action::Ban(duration) => ctx.post(&BanUserWithDuration { user_id: id, room_id, duration }),
+            Action::Mute(minutes) | Action::AmbassadorMute(minutes) => ctx.post(&MuteUser { user_id: id, room_id, minutes }),
+            Action::AmbassadorUnmute => ctx.post(&UnmuteUser { user_id: id, room_id }),
+            Action::AmbassadorAlert => ctx.post(&AmbassadorAlert(id)),
+            Action::GiveRights => {
+                self.info.my_level = ROOM_CONTROLLER;
+                ctx.post(&AssignRights(id));
+            }
+            Action::RemoveRights => {
+                self.info.my_level = info::NOT_CONTROLLER;
+                ctx.post(&RemoveRights(vec![id]));
+            }
+            Action::Trade => ctx.post(&OpenTrading(index)),
+            Action::PassHandItem => ctx.post(&PassCarryItem(id)),
+            Action::Relationship(status) => ctx.post(&SetRelationshipStatus { friend_id: id, status }),
+            Action::ReplenishRespect | Action::Report | Action::WiredInspect => {}
+        }
+        if action.closes(self.info.respect_left) {
             self.close(ctx);
         } else {
             self.configure(ctx);
         }
     }
 
-    fn close(&mut self, ctx: &mut Ctx) {
-        self.window = None;
-        self.unit = None;
-        self.mode = Mode::Normal;
-        if matches!(ctx.state.selected, Some(Target::Unit(_))) {
-            ctx.state.selected = None;
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
+        if self.kind == Kind::User && path.iter().any(|p| p == "profile_link") {
+            if let Some(id) = self.unit.and_then(|i| ctx.state.units.get(i)).map(|u| u.info.web_id) {
+                ctx.post(&GetExtendedProfile { user_id: id, open: true });
+            }
+            self.close(ctx);
+            return;
         }
-    }
-}
-
-impl Module<Client> for AvatarMenu {
-    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        match *event {
-            Event::Selected(Some(Target::Unit(index))) => {
-                let own = ctx.state.me.as_ref().map(|m| m.id);
-                let Some(unit) = ctx.state.units.get(index) else { return };
-                self.kind = match unit.info.kind {
-                    _ if Some(unit.info.web_id) == own => Kind::Own,
-                    proto::messages::UnitKind::User => Kind::User,
-                    _ => Kind::Bot,
-                };
-                let Some(boot) = ctx.state.boot.as_ref() else { return };
-                let layout = if self.kind == Kind::Own { &boot.content.ui.own_avatar_menu } else { &boot.content.ui.avatar_menu };
-                let (window, gap) = menu_window(&layout.root);
-                self.window = Some(window);
-                self.gap = gap;
-                self.unit = Some(index);
-                self.mode = Mode::Normal;
-                self.configure(ctx);
-            }
-            Event::Selected(_) | Event::RoomEntered { .. } => self.close(ctx),
-            Event::Hover { x, y } => {
-                let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
-                if let Some(w) = self.window.as_mut() {
-                    w.hover(x as i32, y as i32, false);
-                    disable_vip(w, vip);
-                    paint_states(w);
-                }
-            }
-            Event::Click { x, y } => {
-                let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
-                let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
-                if let Some(button) = path.iter().rev().nth(1).cloned()
-                    && (vip || !VIP.contains(&button.as_str()))
-                {
-                    self.act(ctx, &button);
+        let Some(button) = view::clicked_button(&path) else { return };
+        let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
+        match self.kind {
+            Kind::Own if vip || !own::VIP.contains(&button.as_str()) => self.act_own(ctx, &button),
+            Kind::User => {
+                if let Some(action) = peer::action(&button) {
+                    self.act_peer(ctx, action);
                 }
             }
             _ => {}
         }
     }
 
+    fn close(&mut self, ctx: &mut Ctx) {
+        self.window = None;
+        self.unit = None;
+        self.own_mode = own::Mode::Normal;
+        self.peer_mode = peer::Mode::Actions;
+        if matches!(ctx.state.selected, Some(Target::Unit(_))) {
+            ctx.state.selected = None;
+        }
+    }
+
+    fn remember(&mut self, ctx: &Ctx, r: &mut Reader) {
+        let Ok(result) = parse_guest_room_result(r) else { return };
+        let current = ctx.state.room.as_ref().map(|v| v.room_id);
+        if result.forward || !(result.enter_room || current == Some(result.room.id)) {
+            return;
+        }
+        self.settings = Some(RoomSettings {
+            room_id: result.room.id,
+            trade_mode: result.room.trade_mode,
+            guild_room: result.room.group.as_ref().is_some_and(|g| g.id != 0),
+            moderation: result.moderation,
+        });
+    }
+}
+
+impl Module<Client> for AvatarMenu {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if name == "GetGuestRoomResult" {
+            self.remember(ctx, r);
+        }
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match *event {
+            Event::Selected(Some(Target::Unit(index))) => self.open(ctx, index),
+            Event::Selected(_) | Event::RoomEntered { .. } => self.close(ctx),
+            Event::Hover { x, y } => {
+                let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
+                if let Some(w) = self.window.as_mut() {
+                    self.mouse_over = w.contains(x as i32, y as i32);
+                    w.hover(x as i32, y as i32, false);
+                    view::disable_vip(w, vip);
+                    view::paint_states(w);
+                }
+            }
+            Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            _ => {}
+        }
+    }
+
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if self.unit.is_some_and(|i| ctx.state.units.get(i).is_none()) {
+            self.close(ctx);
+            return;
+        }
         let state = &mut *ctx.state;
         let (Some(window), Some(index), Some(view), Some(boot)) =
             (self.window.as_mut(), self.unit, state.room.as_ref(), state.boot.as_ref())
@@ -244,12 +313,18 @@ impl Module<Client> for AvatarMenu {
             return;
         };
         let Some(unit) = state.units.get(index) else { return };
-        let Some((sx, sy, _)) = view.screen(unit.motion.position()) else { return };
-        let center = state.screen.center();
-        let zoom = state.screen.room_zoom as f32;
-        let (ax, ay) = (center[0] + sx as f32 * zoom, center[1] + sy as f32 * zoom);
-        let b = window.root.rect;
-        window.origin = ((ax as i32) - b.x - b.w / 2, (ay as i32) - HEAD_CLEARANCE * zoom as i32 - b.y - b.h);
+        if !self.mouse_over
+            && let (Some((sx, sy, _)), Some(bounds)) = (view.screen(unit.motion.position()), unit.bounds)
+        {
+            let center = state.screen.center();
+            let zoom = state.screen.room_zoom as f64;
+            let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
+            let rect = ObjectRect { top: location.1 + bounds.top as f64 * zoom, height: bounds.height() as f64 * zoom };
+            let b = window.root.rect;
+            let anchor = &mut self.anchors[usize::from(self.kind != Kind::Own)];
+            let (x, y) = anchor.place(rect, location, (b.w, b.h), AVATAR_OFFSET);
+            window.origin = (x - b.x, y - b.y);
+        }
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

@@ -7,8 +7,8 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    AvatarSearchResults, FriendRequest, MessengerInit, parse_accept_failures, parse_friend_fragment, parse_friend_requests,
-    parse_friend_update, parse_room_invite_error, write_decline, write_id_list,
+    AvatarSearchResults, FriendRequest, FriendRequestQuestComplete, MessengerInit, RequestFriend, parse_accept_failures,
+    parse_friend_fragment, parse_friend_requests, parse_friend_update, parse_room_invite_error, write_decline, write_id_list,
 };
 use proto::wire::Reader;
 use render::{Clip, Quad};
@@ -320,17 +320,20 @@ impl FriendList {
         alert(ctx, "${friendlist.listfull.title}", summary);
     }
 
+    fn ask_for_a_friend(&mut self, ctx: &mut Ctx, id: i32, name: &str) -> bool {
+        self.search.sent.contains(&id)
+            || (self.friends.find(id).is_none() && (self.friends.count(false) as i32) < self.limit(ctx) && {
+                ctx.post(&RequestFriend(name.to_string()));
+                self.search.sent.insert(id);
+                ctx.state.social.friend_requests_sent.insert(id);
+                ctx.post(&FriendRequestQuestComplete);
+                true
+            })
+    }
+
     fn ask(&mut self, ctx: &mut Ctx, id: i32) {
         let Some(name) = self.search.get(id).map(|h| h.name.clone()) else { return };
-        let asked = self.search.sent.contains(&id)
-            || (self.friends.find(id).is_none() && (self.friends.count(false) as i32) < self.limit(ctx) && {
-                ctx.send("RequestFriend", |w| {
-                    w.str(&name);
-                });
-                self.search.sent.insert(id);
-                ctx.send("FriendRequestQuestComplete", |_| {});
-                true
-            });
+        let asked = self.ask_for_a_friend(ctx, id, &name);
         if asked {
             let summary = text(ctx, "friendlist.friendrequestsent.text").fill_param("user_name", &name);
             alert(ctx, "${friendlist.friendrequestsent.title}", summary);
@@ -693,6 +696,9 @@ impl Module<Client> for FriendList {
         match event {
             Event::Authenticated { .. } => ctx.send("MessengerInit", |_| {}),
             Event::FriendList(action) => self.toggle(ctx, *action),
+            Event::AskForFriend { id, name } if self.initialized => {
+                self.ask_for_a_friend(ctx, *id, name);
+            }
             Event::Click { x, y } => self.click(ctx, *x as i32, *y as i32),
             Event::DoubleClick { x, y } => self.double_click(ctx, *x as i32, *y as i32),
             Event::Press { x, y } => self.press(ctx, *x as i32, *y as i32),
@@ -713,6 +719,8 @@ impl Module<Client> for FriendList {
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        ctx.state.social.friend_list_ready = self.initialized;
+        ctx.state.social.friend_list_full = (self.friends.count(false) as i32) >= self.limit(ctx);
         self.clock += dt;
         if self.initialized && self.clock >= self.next_update {
             self.next_update = self.clock + UPDATE_INTERVAL;
