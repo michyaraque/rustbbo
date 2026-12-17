@@ -40,7 +40,7 @@ impl PlaneShape {
     }
 }
 
-pub fn wall_hole(p: &PlaneData, point: DVec3, width_units: f64, height_units: f64, below_units: f64) -> Option<[f32; 4]> {
+pub fn wall_hole(p: &PlaneData, point: DVec3, width_units: f64, above_units: f64, below_units: f64) -> Option<[f32; 4]> {
     if p.kind != PlaneKind::Wall || p.right.x != 0.0 || p.right.y != 0.0 {
         return None;
     }
@@ -51,15 +51,13 @@ pub fn wall_hole(p: &PlaneData, point: DVec3, width_units: f64, height_units: f6
     let rel = point - p.loc;
     let a = rel.dot(p.left) / p.left.length_squared();
     let b = rel.z / p.right.z;
-    if !(0.0..=1.0).contains(&a) || !(0.0..=1.0).contains(&b) {
-        return None;
-    }
     let (lw, rh) = (p.left.length(), p.right.length());
-    let center = (1.0 - a) as f32;
-    let half = (width_units / 2.0 / lw) as f32;
-    let bottom = (1.0 - b + below_units / rh) as f32;
-    let top = bottom - (height_units / rh) as f32;
-    Some([(center - half).max(0.0), top.max(0.0), (center + half).min(1.0), bottom.min(1.0)])
+    let center = 1.0 - a;
+    let half = width_units / 2.0 / lw;
+    let bottom = 1.0 - b + below_units / rh;
+    let top = bottom - (above_units + below_units) / rh;
+    let rect = [(center - half).max(0.0), top.max(0.0), (center + half).min(1.0), bottom.min(1.0)];
+    (rect[0] < rect[2] && rect[1] < rect[3]).then(|| rect.map(|v| v as f32))
 }
 
 pub fn plane_color(p: &PlaneData) -> u32 {
