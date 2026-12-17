@@ -17,3 +17,4 @@ pub mod target;
 pub mod text;
 pub mod tooltip;
 pub mod window;
+pub mod wrap;
