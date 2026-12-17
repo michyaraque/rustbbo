@@ -224,3 +224,19 @@ pub fn parse_wall_items(r: &mut Reader) -> WireResult<Vec<WallItem>> {
     }
     Ok(out)
 }
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FurnitureAliases {
+    pub aliases: Vec<(String, String)>,
+}
+
+impl FurnitureAliases {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let n = r.int()?.max(0) as usize;
+        let mut aliases = Vec::with_capacity(n.min(4096));
+        for _ in 0..n {
+            aliases.push((r.string()?, r.string()?));
+        }
+        Ok(Self { aliases })
+    }
+}

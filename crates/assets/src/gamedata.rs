@@ -1,6 +1,7 @@
 use ahash::AHashMap;
 use serde::Deserialize;
 
+use crate::aliases::ObjectAliases;
 use crate::fetch::{FetchError, Http};
 
 pub const DEFAULT_COPY: &str = "https://www.habbo.com";
@@ -278,10 +279,10 @@ impl Gamedata {
         Ok(Self { variables, texts, furnidata, resources })
     }
 
-    pub fn furni_url(&self, class: &str) -> Option<String> {
+    pub fn furni_url(&self, class: &str, aliases: &ObjectAliases) -> Option<String> {
         let base = base_class(class);
         let template = self.variables.get("flash.dynamic.download.name.template")?;
-        let name = template.replace("%revision%", &self.furnidata.revision(base).to_string()).replace("%typeid%", base);
+        let name = template.replacen("%typeid%", aliases.alias(base), 1).replacen("%revision%", &self.furnidata.revision(base).to_string(), 1);
         Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
     }
 
@@ -358,7 +359,10 @@ mod tests {
             furnidata: fd,
             resources: AHashMap::new(),
         };
-        assert_eq!(g.furni_url("chair_norja*2").unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
+        let mut aliases = ObjectAliases::default();
+        assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
+        aliases.set("chair_norja", "chair_norja_v2");
+        assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_v2.hab");
         assert_eq!(g.figure_url("hh_human_body", "1").unwrap(), "https://images.habbo.com/gordon/X/hh_human_body.hab");
     }
 }

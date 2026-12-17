@@ -1,4 +1,6 @@
+use ::assets::aliases::ObjectAliases;
 use ::assets::fetch::{Decode, Fetcher, Http};
+use ::assets::gamedata::{Gamedata, base_class};
 use ::assets::image::{Rgba, decode_png_premultiplied, decode_premultiplied};
 use ::assets::library::{AssetFrame, Library};
 use ahash::AHashMap;
@@ -39,6 +41,11 @@ pub struct Loaded {
     pub sheet: Option<TexRect>,
 }
 
+pub struct FurniContent<'a> {
+    pub kind: &'a str,
+    pub loaded: &'a Loaded,
+}
+
 impl Loaded {
     pub fn sprite(&self, name: &str) -> Option<(TexRect, AssetFrame)> {
         let frame = *self.library.asset(name)?;
@@ -67,8 +74,32 @@ pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, Stri
     Ok(Decoded::Library(library, pixels))
 }
 
+fn touch<'a>(
+    slots: &'a mut AHashMap<Box<str>, Slot>,
+    fetcher: &mut Fetcher<Decoded>,
+    frame: u64,
+    key: &str,
+    url: impl FnOnce() -> Option<String>,
+    decode: Decode<Decoded>,
+) -> Option<&'a Content> {
+    if !slots.contains_key(key) {
+        let url = url()?;
+        fetcher.request(key, &url, decode);
+        slots.insert(key.into(), Slot::Loading);
+        return None;
+    }
+    match slots.get_mut(key)? {
+        Slot::Ready { content, last_used, .. } => {
+            *last_used = frame;
+            Some(content)
+        }
+        _ => None,
+    }
+}
+
 pub struct AssetStore {
     pub masks: Option<HitMasks>,
+    pub aliases: ObjectAliases,
     fetcher: Fetcher<Decoded>,
     adopted: Vec<(Box<str>, Decoded)>,
     slots: AHashMap<Box<str>, Slot>,
@@ -81,6 +112,7 @@ impl AssetStore {
     pub fn new(http: Http, workers: usize, gpu_budget: u64) -> Self {
         Self {
             masks: None,
+            aliases: ObjectAliases::default(),
             fetcher: Fetcher::new(http.clone(), workers),
             adopted: Vec::new(),
             slots: AHashMap::new(),
@@ -91,18 +123,15 @@ impl AssetStore {
     }
 
     fn touch(&mut self, key: &str, url: impl FnOnce() -> Option<String>, decode: Decode<Decoded>) -> Option<&Content> {
-        if !self.slots.contains_key(key) {
-            let url = url()?;
-            self.fetcher.request(key, &url, decode);
-            self.slots.insert(key.into(), Slot::Loading);
-            return None;
-        }
-        let frame = self.frame;
-        match self.slots.get_mut(key)? {
-            Slot::Ready { content, last_used, .. } => {
-                *last_used = frame;
-                Some(content)
-            }
+        touch(&mut self.slots, &mut self.fetcher, self.frame, key, url, decode)
+    }
+
+    pub fn furni<'a>(&'a mut self, class: &'a str, gamedata: &Gamedata) -> Option<FurniContent<'a>> {
+        let key = base_class(class);
+        let aliases = &self.aliases;
+        let content = touch(&mut self.slots, &mut self.fetcher, self.frame, key, || gamedata.furni_url(class, aliases), decode_library)?;
+        match content {
+            Content::Library(loaded) => Some(FurniContent { kind: aliases.alias(key), loaded }),
             _ => None,
         }
     }
