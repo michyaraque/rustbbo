@@ -93,7 +93,7 @@ impl BubblePainter<'_> {
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
         let body = Style::new(FontFace::Ubuntu, skin.font_size, skin.text_color);
         let bold = Style { face: FontFace::UbuntuBold, ..body };
-        let label = format!("{}: ", bubble.name);
+        let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
         let inner = MAX_WIDTH - (ml + mr) as f32;
         let pieces = markup::parse(bubble.text, self.skins.is_notification(bubble.style), skin.text_color);
@@ -109,7 +109,7 @@ impl BubblePainter<'_> {
             let chest = self.avatar.figure.part_color(figure, kind!("ch")).unwrap_or(0xFFFFFF);
             nine_slice(self.out, color, skin.slice, [x, y, width, height], chest, Blend::Darken);
         }
-        if let Some(p) = pointer {
+        if let Some(p) = pointer.filter(|_| !skin.anonymous) {
             let px = (bubble.user_x - x - p.w as f32 / 2.0).clamp(POINTER_LEFT, (width - POINTER_RIGHT).max(POINTER_LEFT)).round();
             let py = height - (base.h as f32 - skin.pointer_y as f32);
             self.out.push(Quad::sprite(p, x + px, y + py, false));
