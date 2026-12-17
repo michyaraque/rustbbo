@@ -3,6 +3,7 @@ use avatar::figure::FigureEntry;
 use avatar::kind;
 use render::{Blend, DrawList, Quad, TexRect};
 
+use super::markup::{self, Look, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{FontFace, Style, TextCache};
@@ -30,21 +31,45 @@ pub struct BubblePainter<'a> {
     pub out: &'a mut DrawList,
 }
 
-fn wrap(text: &mut TextCache, style: Style, first_indent: f32, words: &str, width: f32) -> Vec<(String, f32)> {
-    let mut lines: Vec<(String, f32)> = vec![(String::new(), first_indent)];
-    let space = text.width(style, " ");
-    for word in words.split(' ') {
-        let w = text.width(style, word);
-        let (line, used) = lines.last_mut().expect("one line");
-        let extra = if line.is_empty() { w } else { space + w };
-        if *used + extra > width && !line.is_empty() {
-            lines.push((word.to_string(), w));
-        } else {
-            if !line.is_empty() {
-                line.push(' ');
+struct Run {
+    text: String,
+    style: Style,
+    width: f32,
+}
+
+#[derive(Default)]
+struct Line {
+    runs: Vec<Run>,
+    width: f32,
+}
+
+fn piece_style(body: Style, look: Look) -> Style {
+    Style { face: if look.bold { FontFace::UbuntuBold } else { body.face }, color: look.color.unwrap_or(body.color), ..body }
+}
+
+fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], width: f32) -> Vec<Line> {
+    let mut lines = vec![Line { width: label.width, runs: vec![label] }];
+    for piece in pieces {
+        let (content, look) = match piece {
+            Piece::Break => {
+                lines.push(Line::default());
+                continue;
             }
-            line.push_str(word);
-            *used += extra;
+            Piece::Text(content, look) => (content, *look),
+        };
+        let style = piece_style(body, look);
+        let space = text.width(style, " ");
+        for (i, word) in content.split(' ').enumerate() {
+            let w = text.width(style, word);
+            let line = lines.last_mut().expect("one line");
+            let gap = if i > 0 { space } else { 0.0 };
+            if line.width + gap + w > width && line.width > 0.0 && !word.is_empty() {
+                lines.push(Line { runs: vec![Run { text: word.to_string(), style, width: w }], width: w });
+                continue;
+            }
+            let joined = if i > 0 { format!(" {word}") } else { word.to_string() };
+            line.width += gap + w;
+            line.runs.push(Run { text: joined, style, width: gap + w });
         }
     }
     lines
@@ -69,11 +94,12 @@ impl BubblePainter<'_> {
         let body = Style::new(FontFace::Ubuntu, skin.font_size, skin.text_color);
         let bold = Style { face: FontFace::UbuntuBold, ..body };
         let label = format!("{}: ", bubble.name);
-        let label_w = self.text.width(bold, &label);
+        let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
         let inner = MAX_WIDTH - (ml + mr) as f32;
-        let lines = wrap(self.text, body, label_w, bubble.text, inner);
+        let pieces = markup::parse(bubble.text, self.skins.is_notification(bubble.style), skin.text_color);
+        let lines = wrap(self.text, body, label, &pieces, inner);
         let line_h = self.text.line_height(body).round();
-        let text_w = lines.iter().map(|l| l.1).fold(0.0, f32::max);
+        let text_w = lines.iter().map(|l| l.width).fold(0.0, f32::max);
         let width = (text_w + (ml + mr) as f32).min(MAX_WIDTH).max(base.w as f32).round();
         let height = (lines.len() as f32 * line_h + (mt + mb) as f32).max(base.h as f32).round();
         let x = (bubble.user_x - width / 2.0).round();
@@ -92,10 +118,13 @@ impl BubblePainter<'_> {
             self.face(composer, parts, figure, [x + fx as f32, y + fy as f32], height);
         }
         let (tx, ty) = (x + ml as f32, y + mt as f32);
-        for (i, (line, _)) in lines.iter().enumerate() {
+        for (i, line) in lines.iter().enumerate() {
             let ly = ty + i as f32 * line_h;
-            let pen = if i == 0 { self.text.draw(self.out, bold, tx, ly, &label) } else { 0.0 };
-            self.text.draw(self.out, body, tx + pen, ly, line);
+            let mut pen = tx;
+            for run in &line.runs {
+                self.text.draw(self.out, run.style, pen, ly, &run.text);
+                pen += run.width;
+            }
         }
         height
     }

@@ -1,5 +1,6 @@
 mod bubble;
 mod commands;
+mod markup;
 
 use std::collections::VecDeque;
 
