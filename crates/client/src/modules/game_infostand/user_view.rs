@@ -118,6 +118,13 @@ pub fn relationships(window: &mut Window, info: Option<&RelationshipStatusInfo>,
     }
 }
 
+pub fn fit_avatar(window: &mut Window, template: ui::skin::Rect, (width, height): (i32, i32)) {
+    if let Some(node) = window.node_mut(AVATAR_SLOT) {
+        node.rect = template;
+        node.resize_aligned(width, height);
+    }
+}
+
 pub fn relationship_link(path: &[String]) -> Option<i32> {
     RELATIONSHIPS.iter().find(|(_, name)| path.iter().any(|p| *p == format!("{name}_randomusername"))).map(|(status, _)| *status)
 }
