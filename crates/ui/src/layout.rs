@@ -100,6 +100,17 @@ pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
     }
 }
 
+fn localize_tool_tip(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
+    let decoded = percent_decode(text);
+    match decoded.strip_prefix("${") {
+        Some(rest) if !rest.contains('}') => {
+            let key = rest.char_indices().last().map_or("", |(i, _)| &rest[..i]);
+            lookup(key).unwrap_or_default()
+        }
+        _ => localize(text, lookup),
+    }
+}
+
 impl Node {
     fn from_element(e: &Element, lookup: &impl Fn(&str) -> Option<String>) -> Self {
         let num = |k: &str| e.num(k).unwrap_or(0);
@@ -109,7 +120,7 @@ impl Node {
             .flat_map(|v| v.children_named("var"))
             .filter_map(|v| {
                 let (key, value) = (v.attr("key")?, v.attr("value")?);
-                let value = if key == TOOL_TIP_CAPTION { localize(value, lookup) } else { value.to_string() };
+                let value = if key == TOOL_TIP_CAPTION { localize_tool_tip(value, lookup) } else { value.to_string() };
                 Some((key.into(), value.into()))
             })
             .collect();
@@ -313,6 +324,14 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tool_tips_missing_their_closing_brace_drop_the_last_character_of_the_key() {
+        let lookup = |k: &str| (k == "a.b").then(|| "Done".to_string());
+        assert_eq!(localize_tool_tip("${a.b)", lookup), "Done");
+        assert_eq!(localize_tool_tip("${a.b}", lookup), "Done");
+        assert_eq!(localize_tool_tip("plain", lookup), "plain");
+    }
 
     #[test]
     fn parses_tree_and_anchors_on_resize() {
