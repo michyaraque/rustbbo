@@ -261,6 +261,7 @@ pub struct State {
     pub area_selection: crate::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
+    pub placing_unit: Option<PlacingUnit>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
@@ -308,6 +309,13 @@ impl Modifiers {
 pub struct FurniFilters {
     pub floor: ahash::AHashMap<i32, &'static render::Filter>,
     pub wall: ahash::AHashMap<i32, &'static render::Filter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacingUnit {
+    pub kind: proto::messages::UnitKind,
+    pub figure: String,
+    pub posture: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

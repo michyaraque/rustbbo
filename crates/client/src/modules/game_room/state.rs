@@ -196,6 +196,10 @@ impl RoomView {
         })
     }
 
+    pub fn room_tile_height(&self, x: i32, y: i32) -> Option<f64> {
+        self.map.as_ref().map(|m| m.get(x, y)).filter(|&h| h >= 0).map(f64::from)
+    }
+
     pub fn floor_z(&self, x: i32, y: i32) -> f64 {
         let stack = (x >= 0 && x < self.stack_width).then(|| (y * self.stack_width + x) as usize).and_then(|i| self.stack.get(i));
         match stack.and_then(|&v| HeightMap::height(v)) {
