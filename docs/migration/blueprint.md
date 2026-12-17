@@ -128,6 +128,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] public rooms (cafeteria and others): background image and room ads do not load
 - [ ] screen flickers now and then
 - [ ] user context menu: almost no action works
+- [ ] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
 - [ ] trading
 - [ ] pets get stuck while loading in rooms
 - [ ] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
