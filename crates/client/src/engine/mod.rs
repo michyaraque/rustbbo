@@ -228,6 +228,11 @@ impl Engine {
     }
 
     pub fn frame(&mut self, renderer: &mut Renderer, size: (u32, u32), dt: f32) {
+        self.tick(renderer, size, dt);
+        self.draw(renderer, dt);
+    }
+
+    pub fn tick(&mut self, renderer: &mut Renderer, size: (u32, u32), dt: f32) {
         let zoom = self.state.screen.zoom.max(1);
         self.state.screen.width = size.0 / zoom;
         self.state.screen.height = size.1 / zoom;
@@ -245,7 +250,9 @@ impl Engine {
         self.commands();
         self.flush_outbox();
         self.state.stats.record(Phase::Update, start);
+    }
 
+    pub fn draw(&mut self, renderer: &mut Renderer, dt: f32) {
         self.frame.clear();
         self.state.ui.time = self.modules.bus.time;
         self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
