@@ -65,7 +65,7 @@ impl DemoBadges {
             friend_count: 3,
             random_friend_id: USER_ID,
             random_friend_name: "Demo".into(),
-            random_friend_figure: String::new(),
+            random_friend_figure: "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62".into(),
         };
         let statuses = if user_id == USER_ID { Vec::new() } else { vec![heart] };
         out.send("RelationshipStatusInfo", |w| RelationshipStatusInfo { user_id, statuses }.write(w))

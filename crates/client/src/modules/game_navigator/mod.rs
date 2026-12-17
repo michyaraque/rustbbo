@@ -226,10 +226,15 @@ impl Navigator {
             return;
         }
         if let Some(popup) = self.room_popup.as_ref().filter(|p| p.window.accepts(&ctx.state.ui, x, y)) {
-            if popup.window.hit(x, y).is_some_and(|p| p.iter().any(|n| n == "report_region")) {
+            let path = popup.window.hit(x, y).unwrap_or_default();
+            if path.iter().any(|n| n == "report_region") {
                 let (room_id, name) = (popup.room_id, popup.room_name.clone());
                 self.room_popup = None;
                 ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id, name }));
+            } else if path.iter().any(|n| n == "room_owner_region") {
+                let owner = popup.owner_id;
+                self.room_popup = None;
+                ctx.post(&proto::messages::GetExtendedProfile { user_id: owner, open: true });
             }
             return;
         }
@@ -381,6 +386,10 @@ impl Module<Client> for Navigator {
             Event::NavigatorSearch { code } => {
                 self.visible = true;
                 self.search(ctx, code, "");
+            }
+            Event::NavigatorSearchFilter { code, filter } => {
+                self.visible = true;
+                self.search(ctx, code, filter);
             }
             Event::RoomEntered { .. } => self.visible = false,
             &Event::Click { x, y } => {
