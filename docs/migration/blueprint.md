@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 275 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 50 093 |
+| files | 6254 | 292 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 52 314 |
 | largest file | | 844 lines; 6 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -26,14 +26,14 @@ Status: done, partial, missing.
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
 | html5/protocol.js, HabboMessages | proto::protocol | done (words/wordsFor not applied) |
-| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request) |
+| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | game/session/furniture (furnidata) | assets::gamedata | done |
 | html5/cache.js | assets::cache, assets::fetch | done |
 | room/utils/RoomGeometry | room::geometry | done |
 | game/room/object/RoomPlaneParser, RoomWallData | room::planes | done, golden parity |
 | room visualization planes, PlaneRasterizer, materials | room::materials, client::game_room::planes | partial: first cell only, no landscapes, door mask only |
-| furniture visualizations (static, animated) | room::furni | partial: gift wrapping; no pets (AnimatedPetVisualization), posters, special types |
+| furniture visualizations (static, animated) | room::furni, room::animation, room::pet | partial: gift wrapping, pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); no posters, special types, pet experience bubble |
 | LegacyWallGeometry | room::scene::WallSpot | done |
 | room/renderer (sprite canvas, sorting) | client::view::Painter | done |
 | mouse picking (planes) | room::scene::tile_at | done |
@@ -48,7 +48,7 @@ Status: done, partial, missing.
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup; no tiles, quick links, saved searches, preferences |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert and confirm |
-| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters; no pet images, holiday, rarity overlay, unseen reset |
+| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters; no holiday, rarity overlay, unseen reset |
 | game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats, report |
 | game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members; no guild creation and management, extended profile |
@@ -95,7 +95,7 @@ Phase C, interface
 - [ ] catalog: spaces_new, pets, club, marketplace, recycler layouts
 - [x] inventory badges
 - [x] inventory filters, pets, bots
-- [ ] pet visualization for inventory images
+- [x] pet visualization for inventory images
 - [x] hotel view backgrounds
 - [x] scrollbars
 
@@ -131,8 +131,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] user context menu: almost no action works (trade, report and replenish respect wait for their windows)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
 - [ ] trading
-- [ ] pets get stuck while loading in rooms: pets have no room visualization yet (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
-- [ ] furniture aliases: handle FurnitureAliases and use the alias in furni download names (RoomContentLoader.getRoomObjectAlias)
+- [x] pets get stuck while loading in rooms: pets now drawn (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
+- [x] furniture aliases: handle FurnitureAliases and use the alias in furni download names (RoomContentLoader.getRoomObjectAlias)
 - [x] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
 - [x] room tools: previous, next and room history navigation buttons do nothing
 - [x] room tools: link to this room (no clipboard copy yet)
@@ -143,6 +143,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [ ] room colouring furni: background toner (room background colour) and dimmer / mood light (room colour and brightness), plus other special room visualizations
 - [ ] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
+- [ ] pet experience bubble (room-object-visualization-lib pet_experience_bubble_png, Volter text)
+- [ ] avatar riding posture on pets
+- [ ] move animated furniture onto room::animation (random frames, directional offsets)
 - [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
 - [x] window stacking: clicking a window brings it above the others (window manager z-order and activation)
 - [ ] habbicons / chat stickers ("stickermoji"): picker and rendering in chat and messenger (`game/habbicons`, `game/messenger/habbicons`)
