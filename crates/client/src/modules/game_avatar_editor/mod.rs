@@ -380,10 +380,13 @@ impl Module<Client> for AvatarEditor {
         if !editor.open {
             return;
         }
+        let Some(boot) = ctx.state.boot.clone() else { return };
         let has_session = ctx.state.me.is_some();
         let rebuild = editor.changed || editor.preview_changed;
         if editor.changed {
             view.sync(editor, has_session);
+            crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
+            view.window.arrange();
             editor.images.clear();
             editor.changed = false;
         }
@@ -391,7 +394,6 @@ impl Module<Client> for AvatarEditor {
         if rebuild {
             self.rebuild_sources();
         }
-        let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
         let mut paint = Paint {
             avatar: &boot.content.avatar,

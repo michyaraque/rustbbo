@@ -92,6 +92,13 @@ struct PartAsset {
     sheet: TexRect,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Thumb {
+    Loading,
+    Missing,
+    Drawn,
+}
+
 struct PartRequest<'a> {
     kind: PartKind,
     set: u32,
@@ -208,14 +215,15 @@ impl Images {
             Source::Icon { asset, disabled } => Self::icon(paint, asset, size, alpha(*disabled), &mut entry),
             Source::Part { kind, set, colors, use_colors, disabled } => {
                 let request = PartRequest { kind: *kind, set: *set, colors, use_colors: *use_colors };
-                if !self.part(paint, &request, size, alpha(*disabled), &mut entry) {
+                let outcome = self.part(paint, &request, size, alpha(*disabled), &mut entry);
+                if outcome != Thumb::Drawn {
                     entry = Self::empty(key);
                     Self::icon(paint, DOWNLOAD_ICON, size, alpha(*disabled), &mut entry);
-                    entry.ready = false;
+                    entry.ready &= outcome == Thumb::Missing;
                 }
             }
             Source::Face { figure, disabled } => {
-                if !self.face(paint, figure, size, alpha(*disabled), key, &mut entry) {
+                if !self.face(paint, figure, size, alpha(*disabled), key, &mut entry) && !entry.ready {
                     let mut placeholder = Self::empty(key);
                     self.face(paint, PLACEHOLDER_FIGURE, size, alpha(*disabled), key, &mut placeholder);
                     entry = placeholder;
@@ -264,7 +272,7 @@ impl Images {
         for part in parts {
             for lib in map.libraries(part.kind, part.id) {
                 let (name, rev) = (map.name(lib), map.revision(lib));
-                if paint.assets.library(name, || gamedata.figure_url(name, rev)).is_none() {
+                if paint.assets.library(name, || gamedata.figure_url(name, rev)).is_none() && !paint.assets.is_failed(name) {
                     ready = false;
                 }
             }
@@ -272,11 +280,14 @@ impl Images {
         ready
     }
 
-    fn part(&mut self, paint: &mut Paint, request: &PartRequest, size: Size, alpha: u8, entry: &mut Entry) -> bool {
-        let Some((_, figure_set)) = paint.avatar.figure.set(request.kind, request.set) else { return false };
+    fn part(&mut self, paint: &mut Paint, request: &PartRequest, size: Size, alpha: u8, entry: &mut Entry) -> Thumb {
+        let Some((_, figure_set)) = paint.avatar.figure.set(request.kind, request.set) else { return Thumb::Missing };
         let parts = figure_set.parts.clone();
-        if parts.is_empty() || !Self::request_libraries(paint, &parts) {
-            return false;
+        if parts.is_empty() {
+            return Thumb::Missing;
+        }
+        if !Self::request_libraries(paint, &parts) {
+            return Thumb::Loading;
         }
         let mut direction = None;
         let mut rects = Vec::with_capacity(parts.len());
@@ -292,7 +303,7 @@ impl Images {
                 rects.push(asset.rect);
             }
         }
-        let Some(area) = bounds(rects.into_iter()) else { return false };
+        let Some(area) = bounds(rects.into_iter()) else { return Thumb::Missing };
         let mut sorted = parts;
         sorted.sort_by_key(|p| (DRAW_ORDER.iter().position(|k| *k == p.kind).map_or(-1, |i| i as i32), p.index));
         let mut direction = None;
@@ -318,7 +329,7 @@ impl Images {
         let (x, y) = centered(size, area[2], area[3]);
         self.finish(entry, quads, (x, y), (area[2], area[3]), alpha, size);
         entry.ready = true;
-        true
+        Thumb::Drawn
     }
 
     fn finish(&mut self, entry: &mut Entry, quads: Vec<Quad>, at: (i32, i32), area: (i32, i32), alpha: u8, size: Size) {
@@ -344,7 +355,7 @@ impl Images {
         let mut ready = true;
         self.composer.libraries(&inputs, figure, pose, |lib| {
             let (name, rev) = (map.name(lib), map.revision(lib));
-            if assets.library(name, || gamedata.figure_url(name, rev)).is_none() {
+            if assets.library(name, || gamedata.figure_url(name, rev)).is_none() && !assets.is_failed(name) {
                 ready = false;
             }
         });
@@ -354,7 +365,7 @@ impl Images {
             Some(portrait) => self.composer.compose_portrait(&inputs, &source, figure, portrait, &mut self.parts),
             None => self.composer.compose_scaled(&inputs, &source, figure, pose, Scale::Large, &mut self.parts),
         }
-        ready && !self.parts.is_empty()
+        ready
     }
 
     fn placed_quads(&self, paint: &Paint, dx: i32, dy: i32, zoom: i32, deps: &mut Vec<(Box<str>, Dep)>) -> Vec<Quad> {
@@ -378,10 +389,11 @@ impl Images {
     fn face(&mut self, paint: &mut Paint, figure: &str, size: Size, alpha: u8, key: u64, entry: &mut Entry) -> bool {
         let figure = parse_figure(figure);
         let portrait = Portrait { scale: Scale::Large, dir: FACE_DIRECTION, head_only: true };
-        if !self.compose_placed(paint, &figure, Pose::default(), Some(portrait)) {
+        let ready = self.compose_placed(paint, &figure, Pose::default(), Some(portrait));
+        let Some(area) = bounds(self.parts.iter().map(|p| [p.x, p.y, p.frame.w as i32, p.frame.h as i32])).filter(|_| ready) else {
+            entry.ready = ready;
             return false;
-        }
-        let Some(area) = bounds(self.parts.iter().map(|p| [p.x, p.y, p.frame.w as i32, p.frame.h as i32])) else { return false };
+        };
         let quads = self.placed_quads(paint, -area[0], -area[1], 1, &mut entry.deps);
         let (x, y) = centered(size, area[2], area[3]);
         entry.key = key;
@@ -395,6 +407,7 @@ impl Images {
         let portrait = Portrait { scale: Scale::Large, dir: super::figure::PREVIEW_DIRECTION, head_only: false };
         let ready = self.compose_placed(paint, &figure, Pose::default(), Some(portrait));
         if self.parts.is_empty() {
+            entry.ready = ready;
             return;
         }
         let canvas = self.composer.canvas();
@@ -422,6 +435,7 @@ impl Images {
         let pose = Pose { posture: Posture::Stand, gesture: Some(Gesture::Smile), body: direction, head: direction, ..Pose::default() };
         let ready = self.compose_placed(paint, &figure, pose, None);
         if self.parts.is_empty() {
+            entry.ready = ready;
             return;
         }
         let (shift_x, shift_y) = self.composer.avatar_shift();
