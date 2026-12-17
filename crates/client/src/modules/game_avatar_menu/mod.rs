@@ -1,12 +1,15 @@
 mod anchor;
+mod bot;
 mod info;
 mod own;
 mod peer;
 mod replenish;
 mod view;
 
+use ahash::AHashMap;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
+    BotSkill, BotSkillListUpdate,
     AmbassadorAlert, AssignRights, BanUserWithDuration, GetExtendedProfile, IgnoreUser, KickUser, MuteUser, OpenTrading, PassCarryItem,
     RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, parse_guest_room_result,
 };
@@ -22,6 +25,7 @@ use crate::notification::HelpRequest;
 use crate::windows::WindowPainter;
 
 const MAX_HAND_ITEM: u32 = 999_999;
+const MODERATOR: i32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Kind {
@@ -29,6 +33,7 @@ enum Kind {
     Own,
     User,
     Bot,
+    RentableBot,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,13 +58,14 @@ pub struct AvatarMenu {
     mouse_over: bool,
     settings: Option<RoomSettings>,
     deferred: Option<i32>,
+    bot_commands: AHashMap<i32, Vec<BotSkill>>,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
     const MANIFEST: Manifest = Manifest::new("game_avatar_menu")
         .describe("Avatar context menus for the own user and other users")
         .deps(&["game_avatar"])
-        .packets(&["GetGuestRoomResult"])
+        .packets(&["GetGuestRoomResult", "BotSkillListUpdate", "BotForceOpenContextMenu"])
         .layer(90);
 }
 
@@ -136,6 +142,7 @@ impl AvatarMenu {
         self.kind = match unit.info.kind {
             _ if Some(unit.info.web_id) == own => Kind::Own,
             UnitKind::User => Kind::User,
+            UnitKind::RentableBot => Kind::RentableBot,
             _ => Kind::Bot,
         };
         let Some(boot) = ctx.state.boot.as_ref() else { return };
@@ -163,9 +170,22 @@ impl AvatarMenu {
         let shown = match self.kind {
             Kind::User => peer::buttons(self.peer_mode, &self.info, flags),
             Kind::Bot => Vec::new(),
+            Kind::RentableBot => {
+                let skills = unit.and_then(|u| u.info.rentable.as_ref()).map(|b| b.skills.as_slice()).unwrap_or_default();
+                let viewer = bot::Viewer {
+                    room_owner: ctx.state.room.as_ref().is_some_and(|r| r.rights.owner),
+                    any_room_controller: ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
+                };
+                bot::buttons(skills, viewer)
+            }
             Kind::Own => own::buttons(self.own_mode, unit.and_then(|u| u.posture.as_deref()) == Some("sit")),
         };
         view::show_buttons(window, &shown, self.kind == Kind::User);
+        if self.kind == Kind::RentableBot
+            && let Some(commands) = unit.and_then(|u| self.bot_commands.get(&u.info.web_id))
+        {
+            bot::add_skill_buttons(window, commands);
+        }
         if self.kind == Kind::User {
             let relationship = unit.and_then(|u| ctx.state.friends.get(&u.info.web_id)).map_or(0, |f| f.relationship_status as i32);
             view::relationship_icon(window, relationship);
@@ -246,6 +266,46 @@ impl AvatarMenu {
         }
     }
 
+    fn act_bot(&mut self, ctx: &mut Ctx, action: bot::Action) {
+        let Some(id) = self.unit.and_then(|i| ctx.state.units.get(i)).map(|u| u.info.web_id) else { return };
+        let command = |ctx: &mut Ctx, skill: i32, data: &str| {
+            ctx.send("CommandBot", |w| {
+                w.int(id).int(skill).str(data);
+            })
+        };
+        match action {
+            bot::Action::Pick => ctx.send("RemoveBotFromFlat", |w| {
+                w.int(id);
+            }),
+            bot::Action::Command { skill, data } => command(ctx, skill, &data),
+            bot::Action::Configure(skill) => ctx.send("GetBotCommandConfigurationData", |w| {
+                w.int(id).int(skill);
+            }),
+            bot::Action::Tour => {
+                ctx.emit(Event::ClientLink(bot::tour_link().into()));
+                command(ctx, bot::NUX_TAKE_TOUR, "");
+            }
+            bot::Action::Link(link) => ctx.emit(Event::ClientLink(link)),
+        }
+        self.close(ctx);
+    }
+
+    fn force_open(&mut self, ctx: &mut Ctx, bot_id: i32) {
+        let index = ctx.state.units.map.values().find(|u| u.info.kind == UnitKind::RentableBot && u.info.web_id == bot_id).map(|u| u.info.index);
+        if let Some(index) = index {
+            self.open(ctx, index);
+        }
+    }
+
+    fn skills(&mut self, ctx: &mut Ctx, update: BotSkillListUpdate) {
+        let bot_id = update.bot_id;
+        self.bot_commands.insert(bot_id, update.skills);
+        let open = self.kind == Kind::RentableBot && self.unit.and_then(|i| ctx.state.units.get(i)).is_some_and(|u| u.info.web_id == bot_id);
+        if let (true, Some(index)) = (open, self.unit) {
+            self.open(ctx, index);
+        }
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
         if self.kind == Kind::User && path.iter().any(|p| p == "profile_link") {
@@ -262,6 +322,11 @@ impl AvatarMenu {
             Kind::User => {
                 if let Some(action) = peer::action(&button) {
                     self.act_peer(ctx, action);
+                }
+            }
+            Kind::RentableBot => {
+                if let Some(action) = bot::action(&button) {
+                    self.act_bot(ctx, action);
                 }
             }
             _ => {}
@@ -295,8 +360,19 @@ impl AvatarMenu {
 
 impl Module<Client> for AvatarMenu {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
-        if name == "GetGuestRoomResult" {
-            self.remember(ctx, r);
+        match name {
+            "GetGuestRoomResult" => self.remember(ctx, r),
+            "BotSkillListUpdate" => {
+                if let Ok(update) = BotSkillListUpdate::parse(r) {
+                    self.skills(ctx, update);
+                }
+            }
+            "BotForceOpenContextMenu" => {
+                if let Ok(bot_id) = r.int() {
+                    self.force_open(ctx, bot_id);
+                }
+            }
+            _ => {}
         }
     }
 

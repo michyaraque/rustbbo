@@ -46,6 +46,37 @@ impl RoomPet {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RentableBot {
+    pub owner_id: i32,
+    pub owner_name: String,
+    pub skills: Vec<i32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotSkill {
+    pub id: i32,
+    pub data: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotSkillListUpdate {
+    pub bot_id: i32,
+    pub skills: Vec<BotSkill>,
+}
+
+impl BotSkillListUpdate {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let bot_id = r.int()?;
+        let n = r.int()?.max(0) as usize;
+        let mut skills = Vec::with_capacity(n.min(64));
+        for _ in 0..n {
+            skills.push(BotSkill { id: r.int()?, data: r.string()? });
+        }
+        Ok(Self { bot_id, skills })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomUnit {
     pub web_id: i32,
@@ -63,6 +94,7 @@ pub struct RoomUnit {
     pub group_name: String,
     pub achievement_score: i32,
     pub pet: Option<RoomPet>,
+    pub rentable: Option<RentableBot>,
 }
 
 impl RoomUnit {
@@ -79,6 +111,7 @@ impl RoomUnit {
         let mut sex = String::new();
         let (mut group_id, mut group_name, mut achievement_score) = (0, String::new(), 0);
         let mut pet = None;
+        let mut rentable = None;
         let kind = match kind {
             1 => {
                 sex = r.string()?;
@@ -99,11 +132,14 @@ impl RoomUnit {
             3 => UnitKind::Bot,
             4 => {
                 sex = r.string()?;
-                r.int()?;
-                r.str()?;
-                for _ in 0..r.int()?.max(0) {
-                    r.short()?;
+                let owner_id = r.int()?;
+                let owner_name = r.string()?;
+                let n = r.int()?.max(0) as usize;
+                let mut skills = Vec::with_capacity(n.min(64));
+                for _ in 0..n {
+                    skills.push(r.short()? as i32);
                 }
+                rentable = Some(RentableBot { owner_id, owner_name, skills });
                 UnitKind::RentableBot
             }
             other => UnitKind::Unknown(other),
@@ -124,6 +160,7 @@ impl RoomUnit {
             group_name,
             achievement_score,
             pet,
+            rentable,
         })
     }
 }
