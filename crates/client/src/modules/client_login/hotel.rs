@@ -7,6 +7,7 @@ pub struct Ticket {
 }
 
 fn valid_core(core: &str) -> bool {
+    let core = core.to_ascii_lowercase();
     let mut parts = core.splitn(2, ".v");
     let body = parts.next().unwrap_or_default();
     let version = parts.next().unwrap_or_default();
@@ -17,7 +18,7 @@ fn valid_core(core: &str) -> bool {
 }
 
 fn split_core(rest: &str) -> Option<String> {
-    let dot = rest.find(".v")?;
+    let dot = rest.to_ascii_lowercase().find(".v")?;
     let after = &rest[dot + 2..];
     let digits = after.bytes().take_while(u8::is_ascii_digit).count();
     let end = dot + 2 + digits;
@@ -26,17 +27,15 @@ fn split_core(rest: &str) -> Option<String> {
 }
 
 fn parse_v2(s: &str) -> Option<Ticket> {
-    let lower = s.to_ascii_lowercase();
+    let (prefix, sso) = s.rsplit_once('/')?;
+    let lower = prefix.to_ascii_lowercase();
     let code = lower.get(2..4)?;
-    let (body, version) = lower.get(5..)?.rsplit_once(".v")?;
     let well_formed = lower.starts_with("hh")
         && code.bytes().all(|b| b.is_ascii_lowercase())
-        && lower.as_bytes()[4] == b'-'
-        && body.contains('/')
-        && body.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'/')
-        && !version.is_empty()
-        && version.bytes().all(|b| b.is_ascii_digit());
-    well_formed.then(|| Ticket { hotel: Some(hotel_for_code(code)), sso: s.to_string() })
+        && lower.as_bytes().get(4) == Some(&b'-')
+        && lower.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+        && valid_core(sso);
+    well_formed.then(|| Ticket { hotel: Some(hotel_for_code(code)), sso: sso.to_string() })
 }
 
 pub fn parse_ticket(raw: &str) -> Option<Ticket> {
@@ -100,9 +99,11 @@ mod tests {
         assert!(parse_ticket("short.v1").is_none());
         let v2 = "hhes-617d5a374b5e660b1271bb6490054713/4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2";
         let t = parse_ticket(&format!(" {v2} ")).unwrap();
-        assert_eq!((t.hotel.as_deref(), t.sso.as_str()), (Some("es"), v2));
-        assert_eq!(parse_ticket("hhus-0123/abc.V2").unwrap().hotel.as_deref(), Some("com"));
-        assert!(parse_ticket("hhes-0123/abc.V").is_none());
+        assert_eq!((t.hotel.as_deref(), t.sso.as_str()), (Some("es"), "4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2"));
+        assert_eq!(parse_ticket("hhus-0123/0123456789abcdef-1.V2").unwrap().hotel.as_deref(), Some("com"));
+        assert!(parse_ticket("hhes-0123/0123456789abcdef-1.V").is_none());
+        let bare = parse_ticket("4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2").unwrap();
+        assert_eq!((bare.hotel, bare.sso.as_str()), (None, "4e70404d-ca11-4594-947d-e07bd061d671-2108873.V2"));
         assert_eq!(websocket_url("com"), "wss://game-us.habbo.com:30001/websocket");
         assert_eq!(websocket_url("com.tr"), "wss://game-tr.habbo.com:30001/websocket");
         assert_eq!(code("com.br"), "br");
