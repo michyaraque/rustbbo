@@ -36,6 +36,8 @@ fn badge_image(node: &mut Node, code: &str) {
     node.visible = true;
     node.vars.insert("asset_uri".into(), badge_url(code).into());
     node.vars.insert("pivot_point".into(), "center".into());
+    node.vars.insert("stretched_x".into(), "false".into());
+    node.vars.insert("stretched_y".into(), "false".into());
 }
 
 impl InventoryView {
@@ -109,5 +111,23 @@ impl InventoryView {
         }
         window.enable("wearBadge_button", details.is_some_and(|d| d.enabled));
         window.arrange();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ui::bitmap::BitmapFit;
+    use ui::layout::Layout;
+    use ui::skin::Rect;
+
+    #[test]
+    fn badge_images_keep_their_size_and_centre_like_the_badge_widget() {
+        let xml = r#"<layout name="t" width="44" height="44"><window><region x="0" y="0" width="44" height="44" params="0" style="0" name="badge"/></window></layout>"#;
+        let mut layout = Layout::parse(xml, |_| None).unwrap();
+        let node = layout.root.find_mut("badge").unwrap();
+        badge_image(node, "TST01");
+        let p = BitmapFit::from_node(node).place((39, 41), Rect::new(0, 0, 44, 44)).unwrap();
+        assert_eq!((p.x, p.y, p.w, p.h), (2.0, 1.0, 39.0, 41.0));
     }
 }
