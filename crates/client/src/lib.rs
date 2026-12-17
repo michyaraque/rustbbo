@@ -6,6 +6,7 @@ pub mod dropdown;
 pub mod engine;
 pub mod extensions;
 pub mod furni_image;
+pub mod furni_labels;
 pub mod help_content;
 pub mod host;
 pub mod identity;

@@ -1,6 +1,9 @@
 use std::collections::VecDeque;
 
-use proto::messages::{WiredEnvironment, WiredHighlight, WiredTransparency, WiredVisualizationState};
+use proto::messages::{
+    FurnitureLabel, LABEL_DEFAULT_COLOR, LABEL_VISIBILITY_EVERYONE, LabelEntry, WiredEnvironment, WiredHighlight, WiredTransparency,
+    WiredVisualizationState,
+};
 use assets::gamedata::Furnidata;
 use proto::wire::Writer;
 use room::heightmap::FloorMap;
@@ -25,7 +28,10 @@ const FURNI: &[(&str, i32, i32, f64, i32, &str)] = &[
     ("rare_dragonlamp*1", 4, 4, 0.0, 2, "1"),
     ("chair_norja*7", 6, 10, 2.0, 2, "0"),
     ("chair_norja*5", 7, 10, 2.0, 2, "0"),
+    ("wf_label", 8, 6, 0.0, 0, "0"),
 ];
+
+const LABEL_ID: i32 = 1008;
 
 const WALL: &[(&str, &str, &str)] = &[
     ("window_skyscraper", ":w=3,2 l=6,58 l", "0"),
@@ -213,6 +219,17 @@ impl DemoRoom {
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
         })?;
         super::pets::enter_room(out)?;
+        out.send("FurnitureLabelsAndRegions", |w| {
+            w.int(1);
+            LabelEntry::Label(FurnitureLabel {
+                furniture_id: LABEL_ID,
+                text: "-- DEMO --\n'Wired label'\n\ndemo.example/labels".into(),
+                bubble_color: LABEL_DEFAULT_COLOR,
+                visibility: LABEL_VISIBILITY_EVERYONE,
+                always_open: true,
+            })
+            .write(w);
+        })?;
         out.send("WiredEnvironment", |w| {
             WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec!["ACH_DemoWiredGame1".into()] }.write(w);
         })?;

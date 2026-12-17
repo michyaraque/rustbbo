@@ -68,6 +68,8 @@ impl Engine {
             wired_effects: Default::default(),
             wired_environment: Default::default(),
             compositions: Default::default(),
+            furni_labels: Default::default(),
+            wired_permissions: Default::default(),
             placing: None,
             social: Default::default(),
             hud: Default::default(),

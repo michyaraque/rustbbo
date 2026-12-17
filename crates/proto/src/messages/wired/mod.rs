@@ -1,5 +1,6 @@
 mod context;
 mod definition;
+mod labels;
 mod movements;
 #[cfg(test)]
 mod tests;
@@ -7,6 +8,7 @@ mod visual;
 
 pub use context::*;
 pub use definition::*;
+pub use labels::*;
 pub use movements::*;
 pub use visual::*;
 

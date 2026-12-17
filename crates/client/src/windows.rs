@@ -212,6 +212,12 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     (lines as f32 * cache.line_height(style)).round() as i32
 }
 
+pub fn widest_line(ui: &UiContent, cache: &mut TextCache, node: &Node) -> f32 {
+    let spec = ui::paint::text_spec(node, &ui.theme.text);
+    let style = style(&spec, 0);
+    node.caption.split('\n').map(|line| cache.width(style, line)).fold(0.0, f32::max)
+}
+
 pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let spec = ui::paint::text_spec(node, &ui.theme.text);
     cache.width(style(&spec, 0), &node.caption).round() as i32

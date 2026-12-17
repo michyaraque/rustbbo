@@ -218,6 +218,7 @@ pub struct UiContent {
     pub own_avatar_menu: Layout,
     pub avatar_menu: Layout,
     pub furni_view: Layout,
+    pub furniture_label: Layout,
     pub user_view: Layout,
     pub bottom_border: Layout,
     pub bottom_bar: Layout,
@@ -289,6 +290,7 @@ impl UiContent {
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
         let avatar_menu = parse(1, "avatar_menu_widget")?;
+        let furniture_label = parse(1, "furniture_label_xml")?;
         let room_tools = RoomToolsLayouts {
             toolbar: parse(1, "room_tools_toolbar_xml")?,
             history: parse(1, "room_tools_history_xml")?,
@@ -416,6 +418,7 @@ impl UiContent {
             own_avatar_menu,
             avatar_menu,
             furni_view,
+            furniture_label,
             user_view,
             bottom_border,
             bottom_bar,
