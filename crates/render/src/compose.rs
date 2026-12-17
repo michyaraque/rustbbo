@@ -21,6 +21,7 @@ fn edge_weight(size: f64) -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ComposeKind {
     Image,
+    Half,
     Glow { first: OuterGlow, second: Option<OuterGlow> },
 }
 
@@ -63,6 +64,7 @@ pub(crate) struct Compositor {
     blur: wgpu::RenderPipeline,
     glow_first: wgpu::RenderPipeline,
     glow_over: wgpu::RenderPipeline,
+    half: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     uniforms: wgpu::Buffer,
     stride: u64,
@@ -95,12 +97,7 @@ fn glow_data(g: &OuterGlow, extent: [f32; 4]) -> PassData {
 }
 
 impl Compositor {
-    pub(crate) fn new(
-        device: &wgpu::Device,
-        pipelines: Pipelines,
-        globals_layout: &wgpu::BindGroupLayout,
-        filters: &wgpu::Buffer,
-    ) -> Self {
+    pub(crate) fn new(device: &wgpu::Device, pipelines: Pipelines, globals_layout: &wgpu::BindGroupLayout, filters: &wgpu::Buffer) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("compose shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("compose.wgsl").into()),
@@ -141,7 +138,12 @@ impl Compositor {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(&pipeline_layout),
-                vertex: wgpu::VertexState { module: &shader, entry_point: Some("vs_full"), compilation_options: Default::default(), buffers: &[] },
+                vertex: wgpu::VertexState {
+                    module: &shader,
+                    entry_point: Some("vs_full"),
+                    compilation_options: Default::default(),
+                    buffers: &[],
+                },
                 fragment: Some(wgpu::FragmentState {
                     module: &shader,
                     entry_point: Some(entry),
@@ -158,6 +160,7 @@ impl Compositor {
         let blur = make("compose blur", "fs_blur", None);
         let glow_first = make("compose glow", "fs_glow", None);
         let glow_over = make("compose glow over", "fs_glow", Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING));
+        let half = make("compose half", "fs_half", None);
         let align = device.limits().min_uniform_buffer_offset_alignment as u64;
         let stride = (std::mem::size_of::<PassData>() as u64).div_ceil(align) * align;
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
@@ -186,6 +189,7 @@ impl Compositor {
             blur,
             glow_first,
             glow_over,
+            half,
             layout,
             uniforms,
             stride,
@@ -213,9 +217,7 @@ impl Compositor {
                     sample_count: 1,
                     dimension: wgpu::TextureDimension::D2,
                     format: FORMAT,
-                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-                        | wgpu::TextureUsages::TEXTURE_BINDING
-                        | wgpu::TextureUsages::COPY_SRC,
+                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_SRC,
                     view_formats: &[],
                     texture_binding_view_dimension: None,
                 })
@@ -302,8 +304,10 @@ impl Compositor {
         job: &Composite,
     ) -> Option<Region> {
         let (w, h) = (job.width.max(1), job.height.max(1));
+        let halved = job.kind == ComposeKind::Half;
+        let (sw, sh) = if halved { (w * 2, h * 2) } else { (w, h) };
         let region = atlas.allocate(device, queue, w, h)?;
-        self.ensure_targets(device, w, h);
+        self.ensure_targets(device, sw, sh);
         self.staging.clear();
         self.staging.extend(job.quads.iter().filter(|q| atlas.contains(q.tex.page)).map(|q| crate::Instance::of(q, page_size, 0)));
         let needed = self.staging.len() as u64;
@@ -314,12 +318,12 @@ impl Compositor {
         if needed > 0 {
             queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.staging));
         }
-        let globals = crate::Globals { scale: [2.0 / w as f32, 2.0 / h as f32], offset: [0.0, 0.0] };
+        let globals = crate::Globals { scale: [2.0 / sw as f32, 2.0 / sh as f32], offset: [0.0, 0.0] };
         queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
         let extent = [w as f32, h as f32, 0.0, 0.0];
         let mut passes = [PassData::zeroed(); SLOTS];
         let glows = match job.kind {
-            ComposeKind::Image => [None, None],
+            ComposeKind::Image | ComposeKind::Half => [None, None],
             ComposeKind::Glow { first, second } => [Some(first), second],
         };
         for (i, g) in glows.iter().enumerate() {
@@ -329,16 +333,19 @@ impl Compositor {
                 passes[i * 3 + 2] = glow_data(g, extent);
             }
         }
+        if halved {
+            passes[SLOTS - 1] = PassData { size: [sw as f32, sh as f32, 0.0, 0.0], ..PassData::zeroed() };
+        }
         for (i, p) in passes.iter().enumerate() {
             queue.write_buffer(&self.uniforms, i as u64 * self.stride, bytemuck::bytes_of(p));
         }
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("compose") });
         {
             let view = self.view(SOURCE).clone();
-            let mut pass = Self::pass(&mut encoder, &view, true, w, h);
+            let mut pass = Self::pass(&mut encoder, &view, true, sw, sh);
             if needed > 0 {
                 let pipeline = match job.kind {
-                    ComposeKind::Image => &self.pipelines.image,
+                    ComposeKind::Image | ComposeKind::Half => &self.pipelines.image,
                     ComposeKind::Glow { .. } => &self.pipelines.silhouette,
                 };
                 pass.set_pipeline(pipeline);
@@ -349,6 +356,11 @@ impl Compositor {
             }
         }
         let mut result = SOURCE;
+        if halved {
+            let half = self.half.clone();
+            self.full_pass(device, &mut encoder, &half, SLOTS - 1, (SOURCE, SOURCE, OUTPUT), true, (w, h));
+            result = OUTPUT;
+        }
         for (i, g) in glows.iter().enumerate() {
             let Some(g) = g else { continue };
             let mut blurred = SOURCE;

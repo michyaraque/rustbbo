@@ -57,3 +57,10 @@ fn fs_glow(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
     return result;
 }
+
+@fragment
+fn fs_half(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    let p = vec2<i32>(floor(pos.xy)) * 2;
+    let sum = load(source, p) + load(source, p + vec2(1, 0)) + load(source, p + vec2(0, 1)) + load(source, p + vec2(1, 1));
+    return round(sum * (255.0 / 4.0)) / 255.0;
+}

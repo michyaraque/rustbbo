@@ -1,4 +1,5 @@
-use avatar::compose::{Composer, Placed, Portrait, Scale};
+use assets::gamedata::Gamedata;
+use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::FigureEntry;
 use avatar::kind;
 use proto::messages::BubbleWidth;
@@ -7,13 +8,46 @@ use render::{Blend, DrawList, Quad, TexRect};
 use super::markup::{self, Look, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
-use crate::engine::text::{Antialias, Style, TextCache};
-use crate::portrait::StoreSource;
+use crate::engine::compose::Compositions;
+use crate::engine::text::{Antialias, FontFace, Style, TextCache};
+use crate::portrait::{Faces, face_crop};
 use crate::view::nine_slice;
 
-const POINTER_LEFT: f32 = 28.0;
-const POINTER_RIGHT: f32 = 15.0;
-const FACE_SCALE: f32 = 0.75;
+const POINTER_LEFT: i32 = 28;
+const POINTER_RIGHT: i32 = 15;
+const FACE_DIRECTION: u8 = 2;
+const WHISPER_ALPHA: u8 = 153;
+const ZOOM_ENABLED: &str = "zoom.enabled";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChatKind {
+    #[default]
+    Speak,
+    Shout,
+    Whisper,
+}
+
+impl ChatKind {
+    pub fn of(name: &str) -> Self {
+        match name {
+            "shout" | "Shout" => ChatKind::Shout,
+            "whisper" | "Whisper" => ChatKind::Whisper,
+            _ => ChatKind::Speak,
+        }
+    }
+}
+
+fn italic(face: FontFace) -> FontFace {
+    match face {
+        FontFace::Ubuntu => FontFace::UbuntuItalic,
+        FontFace::UbuntuBold => FontFace::UbuntuBoldItalic,
+        other => other,
+    }
+}
+
+fn js_round(v: f32) -> f32 {
+    (v + 0.5).floor()
+}
 
 pub fn max_width(width: BubbleWidth) -> f32 {
     match width {
@@ -43,11 +77,14 @@ pub struct Bubble<'a> {
     pub style: i32,
     pub figure: Option<&'a [FigureEntry]>,
     pub user_x: f32,
+    pub kind: ChatKind,
 }
 
 pub struct BubblePainter<'a> {
     pub skins: &'a ChatSkins,
     pub avatar: &'a AvatarContent,
+    pub gamedata: &'a Gamedata,
+    pub compositions: &'a mut Compositions,
     pub assets: &'a mut AssetStore,
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
@@ -105,18 +142,11 @@ impl BubblePainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    pub fn paint(&mut self, bubble: Bubble, top: f32, width: BubbleWidth, composer: &mut Composer, parts: &mut Vec<Placed>) -> Painted {
-        self.paint_anchored(bubble, Anchor::User { max_width: max_width(width) }, top, composer, parts)
+    pub fn paint(&mut self, bubble: Bubble, top: f32, width: BubbleWidth, composer: &mut Composer) -> Painted {
+        self.paint_anchored(bubble, Anchor::User { max_width: max_width(width) }, top, composer)
     }
 
-    pub fn paint_anchored(
-        &mut self,
-        bubble: Bubble,
-        anchor: Anchor,
-        top: f32,
-        composer: &mut Composer,
-        parts: &mut Vec<Placed>,
-    ) -> Painted {
+    pub fn paint_anchored(&mut self, bubble: Bubble, anchor: Anchor, top: f32, composer: &mut Composer) -> Painted {
         let empty = Painted::default();
         let (asset, skin) = self.skins.style(bubble.style);
         let (Some(base), pointer, color) = (
@@ -127,8 +157,13 @@ impl BubblePainter<'_> {
             return empty;
         };
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
-        let body = Style::new(skin.font_face, skin.font_size, skin.text_color).with_antialias(BUBBLE_ANTIALIAS);
-        let bold = Style { face: skin.font_face.bold(), ..body };
+        let whisper = bubble.kind == ChatKind::Whisper && !skin.anonymous;
+        let shout = bubble.kind == ChatKind::Shout;
+        let face = if whisper { italic(skin.font_face) } else { skin.font_face };
+        let alpha = if whisper { WHISPER_ALPHA } else { 255 };
+        let plain = Style { alpha, ..Style::new(face, skin.font_size, skin.text_color).with_antialias(BUBBLE_ANTIALIAS) };
+        let bold = Style { face: face.bold(), ..plain };
+        let body = if shout { bold } else { plain };
         let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
         let max_width = match anchor {
@@ -147,24 +182,58 @@ impl BubblePainter<'_> {
         };
         let y = top.round();
         nine_slice(self.out, base, skin.slice, [x, y, width, height], 0xFFFFFF, Blend::Normal);
-        if let (Some(color), Some(figure)) = (color, bubble.figure) {
-            let chest = self.avatar.figure.part_color(figure, kind!("ch")).unwrap_or(0xFFFFFF);
-            nine_slice(self.out, color, skin.slice, [x, y, width, height], chest, Blend::Darken);
+        if let Some(color) = color {
+            let user = bubble.figure.and_then(|f| self.avatar.figure.part_color(f, kind!("ch"))).unwrap_or(0);
+            nine_slice(self.out, color, skin.slice, [x, y, width, height], user, Blend::Darken);
+        }
+        let multiline = lines.len() > 1;
+        let emblem = match (multiline, skin.emblem_multiline) {
+            (true, Some(at)) => self.image(&format!("style_{asset}_chat_bubble_emblem_multiline")).map(|t| (t, at)),
+            _ => None,
+        }
+        .or_else(|| skin.emblem.and_then(|at| self.image(&format!("style_{asset}_chat_bubble_emblem")).map(|t| (t, at))));
+        if let Some((tex, [ex, ey])) = emblem {
+            self.out.push(Quad::sprite(tex, x + ex as f32, y + ey as f32, false));
         }
         let mut extent = height;
+        let mut pointer_h = 0.0;
         if let Some(p) = pointer.filter(|_| !skin.anonymous) {
-            let px = match anchor {
-                Anchor::User { .. } => {
-                    (bubble.user_x - x - p.w as f32 / 2.0).clamp(POINTER_LEFT, (width - POINTER_RIGHT).max(POINTER_LEFT)).round()
-                }
-                Anchor::Left { .. } => POINTER_LEFT,
+            let [left, right] = skin.pointer_margins.unwrap_or([POINTER_LEFT, POINTER_RIGHT]);
+            let relative = match anchor {
+                Anchor::User { .. } => (bubble.user_x - x) as i32,
+                Anchor::Left { .. } => left,
             };
+            let px = left.max((width as i32 - right).min(relative)) as f32;
             let py = height - (base.h as f32 - skin.pointer_y as f32);
             extent = extent.max(py + p.h as f32);
+            pointer_h = p.h as f32;
             self.out.push(Quad::sprite(p, x + px, y + py, false));
         }
-        if let (Some([fx, fy]), Some(figure)) = (skin.face, bubble.figure) {
-            self.face(composer, parts, figure, [x + fx as f32, y + fy as f32]);
+        if let Some([fx, fy]) = skin.face {
+            let icon = self.image(&format!("style_{asset}_icon"));
+            let image = match (icon, bubble.figure) {
+                (Some(icon), _) => Some(icon),
+                (None, Some(figure)) => self.face(composer, figure, height as i32),
+                (None, None) => None,
+            };
+            if let Some(tex) = image {
+                let tex = if tex.h as f32 > height && icon.is_some() {
+                    tex.sub(0, tex.h - height as u16, tex.w, height as u16).unwrap_or(tex)
+                } else {
+                    tex
+                };
+                let (w, h) = (tex.w as f32, tex.h as f32);
+                let mut face_x = fx as f32 - w / 2.0;
+                let mut face_y = (fy as f32 - h / 2.0).max(1.0);
+                if self.skins.is_notification(bubble.style) {
+                    face_y = (extent / 2.0 - h / 2.0).max(1.0);
+                    face_x -= 0.5;
+                    if !skin.anonymous {
+                        face_y -= pointer_h / 2.0 - 1.0;
+                    }
+                }
+                self.out.push(Quad::sprite(tex, x + js_round(face_x), y + js_round(face_y), false));
+            }
         }
         let (tx, ty) = (x + ml as f32, y + mt as f32);
         for (i, line) in lines.iter().enumerate() {
@@ -178,31 +247,16 @@ impl BubblePainter<'_> {
         Painted { height, extent, rect: [x, y, width, height], selectable: !skin.anonymous }
     }
 
-    fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2]) {
-        let inputs = self.avatar.inputs();
-        composer.compose_portrait(
-            &inputs,
-            &StoreSource(self.assets),
-            figure,
-            Portrait { scale: Scale::Large, dir: 2, head_only: true },
-            parts,
-        );
-        if parts.is_empty() {
-            return;
+    fn face(&mut self, composer: &mut Composer, figure: &[FigureEntry], bubble_height: i32) -> Option<TexRect> {
+        let zoom = self.gamedata.variables.get(ZOOM_ENABLED).is_some_and(|v| v == "1" || v == "true");
+        let (scale, factor) = if zoom { (Scale::Large, 0.5) } else { (Scale::Small, 1.0) };
+        let mut crop = face_crop(FACE_DIRECTION, factor);
+        if crop.height > bubble_height {
+            crop.y += crop.height - bubble_height;
+            crop.height = bubble_height;
         }
-        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
-        for p in parts.iter() {
-            (x0, y0) = (x0.min(p.x), y0.min(p.y));
-            (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
-        }
-        let left = (center[0] - (x1 - x0) as f32 * FACE_SCALE / 2.0).round();
-        let top = (center[1] - (y1 - y0) as f32 * FACE_SCALE / 2.0).round();
-        for p in parts.iter() {
-            let Some(sheet) = self.assets.peek(self.avatar.map.name(p.library)).and_then(|l| l.sheet) else { continue };
-            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            let (x, y) = (left + (p.x - x0) as f32 * FACE_SCALE, top + (p.y - y0) as f32 * FACE_SCALE);
-            let quad = Quad::sprite(tex, x, y, p.mirrored).scaled(p.frame.w as f32 * FACE_SCALE, p.frame.h as f32 * FACE_SCALE);
-            self.out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
-        }
+        let mut faces = Faces { avatar: self.avatar, gamedata: self.gamedata, assets: self.assets };
+        let portrait = Portrait { scale, dir: FACE_DIRECTION, head_only: true };
+        faces.avatar_image(composer, self.compositions, figure, portrait, zoom, Some(crop))
     }
 }

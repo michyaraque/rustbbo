@@ -15,6 +15,9 @@ pub struct BubbleSkin {
     pub font_face: FontFace,
     pub font_size: u16,
     pub anonymous: bool,
+    pub pointer_margins: Option<[i32; 2]>,
+    pub emblem: Option<[i32; 2]>,
+    pub emblem_multiline: Option<[i32; 2]>,
 }
 
 const DEFAULT_BUBBLE_FONT: FontFace = FontFace::Volter;
@@ -32,6 +35,9 @@ impl Default for BubbleSkin {
             font_face: DEFAULT_BUBBLE_FONT,
             font_size: DEFAULT_BUBBLE_FONT_SIZE,
             anonymous: false,
+            pointer_margins: None,
+            emblem: None,
+            emblem_multiline: None,
         }
     }
 }
@@ -64,6 +70,9 @@ impl BubbleSkin {
                 "9sliceXY" => (skin.slice[0], skin.slice[1]) = (n(0) as u16, n(1) as u16),
                 "9sliceWH" => (skin.slice[2], skin.slice[3]) = (n(0) as u16, n(1) as u16),
                 "pointerY" => skin.pointer_y = n(0) as i32,
+                "pointerXMargins" => skin.pointer_margins = Some([n(0) as i32, n(1) as i32]),
+                "emblemXY" => skin.emblem = Some([n(0) as i32, n(1) as i32]),
+                "emblemMultilineXY" => skin.emblem_multiline = Some([n(0) as i32, n(1) as i32]),
                 "faceXY" => skin.face = Some([n(0) as i32, n(1) as i32]),
                 "textFieldMargins" => skin.margins = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],
                 "overlapRect" => skin.overlap = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],

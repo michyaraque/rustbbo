@@ -1,4 +1,7 @@
-use avatar::compose::{Composer, Placed};
+use assets::gamedata::Gamedata;
+use avatar::compose::Composer;
+
+use crate::engine::compose::Compositions;
 use render::{Blend, Clip, DrawList, Quad, TexRect};
 
 use super::buffer::{ChatLine, ENTRY_VERTICAL_OVERLAP, Entry, EntryKind, EntrySize, HistoryBuffer};
@@ -35,7 +38,8 @@ pub struct HistoryPainter<'a> {
     pub assets: &'a mut AssetStore,
     pub text: &'a mut TextCache,
     pub composer: &'a mut Composer,
-    pub parts: &'a mut Vec<Placed>,
+    pub gamedata: &'a Gamedata,
+    pub compositions: &'a mut Compositions,
 }
 
 impl HistoryPainter<'_> {
@@ -51,10 +55,19 @@ impl HistoryPainter<'_> {
             style: line.style,
             figure: (!line.figure.is_empty()).then_some(line.figure.as_slice()),
             user_x: x,
+            kind: line.kind,
         };
-        let mut painter = BubblePainter { skins: self.skins, avatar: self.avatar, assets: self.assets, text: self.text, out };
+        let mut painter = BubblePainter {
+            skins: self.skins,
+            avatar: self.avatar,
+            gamedata: self.gamedata,
+            compositions: self.compositions,
+            assets: self.assets,
+            text: self.text,
+            out,
+        };
         let anchor = Anchor::Left { x, max_width: BUBBLE_MAX_WIDTH };
-        painter.paint_anchored(bubble, anchor, y, self.composer, self.parts).extent
+        painter.paint_anchored(bubble, anchor, y, self.composer).extent
     }
 
     pub fn measure(&mut self, buffer: &mut HistoryBuffer, scratch: &mut DrawList) {
