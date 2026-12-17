@@ -3,6 +3,7 @@ mod badges_view;
 mod model;
 mod view;
 
+use ahash::{AHashMap, AHashSet};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     Badge, InventoryItem, parse_achievement_level_up, parse_badges, parse_furni_list, parse_inventory_items, parse_user_badges,
@@ -23,6 +24,8 @@ use crate::windows::WindowPainter;
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
+const GRID: &str = "item_grid";
+const ICONS_PER_FRAME: usize = 6;
 const WEAR: &str = "${inventory.badges.wearbadge}";
 const CLEAR: &str = "${inventory.badges.clearbadge}";
 const OWNER_LIMIT: i32 = 1000;
@@ -40,7 +43,8 @@ pub struct Inventory {
     groups: Vec<Group>,
     selected: usize,
     images: FurniImages,
-    icons: Vec<(String, Vec<Quad>)>,
+    icons: AHashMap<(i32, bool), Vec<Quad>>,
+    slot_names: Vec<String>,
     preview: Vec<Quad>,
     drag: Option<(i32, i32)>,
     pressed: Option<usize>,
@@ -77,17 +81,31 @@ impl Inventory {
 
     fn refresh(&mut self) {
         self.groups = group(&self.items);
+        self.slot_names = (0..self.groups.len()).map(icon_slot).collect();
+        let kinds: AHashSet<(i32, bool)> = self.groups.iter().map(|g| (g.type_id, g.wall)).collect();
+        self.icons.retain(|k, _| kinds.contains(k));
         self.selected = self.selected.min(self.groups.len().saturating_sub(1));
         self.rebuild_thumbs();
     }
 
+    fn phase(&self) -> Phase {
+        match self.category.unwrap_or(Category::Furni) {
+            Category::Furni if !self.loaded => Phase::Loading,
+            Category::Furni if self.groups.is_empty() => Phase::Empty,
+            Category::Badges if !self.badges.loaded => Phase::Loading,
+            Category::Badges if self.badges.is_empty() => Phase::Empty,
+            _ => Phase::Content,
+        }
+    }
+
     fn rebuild_thumbs(&mut self) {
+        let phase = self.phase();
         let Some(view) = self.view.as_mut() else { return };
+        view.set_furni_content(self.loaded && !self.groups.is_empty());
+        view.set_phase(phase);
         if !self.loaded {
-            view.set_phase(Phase::Loading);
             return;
         }
-        view.set_phase(if self.groups.is_empty() { Phase::Empty } else { Phase::Content });
         let thumbs: Vec<Thumb> =
             self.groups.iter().enumerate().map(|(i, g)| Thumb { count: g.count(), selected: i == self.selected }).collect();
         view.set_thumbs(&thumbs);
@@ -203,6 +221,10 @@ impl Inventory {
     }
 
     fn refresh_badges(&mut self, ctx: &Ctx) {
+        let phase = self.phase();
+        if let Some(view) = self.view.as_mut() {
+            view.set_phase(phase);
+        }
         let (Some(view), Some(boot)) = (self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
         let texts = |k: &str| boot.gamedata.texts.get(k);
         let selected = self.badges.selected.as_deref();
@@ -260,14 +282,28 @@ impl Inventory {
     fn draw_images(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
-        self.icons.resize_with(self.groups.len(), Default::default);
-        for (i, (slot, group)) in self.icons.iter_mut().zip(&self.groups).enumerate() {
-            slot.0 = icon_slot(i);
-            slot.1.clear();
+        let grid = self.view.as_ref().and_then(|v| v.window.rect_of(GRID));
+        let mut budget = ICONS_PER_FRAME;
+        for (i, group) in self.groups.iter().enumerate() {
+            let key = (group.type_id, group.wall);
+            if budget == 0 || self.icons.contains_key(&key) {
+                continue;
+            }
+            let visible = match (grid, self.view.as_ref().and_then(|v| v.window.rect_of(&thumb_name(i)))) {
+                (Some(grid), Some(thumb)) => grid.intersect(thumb).w > 0 && grid.intersect(thumb).h > 0,
+                _ => false,
+            };
+            if !visible {
+                continue;
+            }
+            budget -= 1;
             let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) };
-            if let Some(kind) = kind {
-                let color = assets::gamedata::color_index(&kind.classname);
-                self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, ICON_CENTER, &mut slot.1);
+            let Some(kind) = kind else { continue };
+            let mut quads = Vec::new();
+            let color = assets::gamedata::color_index(&kind.classname);
+            self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, ICON_CENTER, &mut quads);
+            if !quads.is_empty() {
+                self.icons.insert(key, quads);
             }
         }
         self.preview.clear();
@@ -416,7 +452,12 @@ impl Module<Client> for Inventory {
         }
         let state = &mut *ctx.state;
         let Some(view) = self.view.as_ref() else { return };
-        let slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+        let slots: Vec<(&str, &[Quad])> = self
+            .groups
+            .iter()
+            .zip(&self.slot_names)
+            .filter_map(|(g, name)| self.icons.get(&(g.type_id, g.wall)).map(|q| (name.as_str(), q.as_slice())))
+            .collect();
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&view.window, &mut state.ui);

@@ -118,6 +118,10 @@ impl Badges {
         self.force_selection();
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
+    }
+
     pub fn is_worn(&self, code: &str) -> bool {
         self.worn.iter().any(|c| c == code)
     }
