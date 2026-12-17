@@ -4,6 +4,7 @@ use crate::host::{Ctx, Placement};
 const FLOOR: i32 = 2;
 const WALL: i32 = 1;
 const QUARTER: i32 = 2;
+const DEGREES_PER_DIRECTION: i32 = 45;
 
 pub fn use_object(ctx: &mut Ctx, target: Target) {
     match target {
@@ -42,4 +43,20 @@ pub fn start_move(ctx: &mut Ctx, target: Target) {
         Target::WallItem(id) => Some(Placement::MoveWall(id)),
         Target::Unit(_) => return,
     };
+}
+
+pub fn confirm_move(ctx: &mut Ctx) {
+    ctx.state.placing = None;
+    let Some(m) = ctx.state.furni.moving.take() else { return };
+    let Some(f) = ctx.state.furni.floor.get_mut(&m.id) else { return };
+    let at = f.motion.position();
+    let (x, y) = (at.x as i32, at.y as i32);
+    f.object.x = x;
+    f.object.y = y;
+    f.object.z = at.z;
+    f.object.direction = m.direction;
+    let direction = m.direction.rem_euclid(360) / DEGREES_PER_DIRECTION;
+    ctx.send("MoveObject", |w| {
+        w.int(m.id).int(x).int(y).int(direction);
+    });
 }
