@@ -17,6 +17,8 @@ const CHAT_HEIGHT: i32 = 100;
 const INPUT_TOP: i32 = 60;
 const HIDDEN: [&str; 3] = ["chatstyles_menu", "habbicon_menu", HELP_BUTTON];
 const HELP_BUTTON: &str = "helpbutton";
+const INPUT: &str = "chat_input";
+const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
 const HELP_HOVER_REGION: &str = "helpbutton_show_hover_region";
 const HELP_HIDE_MS: f64 = 400.0;
 const GAP: i32 = 12;
@@ -184,12 +186,16 @@ impl Hud {
             }
             return;
         }
-        let on_styles = self
-            .chat_input
-            .as_ref()
-            .filter(|w| w.contains(x, y))
-            .and_then(|w| w.hit(x, y))
-            .is_some_and(|p| p.iter().any(|n| n == STYLES_REGION));
+        let path = self.chat_input.as_ref().filter(|w| w.contains(x, y)).and_then(|w| w.hit(x, y));
+        let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
+        if on(HELP_BUTTON) {
+            ctx.emit(Event::ClientLink(CHAT_HELP_LINK.into()));
+            if let Some(selector) = self.selector.as_mut() {
+                selector.open = false;
+            }
+            return;
+        }
+        let on_styles = on(STYLES_REGION);
         if on_styles && self.styles_enabled {
             self.habbicons.hide(ctx, true);
             if self.selector.is_none() {
@@ -249,7 +255,7 @@ impl Module<Client> for Hud {
                 let path = self.chat_input.as_ref().filter(|w| w.contains(x as i32, y as i32)).and_then(|w| w.hit(x as i32, y as i32));
                 let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
                 let over_button = self.help.visible && on(HELP_BUTTON);
-                self.help.hover(on(HELP_HOVER_REGION), over_button, ctx.time() * 1000.0);
+                self.help.hover(on(HELP_HOVER_REGION) || on(INPUT), over_button, ctx.time() * 1000.0);
             }
             Event::Wheel { steps, x, y } => {
                 self.habbicons.wheel(x as i32, y as i32, steps);
@@ -282,7 +288,7 @@ impl Module<Client> for Hud {
         if let Some(help) = window.node_mut(HELP_BUTTON) {
             help.visible = self.help.visible;
         }
-        if let Some(input) = window.node_mut("chat_input") {
+        if let Some(input) = window.node_mut(INPUT) {
             if self.placeholder.is_empty() {
                 self.placeholder = input.caption.clone();
             }
