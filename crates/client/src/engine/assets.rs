@@ -129,6 +129,7 @@ pub struct AssetStore {
     pub aliases: ObjectAliases,
     fetcher: Fetcher<Decoded>,
     adopted: Vec<(Box<str>, Decoded)>,
+    released: Vec<Region>,
     slots: AHashMap<Box<str>, Slot>,
     frame: u64,
     pub gpu_budget: u64,
@@ -142,6 +143,7 @@ impl AssetStore {
             aliases: ObjectAliases::default(),
             fetcher: Fetcher::new(http.clone(), workers),
             adopted: Vec::new(),
+            released: Vec::new(),
             slots: AHashMap::new(),
             frame: 0,
             gpu_budget,
@@ -256,8 +258,19 @@ impl AssetStore {
         self.adopted.push((key.into(), decoded));
     }
 
+    pub fn release(&mut self, key: &str) {
+        match self.slots.remove(key) {
+            Some(Slot::Ready { region: Some(region), .. }) => self.released.push(region),
+            Some(Slot::Loading) => self.adopted.retain(|(k, _)| &**k != key),
+            _ => {}
+        }
+    }
+
     pub fn pump(&mut self, renderer: &mut Renderer) -> usize {
         self.frame += 1;
+        for region in self.released.drain(..) {
+            renderer.free(region);
+        }
         let mut arrived = 0;
         let adopted = std::mem::take(&mut self.adopted).into_iter().map(|(key, d)| (key.to_string(), Ok(d)));
         let fetched = std::iter::from_fn(|| self.fetcher.poll()).map(|done| (done.key, done.result.map_err(|e| e.to_string())));
