@@ -7,6 +7,7 @@ use crate::content::UiContent;
 const DEFAULT_THUMBNAIL: &str = "newnavigator_default_room";
 const FAVOURITE_NO: &str = "newnavigator_icon_fav_no";
 const HOME_NO: &str = "newnavigator_icon_home_no";
+const HIDE_DELAY_MS: f32 = 4000.0;
 const GROUP_MODE: [&str; 3] = ["group_mode_admin", "group_mode_size", "group_mode_furnish"];
 
 fn trading_key(mode: i32) -> &'static str {
@@ -43,6 +44,7 @@ pub struct RoomInfoPopup {
     pub window: Window,
     pub room_id: i32,
     pub room_name: String,
+    hide_in_ms: f32,
 }
 
 impl RoomInfoPopup {
@@ -81,7 +83,20 @@ impl RoomInfoPopup {
             list.children = tags;
         }
         window.arrange();
-        Self { window, room_id: room.id, room_name: room.name.clone() }
+        Self { window, room_id: room.id, room_name: room.name.clone(), hide_in_ms: HIDE_DELAY_MS }
+    }
+
+    pub fn show(&mut self, anchor: Option<(i32, i32)>, ui: &UiContent, state: &mut crate::host::State) {
+        if let Some(anchor) = anchor {
+            self.place(anchor, (state.screen.width as i32, state.screen.height as i32));
+        }
+        crate::windows::autosize(&mut self.window, ui, &mut state.text);
+        state.ui.activate(self.window.id());
+    }
+
+    pub fn expired(&mut self, dt: f32, (x, y): (i32, i32)) -> bool {
+        self.hide_in_ms -= dt * 1000.0;
+        self.hide_in_ms < 0.0 && !self.window.contains(x, y)
     }
 
     pub fn place(&mut self, anchor: (i32, i32), screen: (i32, i32)) {
