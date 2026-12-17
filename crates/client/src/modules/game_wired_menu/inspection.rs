@@ -1,6 +1,7 @@
 use ahash::AHashMap;
 use proto::messages::{
-    INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, VARIABLE_ACTION_DELETE, VARIABLE_ACTION_SET_VALUE, WiredObjectInspection, WiredVariable,
+    INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, VARIABLE_ACTION_CREATE, VARIABLE_ACTION_DELETE, VARIABLE_ACTION_SET_VALUE,
+    WiredObjectInspection, WiredVariable,
 };
 use ui::layout::Node;
 use ui::skin::State;
@@ -8,7 +9,11 @@ use ui::skin::State;
 use super::picker::TypePicker;
 use super::table::{Align, Cell, Column, Table, TableEvent, TableRow};
 use super::variables::{self as vars, TARGET_GLOBAL};
+use super::varpick::{History, PickFilter, VariablePicker};
 use super::{Env, disable, set_visible};
+
+const PICKER_CONTAINER: &str = "var_picker_container";
+pub const VALUE_INPUT: &str = "value_input";
 
 const POLL_VARIABLES_MS: f64 = 500.0;
 const FLASH_RESTRICTION_COLOR: u32 = 16734003;
@@ -22,35 +27,57 @@ enum Phase {
     Displaying,
 }
 
-pub struct ValueRow {
-    variable: WiredVariable,
-    value: i32,
-    can_modify: bool,
-    highlight: bool,
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValueTexts {
     flash_text: String,
     flash_desc: String,
     packed_desc: String,
 }
 
+impl ValueTexts {
+    pub fn new(env: &Env) -> Self {
+        Self {
+            flash_text: env.loc("wiredmenu.inspection.flash_restriction.text"),
+            flash_desc: env.loc("wiredmenu.inspection.flash_restriction.desc"),
+            packed_desc: env.loc("wiredmenu.inspection.packed_variable.desc"),
+        }
+    }
+}
+
+pub fn value_cell(v: &WiredVariable, value: i32, texts: &ValueTexts, highlight: bool, can_modify: bool) -> Cell {
+    if !v.has_value {
+        return Cell::text("");
+    }
+    if value == i32::MAX || value == i32::MIN {
+        return Cell::text(texts.flash_text.clone()).tooltip(texts.flash_desc.clone(), FLASH_RESTRICTION_COLOR);
+    }
+    let editable = v.can_write_value && can_modify;
+    match vars::packed_text(v, value) {
+        Some(text) => Cell::text(text.clone())
+            .inspectable(editable, Some(value.to_string()))
+            .highlight(highlight)
+            .tooltip(format!("{text}\n{}", texts.packed_desc), PACKED_COLOR),
+        None => Cell::text(vars::value_with_string(v, value).unwrap_or_default())
+            .inspectable(editable, Some(value.to_string()))
+            .highlight(highlight),
+    }
+}
+
+pub struct ValueRow {
+    pub variable: WiredVariable,
+    value: i32,
+    can_modify: bool,
+    highlight: bool,
+    texts: ValueTexts,
+}
+
 impl ValueRow {
+    pub fn new(variable: WiredVariable, value: i32, can_modify: bool, highlight: bool, texts: ValueTexts) -> Self {
+        Self { variable, value, can_modify, highlight, texts }
+    }
+
     fn value_cell(&self) -> Cell {
-        let v = &self.variable;
-        if !v.has_value {
-            return Cell::text("");
-        }
-        if self.value == i32::MAX || self.value == i32::MIN {
-            return Cell::text(self.flash_text.clone()).tooltip(self.flash_desc.clone(), FLASH_RESTRICTION_COLOR);
-        }
-        let editable = v.can_write_value && self.can_modify;
-        match vars::packed_text(v, self.value) {
-            Some(text) => Cell::text(text.clone())
-                .inspectable(editable, Some(self.value.to_string()))
-                .highlight(self.highlight)
-                .tooltip(format!("{text}\n{}", self.packed_desc), PACKED_COLOR),
-            None => Cell::text(vars::value_with_string(v, self.value).unwrap_or_default())
-                .inspectable(editable, Some(self.value.to_string()))
-                .highlight(self.highlight),
-        }
+        value_cell(&self.variable, self.value, &self.texts, self.highlight, self.can_modify)
     }
 }
 
@@ -106,15 +133,19 @@ pub struct InspectionTab {
     removed_index: Option<usize>,
     pub preview: Preview,
     pinned: bool,
+    pub var_picker: VariablePicker,
+    pub value: String,
 }
 
 pub enum InspectionAction {
     NeedVariables { refresh: bool },
     CreateBubble,
+    FocusValue(String),
+    Created(WiredVariable),
 }
 
 impl InspectionTab {
-    pub fn new(table: &Node, env: &Env) -> Self {
+    pub fn new(table: &Node, picker: &Node, env: &Env) -> Self {
         let columns = vec![
             Column::new(env.loc("wiredmenu.inspection.variables.variable"), 0.65, Align::None),
             Column::new(env.loc("wiredmenu.inspection.variables.value"), 0.35, Align::Right),
@@ -132,10 +163,14 @@ impl InspectionTab {
             removed_index: None,
             preview: Preview::Clear,
             pinned: false,
+            var_picker: VariablePicker::new(picker, 0),
+            value: "0".into(),
         }
     }
 
     pub fn create(&mut self, env: &Env, node: &mut Node) {
+        let width = node.find(PICKER_CONTAINER).map_or(0, |n| n.rect.w);
+        self.var_picker.set_width(width);
         self.update_table(env, node);
         self.update_preview(node);
         set_visible(node, "create_var_bubble", false);
@@ -324,15 +359,7 @@ impl InspectionTab {
                 let rows = list
                     .into_iter()
                     .filter(|v| !v.invisible)
-                    .map(|v| ValueRow {
-                        value: data.value(&v.id).unwrap_or(0),
-                        variable: v,
-                        can_modify: env.write,
-                        highlight: same,
-                        flash_text: env.loc("wiredmenu.inspection.flash_restriction.text"),
-                        flash_desc: env.loc("wiredmenu.inspection.flash_restriction.desc"),
-                        packed_desc: env.loc("wiredmenu.inspection.packed_variable.desc"),
-                    })
+                    .map(|v| ValueRow::new(v.clone(), data.value(&v.id).unwrap_or(0), env.write, same, ValueTexts::new(env)))
                     .collect();
                 let lost = self.table.set_rows(rows, env.now);
                 self.previous = current;
@@ -450,6 +477,20 @@ impl InspectionTab {
                 });
                 None
             }
+            "create_var_btn" => {
+                let v = self.var_picker.selected()?;
+                self.data.as_ref()?;
+                let value = if v.has_value { vars::int_from_string(&self.value, 0, false) } else { 0 };
+                let id = self.object_id();
+                env.send("WiredSetObjectVariableValue", |w| {
+                    w.int(v.target).int(id).str(&v.id).int(value).int(VARIABLE_ACTION_CREATE);
+                });
+                set_visible(node, "create_var_bubble", false);
+                self.value = "0".into();
+                self.refresh_picker(node);
+                Some(InspectionAction::Created(v))
+            }
+            VALUE_INPUT => Some(InspectionAction::FocusValue(self.value.clone())),
             "add_var_btn" => {
                 if node.find("create_var_bubble").is_some_and(|b| b.visible) {
                     set_visible(node, "create_var_bubble", false);
@@ -462,9 +503,26 @@ impl InspectionTab {
         }
     }
 
-    pub fn open_create_bubble(&mut self, node: &mut Node) {
+    pub fn open_create_bubble(&mut self, node: &mut Node, all: &[WiredVariable], room: i32, history: &History) {
+        let held = self.data.as_ref().map(|d| d.values.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default();
+        self.var_picker.init(all, PickFilter { held, persisted_only: false }, "", self.picker.selected_type());
+        self.var_picker.set_history(room, history);
         disable(node, "create_var_btn", true);
         set_visible(node, "create_var_bubble", true);
+        self.refresh_picker(node);
+    }
+
+    pub fn refresh_picker(&self, node: &mut Node) {
+        if let Some(container) = node.find_mut(PICKER_CONTAINER) {
+            container.children = vec![self.var_picker.inline(container.rect.w)];
+        }
+        super::set_caption(node, VALUE_INPUT, self.value.clone());
+    }
+
+    pub fn picker_changed(&self, node: &mut Node, v: Option<&WiredVariable>) {
+        disable(node, "value_setting", v.is_some_and(|v| !v.has_value));
+        disable(node, "create_var_btn", v.is_none());
+        self.refresh_picker(node);
     }
 }
 
