@@ -5,6 +5,7 @@ mod menu;
 mod movements;
 #[cfg(test)]
 mod tests;
+mod variable_fx;
 mod visual;
 
 pub use context::*;
@@ -12,6 +13,7 @@ pub use definition::*;
 pub use labels::*;
 pub use menu::*;
 pub use movements::*;
+pub use variable_fx::*;
 pub use visual::*;
 
 use crate::wire::{Reader, WireResult, Writer};

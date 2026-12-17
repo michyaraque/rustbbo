@@ -25,6 +25,7 @@ use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_settings::{self, DemoRoomSettings};
 use super::trading::DemoTrading;
+use super::variable_fx::DemoVariableFx;
 use super::wired_menu::DemoWiredMenu;
 
 const TICK: Duration = Duration::from_millis(500);
@@ -100,6 +101,7 @@ fn serve(
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
     let mut habbicons = DemoHabbicons::default();
+    let mut variable_fx = DemoVariableFx::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -221,6 +223,7 @@ fn serve(
                 "OpenFlatConnection" => {
                     let id = r.int().unwrap_or(0);
                     room.enter(&mut out)?;
+                    variable_fx.enter(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
                         w.int(id).bool(navigator::owns(id));
                     })?;
@@ -301,6 +304,7 @@ fn serve(
             last_tick = Instant::now();
             room.tick(&mut out)?;
             quests.tick(&mut out)?;
+            variable_fx.tick(&mut out)?;
         }
     }
 }
