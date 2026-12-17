@@ -32,6 +32,7 @@ pub struct Engine {
     stacking: Vec<render::Quad>,
     pub list: DrawList,
     gpu_memory_clock: f32,
+    caret_key: (Option<&'static str>, usize),
 }
 
 enum Pumped {
@@ -90,6 +91,7 @@ impl Engine {
             stacking: Vec::new(),
             list: DrawList::default(),
             gpu_memory_clock: 0.0,
+            caret_key: (None, 0),
         }
     }
 
@@ -231,6 +233,7 @@ impl Engine {
         self.state.ui.time = self.modules.bus.time;
         self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
         self.state.ui.begin();
+        self.blink_caret();
         self.modules.draw(&mut self.state, &mut self.frame);
         self.state.ui.end();
         self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
@@ -239,6 +242,7 @@ impl Engine {
         self.frame.painter.take_hits(&mut self.state.hits);
         self.list.quads.append(&mut self.frame.overlay.quads);
         self.state.text.upload(renderer);
+        self.state.text.patch(&mut self.list);
         let stats = &mut self.state.stats;
         stats.fps = stats.fps * 0.95 + (1.0 / dt.max(1e-4)) * 0.05;
         stats.frame_ms = stats.frame_ms * 0.95 + dt * 1000.0 * 0.05;
@@ -252,6 +256,18 @@ impl Engine {
         stats.draw_calls = renderer.last_draw_calls();
         stats.atlas_bytes = renderer.atlas.used_bytes();
         stats.atlas_pages = renderer.atlas.page_count();
+    }
+
+    fn blink_caret(&mut self) {
+        let now = self.modules.bus.time;
+        let field = self.state.focus.as_ref().map(|f| f.field);
+        let len = self.state.focus.as_ref().map_or(self.state.input.len(), |f| f.text.len());
+        if self.caret_key != (field, len) {
+            self.caret_key = (field, len);
+            self.state.text.reset_caret(now);
+        } else {
+            self.state.text.blink(now);
+        }
     }
 
     pub fn shutdown(&mut self) {

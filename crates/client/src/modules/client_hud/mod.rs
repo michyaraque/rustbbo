@@ -8,6 +8,8 @@ use self::styles::{Cells, Pick, StyleSelector, Viewer};
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 
 const STATUS_COLOR: u32 = 0xFFFFFF;
+const PLACEHOLDER_COLOR: &str = "0x999999";
+const TYPED_COLOR: &str = "0x000000";
 const CHAT_WIDTH: i32 = 471;
 const CHAT_HEIGHT: i32 = 100;
 const INPUT_TOP: i32 = 60;
@@ -36,6 +38,7 @@ pub struct Hud {
     placeholder: String,
     selector: Option<StyleSelector>,
     styles_enabled: bool,
+    focused: bool,
 }
 
 impl ModuleDef<Client> for Hud {
@@ -150,6 +153,10 @@ impl Hud {
             }
             return;
         }
+        if self.chat_input.as_ref().is_some_and(|w| w.contains(x, y)) {
+            self.focused = true;
+            ctx.state.focus = None;
+        }
         if let Some(selector) = self.selector.as_mut() {
             selector.open = false;
         }
@@ -165,7 +172,10 @@ impl Module<Client> for Hud {
                     selector.hover(x as i32, y as i32);
                 }
             }
-            Event::RoomEntered { .. } => self.selector = None,
+            Event::RoomEntered { .. } => {
+                self.selector = None;
+                self.focused = false;
+            }
             _ => {}
         }
     }
@@ -188,9 +198,19 @@ impl Module<Client> for Hud {
             if self.placeholder.is_empty() {
                 self.placeholder = input.caption.clone();
             }
-            let typing = !state.input.is_empty();
-            input.caption = if typing { state.input.clone() } else { self.placeholder.clone() };
-            input.vars.insert("text_color".into(), if typing { "0x000000".into() } else { "0x777777".into() });
+            if !state.input.is_empty() {
+                self.focused = true;
+            }
+            let focused = self.focused && state.focus.is_none();
+            let placeholder = !self.focused && state.input.is_empty();
+            if placeholder {
+                input.caption.clone_from(&self.placeholder);
+            } else if input.caption != state.input {
+                input.caption.clone_from(&state.input);
+            }
+            input.vars.insert("text_color".into(), if placeholder { PLACEHOLDER_COLOR.into() } else { TYPED_COLOR.into() });
+            input.vars.insert("italic".into(), if placeholder { "true".into() } else { "false".into() });
+            input.vars.insert("caret".into(), if focused { "true".into() } else { "false".into() });
         }
         window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         let origin = window.origin;

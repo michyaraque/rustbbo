@@ -180,7 +180,11 @@ struct Pending {
     rgba: Vec<u8>,
     baseline: f32,
     text_width: f32,
+    slot: u16,
 }
+
+const PENDING_PAGE: u16 = u16::MAX;
+const CARET_BLINK_SECONDS: f64 = 0.5;
 
 const RUN_BUDGET: usize = 4 * 1024 * 1024;
 const WIDTH_BUDGET: usize = 256 * 1024;
@@ -191,6 +195,10 @@ pub struct TextCache {
     widths: ByteLru<LayoutKey, Width>,
     pending: AHashMap<RunKey, Pending>,
     retired: Vec<Region>,
+    resolved: Vec<(u16, TexRect)>,
+    next_slot: u16,
+    caret_reset: f64,
+    pub caret_visible: bool,
     pub white: TexRect,
 }
 
@@ -202,6 +210,10 @@ impl Default for TextCache {
             widths: ByteLru::new(WIDTH_BUDGET),
             pending: AHashMap::new(),
             retired: Vec::new(),
+            resolved: Vec::new(),
+            next_slot: 0,
+            caret_reset: 0.0,
+            caret_visible: true,
             white: TexRect::default(),
         }
     }
@@ -254,9 +266,9 @@ impl TextCache {
         width
     }
 
-    fn rasterize(&mut self, key: &RunKey, style: &Style) -> Option<f32> {
-        if let Some(p) = self.pending.get(key) {
-            return Some(p.text_width);
+    fn rasterize(&mut self, key: &RunKey, style: &Style) -> Option<&Pending> {
+        if self.pending.contains_key(key) {
+            return self.pending.get(key);
         }
         let font = self.fonts.get(&style.face)?;
         let bitmap = match text::render(font, &supported(font, &key.layout.text), &style.options()) {
@@ -268,9 +280,11 @@ impl TextCache {
         };
         let rgba = bitmap.alpha().flat_map(|a| [a; 4]).collect();
         let text_width = bitmap.layout.text_width as f32;
-        let pending = Pending { width: bitmap.width, height: bitmap.height, rgba, baseline: bitmap.baseline() as f32, text_width };
+        let slot = self.next_slot;
+        self.next_slot = self.next_slot.wrapping_add(1);
+        let pending = Pending { width: bitmap.width, height: bitmap.height, rgba, baseline: bitmap.baseline() as f32, text_width, slot };
         self.pending.insert(key.clone(), pending);
-        Some(text_width)
+        self.pending.get(key)
     }
 
     pub fn draw(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, text: &str) -> f32 {
@@ -284,7 +298,12 @@ impl TextCache {
             out.push(quad.tint(style.color & 0xFF_FFFF, style.alpha));
             return run.text_width;
         }
-        self.rasterize(&key, &style).unwrap_or(0.0)
+        let Some(p) = self.rasterize(&key, &style) else { return 0.0 };
+        let tex = TexRect { page: PENDING_PAGE, x: p.slot, y: 0, w: p.width as u16, h: p.height as u16 };
+        let quad = Quad::sprite(tex, js_round(x - 2.0), js_round(pen - p.baseline), false);
+        let text_width = p.text_width;
+        out.push(quad.tint(style.color & 0xFF_FFFF, style.alpha));
+        text_width
     }
 
     pub fn underline(&mut self, out: &mut DrawList, style: Style, x: f32, y: f32, width: f32) {
@@ -298,8 +317,31 @@ impl TextCache {
         }
         for (key, p) in self.pending.drain() {
             let Some(region) = renderer.upload(p.width, p.height, &p.rgba) else { continue };
+            self.resolved.push((p.slot, region.rect));
             let run = Run { region, baseline: p.baseline, text_width: p.text_width };
             self.retired.extend(self.runs.insert(key, run).into_iter().map(|(_, r)| r.region));
         }
+    }
+
+    pub fn reset_caret(&mut self, now: f64) {
+        self.caret_reset = now;
+        self.caret_visible = true;
+    }
+
+    pub fn blink(&mut self, now: f64) {
+        self.caret_visible = ((now - self.caret_reset).max(0.0) / CARET_BLINK_SECONDS) as u64 % 2 == 0;
+    }
+
+    pub fn patch(&mut self, list: &mut DrawList) {
+        if self.resolved.is_empty() {
+            return;
+        }
+        for q in list.quads.iter_mut().filter(|q| q.tex.page == PENDING_PAGE) {
+            if let Some(&(_, rect)) = self.resolved.iter().find(|(slot, _)| *slot == q.tex.x) {
+                q.tex = rect;
+            }
+        }
+        self.resolved.clear();
+        self.next_slot = 0;
     }
 }
