@@ -35,6 +35,7 @@ pub struct TextSpec<'a> {
     pub etching: Option<Etching>,
     pub caret: bool,
     pub wrap: bool,
+    pub multiline: bool,
 }
 
 fn hex(value: &str) -> Option<u32> {
@@ -87,7 +88,8 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         rendering: Rendering { antialias, ..base.rendering },
         etching,
         caret: node.var("caret") == Some("true"),
-        wrap: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
+        wrap: node.var("word_wrap") == Some("true"),
+        multiline: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
     }
 }
 
@@ -218,14 +220,14 @@ impl<'a, S: Skins> Painter<'a, S> {
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
-        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text" | "link");
+        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text" | "html" | "link");
         let clip = if node.clipping && !sized_by_text { Some(inherited.clip.map_or(rect, |c| c.intersect(rect))) } else { inherited.clip };
         if out.is_empty() || self.clip != clip {
             self.clip = clip;
             out.push(Command::Clip(clip));
         }
         match &*node.kind {
-            "text" | "input" | "label" | "formatted_text" | "link" => {
+            "text" | "input" | "label" | "formatted_text" | "html" | "link" => {
                 if node.background && node.alpha > 0 {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND), effect: local });
                 }
@@ -233,7 +235,11 @@ impl<'a, S: Skins> Painter<'a, S> {
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = node.margins;
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
-                    let text = if &*node.kind == "formatted_text" { plain_html(&node.caption) } else { node.caption.as_str().into() };
+                    let text = if matches!(&*node.kind, "formatted_text" | "html") {
+                        plain_html(&node.caption)
+                    } else {
+                        node.caption.as_str().into()
+                    };
                     out.push(Command::Text { rect: inner, text, spec });
                 }
             }
