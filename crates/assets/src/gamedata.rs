@@ -32,8 +32,26 @@ impl Variables {
         self.map.shrink_to_fit();
     }
 
+    pub fn localization(text: &str) -> Self {
+        let mut v = Self::default();
+        for line in text.lines() {
+            let line = line.trim_start_matches('\u{feff}');
+            if line.starts_with('#') {
+                continue;
+            }
+            if let Some((k, val)) = line.split_once('=') {
+                let (key, value) = (k.trim(), val.trim().replace("\\n", "\n"));
+                if !key.is_empty() && !value.is_empty() {
+                    v.map.insert(key.into(), value.into());
+                }
+            }
+        }
+        v.map.shrink_to_fit();
+        v
+    }
+
     pub fn fill_missing(&mut self, text: &str) {
-        let mut defaults = Self::parse(text);
+        let mut defaults = Self::localization(text);
         for (k, v) in defaults.map.drain() {
             self.map.entry(k).or_insert(v);
         }
@@ -284,7 +302,7 @@ impl Gamedata {
         let resources = resources(&http.get_text(&base)?).map_err(|_| invalid("hashes2"))?;
         let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));
         let variables = Variables::parse(&http.get_text(&need("external_variables")?)?);
-        let texts = Variables::parse(&http.get_text(&need("external_texts")?)?);
+        let texts = Variables::localization(&http.get_text(&need("external_texts")?)?);
         let furnidata = Furnidata::parse(&http.get(&need("furnidata")?)?).map_err(|_| invalid("furnidata"))?;
         let pets = PetTypes::from_variables(&variables);
         Ok(Self { variables, texts, furnidata, resources, pets })
@@ -336,6 +354,14 @@ fn hab(url: String) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn localizations_trim_skip_empty_values_and_unescape_line_breaks() {
+        let texts = Variables::localization("a =  one\\ntwo \nb=\n#c=x");
+        assert_eq!(texts.raw("a"), Some("one\ntwo"));
+        assert_eq!(texts.raw("b"), None);
+        assert_eq!(texts.raw("#c"), None);
+    }
 
     #[test]
     fn embedded_defaults_never_override_external_texts() {

@@ -33,7 +33,7 @@ pub fn has_text_connector(v: &WiredVariable) -> bool {
     v.text_connector.is_some()
 }
 
-fn compare(a: &WiredVariable, b: &WiredVariable) -> Ordering {
+pub fn compare(a: &WiredVariable, b: &WiredVariable) -> Ordering {
     let (ai, bi) = (a.variable_type == TYPE_INTERNAL, b.variable_type == TYPE_INTERNAL);
     match (ai, bi) {
         (true, false) => Ordering::Greater,
@@ -203,6 +203,9 @@ pub enum Listener {
     Overview,
     Inspection,
     CreateBubble,
+    Owners,
+    Holder,
+    HolderBubble,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

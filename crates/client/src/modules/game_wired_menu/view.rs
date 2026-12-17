@@ -11,21 +11,20 @@ use super::inspection::{InspectionAction, InspectionTab, Preview};
 use super::link::{Route, TabId};
 use super::monitor::{MonitorAction, MonitorTab};
 use super::overview::{OverviewAction, OverviewTab};
+use super::preview::{FULL_BODY, Previewer, Subject};
 use super::settings::{SettingsAction, SettingsTab};
 use super::table::{Table, TableEvent};
 use super::variables::Listener;
+use super::varpick::PickerEvent;
 use super::{Env, NOTIFICATION_ICON, notify, set_caption, set_visible};
 use crate::content::UiContent;
 use crate::dropdown::DropPopup;
 use crate::host::{ConfirmAction, Frame, State};
 use crate::windows::WindowPainter;
 
-pub const ROOM_LOGS_PAGE_SIZE: i32 = 50;
-const PREVIEW_SLOT: &str = "preview_image_bitmap";
+pub const PREVIEW_SLOT: &str = "preview_image_bitmap";
 const PREVIEW_PARENT: &str = "preview_border";
-const PREVIEW_DIRECTION: i32 = 180;
-const AVATAR_PREVIEW: avatar::compose::Portrait =
-    avatar::compose::Portrait { scale: avatar::compose::Scale::Large, dir: 2, head_only: false };
+
 const FRAME: &str = "wiredmenu_frame";
 const LOADING: &str = "loading_view";
 const TAB_SELECTOR: &str = "_SELECTOR";
@@ -68,6 +67,12 @@ impl TableId {
 
 pub type ConfirmText = (ConfirmAction, &'static str, &'static str);
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Focusing {
+    Value(String),
+    Picker(String),
+}
+
 pub struct View {
     window: Window,
     error_info: Option<Window>,
@@ -80,9 +85,9 @@ pub struct View {
     editing: Option<TableId>,
     relayout: bool,
     requests: Vec<(Listener, bool)>,
-    furni_images: crate::furni_image::FurniImages,
-    composer: avatar::compose::Composer,
-    preview: Vec<render::Quad>,
+    pub focus: Option<Focusing>,
+    previewer: Previewer,
+    room_logs_requested: bool,
     preferences: Option<WiredPreferences>,
     monitor: MonitorTab,
     overview: OverviewTab,
@@ -110,7 +115,7 @@ macro_rules! with_tab {
 }
 
 impl View {
-    pub fn new(root: &Node, table: &Node, env: &mut Env) -> Option<Self> {
+    pub fn new(root: &Node, table: &Node, picker: &Node, env: &mut Env) -> Option<Self> {
         let mut view = Self {
             window: Window::new(root.clone()),
             error_info: None,
@@ -123,13 +128,13 @@ impl View {
             editing: None,
             relayout: true,
             requests: Vec::new(),
-            furni_images: Default::default(),
-            composer: Default::default(),
-            preview: Vec::new(),
+            focus: None,
+            previewer: Previewer::default(),
+            room_logs_requested: false,
             preferences: None,
             monitor: MonitorTab::new(table, env),
             overview: OverviewTab::new(table, env),
-            inspection: InspectionTab::new(table, env),
+            inspection: InspectionTab::new(table, picker, env),
             chests: ChestsTab::new(table, env),
             settings: SettingsTab::default(),
         };
@@ -365,7 +370,11 @@ impl View {
                 with_tab!(self, TabId::Inspection, |n| self.inspection.on_variables(env, n, list));
                 self.update_loading(env, TabId::Inspection);
             }
-            Listener::CreateBubble => with_tab!(self, TabId::Inspection, |n| self.inspection.open_create_bubble(n)),
+            Listener::CreateBubble => {
+                let room = env.room_id();
+                with_tab!(self, TabId::Inspection, |n| self.inspection.open_create_bubble(n, list, room, env.history))
+            }
+            Listener::Owners | Listener::Holder | Listener::HolderBubble => {}
         }
     }
 
@@ -574,9 +583,7 @@ impl View {
                 with_tab!(self, tab, |n| action = self.monitor.click(env, n, &path, local));
                 match action {
                     Some(MonitorAction::ShowError(e)) => self.show_error(env, &e),
-                    Some(MonitorAction::RoomLogs) => env.send("WiredGetRoomLogs", |w| {
-                        w.int(1).int(ROOM_LOGS_PAGE_SIZE).int(-1).int(-1).str("");
-                    }),
+                    Some(MonitorAction::RoomLogs) => self.room_logs_requested = true,
                     None => {}
                 }
                 None
@@ -599,7 +606,18 @@ impl View {
                 match action {
                     Some(InspectionAction::CreateBubble) => self.requests.push((Listener::CreateBubble, true)),
                     Some(InspectionAction::NeedVariables { refresh }) => self.requests.push((Listener::Inspection, refresh)),
+                    Some(InspectionAction::FocusValue(text)) => self.focus = Some(Focusing::Value(text)),
+                    Some(InspectionAction::Created(v)) => env.history.add(env.room_id(), &v),
                     None => {}
+                }
+                if path.iter().any(|p| p == "input_field_region" || p == super::varpick::INPUT)
+                    && let Some(anchor) = self.window.rect_of("var_picker_container")
+                {
+                    let texts = |k: &str| env.loc(k);
+                    if let PickerEvent::Focus(text) = self.inspection.var_picker.expand(anchor, &texts) {
+                        self.focus = Some(Focusing::Picker(text));
+                    }
+                    with_tab!(self, tab, |n| self.inspection.refresh_picker(n));
                 }
                 self.update_loading(env, tab);
                 None
@@ -753,7 +771,7 @@ impl View {
             self.relayout = false;
         }
         self.render_preview(state);
-        let slots = [(PREVIEW_SLOT, self.preview.as_slice())];
+        let slots = [(PREVIEW_SLOT, self.previewer.quads.as_slice())];
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
         painter.window(&mut self.window, &mut state.ui);
         if let Some(info) = self.error_info.as_mut() {
@@ -767,7 +785,7 @@ impl View {
 
 impl View {
     fn render_preview(&mut self, state: &mut State) {
-        self.preview.clear();
+        self.previewer.quads.clear();
         let shown = self.active == Some(TabId::Inspection) && matches!(self.inspection.preview, Preview::Furni(_) | Preview::User(_));
         let Some(parent) = self.window.root.find_mut(PREVIEW_PARENT).map(|p| p.rect) else { return };
         let Some(slot) = self.window.root.find_mut(PREVIEW_SLOT) else { return };
@@ -777,31 +795,32 @@ impl View {
         }
         slot.rect = ui::skin::Rect::new(0, 0, parent.w, parent.h);
         let center = [(parent.w / 2) as f32, (parent.h / 2) as f32];
-        let Some(boot) = state.boot.clone() else { return };
-        match self.inspection.preview {
-            Preview::Furni(id) if id > 0 => {
-                let Some(f) = state.furni.floor.get(&id) else { return };
-                let look = crate::furni_image::FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id };
-                self.furni_images.oriented(&mut state.assets, &boot.gamedata, look, PREVIEW_DIRECTION, center, &mut self.preview);
-            }
-            Preview::Furni(id) => {
-                let Some(f) = state.furni.wall.get(&-id) else { return };
-                let look = crate::furni_image::FurniLook {
-                    class: &f.class,
-                    state: f.data.parse().unwrap_or(0),
-                    color: assets::gamedata::color_index(&f.class),
-                };
-                self.furni_images.oriented(&mut state.assets, &boot.gamedata, look, PREVIEW_DIRECTION, center, &mut self.preview);
-            }
+        let subject = match self.inspection.preview {
+            Preview::Furni(id) if id > 0 => Subject::Floor(id),
+            Preview::Furni(id) => Subject::Wall(-id),
             Preview::User(index) => {
-                let Some(unit) = state.units.get(index).filter(|u| u.info.kind != proto::messages::UnitKind::Pet) else { return };
-                let figure = unit.figure.clone();
-                let mut faces =
-                    crate::portrait::Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-                faces.cropped(&mut self.composer, &figure, AVATAR_PREVIEW, center, &mut self.preview);
+                let Some(unit) = state.units.get(index) else { return };
+                let figure = unit.info.figure.clone();
+                match unit.info.kind {
+                    proto::messages::UnitKind::Pet => return self.previewer.render(state, Subject::Pet(&figure), center),
+                    _ => return self.previewer.render(state, Subject::Avatar(&figure, FULL_BODY), center),
+                }
             }
-            _ => {}
-        }
+            _ => return,
+        };
+        self.previewer.render(state, subject, center);
+    }
+
+    pub fn window(&self) -> &Window {
+        &self.window
+    }
+
+    pub fn window_mut(&mut self) -> &mut Window {
+        &mut self.window
+    }
+
+    pub fn take_room_logs_request(&mut self) -> bool {
+        std::mem::take(&mut self.room_logs_requested)
     }
 }
 
@@ -858,5 +877,30 @@ impl TableRef<'_> {
 
     fn render(&mut self, node: &mut Node, now: f64, measure: impl FnMut(&Node) -> i32) {
         each!(self, |t| t.render(node, now, measure))
+    }
+}
+
+impl View {
+    pub fn picker_event(&mut self, env: &mut Env, event: &PickerEvent) {
+        if let PickerEvent::Changed(v) = event {
+            let v = v.clone();
+            with_tab!(self, TabId::Inspection, |n| self.inspection.picker_changed(n, v.as_ref()));
+        } else {
+            with_tab!(self, TabId::Inspection, |n| self.inspection.refresh_picker(n));
+        }
+        let texts = |k: &str| env.loc(k);
+        self.inspection.var_picker.rebuild_popup(&texts);
+    }
+
+    pub fn picker(&mut self) -> &mut super::varpick::VariablePicker {
+        &mut self.inspection.var_picker
+    }
+
+    pub fn typed_value(&mut self, text: &str) {
+        let accepted: String = text.to_string();
+        if self.inspection.value != accepted {
+            self.inspection.value = accepted;
+            with_tab!(self, TabId::Inspection, |n| self.inspection.refresh_picker(n));
+        }
     }
 }

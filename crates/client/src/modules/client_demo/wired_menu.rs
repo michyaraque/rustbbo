@@ -1,14 +1,20 @@
 use proto::messages::{
-    INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_ROOM, TextConnector, VARIABLE_ACTION_CREATE, VARIABLE_ACTION_DELETE,
-    VariableHolders, WiredErrorData, WiredObjectInspection, WiredRoomSettings, WiredRoomStats, WiredTransactionInfo,
-    WiredTransactionLogList, WiredVariable, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
+    ENTITY_TYPE_USER, INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_ROOM, PermanentVariables, TextConnector,
+    VARIABLE_ACTION_CREATE, VARIABLE_ACTION_DELETE, VariableHolders, VariableOwner, VariableOwnersPage, VariableStorage, WiredErrorData,
+    WiredLogEntry, WiredLogPage, WiredObjectInspection, WiredRoomSettings, WiredRoomStats, WiredTransactionInfo, WiredTransactionLogList,
+    WiredVariable, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
 };
 use proto::wire::Reader;
 
 use super::room::Sink;
 
 const HASH: i32 = 4242;
-const COMPOSERS: [&str; 11] = [
+const DEMO_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
+const COMPOSERS: [&str; 15] = [
+    "WiredGetRoomLogs",
+    "WiredGetVariableOwnersPage",
+    "WiredGetUserPermanentVariables",
+    "WiredSetUserPermanentVariable",
     "WiredGetRoomStats",
     "WiredGetErrorLogs",
     "WiredClearErrorLogs",
@@ -179,6 +185,131 @@ impl DemoWiredMenu {
                 let Some(variable) = variables().into_iter().find(|v| v.id == id) else { return Ok(()) };
                 let holders = self.values.iter().filter(|(_, v, _)| *v == id).map(|((_, object), _, value)| (*object, *value)).collect();
                 out.send("WiredAllVariableHolders", |w| write_all_variable_holders(w, &VariableHolders { variable, holders }))
+            }
+            "WiredGetRoomLogs" => {
+                let (page, size, level, source, query) = (
+                    r.int().unwrap_or(1),
+                    r.int().unwrap_or(50),
+                    r.int().unwrap_or(-1),
+                    r.int().unwrap_or(-1),
+                    r.string().unwrap_or_default(),
+                );
+                let all: Vec<WiredLogEntry> = (0..60)
+                    .map(|i| WiredLogEntry {
+                        id: 1000 - i,
+                        level: (i % 4) as i8,
+                        source: (i % 2) as i8,
+                        message: format!("Demo log line {}", 60 - i),
+                        timestamp: 0,
+                        timestamp_text: format!("2026-01-01 12:{:02}:00", (60 - i) % 60),
+                    })
+                    .filter(|e| {
+                        (level < 0 || i32::from(e.level) == level)
+                            && (source < 0 || i32::from(e.source) == source)
+                            && e.message.contains(query.as_str())
+                    })
+                    .collect();
+                let total = all.len() as i32;
+                let entries = all.into_iter().skip(((page.max(1) - 1) * size) as usize).take(size as usize).collect();
+                let result = WiredLogPage {
+                    total_entries: total,
+                    current_page: page,
+                    amount: size,
+                    entries,
+                    level_filter: level,
+                    source_filter: source,
+                    query: (!query.is_empty()).then_some(query),
+                };
+                out.send("WiredRoomLogs", |w| result.write(w))
+            }
+            "WiredGetVariableOwnersPage" => {
+                let (id, page, size, sort, user_type) = (
+                    r.string().unwrap_or_default(),
+                    r.int().unwrap_or(1),
+                    r.int().unwrap_or(50),
+                    r.int().unwrap_or(0),
+                    r.int().unwrap_or(-1),
+                );
+                let owners = self
+                    .values
+                    .iter()
+                    .filter(|((kind, _), v, _)| *kind == INSPECTION_TYPE_USER && *v == id)
+                    .map(|((_, index), _, value)| VariableOwner {
+                        entity_type: ENTITY_TYPE_USER,
+                        entity_id: 100 + index,
+                        entity_name: "Demo".into(),
+                        storage: VariableStorage {
+                            variable_id: None,
+                            value: *value,
+                            creation_time: 1,
+                            creation_time_text: "2026-01-01 10:00".into(),
+                            last_update_time: 2,
+                            last_update_time_text: "2026-01-02 11:30".into(),
+                        },
+                    })
+                    .filter(|o| user_type < 0 || o.entity_type == user_type)
+                    .collect::<Vec<_>>();
+                let list = VariableOwnersPage {
+                    variable_id: id,
+                    total_entries: owners.len() as i32,
+                    current_page: page,
+                    amount: size,
+                    owners,
+                    user_type_filter: user_type,
+                    sort_type_filter: sort,
+                };
+                out.send("WiredUserVariablesList", |w| list.write(w))
+            }
+            "WiredGetUserPermanentVariables" => {
+                let (kind, id) = (r.int().unwrap_or(1), r.int().unwrap_or(0));
+                let storage = self
+                    .values
+                    .iter()
+                    .filter(|((k, index), _, _)| *k == INSPECTION_TYPE_USER && 100 + index == id)
+                    .map(|(_, v, value)| VariableStorage { variable_id: Some(v.clone()), value: *value, ..VariableStorage::default() })
+                    .collect();
+                let data = PermanentVariables {
+                    entity_type: kind,
+                    entity_id: id,
+                    entity_name: "Demo".into(),
+                    entity_figure: DEMO_FIGURE.into(),
+                    storage,
+                    ..PermanentVariables::default()
+                };
+                out.send("WiredUserPermanentVariables", |w| data.write(w))
+            }
+            "WiredSetUserPermanentVariable" => {
+                let (_, id, variable, value, action) = (
+                    r.int().unwrap_or(1),
+                    r.int().unwrap_or(0),
+                    r.string().unwrap_or_default(),
+                    r.int().unwrap_or(0),
+                    r.int().unwrap_or(0),
+                );
+                let key = (INSPECTION_TYPE_USER, id - 100);
+                self.values.retain(|(k, v, _)| !(*k == key && *v == variable && action == VARIABLE_ACTION_DELETE));
+                match self.values.iter_mut().find(|(k, v, _)| *k == key && *v == variable) {
+                    Some(entry) => entry.2 = value,
+                    None if action == VARIABLE_ACTION_CREATE => self.values.push((key, variable, value)),
+                    None => {}
+                }
+                out.send("WiredSetUserPermanentVariableResult", |w| {
+                    w.bool(true);
+                })?;
+                let data = PermanentVariables {
+                    entity_type: 1,
+                    entity_id: id,
+                    entity_name: "Demo".into(),
+                    entity_figure: DEMO_FIGURE.into(),
+                    storage: self
+                        .values
+                        .iter()
+                        .filter(|(k, _, _)| *k == key)
+                        .map(|(_, v, value)| VariableStorage { variable_id: Some(v.clone()), value: *value, ..VariableStorage::default() })
+                        .collect(),
+                    ..PermanentVariables::default()
+                };
+                out.send("WiredUserPermanentVariables", |w| data.write(w))
             }
             "WiredTransactionGetRoomLogs" => {
                 let (amount, page) = (r.int().unwrap_or(0), r.int().unwrap_or(1));
