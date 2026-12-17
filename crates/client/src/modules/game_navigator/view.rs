@@ -16,6 +16,8 @@ const LIST_INSET: i32 = 13;
 const PLACEHOLDER_COLOR: &str = "0x9f9f9f";
 const TEXT_COLOR: &str = "0x000000";
 const FILTERS: [&str; 5] = ["", "roomname:", "owner:", "tag:", "group:"];
+const ODD_ROW_TINT: u32 = 0x8F9FFF;
+const DEFAULT_FILL: u32 = 0xFFFFFF;
 
 pub struct Templates {
     quick_link: Node,
@@ -92,6 +94,15 @@ fn usercount_color(users: i32, max: i32) -> u32 {
         (_, 1..) => 0x63B162,
         _ => 0xCBCAC1,
     }
+}
+
+fn modulated_background(tint: u32, base: u32) -> u32 {
+    let channel = |shift: u32| {
+        let b = ((base >> shift) & 0xFF) as f64 / 255.0;
+        let t = ((tint >> shift) & 0xFF) as f64 / 255.0;
+        b * (t * 1.5).min(1.0) * 255.0
+    };
+    ((channel(16) as u32) << 16) + ((channel(8) as u32) << 8) + channel(0) as u32
 }
 
 fn door_icon(door: DoorMode) -> &'static str {
@@ -259,9 +270,12 @@ impl NavigatorView {
         }
     }
 
-    fn row(&self, room: &GuestRoom) -> Node {
+    fn row(&self, room: &GuestRoom, index: usize) -> Node {
         let mut row = self.templates.row.clone();
         row.name = format!("room_{}", room.id).into();
+        if index % 2 == 0 {
+            row.color = Some(modulated_background(ODD_ROW_TINT, row.color.unwrap_or(DEFAULT_FILL)));
+        }
         if let Some(n) = row.find_mut("room_name") {
             n.caption = room.name.clone();
         }
@@ -303,7 +317,7 @@ impl NavigatorView {
         if !open {
             return node;
         }
-        let rows: Vec<Node> = block.rooms.iter().map(|r| self.row(r)).collect();
+        let rows: Vec<Node> = block.rooms.iter().enumerate().map(|(i, r)| self.row(r, i)).collect();
         let slots = rows.len() as i32 + 1;
         if let Some(content) = node.find_mut("category_content") {
             content.children = rows;
@@ -360,6 +374,7 @@ mod tests {
         assert_eq!(usercount_color(13, 25), 0xFFB11B);
         assert_eq!(usercount_color(1, 25), 0x63B162);
         assert_eq!(usercount_color(0, 25), 0xCBCAC1);
+        assert_eq!(modulated_background(ODD_ROW_TINT, DEFAULT_FILL), 0xD6EEFF);
         let path: Vec<String> = ["root", "block_results", "block_2", "room_7", "go_to_room_region"].iter().map(|s| s.to_string()).collect();
         assert!(matches!(classify(&path), Some(Click::Room(7))));
     }
