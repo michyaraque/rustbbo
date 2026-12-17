@@ -45,6 +45,9 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     if (inst.uv_repeat.x < 0.0) {
         t.x = abs(inst.uv_repeat.x) - t.x;
     }
+    if (inst.uv_repeat.y < 0.0) {
+        t.y = abs(inst.uv_repeat.y) - t.y;
+    }
     out.t = t + inst.uv_offset;
     out.uv_rect = inst.uv_rect;
     out.color = inst.color;

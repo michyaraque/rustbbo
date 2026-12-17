@@ -12,6 +12,7 @@ pub mod game_catalog;
 pub mod game_chat;
 pub mod game_friend_bar;
 pub mod game_furni;
+pub mod game_hotel_view;
 pub mod game_infostand;
 pub mod game_inventory;
 pub mod game_navigator;
@@ -42,6 +43,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_purse::Purse>()
         .register::<game_room_event::RoomEvent>()
         .register::<game_furni::FurniLayer>()
+        .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()
         .register::<game_inventory::Inventory>()
