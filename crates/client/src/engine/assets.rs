@@ -5,6 +5,7 @@ use ::assets::fetch::{Decode, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
 use ::assets::image::{Rgba, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
 use ::assets::library::{AssetFrame, Library};
+use ::assets::packing::{Packing, fit_sheet};
 use ahash::AHashMap;
 use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
@@ -14,8 +15,10 @@ use super::pick::HitMasks;
 
 const IDLE_FRAMES: u64 = 1800;
 
+type PaletteSource = (Bytes, Option<Packing>);
+
 pub enum Decoded {
-    Library(Library, Option<Rgba>, Option<Bytes>),
+    Library(Library, Option<Rgba>, Option<PaletteSource>),
     Image(Rgba),
     Skin(Skin),
 }
@@ -23,20 +26,27 @@ pub enum Decoded {
 fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
     let mut library = Library::from_hab(bytes).map_err(|e| e.to_string())?;
     let png = library.sheet.take();
-    let pixels = match &png {
-        Some(png) => Some(decode_png_premultiplied(png).map_err(|e| e.to_string())?),
-        None => None,
+    let (pixels, packing) = match &png {
+        Some(png) => {
+            let (sheet, packing) = fit_sheet(&mut library, decode_png_premultiplied(png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE);
+            (Some(sheet), packing)
+        }
+        None => (None, None),
     };
-    let palette_source = png.filter(|_| !library.palettes.is_empty());
+    let palette_source = png.filter(|_| !library.palettes.is_empty()).map(|png| (png, packing));
     Ok(Decoded::Library(library, pixels, palette_source))
 }
 
 fn colorize(loaded: &Loaded, palette: i32) -> Option<Rgba> {
     let palette = loaded.library.palette(&palette.to_string())?;
-    let mut rgba = decode_png(loaded.palette_source.as_ref()?).ok()?;
+    let (png, packing) = loaded.palette_source.as_ref()?;
+    let mut rgba = decode_png(png).ok()?;
     palette.colorize(&mut rgba.pixels);
     premultiply(&mut rgba.pixels);
-    Some(rgba)
+    Some(match packing {
+        Some(packing) => packing.apply(&rgba),
+        None => rgba,
+    })
 }
 
 fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
@@ -55,7 +65,7 @@ fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {
 pub struct Loaded {
     pub library: Library,
     pub sheet: Option<TexRect>,
-    palette_source: Option<Bytes>,
+    palette_source: Option<PaletteSource>,
 }
 
 pub struct FurniContent<'a> {
@@ -85,7 +95,7 @@ enum Slot {
 pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, String> {
     let mut library = Library::from_parts(name, json, Some(png)).map_err(|e| e.to_string())?;
     let pixels = match library.sheet.take() {
-        Some(png) => Some(decode_png_premultiplied(&png).map_err(|e| e.to_string())?),
+        Some(png) => Some(fit_sheet(&mut library, decode_png_premultiplied(&png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE).0),
         None => None,
     };
     Ok(Decoded::Library(library, pixels, None))
