@@ -15,7 +15,10 @@ fn number(fields: &[&str], index: usize, default: f64) -> f64 {
 
 #[derive(Debug, Clone, PartialEq)]
 enum Motion {
-    Linear { initial: (f64, f64), speed: (f64, f64) },
+    Linear {
+        initial: (f64, f64),
+        speed: (f64, f64),
+    },
     RandomWalk {
         initial: (f64, f64),
         speed: (f64, f64),
@@ -26,8 +29,22 @@ enum Motion {
         start: (f64, f64),
         target: (f64, f64),
     },
-    Spiral { start_radius: f64, radius: f64, angle: f64, speed_radius: f64, angular_speed: f64, center: (f64, f64) },
-    Animated { base: String, frames: f64, fps: f64, elapsed: f64, started: f64, resets: Vec<String> },
+    Spiral {
+        start_radius: f64,
+        radius: f64,
+        angle: f64,
+        speed_radius: f64,
+        angular_speed: f64,
+        center: (f64, f64),
+    },
+    Animated {
+        base: String,
+        frames: f64,
+        fps: f64,
+        elapsed: f64,
+        started: f64,
+        resets: Vec<String>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -33,9 +33,7 @@ pub fn separator(kit: &mut Kit, title: &str) -> Node {
 
 pub fn grid_input(kit: &Kit, slots: &[Option<Widget>; GRID_SLOTS], separators: &[Option<Node>; 2]) -> GridInput {
     GridInput {
-        slots: std::array::from_fn(|i| {
-            slots[i].as_ref().and_then(|w| w.node(kit)).map(|n| Size { w: n.rect.w, h: n.rect.h })
-        }),
+        slots: std::array::from_fn(|i| slots[i].as_ref().and_then(|w| w.node(kit)).map(|n| Size { w: n.rect.w, h: n.rect.h })),
         separators: std::array::from_fn(|i| separators[i].as_ref().map_or(0, |n| n.rect.h)),
     }
 }

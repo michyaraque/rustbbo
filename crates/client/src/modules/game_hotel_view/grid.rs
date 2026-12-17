@@ -102,8 +102,7 @@ impl GridLayout {
 
     fn heights(&self, input: &GridInput) -> [i32; GRID_SLOTS] {
         let occupied = |i: usize| input.slots[i].is_some();
-        let mut h: [i32; GRID_SLOTS] =
-            std::array::from_fn(|i| input.slots[i].map_or(if i == 0 { 0 } else { 1 }, |s| s.h));
+        let mut h: [i32; GRID_SLOTS] = std::array::from_fn(|i| input.slots[i].map_or(if i == 0 { 0 } else { 1 }, |s| s.h));
         if (occupied(1) || occupied(2)) && !self.ignore_bottom_right {
             let m = h[1].max(h[2]);
             (h[1], h[2]) = (m, m);
@@ -145,10 +144,7 @@ impl GridLayout {
             left: Rect::new(0, 0, self.left, left_height),
             right_container: Rect::new(self.left + center_spacing, 0, self.right, right_height),
             right: Rect::new(0, 0, self.right, right_height),
-            slot_roots: [
-                Rect::new(0, h[1] + spacing, self.left, roots[0]),
-                Rect::new(0, h[2] + spacing, self.right, roots[1]),
-            ],
+            slot_roots: [Rect::new(0, h[1] + spacing, self.left, roots[0]), Rect::new(0, h[2] + spacing, self.right, roots[1])],
             separators: [Rect::new(0, 0, self.left, sep_left), Rect::new(0, 0, self.right, sep_right)],
             slots: [
                 Rect::new(FIRST_SLOT_X, 0, w[0], h[0]),
