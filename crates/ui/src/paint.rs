@@ -5,7 +5,7 @@ use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
-use crate::text::{AntiAlias, Rendering, TextStyle, TextStyles};
+use crate::text::{AntiAlias, EtchingPosition, Rendering, TextStyles};
 
 const DEFAULT_BITMAP_ETCHING: (i32, i32) = (0, -1);
 
@@ -43,23 +43,8 @@ fn hex(value: &str) -> Option<u32> {
     u32::from_str_radix(value.trim().trim_start_matches("0x"), 16).ok()
 }
 
-fn etching_offset(position: &str) -> Option<(i32, i32)> {
-    Some(match position {
-        "top_left" | "top-left" => (-1, -1),
-        "top" => (0, -1),
-        "top_right" | "top-right" => (1, -1),
-        "left" => (-1, 0),
-        "right" => (1, 0),
-        "bottom_left" | "bottom-left" => (-1, 1),
-        "bottom" => (0, 1),
-        "bottom_right" | "bottom-right" => (1, 1),
-        _ => return None,
-    })
-}
-
 pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
-    static PLAIN: std::sync::LazyLock<TextStyle> = std::sync::LazyLock::new(TextStyle::default);
-    let base = node.var("text_style").and_then(|n| styles.get(n)).unwrap_or(&PLAIN);
+    let base = node.var("text_style").and_then(|n| styles.get(n)).unwrap_or_else(|| styles.for_element(node.style));
     let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
     let align = match (node.var("auto_size"), node.params & ALIGN_CENTER) {
         _ if centered_label => Align::Center,
@@ -67,17 +52,25 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         (Some("right"), _) | (_, ALIGN_RIGHT) => Align::Right,
         _ => Align::Left,
     };
-    let etching = node.var("etching_color").and_then(hex).filter(|c| c >> 24 != 0).and_then(|argb| {
-        let (dx, dy) = etching_offset(node.var("etching_position")?)?;
-        Some(Etching { argb, dx, dy })
-    });
     let label = &*node.kind == "label";
+    let etching = node.var("etching_color").and_then(hex).or(base.etching_color).filter(|c| c >> 24 != 0).and_then(|argb| {
+        let position = match node.var("etching_position") {
+            Some(name) => EtchingPosition::parse(name),
+            None => Some(base.etching_position.unwrap_or(EtchingPosition::BOTTOM)),
+        }?;
+        let argb = if label { argb | 0xFF00_0000 } else { argb };
+        Some(Etching { argb, dx: position.dx, dy: position.dy })
+    });
     let field_align = match node.var("auto_size") {
         Some("center") if !label => Align::Center,
         Some("right") if !label => Align::Right,
         _ => Align::Left,
     };
-    let antialias = if label { AntiAlias::Advanced } else { base.rendering.antialias };
+    let rendering = Rendering {
+        antialias: AntiAlias::Advanced,
+        sharpness: node.var("sharpness").and_then(|v| v.parse().ok()).unwrap_or(base.rendering.sharpness),
+        thickness: node.var("thickness").and_then(|v| v.parse().ok()).unwrap_or(base.rendering.thickness),
+    };
     TextSpec {
         face: node.var("font_face").unwrap_or(&base.face),
         size: node.var("font_size").and_then(|s| s.parse().ok()).unwrap_or(base.size),
@@ -86,7 +79,7 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         color: node.var("text_color").and_then(hex).or(base.color).unwrap_or(0) & 0xFF_FFFF,
         align,
         field_align,
-        rendering: Rendering { antialias, ..base.rendering },
+        rendering,
         etching,
         caret: node.var("caret") == Some("true"),
         wrap: node.var("word_wrap") == Some("true"),
@@ -119,7 +112,7 @@ pub fn plain_html(text: &str) -> std::borrow::Cow<'_, str> {
 
 fn bitmap_etching(node: &Node) -> Option<Etching> {
     let argb = node.var("etching_color").and_then(hex).filter(|c| c >> 24 != 0)?;
-    let (dx, dy) = node.var("etching_position").and_then(etching_offset).unwrap_or(DEFAULT_BITMAP_ETCHING);
+    let (dx, dy) = node.var("etching_position").and_then(EtchingPosition::parse).map_or(DEFAULT_BITMAP_ETCHING, |p| (p.dx, p.dy));
     Some(Etching { argb, dx, dy })
 }
 
@@ -325,5 +318,25 @@ mod tests {
     fn html_tags_become_plain_text() {
         assert_eq!(plain_html("<b>3 items</b> for <b>\"x\"</b>!<br>next"), "3 items for \"x\"!\nnext");
         assert_eq!(plain_html("a < b"), "a < b");
+    }
+
+    #[test]
+    fn text_without_style_uses_its_theme_default_with_advanced_antialias() {
+        let styles = TextStyles::parse(
+            "regular { font-family: Volter; font-size: 9; anti-alias-type: normal; }\nil_regular { font-family: Ubuntu; font-size: 11; etching-color: #b2ffffff; etching-position: bottom; }",
+        );
+        let node = |kind: &str, style: i32, vars: &[(&str, &str)]| Node {
+            kind: kind.into(),
+            style,
+            vars: vars.iter().map(|(k, v)| ((*k).into(), (*v).into())).collect(),
+            ..Node::default()
+        };
+        let name = node("text", 0, &[("font_face", "Volter Bold"), ("sharpness", "0")]);
+        let spec = text_spec(&name, &styles);
+        assert_eq!((spec.face, spec.size, spec.rendering.antialias), ("Volter Bold", 9, AntiAlias::Advanced));
+        let etched = node("text", 100, &[]);
+        assert_eq!(text_spec(&etched, &styles).etching, Some(Etching { argb: 0xB2FF_FFFF, dx: 0, dy: 1 }));
+        let label = node("label", 100, &[]);
+        assert_eq!(text_spec(&label, &styles).etching.map(|e| e.argb), Some(0xFFFF_FFFF));
     }
 }
