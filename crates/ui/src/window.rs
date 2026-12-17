@@ -298,6 +298,29 @@ impl Window {
         walk(&self.root, self.origin, name)
     }
 
+    pub fn node_at(&self, path: &[&str]) -> Option<&Node> {
+        path.iter().try_fold(&self.root, |node, name| node.find(name))
+    }
+
+    pub fn node_at_mut(&mut self, path: &[&str]) -> Option<&mut Node> {
+        path.iter().try_fold(&mut self.root, |node, name| node.find_mut(name))
+    }
+
+    pub fn rect_at(&self, path: &[&str]) -> Option<Rect> {
+        fn walk(node: &Node, origin: (i32, i32), path: &[&str]) -> Option<Rect> {
+            let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+            let path = if path.first().is_some_and(|n| *n == &*node.name) { &path[1..] } else { path };
+            if path.is_empty() {
+                return Some(r);
+            }
+            node.children.iter().find_map(|c| walk(c, (r.x, r.y), path))
+        }
+        if path.is_empty() {
+            return None;
+        }
+        walk(&self.root, self.origin, path)
+    }
+
     pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
         fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
             for child in &mut node.children {
