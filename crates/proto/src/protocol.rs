@@ -85,7 +85,14 @@ fn id(v: i64) -> Result<u16, ProtocolError> {
     u16::try_from(v).map_err(|_| ProtocolError::Field("message id"))
 }
 
+pub const BUILT_IN_RELEASE: &str = "134";
+const BUILT_IN: &str = include_str!("../protocols/134.json");
+
 impl Protocol {
+    pub fn built_in() -> Self {
+        Self::from_json(BUILT_IN).expect("built-in protocol")
+    }
+
     pub fn from_json(text: &str) -> Result<Self, ProtocolError> {
         let file: File = serde_json::from_str(text)?;
         if file.format != 1 {
