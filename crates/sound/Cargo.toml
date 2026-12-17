@@ -1,0 +1,9 @@
+[package]
+name = "sound"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cpal = "0.18.2"
+log = "0.4.35"
+symphonia = { version = "0.6.1", default-features = false, features = ["mp3", "id3v2"] }

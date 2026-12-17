@@ -69,6 +69,7 @@ impl Engine {
             hover_wall: None,
             pointer_captured: false,
             extensions: Default::default(),
+            sound: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);

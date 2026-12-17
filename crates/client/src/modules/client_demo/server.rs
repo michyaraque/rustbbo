@@ -12,6 +12,7 @@ use super::achievements;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::groups::{self, DemoGroups};
+use super::music::DemoMusic;
 use super::navigator;
 use super::pets::DemoPets;
 use super::quests::DemoQuests;
@@ -76,6 +77,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut pets = DemoPets::default();
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
+    let music = DemoMusic::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -233,6 +235,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     })?;
                     room.reply(&text, &mut out)?;
                 }
+                n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
                 _ => {}
             }
         }

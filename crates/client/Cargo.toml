@@ -19,6 +19,7 @@ framework = { version = "0.1.0", path = "../core" }
 proto = { version = "0.1.0", path = "../proto" }
 render = { version = "0.1.0", path = "../render" }
 room = { version = "0.1.0", path = "../room" }
+sound = { version = "0.1.0", path = "../sound" }
 png = "0.18.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

@@ -15,6 +15,7 @@ use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
+use crate::modules::game_sound::{SoundRequest, SoundStatus};
 use crate::view::Painter;
 
 pub struct Client;
@@ -56,6 +57,7 @@ pub enum Event {
     Alert(Alert),
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
+    Sound(SoundRequest),
 }
 
 #[derive(Debug, Clone)]
@@ -209,6 +211,7 @@ pub struct State {
     pub hover_wall: Option<room::scene::WallSpot>,
     pub pointer_captured: bool,
     pub extensions: crate::extensions::Extensions,
+    pub sound: SoundStatus,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
