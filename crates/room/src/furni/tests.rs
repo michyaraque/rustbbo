@@ -145,10 +145,8 @@ fn bottles_spin_then_slow_down_to_the_result() {
     step(&mut vis);
     vis.receive(3, StuffValues::Legacy);
     let seen: Vec<String> = (0..6).map(|_| step(&mut vis)).collect();
-    let order: Vec<&str> = ["bottle_64_a_2_20", "bottle_64_a_2_12", "bottle_64_a_2_3"]
-        .into_iter()
-        .filter(|n| seen.iter().any(|s| s == n))
-        .collect();
+    let order: Vec<&str> =
+        ["bottle_64_a_2_20", "bottle_64_a_2_12", "bottle_64_a_2_3"].into_iter().filter(|n| seen.iter().any(|s| s == n)).collect();
     assert_eq!(order, vec!["bottle_64_a_2_20", "bottle_64_a_2_12", "bottle_64_a_2_3"], "{seen:?}");
     let first = |n: &str| seen.iter().position(|s| s == n).unwrap();
     assert!(first("bottle_64_a_2_20") < first("bottle_64_a_2_12") && first("bottle_64_a_2_12") < first("bottle_64_a_2_3"));

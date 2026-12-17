@@ -90,8 +90,7 @@ pub fn parse_palettes(definitions: Option<&Value>, bytes: impl Fn(&str) -> Optio
             continue;
         }
         let Some(raw) = bytes(&source) else { continue };
-        let mut colors: Vec<u32> =
-            raw.as_chunks::<3>().0.iter().map(|c| (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32).collect();
+        let mut colors: Vec<u32> = raw.as_chunks::<3>().0.iter().map(|c| (c[0] as u32) << 16 | (c[1] as u32) << 8 | c[2] as u32).collect();
         colors.resize(colors.len().max(ENTRIES), 0);
         let mut primary = DEFAULT_COLOR;
         let mut secondary = DEFAULT_COLOR;

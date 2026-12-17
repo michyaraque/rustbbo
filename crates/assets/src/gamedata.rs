@@ -285,7 +285,8 @@ impl Gamedata {
     pub fn furni_url(&self, class: &str, aliases: &ObjectAliases) -> Option<String> {
         let base = base_class(class);
         let template = self.variables.get("flash.dynamic.download.name.template")?;
-        let name = template.replacen("%typeid%", aliases.alias(base), 1).replacen("%revision%", &self.furnidata.revision(base).to_string(), 1);
+        let name =
+            template.replacen("%typeid%", aliases.alias(base), 1).replacen("%revision%", &self.furnidata.revision(base).to_string(), 1);
         Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
     }
 

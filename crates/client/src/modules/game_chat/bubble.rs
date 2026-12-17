@@ -203,8 +203,8 @@ impl BubblePainter<'_> {
             let Some(sheet) = self.assets.peek(self.avatar.map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(half) = HalfGrid::fit(p.x - x0, p.y - y0, p.frame.w, p.frame.h, p.mirrored) else { continue };
             let Some(tex) = sheet.sub(p.frame.x + half.tex_x, p.frame.y + half.tex_y, half.w * 2, half.h * 2) else { continue };
-            let quad = Quad::sprite(tex, left + half.screen_x as f32, top + half.screen_y as f32, p.mirrored)
-                .scaled(half.w as f32, half.h as f32);
+            let quad =
+                Quad::sprite(tex, left + half.screen_x as f32, top + half.screen_y as f32, p.mirrored).scaled(half.w as f32, half.h as f32);
             self.out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
     }

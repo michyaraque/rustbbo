@@ -121,7 +121,12 @@ mod tests {
     fn floor_holes_cut_the_floor_and_inverted_holes_keep_only_their_area() {
         let m = FloorMap::parse("xxxxxx\rx0000x\rx0000x\rx0000x\rxxxxxx\r", false, -1);
         let area = |planes: &RoomPlanes| {
-            planes.planes.iter().filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0).map(|p| p.left.length() * p.right.length()).sum::<f64>()
+            planes
+                .planes
+                .iter()
+                .filter(|p| p.kind == PlaneKind::Floor && p.normal.z > 0.0)
+                .map(|p| p.left.length() * p.right.length())
+                .sum::<f64>()
         };
         let hole = FloorHole { id: 1, x: 1, y: 1, width: 2, height: 3, invert: false };
         assert_eq!(area(&m.planes(1.0, 1.0)), 12.0);

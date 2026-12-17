@@ -96,7 +96,13 @@ impl RoomPreview {
             && let Some(sheet) = content.loaded.sheet
         {
             self.layers.clear();
-            self.visualizer.layers(content.kind, &content.loaded.library, SCALE, &FurniState::new(subject.direction, state, color), &mut self.layers);
+            self.visualizer.layers(
+                content.kind,
+                &content.loaded.library,
+                SCALE,
+                &FurniState::new(subject.direction, state, color),
+                &mut self.layers,
+            );
             let at = [sx.round() as f32, sy.round() as f32];
             let mut b = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
             for l in &self.layers {

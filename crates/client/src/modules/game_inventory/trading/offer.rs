@@ -106,7 +106,10 @@ mod tests {
 
     #[test]
     fn guild_furni_keys_carry_the_badge_values() {
-        let data = StuffData { values: StuffValues::Strings(["0", "12", "b05", "ff0000", "00ff00"].map(String::from).to_vec()), ..StuffData::default() };
+        let data = StuffData {
+            values: StuffValues::Strings(["0", "12", "b05", "ff0000", "00ff00"].map(String::from).to_vec()),
+            ..StuffData::default()
+        };
         assert_eq!(guild_furni_type(40, &data), "40,12,b05,ff0000,00ff00");
         assert_eq!(item_group_key(true, 7, 1, &data), "I7");
     }

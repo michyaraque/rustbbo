@@ -83,7 +83,19 @@ impl ModuleDef<Client> for Avatars {
     const MANIFEST: Manifest = Manifest::new("game_avatar")
         .describe("Users, pets and bots in the room")
         .deps(&["game_room"])
-        .packets(&["Users", "UserUpdate", "UserRemove", "UserChange", "Expression", "Sleep", "Dance", "CarryObject", "UseObject", "PetFigureUpdate", "PetExperience"])
+        .packets(&[
+            "Users",
+            "UserUpdate",
+            "UserRemove",
+            "UserChange",
+            "Expression",
+            "Sleep",
+            "Dance",
+            "CarryObject",
+            "UseObject",
+            "PetFigureUpdate",
+            "PetExperience",
+        ])
         .layer(20);
 }
 

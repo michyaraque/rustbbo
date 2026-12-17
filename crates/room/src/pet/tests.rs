@@ -21,9 +21,15 @@ fn frame(x: u16, uses_palette: bool) -> AssetFrame {
 
 fn library() -> Library {
     let mut assets = AHashMap::new();
-    for (name, x, palette) in
-        [("pet_64_a_2_0", 0, true), ("pet_64_a_2_10", 4, true), ("pet_64_b_2_0", 8, false), ("pet_64_b_2_10", 24, false), ("pet_64_b_4_50", 12, false), ("pet_64_b_4_50_7", 16, true), ("pet_64_sd_2_0", 20, false)]
-    {
+    for (name, x, palette) in [
+        ("pet_64_a_2_0", 0, true),
+        ("pet_64_a_2_10", 4, true),
+        ("pet_64_b_2_0", 8, false),
+        ("pet_64_b_2_10", 24, false),
+        ("pet_64_b_4_50", 12, false),
+        ("pet_64_b_4_50_7", 16, true),
+        ("pet_64_sd_2_0", 20, false),
+    ] {
         assets.insert(name.into(), frame(x, palette));
     }
     let palette = |id: &str| Palette {
@@ -61,10 +67,7 @@ fn standing_pet_uses_its_palette_and_draws_a_shadow() {
     let pet = PetObject::new("0 3 ff0000", 90, false);
     let mut vis = PetVisualization::new(1);
     assert!(vis.update("pet", &lib, &pet, 64, 100.0));
-    assert_eq!(
-        names(&vis, &lib),
-        vec![("pet_64_a_2_0".into(), Some(3)), ("pet_64_b_2_0".into(), None), ("pet_64_sd_2_0".into(), None)]
-    );
+    assert_eq!(names(&vis, &lib), vec![("pet_64_a_2_0".into(), Some(3)), ("pet_64_b_2_0".into(), None), ("pet_64_sd_2_0".into(), None)]);
     let body = vis.sprites()[0].layer;
     assert_eq!((body.x, body.y, body.color), (-2, -3, 0xFF0000));
     let shadow = vis.sprites()[2].layer;

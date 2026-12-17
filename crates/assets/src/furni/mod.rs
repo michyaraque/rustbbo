@@ -100,7 +100,6 @@ fn sound_sample(logic: Option<&Value>) -> Option<SoundSample> {
     Some(SoundSample { id, no_pitch: sample.get("noPitch").and_then(Value::as_bool) == Some(true) })
 }
 
-
 fn num(v: Option<&Value>) -> Option<f64> {
     match v? {
         Value::Number(n) => n.as_f64(),
