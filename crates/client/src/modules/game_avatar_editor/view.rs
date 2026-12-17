@@ -73,6 +73,17 @@ fn take_child(node: &mut Node, name: &str) -> Option<Node> {
     node.children.iter_mut().find_map(|c| take_child(c, name))
 }
 
+fn remove_tab(node: &mut Node, name: &str) -> bool {
+    if let Some(index) = node.children.iter().position(|c| &*c.name == name && &*c.kind == "tab_container_button") {
+        let width = node.children.remove(index).rect.w;
+        for sibling in &mut node.children[index..] {
+            sibling.rect.x -= width;
+        }
+        return true;
+    }
+    node.children.iter_mut().any(|c| remove_tab(c, name))
+}
+
 fn set_asset(node: &mut Node, asset: &str) {
     node.vars.insert("asset_uri".into(), asset.into());
 }
@@ -85,8 +96,13 @@ fn tab_image(node: &mut Node, name: &str, active: bool) {
 }
 
 impl EditorView {
-    pub fn new(layouts: &AvatarEditorLayouts, user_name: &str) -> Option<Self> {
+    pub fn new(layouts: &AvatarEditorLayouts, user_name: &str, hidden: &[Tab]) -> Option<Self> {
         let mut content = layouts.content.root.clone();
+        if let Some(tabs) = content.find_mut("mainTabs") {
+            for tab in hidden {
+                remove_tab(tabs, tab.name());
+            }
+        }
         let thumb = take_child(&mut content, "thumb_template")?;
         let swatch = take_child(&mut content, "palette_template")?;
         if let Some(name) = content.find_mut("avatar_name") {
