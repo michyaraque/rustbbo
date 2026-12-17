@@ -167,9 +167,14 @@ impl Units {
             "UserChange" => {
                 let index = r.int()?;
                 let figure = r.string()?;
+                let details = (r.str(), r.string(), r.int());
                 if let Some(u) = self.map.get_mut(&index) {
                     u.figure = parse_figure(&figure);
                     u.info.figure = figure;
+                    if let (Ok(_), Ok(motto), Ok(score)) = details {
+                        u.info.motto = motto;
+                        u.info.achievement_score = score;
+                    }
                 }
             }
             _ => {}

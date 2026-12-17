@@ -11,6 +11,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
 use proto::wire::Reader;
 
+use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 
 const HISTORY: usize = 64;
@@ -33,6 +34,7 @@ pub struct Chat {
     tracking: i32,
     composer: Composer,
     parts: Vec<Placed>,
+    targets: Vec<([f32; 4], i32)>,
 }
 
 impl ModuleDef<Client> for Chat {
@@ -102,6 +104,14 @@ impl Module<Client> for Chat {
             Event::RoomEntered { .. } => {
                 self.tracking = 0;
                 self.lines.clear();
+                self.targets.clear();
+            }
+            &Event::Click { x, y } => {
+                let hit = self.targets.iter().rev().find(|(r, _)| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
+                if let Some(&(_, index)) = hit.filter(|(_, i)| *i >= 0) {
+                    ctx.state.selected = Some(Target::Unit(index));
+                    ctx.emit(Event::Selected(Some(Target::Unit(index))));
+                }
             }
             Event::Text(text) if !text.trim().is_empty() => match commands::parse(text.trim()) {
                 Some(commands::Command::Expression(kind)) => ctx.send("AvatarExpression", |w| {
@@ -151,6 +161,7 @@ impl Module<Client> for Chat {
         };
         let recent: Vec<&Line> = self.lines.iter().rev().take_while(|l| now - l.at < BUBBLE_SECONDS).collect();
         let mut top = BUBBLE_TOP;
+        self.targets.clear();
         for line in recent.iter().rev() {
             let unit = state.units.get(line.index);
             let user_x = unit.and_then(|u| view.screen(u.motion.position())).map_or(center[0], |(sx, _, _)| sx as f32 + center[0]);
@@ -161,7 +172,13 @@ impl Module<Client> for Chat {
                 figure: unit.map(|u| u.figure.as_slice()),
                 user_x,
             };
-            top += painter.paint(bubble, top, &mut self.composer, &mut self.parts) + BUBBLE_GAP;
+            let painted = painter.paint(bubble, top, &mut self.composer, &mut self.parts);
+            if painted.selectable && unit.is_some() {
+                let [x, y, w, h] = painted.rect;
+                state.ui.claim_rect(ui::skin::Rect::new(x as i32, y as i32, w as i32, h as i32), ui::window::Pointer::Arrow);
+                self.targets.push((painted.rect, line.index));
+            }
+            top += painted.height + BUBBLE_GAP;
         }
     }
 }

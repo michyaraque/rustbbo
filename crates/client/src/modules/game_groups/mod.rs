@@ -4,7 +4,7 @@ mod details;
 mod images;
 mod members;
 mod room_info;
-mod view;
+pub(crate) mod view;
 
 use crate::extensions::{Extension, Extensions};
 use avatar::compose::Composer;

@@ -60,7 +60,6 @@ pub enum Event {
     Sound(SoundRequest),
     FriendList(FriendListAction),
     AskForFriend { id: i32, name: String },
-    ShowUser { index: i32 },
     GroupBadgeImage { code: String },
     Messenger(MessengerAction),
     FriendOnline { id: i32, online: bool },

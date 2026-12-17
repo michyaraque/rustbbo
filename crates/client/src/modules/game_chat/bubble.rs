@@ -23,6 +23,13 @@ pub struct Bubble<'a> {
     pub user_x: f32,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Painted {
+    pub height: f32,
+    pub rect: [f32; 4],
+    pub selectable: bool,
+}
+
 pub struct BubblePainter<'a> {
     pub skins: &'a ChatSkins,
     pub avatar: &'a AvatarContent,
@@ -81,14 +88,14 @@ impl BubblePainter<'_> {
         self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
     }
 
-    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> f32 {
+    pub fn paint(&mut self, bubble: Bubble, top: f32, composer: &mut Composer, parts: &mut Vec<Placed>) -> Painted {
         let (asset, skin) = self.skins.style(bubble.style);
         let (Some(base), pointer, color) = (
             self.image(&format!("style_{asset}_chat_bubble_base")),
             self.image(&format!("style_{asset}_chat_bubble_pointer")),
             self.image(&format!("style_{asset}_chat_bubble_color")),
         ) else {
-            return 0.0;
+            return Painted::default();
         };
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
         let body = Style::new(FontFace::Ubuntu, skin.font_size, skin.text_color);
@@ -126,7 +133,7 @@ impl BubblePainter<'_> {
                 pen += run.width;
             }
         }
-        height
+        Painted { height, rect: [x, y, width, height], selectable: !skin.anonymous }
     }
 
     fn face(&mut self, composer: &mut Composer, parts: &mut Vec<Placed>, figure: &[FigureEntry], center: [f32; 2], height: f32) {
