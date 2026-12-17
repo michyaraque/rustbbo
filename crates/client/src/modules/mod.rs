@@ -42,6 +42,7 @@ pub mod game_session;
 pub mod game_settings;
 pub mod game_sound;
 pub mod game_tracking;
+pub mod game_variable_fx;
 pub mod game_walk;
 pub mod game_wall_items;
 pub mod game_wired;
@@ -97,6 +98,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired_effects::WiredEffectsModule>()
         .register::<game_wired_environment::WiredEnvironment>()
         .register::<game_wired_menu::WiredMenu>()
+        .register::<game_variable_fx::VariableFx>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>()
