@@ -101,13 +101,14 @@ pub fn paint(
     uploader: &mut Uploader,
     painter: &mut Painter,
 ) {
-    let ids: Vec<u64> = holder.stack.visible_entries().map(|e| e.addition.id).collect();
-    let stale: Vec<u64> = holder.textures.keys().copied().filter(|id| !ids.contains(id)).collect();
-    for id in stale {
-        if let Some(t) = holder.textures.remove(&id) {
-            uploader.release(t);
+    let Holder { stack, textures, .. } = holder;
+    textures.retain(|id, texture| {
+        let alive = stack.visible_entries().any(|e| e.addition.id == *id);
+        if !alive {
+            uploader.release(std::mem::take(texture));
         }
-    }
+        alive
+    });
     let sort = depth + RELATIVE_DEPTH;
     for (i, entry) in holder.stack.visible_entries().enumerate() {
         let texture = holder.textures.entry(entry.addition.id).or_default();
