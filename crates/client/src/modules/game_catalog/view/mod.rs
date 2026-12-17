@@ -1,4 +1,12 @@
+mod bundle;
+mod localization;
 mod page;
+mod trophy;
+
+pub use self::bundle::{BundleView, QUANTITY_INPUT};
+pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
+pub use self::page::TROPHY_WIDGET;
+pub use self::trophy::{INSCRIPTION, TEASER};
 
 use self::page::assemble_page;
 
@@ -19,6 +27,7 @@ const NO_ETCHING: &str = "0x0";
 const TRIANGLE_DOWN: i32 = 7;
 const TRIANGLE_RIGHT: i32 = 5;
 const ROTATE: [&str; 2] = ["rotate_avatar_left", "rotate_avatar_right"];
+const MODEL_BUTTONS: [&str; 2] = ["ctlg_prevmodel_button", "ctlg_nextmodel_button"];
 pub const CANVAS: &str = "room_canvas";
 const PREVIEW: &str = "ctlg_teaserimg_1";
 const SEARCH_ICON: &str = "common_small_pen";
@@ -38,6 +47,10 @@ pub enum Click {
     ClearSearch,
     VoucherField,
     Redeem,
+    Quantity,
+    Colour(usize),
+    Model(bool),
+    Inscription,
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -66,6 +79,15 @@ pub fn classify(path: &[String]) -> Option<Click> {
     if path.iter().any(|p| p == "redeem") {
         return Some(Click::Redeem);
     }
+    if path.iter().any(|p| p == QUANTITY_INPUT) {
+        return Some(Click::Quantity);
+    }
+    if path.iter().any(|p| p == INSCRIPTION) {
+        return Some(Click::Inscription);
+    }
+    if let Some(next) = path.iter().find_map(|p| MODEL_BUTTONS.iter().position(|b| b == p)) {
+        return Some(Click::Model(next == 1));
+    }
     if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
         return Some(Click::Rotate(left == 0));
     }
@@ -74,6 +96,11 @@ pub fn classify(path: &[String]) -> Option<Click> {
         .or_else(|| index_in(path, "row_").map(Click::Row))
         .or_else(|| index_in(path, "offer_").map(Click::Offer))
         .or_else(|| index_in(path, "featured_").map(Click::Featured))
+        .or_else(|| index_in(path, "colour_").map(Click::Colour))
+}
+
+pub fn bundle_slot(index: usize) -> String {
+    format!("bundle_icon_{index}")
 }
 
 pub fn offer_slot(index: usize) -> String {
@@ -99,6 +126,7 @@ pub struct Product {
     pub giftable: bool,
     pub rent: bool,
     pub in_room: bool,
+    pub price_on_product: bool,
 }
 
 pub struct Featured {
@@ -125,6 +153,8 @@ struct Templates {
     grid_plain: Node,
     price: Node,
     badge: Node,
+    pages: Vec<(&'static str, Node)>,
+    colour_cell: Node,
 }
 
 pub struct CatalogView {
@@ -167,7 +197,9 @@ impl CatalogView {
             top,
             sub,
             tab,
-            page: assemble_page(layouts),
+            page: assemble_page(layouts, layouts.page.root.clone()),
+            colour_cell: layouts.colour_cell.root.clone(),
+            pages: layouts.pages.iter().map(|(code, l)| (*code, assemble_page(layouts, l.root.clone()))).collect(),
             front,
             featured,
             grid_single: layouts.grid_item_single.root.clone(),
@@ -279,6 +311,13 @@ impl CatalogView {
                     set_var(node, "asset_uri", &url);
                 }
             }
+        }
+        self.window.arrange();
+    }
+
+    pub fn localize(&mut self, code: &str, texts: &[String], images: &[String], image_url: impl Fn(&str) -> String) {
+        if let Some(container) = self.window.node_mut("layoutContainer") {
+            localize_page(container, code, texts, images, image_url);
         }
         self.window.arrange();
     }

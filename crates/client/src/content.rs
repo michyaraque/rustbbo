@@ -274,6 +274,11 @@ pub struct CatalogLayouts {
     pub grid_item_single: Layout,
     pub grid_item_multi: Layout,
     pub confirmation: Layout,
+    pub gift_wrapping: Layout,
+    pub gift_palette_item: Layout,
+    pub colour_grid: Layout,
+    pub colour_cell: Layout,
+    pub pages: Vec<(&'static str, Layout)>,
 }
 
 pub struct QuestLayouts {
@@ -298,6 +303,19 @@ pub struct GroupLayouts {
     pub member_entry: Layout,
     pub club_required: Layout,
 }
+
+pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
+    "info_duckets",
+    "info_loyalty",
+    "info_rentables",
+    "pets2",
+    "pets3",
+    "monkey",
+    "recycler_info",
+    "guild_frontpage",
+    "single_bundle",
+    "trophies",
+];
 
 pub struct UiContent {
     pub theme: Theme,
@@ -393,6 +411,16 @@ impl UiContent {
             grid_item_single: parse(7, "grid_item_with_price_single")?,
             grid_item_multi: parse(7, "grid_item_with_price_multi")?,
             confirmation: parse(7, "purchase_confirmation")?,
+            gift_wrapping: parse(7, "gift_wrapping")?,
+            gift_palette_item: parse(7, "gift_palette_item")?,
+            colour_grid: parse(7, "colourGridWidget")?,
+            colour_cell: parse(7, "color_chooser_cell")?,
+            pages: CATALOG_PAGE_LAYOUTS
+                .iter()
+                .filter_map(|&code| {
+                    parse(7, &format!("layout_{code}")).map_err(|e| log::warn!("catalog layout {code}: {e}")).ok().map(|l| (code, l))
+                })
+                .collect(),
         };
         let quests = QuestLayouts {
             list: parse(8, "Quests")?,

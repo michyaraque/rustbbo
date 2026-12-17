@@ -5,7 +5,7 @@ use super::price::{Price, fill_price};
 use crate::content::CatalogLayouts;
 
 pub const IMAGE_SLOT: &str = "product_image";
-const REMOVED: [&str; 3] = ["quantity", "freeQuantity", "disclaimer"];
+const REMOVED: [&str; 1] = ["disclaimer"];
 const HIDDEN: [&str; 2] = ["nft_image", "raffle_container"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,6 +36,7 @@ pub struct Confirmation {
     pub window: Window,
     pub purchase: Purchase,
     pub pending: bool,
+    pub gift: bool,
 }
 
 fn remove(node: &mut Node, name: &str) {
@@ -45,10 +46,21 @@ fn remove(node: &mut Node, name: &str) {
 }
 
 impl Confirmation {
-    pub fn new(layouts: &CatalogLayouts, purchase: Purchase, name: &str, price: Price, screen: (i32, i32)) -> Self {
+    pub fn new(layouts: &CatalogLayouts, purchase: Purchase, name: &str, price: Price, bonus: Option<&str>, screen: (i32, i32)) -> Self {
         let mut root = layouts.confirmation.root.clone();
         for name in REMOVED {
             remove(&mut root, name);
+        }
+        if purchase.quantity > 1 {
+            if let Some(n) = root.find_mut("quantity") {
+                n.caption = format!("X {}", purchase.quantity);
+            }
+        } else {
+            remove(&mut root, "quantity");
+        }
+        if let Some(n) = root.find_mut("freeQuantity") {
+            n.visible = bonus.is_some();
+            n.caption = bonus.unwrap_or_default().to_string();
         }
         for name in HIDDEN {
             if let Some(n) = root.find_mut(name) {
@@ -64,8 +76,16 @@ impl Confirmation {
         let mut window = Window::new(root);
         window.arrange();
         let rect = window.root.rect;
-        window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
-        Self { window, purchase, pending: false }
+        window.origin = ((screen.0 - rect.w) / 2 - rect.x, (screen.1 - rect.h) / 2 - rect.y);
+        Self { window, purchase, pending: false, gift: false }
+    }
+
+    pub fn turn_into_gifting(&mut self, button: &str, title: &str) {
+        self.gift = true;
+        if let Some(n) = self.window.node_mut("buy_button") {
+            n.set_caption(button);
+        }
+        self.window.root.set_caption(title);
     }
 
     pub fn send(&mut self) {

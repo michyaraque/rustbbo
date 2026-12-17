@@ -2,7 +2,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use proto::messages::parse_activated_badges;
+use proto::messages::{GiftPurchase, parse_activated_badges};
 use proto::protocol::Protocol;
 use proto::wire::{Deframer, Writer};
 use tungstenite::handshake::server::{Request, Response};
@@ -153,6 +153,14 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                 "GetCatalogPage" => {
                     let (page, offer) = (r.int().unwrap_or(-1), r.int().unwrap_or(-1));
                     catalog.send_page(&mut out, page, offer)?;
+                }
+                "GetGiftWrappingConfiguration" => catalog.send_wrapping(&mut out)?,
+                "GetBundleDiscountRuleset" => catalog.send_ruleset(&mut out)?,
+                "PurchaseFromCatalogAsGift" => {
+                    if let Ok(gift) = GiftPurchase::parse(&mut r) {
+                        let names: Vec<&str> = FRIENDS.iter().map(|f| f.1).collect();
+                        catalog.purchase_gift(&mut out, &gift, &names)?;
+                    }
                 }
                 "RedeemVoucher" => catalog.redeem(&mut out, &r.string().unwrap_or_default())?,
                 "GetProductOffer" => catalog.send_offer(&mut out, r.int().unwrap_or(-1))?,

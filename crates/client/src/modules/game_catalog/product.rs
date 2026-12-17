@@ -1,5 +1,5 @@
 use assets::gamedata::{FurniType, Gamedata};
-use proto::messages::{CatalogOffer, NotEnoughBalance};
+use proto::messages::{CatalogOffer, CatalogProduct, NotEnoughBalance};
 
 use crate::host::{Alert, AlertKind, Event};
 
@@ -38,7 +38,14 @@ pub fn is_wall(offer: &CatalogOffer) -> bool {
 }
 
 pub fn furni_of<'a>(gamedata: &'a Gamedata, offer: &CatalogOffer) -> Option<&'a FurniType> {
-    let product = offer.products.first()?;
+    product_furni(gamedata, offer.products.first()?)
+}
+
+pub fn is_badge(product: &CatalogProduct) -> bool {
+    product.kind == BADGE
+}
+
+pub fn product_furni<'a>(gamedata: &'a Gamedata, product: &CatalogProduct) -> Option<&'a FurniType> {
     match product.kind.as_str() {
         WALL => gamedata.furnidata.wall(product.class_id),
         BADGE => None,
