@@ -46,23 +46,26 @@ impl FloorMap {
     }
 
     pub fn door(&self, entry: Option<(i32, i32)>) -> Option<Door> {
-        let blocked = |x, y| self.get(x, y) < 0;
-        for y in 0..self.height as i32 {
-            for x in 0..self.width as i32 {
-                let h = self.get(x, y);
-                if h < 0 || entry.is_some_and(|e| e != (x, y)) {
+        let blocked = |x, y| self.get(x, y) == TILE_BLOCKED;
+        let (w, h) = (self.width as i32, self.height as i32);
+        let mut door = None;
+        for y in 0..h {
+            for x in 0..w {
+                let z = self.get(x, y);
+                let inner = (y > 0 && y < h - 1) || (x > 0 && x < w - 1);
+                if !inner || z == TILE_BLOCKED || entry.is_some_and(|e| e != (x, y)) {
                     continue;
                 }
                 let (up, left, down, right) = (blocked(x, y - 1), blocked(x - 1, y), blocked(x, y + 1), blocked(x + 1, y));
                 if up && left && down {
-                    return Some(Door { x: x as f64 + 0.5, y: y as f64, z: h as f64, direction: 90 });
+                    door = Some(Door { x: x as f64 + 0.5, y: y as f64, z: z as f64, direction: 90 });
                 }
                 if up && left && right {
-                    return Some(Door { x: x as f64, y: y as f64 + 0.5, z: h as f64, direction: 180 });
+                    door = Some(Door { x: x as f64, y: y as f64 + 0.5, z: z as f64, direction: 180 });
                 }
             }
         }
-        None
+        door
     }
 
     pub fn planes(&self, wall_thickness: f64, floor_thickness: f64) -> RoomPlanes {
@@ -103,6 +106,30 @@ mod tests {
         assert_eq!(m.get(0, 0), TILE_BLOCKED);
         assert_eq!(FloorMap::parse("x1a\r", false, -1).tiles, vec![TILE_BLOCKED, 1, 10]);
         assert_eq!(m.door(None), Some(Door { x: 0.5, y: 2.0, z: 0.0, direction: 90 }));
+    }
+
+    #[test]
+    fn the_last_door_candidate_wins_and_corners_never_count() {
+        let m = FloorMap::parse("xxxxx\r0000x\rx000x\r0000x\rxxxxx\r", false, -1);
+        assert_eq!(m.door(None), Some(Door { x: 0.5, y: 3.0, z: 0.0, direction: 90 }));
+        assert_eq!(m.door(Some((0, 1))), Some(Door { x: 0.5, y: 1.0, z: 0.0, direction: 90 }));
+        let corner = FloorMap::parse("0xx\rx00\rx00\r", false, -1);
+        assert_eq!(corner.door(None), None);
+    }
+
+    #[test]
+    fn the_door_mask_cuts_every_wall_it_overlaps() {
+        let m = FloorMap::parse("xxxxx\rx000x\r0000x\rx000x\rxxxxx\r", false, -1);
+        let d = m.door(None).unwrap();
+        let point = glam::DVec3::new(d.x, d.y, d.z);
+        let planes = m.planes(1.0, 1.0);
+        let holes: Vec<[f32; 4]> =
+            planes.planes.iter().filter_map(|p| crate::scene::wall_hole(p, point, 1.0, 86.0 / 32.0, 2.0 / 32.0)).collect();
+        assert_eq!(holes.len(), 1);
+        let [u0, v0, u1, v1] = holes[0];
+        assert!((u1 - u0 - 1.0 / 3.0).abs() < 1e-6);
+        assert_eq!(v1, 1.0);
+        assert!(v0 > 0.0);
     }
 
     #[test]
