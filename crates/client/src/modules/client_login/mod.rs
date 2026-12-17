@@ -28,6 +28,19 @@ impl ModuleDef<Client> for Login {
 }
 
 impl Login {
+    fn begin(&mut self, ctx: &mut Ctx) {
+        let settings = ctx.state.settings.clone();
+        log::info!("hotel {}: loading protocol and gamedata", self.hotel);
+        self.pending = Some(boot::start(
+            ctx.state.assets.http.clone(),
+            settings.gamedata,
+            settings.client_assets,
+            self.hotel.clone(),
+            settings.variables,
+        ));
+        ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
+    }
+
     fn connect(&self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else {
             return;
@@ -65,17 +78,10 @@ impl Module<Client> for Login {
         self.hotel = parsed.as_ref().and_then(|t| t.hotel.clone()).or(settings.hotel).unwrap_or_else(|| "com".into());
         self.ticket = parsed.map(|t| t.sso).or(settings.ticket).unwrap_or_default();
         if self.ticket.is_empty() && !settings.demo {
-            log::warn!("no ticket: pass --ticket <sso ticket> or --demo");
+            ctx.emit(Event::TicketRequired);
+            return;
         }
-        log::info!("hotel {}: loading protocol and gamedata", self.hotel);
-        self.pending = Some(boot::start(
-            ctx.state.assets.http.clone(),
-            settings.gamedata,
-            settings.client_assets,
-            self.hotel.clone(),
-            settings.variables,
-        ));
-        ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
+        self.begin(ctx);
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
@@ -115,9 +121,17 @@ impl Module<Client> for Login {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::LocalServer { url } = event {
-            ctx.state.local_server = Some(url.clone());
-            self.connect(ctx);
+        match event {
+            Event::LocalServer { url } => {
+                ctx.state.local_server = Some(url.clone());
+                self.connect(ctx);
+            }
+            Event::TicketEntered { environment, ticket } if self.pending.is_none() && ctx.state.boot.is_none() => {
+                self.hotel = hotel::hotel_for_environment(environment);
+                self.ticket = ticket.clone();
+                self.begin(ctx);
+            }
+            _ => {}
         }
     }
 }

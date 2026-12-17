@@ -15,7 +15,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 
 | Option | Meaning |
 |---|---|
-| `--ticket`, `OC_TICKET` | SSO ticket from the Habbo site: the V4 login ticket (`hhXX.<uuid>-<id>.V4`, any `.suffix` after it is dropped) or the web V2 one (`hhXX-…/….V2`, from `/api/client/clientv2url`); both are sent as is and the prefix picks the hotel |
+| `--ticket`, `OC_TICKET` | SSO ticket from the Habbo site: the V4 login ticket (`hhXX.<uuid>-<id>.V4`, any `.suffix` after it is dropped) or the web V2 one (`hhXX-…/….V2`, from `/api/client/clientv2url`); both are sent as is and the prefix picks the hotel; without it (and without `--demo`) the client opens its login screen to paste one |
 | `--hotel com|de|com.br|…` | hotel when the ticket has no prefix |
 | `--fingerprint`, `OC_FINGERPRINT` | browser fingerprint (`x-habbo-fingerprint`) the ticket was issued for |
 | `--var key=value` | override an external variable (repeatable), e.g. `custom.chat.styles.enabled=true` |
