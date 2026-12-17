@@ -83,6 +83,7 @@ pub enum Event {
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired_menu::MenuLink),
     WiredMenuButtonChanged,
+    OpenAvatarEditor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -475,6 +476,7 @@ pub struct Me {
     pub id: i32,
     pub name: String,
     pub figure: String,
+    pub gender: String,
     pub club_level: i32,
     pub security_level: i32,
     pub ambassador: bool,
