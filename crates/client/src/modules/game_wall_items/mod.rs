@@ -162,13 +162,16 @@ impl Module<Client> for WallItems {
                 ctx.state.furni.wall.clear();
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) => {
-                let (Some(Placement::MoveWall(id)), Some(spot)) = (ctx.state.placing, ctx.state.hover_wall) else { return };
-                ctx.state.placing = None;
-                if let Some(item) = self.items.get_mut(&id) {
-                    item.spot = spot;
-                    item.motion = None;
-                    item.visual.set_direction(spot.direction());
+                let Some(Placement::MoveWall(id)) = ctx.state.placing else { return };
+                if ctx.state.pointer_captured {
+                    return;
                 }
+                ctx.state.placing = None;
+                let Some(item) = self.items.get_mut(&id) else { return };
+                let spot = ctx.state.hover_wall.unwrap_or(item.spot);
+                item.spot = spot;
+                item.motion = None;
+                item.visual.set_direction(spot.direction());
                 ctx.send("MoveWallItem", |w| {
                     w.int(id).str(&spot.to_location_string());
                 });

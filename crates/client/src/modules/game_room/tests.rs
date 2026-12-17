@@ -171,3 +171,36 @@ fn room_info_for_the_entered_room_does_not_reopen_it() {
     guest_room_result(&mut engine, false, true);
     assert!(sent(&mut engine).contains(&"OpenFlatConnection"));
 }
+
+#[test]
+fn tile_picking_hits_the_floor_plane_and_ignores_furni_stacks() {
+    use glam::{DVec2, DVec3};
+    use proto::messages::HeightMap;
+    use room::heightmap::FloorMap;
+
+    let mut view = super::RoomView::new(ROOM, "model_test".into());
+    view.set_floor(FloorMap::parse("xxxxxx\rx0000x\rx0000x\rx0020x\rx0000x\rxxxxxx\r", false, -1));
+    let stacked = 3 * 256;
+    let mut heights = vec![0i16; 36];
+    for (x, y) in [(2, 2), (3, 3)] {
+        heights[y * 6 + x] = stacked;
+    }
+    heights[2 * 6 + 1] = 0x4000;
+    view.set_stack(HeightMap { width: 6, heights });
+    for (x, y, z) in [(2, 1, 0.0), (2, 2, 0.0), (3, 3, 2.0), (1, 3, 0.0), (4, 4, 0.0), (4, 1, 0.0)] {
+        let (sx, sy, _) = view.screen(DVec3::new(x as f64, y as f64, z)).unwrap();
+        assert_eq!(view.pick_floor(DVec2::new(sx, sy + 4.0)), Some((x, y, z)), "tile {x},{y}");
+    }
+    assert_eq!(view.pick(DVec2::new(9000.0, 9000.0)), None);
+}
+
+#[test]
+fn a_raised_tile_in_front_takes_the_click_over_the_tile_behind_it() {
+    use glam::{DVec2, DVec3};
+    use room::heightmap::FloorMap;
+
+    let mut view = super::RoomView::new(ROOM, "model_test".into());
+    view.set_floor(FloorMap::parse("xxxxxx\rx0000x\rx0000x\rx0020x\rx0000x\rxxxxxx\r", false, -1));
+    let (sx, sy, _) = view.screen(DVec3::new(1.0, 1.0, 0.0)).unwrap();
+    assert_eq!(view.pick_floor(DVec2::new(sx, sy + 4.0)), Some((3, 3, 2.0)));
+}
