@@ -1,0 +1,74 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NotificationStyle {
+    Info,
+    Achievement,
+    BadgeReceived,
+    Respect,
+    RecyclerFinished,
+    PetLevel,
+    RoomMessagesPosted,
+    SoundMachine,
+    Wired,
+}
+
+impl NotificationStyle {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Info => "info",
+            Self::Achievement => "achievement",
+            Self::BadgeReceived => "badge_received",
+            Self::Respect => "respect",
+            Self::RecyclerFinished => "recyclerok",
+            Self::PetLevel => "petlevel",
+            Self::RoomMessagesPosted => "roommessagesposted",
+            Self::SoundMachine => "soundmachine",
+            Self::Wired => "wired",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum NotificationIcon {
+    #[default]
+    Style,
+    Asset(String),
+    Badge(String),
+    Url(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Notification {
+    pub text: String,
+    pub style: NotificationStyle,
+    pub icon: NotificationIcon,
+    pub link: Option<String>,
+    pub display_ms: Option<u32>,
+}
+
+impl Notification {
+    pub fn new(text: impl Into<String>, style: NotificationStyle) -> Self {
+        Self { text: text.into(), style, icon: NotificationIcon::Style, link: None, display_ms: None }
+    }
+
+    pub fn icon(mut self, icon: NotificationIcon) -> Self {
+        self.icon = icon;
+        self
+    }
+
+    pub fn link(mut self, link: impl Into<String>) -> Self {
+        self.link = Some(link.into());
+        self
+    }
+
+    pub fn display_ms(mut self, ms: u32) -> Self {
+        self.display_ms = Some(ms);
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HelpRequest {
+    Toggle,
+    ReportUser { user_id: i32 },
+    ReportRoom { room_id: i32, name: String },
+}

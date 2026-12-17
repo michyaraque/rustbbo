@@ -14,6 +14,7 @@ use ui::skin::Descriptions;
 use ui::text::TextStyles;
 
 use crate::engine::text::FontFace;
+use crate::help_content::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
 use serde::Deserialize;
 
 pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/140_classic-js-017c98ab5911/generated";
@@ -391,6 +392,8 @@ pub struct UiContent {
     pub wired_style: Layout,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
+    pub notifications: NotificationLayouts,
+    pub help: HelpLayouts,
 }
 
 impl UiContent {
@@ -409,6 +412,8 @@ impl UiContent {
             Bundle::load(http, root, "user-defined-room-events-com")?,
             Bundle::load(http, root, "friend-list-com")?,
             Bundle::load(http, root, "messenger-com")?,
+            Bundle::load(http, root, NOTIFICATIONS_BUNDLE)?,
+            Bundle::load(http, root, HELP_BUNDLE)?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -522,6 +527,11 @@ impl UiContent {
             input: parse(0, "illumina_input_xml")?,
             timestamp: parse(0, "updating_timestamp_xml")?,
         };
+        let notices = bundles.iter().position(|b| b.url("layout_notification_xml").is_some()).unwrap_or_default();
+        let help = bundles.iter().position(|b| b.url("topics_flow_help_xml").is_some()).unwrap_or_default();
+        let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
+        let notifications = NotificationLayouts::load(&|name| parse(notices, name), config)?;
+        let help = HelpLayouts::load(&|name| parse(help, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -568,6 +578,8 @@ impl UiContent {
             wired_style,
             friend_list,
             messenger,
+            notifications,
+            help,
         })
     }
 

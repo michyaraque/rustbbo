@@ -5,6 +5,7 @@ mod groups;
 mod messenger;
 mod music;
 mod navigator;
+mod notices;
 mod path;
 mod pets;
 mod quests;

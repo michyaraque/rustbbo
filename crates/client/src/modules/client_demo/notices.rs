@@ -1,0 +1,66 @@
+use proto::messages::{CallForHelp, CfhCategory, CfhTopic, NotificationDialog, write_motd};
+use proto::wire::Reader;
+
+use super::room::Sink;
+
+const ALMA_INDEX: i32 = 2;
+const ALMA_LINES: [&str; 2] = ["this demo line can be reported", "and so can this one"];
+const MOTD: [&str; 2] = ["Welcome to the demo hotel.", "Messages of the day appear in this window."];
+
+fn topic(name: &str, id: i32) -> CfhTopic {
+    CfhTopic { name: name.into(), id, consequence: "mods".into() }
+}
+
+fn categories() -> Vec<CfhCategory> {
+    vec![
+        CfhCategory { name: "trolling_bad_behavior".into(), topics: vec![topic("bullying", 6), topic("trolling", 9)] },
+        CfhCategory { name: "scamming".into(), topics: vec![topic("scamsites", 14)] },
+    ]
+}
+
+pub fn send_topics(out: &mut impl Sink) -> Result<(), String> {
+    let categories = categories();
+    out.send("CfhTopicsInit", |w| {
+        w.int(categories.len() as i32);
+        for c in &categories {
+            c.write(w);
+        }
+    })
+}
+
+pub fn call_for_help(out: &mut impl Sink, r: &mut Reader) -> Result<(), String> {
+    let call = CallForHelp::parse(r).map_err(|e| e.to_string())?;
+    log::info!("demo hotel: call for help on topic {} with {} chat lines", call.topic_id, call.chats.len());
+    let dialog = NotificationDialog {
+        kind: "cfh.created".into(),
+        parameters: vec![("message".into(), "Your report was received by the demo hotel.".into())],
+    };
+    out.send("NotificationDialog", |w| dialog.write(w))
+}
+
+pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
+    match text.trim() {
+        ":badge" => {
+            out.send("BadgeReceived", |w| {
+                w.int(91).str("ACH_Motto1").int(0).int(0);
+            })?;
+            out.send("AchievementNotification", |w| {
+                w.int(0).int(2).int(92).str("ACH_Login2").int(10).int(5).int(0).int(1).int(4);
+                w.str("ACH_Login1").str("identity").bool(false).int(0).int(0);
+            })?;
+        }
+        ":motd" => out.send("MOTDNotification", |w| write_motd(w, &MOTD))?,
+        ":alert" => out.send("Moderator", |w| {
+            w.str("This is an invented moderation message for the demo hotel.").str("");
+        })?,
+        ":report" => {
+            for line in ALMA_LINES {
+                out.send("Chat", |w| {
+                    w.int(ALMA_INDEX).str(line).int(0).int(0).int(0).int(0);
+                })?;
+            }
+        }
+        _ => return Ok(false),
+    }
+    Ok(true)
+}
