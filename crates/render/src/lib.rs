@@ -5,6 +5,7 @@ mod compose;
 pub mod filter;
 mod gpu_timer;
 mod quad;
+mod retained;
 mod zoom_proxy;
 
 use atlas::Atlas;
@@ -18,6 +19,7 @@ use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;
 pub use quad::{Blend, Clip, DrawList, FilterId, ZoomProxy, Quad, intern};
+pub use retained::Retained;
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
