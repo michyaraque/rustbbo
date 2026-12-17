@@ -15,6 +15,7 @@ use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
+use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
 use crate::view::Painter;
 
@@ -54,9 +55,12 @@ pub enum Event {
     RoomEntered { room_id: i32 },
     RoomLeft,
     ToggleChatHistory,
+    ToggleSettings,
+    ToggleRoomInfo,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
+    Confirmed(ConfirmAction),
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
@@ -88,10 +92,17 @@ pub struct Flight {
     pub image: Vec<render::Quad>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AlertKind {
     Alert,
     Confirm,
+    Simple { subtitle: String },
+    ConfirmThen(ConfirmAction),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfirmAction {
+    ReplenishRespect,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -234,7 +245,9 @@ pub struct State {
     pub pointer_captured: bool,
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
+    pub preferences: Preferences,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub wallet: crate::wallet::Wallet,
     pub exit: bool,
 }
 

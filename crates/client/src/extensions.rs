@@ -6,6 +6,7 @@ pub const WIDTH: i32 = 192;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Extension {
     Purse,
+    Settings,
     RoomGroupInfo,
     RoomEvent,
     QuestTracker(u32),
@@ -13,7 +14,7 @@ pub enum Extension {
 
 impl Extension {
     fn listed_on_landing_view(self) -> bool {
-        matches!(self, Self::Purse)
+        matches!(self, Self::Purse | Self::Settings)
     }
 }
 
@@ -28,6 +29,13 @@ impl Extensions {
         match self.attached.iter_mut().find(|(e, _)| *e == id) {
             Some(entry) => entry.1 = height,
             None => self.attached.push((id, height)),
+        }
+    }
+
+    pub fn attach_at(&mut self, id: Extension, height: i32, slot: usize) {
+        match self.attached.iter_mut().find(|(e, _)| *e == id) {
+            Some(entry) => entry.1 = height,
+            None => self.attached.insert(slot.min(self.attached.len()), (id, height)),
         }
     }
 
@@ -78,5 +86,17 @@ mod tests {
         x.set_landing_view(true);
         assert_eq!(x.top(Extension::RoomEvent), None);
         assert_eq!(x.top(Extension::Purse), Some(-5));
+    }
+
+    #[test]
+    fn settings_take_the_fixed_slot_below_the_purse() {
+        let mut x = Extensions::default();
+        x.attach(Extension::Purse, 77);
+        x.attach(Extension::RoomEvent, 25);
+        x.attach_at(Extension::Settings, 36, 1);
+        assert_eq!(x.top(Extension::Settings), Some(74));
+        assert_eq!(x.top(Extension::RoomEvent), Some(74 + 38));
+        x.set_landing_view(true);
+        assert_eq!(x.top(Extension::Settings), Some(74));
     }
 }

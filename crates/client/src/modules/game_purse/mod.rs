@@ -4,9 +4,9 @@ use ui::window::Window;
 
 use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::wallet::{DUCKETS, Wallet};
 use crate::windows::WindowPainter;
 
-const DUCKETS: i32 = 0;
 const DIAMONDS: i32 = 5;
 const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
 const DUCKETS_INFO: &str = "ducket_info";
@@ -37,8 +37,6 @@ fn classify(path: &[String]) -> Option<PurseClick> {
 #[derive(Default)]
 pub struct Purse {
     window: Option<Window>,
-    credits: i32,
-    points: Vec<(i32, i32)>,
     dirty: bool,
 }
 
@@ -51,20 +49,8 @@ impl ModuleDef<Client> for Purse {
 }
 
 impl Purse {
-    fn set_points(&mut self, kind: i32, amount: i32) {
-        match self.points.iter_mut().find(|(k, _)| *k == kind) {
-            Some(entry) => entry.1 = amount,
-            None => self.points.push((kind, amount)),
-        }
-        self.dirty = true;
-    }
-
-    fn points(&self, kind: i32) -> i32 {
-        self.points.iter().find(|(k, _)| *k == kind).map_or(0, |(_, v)| *v)
-    }
-
-    fn refresh(&mut self, club: String) {
-        let (credits, duckets, diamonds) = (self.credits, self.points(DUCKETS), self.points(DIAMONDS));
+    fn refresh(&mut self, wallet: &Wallet, club: String) {
+        let (credits, duckets, diamonds) = (wallet.credits, wallet.points(DUCKETS), wallet.points(DIAMONDS));
         let Some(window) = self.window.as_mut() else { return };
         window.caption("credit_count", credits.to_string());
         window.caption("ducket_count", duckets.to_string());
@@ -76,23 +62,26 @@ impl Purse {
 }
 
 impl Module<Client> for Purse {
-    fn packet(&mut self, _ctx: &mut Ctx, name: &str, r: &mut Reader) {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        let wallet = &mut ctx.state.wallet;
         match name {
             "CreditBalance" => {
                 if let Ok(balance) = r.str() {
-                    self.credits = balance.split('.').next().and_then(|v| v.parse().ok()).unwrap_or(0);
+                    wallet.credits = balance.split('.').next().and_then(|v| v.parse().ok()).unwrap_or(0);
                     self.dirty = true;
                 }
             }
             "ActivityPoints" => {
                 for _ in 0..r.int().unwrap_or(0).max(0) {
                     let (Ok(kind), Ok(amount)) = (r.int(), r.int()) else { break };
-                    self.set_points(kind, amount);
+                    wallet.set_points(kind, amount);
+                    self.dirty = true;
                 }
             }
             "ActivityPointNotification" => {
                 if let (Ok(amount), Ok(_), Ok(kind)) = (r.int(), r.int(), r.int()) {
-                    self.set_points(kind, amount);
+                    wallet.set_points(kind, amount);
+                    self.dirty = true;
                 }
             }
             _ => {}
@@ -106,6 +95,7 @@ impl Module<Client> for Purse {
             Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
             Event::Click { x, y } => match window.hit(x as i32, y as i32).as_deref().and_then(classify) {
                 Some(PurseClick::Logout) => ctx.state.exit = true,
+                Some(PurseClick::Settings) => ctx.emit(Event::ToggleSettings),
                 Some(PurseClick::Duckets) => ctx.emit(Event::OpenCatalogPage(DUCKETS_INFO.into())),
                 Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
                 Some(other) => log::info!("purse: {other:?} is not ported yet"),
@@ -123,7 +113,7 @@ impl Module<Client> for Purse {
             self.dirty = true;
         }
         if self.dirty {
-            self.refresh(boot.gamedata.texts.get(ZERO_CLUB).unwrap_or_else(|| "Get".into()));
+            self.refresh(&ctx.state.wallet, boot.gamedata.texts.get(ZERO_CLUB).unwrap_or_else(|| "Get".into()));
             if let Some(window) = self.window.as_mut() {
                 crate::windows::autosize(window, ui, &mut ctx.state.text);
             }
