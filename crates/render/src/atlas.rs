@@ -1,4 +1,4 @@
-use etagere::{AllocId, BucketedAtlasAllocator, size2};
+use etagere::{AllocId, AtlasAllocator, size2};
 
 const PAD: i32 = 1;
 
@@ -34,31 +34,66 @@ impl TexRect {
     }
 }
 
-pub(crate) struct Page {
-    alloc: BucketedAtlasAllocator,
-    pub texture: wgpu::Texture,
-    pub bind_group: wgpu::BindGroup,
+struct Layer {
+    alloc: AtlasAllocator,
     live: u32,
 }
 
 pub struct Atlas {
-    pub(crate) pages: Vec<Option<Page>>,
+    layers: Vec<Option<Layer>>,
+    texture: wgpu::Texture,
+    bind_group: wgpu::BindGroup,
+    capacity: u32,
+    max_layers: u32,
     pub page_size: u32,
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     used_bytes: u64,
 }
 
+const GROW: u32 = 2;
+
+fn layer_texture(device: &wgpu::Device, size: u32, layers: u32) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("atlas"),
+        size: wgpu::Extent3d { width: size, height: size, depth_or_array_layers: layers },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+        texture_binding_view_dimension: Some(wgpu::TextureViewDimension::D2Array),
+    })
+}
+
+fn bind(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, sampler: &wgpu::Sampler, texture: &wgpu::Texture) -> wgpu::BindGroup {
+    let view =
+        texture.create_view(&wgpu::TextureViewDescriptor { dimension: Some(wgpu::TextureViewDimension::D2Array), ..Default::default() });
+    device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("atlas"),
+        layout,
+        entries: &[
+            wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
+            wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(sampler) },
+        ],
+    })
+}
+
 impl Atlas {
     pub fn new(device: &wgpu::Device, layout: wgpu::BindGroupLayout) -> Self {
         let page_size = device.limits().max_texture_dimension_2d.min(2048);
+        let max_layers = device.limits().max_texture_array_layers.min(u16::MAX as u32 - 1);
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("atlas sampler"),
             mag_filter: wgpu::FilterMode::Nearest,
             min_filter: wgpu::FilterMode::Nearest,
             ..Default::default()
         });
-        Self { pages: Vec::new(), page_size, layout, sampler, used_bytes: 0 }
+        let capacity = GROW;
+        let texture = layer_texture(device, page_size, capacity);
+        let bind_group = bind(device, &layout, &sampler, &texture);
+        Self { layers: Vec::new(), texture, bind_group, capacity, max_layers, page_size, layout, sampler, used_bytes: 0 }
     }
 
     pub fn used_bytes(&self) -> u64 {
@@ -66,36 +101,44 @@ impl Atlas {
     }
 
     pub fn page_count(&self) -> usize {
-        self.pages.iter().filter(|p| p.is_some()).count()
+        self.layers.iter().filter(|p| p.is_some()).count()
     }
 
     pub fn resident_bytes(&self) -> u64 {
-        self.page_count() as u64 * (self.page_size as u64).pow(2) * 4
+        self.capacity as u64 * (self.page_size as u64).pow(2) * 4
     }
 
-    fn new_page(&self, device: &wgpu::Device) -> Page {
-        let texture = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("atlas page"),
-            size: wgpu::Extent3d { width: self.page_size, height: self.page_size, depth_or_array_layers: 1 },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-            texture_binding_view_dimension: None,
-        });
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("atlas page"),
-            layout: &self.layout,
-            entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&view) },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::Sampler(&self.sampler) },
-            ],
-        });
+    fn resize(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, capacity: u32) {
+        let texture = layer_texture(device, self.page_size, capacity);
+        let kept = self.capacity.min(capacity);
+        let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("atlas resize") });
+        encoder.copy_texture_to_texture(
+            self.texture.as_image_copy(),
+            texture.as_image_copy(),
+            wgpu::Extent3d { width: self.page_size, height: self.page_size, depth_or_array_layers: kept },
+        );
+        queue.submit([encoder.finish()]);
+        self.bind_group = bind(device, &self.layout, &self.sampler, &texture);
+        self.texture = texture;
+        self.capacity = capacity;
+    }
+
+    fn open_layer(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) -> Option<usize> {
+        let slot = self.layers.iter().position(Option::is_none).unwrap_or(self.layers.len());
+        if slot as u32 >= self.capacity {
+            if self.capacity >= self.max_layers {
+                return None;
+            }
+            self.resize(device, queue, (self.capacity + GROW).min(self.max_layers));
+        }
         let s = self.page_size as i32;
-        Page { alloc: BucketedAtlasAllocator::new(size2(s, s)), texture, bind_group, live: 0 }
+        let layer = Layer { alloc: AtlasAllocator::new(size2(s, s)), live: 0 };
+        if slot == self.layers.len() {
+            self.layers.push(Some(layer));
+        } else {
+            self.layers[slot] = Some(layer);
+        }
+        Some(slot)
     }
 
     pub fn insert(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, w: u32, h: u32, rgba: &[u8]) -> Option<Region> {
@@ -105,9 +148,9 @@ impl Atlas {
             return None;
         }
         let mut found = None;
-        for (i, page) in self.pages.iter_mut().enumerate() {
-            if let Some(page) = page
-                && let Some(a) = page.alloc.allocate(size2(pw, ph))
+        for (i, layer) in self.layers.iter_mut().enumerate() {
+            if let Some(layer) = layer
+                && let Some(a) = layer.alloc.allocate(size2(pw, ph))
             {
                 found = Some((i, a));
                 break;
@@ -116,18 +159,12 @@ impl Atlas {
         let (index, alloc) = match found {
             Some(f) => f,
             None => {
-                let mut page = self.new_page(device);
-                let a = page.alloc.allocate(size2(pw, ph)).expect("fits in an empty page");
-                let slot = self.pages.iter().position(Option::is_none).unwrap_or_else(|| {
-                    self.pages.push(None);
-                    self.pages.len() - 1
-                });
-                self.pages[slot] = Some(page);
+                let slot = self.open_layer(device, queue)?;
+                let a = self.layers[slot].as_mut()?.alloc.allocate(size2(pw, ph))?;
                 (slot, a)
             }
         };
-        let page = self.pages[index].as_mut().unwrap();
-        page.live += 1;
+        self.layers[index].as_mut()?.live += 1;
         let region = Region {
             id: alloc.id,
             rect: TexRect {
@@ -141,9 +178,9 @@ impl Atlas {
         if w > 0 && h > 0 {
             queue.write_texture(
                 wgpu::TexelCopyTextureInfo {
-                    texture: &page.texture,
+                    texture: &self.texture,
                     mip_level: 0,
-                    origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: 0 },
+                    origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: index as u32 },
                     aspect: wgpu::TextureAspect::All,
                 },
                 rgba,
@@ -157,19 +194,33 @@ impl Atlas {
 
     pub fn remove(&mut self, region: Region) {
         let index = region.rect.page as usize;
-        let Some(Some(page)) = self.pages.get_mut(index) else {
+        let Some(Some(layer)) = self.layers.get_mut(index) else {
             return;
         };
-        page.alloc.deallocate(region.id);
-        page.live -= 1;
+        layer.alloc.deallocate(region.id);
+        layer.live -= 1;
         self.used_bytes -= region.rect.w as u64 * region.rect.h as u64 * 4;
-        if page.live == 0 {
-            self.pages[index] = None;
+        if layer.live == 0 {
+            self.layers[index] = None;
+            while matches!(self.layers.last(), Some(None)) {
+                self.layers.pop();
+            }
         }
     }
 
-    pub(crate) fn bind_group(&self, page: u16) -> Option<&wgpu::BindGroup> {
-        self.pages.get(page as usize)?.as_ref().map(|p| &p.bind_group)
+    pub fn shrink(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        let needed = (self.layers.len() as u32).max(1).next_multiple_of(GROW);
+        if needed + GROW <= self.capacity {
+            self.resize(device, queue, needed);
+        }
+    }
+
+    pub fn contains(&self, layer: u16) -> bool {
+        matches!(self.layers.get(layer as usize), Some(Some(_)))
+    }
+
+    pub(crate) fn bind_group(&self) -> &wgpu::BindGroup {
+        &self.bind_group
     }
 }
 

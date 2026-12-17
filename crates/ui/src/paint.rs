@@ -146,11 +146,16 @@ impl<'a, S: Skins> Painter<'a, S> {
             (false, true) => narrow(inherited.forced, rect),
             (false, false) => inherited.forced,
         };
-        if out.is_empty() || self.clip != clip {
+        let culled = clip.is_some_and(|c| {
+            let visible = c.intersect(rect);
+            visible.w == 0 || visible.h == 0
+        });
+        if !culled && (out.is_empty() || self.clip != clip) {
             self.clip = clip;
             out.push(Command::Clip(clip));
         }
         match &*node.kind {
+            _ if culled => {}
             "text" | "input" | "password" | "label" | "formatted_text" | "html" | "link" => {
                 if node.background {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND) & 0xFF_FFFF, effect: local });
@@ -290,7 +295,7 @@ mod tests {
                 _ => {}
             }
         }
-        assert_eq!(clips[2], (Rect::new(8, -12, 10, 10), Some(Rect::new(8, 8, 10, 0))));
-        assert_eq!(clips[3], (Rect::new(8, -12, 10, 10), Some(Rect::new(8, -12, 10, 10))));
+        assert_eq!(clips.len(), 3);
+        assert_eq!(clips[2], (Rect::new(8, -12, 10, 10), Some(Rect::new(8, -12, 10, 10))));
     }
 }

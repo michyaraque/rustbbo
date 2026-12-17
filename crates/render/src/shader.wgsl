@@ -21,7 +21,7 @@ struct Chain {
 
 @group(0) @binding(0) var<uniform> globals: Globals;
 @group(0) @binding(1) var<uniform> chains: array<Chain, 16>;
-@group(1) @binding(0) var page: texture_2d<f32>;
+@group(1) @binding(0) var page: texture_2d_array<f32>;
 @group(1) @binding(1) var page_sampler: sampler;
 
 struct Instance {
@@ -35,6 +35,7 @@ struct Instance {
     @location(7) add: vec4<f32>,
     @location(8) clip: vec4<f32>,
     @location(9) chain: u32,
+    @location(10) layer: u32,
 };
 
 struct VsOut {
@@ -48,6 +49,7 @@ struct VsOut {
     @location(6) @interpolate(flat) clip_mode: f32,
     @location(7) @interpolate(flat) greyscale: f32,
     @location(8) @interpolate(flat) chain: u32,
+    @location(9) @interpolate(flat) layer: u32,
 };
 
 @vertex
@@ -77,6 +79,7 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.greyscale = select(0.0, 1.0, mode >= 4.0);
     out.clip_mode = mode - out.greyscale * 4.0;
     out.chain = inst.chain;
+    out.layer = inst.layer;
     return out;
 }
 
@@ -105,7 +108,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (in.chain > 0u) {
         return filtered(in, uv, size);
     }
-    var texel = textureSampleLevel(page, page_sampler, uv, 0.0);
+    var texel = textureSampleLevel(page, page_sampler, uv, in.layer, 0.0);
     if (in.greyscale > 0.5) {
         texel = vec4(vec3(dot(texel.rgb, vec3(0.212671, 0.71516, 0.072169))), texel.a);
     }
@@ -118,7 +121,7 @@ fn fs_darken(in: VsOut) -> @location(0) vec4<f32> {
     let half_texel = 0.5 / size;
     let f = clamp(fract(in.t), vec2(0.0), vec2(1.0));
     let uv = clamp(in.uv_rect.xy + f * in.uv_rect.zw, in.uv_rect.xy + half_texel, in.uv_rect.xy + in.uv_rect.zw - half_texel);
-    let texel = textureSampleLevel(page, page_sampler, uv, 0.0);
+    let texel = textureSampleLevel(page, page_sampler, uv, in.layer, 0.0);
     let a = texel.a * in.color.a;
     let straight = select(vec3(1.0), texel.rgb / max(texel.a, 1e-5), texel.a > 0.0);
     return vec4(vec3(1.0) - a * (vec3(1.0) - straight * in.color.rgb), 1.0);
@@ -141,13 +144,14 @@ struct Source {
     lo: vec2<i32>,
     hi: vec2<i32>,
     tint: vec4<f32>,
+    layer: u32,
 };
 
 fn stage_input(src: Source, p: vec2<i32>, f: Chain) -> vec4<f32> {
     if (any(p < src.lo) || any(p >= src.hi)) {
         return vec4(0.0);
     }
-    var c = q8(textureLoad(page, p, 0) * vec4(src.tint.rgb * src.tint.a, src.tint.a));
+    var c = q8(textureLoad(page, p, src.layer, 0) * vec4(src.tint.rgb * src.tint.a, src.tint.a));
     if (f.flags.x > 0.5) {
         c = apply_matrix(c, f.before);
     }
@@ -189,7 +193,7 @@ fn filtered(in: VsOut, uv: vec2<f32>, size: vec2<f32>) -> vec4<f32> {
     let f = chains[in.chain - 1u];
     let p = vec2<i32>(floor(uv * size));
     let origin = vec2<i32>(round(in.uv_rect.xy * size));
-    let src = Source(origin, origin + vec2<i32>(round(in.uv_rect.zw * size)), in.color);
+    let src = Source(origin, origin + vec2<i32>(round(in.uv_rect.zw * size)), in.color, in.layer);
     var c = stage_input(src, p, f);
     if (f.flags.y > 0.5) {
         let glow_alpha = f.glow_color.a * clamp((1.0 - blurred_alpha(src, p, f)) * f.flags.w, 0.0, 1.0);

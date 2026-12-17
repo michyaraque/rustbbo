@@ -28,6 +28,7 @@ struct Instance {
     add: [u8; 4],
     clip: [f32; 4],
     filter: u32,
+    layer: u32,
 }
 
 #[repr(C)]
@@ -38,7 +39,6 @@ struct Globals {
 }
 
 struct Batch {
-    page: u16,
     blend: Blend,
     range: std::ops::Range<u32>,
 }
@@ -104,7 +104,7 @@ impl Renderer {
                     visibility: wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Texture {
                         sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                        view_dimension: wgpu::TextureViewDimension::D2,
+                        view_dimension: wgpu::TextureViewDimension::D2Array,
                         multisampled: false,
                     },
                     count: None,
@@ -123,7 +123,7 @@ impl Renderer {
             immediate_size: 0,
         });
         let attributes = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32
+            0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Float32x2, 5 => Unorm8x4, 6 => Float32x2, 7 => Unorm8x4, 8 => Float32x4, 9 => Uint32, 10 => Uint32
         ];
         let make = |label: &str, blend: wgpu::BlendState, fragment: &str| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -290,12 +290,13 @@ impl Renderer {
     }
 
     pub fn render(&mut self, target: &wgpu::TextureView, size: (u32, u32), zoom: u32, list: &DrawList) {
+        self.atlas.shrink(&self.device, &self.queue);
         let page_size = self.atlas.page_size;
         self.staging.clear();
         self.batches.clear();
         self.filter_table.clear();
         for q in &list.quads {
-            if self.atlas.bind_group(q.tex.page).is_none() {
+            if !self.atlas.contains(q.tex.page) {
                 continue;
             }
             let i = self.staging.len() as u32;
@@ -311,10 +312,11 @@ impl Renderer {
                 add: [q.add[0], q.add[1], q.add[2], clip_mode | if q.greyscale { GREYSCALE } else { 0 }],
                 clip,
                 filter: self.filter_table.index(q.filter),
+                layer: q.tex.page as u32,
             });
             match self.batches.last_mut() {
-                Some(b) if b.page == q.tex.page && b.blend == q.blend => b.range.end = i + 1,
-                _ => self.batches.push(Batch { page: q.tex.page, blend: q.blend, range: i..i + 1 }),
+                Some(b) if b.blend == q.blend => b.range.end = i + 1,
+                _ => self.batches.push(Batch { blend: q.blend, range: i..i + 1 }),
             }
         }
         let needed = self.staging.len() as u64;
@@ -350,6 +352,7 @@ impl Renderer {
             });
             if needed > 0 {
                 pass.set_bind_group(0, &self.globals_bg, &[]);
+                pass.set_bind_group(1, self.atlas.bind_group(), &[]);
                 pass.set_vertex_buffer(0, self.instances.slice(..));
                 for b in &self.batches {
                     pass.set_pipeline(match b.blend {
@@ -358,7 +361,6 @@ impl Renderer {
                         Blend::Darken => &self.darken,
                         Blend::Multiply => &self.multiply,
                     });
-                    pass.set_bind_group(1, self.atlas.bind_group(b.page).unwrap(), &[]);
                     pass.draw(0..6, b.range.clone());
                 }
             }
