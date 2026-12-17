@@ -6,7 +6,6 @@ mod members;
 mod room_info;
 mod view;
 
-use ahash::AHashMap;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
@@ -111,11 +110,11 @@ struct MemberSearch {
 #[derive(Default)]
 pub struct Groups {
     images: BadgeImages,
-    badges: AHashMap<i32, String>,
     details: Dialog,
     shown: Option<GroupDetails>,
     room: RoomGroupInfo,
     members: Dialog,
+    club: Dialog,
     search: MemberSearch,
     kick: Option<Kick>,
     confirms: Vec<Confirm>,
@@ -150,8 +149,34 @@ fn texts(ctx: &Ctx) -> Option<Texts> {
 }
 
 impl Groups {
-    fn badge_code(&self, group_id: i32, code: &str) -> String {
-        self.badges.get(&group_id).cloned().unwrap_or_else(|| code.to_string())
+    fn on_group_badge(&mut self, ctx: &mut Ctx, group_id: i32, code: String) {
+        if let Some(group) = self.shown.as_mut().filter(|g| g.group_id == group_id) {
+            group.badge_code = code.clone();
+            let asset = self.images.asset(ctx, &code);
+            if let Some(logo) = self.details.window.as_mut().and_then(|w| w.node_mut("group_logo")) {
+                view::badge_widget(logo, asset.as_deref());
+            }
+        }
+        if let Some(group) = self.room.group.as_mut().filter(|g| g.group_id == group_id) {
+            group.badge_code = code.clone();
+            self.refresh_room(ctx);
+        }
+        if let Some(data) = self.search.data.as_mut().filter(|d| d.group_id == group_id) {
+            data.badge_code = code.clone();
+            let asset = self.images.asset(ctx, &code);
+            if let Some(logo) = self.members.window.as_mut().and_then(|w| w.node_mut("group_logo")) {
+                view::badge_widget(logo, asset.as_deref());
+            }
+        }
+    }
+
+    fn keep_badges(&mut self, ctx: &Ctx) {
+        let shown = self.shown.as_ref().filter(|_| self.details.visible()).map(|g| g.badge_code.clone());
+        let room = self.room.group.as_ref().filter(|_| self.room.visible()).map(|g| g.badge_code.clone());
+        let members = self.search.data.as_ref().filter(|_| self.members.visible()).map(|d| d.badge_code.clone());
+        for code in [shown, room, members].into_iter().flatten() {
+            self.images.asset(ctx, &code);
+        }
     }
 
     fn on_details(&mut self, ctx: &mut Ctx, group: GroupDetails) {
@@ -160,7 +185,7 @@ impl Groups {
         let showing = self.details.visible() && self.shown.as_ref().is_some_and(|g| g.group_id == group.group_id);
         if showing || group.open_details {
             let window = self.details.window.get_or_insert_with(|| details::build(&boot.content.ui.groups));
-            let badge = self.images.asset(ctx, &self.badges.get(&group.group_id).cloned().unwrap_or_else(|| group.badge_code.clone()));
+            let badge = self.images.asset(ctx, &group.badge_code);
             let permissions = details::Permissions {
                 deletion_enabled: texts.flag(DELETION_ENABLED),
                 moderator: ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
@@ -183,7 +208,7 @@ impl Groups {
 
     fn refresh_room(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let code = self.room.group.as_ref().map(|g| self.badge_code(g.group_id, &g.badge_code));
+        let code = self.room.group.as_ref().map(|g| g.badge_code.clone());
         let badge = code.and_then(|c| self.images.asset(ctx, &c));
         self.room.refresh(&boot.content.ui.groups, badge.as_deref());
     }
@@ -338,7 +363,7 @@ impl Groups {
     fn refresh_members(&mut self, ctx: &mut Ctx) {
         let (Some(texts), Some(boot)) = (texts(ctx), ctx.state.boot.clone()) else { return };
         let Some(data) = self.search.data.as_ref() else { return };
-        let badge = self.images.asset(ctx, &self.badge_code(data.group_id, &data.badge_code));
+        let badge = self.images.asset(ctx, &data.badge_code);
         let context = members::Context {
             texts: &texts,
             own_id: ctx.state.me.as_ref().map_or(0, |m| m.id),
@@ -490,6 +515,16 @@ impl Groups {
             ctx.state.focus = None;
             self.navigate_to_input_page(ctx);
         }
+        if let Some(window) = self.club.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)) {
+            let path = window.hit(x, y).unwrap_or_default();
+            if path.iter().any(|p| matches!(p.as_str(), "header_button_close" | "cancel_link_region")) {
+                self.club.close();
+            } else if path.iter().any(|p| matches!(p.as_str(), "join_button" | "more_info_link_region")) {
+                log::info!("club required: opening the club center is not ported yet");
+                self.club.close();
+            }
+            return;
+        }
         if let Some(window) = self.details.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)) {
             if let Some(action) = window.hit(x, y).and_then(|p| details::classify(&p)) {
                 self.details_action(ctx, action);
@@ -518,6 +553,15 @@ impl Groups {
                 }
             }
         }
+    }
+
+    fn show_club_required(&mut self, ctx: &Ctx, manage: bool) {
+        let (Some(boot), Some(texts)) = (ctx.state.boot.as_ref(), texts(ctx)) else { return };
+        let window = self.club.window.get_or_insert_with(|| Window::new(boot.content.ui.groups.club_required.root.clone()));
+        let key = if manage { "${group.hcrequired.info.manage}" } else { "${group.hcrequired.info.join}" };
+        window.caption("info_txt", texts.localize(key));
+        window.visible = true;
+        window.arrange();
     }
 
     fn on_room_info(&mut self, ctx: &mut Ctx, group_id: i32) {
@@ -609,7 +653,7 @@ impl Module<Client> for Groups {
             "GroupJoinFailed" => {
                 let reason = r.int().unwrap_or(0);
                 if reason == JOIN_FAIL_CLUB {
-                    log::info!("group join needs club: the club required window is not ported yet");
+                    self.show_club_required(ctx, false);
                     return;
                 }
                 alert(ctx, "${group.joinfail.title}", &format!("group.joinfail.{reason}"));
@@ -620,12 +664,8 @@ impl Module<Client> for Groups {
             }
             "RoomReady" => ctx.send("GetGroupBadges", |_| {}),
             "GroupBadges" => {
-                let changed: Vec<(i32, String)> = parse_group_badges(r).unwrap_or_default();
-                for (id, code) in changed {
-                    self.badges.insert(id, code);
-                }
-                if self.room.group.is_some() {
-                    self.refresh_room(ctx);
+                for (id, code) in parse_group_badges(r).unwrap_or_default() {
+                    self.on_group_badge(ctx, id, code);
                 }
             }
             "GuildMembers" => {
@@ -682,16 +722,19 @@ impl Module<Client> for Groups {
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Press { x, y } => {
                 self.members.press(x as i32, y as i32);
+                self.club.press(x as i32, y as i32);
                 self.details.press(x as i32, y as i32);
             }
             Event::Release { .. } => {
                 self.members.drag = None;
+                self.club.drag = None;
                 self.details.drag = None;
             }
             &Event::Hover { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 self.details.hover(x, y);
                 self.members.hover(x, y);
+                self.club.hover(x, y);
                 if let (Some(window), Some(data)) = (self.members.window.as_mut(), self.search.data.as_ref()) {
                     let path = window.hit(x, y);
                     members::hover(window, data, path.as_deref());
@@ -716,6 +759,7 @@ impl Module<Client> for Groups {
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        self.keep_badges(ctx);
         self.images.update(ctx);
         let now = ctx.time();
         let focused = ctx.state.focus.as_ref().filter(|f| f.owner == NAME).map(|f| (f.field, f.text.clone()));
@@ -756,6 +800,7 @@ impl Module<Client> for Groups {
         self.sync_inputs(ctx);
         self.details.center(screen);
         self.members.center(screen);
+        self.club.center(screen);
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
@@ -771,6 +816,9 @@ impl Module<Client> for Groups {
         }
         if let Some(menu) = self.search.menu.as_ref() {
             painter.window(menu, &mut state.ui);
+        }
+        if let Some(w) = self.club.window.as_ref() {
+            painter.window(w, &mut state.ui);
         }
         for dialog in &mut self.confirms {
             if !dialog.placed {
