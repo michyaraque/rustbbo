@@ -231,6 +231,7 @@ pub struct State {
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub exit: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
