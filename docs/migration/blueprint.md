@@ -26,7 +26,7 @@ Status: done, partial, missing.
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
 | html5/protocol.js, HabboMessages | proto::protocol | done (words/wordsFor not applied) |
-| game/communication/messages (2221 files) | proto::messages | partial: room entry, objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired |
+| game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | game/session/furniture (furnidata) | assets::gamedata | done |
 | html5/cache.js | assets::cache, assets::fetch | done |
@@ -112,7 +112,7 @@ Phase E, consolidation
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
-- [ ] entering the own room: furni vanish right after the room loads
+- [x] entering the own room: furni vanish right after the room loads (RoomReady only resets on a new room id, scene disposed on session start, Objects/Items add instead of replace, room info forwards only when not entering, delayed ObjectRemove)
 - [ ] wired window: header and frame drawn wrong at the top (compare with `wired_style_illumina.xml` and `FramePreset`)
 - [ ] wired window: frame menu button does not open (`FramePreset.createMenuPreset`)
 - [ ] wired: selected furni are not highlighted (`RoomObjectHighLighter` shader)
@@ -130,7 +130,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] user context menu: almost no action works
 - [ ] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
 - [ ] trading
-- [ ] pets get stuck while loading in rooms
+- [ ] pets get stuck while loading in rooms: pets have no room visualization yet (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
+- [ ] furniture aliases: handle FurnitureAliases and use the alias in furni download names (RoomContentLoader.getRoomObjectAlias)
 - [ ] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
 - [ ] room tools: previous, next and room history navigation buttons do nothing
 - [ ] room tools: link to this room
