@@ -5,6 +5,7 @@ pub mod bitmap;
 pub mod desktop;
 pub mod dom;
 pub mod dropmenu;
+pub mod edit;
 pub mod expand;
 pub mod html;
 pub mod layout;

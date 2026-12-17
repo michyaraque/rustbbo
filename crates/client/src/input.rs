@@ -1,6 +1,6 @@
 pub const ROOM_DRAG_THRESHOLD: f32 = 15.0;
 pub const DOUBLE_CLICK_MS: u128 = 400;
-const DOUBLE_CLICK_SLOP: f32 = 4.0;
+pub const DOUBLE_CLICK_SLOP: f32 = 4.0;
 
 #[derive(Debug, Clone, Copy)]
 struct Press {

@@ -6,6 +6,7 @@ pub mod area_selection;
 pub mod chat_skins;
 pub mod content;
 pub mod dropdown;
+pub mod editing;
 pub mod engine;
 pub mod extensions;
 pub mod field_errors;

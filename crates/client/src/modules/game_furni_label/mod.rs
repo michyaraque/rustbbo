@@ -210,7 +210,7 @@ impl Module<Client> for FurniLabelWidget {
                 if let Some(f) = ctx.state.focus.as_mut().filter(|f| f.is(NAME, FIELD))
                     && f.text.chars().count() < view::MAX_CHARS
                 {
-                    f.text.push('\n');
+                    f.insert("\n");
                 }
             }
             Event::Hover { x, y } => {

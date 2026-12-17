@@ -15,6 +15,7 @@ use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
+use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 
 const APP_ICON: &[u8] = include_bytes!("../branding/icon.png");
 
@@ -52,6 +53,58 @@ enum Step {
     Move(f32, f32),
     Release(f32, f32),
     Type(String),
+    Key(EditKey, EditModifiers),
+    Enter,
+}
+
+fn named_edit_key(name: &str) -> Option<EditKey> {
+    Some(match name {
+        "left" => EditKey::Left,
+        "right" => EditKey::Right,
+        "up" => EditKey::Up,
+        "down" => EditKey::Down,
+        "home" => EditKey::Home,
+        "end" => EditKey::End,
+        "backspace" => EditKey::Backspace,
+        "delete" => EditKey::Delete,
+        "a" => EditKey::SelectAll,
+        "c" => EditKey::Copy,
+        "x" => EditKey::Cut,
+        _ => return None,
+    })
+}
+
+fn script_key(arg: &str) -> Option<Step> {
+    let lower = arg.to_ascii_lowercase();
+    let mut parts: Vec<&str> = lower.split('+').collect();
+    let name = parts.pop()?;
+    if name == "enter" {
+        return Some(Step::Enter);
+    }
+    let mods = EditModifiers { shift: parts.contains(&"shift"), ctrl: parts.contains(&"ctrl") };
+    let key = named_edit_key(name)?;
+    let shortcut = matches!(key, EditKey::SelectAll | EditKey::Copy | EditKey::Cut);
+    (shortcut == mods.ctrl || !shortcut).then_some(Step::Key(key, mods))
+}
+
+fn edit_key(key: &Key, shortcut: bool) -> Option<EditKey> {
+    match key {
+        Key::Named(NamedKey::ArrowLeft) => Some(EditKey::Left),
+        Key::Named(NamedKey::ArrowRight) => Some(EditKey::Right),
+        Key::Named(NamedKey::ArrowUp) => Some(EditKey::Up),
+        Key::Named(NamedKey::ArrowDown) => Some(EditKey::Down),
+        Key::Named(NamedKey::Home) => Some(EditKey::Home),
+        Key::Named(NamedKey::End) => Some(EditKey::End),
+        Key::Named(NamedKey::Backspace) => Some(EditKey::Backspace),
+        Key::Named(NamedKey::Delete) => Some(EditKey::Delete),
+        Key::Character(c) if shortcut => match c.to_ascii_lowercase().as_str() {
+            "a" => Some(EditKey::SelectAll),
+            "c" => Some(EditKey::Copy),
+            "x" => Some(EditKey::Cut),
+            _ => None,
+        },
+        _ => None,
+    }
 }
 
 fn point(arg: Option<String>) -> Option<(f32, f32)> {
@@ -121,6 +174,7 @@ fn options() -> Options {
             }
             "--double-click" => o.steps.extend(point(args.next()).map(|(x, y)| Step::DoubleClick(x, y))),
             "--type" => o.steps.extend(args.next().map(Step::Type)),
+            "--key" => o.steps.extend(args.next().as_deref().and_then(script_key)),
             "--press" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Press(x, y))),
             "--move" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Move(x, y))),
             "--release" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Release(x, y))),
@@ -166,7 +220,7 @@ fn snapshot(o: Options) {
             next_click = simulated + CLICK_INTERVAL;
             match steps.next() {
                 Some(Step::Click(x, y)) => {
-                    engine.state.focus = None;
+                    engine.blur();
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
@@ -174,7 +228,7 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Release { x, y });
                 }
                 Some(Step::DoubleClick(x, y)) => {
-                    engine.state.focus = None;
+                    engine.blur();
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
@@ -183,7 +237,7 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Release { x, y });
                 }
                 Some(Step::Press(x, y)) => {
-                    engine.state.focus = None;
+                    engine.blur();
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
@@ -198,7 +252,21 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Click { x, y });
                     engine.emit(Event::Release { x, y });
                 }
-                Some(Step::Type(text)) => engine.state.typing().push_str(&text),
+                Some(Step::Type(text)) => {
+                    engine.state.type_text(&text);
+                }
+                Some(Step::Enter) => match engine.state.focus.clone() {
+                    Some(focus) => engine.emit(Event::Submit { focus }),
+                    None => {
+                        let line = std::mem::take(&mut engine.state.input);
+                        engine.emit(Event::Text(line));
+                    }
+                },
+                Some(Step::Key(key, mods)) => {
+                    if let Some(copied) = engine.state.edit(key, mods).clipboard {
+                        log::info!("copied {} chars", copied.chars().count());
+                    }
+                }
                 None => {}
             }
         }
@@ -287,6 +355,7 @@ struct App {
     cursor: (f32, f32),
     pointer: client::input::PointerInput,
     ctrl: bool,
+    shortcut: bool,
     cursor_icon: winit::window::CursorIcon,
 }
 
@@ -460,6 +529,8 @@ impl ApplicationHandler for App {
             WindowEvent::ModifiersChanged(m) => {
                 let state = m.state();
                 self.ctrl = state.control_key();
+                self.shortcut =
+                    if cfg!(target_os = "macos") { state.super_key() } else { state.control_key() && !state.alt_key() };
                 self.engine.state.modifiers =
                     client::host::Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
             }
@@ -478,7 +549,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button, .. } => match (button, state) {
                 (MouseButton::Left, ElementState::Pressed) => {
                     let (x, y) = self.cursor;
-                    self.engine.state.focus = None;
+                    self.engine.blur();
                     self.engine.state.pointer_captured = false;
                     let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
                     self.pointer.press(self.cursor, !room);
@@ -504,10 +575,17 @@ impl ApplicationHandler for App {
                 Key::Character(ref c) if self.ctrl && c == "-" => {
                     self.engine.state.screen.zoom = self.engine.state.screen.zoom.saturating_sub(1).max(1);
                 }
-                Key::Character(ref c) if self.ctrl && c.eq_ignore_ascii_case("v") => {
-                    if let Ok(pasted) = arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
-                        let line: String = pasted.lines().next().unwrap_or_default().chars().filter(|c| !c.is_control()).collect();
-                        self.engine.state.typing().push_str(&line);
+                Key::Character(ref c) if self.shortcut && c.eq_ignore_ascii_case("v") => {
+                    if let Ok(pasted) = arboard::Clipboard::new().and_then(|mut c| c.get_text())
+                        && !pasted.is_empty()
+                    {
+                        self.engine.state.type_text(&pasted);
+                    }
+                }
+                ref key if let Some(edit) = edit_key(key, self.shortcut) => {
+                    let mods = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
+                    if let Some(copied) = self.engine.state.edit(edit, mods).clipboard {
+                        let _ = arboard::Clipboard::new().and_then(|mut c| c.set_text(copied));
                     }
                 }
                 Key::Named(NamedKey::F11) => {
@@ -527,12 +605,9 @@ impl ApplicationHandler for App {
                     }
                     self.engine.state.placing = None;
                 }
-                Key::Named(NamedKey::Backspace) => {
-                    self.engine.state.typing().pop();
-                }
                 _ => {
                     if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
-                        self.engine.state.typing().push_str(&t);
+                        self.engine.state.type_text(&t);
                     }
                 }
             },
@@ -562,6 +637,7 @@ fn main() {
         cursor: (0.0, 0.0),
         pointer: Default::default(),
         ctrl: false,
+        shortcut: false,
         cursor_icon: winit::window::CursorIcon::Default,
     };
     event_loop.run_app(&mut app).expect("run app");
