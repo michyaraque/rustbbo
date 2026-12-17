@@ -20,7 +20,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--client-assets <url>` | client bundles (default the reference's `src/assets` on GitHub) |
 | `--demo` | start a local hotel that speaks the real protocol |
 | `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
-| `--open <icon> [--click x,y] [--type text]` | snapshot script: open a toolbar window, then click and type in order |
+| `--open <icon> [--click x,y] [--press x,y] [--move x,y] [--release x,y] [--type text]` | snapshot script: open a toolbar window, then click, drag and type in order |
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
 | `--stats` | show the fps, quad and atlas line at the top |
 
