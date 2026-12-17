@@ -76,6 +76,7 @@ struct FurniData {
     owner_name: String,
     is_owner: bool,
     rights: Rights,
+    label_settings: bool,
 }
 
 impl FurniData {
@@ -115,6 +116,7 @@ impl FurniData {
             owner_id,
             owner_name,
             is_owner: me.is_some_and(|m| m.id == owner_id),
+            label_settings: !wall && ctx.state.furni_labels.label(id).is_some() && ctx.state.wired_write(),
             rights: Rights {
                 room_owner: room.is_some_and(|r| r.rights.owner),
                 level: room.map_or(0, |r| r.rights.controller),
@@ -183,6 +185,7 @@ impl FurniStand {
                 "rotate" => can_rotate,
                 "use" => can_use,
                 "pickup" => pickup != Pickup::None,
+                "label_settings" => data.label_settings,
                 _ => false,
             };
             window.show(button, visible);
@@ -191,7 +194,7 @@ impl FurniStand {
         if let Some(text) = boot.gamedata.texts.get(key) {
             window.caption("pickup", text);
         }
-        window.show("button_list", can_move || can_rotate || pickup != Pickup::None || can_use);
+        window.show("button_list", can_move || can_rotate || pickup != Pickup::None || can_use || data.label_settings);
         crate::windows::autosize(&mut window, &boot.content.ui, &mut ctx.state.text);
         window.arrange();
         Self::fit(&mut window);
@@ -235,6 +238,7 @@ impl FurniStand {
             ("use", t) => actions::use_object(ctx, t),
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
             ("move", t) => actions::start_move(ctx, t),
+            ("label_settings", Target::Furni(id)) => ctx.emit(Event::FurnitureLabelSettings { furni_id: id }),
             ("pickup", t) => {
                 if self.pickup != Pickup::None {
                     actions::pickup(ctx, t);
