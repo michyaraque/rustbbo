@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/logo.png" width="160" alt="Rustbbo"></p>
+<p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 # Rustbbo
 
