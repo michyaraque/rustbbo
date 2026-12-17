@@ -317,6 +317,27 @@ pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
     "trophies",
 ];
 
+pub struct FriendListLayouts {
+    pub window: Layout,
+    pub tab_content: Layout,
+    pub friend_entry: Layout,
+    pub friends_footer: Layout,
+    pub requests_footer: Layout,
+    pub search_footer: Layout,
+    pub request_entry: Layout,
+    pub search_entry: Layout,
+    pub remove_confirm: Layout,
+    pub invite_confirm: Layout,
+    pub pagelink: Layout,
+}
+
+pub struct MessengerLayouts {
+    pub window: Layout,
+    pub chat_bubble: Layout,
+    pub input: Layout,
+    pub timestamp: Layout,
+}
+
 pub struct UiContent {
     pub theme: Theme,
     pub templates: Templates,
@@ -356,6 +377,8 @@ pub struct UiContent {
     pub font_cell: Layout,
     pub achievements: AchievementLayouts,
     pub wired_style: Layout,
+    pub friend_list: FriendListLayouts,
+    pub messenger: MessengerLayouts,
 }
 
 impl UiContent {
@@ -372,6 +395,8 @@ impl UiContent {
             Bundle::load(http, root, "quest-engine-com")?,
             Bundle::load(http, root, "groups-com")?,
             Bundle::load(http, root, "user-defined-room-events-com")?,
+            Bundle::load(http, root, "friend-list-com")?,
+            Bundle::load(http, root, "messenger-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -457,6 +482,25 @@ impl UiContent {
             progress_bar: parse(8, "ProgressBar")?,
         };
         let wired_style = parse(10, "wired_style_illumina_xml")?;
+        let friend_list = FriendListLayouts {
+            window: parse(11, "main_window_xml")?,
+            tab_content: parse(11, "tab_content_xml")?,
+            friend_entry: parse(11, "friend_entry_xml")?,
+            friends_footer: parse(11, "friends_footer_xml")?,
+            requests_footer: parse(11, "friend_requests_footer_xml")?,
+            search_footer: parse(11, "search_footer_xml")?,
+            request_entry: parse(11, "friend_request_entry_xml")?,
+            search_entry: parse(11, "search_entry_xml")?,
+            remove_confirm: parse(11, "friend_remove_confirm_xml")?,
+            invite_confirm: parse(11, "room_invite_confirm_xml")?,
+            pagelink: parse(11, "pagelink_xml")?,
+        };
+        let messenger = MessengerLayouts {
+            window: parse(12, "messenger_xml")?,
+            chat_bubble: parse(0, "illumina_chat_bubble_xml")?,
+            input: parse(0, "illumina_input_xml")?,
+            timestamp: parse(0, "updating_timestamp_xml")?,
+        };
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -498,6 +542,8 @@ impl UiContent {
             font_cell,
             achievements,
             wired_style,
+            friend_list,
+            messenger,
         })
     }
 

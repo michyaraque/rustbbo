@@ -12,6 +12,7 @@ use super::achievements;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::groups::{self, DemoGroups};
+use super::messenger::{DemoMessenger, FRIENDS};
 use super::music::DemoMusic;
 use super::navigator;
 use super::pets::DemoPets;
@@ -19,12 +20,6 @@ use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 
 const TICK: Duration = Duration::from_millis(500);
-
-const FRIENDS: &[(i32, &str, bool, &str)] = &[
-    (2, "Alma", true, "hr-515-33.hd-600-1.ch-635-70.lg-716-66-62.sh-735-68"),
-    (3, "Nico", true, "hr-893-45.hd-180-2.ch-210-66.lg-270-82.sh-290-80"),
-    (4, "Vera", false, "hr-545-40.hd-600-10.ch-665-73.lg-695-73.sh-725-62"),
-];
 
 pub fn spawn(protocol: Arc<Protocol>, room: DemoRoom, catalog: DemoCatalog) -> std::io::Result<String> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
@@ -78,6 +73,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
     let music = DemoMusic::default();
+    let mut messenger = DemoMessenger::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -108,15 +104,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     })?;
                     achievements::send_score(&mut out)?;
                 }
-                "MessengerInit" => {
-                    out.send("FriendListFragment", |w| {
-                        w.int(1).int(0).int(FRIENDS.len() as i32);
-                        for &(id, name, online, figure) in FRIENDS {
-                            w.int(id).str(name).int(0).bool(online).bool(true).str(figure).int(0).str("").str("").str("");
-                            w.bool(false).bool(false).bool(false).short(0);
-                        }
-                    })?;
-                }
+                name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
                     out.send("ActivityPoints", |w| {

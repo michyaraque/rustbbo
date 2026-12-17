@@ -62,8 +62,15 @@ pub struct Templates {
     pub facebook: Node,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MessengerIcon {
+    pub visible: bool,
+    pub blink: Option<bool>,
+}
+
 pub struct FriendBar {
     pub window: Window,
+    pub messenger: MessengerIcon,
     pub collapsed: bool,
     pub start: usize,
     pub tabs: Vec<Tab>,
@@ -110,6 +117,7 @@ impl FriendBar {
     pub fn new(templates: Templates) -> Self {
         Self {
             window: Window::new(templates.bar.clone()),
+            messenger: MessengerIcon::default(),
             collapsed: false,
             start: 0,
             tabs: Vec::new(),
@@ -153,7 +161,7 @@ impl FriendBar {
         }
         self.window.show("collapse_left", self.collapsed);
         self.window.show("line", !self.collapsed);
-        self.window.show("icon_messenger", false);
+        self.apply_messenger();
         self.window.arrange();
         self.pack();
         self.hovered = None;
@@ -166,6 +174,14 @@ impl FriendBar {
         } else {
             self.selected = None;
         }
+    }
+
+    pub fn apply_messenger(&mut self) {
+        let MessengerIcon { visible, blink } = self.messenger;
+        self.window.show("icon_messenger", visible);
+        self.window.show("icon", blink.is_none());
+        self.window.show("icon_1", blink == Some(false));
+        self.window.show("icon_2", blink == Some(true));
     }
 
     fn expand(&mut self, tab: Tab, friend: Option<&BarFriend>) {

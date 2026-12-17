@@ -7,12 +7,13 @@ use proto::messages::{Friend, FriendChange, parse_friend_fragment, parse_friend_
 use proto::wire::Reader;
 use render::Quad;
 
-use self::bar::{BarFriend, FriendBar, Tab, Templates};
-use crate::host::{Client, Ctx, Event, Frame};
+use self::bar::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
+use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 
 const CANVAS: i32 = 10;
+const BLINK_INTERVAL: f32 = 0.5;
 const ACTIONS: [&str; 5] = ["btn_visit", "btn_chat", "button_profile", "region_profile", "button"];
 
 #[derive(Default)]
@@ -23,6 +24,8 @@ pub struct FriendBarModule {
     dirty: bool,
     composer: Composer,
     faces: Vec<(String, Vec<Quad>)>,
+    messenger: MessengerIcon,
+    blink_clock: f32,
 }
 
 impl ModuleDef<Client> for FriendBarModule {
@@ -45,9 +48,14 @@ fn bar_friend(f: Friend) -> Option<BarFriend> {
 }
 
 impl FriendBarModule {
-    fn apply(&mut self, change: FriendChange) {
+    fn apply(&mut self, ctx: &mut Ctx, change: FriendChange) {
         match change {
-            FriendChange::Removed(id) => self.friends.retain(|f| f.id != id),
+            FriendChange::Removed(id) => {
+                if self.friends.iter().any(|f| f.id == id) {
+                    ctx.emit(Event::Messenger(MessengerAction::Close(id)));
+                }
+                self.friends.retain(|f| f.id != id);
+            }
             FriendChange::Added(f) | FriendChange::Updated(f) => {
                 let id = f.id;
                 let entry = bar_friend(f);
@@ -73,6 +81,14 @@ impl FriendBarModule {
             Some("collapse_right") => bar.collapsed = true,
             Some("button_left_page") => bar.start = bar.start.saturating_sub(1),
             Some("button_right_page") => bar.start += 1,
+            Some("icon_all_friends") => ctx.emit(Event::FriendList(FriendListAction::Toggle)),
+            Some("icon_find_friends") => ctx.emit(Event::FriendList(FriendListAction::OpenSearch)),
+            Some("icon_messenger") => {
+                ctx.emit(Event::Messenger(MessengerAction::Toggle));
+                self.messenger.blink = None;
+                bar.messenger = self.messenger;
+                bar.apply_messenger();
+            }
             Some(action) if tab.is_some() && ACTIONS.contains(&action) => {
                 Self::act(ctx, action, tab.expect("checked"));
                 bar.selected = None;
@@ -103,7 +119,12 @@ impl FriendBarModule {
             ("button_profile" | "region_profile", Tab::Friend(id)) => ctx.send("GetExtendedProfile", |w| {
                 w.int(id).bool(true);
             }),
-            ("btn_chat", Tab::Friend(_)) => log::info!("friend bar: the messenger is not ported yet"),
+            ("btn_chat", Tab::Friend(id)) => {
+                ctx.emit(Event::Messenger(MessengerAction::Start(id)));
+                ctx.send("EventLog", |w| {
+                    w.str("Navigation").str("Friend Bar").str("chat_btn_click").str("").int(0);
+                });
+            }
             ("button", Tab::Find(_)) => {
                 ctx.send("FindNewFriends", |_| {});
                 ctx.send("EventLog", |w| {
@@ -145,7 +166,21 @@ impl FriendBarModule {
 }
 
 impl Module<Client> for FriendBarModule {
-    fn packet(&mut self, _ctx: &mut Ctx, name: &str, r: &mut Reader) {
+    fn update(&mut self, _ctx: &mut Ctx, dt: f32) {
+        let Some(phase) = self.messenger.blink else { return };
+        self.blink_clock += dt;
+        if self.blink_clock < BLINK_INTERVAL {
+            return;
+        }
+        self.blink_clock = 0.0;
+        self.messenger.blink = Some(!phase);
+        if let Some(bar) = self.bar.as_mut() {
+            bar.messenger = self.messenger;
+            bar.apply_messenger();
+        }
+    }
+
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "FriendListFragment" => {
                 if let Ok(fragment) = parse_friend_fragment(r) {
@@ -158,7 +193,7 @@ impl Module<Client> for FriendBarModule {
             }
             "FriendListUpdate" => {
                 for change in parse_friend_update(r).unwrap_or_default() {
-                    self.apply(change);
+                    self.apply(ctx, change);
                 }
             }
             _ => {}
@@ -167,7 +202,18 @@ impl Module<Client> for FriendBarModule {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Authenticated { .. } => ctx.send("MessengerInit", |_| {}),
+            Event::Conversations { open, unread } => {
+                self.messenger.visible = open > 0;
+                self.messenger.blink = match (unread, self.messenger.blink) {
+                    (false, _) => None,
+                    (true, None) => Some(false),
+                    (true, phase) => phase,
+                };
+                if let Some(bar) = self.bar.as_mut() {
+                    bar.messenger = self.messenger;
+                    bar.apply_messenger();
+                }
+            }
             Event::Hover { x, y } => {
                 if let Some(bar) = self.bar.as_mut() {
                     bar.hover(x as i32, y as i32);
