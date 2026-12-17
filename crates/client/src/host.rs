@@ -37,6 +37,8 @@ pub enum Event {
     Authenticated { account_id: i32 },
     Disconnected { reason: String },
     LocalServer { url: String },
+    TicketRequired,
+    TicketEntered { environment: String, ticket: String },
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
     DoubleClick { x: f32, y: f32 },

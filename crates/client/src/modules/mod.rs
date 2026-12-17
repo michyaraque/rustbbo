@@ -3,6 +3,7 @@ pub mod client_demo;
 pub mod client_hud;
 pub mod client_loading;
 pub mod client_login;
+pub mod client_login_flow;
 pub mod client_me_menu;
 pub mod client_motion;
 pub mod client_prog_menu;
@@ -59,6 +60,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()
         .register::<client_login::Login>()
+        .register::<client_login_flow::LoginFlow>()
         .register::<client_toolbar::Toolbar>()
         .register::<client_me_menu::MeMenu>()
         .register::<client_prog_menu::ProgMenu>()

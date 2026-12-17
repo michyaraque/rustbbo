@@ -49,6 +49,11 @@ impl Variables {
         v
     }
 
+    pub fn merge_localization(&mut self, text: &str) {
+        self.map.extend(Self::localization(text).map);
+        self.map.shrink_to_fit();
+    }
+
     pub fn fill_missing(&mut self, text: &str) {
         let mut defaults = Self::localization(text);
         for (k, v) in defaults.map.drain() {
@@ -376,6 +381,13 @@ mod tests {
         texts.fill_missing("a=default\nb=default");
         assert_eq!(texts.get("a").as_deref(), Some("external"));
         assert_eq!(texts.get("b").as_deref(), Some("default"));
+    }
+
+    #[test]
+    fn a_merged_localization_overrides_and_keeps_the_rest() {
+        let mut texts = Variables::localization("a=en\nb=en");
+        texts.merge_localization("a=es\nc=es");
+        assert_eq!((texts.raw("a"), texts.raw("b"), texts.raw("c")), (Some("es"), Some("en"), Some("es")));
     }
 
     #[test]

@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 380 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 65 194 |
-| largest file | | 844 lines; 4 files over the 600 hard limit, see phase E |
+| files | 6254 | 478 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 93 891 |
+| largest file | | 946 lines; 15 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -29,8 +29,8 @@ and update this section at every milestone.
 | outgoing messages sent | 211 | 618 | 34.1 |
 | protocol (overall) | 448 | 1255 | 35.7 |
 | interfaces (window layouts the reference uses, loaded by the port) | 139 | 584 | 23.8 |
-| roadmap items checked (only what has been planned so far) | 71 | 113 | 62.8 |
-| mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
+| roadmap items checked (only what has been planned so far) | 75 | 119 | 63.0 |
+| mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -67,6 +67,7 @@ Status: done, partial, missing.
 | protocol.js, HabboMessages | proto::protocol | done: built-in protocol of the reference release (134) used when versions.json lists no protocol for the hotel release or it fails to load, as `extensions/start` (words/wordsFor not applied) |
 | game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close), preferences (full AccountPreferences, chat/wired/sound composers), room settings (data, save, rights, bans, flat categories, entry info), notifications (MOTD, notification dialog, moderation messages, respect, hotel closing/closed, maintenance, room messages posted), help (CfhTopicsInit, CallForHelp), typed stuff values, area hides, item state flags |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
+| other/login (LoginFlow, SsoTokenView, Background), other/onBoardingHcUi (LoaderUI, ColouredButton, InputField, NineSplitSprite), Scale9GridSprite | client::client_login_flow | partial: shown when no ticket is given; SSO token screen as the reference (gradient background with hitchTile, logo, side images from common_configuration with the 1.2 s fade, title, caption, password input with prompt, caret and scroll, red and green ColouredButton states with alignment done once, embedded localizations default + environment with the en fallback switched while typing, validateToken of 3 or 4 parts, Enter plays), bundle aliases resolved, Ctrl+V pastes into any focused input; no EnvironmentView, LoginView, AvatarView, captcha or error balloon (Cancel does nothing), environment not remembered between runs |
 | game/session/furniture (furnidata) | assets::gamedata | done |
 | cache.js | assets::cache, assets::fetch | done |
 | room/utils/RoomGeometry | room::geometry | done |
@@ -128,6 +129,8 @@ Phase C, interface
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
 - [ ] group and event panels
+- [x] login screen when no ticket is given (LoginFlow SsoTokenView)
+- [ ] login flow: environment, credentials and avatar screens, captcha, error balloon, remembered environment
 - [x] navigator (rows mode, search, room info)
 - [ ] navigator tiles, quick links, saved searches
 - [x] inventory furni tab: grouping, icons, preview, floor and wall placement

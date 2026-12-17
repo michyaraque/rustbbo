@@ -33,16 +33,26 @@ pub struct Entry {
     pub compression: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct Alias {
+    pub name: String,
+    #[serde(rename = "ref")]
+    pub target: String,
+}
+
 #[derive(Debug, Deserialize)]
 struct Index {
     #[serde(default)]
     name: String,
     entries: Vec<Entry>,
+    #[serde(default)]
+    aliases: Vec<Alias>,
 }
 
 pub struct HabArchive {
     pub name: String,
     pub entries: Vec<Entry>,
+    pub aliases: Vec<Alias>,
     payload: Bytes,
 }
 
@@ -67,7 +77,7 @@ impl HabArchive {
         if index.entries.iter().any(|e| e.offset + e.stored_length > payload.len()) {
             return Err(HabError::Size);
         }
-        Ok(Self { name: index.name, entries: index.entries, payload })
+        Ok(Self { name: index.name, entries: index.entries, aliases: index.aliases, payload })
     }
 
     pub fn entry(&self, name: &str) -> Option<&Entry> {
@@ -93,6 +103,11 @@ impl HabArchive {
 
 #[cfg(test)]
 pub(crate) fn build(name: &str, files: &[(&str, &str, &[u8])]) -> Vec<u8> {
+    build_aliased(name, files, &[])
+}
+
+#[cfg(test)]
+pub(crate) fn build_aliased(name: &str, files: &[(&str, &str, &[u8])], aliases: &[(&str, &str)]) -> Vec<u8> {
     use flate2::Compression;
     use flate2::write::ZlibEncoder;
     use std::io::Write;
@@ -109,7 +124,8 @@ pub(crate) fn build(name: &str, files: &[(&str, &str, &[u8])]) -> Vec<u8> {
             "storedLength": packed.len(), "originalLength": data.len(), "compression": "deflate"}));
         payload.extend(packed);
     }
-    let index = serde_json::to_vec(&serde_json::json!({"format": "hab", "version": 1, "name": name, "entries": entries})).unwrap();
+    let index = serde_json::to_vec(&serde_json::json!({"format": "hab", "version": 1, "name": name, "entries": entries,
+        "aliases": aliases.iter().map(|(n, r)| serde_json::json!({"name": n, "ref": r})).collect::<Vec<_>>()})).unwrap();
     let packed = deflate(&index);
     let mut out = b"HAB\0".to_vec();
     out.extend(1u16.to_le_bytes());
@@ -134,5 +150,12 @@ mod tests {
         assert_eq!(&hab.read(hab.entry("lib.png").unwrap()).unwrap()[..], &[1, 2, 3]);
         assert_eq!(&hab.read(hab.first_of("application/json").unwrap()).unwrap()[..], b"{\"a\":1}");
         assert!(HabArchive::parse(Bytes::from(bytes[..bytes.len() - 1].to_vec())).is_err());
+    }
+
+    #[test]
+    fn aliases_name_their_target() {
+        let bytes = build_aliased("lib", &[("skin_png", "image/png", &[1])], &[("button_png", "skin_png")]);
+        let hab = HabArchive::parse(Bytes::from(bytes)).unwrap();
+        assert_eq!((hab.aliases[0].name.as_str(), hab.aliases[0].target.as_str()), ("button_png", "skin_png"));
     }
 }
