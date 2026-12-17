@@ -37,6 +37,7 @@ const WHITE: u32 = 0xFFFFFF;
 #[derive(Default)]
 pub struct Painter {
     items: Vec<(f64, Quad)>,
+    order: Vec<(f64, u32)>,
     hits: Vec<(f64, Hit)>,
     colors: RoomColors,
     filters: Vec<Filter>,
@@ -64,9 +65,12 @@ impl Painter {
     }
 
     pub fn take_hits(&mut self, out: &mut Vec<Hit>) {
-        self.hits.sort_by(|a, b| a.0.total_cmp(&b.0));
+        self.order.clear();
+        self.order.extend(self.hits.iter().enumerate().map(|(i, (sort, _))| (*sort, i as u32)));
+        self.order.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         out.clear();
-        out.extend(self.hits.drain(..).map(|(_, h)| h));
+        out.extend(self.order.iter().map(|&(_, i)| self.hits[i as usize].1));
+        self.hits.clear();
     }
 
     pub fn plane(&mut self, shape: &PlaneShape, center: [f32; 2], fill: PlaneFill) {
@@ -156,13 +160,16 @@ impl Painter {
     }
 
     pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], scale: f32) {
-        self.items.sort_by(|a, b| b.0.total_cmp(&a.0));
+        self.order.clear();
+        self.order.extend(self.items.iter().enumerate().map(|(i, (sort, _))| (*sort, i as u32)));
+        self.order.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let tint = self.colors.sprites;
         list.quads.extend(self.colors.backdrop);
         let proxied = scale < 1.0 && self.items.iter().all(|(_, q)| q.blend == Blend::Normal);
         let z = if proxied { 1.0 } else { scale };
         let start = list.quads.len();
-        list.extend_from(&self.filters, self.items.drain(..).map(|(_, mut q)| {
+        let items = &self.items;
+        list.extend_from(&self.filters, self.order.iter().map(|&(_, i)| items[i as usize].1).map(|mut q| {
             if z != 1.0 {
                 q.origin = [pivot[0] + (q.origin[0] - pivot[0]) * z, pivot[1] + (q.origin[1] - pivot[1]) * z];
                 q.axis_x = [q.axis_x[0] * z, q.axis_x[1] * z];
@@ -175,6 +182,7 @@ impl Painter {
             }
             q
         }));
+        self.items.clear();
         if proxied {
             list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale });
         }
@@ -198,5 +206,29 @@ pub fn nine_slice(out: &mut DrawList, tex: TexRect, cut: [u16; 4], rect: [f32; 4
             let Some(sub) = tex.sub(sx as u16, sy as u16, sw as u16, sh as u16) else { continue };
             out.push(Quad::sprite(sub, dx, dy, false).scaled(dw, dh).tint(color, 255).blend(blend));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn quad(x: f32) -> Quad {
+        Quad::sprite(TexRect { page: 0, x: 0, y: 0, w: 1, h: 1 }, x, 0.0, false)
+    }
+
+    #[test]
+    fn far_sprites_draw_first_and_ties_keep_their_push_order() {
+        let mut painter = Painter::default();
+        for (sort, x) in [(1.0, 0.0), (5.0, 1.0), (1.0, 2.0), (5.0, 3.0), (3.0, 4.0)] {
+            painter.push(sort, quad(x));
+        }
+        let mut list = DrawList::default();
+        painter.finish(&mut list, [0.0, 0.0], 1.0);
+        let order: Vec<f32> = list.quads.iter().map(|q| q.origin[0]).collect();
+        assert_eq!(order, vec![1.0, 3.0, 4.0, 0.0, 2.0]);
+        let mut again = DrawList::default();
+        painter.finish(&mut again, [0.0, 0.0], 1.0);
+        assert!(again.quads.is_empty());
     }
 }
