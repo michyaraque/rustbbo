@@ -2,10 +2,11 @@ use assets::gamedata::color_index;
 
 use super::confirm::{self, Answer, Confirmation, Purchase};
 use super::price::Price;
+use super::product::alert;
 use super::product::{furni_of, product_name};
 use super::view::{Click, classify};
-use super::{Catalog, NAME, SEARCH_FIELD};
-use crate::host::{Ctx, Focus};
+use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
+use crate::host::{AlertKind, Ctx, Focus};
 
 impl Catalog {
     pub(super) fn buy(&mut self, ctx: &Ctx) {
@@ -87,6 +88,11 @@ impl Catalog {
             }
             Some(Click::Buy) => self.buy(ctx),
             Some(Click::Rotate(left)) => self.rotate(ctx, left),
+            Some(Click::VoucherField) => ctx.state.focus = Some(Focus::new(NAME, VOUCHER_FIELD, self.voucher.clone())),
+            Some(Click::Redeem) => {
+                let code = std::mem::take(&mut self.voucher);
+                self.redeem(ctx, &code);
+            }
             Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
             Some(Click::ClearSearch) => {
                 ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));
@@ -113,5 +119,15 @@ impl Catalog {
             self.hovered = row;
             self.refresh_tree(ctx);
         }
+    }
+
+    pub(super) fn redeem(&mut self, ctx: &mut Ctx, code: &str) {
+        if code.is_empty() {
+            ctx.emit(alert(AlertKind::Alert, "${catalog.voucher.empty.title}", "${catalog.voucher.empty.desc}"));
+            return;
+        }
+        ctx.send("RedeemVoucher", |w| {
+            w.str(code);
+        });
     }
 }

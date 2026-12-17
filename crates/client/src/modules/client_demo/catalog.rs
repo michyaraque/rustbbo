@@ -12,6 +12,9 @@ const HEADER: &str = "catalog_header_roombuilder";
 const CATALOG_TYPE: &str = "NORMAL";
 const FRONT_PAGE_ID: i32 = 1;
 const SEARCH_PAGE: i32 = -12345678;
+const VOUCHER: &str = "DEMO";
+const VOUCHER_CREDITS: i32 = 100;
+const VOUCHER_UNKNOWN: &str = "1";
 const FRONT_LAYOUT: &str = "frontpage4";
 const FRONT_ITEMS: [(&str, &str, &str); 4] = [
     ("Norja is back!", "catalogue/catalog_monkey_teaser.gif", "norja"),
@@ -212,6 +215,19 @@ impl DemoCatalog {
         out.send("CreditBalance", |w| {
             w.str(&format!("{}.0", self.credits));
         })
+    }
+
+    pub fn redeem(&mut self, out: &mut impl Sink, code: &str) -> Result<(), String> {
+        if !code.eq_ignore_ascii_case(VOUCHER) {
+            return out.send("VoucherRedeemError", |w| {
+                w.str(VOUCHER_UNKNOWN);
+            });
+        }
+        self.credits += VOUCHER_CREDITS;
+        out.send("VoucherRedeemOk", |w| {
+            w.str("").str("");
+        })?;
+        self.send_balance(out)
     }
 
     pub fn send_offer(&self, out: &mut impl Sink, offer_id: i32) -> Result<(), String> {

@@ -26,6 +26,8 @@ use crate::windows::WindowPainter;
 const NAME: &str = "game_catalog";
 const SEARCH_HEADER: &str = "${catalog.search.header}";
 const SEARCH_FIELD: &str = "search";
+const VOUCHER_FIELD: &str = "voucher";
+const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
 const START: (i32, i32) = (100, 5);
 const MODE: &str = "NORMAL";
 const DEEP_HIERARCHY: &str = "catalog.deep.hierarchy";
@@ -47,6 +49,7 @@ pub struct Catalog {
     front_items: Vec<FrontPageItem>,
     loading: Option<i32>,
     search: SearchBox,
+    voucher: String,
     selected: Option<usize>,
     extra: String,
     confirmation: Option<Confirmation>,
@@ -62,11 +65,18 @@ pub struct Catalog {
 }
 
 impl ModuleDef<Client> for Catalog {
-    const MANIFEST: Manifest = Manifest::new("game_catalog")
-        .describe("Catalogue window, pages and purchases")
-        .autoload(40)
-        .layer(112)
-        .packets(&["CatalogIndex", "CatalogPage", "ProductOffer", "PurchaseOK", "PurchaseError", "NotEnoughBalance", "CatalogPublished"]);
+    const MANIFEST: Manifest =
+        Manifest::new("game_catalog").describe("Catalogue window, pages and purchases").autoload(40).layer(112).packets(&[
+            "CatalogIndex",
+            "CatalogPage",
+            "ProductOffer",
+            "VoucherRedeemOk",
+            "VoucherRedeemError",
+            "PurchaseOK",
+            "PurchaseError",
+            "NotEnoughBalance",
+            "CatalogPublished",
+        ]);
 }
 
 impl Catalog {
@@ -171,6 +181,20 @@ impl Module<Client> for Catalog {
                     self.select(ctx, Some(index));
                 }
             }
+            "VoucherRedeemOk" => {
+                let (description, name) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
+                let template = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(VOUCHER_FURNI)).filter(|_| !name.is_empty());
+                let summary = match template {
+                    Some(t) => t.replace("%productName%", &name).replace("%productDescription%", &description),
+                    None => "${catalog.alert.voucherredeem.ok.description}".to_string(),
+                };
+                ctx.emit(alert(AlertKind::Alert, "${catalog.alert.voucherredeem.ok.title}", summary));
+            }
+            "VoucherRedeemError" => {
+                let code = r.string().unwrap_or_default();
+                let summary = format!("${{catalog.alert.voucherredeem.error.description.{code}}}");
+                ctx.emit(alert(AlertKind::Alert, "${catalog.alert.voucherredeem.error.title}", summary));
+            }
             "PurchaseOK" => self.confirmation = None,
             "PurchaseError" => {
                 let code = r.int().unwrap_or(0);
@@ -204,6 +228,11 @@ impl Module<Client> for Catalog {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle(ctx),
+            Event::Submit { ref focus } if focus.is(NAME, VOUCHER_FIELD) => {
+                ctx.state.focus = None;
+                self.voucher.clear();
+                self.redeem(ctx, &focus.text.clone());
+            }
             Event::Submit { ref focus } if focus.is(NAME, SEARCH_FIELD) => {
                 if let SearchStep::Search(text) = self.search.submit(&focus.text) {
                     self.run_search(ctx, &text);
@@ -254,6 +283,11 @@ impl Module<Client> for Catalog {
                 view.set_rotatable(rotatable);
             }
             view.set_search(focused.as_deref().unwrap_or(&self.search.query), focused.is_some());
+            let voucher = ctx.state.focus.as_ref().filter(|f| f.is(NAME, VOUCHER_FIELD)).map(|f| f.text.as_str());
+            if let Some(text) = voucher {
+                self.voucher = text.to_string();
+            }
+            view.set_voucher(&self.voucher, voucher.is_some());
         }
         let state = &mut *ctx.state;
         if self.visible
