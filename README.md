@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo.png" width="160" alt="Rustbbo"></p>
+
 # Rustbbo
 
 Our native port of the Habbo client, in Rust with a wgpu renderer. It talks to the real hotels with your own login
