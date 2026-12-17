@@ -163,6 +163,35 @@ impl BotAdded {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PetFigureUpdate {
+    pub room_index: i32,
+    pub pet_id: i32,
+    pub figure: PetFigure,
+    pub has_saddle: bool,
+    pub riding: bool,
+}
+
+impl PetFigureUpdate {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (room_index, pet_id, figure) = (r.int()?, r.int()?, PetFigure::parse(r)?);
+        Ok(Self { room_index, pet_id, figure, has_saddle: r.bool()?, riding: r.bool()? })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PetExperience {
+    pub pet_id: i32,
+    pub room_index: i32,
+    pub gained: i32,
+}
+
+impl PetExperience {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { pet_id: r.int()?, room_index: r.int()?, gained: r.int()? })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
