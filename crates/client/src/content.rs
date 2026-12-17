@@ -113,6 +113,7 @@ pub struct AvatarContent {
     pub geometry: AvatarGeometry,
     pub effects: Effects,
     pub effect_map: EffectMap,
+    pub render_lib: Bundle,
 }
 
 impl AvatarContent {
@@ -174,7 +175,7 @@ impl AvatarContent {
             effect_map.len(),
             effects.len()
         );
-        Ok(Self { figure, map, animations, actions, geometry, effects, effect_map })
+        Ok(Self { figure, map, animations, actions, geometry, effects, effect_map, render_lib: lib })
     }
 }
 

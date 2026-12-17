@@ -18,6 +18,7 @@ pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_chat_history;
+pub mod game_chat_typing;
 pub mod game_floor_plan;
 pub mod game_friend_bar;
 pub mod game_friend_list;
@@ -105,6 +106,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_variable_fx::VariableFx>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
+        .register::<game_chat_typing::ChatTyping>()
         .register::<game_groups::Groups>()
         .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()

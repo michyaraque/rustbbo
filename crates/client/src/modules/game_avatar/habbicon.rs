@@ -5,6 +5,7 @@ use crate::habbicons::bitmap::{OUTLINE_THICKNESS, SHADOW_PADDING};
 use crate::habbicons::library::{Library, Runtime, Step};
 use crate::habbicons::sections::seeded_color;
 use crate::habbicons::{ImageKey, Source, Variant};
+use crate::stacked_additions::StackY;
 use crate::view::Painter;
 
 const VISIBLE_MS: f64 = 3000.0;
@@ -38,6 +39,7 @@ pub struct HabbiconUse {
 pub struct HabbiconState {
     pub current: Option<HabbiconUse>,
     spin: Option<f64>,
+    stack: StackY,
 }
 
 pub fn facing(body_degrees: i32) -> i8 {
@@ -52,6 +54,7 @@ impl HabbiconState {
     pub fn trigger(&mut self, id: i32, now: f64, name_key: Option<&str>) {
         self.current = Some(HabbiconUse { id, start_ms: now, mirrored: None });
         self.spin = (name_key == Some(SPINNING_DUCK)).then_some(now);
+        self.stack = StackY::default();
     }
 
     pub fn tick(&mut self, now: f64) {
@@ -149,7 +152,17 @@ pub struct Bubble<'a> {
 }
 
 impl Bubble<'_> {
-    pub fn paint(&mut self, state: &mut HabbiconState, body_degrees: i32, posture: Option<&str>, at: [f32; 2], depth: f64, now: f64) {
+    #[allow(clippy::too_many_arguments)]
+    pub fn paint(
+        &mut self,
+        state: &mut HabbiconState,
+        body_degrees: i32,
+        posture: Option<&str>,
+        at: [f32; 2],
+        depth: f64,
+        stack_target: f64,
+        now: f64,
+    ) {
         let Some(current) = state.current else { return };
         let t = timing(current.start_ms);
         if now >= t.icon_end.max(t.background_end) {
@@ -168,7 +181,8 @@ impl Bubble<'_> {
             _ => {}
         }
         let offset_x = if self.small { SMALL_OFFSET_X } else { LARGE_OFFSET_X };
-        let top_of = |height: i32| at[1] + (bottom + intro_offset(elapsed) - height) as f32;
+        let stacked = state.stack.place(stack_target, now);
+        let top_of = |height: i32| at[1] + (bottom + stacked + intro_offset(elapsed) - height) as f32;
         let sort = depth + RELATIVE_DEPTH;
         let runtime = self.library.runtime(current.id);
         let Some(runtime) = runtime else {
