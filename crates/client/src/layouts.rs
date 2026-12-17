@@ -19,3 +19,29 @@ impl SettingsLayouts {
         })
     }
 }
+
+pub struct RoomSettingsLayouts {
+    pub window: Layout,
+    pub flat_controller: Layout,
+    pub friend: Layout,
+    pub banned_user: Layout,
+    pub confirm: Layout,
+    pub info: Layout,
+    pub tag: Layout,
+    pub error: Layout,
+}
+
+impl RoomSettingsLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            window: parse("ros_room_settings_xml")?,
+            flat_controller: parse("ros_flat_controller_xml")?,
+            friend: parse("ros_friend_xml")?,
+            banned_user: parse("ros_banned_user_xml")?,
+            confirm: parse("ros_confirm_xml")?,
+            info: parse("iro_room_details_framed_xml")?,
+            tag: parse("iro_tag_xml")?,
+            error: parse("nav_error_popup_xml")?,
+        })
+    }
+}

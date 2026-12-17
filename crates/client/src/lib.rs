@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod content;
+pub mod dropdown;
 pub mod engine;
 pub mod extensions;
 pub mod furni_image;

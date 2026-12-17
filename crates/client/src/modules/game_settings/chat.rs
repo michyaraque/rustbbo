@@ -3,7 +3,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::config::Config;
-use super::drop::{self, Menus};
+use crate::dropdown::{self, Menus};
 
 pub const MODE: &str = "chat_mode";
 pub const BUBBLE_WIDTH: &str = "chat_bubble_width";
@@ -17,10 +17,8 @@ const TEXTS: [(&str, &str, &str); 5] = [
     ("chat_scroll_speed_label", "toolbar.chat.settings.scroll_speed", "Scroll speed"),
 ];
 
-const MODES: [(&str, &str); 2] = [
-    ("navigator.roomsettings.chat.mode.free.flow", "Free flow"),
-    ("navigator.roomsettings.chat.mode.line.by.line", "Line by line"),
-];
+const MODES: [(&str, &str); 2] =
+    [("navigator.roomsettings.chat.mode.free.flow", "Free flow"), ("navigator.roomsettings.chat.mode.line.by.line", "Line by line")];
 
 const WIDTHS: [(&str, &str); 3] = [
     ("navigator.roomsettings.chat.bubbles.width.wide", "Wide"),
@@ -63,7 +61,7 @@ impl ChatView {
             (SCROLL_SPEED, &SPEEDS[..], current.scroll_speed.wire()),
         ] {
             let items = items.iter().map(|&(key, fallback)| config.text(key, fallback)).collect();
-            drop::populate(&mut view.window, menu, items, selection);
+            dropdown::populate(&mut view.window, menu, items, selection);
         }
         view.window.arrange();
         view
