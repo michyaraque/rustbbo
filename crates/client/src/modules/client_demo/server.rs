@@ -106,6 +106,7 @@ fn serve(
     let mut avatar_actions = DemoAvatarActions::default();
     let mut variable_fx = DemoVariableFx::default();
     let mut floor_plan = DemoFloorPlan::default();
+    let mut names = super::names::DemoNames::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -143,7 +144,10 @@ fn serve(
                     DemoClothing::send_owned_sets(&mut out)?;
                     habbicons.send_login(&mut out)?;
                     DemoFloorPlan::send_login(&mut out)?;
+                    names.send_login(&mut out)?;
                 }
+                name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
+                "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
