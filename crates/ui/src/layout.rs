@@ -30,6 +30,7 @@ pub struct Node {
     pub extent: i32,
     pub items: Vec<String>,
     pub width_limits: (i32, i32),
+    pub height_limits: (i32, i32),
     pub margins: [i32; 4],
 }
 
@@ -57,6 +58,7 @@ impl Default for Node {
             extent: 0,
             items: Vec::new(),
             width_limits: (0, 0),
+            height_limits: (0, 0),
             margins: [0; 4],
         }
     }
@@ -164,6 +166,7 @@ impl Node {
             extent: 0,
             items,
             width_limits: (num("width_min") as i32, num("width_max") as i32),
+            height_limits: (num("height_min") as i32, num("height_max") as i32),
             margins,
         }
     }

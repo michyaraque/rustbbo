@@ -8,6 +8,7 @@ use proto::wire::{Deframer, Writer};
 use tungstenite::handshake::server::{Request, Response};
 use tungstenite::{Message, WebSocket};
 
+use super::achievements;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::navigator;
@@ -97,6 +98,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     out.send("NavigatorSettings", |w| {
                         w.int(1).int(1);
                     })?;
+                    achievements::send_score(&mut out)?;
                 }
                 "MessengerInit" => {
                     out.send("FriendListFragment", |w| {
@@ -134,6 +136,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     })?;
                 }
                 "GetBadges" => badges.send_owned(&mut out)?,
+                "GetAchievements" => achievements::send_all(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
                 "GetCatalogIndex" => catalog.send_index(&mut out)?,
                 "GetCatalogPage" => {
