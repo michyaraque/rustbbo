@@ -103,3 +103,25 @@ impl WiredMenuLayouts {
         })
     }
 }
+
+pub const AVATAR_EDITOR_BUNDLE: &str = "avatar-editor-com";
+
+pub struct AvatarEditorLayouts {
+    pub frame: Layout,
+    pub content: Layout,
+    pub outfit: Layout,
+    pub wardrobe: Layout,
+    pub effect_item: Layout,
+}
+
+impl AvatarEditorLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            frame: parse("AvatarEditorFrame")?,
+            content: parse("AvatarEditorContent")?,
+            outfit: parse("Outfit")?,
+            wardrobe: parse("avatareditor_wardrobe_base")?,
+            effect_item: parse("avatar_editor_effect_griditem_xml")?,
+        })
+    }
+}

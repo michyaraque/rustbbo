@@ -95,3 +95,19 @@ fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
     step(&mut w, &mut frame, (5, 15));
     assert_eq!(state(&w), State::Default);
 }
+
+#[test]
+fn centred_buttons_keep_their_centre_when_fitted_to_the_caption() {
+    let xml = r#"<layout><window><container x="0" y="0" width="300" height="50" params="0" style="0" name="root"><children>
+        <button x="100" y="0" width="122" height="28" params="917521" style="0" name="save"><children>
+          <label x="0" y="0" width="80" height="14" params="0" style="0" name="_BTN_TEXT" caption="Save"/></children></button>
+        <button x="0" y="0" width="122" height="28" params="0" style="0" name="plain"><children>
+          <label x="0" y="0" width="80" height="14" params="0" style="0" name="_BTN_TEXT" caption="Save"/></children></button>
+    </children></container></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (80, 14));
+    assert_eq!((w.root.find("save").unwrap().rect.x, w.root.find("save").unwrap().rect.w), (119, 84));
+    assert_eq!(w.root.find("plain").unwrap().rect.x, 0);
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (80, 14));
+    assert_eq!(w.root.find("save").unwrap().rect.x, 119);
+}

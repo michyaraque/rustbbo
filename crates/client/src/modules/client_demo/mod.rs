@@ -1,6 +1,7 @@
 mod achievements;
 mod badges;
 mod catalog;
+mod clothing;
 mod groups;
 mod messenger;
 mod music;
