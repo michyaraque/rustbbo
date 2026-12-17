@@ -117,7 +117,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] wired window: frame menu button does not open (`FramePreset.createMenuPreset`)
 - [ ] wired: selected furni are not highlighted (`RoomObjectHighLighter` shader)
 - [ ] wired: many element types do not open their window (unported presets, see the wired row)
-- [ ] chests cannot be opened (furni chest logic and views)
+- [ ] chests cannot be opened: furni chest window as in the reference (stored item grid with counts, preview with amount and withdraw, lock and auto-lock options, capacity field and max capacity with upgrade, withdraw all, start deposit, logs, notification and settings buttons, stored-stats header)
 - [ ] chat history window
 - [ ] room settings window
 - [ ] avatar and game settings (settings dropdown, sound and chat preferences)
