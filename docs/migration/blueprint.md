@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 257 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 47 740 |
-| largest file | | 838 lines; 7 files over the 600 hard limit, see phase E |
+| files | 6254 | 264 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 48 344 |
+| largest file | | 838 lines; 6 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -41,7 +41,7 @@ Status: done, partial, missing.
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/freeflowchat | client::game_chat, client::game_chat_history, client::client_hud::styles | partial: bubbles, faces, markup, bubble style selector, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation); no flow scrolling, no font size scaling, no history ignore button |
-| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, word wrap, autosize, drag handles; no horizontal scrollbars, tooltips, html text |
+| core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin); no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools | partial: chat input, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), avatar menus, room tools (zoom, visit history with back/forward and history list, room link window); no user, pet and bot infostands, rarity and limited plaques, purchase buttons |
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar, me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), extension stack; no settings, help, seasonal rows |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator, hotel view backgrounds; no landing view widgets, notifications |
@@ -79,7 +79,8 @@ Phase B, room interaction parity
 
 Phase C, interface
 - [x] window manager events: hover, focus, input caret, scroll, drag
-- [ ] window manager: press states, tooltips, text selection
+- [x] window manager: press states, tooltips
+- [ ] window manager: text selection
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
 - [ ] me menu, room info popup, settings dropdown, group and event panels
@@ -108,7 +109,7 @@ Phase D, the rest of the hotel
 - [ ] notifications, help, moderation
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), proto wired, content, ui window
+- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), proto wired, content
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
@@ -132,7 +133,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] trading
 - [ ] pets get stuck while loading in rooms: pets have no room visualization yet (pet content from pet.configuration and pet.dynamic.download.*, palettes, AnimatedPetVisualization, PetLogic)
 - [ ] furniture aliases: handle FurnitureAliases and use the alias in furni download names (RoomContentLoader.getRoomObjectAlias)
-- [ ] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
+- [x] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
 - [x] room tools: previous, next and room history navigation buttons do nothing
 - [x] room tools: link to this room (no clipboard copy yet)
 - [ ] option to hide invisible furni
@@ -143,7 +144,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] room colouring furni: background toner (room background colour) and dimmer / mood light (room colour and brightness), plus other special room visualizations
 - [ ] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state
 - [ ] avatar clothing: some outfits miss a part or draw parts in the wrong order (check part sets, hidden layers and draw order against the reference avatar composer)
-- [ ] window stacking: clicking a window brings it above the others (window manager z-order and activation)
+- [x] window stacking: clicking a window brings it above the others (window manager z-order and activation)
 - [ ] habbicons / chat stickers ("stickermoji"): picker and rendering in chat and messenger (`game/habbicons`, `game/messenger/habbicons`)
 - [ ] avatar editor and wardrobe (`avatar-editor-com`)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
