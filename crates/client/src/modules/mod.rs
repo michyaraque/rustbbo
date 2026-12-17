@@ -12,6 +12,7 @@ pub mod game_avatar;
 pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
+pub mod game_chat_history;
 pub mod game_friend_bar;
 pub mod game_friend_list;
 pub mod game_furni;
@@ -68,5 +69,6 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wall_items::WallItems>()
         .register::<game_wired::Wired>()
         .register::<game_chat::Chat>()
+        .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>();
 }

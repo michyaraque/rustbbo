@@ -53,6 +53,7 @@ pub enum Event {
     RoomSessionStarted { room_id: i32 },
     RoomEntered { room_id: i32 },
     RoomLeft,
+    ToggleChatHistory,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
@@ -231,6 +232,7 @@ pub struct State {
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub exit: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
