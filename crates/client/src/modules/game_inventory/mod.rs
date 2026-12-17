@@ -322,7 +322,7 @@ impl Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let valid =
-            if wall { ctx.state.hover_wall.is_some() } else { crate::placement::floor_ghost(ctx.state, gamedata, type_id).is_some() };
+            if wall { ctx.state.hover_wall.is_some() } else { crate::placement::floor_ghost(ctx.state).is_some() };
         let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
         let (Some(kind), false) = (kind, valid) else { return };
         let (mx, my) = ctx.state.ui.mouse;
@@ -542,9 +542,8 @@ impl Inventory {
             }
             _ => {}
         }
-        let Some(Placement::Inventory { item, type_id, wall: false }) = ctx.state.placing else { return };
-        let Some(boot) = ctx.state.boot.clone() else { return };
-        let Some(ghost) = crate::placement::floor_ghost(ctx.state, &boot.gamedata, type_id).filter(|g| (g.x, g.y) == (x, y)) else {
+        let Some(Placement::Inventory { item, wall: false, .. }) = ctx.state.placing else { return };
+        let Some(ghost) = crate::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y)) else {
             return;
         };
         ctx.state.placing = None;

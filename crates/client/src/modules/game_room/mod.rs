@@ -1,3 +1,4 @@
+pub mod click;
 mod planes;
 mod state;
 #[cfg(test)]
@@ -5,24 +6,36 @@ mod tests;
 mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};
-use glam::DVec2;
+use glam::{DVec2, DVec3};
 use proto::messages::{AreaHide, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL};
+use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL, Placement, State};
 use crate::modules::game_furni::actions;
+use click::{ClickInput, ObjectHit, Operation, RoomAction, Surface};
 pub use planes::PlanePainter;
 pub use state::RoomView;
 
 const CURSOR: &str = "TileCursor";
+const CURSOR_HEIGHT_STATE: i32 = 6;
+const CURSOR_ENABLED_STATE: i32 = 0;
+const CURSOR_HEIGHT_SHOWN: f64 = 0.8;
+const CURSOR_HEIGHT_LAYER: usize = 1;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct TileCursor {
+    location: DVec3,
+    height: f64,
+}
 
 #[derive(Default)]
 pub struct Room {
     pan: [f32; 2],
     layers: Vec<room::materials::PlaneLayer>,
     hover: Option<(i32, i32)>,
+    tile_cursor: Option<TileCursor>,
     cursor: room::furni::Visualizer,
     cursor_layers: Vec<room::furni::Layer>,
     zoom: zoom::ZoomAnimation,
@@ -68,6 +81,91 @@ impl Room {
             screen.set_room_scale(step.scale);
         }
         screen.room_level = zoom::level(zoom::nearest(self.zoom.controllable(screen.room_scale)));
+    }
+
+    fn hover(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
+        let (lx, ly) = ctx.state.screen.room_point(x, y);
+        let local = DVec2::new(lx, ly);
+        let floor = ctx.state.room.as_ref().and_then(|v| v.pick_floor(local));
+        self.hover = floor.map(|(tx, ty, _)| (tx, ty));
+        if let Some(tile) = self.hover {
+            ctx.state.area_selection.mouse_move(tile);
+        }
+        let surface = match object_at(ctx.state, x, y, false) {
+            Some(Target::Furni(id)) if !ctx.state.area_selection.look_through() => {
+                let z = ctx.state.furni.floor.get(&id).map_or(0.0, |f| f.motion.position().z);
+                active_surface(ctx.state, id, local).map(|s| TileCursor { location: DVec3::new(s.x, s.y, z), height: s.z })
+            }
+            _ => None,
+        };
+        self.tile_cursor = surface.or_else(|| {
+            floor.map(|(tx, ty, tz)| TileCursor { location: DVec3::new(tx as f64, ty as f64, (tz + 0.499).trunc()), height: 0.0 })
+        });
+        let placing_wall = matches!(ctx.state.placing, Some(Placement::Inventory { wall: true, .. } | Placement::MoveWall(_)));
+        ctx.state.hover_wall = if placing_wall { ctx.state.room.as_ref().and_then(|v| v.wall_spot(local)) } else { None };
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
+        let (lx, ly) = ctx.state.screen.room_point(x, y);
+        let local = DVec2::new(lx, ly);
+        let target = object_at(ctx.state, x, y, true);
+        let object = target.map(|target| {
+            let surface = match target {
+                Target::Furni(id) => active_surface(ctx.state, id, local).map(|s| (s.x as i32, s.y as i32)),
+                _ => None,
+            };
+            ObjectHit { target, surface }
+        });
+        let view = ctx.state.room.as_ref();
+        let floor = view.and_then(|v| v.pick(local));
+        let wall = view.is_some_and(|v| v.wall_spot(local).is_some());
+        let plan = click::plan(ClickInput {
+            operation: operation(ctx.state.placing),
+            modifiers: ctx.state.modifiers,
+            object,
+            room_hit: object.is_none() || floor.is_some() || wall,
+            floor,
+            area_selection: ctx.state.area_selection.look_through(),
+        });
+        match plan.notify {
+            Some(Target::Furni(id)) => ctx.send("ClickFurni", |w| {
+                w.int(id).int(0);
+            }),
+            Some(Target::WallItem(id)) => ctx.send("ClickFurni", |w| {
+                w.int(-id).int(0);
+            }),
+            Some(Target::Unit(index)) => ctx.send("ClickCharacter", |w| {
+                w.int(index);
+            }),
+            None => {}
+        }
+        if let Some((tx, ty)) = plan.walk {
+            ctx.emit(Event::TileClicked { x: tx, y: ty });
+        }
+        if let Some(target) = plan.select {
+            ctx.state.selected = Some(target);
+            ctx.emit(Event::Selected(Some(target)));
+        }
+        if plan.deselect && ctx.state.selected.is_some() {
+            ctx.state.selected = None;
+            ctx.emit(Event::Selected(None));
+        }
+        if let Some(id) = plan.rotate {
+            actions::rotate(ctx, id);
+        }
+        if let Some(target) = plan.pickup {
+            actions::pickup(ctx, target);
+        }
+        match plan.room {
+            RoomAction::Walk((tx, ty)) => ctx.emit(Event::TileClicked { x: tx, y: ty }),
+            RoomAction::Place => {
+                if let Some((tx, ty)) = floor {
+                    ctx.emit(Event::TileClicked { x: tx, y: ty });
+                }
+            }
+            RoomAction::MoveTo if matches!(ctx.state.placing, Some(Placement::Move(_))) => actions::confirm_move(ctx),
+            RoomAction::MoveTo | RoomAction::Nothing => {}
+        }
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
@@ -143,6 +241,47 @@ pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
     hit_at(state, x, y).map(|h| h.target)
 }
 
+pub fn operation(placing: Option<Placement>) -> Operation {
+    match placing {
+        Some(Placement::Move(_) | Placement::MoveWall(_)) => Operation::Move,
+        Some(_) => Operation::Place,
+        None => Operation::Idle,
+    }
+}
+
+pub fn object_at(state: &State, x: f32, y: f32, click: bool) -> Option<Target> {
+    let (px, py) = state.screen.unzoom(x, y);
+    let masks = state.assets.masks.as_ref()?;
+    let op = operation(state.placing);
+    let users_through = click && state.modifiers.none() && state.preferences.avatar_actions_collapsed && op == Operation::Idle;
+    state.hits.iter().filter(|h| masks.test(h, px, py)).map(|h| h.target).find(|&t| match t {
+        Target::Unit(index) => {
+            op == Operation::Idle && !(users_through && state.units.get(index).is_some_and(|u| u.info.kind == proto::messages::UnitKind::User))
+        }
+        _ => true,
+    })
+}
+
+pub fn active_surface(state: &State, id: i32, local: DVec2) -> Option<DVec3> {
+    let view = state.room.as_ref()?;
+    let f = state.furni.floor.get(&id)?;
+    let kind = state.boot.as_ref()?.gamedata.furnidata.floor(f.object.type_id)?;
+    if !(kind.canstandon || kind.cansiton || kind.canlayon) {
+        return None;
+    }
+    let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
+    let location = f.motion.position();
+    let (sx, sy, _) = view.screen(location)?;
+    let surface = Surface {
+        location,
+        size: (model.dimensions[0] as i32, model.dimensions[1] as i32),
+        height: f.object.size_z,
+        direction: f.object.direction,
+        can_sit: kind.cansiton,
+    };
+    click::active_surface(surface, view.geometry.scale(), (local.x - sx, local.y - sy))
+}
+
 const BUTTON_LOGICS: [&str; 2] = ["furniture_multistate", "furniture_present"];
 
 fn pointer_wanted(state: &crate::host::State) -> bool {
@@ -192,22 +331,16 @@ impl Module<Client> for Room {
                 self.zoom.zoom_by(ctx.state.screen.room_scale, steps, Some([x, y]));
             }
             Event::Zoom { level } => self.zoom.animate(zoom::scale_of_level(level), None),
-            Event::Hover { x, y } if ctx.state.over_ui(x, y) => self.hover = None,
-            Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
-            Event::Hover { x, y } => {
-                let (lx, ly) = ctx.state.screen.room_point(x, y);
-                let local = DVec2::new(lx, ly);
-                self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
-                if let Some(tile) = self.hover {
-                    ctx.state.area_selection.mouse_move(tile);
-                }
-                let placing_wall = matches!(
-                    ctx.state.placing,
-                    Some(crate::host::Placement::Inventory { wall: true, .. } | crate::host::Placement::MoveWall(_))
-                );
-                ctx.state.hover_wall = if placing_wall { ctx.state.room.as_ref().and_then(|v| v.wall_spot(local)) } else { None };
+            Event::Hover { x, y } if ctx.state.over_ui(x, y) => {
+                self.hover = None;
+                self.tile_cursor = None;
             }
-            Event::RoomEntered { .. } => self.hover = None,
+            Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
+            Event::Hover { x, y } => self.hover(ctx, x, y),
+            Event::RoomEntered { .. } => {
+                self.hover = None;
+                self.tile_cursor = None;
+            }
             Event::RoomSessionStarted { .. } => ctx.state.room = None,
             Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
                 if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
@@ -228,41 +361,7 @@ impl Module<Client> for Room {
                 }
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.finish() => {}
-            Event::Click { x, y } if matches!(ctx.state.placing, Some(crate::host::Placement::Move(_))) => {
-                if let Some(picked) = picked_at(ctx.state, x, y) {
-                    ctx.state.selected = Some(picked);
-                    ctx.emit(Event::Selected(Some(picked)));
-                    return;
-                }
-                let (lx, ly) = ctx.state.screen.room_point(x, y);
-                let local = DVec2::new(lx, ly);
-                if ctx.state.room.as_ref().is_some_and(|v| v.pick(local).is_some() || v.wall_spot(local).is_some()) {
-                    actions::confirm_move(ctx);
-                }
-            }
-            Event::Click { x, y } => {
-                let picked = if ctx.state.placing.is_some() { None } else { picked_at(ctx.state, x, y) };
-                let modifiers = ctx.state.modifiers;
-                match picked {
-                    Some(Target::Furni(id)) if modifiers.only_shift() => return actions::rotate(ctx, id),
-                    Some(target @ (Target::Furni(_) | Target::WallItem(_))) if modifiers.only_ctrl() => {
-                        return actions::pickup(ctx, target);
-                    }
-                    _ => {}
-                }
-                if picked.is_some() || ctx.state.selected.is_some() {
-                    ctx.state.selected = picked;
-                    ctx.emit(Event::Selected(picked));
-                }
-                if picked.is_some() {
-                    return;
-                }
-                let (lx, ly) = ctx.state.screen.room_point(x, y);
-                let local = DVec2::new(lx, ly);
-                if let Some((tx, ty)) = ctx.state.room.as_ref().and_then(|v| v.pick(local)) {
-                    ctx.emit(Event::TileClicked { x: tx, y: ty });
-                }
-            }
+            Event::Click { x, y } => self.click(ctx, x, y),
             _ => {}
         }
     }
@@ -284,13 +383,17 @@ impl Module<Client> for Room {
             center: state.screen.center(),
         }
         .paint(&mut self.layers);
-        if let (Some((x, y)), Some(cursor)) = (self.hover, state.assets.peek(CURSOR)) {
+        if let (Some(tile), Some(cursor)) = (self.tile_cursor, state.assets.peek(CURSOR)) {
             let center = state.screen.center();
-            let loc = glam::DVec3::new(x as f64, y as f64, view.floor_z(x, y));
-            if let (Some(sheet), Some((sx, sy, depth))) = (cursor.sheet, view.screen(loc)) {
+            if let (Some(sheet), Some((sx, sy, depth))) = (cursor.sheet, view.screen(tile.location)) {
                 self.cursor_layers.clear();
-                let state = room::furni::FurniState::new(0, 0, 0);
-                self.cursor.layers("tile_cursor", &cursor.library, view.geometry.scale() as u16, &state, &mut self.cursor_layers);
+                let shown = if tile.height > CURSOR_HEIGHT_SHOWN { CURSOR_HEIGHT_STATE } else { CURSOR_ENABLED_STATE };
+                let look = room::furni::FurniState::new(0, shown, 0);
+                let scale = view.geometry.scale();
+                self.cursor.layers("tile_cursor", &cursor.library, scale as u16, &look, &mut self.cursor_layers);
+                if let Some(layer) = self.cursor_layers.get_mut(CURSOR_HEIGHT_LAYER) {
+                    layer.y -= (tile.height * scale / 2.0).round() as i32;
+                }
                 frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.cursor_layers, None);
             }
         }
