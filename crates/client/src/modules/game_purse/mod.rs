@@ -24,7 +24,7 @@ impl ModuleDef<Client> for Purse {
     const MANIFEST: Manifest = Manifest::new("game_purse")
         .describe("Credits, duckets and diamonds in the top right corner")
         .autoload(36)
-        .packets(&["CreditBalance", "ActivityPoints", "HabboActivityPointNotification"])
+        .packets(&["CreditBalance", "ActivityPoints", "ActivityPointNotification"])
         .layer(96);
 }
 
@@ -68,7 +68,7 @@ impl Module<Client> for Purse {
                     self.set_points(kind, amount);
                 }
             }
-            "HabboActivityPointNotification" => {
+            "ActivityPointNotification" => {
                 if let (Ok(amount), Ok(_), Ok(kind)) = (r.int(), r.int(), r.int()) {
                     self.set_points(kind, amount);
                 }

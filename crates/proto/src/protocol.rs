@@ -143,7 +143,7 @@ mod tests {
             r#"{{"format":2,"release":{{"major":1,"build":"1_fixture-js-a"}},
                 "handshake":{{"subprotocol":"fixture-sub","client_type":"FLASH34","capabilities":["cap_one","cap_two"],"rsa_modulus":[{key}]}},
                 "incoming":{{{incoming}}},
-                "outgoing":{{"Chat":1793,"AcceptTrading":1915}}}}"#
+                "outgoing":{{"Chat":1793,"AcceptTrading":1915,"GetGroupBadges":959}}}}"#
         )
     }
 
@@ -153,6 +153,7 @@ mod tests {
         assert_eq!(p.event_name(3154), Some("Users"));
         assert_eq!(p.event_name(1941), Some("InitDiffieHandshake"));
         assert_eq!(p.composer_id("Chat"), Some(1793));
+        assert_eq!(p.composer_id("GetGroupBadges"), Some(959));
         assert_eq!(p.hello.release, "1_fixture-js-a");
         assert_eq!(p.hello.kind, "FLASH34");
         assert_eq!(p.hello.capabilities, vec![Capability::Text("cap_one".into()), Capability::Text("cap_two".into())]);
