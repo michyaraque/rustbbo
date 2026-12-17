@@ -399,7 +399,8 @@ impl Module<Client> for SoundManager {
             && let Some(boot) = ctx.state.boot.as_ref()
         {
             self.configured = true;
-            self.music.set_memory_purge(boot.gamedata.variables.get(MEMORY_PURGE).as_deref() == Some("true"));
+            let purge = boot.gamedata.variables.get(MEMORY_PURGE).unwrap_or_default().to_lowercase();
+            self.music.set_memory_purge(purge == "1" || purge == "true");
         }
         let dt_ms = dt as f64 * 1000.0;
         self.clock += dt_ms;

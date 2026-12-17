@@ -10,6 +10,7 @@ use tungstenite::{Message, WebSocket};
 
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
+use super::music::DemoMusic;
 use super::navigator;
 use super::room::{DemoRoom, Sink};
 
@@ -69,6 +70,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
     let mut last_tick = Instant::now();
     let mut saved = navigator::SavedSearches::default();
     let mut badges = DemoBadges::default();
+    let music = DemoMusic::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -193,6 +195,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     })?;
                     room.reply(&text, &mut out)?;
                 }
+                n if DemoMusic::handles(n) => music.reply(&mut out, n, &mut r)?,
                 _ => {}
             }
         }
