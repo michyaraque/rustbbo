@@ -402,7 +402,7 @@ impl Module<Client> for Quests {
         self.draw_completed(ctx, ui, &locale);
         let state = &mut *ctx.state;
         let twinkles = [(TWINKLE_CANVAS, self.twinkles.as_slice())];
-        for window in [self.list.window.as_ref(), self.details.window.as_ref(), self.completed.window.as_ref()].into_iter().flatten() {
+        for window in [self.list.window.as_mut(), self.details.window.as_mut(), self.completed.window.as_mut()].into_iter().flatten() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&twinkles)
                 .window(window, &mut state.ui);

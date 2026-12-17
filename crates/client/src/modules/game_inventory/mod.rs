@@ -772,7 +772,7 @@ impl Module<Client> for Inventory {
             Category::Badges => {}
         }
         let state = &mut *ctx.state;
-        let Some(view) = self.view.as_ref() else { return };
+        let Some(mut view) = self.view.take() else { return };
         let slots: Vec<(&str, &[Quad])> = match category {
             Category::Furni => self
                 .shown
@@ -788,13 +788,14 @@ impl Module<Client> for Inventory {
         };
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
-            .window(&view.window, &mut state.ui);
+            .window(&mut view.window, &mut state.ui);
+        self.view = Some(view);
         if category == Category::Furni {
             for q in &self.preview {
                 frame.overlay.push(*q);
             }
         }
-        if let Some((_, popup)) = self.popup.as_ref() {
+        if let Some((_, popup)) = self.popup.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
         }
     }

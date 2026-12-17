@@ -98,7 +98,7 @@ impl Module<Client> for Alerts {
                 dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
                 dialog.placed = true;
             }
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&dialog.window, &mut state.ui);
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut dialog.window, &mut state.ui);
         }
     }
 }

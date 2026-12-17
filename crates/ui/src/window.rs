@@ -4,6 +4,7 @@ use crate::param::{
     ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TRIGGER, EXPAND_TO_CHILDREN, H_CENTER, INPUT_PROCESSOR, REFLECT_H,
     REFLECT_V, RESIZE_TO_CHILDREN,
 };
+use crate::scrollbar::{self, Part, Range};
 use crate::skin::{Rect, State};
 use crate::text::TextStyles;
 
@@ -18,29 +19,72 @@ const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const ITEMGRID: &str = "_ITEMGRID";
 
 fn viewport(node: &Node) -> bool {
-    node.has_tag(ITEMLIST) || node.has_tag(ITEMGRID)
+    node.has_tag(ITEMLIST) || node.has_tag(ITEMGRID) || node.scrolled
+}
+
+fn bind_scrollbars(node: &mut Node) {
+    for i in 0..node.children.len() {
+        if scrollbar::is_scrollbar(&node.children[i])
+            && let Some(path) = scrollbar::target(node, i)
+        {
+            scrollbar::at_path_mut(node, &path).scrolled = true;
+        }
+    }
+    node.children.iter_mut().for_each(bind_scrollbars);
+}
+
+fn sync_scrollbars(node: &mut Node) {
+    for i in 0..node.children.len() {
+        if !scrollbar::is_scrollbar(&node.children[i]) {
+            continue;
+        }
+        let Some(path) = scrollbar::target(node, i) else { continue };
+        let range = Range::of(scrollbar::at_path(node, &path));
+        scrollbar::sync(&mut node.children[i], range);
+    }
+}
+
+fn locate_scrollbar(node: &Node, origin: (i32, i32), point: (i32, i32), path: &mut Vec<usize>) -> Option<(i32, i32)> {
+    for (i, child) in node.children.iter().enumerate().rev().filter(|(_, c)| c.visible) {
+        let r = Rect::new(origin.0 + child.rect.x, origin.1 + child.rect.y, child.rect.w, child.rect.h);
+        if !r.contains(point.0, point.1) {
+            continue;
+        }
+        path.push(i);
+        if scrollbar::is_scrollbar(child) {
+            return Some(origin);
+        }
+        if let Some(found) = locate_scrollbar(child, (r.x, r.y), point, path) {
+            return Some(found);
+        }
+        path.pop();
+    }
+    None
+}
+
+fn origin_of(root: &Node, origin: (i32, i32), path: &[usize]) -> (i32, i32) {
+    let mut node = root;
+    let mut o = (origin.0 + root.rect.x, origin.1 + root.rect.y);
+    for &i in path {
+        node = &node.children[i];
+        o = (o.0 + node.rect.x, o.1 + node.rect.y);
+    }
+    o
+}
+
+struct Hit {
+    bar: Vec<usize>,
+    target: Vec<usize>,
+    origin: (i32, i32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct LiftDrag {
+    bar: Vec<usize>,
+    target: Vec<usize>,
+    grab: i32,
 }
 const TEXT_GUTTER: i32 = 4;
-const SCROLLBAR: &str = "_SCROLLBAR";
-const MIN_BAR: i32 = 12;
-
-fn sync_scrollbar(node: &mut Node) {
-    let Some(list) = node.children.iter().find(|c| viewport(c)) else { return };
-    let (visible, extent, scroll) = (list.rect.h, list.extent, list.scroll);
-    let Some(track) = node.children.iter_mut().find(|c| c.has_tag(SCROLLBAR)).and_then(|s| s.find_mut("slider_track")) else { return };
-    let track_h = track.rect.h;
-    let Some(bar) = track.find_mut("slider_bar") else { return };
-    let (h, y) = if extent <= visible || extent == 0 {
-        (track_h, 0)
-    } else {
-        let h = (track_h * visible / extent).clamp(MIN_BAR, track_h);
-        (h, (track_h - h) * scroll / (extent - visible))
-    };
-    let width = bar.rect.w;
-    bar.rect.y = y;
-    bar.resize(width, h);
-}
-
 fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32) -> bool {
     if !node.visible {
         return false;
@@ -150,9 +194,9 @@ fn arrange(node: &mut Node) {
                 node.rect.h = node.extent;
             }
         }
-        "scrollable_itemlist_vertical" | "scrollable_itemgrid_vertical" => sync_scrollbar(node),
         _ => {}
     }
+    sync_scrollbars(node);
     let accommodates =
         !matches!(&*node.kind, "itemlist" | "itemlist_vertical" | "itemlist_horizontal" | "tab_selector" | "itemgrid_vertical");
     if accommodates && node.params & EXPAND_TO_CHILDREN != 0 {
@@ -212,12 +256,32 @@ pub struct Frame {
     pub rects: Vec<Rect>,
     pub mouse: (i32, i32),
     pub pointer: Pointer,
+    pub down: bool,
+    pub pressed: Option<(i32, i32)>,
+    last: Vec<Rect>,
 }
 
 impl Frame {
     pub fn begin(&mut self) {
-        self.rects.clear();
+        self.last = std::mem::take(&mut self.rects);
         self.pointer = Pointer::Arrow;
+    }
+
+    pub fn end(&mut self) {
+        self.pressed = None;
+    }
+
+    pub fn press(&mut self, x: i32, y: i32) {
+        self.down = true;
+        self.pressed = Some((x, y));
+    }
+
+    pub fn release(&mut self) {
+        self.down = false;
+    }
+
+    fn receives(&self, bounds: Rect, x: i32, y: i32) -> bool {
+        self.last.iter().rev().find(|r| r.contains(x, y)).is_none_or(|r| *r == bounds)
     }
 
     pub fn covers(&self, x: i32, y: i32) -> bool {
@@ -252,11 +316,12 @@ pub struct Window {
     pub root: Node,
     pub origin: (i32, i32),
     pub visible: bool,
+    lift: Option<LiftDrag>,
 }
 
 impl Window {
     pub fn new(root: Node) -> Self {
-        Self { root, origin: (0, 0), visible: true }
+        Self { root, origin: (0, 0), visible: true, lift: None }
     }
 
     pub fn node_mut(&mut self, name: &str) -> Option<&mut Node> {
@@ -369,6 +434,14 @@ impl Window {
     }
 
     pub fn scroll_at(&mut self, x: i32, y: i32, delta: i32) -> bool {
+        if self.visible
+            && let Some(Hit { target, .. }) = self.scrollbar_under(x, y)
+        {
+            let range = Range::of(scrollbar::at_path(&self.root, &target));
+            let scroll = range.by(delta);
+            self.set_scroll(&target, scroll);
+            return scroll != range.scroll;
+        }
         let scrolled = self.visible && scroll_at(&mut self.root, self.origin, (x, y), delta);
         if scrolled {
             self.arrange();
@@ -389,7 +462,73 @@ impl Window {
     }
 
     pub fn arrange(&mut self) {
+        bind_scrollbars(&mut self.root);
         arrange(&mut self.root);
+    }
+
+    pub fn pointer(&mut self, frame: &Frame) {
+        if !self.visible {
+            self.lift = None;
+            return;
+        }
+        if let Some(drag) = self.lift.clone() {
+            if frame.down {
+                self.drag_lift(&drag, frame.mouse.1);
+            } else {
+                self.lift = None;
+            }
+        }
+        if let Some((x, y)) = frame.pressed
+            && frame.receives(self.bounds(), x, y)
+        {
+            self.press_scrollbar(x, y);
+        }
+    }
+
+    fn scrollbar_under(&self, x: i32, y: i32) -> Option<Hit> {
+        let mut bar = Vec::new();
+        let parent_origin =
+            locate_scrollbar(&self.root, (self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y), (x, y), &mut bar)?;
+        let (&last, parent) = bar.split_last()?;
+        let relative = scrollbar::target(scrollbar::at_path(&self.root, parent), last)?;
+        let target = parent.iter().chain(&relative).copied().collect();
+        Some(Hit { bar, target, origin: parent_origin })
+    }
+
+    fn set_scroll(&mut self, target: &[usize], scroll: i32) {
+        let node = scrollbar::at_path_mut(&mut self.root, target);
+        if node.scroll != scroll {
+            node.scroll = scroll;
+            self.arrange();
+        }
+    }
+
+    fn press_scrollbar(&mut self, x: i32, y: i32) {
+        let Some(Hit { bar, target, origin }) = self.scrollbar_under(x, y) else { return };
+        let node = scrollbar::at_path(&self.root, &bar);
+        if node.state == State::Disabled {
+            return;
+        }
+        let range = Range::of(scrollbar::at_path(&self.root, &target));
+        match scrollbar::part(node, origin, (x, y)) {
+            Some(Part::Lift { grab }) => self.lift = Some(LiftDrag { bar, target, grab }),
+            Some(part) => {
+                if let Some(scroll) = scrollbar::press(node, part, range) {
+                    self.set_scroll(&target, scroll);
+                }
+            }
+            None => {}
+        }
+    }
+
+    fn drag_lift(&mut self, drag: &LiftDrag, mouse_y: i32) {
+        let bar = scrollbar::at_path(&self.root, &drag.bar);
+        let Some(track) = bar.find("slider_track") else { return };
+        let track_y = origin_of(&self.root, self.origin, &drag.bar).1 + track.rect.y;
+        let range = Range::of(scrollbar::at_path(&self.root, &drag.target));
+        if let Some(scroll) = scrollbar::drag(bar, drag.grab, mouse_y - track_y, range) {
+            self.set_scroll(&drag.target, scroll);
+        }
     }
 
     pub fn bounds(&self) -> Rect {

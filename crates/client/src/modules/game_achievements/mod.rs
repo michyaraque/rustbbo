@@ -180,6 +180,6 @@ impl Module<Client> for Achievements {
         crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
         view.finish();
         let state = &mut *ctx.state;
-        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&view.window, &mut state.ui);
+        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut view.window, &mut state.ui);
     }
 }

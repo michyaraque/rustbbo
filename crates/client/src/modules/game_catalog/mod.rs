@@ -316,20 +316,20 @@ impl Module<Client> for Catalog {
         }
         let state = &mut *ctx.state;
         if self.visible
-            && let Some(view) = self.view.as_ref()
+            && let Some(view) = self.view.as_mut()
         {
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
             slots.push((CANVAS, &self.canvas));
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
-                .window(&view.window, &mut state.ui);
+                .window(&mut view.window, &mut state.ui);
         }
         if let Some(c) = self.confirmation.as_mut() {
             crate::windows::autosize(&mut c.window, ui, &mut state.text);
             let slots: [(&str, &[Quad]); 1] = [(IMAGE_SLOT, &self.product_image)];
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
-                .window(&c.window, &mut state.ui);
+                .window(&mut c.window, &mut state.ui);
         }
     }
 }

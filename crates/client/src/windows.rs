@@ -228,7 +228,8 @@ impl<'a> WindowPainter<'a> {
         self
     }
 
-    pub fn window(&mut self, window: &ui::window::Window, frame: &mut ui::window::Frame) {
+    pub fn window(&mut self, window: &mut ui::window::Window, frame: &mut ui::window::Frame) {
+        window.pointer(frame);
         if window.visible {
             frame.claim(window);
             self.paint(&window.root, window.origin);

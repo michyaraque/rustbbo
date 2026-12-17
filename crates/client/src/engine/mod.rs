@@ -80,6 +80,11 @@ impl Engine {
     }
 
     pub fn emit(&mut self, event: Event) {
+        match event {
+            Event::Press { x, y } => self.state.ui.press(x as i32, y as i32),
+            Event::Release { .. } => self.state.ui.release(),
+            _ => {}
+        }
         self.modules.emit(&mut self.state, event);
     }
 
@@ -207,6 +212,7 @@ impl Engine {
         self.frame.clear();
         self.state.ui.begin();
         self.modules.draw(&mut self.state, &mut self.frame);
+        self.state.ui.end();
         self.list.clear();
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
         self.frame.painter.take_hits(&mut self.state.hits);

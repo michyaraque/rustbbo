@@ -202,10 +202,10 @@ impl Module<Client> for FriendBarModule {
         ctx.state.hud.friend_bar = bar.reserved();
         self.refresh_faces(ctx);
         let state = &mut *ctx.state;
-        let Some(bar) = self.bar.as_ref() else { return };
+        let Some(bar) = self.bar.as_mut() else { return };
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
-            .window(&bar.window, &mut state.ui);
+            .window(&mut bar.window, &mut state.ui);
     }
 }

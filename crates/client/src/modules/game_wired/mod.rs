@@ -513,11 +513,11 @@ impl Module<Client> for Wired {
             window.origin = origin;
             self.window = Some(window);
         }
-        if let Some(window) = self.window.as_ref() {
+        if let Some(window) = self.window.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
         }
-        if let Some(menu) = self.mode_menu.as_ref() {
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&menu.window, &mut state.ui);
+        if let Some(menu) = self.mode_menu.as_mut() {
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut menu.window, &mut state.ui);
         }
         if let Some(c) = self.confirm.as_mut() {
             if !c.placed {
@@ -526,7 +526,7 @@ impl Module<Client> for Wired {
                 c.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
                 c.placed = true;
             }
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&c.window, &mut state.ui);
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut c.window, &mut state.ui);
         }
     }
 }
