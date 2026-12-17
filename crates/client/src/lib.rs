@@ -10,6 +10,7 @@ pub mod input;
 pub mod localization;
 pub mod modules;
 pub mod motion;
+pub mod pet_image;
 pub mod placement;
 pub mod portrait;
 pub mod room_preview;

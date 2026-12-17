@@ -1,7 +1,9 @@
 use ahash::AHashMap;
 use serde::Deserialize;
 
+use crate::aliases::ObjectAliases;
 use crate::fetch::{FetchError, Http};
+use crate::pets::{self, PetTypes};
 
 pub const DEFAULT_COPY: &str = "https://www.habbo.com";
 
@@ -264,6 +266,7 @@ pub struct Gamedata {
     pub texts: Variables,
     pub furnidata: Furnidata,
     pub resources: AHashMap<String, String>,
+    pub pets: PetTypes,
 }
 
 impl Gamedata {
@@ -275,14 +278,19 @@ impl Gamedata {
         let variables = Variables::parse(&http.get_text(&need("external_variables")?)?);
         let texts = Variables::parse(&http.get_text(&need("external_texts")?)?);
         let furnidata = Furnidata::parse(&http.get(&need("furnidata")?)?).map_err(|_| invalid("furnidata"))?;
-        Ok(Self { variables, texts, furnidata, resources })
+        let pets = PetTypes::from_variables(&variables);
+        Ok(Self { variables, texts, furnidata, resources, pets })
     }
 
-    pub fn furni_url(&self, class: &str) -> Option<String> {
+    pub fn furni_url(&self, class: &str, aliases: &ObjectAliases) -> Option<String> {
         let base = base_class(class);
         let template = self.variables.get("flash.dynamic.download.name.template")?;
-        let name = template.replace("%revision%", &self.furnidata.revision(base).to_string()).replace("%typeid%", base);
+        let name = template.replacen("%typeid%", aliases.alias(base), 1).replacen("%revision%", &self.furnidata.revision(base).to_string(), 1);
         Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
+    }
+
+    pub fn pet_url(&self, name: &str) -> Option<String> {
+        pets::pet_url(&self.variables, name).map(hab)
     }
 
     pub fn figure_url(&self, library: &str, revision: &str) -> Option<String> {
@@ -357,8 +365,12 @@ mod tests {
             texts: Variables::default(),
             furnidata: fd,
             resources: AHashMap::new(),
+            pets: PetTypes::default(),
         };
-        assert_eq!(g.furni_url("chair_norja*2").unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
+        let mut aliases = ObjectAliases::default();
+        assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
+        aliases.set("chair_norja", "chair_norja_v2");
+        assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_v2.hab");
         assert_eq!(g.figure_url("hh_human_body", "1").unwrap(), "https://images.habbo.com/gordon/X/hh_human_body.hab");
     }
 }

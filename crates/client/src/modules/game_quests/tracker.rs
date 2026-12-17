@@ -402,6 +402,7 @@ mod tests {
             texts: Default::default(),
             furnidata: Default::default(),
             resources: Default::default(),
+            pets: Default::default(),
         }
     }
 

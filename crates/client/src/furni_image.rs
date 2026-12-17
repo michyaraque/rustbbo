@@ -1,5 +1,5 @@
 use assets::furni::Ink;
-use assets::gamedata::{Gamedata, base_class};
+use assets::gamedata::Gamedata;
 use render::{Blend, Quad, TexRect};
 use room::furni::{FurniState, Layer, Visualizer};
 
@@ -78,11 +78,10 @@ impl FurniImages {
         center: [f32; 2],
         out: &mut Vec<Quad>,
     ) {
-        let key = base_class(class);
-        let Some(lib) = assets.library(key, || gamedata.furni_url(class)) else { return };
-        let Some(sheet) = lib.sheet else { return };
+        let Some(content) = assets.furni(class, gamedata) else { return };
+        let Some(sheet) = content.loaded.sheet else { return };
         self.layers.clear();
-        self.visualizer.layers(key, &lib.library, PREVIEW_SIZE, state, &mut self.layers);
+        self.visualizer.layers(content.kind, &content.loaded.library, PREVIEW_SIZE, state, &mut self.layers);
         self.layers.retain(|l| l.relative_depth < SHADOW_DEPTH);
         self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
         let Some(origin) = self.centered(center) else { return };
@@ -90,10 +89,9 @@ impl FurniImages {
     }
 
     pub fn icon(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, class: &str, color: u16, center: [f32; 2], out: &mut Vec<Quad>) {
-        let key = base_class(class);
-        let Some(lib) = assets.library(key, || gamedata.furni_url(class)) else { return };
-        let Some(sheet) = lib.sheet else { return };
-        self.visualizer.icon_layers(key, &lib.library, color, &mut self.layers);
+        let Some(content) = assets.furni(class, gamedata) else { return };
+        let Some(sheet) = content.loaded.sheet else { return };
+        self.visualizer.icon_layers(content.kind, &content.loaded.library, color, &mut self.layers);
         let Some(origin) = self.centered(center) else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, l, origin)));
     }
