@@ -131,6 +131,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         if let (Some(bg), Some(h)) = (frame.find_tag_mut(HEADER_BG), header_height) {
             bg.rect.h = h + top + s::SECTION_SPACING;
+            bg.clipping = true;
         }
         frame
     }
