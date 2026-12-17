@@ -3,6 +3,8 @@ pub mod net;
 pub mod pick;
 pub mod text;
 
+const CONNECTED: &str = "Connected, logging in";
+
 use ::assets::cache::DiskCache;
 use ::assets::fetch::Http;
 use proto::crypto::OsRandom;
@@ -60,6 +62,7 @@ impl Engine {
             whisper: None,
             hud: Default::default(),
             focus: None,
+            loading: Default::default(),
             modifiers: Default::default(),
             hover_tile: None,
             hover_wall: None,
@@ -132,10 +135,13 @@ impl Engine {
         for item in self.collect() {
             match item {
                 Pumped::Opened => {
+                    self.state.loading.step(CONNECTED.into());
                     self.state.net.link = Link::Handshaking;
                     self.emit(Event::Connected);
                 }
                 Pumped::Notice(Notice::Authenticated { account_id }) => {
+                    self.state.loading.step(String::new());
+                    self.state.loading.visible = false;
                     self.state.net.link = Link::Online;
                     self.state.net.account_id = account_id;
                     self.emit(Event::Authenticated { account_id });
@@ -147,6 +153,7 @@ impl Engine {
                     log::warn!("server disconnect reason {reason}: {}", proto::session::disconnect_reason(reason))
                 }
                 Pumped::Message(m) => {
+                    self.state.loading.say(format!("Received {}", m.name));
                     if log::log_enabled!(log::Level::Trace) {
                         log::trace!("in {} {}", m.name, proto::crypto::hex_encode(&m.frame.body));
                     }
@@ -170,7 +177,9 @@ impl Engine {
             return;
         };
         let session = &mut conn.session;
+        let loading = &mut self.state.loading;
         outbox.drain(|name, frame| {
+            loading.say(format!("Sent {name}"));
             if let Err(e) = session.send_frame(name, frame) {
                 log::debug!("not sent: {e}");
             }

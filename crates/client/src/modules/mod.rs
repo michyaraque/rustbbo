@@ -1,6 +1,7 @@
 pub mod client_alert;
 pub mod client_demo;
 pub mod client_hud;
+pub mod client_loading;
 pub mod client_login;
 pub mod client_me_menu;
 pub mod client_motion;
@@ -29,6 +30,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_alert::Alerts>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
+        .register::<client_loading::LoadingScreen>()
         .register::<client_login::Login>()
         .register::<client_toolbar::Toolbar>()
         .register::<client_me_menu::MeMenu>()

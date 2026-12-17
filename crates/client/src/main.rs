@@ -15,6 +15,13 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
+const APP_ICON: &[u8] = include_bytes!("../branding/icon.png");
+
+fn app_icon() -> Option<winit::window::Icon> {
+    let image = assets::image::decode_png(APP_ICON).ok()?;
+    winit::window::Icon::from_rgba(image.pixels, image.width, image.height).ok()
+}
+
 #[derive(Clone)]
 enum Step {
     Click(f32, f32),
@@ -222,7 +229,12 @@ impl App {
     fn create_gpu(event_loop: &ActiveEventLoop) -> Gpu {
         let window = Arc::new(
             event_loop
-                .create_window(Window::default_attributes().with_title("Rustbbo").with_inner_size(PhysicalSize::new(1280, 800)))
+                .create_window(
+                    Window::default_attributes()
+                        .with_title("Rustbbo")
+                        .with_window_icon(app_icon())
+                        .with_inner_size(PhysicalSize::new(1280, 800)),
+                )
                 .expect("create window"),
         );
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
