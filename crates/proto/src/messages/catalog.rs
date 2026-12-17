@@ -241,7 +241,17 @@ impl CatalogPage {
         for o in &self.offers {
             o.write(w);
         }
-        w.int(self.offer_id).bool(self.season_currency_as_credits).int(0);
+        w.int(self.offer_id).bool(self.season_currency_as_credits).int(self.front_page.len() as i32);
+        for item in &self.front_page {
+            w.int(item.position).str(&item.name).str(&item.image);
+            match &item.target {
+                FrontPageTarget::Page(name) => w.int(0).str(name),
+                FrontPageTarget::Offer(id) => w.int(1).int(*id),
+                FrontPageTarget::Product(code) => w.int(2).str(code),
+                FrontPageTarget::Unknown(kind) => w.int(*kind),
+            };
+            w.int(item.expires_in);
+        }
     }
 }
 

@@ -186,6 +186,7 @@ const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
 pub struct CatalogLayouts {
     pub window: Layout,
     pub page: Layout,
+    pub front_page: Layout,
     pub product_view: Layout,
     pub item_grid: Layout,
     pub purchase: Layout,
@@ -263,6 +264,7 @@ impl UiContent {
         let catalog = CatalogLayouts {
             window: parse(7, "catalog_ubuntu_with_tabs")?,
             page: parse(7, "layout_default_3x3")?,
+            front_page: parse(7, "layout_frontpage_featured")?,
             product_view: parse(7, "productViewWidget")?,
             item_grid: parse(7, "itemGridWidget")?,
             purchase: parse(7, "purchaseWidget")?,

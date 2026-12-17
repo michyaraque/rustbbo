@@ -1,13 +1,49 @@
 use std::sync::Arc;
 
 use assets::gamedata::{FurniType, Furnidata};
-use proto::messages::{CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, NotEnoughBalance};
+use proto::messages::{
+    CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, FrontPageItem, FrontPageTarget, NotEnoughBalance,
+};
 
 use super::room::{DemoRoom, Sink};
 
 const LAYOUT: &str = "default_3x3";
 const HEADER: &str = "catalog_header_roombuilder";
 const CATALOG_TYPE: &str = "NORMAL";
+const FRONT_PAGE_ID: i32 = 1;
+const FRONT_LAYOUT: &str = "frontpage4";
+const FRONT_ITEMS: [(&str, &str, &str); 4] = [
+    ("Norja is back!", "catalogue/catalog_monkey_teaser.gif", "norja"),
+    ("Sweet dreams", "catalogue/frontpage_teaser.gif", "beds"),
+    ("Grow your own garden", "catalogue/ctlg_furnimatic_image.gif", "plants"),
+    ("Light up your room", "catalogue/hc_catalog_teaser.gif", "lighting"),
+];
+
+fn front_page() -> (CatalogNode, CatalogPage) {
+    let items = FRONT_ITEMS
+        .iter()
+        .enumerate()
+        .map(|(i, &(name, image, page))| FrontPageItem {
+            position: i as i32,
+            name: name.into(),
+            image: image.into(),
+            target: FrontPageTarget::Page(page.into()),
+            expires_in: -1,
+        })
+        .collect();
+    let page = CatalogPage {
+        page_id: FRONT_PAGE_ID,
+        catalog_type: CATALOG_TYPE.into(),
+        layout: FRONT_LAYOUT.into(),
+        images: vec![HEADER.into(), String::new()],
+        texts: vec![String::new(), "Got a voucher code? Redeem it here.".into()],
+        offers: Vec::new(),
+        offer_id: -1,
+        season_currency_as_credits: false,
+        front_page: items,
+    };
+    (node(true, 1, FRONT_PAGE_ID, "frontpage", "Front Page", Vec::new(), Vec::new()), page)
+}
 
 struct PageDef {
     id: i32,
@@ -105,8 +141,9 @@ fn node(visible: bool, icon: i32, page_id: i32, name: &str, title: &str, offer_i
 impl DemoCatalog {
     pub fn new(furnidata: &Furnidata) -> Self {
         let mut offers = Vec::new();
-        let mut pages = Vec::new();
-        let mut tabs = Vec::new();
+        let (front, front_page) = front_page();
+        let mut pages = vec![(FRONT_PAGE_ID, front_page)];
+        let mut tabs = vec![front];
         for tab in TABS {
             let mut children = Vec::new();
             for def in tab.pages {

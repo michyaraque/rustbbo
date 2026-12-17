@@ -25,6 +25,7 @@ const BADGE_DUCKETS: u32 = 0xABC6D7;
 const BADGE_POINTS: u32 = 0x89D3C8;
 const DUCKETS: i32 = 0;
 const PREVIEW: &str = "ctlg_teaserimg_1";
+const FEATURED_ITEMS: usize = 4;
 const HIDDEN_PAGE_PARTS: [&str; 9] = [
     "colourGridWidget",
     "activityPointDisplayWidget",
@@ -66,6 +67,7 @@ pub enum Click {
     Buy,
     Gift,
     Rotate(bool),
+    Featured(usize),
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -89,6 +91,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
         .map(Click::Tab)
         .or_else(|| index_in(path, "row_").map(Click::Row))
         .or_else(|| index_in(path, "offer_").map(Click::Offer))
+        .or_else(|| index_in(path, "featured_").map(Click::Featured))
 }
 
 pub fn offer_slot(index: usize) -> String {
@@ -116,6 +119,11 @@ pub struct Product {
     pub in_room: bool,
 }
 
+pub struct Featured {
+    pub title: String,
+    pub image: Option<String>,
+}
+
 pub struct Header<'a> {
     pub title: &'a str,
     pub icon: Option<String>,
@@ -128,6 +136,8 @@ struct Templates {
     sub: Node,
     tab: Node,
     page: Node,
+    front: Node,
+    featured: Node,
     grid_single: Node,
     grid_multi: Node,
     grid_plain: Node,
@@ -216,11 +226,15 @@ impl CatalogView {
         let mut window = Window::new(root);
         window.show("catalog.mode.header", true);
         window.show("builder.mode.header", false);
+        let mut front = layouts.front_page.root.clone();
+        let featured = front.take("featured_item_template")?;
         let templates = Templates {
             top,
             sub,
             tab,
             page: assemble_page(layouts),
+            front,
+            featured,
             grid_single: layouts.grid_item_single.root.clone(),
             grid_multi: layouts.grid_item_multi.root.clone(),
             grid_plain: layouts.grid_item.root.clone(),
@@ -322,6 +336,50 @@ impl CatalogView {
         if let Some(grid) = page.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
             grid.children = items;
         }
+        self.place_page(page);
+        self.teaser = teaser;
+        self.page_description = description.to_string();
+        self.set_product(None);
+    }
+
+    pub fn show_front_page(&mut self, items: &[Featured], text: &str) {
+        let mut page = self.templates.front.clone();
+        let fill = |node: &mut Node, index: usize, item: &Featured| {
+            if let Some(title) = node.find_mut("item_title") {
+                title.caption = item.title.clone();
+            }
+            if let (Some(image), Some(url)) = (node.find_mut("item_image"), &item.image) {
+                set_var(image, "asset_uri", url);
+            }
+            if let Some(catcher) = node.find_mut("event_catcher_region") {
+                catcher.name = format!("featured_{index}").into();
+            }
+        };
+        if let (Some(first), Some(item)) = (page.find_mut("firstitem"), items.first()) {
+            fill(first, 0, item);
+        }
+        let rest: Vec<Node> = items
+            .iter()
+            .enumerate()
+            .take(FEATURED_ITEMS)
+            .skip(1)
+            .map(|(i, item)| {
+                let mut node = self.templates.featured.clone();
+                fill(&mut node, i, item);
+                node
+            })
+            .collect();
+        if let Some(list) = page.find_mut("itemlist_featured").and_then(|l| l.find_tag_mut("_ITEMLIST")) {
+            list.children = rest;
+        }
+        if let Some(n) = page.find_mut("ctlg_txt2") {
+            n.caption = text.to_string();
+        }
+        self.place_page(page);
+        self.window.arrange();
+    }
+
+    fn place_page(&mut self, mut page: Node) {
         let width = page.rect.w;
         let parent_width = self.window.root.rect.w;
         if let Some(container) = self.window.node_mut("layoutContainer") {
@@ -337,9 +395,6 @@ impl CatalogView {
         let left = self.window.root.find("layoutContainer").is_some_and(|c| c.rect.x >= LEFT_PANE_MIN_X);
         self.window.show("navigationContainer", left);
         self.window.show("searchContainer", left);
-        self.teaser = teaser;
-        self.page_description = description.to_string();
-        self.set_product(None);
     }
 
     pub fn select_offer(&mut self, index: Option<usize>) {
