@@ -13,6 +13,7 @@ use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 
 const CANVAS: i32 = 10;
+const ACTIONS: [&str; 5] = ["btn_visit", "btn_chat", "button_profile", "region_profile", "button"];
 
 #[derive(Default)]
 pub struct FriendBarModule {
@@ -34,7 +35,13 @@ impl ModuleDef<Client> for FriendBarModule {
 }
 
 fn bar_friend(f: Friend) -> Option<BarFriend> {
-    f.online.then(|| BarFriend { id: f.id, figure: parse_figure(&f.figure), name: f.name })
+    f.online.then(|| BarFriend {
+        id: f.id,
+        figure: parse_figure(&f.figure),
+        name: f.name,
+        real_name: f.real_name,
+        allow_follow: f.following_allowed,
+    })
 }
 
 impl FriendBarModule {
@@ -59,25 +66,60 @@ impl FriendBarModule {
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         let Some(bar) = self.bar.as_mut() else { return };
-        let Some(path) = bar.window.hit(x, y) else {
-            if let Some(tab) = bar.tab_at(x, y) {
-                log::info!("friend bar: {tab:?} is not ported yet");
-            }
-            return;
-        };
+        let path = bar.window.hit(x, y).unwrap_or_default();
+        let tab = bar.tab_at(x, y);
         match path.last().map(String::as_str) {
             Some("collapse_left") => bar.collapsed = false,
             Some("collapse_right") => bar.collapsed = true,
             Some("button_left_page") => bar.start = bar.start.saturating_sub(1),
             Some("button_right_page") => bar.start += 1,
-            Some(other) => {
-                log::info!("friend bar: {other} is not ported yet");
+            Some(action) if tab.is_some() && ACTIONS.contains(&action) => {
+                Self::act(ctx, action, tab.expect("checked"));
+                bar.selected = None;
+                self.dirty = true;
                 return;
             }
-            None => return,
+            _ => {
+                let Some(tab) = tab else { return };
+                bar.selected = if bar.selected == Some(tab) { None } else { Some(tab) };
+                self.dirty = true;
+                return;
+            }
         }
+        bar.selected = None;
         self.dirty = true;
-        let _ = ctx;
+    }
+
+    fn act(ctx: &mut Ctx, action: &str, tab: Tab) {
+        match (action, tab) {
+            ("btn_visit", Tab::Friend(id)) => {
+                ctx.send("FollowFriend", |w| {
+                    w.int(id);
+                });
+                ctx.send("EventLog", |w| {
+                    w.str("Navigation").str("Friend Bar").str("go.friendbar").str("").int(0);
+                });
+            }
+            ("button_profile" | "region_profile", Tab::Friend(id)) => ctx.send("GetExtendedProfile", |w| {
+                w.int(id).bool(true);
+            }),
+            ("btn_chat", Tab::Friend(_)) => log::info!("friend bar: the messenger is not ported yet"),
+            ("button", Tab::Find(_)) => {
+                ctx.send("FindNewFriends", |_| {});
+                ctx.send("EventLog", |w| {
+                    w.str("Navigation").str("Friend Bar").str("find_friends_btn_click").str("").int(0);
+                });
+            }
+            _ => {}
+        }
+    }
+
+    fn press(&mut self, x: i32, y: i32) {
+        let Some(bar) = self.bar.as_mut() else { return };
+        if bar.selected.is_some() && bar.tab_at(x, y).is_none() {
+            bar.selected = None;
+            self.dirty = true;
+        }
     }
 
     fn refresh_faces(&mut self, ctx: &mut Ctx) {
@@ -132,6 +174,7 @@ impl Module<Client> for FriendBarModule {
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Press { x, y } => self.press(x as i32, y as i32),
             _ => {}
         }
     }
@@ -144,6 +187,8 @@ impl Module<Client> for FriendBarModule {
                 bar: ui.friend_bar.root.clone(),
                 friend: ui.friend_tab.root.clone(),
                 find: ui.find_tab.root.clone(),
+                controls: ui.friend_controls.root.clone(),
+                facebook: ui.friend_facebook.root.clone(),
             })
         });
         let (screen_w, screen_h) = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);

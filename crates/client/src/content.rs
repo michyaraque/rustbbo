@@ -252,6 +252,8 @@ pub struct UiContent {
     pub friend_bar: Layout,
     pub friend_tab: Layout,
     pub find_tab: Layout,
+    pub friend_controls: Layout,
+    pub friend_facebook: Layout,
     pub purse: Layout,
     pub room_tools: Layout,
     pub event_info: Layout,
@@ -295,6 +297,7 @@ impl UiContent {
             (parse(2, "bottom_background_border_xml")?, parse(2, "bottom_bar_left_xml")?, parse(2, "purse_xml")?);
         let (friend_bar, friend_tab, find_tab) =
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
+        let (friend_controls, friend_facebook) = (parse(3, "new_controls_piece_xml")?, parse(3, "facebook_piece_xml")?);
         let event_info = parse(4, "iro_event_info_xml")?;
         let navigator = parse(5, "navigator_frame_2_xml")?;
         let (inventory, inventory_thumb) = (parse(6, "inventory_xml")?, parse(6, "inventory_thumb_xml")?);
@@ -338,6 +341,8 @@ impl UiContent {
             friend_bar,
             friend_tab,
             find_tab,
+            friend_controls,
+            friend_facebook,
             purse,
             room_tools,
             catalog,

@@ -14,12 +14,17 @@ const FIND_COLOR: u32 = 0x7FC8DE;
 const FIND_EXPOSED: u32 = 0x91E1F9;
 const FIND_ICON: &str = "find_friends_icon_png";
 const FIND_HIDDEN: [&str; 3] = ["text", "spacer", "button"];
+const FIND_EXPANDED_HEIGHT: i32 = 164;
+const CONTROLS_X: i32 = 30;
+const FACEBOOK_ICON: &str = "fb_icon_small_png";
 const ROOT_ORDER: [&str; 5] = ["friendtools", "button_left_page", "list", "button_right_page", "collapse_right"];
 
 #[derive(Debug, Clone)]
 pub struct BarFriend {
     pub id: i32,
     pub name: String,
+    pub real_name: String,
+    pub allow_follow: bool,
     pub figure: Vec<FigureEntry>,
 }
 
@@ -53,6 +58,8 @@ pub struct Templates {
     pub bar: Node,
     pub friend: Node,
     pub find: Node,
+    pub controls: Node,
+    pub facebook: Node,
 }
 
 pub struct FriendBar {
@@ -60,6 +67,7 @@ pub struct FriendBar {
     pub collapsed: bool,
     pub start: usize,
     pub tabs: Vec<Tab>,
+    pub selected: Option<Tab>,
     templates: Templates,
     hovered: Option<Tab>,
 }
@@ -100,7 +108,15 @@ fn find_tab(template: &Node, index: usize) -> Node {
 
 impl FriendBar {
     pub fn new(templates: Templates) -> Self {
-        Self { window: Window::new(templates.bar.clone()), collapsed: false, start: 0, tabs: Vec::new(), templates, hovered: None }
+        Self {
+            window: Window::new(templates.bar.clone()),
+            collapsed: false,
+            start: 0,
+            tabs: Vec::new(),
+            selected: None,
+            templates,
+            hovered: None,
+        }
     }
 
     pub fn max_tabs(width: i32) -> usize {
@@ -141,6 +157,60 @@ impl FriendBar {
         self.window.arrange();
         self.pack();
         self.hovered = None;
+        if let Some(tab) = self.selected.filter(|t| self.tabs.contains(t)) {
+            let friend = match tab {
+                Tab::Friend(id) => friends.iter().find(|f| f.id == id),
+                Tab::Find(_) => None,
+            };
+            self.expand(tab, friend);
+        } else {
+            self.selected = None;
+        }
+    }
+
+    fn expand(&mut self, tab: Tab, friend: Option<&BarFriend>) {
+        let (controls, facebook) = (&self.templates.controls, &self.templates.facebook);
+        let Some(node) = self.window.root.find_mut(&tab.node_name()) else { return };
+        match (tab, friend) {
+            (Tab::Friend(_), Some(friend)) => {
+                let Some(pieces) = node.find_mut("pieces") else { return };
+                if !friend.real_name.is_empty() {
+                    let mut piece = facebook.clone();
+                    piece.name = "facebook".into();
+                    if let Some(n) = piece.find_mut("name") {
+                        n.caption = friend.real_name.clone();
+                    }
+                    if let Some(n) = piece.find_mut("icon") {
+                        n.vars.insert("asset_uri".into(), FACEBOOK_ICON.into());
+                    }
+                    pieces.children.push(piece);
+                }
+                let mut piece = controls.clone();
+                piece.name = "controls".into();
+                if let Some(n) = piece.find_mut("btn_visit") {
+                    n.visible = friend.allow_follow;
+                }
+                piece.rect.x = CONTROLS_X;
+                pieces.children.push(piece);
+                self.window.arrange();
+                let height = self.window.root.find(&tab.node_name()).and_then(|n| n.find("pieces")).map_or(TAB_HEIGHT, |p| p.rect.h);
+                if let Some(node) = self.window.root.find_mut(&tab.node_name()) {
+                    node.rect.h = height;
+                    node.rect.y = TAB_HEIGHT - height;
+                }
+            }
+            (Tab::Find(_), _) => {
+                node.rect.h = FIND_EXPANDED_HEIGHT;
+                node.rect.y = TAB_HEIGHT - FIND_EXPANDED_HEIGHT;
+                for name in FIND_HIDDEN {
+                    if let Some(n) = node.find_mut(name) {
+                        n.visible = true;
+                    }
+                }
+            }
+            (Tab::Friend(_), None) => {}
+        }
+        self.window.arrange();
     }
 
     fn pack(&mut self) {
@@ -172,7 +242,7 @@ impl FriendBar {
 
     pub fn hover(&mut self, x: i32, y: i32) {
         self.window.hover(x, y, false);
-        let hovered = self.tab_at(x, y);
+        let hovered = self.tab_at(x, y).filter(|t| Some(*t) != self.selected);
         if hovered == self.hovered {
             return;
         }
