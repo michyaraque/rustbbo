@@ -43,6 +43,12 @@ const PROCESSORS: [&str; 37] = [
     "tooltip",
 ];
 
+const PLAIN: [&str; 6] = ["bubble", "frame", "header", "html", "input", "password"];
+
+pub fn shows_tool_tips(node: &Node) -> bool {
+    PROCESSORS.contains(&&*node.kind) && !PLAIN.contains(&&*node.kind)
+}
+
 pub fn processes_input(node: &Node) -> bool {
     node.params & INPUT_PROCESSOR != 0 || PROCESSORS.contains(&&*node.kind)
 }

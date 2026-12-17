@@ -7,6 +7,7 @@ use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
 use crate::text::TextStyles;
+use crate::tooltip::Hint;
 use lift::{Hit, LiftDrag};
 
 mod lift;
@@ -18,7 +19,7 @@ fn interactive(node: &Node) -> bool {
     INTERACTIVE.contains(&&*node.kind) || node.params & INPUT_PROCESSOR != 0
 }
 
-const BUTTONS: [&str; 5] = ["button", "button_thick", "button_group_left", "button_group_center", "button_group_right"];
+const BUTTONS: [&str; 6] = ["button", "button_thick", "button_group_left", "button_group_center", "button_group_right", "tooltip"];
 const BUTTON_TEXT: &str = "_BTN_TEXT";
 
 fn fit_button(node: &mut Node) {
@@ -274,6 +275,18 @@ impl Window {
             self.press_scrollbar(x, y);
         }
         self.track_press(frame.mouse, frame.down);
+        self.report_tip(frame);
+    }
+
+    fn report_tip(&self, frame: &mut Frame) {
+        let (x, y) = frame.mouse;
+        if !self.contains(x, y) || !frame.receives(self.id, x, y) {
+            return;
+        }
+        let Some(path) = target::under(&self.root, self.origin, (x, y)) else { return };
+        if let Some(hint) = Hint::of(self.id, path.clone(), scrollbar::at_path(&self.root, &path)) {
+            frame.tips.see(hint);
+        }
     }
 
     pub fn bounds(&self) -> Rect {

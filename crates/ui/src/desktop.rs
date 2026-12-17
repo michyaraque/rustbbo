@@ -2,6 +2,7 @@ use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::skin::Rect;
+use crate::tooltip::ToolTips;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct WindowId(u64);
@@ -52,10 +53,13 @@ pub struct Frame {
     pub pointer: Pointer,
     pub down: bool,
     pub pressed: Option<(i32, i32)>,
+    pub time: f64,
+    pub desktop: (i32, i32),
+    pub tips: ToolTips,
     claims: Vec<Claim>,
     last: Vec<Claim>,
     order: Vec<WindowId>,
-    activated: Option<WindowId>,
+    activated: Vec<WindowId>,
     segments: Vec<Range<usize>>,
     tail: usize,
     slots: Vec<usize>,
@@ -72,6 +76,7 @@ impl Frame {
 
     pub fn end(&mut self) {
         self.pressed = None;
+        self.tips.settle(self.time);
         self.stack();
         let (x, y) = self.mouse;
         self.pointer = self.claims.iter().rev().find(|c| c.rect.contains(x, y)).and_then(|c| c.pointer).unwrap_or_default();
@@ -87,7 +92,7 @@ impl Frame {
     }
 
     pub fn activate(&mut self, id: WindowId) {
-        self.activated = Some(id);
+        self.activated.push(id);
     }
 
     pub fn receives(&self, id: WindowId, x: i32, y: i32) -> bool {
@@ -135,11 +140,11 @@ impl Frame {
                 self.order.push(w.id);
             }
         }
-        if let Some(id) = self.activated.take()
-            && let Some(i) = self.order.iter().position(|o| *o == id)
-        {
-            let id = self.order.remove(i);
-            self.order.push(id);
+        for id in self.activated.drain(..) {
+            if let Some(i) = self.order.iter().position(|o| *o == id) {
+                let id = self.order.remove(i);
+                self.order.push(id);
+            }
         }
         self.slots.clear();
         self.slots.extend((0..self.claims.len()).filter(|&i| self.claims[i].window.is_some()));
