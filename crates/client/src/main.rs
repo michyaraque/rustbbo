@@ -50,6 +50,7 @@ fn options() -> Options {
         client_assets: client::content::DEFAULT_CLIENT_ASSETS.into(),
         cache_dir: std::env::var_os("OC_CACHE").map(PathBuf::from).or_else(|| Some(PathBuf::from("cache"))),
         ticket: std::env::var("OC_TICKET").ok(),
+        fingerprint: std::env::var("OC_FINGERPRINT").ok(),
         ..Default::default()
     };
     let mut o = Options {
@@ -68,6 +69,7 @@ fn options() -> Options {
         match arg.as_str() {
             "--ticket" => settings.ticket = args.next(),
             "--hotel" => settings.hotel = args.next(),
+            "--fingerprint" => settings.fingerprint = args.next(),
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
             "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
             "--demo" => settings.demo = true,
