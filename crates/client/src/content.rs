@@ -20,6 +20,8 @@ use crate::help_content::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, Notifi
 use serde::Deserialize;
 
 pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/140_classic-js-017c98ab5911/generated";
+const REFERENCE_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/134_classic-js-ed9b3b419657/generated";
+const GROUPS_BUNDLE: &str = "groups-com";
 const ARCHIVE_PREFIX: &str = "habbo-";
 
 #[derive(Deserialize)]
@@ -362,7 +364,7 @@ pub struct UiContent {
 
 impl UiContent {
     pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
-        let bundles = vec![
+        let mut bundles = vec![
             Bundle::load(http, root, "window-manager-com")?,
             Bundle::load(http, root, "room-ui-com")?,
             Bundle::load(http, root, "toolbar-com")?,
@@ -372,7 +374,7 @@ impl UiContent {
             Bundle::load(http, root, "inventory-com")?,
             Bundle::load(http, root, "catalog-com")?,
             Bundle::load(http, root, "quest-engine-com")?,
-            Bundle::load(http, root, "groups-com")?,
+            Bundle::load(http, root, GROUPS_BUNDLE)?,
             Bundle::load(http, root, "user-defined-room-events-com")?,
             Bundle::load(http, root, "friend-list-com")?,
             Bundle::load(http, root, "messenger-com")?,
@@ -380,6 +382,12 @@ impl UiContent {
             Bundle::load(http, root, HELP_BUNDLE)?,
             Bundle::load(http, root, crate::layouts::AVATAR_EDITOR_BUNDLE)?,
         ];
+        let reference_groups = if root.starts_with("http") {
+            bundles.push(Bundle::load(http, REFERENCE_CLIENT_ASSETS, GROUPS_BUNDLE)?);
+            Some(bundles.len() - 1)
+        } else {
+            None
+        };
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
         let templates = load_templates(http, &bundles[0], &theme.descriptions);
@@ -456,9 +464,10 @@ impl UiContent {
             next_timer: parse(8, "NextQuestTimer")?,
         };
         let groups_bundle = bundles.iter().position(|b| b.url("group_info_window").is_some()).unwrap_or_default();
+        let group_info_bundle = reference_groups.unwrap_or(groups_bundle);
         let groups = GroupLayouts {
-            info_window: parse(groups_bundle, "group_info_window")?,
-            info: parse(groups_bundle, "group")?,
+            info_window: parse(group_info_bundle, "group_info_window")?,
+            info: parse(group_info_bundle, "group")?,
             room_info: parse(groups_bundle, "group_room_info")?,
             members_window: parse(groups_bundle, "guild_members_window")?,
             member_entry: parse(groups_bundle, "member_entry")?,

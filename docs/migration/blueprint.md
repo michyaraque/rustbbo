@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 217 | 618 | 35.1 |
 | protocol (overall) | 466 | 1255 | 37.1 |
 | interfaces (window layouts the reference uses, loaded by the port) | 155 | 589 | 26.3 |
-| roadmap items checked (only what has been planned so far) | 77 | 128 | 60.2 |
+| roadmap items checked (only what has been planned so far) | 78 | 128 | 60.9 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -224,7 +224,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
 - [ ] group management: the Manage buttons open nothing (GuildManagementWindowCtrl, badge editor, colours, settings; see phase D)
 - [ ] group forums (forum list, threads, posts, moderation)
-- [ ] group info window: the CDN bundles (140) serve a new 430x308 `group_info_window` the reference (134) does not have; blocked until the reference is updated or the 134 layouts are loaded
+- [x] group info window: the CDN bundles (140) serve a new 430x308 `group_info_window` the reference (134) does not have, so `group_info_window` and `group` load from the reference release (134) groups bundle
 - [ ] paid name change window (PaidNameChangeView, `avatareditor/namechange` link) and badge leaderboard (`badge_leaderboard` link)
 - [ ] help pages: images inside pages, smooth wheel scroll on the scrollbar, external links
 - [ ] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
