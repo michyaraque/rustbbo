@@ -361,6 +361,8 @@ pub struct UiContent {
     pub habbicons: crate::layouts::HabbiconLayouts,
     pub pages: crate::layouts::PagesLayouts,
     pub floor_plan: crate::layouts::FloorPlanLayouts,
+    pub badge_leaderboard: Layout,
+    pub name_change: crate::layouts::NameChangeLayouts,
 }
 
 impl UiContent {
@@ -528,6 +530,10 @@ impl UiContent {
         let habbicons = crate::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
         let pages = crate::layouts::PagesLayouts::load(|name| parse(0, name), |name| bundles[0].text(http, name))?;
         let floor_plan = crate::layouts::FloorPlanLayouts::load(|name| parse(0, name))?;
+        let leaderboard = bundles.iter().position(|b| b.url("badge_leaderboard_view").is_some()).unwrap_or(groups_bundle);
+        let badge_leaderboard = parse(leaderboard, "badge_leaderboard_view")?;
+        let welcome = bundles.iter().position(|b| b.url("welcome_name_change_xml").is_some()).unwrap_or_default();
+        let name_change = crate::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -592,6 +598,8 @@ impl UiContent {
             habbicons,
             pages,
             floor_plan,
+            badge_leaderboard,
+            name_change,
         })
     }
 

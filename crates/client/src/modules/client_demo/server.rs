@@ -108,6 +108,7 @@ fn serve(
     let mut variable_fx = DemoVariableFx::default();
     let mut floor_plan = DemoFloorPlan::default();
     let mut stickies = DemoStickies::new(&room);
+    let mut names = super::names::DemoNames::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -128,7 +129,7 @@ fn serve(
                     })?;
                     out.send("UserObject", |w| {
                         w.int(1).str("Demo").str("hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62").str("M").str("").str("Demo");
-                        w.bool(false).int(0).int(3).int(3).bool(false).str("").bool(false).bool(false);
+                        w.bool(false).int(0).int(3).int(3).bool(false).str("").bool(true).bool(false);
                         w.bool(false).str("").int(1).int(3);
                     })?;
                     out.send("UserRights", |w| {
@@ -145,7 +146,10 @@ fn serve(
                     DemoClothing::send_owned_sets(&mut out)?;
                     habbicons.send_login(&mut out)?;
                     DemoFloorPlan::send_login(&mut out)?;
+                    names.send_login(&mut out)?;
                 }
+                name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
+                "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,

@@ -90,6 +90,7 @@ pub enum Event {
     WiredMenuButtonChanged,
     OpenAvatarEditor,
     OpenFloorPlanEditor,
+    StartNameChange,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +133,8 @@ pub enum ConfirmAction {
     BlockUser(i32),
     UnblockUser(i32),
     FindFriends,
+    PurchaseNameChange,
+    ReleaseNameReservation(i32),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

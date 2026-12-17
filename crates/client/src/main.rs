@@ -68,6 +68,7 @@ struct Options {
     hover: Option<(i32, i32)>,
     select: Option<client::engine::pick::Target>,
     say: Option<String>,
+    link: Option<String>,
     open: Option<client::host::ToolbarIcon>,
     room_level: Option<i32>,
     steps: Vec<Step>,
@@ -92,6 +93,7 @@ fn options() -> Options {
         hover: None,
         select: None,
         say: None,
+        link: None,
         open: None,
         room_level: None,
         steps: Vec::new(),
@@ -136,6 +138,7 @@ fn options() -> Options {
                 })
             }
             "--say" => o.say = args.next(),
+            "--link" => o.link = args.next(),
             "--room-level" => o.room_level = args.next().and_then(|s| s.parse().ok()),
             other => log::warn!("unknown argument {other}"),
         }
@@ -225,6 +228,9 @@ fn snapshot(o: Options) {
             }
             if let Some(icon) = o.open {
                 engine.emit(Event::Toolbar(icon));
+            }
+            if let Some(link) = o.link.clone() {
+                engine.emit(Event::ClientLink(link));
             }
             next_click = simulated + CLICK_INTERVAL;
         }
