@@ -2,9 +2,10 @@ use ui::layout::Node;
 use ui::skin::State;
 use ui::window::{Context, Window};
 
-use super::own::VIP;
+use super::own::Button;
 
 const CONTENT: &str = "_CONTENT";
+const SIGNS_GRID: &str = "signs_grid";
 const LABEL_ENABLED: &str = "0xffffff";
 const LABEL_DISABLED: &str = "0x585553";
 const BUTTON_DEFAULT: u32 = 0x2D2A27;
@@ -67,30 +68,57 @@ pub fn fit(window: &mut Window, gap: i32) {
     window.root.resize(root_width, height);
 }
 
-pub fn disable_vip(window: &mut Window, vip: bool) {
-    if vip {
-        return;
-    }
-    for name in VIP {
-        if let Some(b) = window.node_mut(name).and_then(|n| n.children.first_mut()) {
-            b.state = State::Disabled;
+pub fn apply_buttons(window: &mut Window, shown: &[Button]) {
+    let Some(list) = window.node_mut("buttons") else { return };
+    for item in &mut list.children {
+        let spec = shown.iter().find(|b| *b.name == *item.name);
+        item.visible = spec.is_some();
+        let (Some(spec), Some(button)) = (spec, item.children.iter_mut().find(|c| &*c.name == "button")) else { continue };
+        button.state = if spec.enabled { State::Default } else { State::Disabled };
+        let labelled = button.children.iter().any(|c| &*c.name == "label");
+        for child in &mut button.children {
+            match &*child.name {
+                "icon" if labelled => child.visible = spec.vip,
+                "icon_vip" if spec.vip => child.visible = true,
+                _ => {}
+            }
         }
     }
+}
+
+fn paint_button(button: &mut ui::layout::Node) {
+    let moderate = button.has_tag("moderate");
+    button.color = Some(match button.state {
+        State::Hovering | State::Pressed if moderate => BUTTON_HOVER_MODERATE,
+        State::Hovering | State::Pressed => BUTTON_HOVER,
+        _ => BUTTON_DEFAULT,
+    });
+    let vip = button.children.iter().any(|c| &*c.name == "icon_vip" && c.visible);
+    let label = if button.state == State::Disabled || vip { LABEL_DISABLED } else { LABEL_ENABLED };
+    if let Some(text) = button.find_mut("label") {
+        text.vars.insert("text_color".into(), label.into());
+    }
+}
+
+pub fn shows_vip_icon(window: &Window, item: &str) -> bool {
+    window.root.find(item).and_then(|n| n.find("icon_vip")).is_some_and(|i| i.visible)
+}
+
+pub fn is_disabled(window: &Window, item: &str) -> bool {
+    window.root.find(item).and_then(|n| n.children.iter().find(|c| &*c.name == "button")).is_some_and(|b| b.state == State::Disabled)
 }
 
 pub fn paint_states(window: &mut Window) {
     if let Some(list) = window.node_mut("buttons") {
         for item in &mut list.children {
             let Some(button) = item.children.first_mut() else { continue };
-            let moderate = button.has_tag("moderate");
-            button.color = Some(match button.state {
-                State::Hovering | State::Pressed if moderate => BUTTON_HOVER_MODERATE,
-                State::Hovering | State::Pressed => BUTTON_HOVER,
-                _ => BUTTON_DEFAULT,
-            });
-            let label = if button.state == State::Disabled { LABEL_DISABLED } else { LABEL_ENABLED };
-            if let Some(text) = button.find_mut("label") {
-                text.vars.insert("text_color".into(), label.into());
+            paint_button(button);
+        }
+    }
+    if let Some(grid) = window.node_mut(SIGNS_GRID) {
+        for item in &mut grid.children {
+            if let Some(button) = item.children.iter_mut().find(|c| &*c.name == "button") {
+                paint_button(button);
             }
         }
     }

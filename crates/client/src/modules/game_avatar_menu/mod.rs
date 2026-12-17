@@ -25,6 +25,8 @@ use crate::notification::HelpRequest;
 use crate::windows::WindowPainter;
 
 const MAX_HAND_ITEM: u32 = 999_999;
+const SIGN_ICONS: [&str; 7] =
+    ["sign_icon_heart", "sign_icon_skull", "sign_icon_13", "sign_icon_14", "sign_icon_15", "sign_icon_16", "sign_icon_17"];
 const MODERATOR: i32 = 5;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -59,6 +61,8 @@ pub struct AvatarMenu {
     settings: Option<RoomSettings>,
     deferred: Option<i32>,
     bot_commands: AHashMap<i32, Vec<BotSkill>>,
+    minimized_own_menu: bool,
+    sign_icons: [Option<render::Quad>; SIGN_ICONS.len()],
 }
 
 impl ModuleDef<Client> for AvatarMenu {
@@ -124,6 +128,35 @@ impl AvatarMenu {
         }
     }
 
+    fn own_viewer(&self, ctx: &Ctx) -> own::Viewer {
+        let me = ctx.state.me.as_ref();
+        let unit = self.unit.and_then(|i| ctx.state.units.get(i));
+        let room = ctx.state.room.as_ref();
+        let posture = unit.and_then(|u| u.posture.as_deref()).unwrap_or("std");
+        own::Viewer {
+            club: me.is_some_and(|m| m.has_club()),
+            vip: me.is_some_and(|m| m.has_vip()),
+            effect_on: false,
+            effect: unit.map_or(0, |u| u.effect.id),
+            posture_stand: posture == "std",
+            swim_posture: posture == "swim",
+            can_stand_up: unit.is_some_and(|u| u.can_stand_up),
+            dancing: unit.is_some_and(|u| u.dance.is_some()),
+            name_change: me.is_some_and(|m| m.name_change_allowed),
+            controller: room.map_or(0, |r| r.rights.controller),
+            owner: room.is_some_and(|r| r.rights.owner),
+            carry: unit.and_then(|u| u.carry).map_or(0, |(item, _)| item),
+            settings: own::Settings {
+                expressions_menu: flag(ctx, "avatar.expressions_menu.enabled"),
+                signs: flag(ctx, "avatar.signs.enabled"),
+                sitting: flag(ctx, "avatar.sitting.enabled"),
+                hand_item_drop: flag(ctx, "handitem.drop.enabled"),
+                effects_widget_disabled: flag(ctx, "memenu.effects.widget.disabled"),
+                expression_67: flag(ctx, "avatar.expression.67.enabled"),
+            },
+        }
+    }
+
     fn select(&mut self, ctx: &mut Ctx, index: i32) {
         self.deferred = None;
         let waits = ctx.state.wired_environment.has_click_user_wired
@@ -155,6 +188,9 @@ impl AvatarMenu {
         self.own_mode = own::Mode::Normal;
         self.peer_mode = peer::Mode::Actions;
         self.mouse_over = false;
+        if self.kind == Kind::Own {
+            self.own_mode = own::initial_mode(&self.own_viewer(ctx), self.minimized_own_menu);
+        }
         if self.kind == Kind::User {
             self.info = self.peer_info(ctx, index).unwrap_or_default();
         }
@@ -163,6 +199,7 @@ impl AvatarMenu {
 
     fn configure(&mut self, ctx: &Ctx) {
         let flags = self.flags(ctx);
+        let own_buttons = (self.kind == Kind::Own).then(|| own::buttons(self.own_mode, &self.own_viewer(ctx)));
         let Some(window) = self.window.as_mut() else { return };
         let unit = self.unit.and_then(|i| ctx.state.units.get(i));
         let name = unit.map(|u| u.info.name.clone()).unwrap_or_default();
@@ -178,9 +215,12 @@ impl AvatarMenu {
                 };
                 bot::buttons(skills, viewer)
             }
-            Kind::Own => own::buttons(self.own_mode, unit.and_then(|u| u.posture.as_deref()) == Some("sit")),
+            Kind::Own => Vec::new(),
         };
-        view::show_buttons(window, &shown, self.kind == Kind::User);
+        match &own_buttons {
+            Some(own) => view::apply_buttons(window, own),
+            None => view::show_buttons(window, &shown, self.kind == Kind::User),
+        }
         if self.kind == Kind::RentableBot
             && let Some(commands) = unit.and_then(|u| self.bot_commands.get(&u.info.web_id))
         {
@@ -196,19 +236,31 @@ impl AvatarMenu {
         }
         window.arrange();
         view::fit(window, self.gap);
-        let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
-        view::disable_vip(window, vip);
         view::paint_states(window);
     }
 
     fn act_own(&mut self, ctx: &mut Ctx, button: &str) {
-        match own::act(ctx, button) {
+        let Some(window) = self.window.as_ref() else { return };
+        if view::is_disabled(window, button) {
+            return;
+        }
+        let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
+        if view::shows_vip_icon(window, button) && !vip {
+            ctx.emit(Event::ClientLink(own::CLUB_CENTER_LINK.into()));
+            return;
+        }
+        match own::act(ctx, button, flag(ctx, "avatar.expression.67.enabled")) {
             own::Outcome::Switch(mode) => {
                 self.own_mode = mode;
                 self.configure(ctx);
             }
+            own::Outcome::MoreButtons => {
+                self.minimized_own_menu = false;
+                self.own_mode = own::Mode::Normal;
+                self.configure(ctx);
+            }
             own::Outcome::Done => self.close(ctx),
-            own::Outcome::Ignored => {}
+            own::Outcome::Kept => {}
         }
     }
 
@@ -316,9 +368,8 @@ impl AvatarMenu {
             return;
         }
         let Some(button) = view::clicked_button(&path) else { return };
-        let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
         match self.kind {
-            Kind::Own if vip || !own::VIP.contains(&button.as_str()) => self.act_own(ctx, &button),
+            Kind::Own => self.act_own(ctx, &button),
             Kind::User => {
                 if let Some(action) = peer::action(&button) {
                     self.act_peer(ctx, action);
@@ -388,11 +439,9 @@ impl Module<Client> for AvatarMenu {
                 self.close(ctx);
             }
             Event::Hover { x, y } => {
-                let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
                 if let Some(w) = self.window.as_mut() {
                     self.mouse_over = w.contains(x as i32, y as i32);
                     w.hover(x as i32, y as i32, false);
-                    view::disable_vip(w, vip);
                     view::paint_states(w);
                 }
             }
@@ -426,6 +475,18 @@ impl Module<Client> for AvatarMenu {
             let (x, y) = anchor.place(rect, location, (b.w, b.h), AVATAR_OFFSET);
             window.origin = (x - b.x, y - b.y);
         }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        let signs = self.kind == Kind::Own && self.own_mode == own::Mode::Signs;
+        if signs {
+            for (quad, name) in self.sign_icons.iter_mut().zip(SIGN_ICONS) {
+                let ui = &boot.content.ui;
+                let (Some(tex), Some(node)) = (state.assets.image(name, || ui.url(name)), window.root.find(name)) else { continue };
+                let (x, y) = ((node.rect.w - tex.w as i32) / 2, (node.rect.h - tex.h as i32) / 2);
+                *quad = Some(render::Quad::sprite(tex, x as f32, y as f32, false));
+            }
+        }
+        let icons: [(&str, &[render::Quad]); SIGN_ICONS.len()] = std::array::from_fn(|i| (SIGN_ICONS[i], self.sign_icons[i].as_slice()));
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_bitmaps(if signs { &icons[..] } else { &[] })
+            .window(window, &mut state.ui);
     }
 }
