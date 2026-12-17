@@ -1,6 +1,6 @@
 use ui::layout::Node;
 
-use super::{CANVAS, CatalogView, Featured, OfferCard, PREVIEW, Product, ROTATE, offer_slot, set_var};
+use super::{CANVAS, CatalogView, Featured, OfferCard, PREVIEW, Product, ROTATE, bundle_slot, offer_slot, set_var};
 use crate::content::CatalogLayouts;
 use crate::modules::game_catalog::price::{Price, fill_price, icon_style};
 
@@ -59,14 +59,20 @@ fn attach(page: &mut Node, name: &str, widget: &Node, stretch: bool) {
     }
 }
 
-pub(super) fn assemble_page(layouts: &CatalogLayouts) -> Node {
-    let mut page = layouts.page.root.clone();
+pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node) -> Node {
     attach(&mut page, "productViewWidget", &layouts.product_view.root, true);
     attach(&mut page, "itemGridWidget", &layouts.item_grid.root, true);
     attach(&mut page, "purchaseWidget", &layouts.purchase.root, false);
-    for name in HIDDEN_PAGE_PARTS.iter().chain(HIDDEN_PRODUCT_PARTS.iter()) {
+    for name in HIDDEN_PAGE_PARTS {
         if let Some(n) = page.find_mut(name) {
             n.visible = false;
+        }
+    }
+    if let Some(view) = page.find_mut("productViewWidget") {
+        for name in HIDDEN_PRODUCT_PARTS {
+            if let Some(n) = view.find_mut(name) {
+                n.visible = false;
+            }
         }
     }
     for name in ["ctlg_product_name", "ctlg_description"] {
@@ -93,8 +99,9 @@ fn badge_color(price: &Price) -> u32 {
 }
 
 impl CatalogView {
-    pub fn show_page(&mut self, offers: &[OfferCard], teaser: Option<String>, description: &str) {
-        let mut page = self.templates.page.clone();
+    pub fn show_page(&mut self, code: &str, offers: &[OfferCard], teaser: Option<String>, description: &str) {
+        let mut page =
+            self.templates.pages.iter().find(|(c, _)| *c == code).map_or_else(|| self.templates.page.clone(), |(_, n)| n.clone());
         let items: Vec<Node> = offers.iter().enumerate().map(|(i, card)| self.grid_item(i, card)).collect();
         if let Some(grid) = page.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
             grid.children = items;
@@ -188,6 +195,39 @@ impl CatalogView {
         node
     }
     pub fn set_product(&mut self, product: Option<&Product>) {
+        self.set_product_view(product);
+        self.set_simple_price(product);
+        let selected = product.is_some();
+        self.window.show("selection_information", !selected);
+        self.window.show("default_buttons", selected);
+        if let Some(product) = product {
+            self.window.show("gift_button", !product.rent);
+            self.window.enable("gift_button", product.giftable);
+            self.window.enable("buy_button", true);
+        }
+        self.window.arrange();
+        self.place_badge();
+    }
+    fn price_badge(&self, price: &Price) -> Node {
+        let mut badge = self.templates.badge.clone();
+        badge.name = "price_badge".into();
+        badge.color = Some(badge_color(price));
+        if let Some(holder) = badge.find_mut("price_box_new") {
+            holder.children = vec![fill_price(&self.templates.price, price)];
+        }
+        badge
+    }
+    fn set_simple_price(&mut self, product: Option<&Product>) {
+        let badge = product.map(|p| self.price_badge(&p.price));
+        let Some(widget) = self.window.root.find_mut("simplePriceWidget") else { return };
+        widget.children.retain(|c| &*c.name != "price_badge");
+        let (Some(mut badge), Some(anchor)) = (badge, widget.find("fake_productimage").map(|n| n.rect)) else { return };
+        badge.rect.x = anchor.x + anchor.w - badge.rect.w;
+        badge.rect.y = anchor.y;
+        widget.children.push(badge);
+    }
+    fn set_product_view(&mut self, product: Option<&Product>) {
+        let badge = product.filter(|p| p.price_on_product).map(|p| self.price_badge(&p.price));
         let Some(view) = self.window.root.find_mut("productViewWidget") else { return };
         let teaser = self.teaser.clone();
         if let Some(preview) = view.find_mut(PREVIEW) {
@@ -217,26 +257,8 @@ impl CatalogView {
         }
         if let Some(main) = view.children.first_mut() {
             main.children.retain(|c| &*c.name != "price_badge");
-            if let Some(product) = product.filter(|p| p.price_on_product) {
-                let mut badge = self.templates.badge.clone();
-                badge.name = "price_badge".into();
-                badge.color = Some(badge_color(&product.price));
-                if let Some(holder) = badge.find_mut("price_box_new") {
-                    holder.children = vec![fill_price(&self.templates.price, &product.price)];
-                }
-                main.children.push(badge);
-            }
+            main.children.extend(badge);
         }
-        let selected = product.is_some();
-        self.window.show("selection_information", !selected);
-        self.window.show("default_buttons", selected);
-        if let Some(product) = product {
-            self.window.show("gift_button", !product.rent);
-            self.window.enable("gift_button", product.giftable);
-            self.window.enable("buy_button", true);
-        }
-        self.window.arrange();
-        self.place_badge();
     }
     pub(super) fn place_badge(&mut self) {
         let Some(main) = self.window.root.find_mut("productViewWidget").and_then(|v| v.children.first_mut()) else { return };
@@ -245,6 +267,43 @@ impl CatalogView {
             badge.rect.x = canvas.x + canvas.w - BADGE_MARGIN - badge.rect.w;
             badge.rect.y = canvas.y + canvas.h - (badge.rect.h + BADGE_MARGIN);
         }
+    }
+    pub fn set_bundle_products(&mut self, counts: &[i32]) {
+        let items: Vec<Node> = counts
+            .iter()
+            .enumerate()
+            .map(|(i, &count)| {
+                let mut node = self.templates.grid_plain.clone();
+                node.name = format!("bundle_item_{i}").into();
+                for name in GRID_HIDDEN {
+                    if let Some(n) = node.find_mut(name) {
+                        n.visible = false;
+                    }
+                }
+                if let Some(hilight) = node.find_tag_mut("ITEM_HILIGHT") {
+                    hilight.visible = false;
+                }
+                if let Some(image) = node.find_mut("image") {
+                    image.name = bundle_slot(i).into();
+                }
+                if count > 1 {
+                    if let Some(n) = node.find_mut("multiContainer") {
+                        n.visible = true;
+                    }
+                    if let Some(n) = node.find_mut("multiCounter") {
+                        n.caption = format!("x{count}");
+                    }
+                }
+                node
+            })
+            .collect();
+        if let Some(grid) = self.window.root.find_mut("bundleGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+            grid.children = items;
+        }
+        self.window.arrange();
+    }
+    pub fn has(&self, name: &str) -> bool {
+        self.window.root.find(name).is_some()
     }
     pub fn canvas_rect(&self) -> Option<ui::skin::Rect> {
         self.window.rect_of(CANVAS)

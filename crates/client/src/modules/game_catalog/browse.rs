@@ -2,9 +2,9 @@ use proto::messages::FrontPageTarget;
 use ui::layout::localize;
 
 use super::price::Price;
-use super::product::{catalogue_url, furni_of, is_wall, product_name};
+use super::product::{catalogue_url, furni_of, is_badge, is_wall, product_name};
 use super::search::{SEARCH_PAGE, results_page, search};
-use super::view::{Featured, Header, OfferCard, Product, RowView};
+use super::view::{Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Product, RowView, image_field, text_field};
 use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, MODE, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
 use crate::host::Ctx;
 use crate::room_preview::RoomPreview;
@@ -89,12 +89,15 @@ impl Catalog {
         };
         let icon = node.filter(|n| n.icon > 0).map(|n| format!("{base}icon_{}.png", n.icon));
         let front = FRONT_LAYOUTS.contains(&page.layout.as_str());
-        let description = match (front, searching) {
+        let code = page.layout.as_str();
+        let header_text = text_field(code, 0) == Some(HEADER_DESCRIPTION);
+        let description = match (front || !header_text, searching) {
             (true, _) => String::new(),
             (false, true) => self.search.describe(&local(&text(0))),
             (false, false) => text(0),
         };
-        view.set_header(Header { title: &title, icon, description: &description, image: image(0) });
+        let header_image = image(0).filter(|_| image_field(code, 0) == Some(HEADER_IMAGE));
+        view.set_header(Header { title: &title, icon, description: &description, image: header_image });
         if front {
             let items: Vec<Featured> = self
                 .front_items
@@ -104,12 +107,16 @@ impl Catalog {
             view.show_front_page(&items, &text(1));
         } else {
             let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), selected: false }).collect();
-            view.show_page(&cards, image(1), &text(1));
+            view.show_page(code, &cards, image(1), &text(1));
+            view.localize(code, &page.texts, &page.images, |name| format!("{base}{name}.gif"));
         }
         self.selected = None;
+        let single_bundle = view.has(super::BUNDLE_GRID) && page.offers.len() == 1;
         if page.offer_id > -1 {
             let index = page.offers.iter().position(|o| o.id == page.offer_id);
             self.select(ctx, index);
+        } else if single_bundle {
+            self.select(ctx, Some(0));
         }
         self.dirty = true;
     }
@@ -139,6 +146,10 @@ impl Catalog {
             }
         });
         view.set_product(product.as_ref());
+        if view.has(super::BUNDLE_GRID) {
+            let counts: Vec<i32> = offer.iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)).map(|p| p.count)).collect();
+            view.set_bundle_products(&counts);
+        }
         self.refresh_bundle(ctx);
     }
     pub(super) fn press_offer(&mut self, ctx: &mut Ctx, index: usize) {

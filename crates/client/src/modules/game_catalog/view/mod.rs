@@ -1,7 +1,9 @@
 mod bundle;
+mod localization;
 mod page;
 
 pub use self::bundle::{BundleView, QUANTITY_INPUT};
+pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
 
 use self::page::assemble_page;
 
@@ -83,6 +85,10 @@ pub fn classify(path: &[String]) -> Option<Click> {
         .or_else(|| index_in(path, "featured_").map(Click::Featured))
 }
 
+pub fn bundle_slot(index: usize) -> String {
+    format!("bundle_icon_{index}")
+}
+
 pub fn offer_slot(index: usize) -> String {
     format!("offer_icon_{index}")
 }
@@ -133,6 +139,7 @@ struct Templates {
     grid_plain: Node,
     price: Node,
     badge: Node,
+    pages: Vec<(&'static str, Node)>,
 }
 
 pub struct CatalogView {
@@ -175,7 +182,8 @@ impl CatalogView {
             top,
             sub,
             tab,
-            page: assemble_page(layouts),
+            page: assemble_page(layouts, layouts.page.root.clone()),
+            pages: layouts.pages.iter().map(|(code, l)| (*code, assemble_page(layouts, l.root.clone()))).collect(),
             front,
             featured,
             grid_single: layouts.grid_item_single.root.clone(),
@@ -287,6 +295,13 @@ impl CatalogView {
                     set_var(node, "asset_uri", &url);
                 }
             }
+        }
+        self.window.arrange();
+    }
+
+    pub fn localize(&mut self, code: &str, texts: &[String], images: &[String], image_url: impl Fn(&str) -> String) {
+        if let Some(container) = self.window.node_mut("layoutContainer") {
+            localize_page(container, code, texts, images, image_url);
         }
         self.window.arrange();
     }
