@@ -82,6 +82,7 @@ pub enum Event {
     ClientLink(String),
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired_menu::MenuLink),
+    UseHabbicon { room_index: i32, habbicon_id: i32 },
     WiredMenuButtonChanged,
     OpenAvatarEditor,
 }
@@ -285,6 +286,7 @@ pub struct State {
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::wallet::Wallet,
     pub unseen: crate::unseen::UnseenItems,
+    pub habbicons: crate::habbicons::Habbicons,
     pub exit: bool,
 }
 

@@ -88,6 +88,7 @@ impl Engine {
             friends: Default::default(),
             wallet: Default::default(),
             unseen: Default::default(),
+            habbicons: Default::default(),
             preferences: Default::default(),
             exit: false,
         };

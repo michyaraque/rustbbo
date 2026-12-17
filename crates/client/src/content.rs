@@ -304,6 +304,7 @@ pub struct UiContent {
     pub notifications: NotificationLayouts,
     pub help: HelpLayouts,
     pub avatar_editor: crate::layouts::AvatarEditorLayouts,
+    pub habbicons: crate::layouts::HabbiconLayouts,
 }
 
 impl UiContent {
@@ -459,6 +460,7 @@ impl UiContent {
         let help = HelpLayouts::load(&|name| parse(help, name))?;
         let editor = bundles.iter().position(|b| b.url("AvatarEditorContent").is_some()).unwrap_or_default();
         let avatar_editor = crate::layouts::AvatarEditorLayouts::load(|name| parse(editor, name))?;
+        let habbicons = crate::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -518,6 +520,7 @@ impl UiContent {
             notifications,
             help,
             avatar_editor,
+            habbicons,
         })
     }
 

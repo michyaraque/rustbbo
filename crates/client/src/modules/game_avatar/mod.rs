@@ -1,3 +1,4 @@
+mod habbicon;
 mod pet;
 mod placing;
 mod render;
@@ -29,6 +30,7 @@ use room::motion::{Move, MovingObject};
 use room::wired_effect::Look as WiredLook;
 
 const USE_MS: f64 = 1500.0;
+const SMALL_SCALE_LIMIT: i32 = 48;
 const POSTURE_DEFAULT: &str = "std";
 pub(super) const POSTURE_WALK: &str = "mv";
 
@@ -48,6 +50,7 @@ pub struct Unit {
     pub pet: Option<Box<PetUnit>>,
     pub effect: UnitEffect,
     pub base_y: f64,
+    pub habbicon: habbicon::HabbiconState,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -329,6 +332,7 @@ impl Units {
                             pet,
                             effect: UnitEffect::default(),
                             base_y: 0.0,
+                            habbicon: Default::default(),
                             info,
                         },
                     );
@@ -422,6 +426,17 @@ impl Module<Client> for Avatars {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::RoomEntered { .. } => ctx.state.units.map.clear(),
+            Event::UseHabbicon { room_index, habbicon_id } => {
+                let now = ctx.time() * 1000.0;
+                let state = &mut *ctx.state;
+                if !state.habbicons.enabled || room_index < 0 || habbicon_id <= 0 || state.room.is_none() {
+                    return;
+                }
+                let name = state.habbicons.library.name_key(habbicon_id);
+                if let Some(unit) = state.units.map.get_mut(&room_index) {
+                    unit.habbicon.trigger(habbicon_id, now, name);
+                }
+            }
             Event::Selected(Some(Target::Unit(index)))
                 if Some(index) != own_unit(ctx.state) && !ctx.state.wired_environment.has_click_user_wired =>
             {
@@ -480,6 +495,7 @@ impl Module<Client> for Avatars {
         for u in ctx.state.units.map.values_mut() {
             u.motion.update(now_ms as i64);
             u.effect.tick(now_ms);
+            u.habbicon.tick(now_ms);
             if let Some(pet) = &mut u.pet {
                 pet.object.update(now_ms);
             }
@@ -497,6 +513,19 @@ impl Module<Client> for Avatars {
         let effects = self.effects.get_or_insert_with(|| boot.content.avatar.effects.clone());
         for u in state.units.map.values().filter(|u| u.effect.id > 0 && u.pet.is_none()) {
             load_effect(effects, &mut self.key, &boot.content.avatar, &boot.gamedata, &mut state.assets, u.effect.id);
+        }
+        let mut bubble = habbicon::Bubble {
+            library: &mut state.habbicons.library,
+            assets: &mut state.assets,
+            painter: &mut frame.painter,
+            white: state.screen.white,
+            small: (view.geometry.scale() as i32) < SMALL_SCALE_LIMIT,
+        };
+        for u in state.units.map.values_mut().filter(|u| u.habbicon.current.is_some()) {
+            let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            let body = u.body + u.habbicon.spin_offset(time_ms);
+            bubble.paint(&mut u.habbicon, body, u.posture.as_deref(), at, depth, time_ms);
         }
         let mut painter = render::AvatarPainter {
             effects,
