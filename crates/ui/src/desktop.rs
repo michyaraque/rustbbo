@@ -57,7 +57,10 @@ pub struct Frame {
     claims: Vec<Claim>,
     last: Vec<Claim>,
     order: Vec<WindowId>,
-    activated: Vec<WindowId>,
+    clock: u64,
+    press_stamp: u64,
+    raised: Vec<(u64, WindowId)>,
+    floats: Vec<Range<usize>>,
     segments: Vec<Range<usize>>,
     tail: usize,
     slots: Vec<usize>,
@@ -69,6 +72,7 @@ impl Frame {
     pub fn begin(&mut self) {
         std::mem::swap(&mut self.last, &mut self.claims);
         self.claims.clear();
+        self.floats.clear();
         self.pointer = Pointer::Arrow;
     }
 
@@ -83,14 +87,25 @@ impl Frame {
     pub fn press(&mut self, x: i32, y: i32) {
         self.down = true;
         self.pressed = Some((x, y));
+        self.press_stamp = self.tick();
     }
 
     pub fn release(&mut self) {
         self.down = false;
     }
 
+    fn tick(&mut self) -> u64 {
+        self.clock += 1;
+        self.clock
+    }
+
     pub fn activate(&mut self, id: WindowId) {
-        self.activated.push(id);
+        let stamp = self.tick();
+        self.raised.push((stamp, id));
+    }
+
+    pub fn activate_pressed(&mut self, id: WindowId) {
+        self.raised.push((self.press_stamp, id));
     }
 
     pub fn receives(&self, id: WindowId, x: i32, y: i32) -> bool {
@@ -110,7 +125,17 @@ impl Frame {
     }
 
     pub fn claim_window(&mut self, id: WindowId, context: Context, rect: Rect, pointer: Option<Pointer>, quads: Range<usize>) {
+        if !self.order.contains(&id) && !self.raised.iter().any(|&(_, r)| r == id) {
+            let stamp = self.tick();
+            self.raised.push((stamp, id));
+        }
         self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads }) });
+    }
+
+    pub fn float(&mut self, quads: Range<usize>) {
+        if !quads.is_empty() {
+            self.floats.push(quads);
+        }
     }
 
     pub fn restack<T: Copy>(&self, items: &mut Vec<T>, scratch: &mut Vec<T>) {
@@ -119,7 +144,7 @@ impl Frame {
         }
         scratch.clear();
         for r in &self.segments {
-            scratch.extend_from_slice(&items[r.clone()]);
+            scratch.extend_from_slice(&items[r.start.min(items.len())..r.end.min(items.len())]);
         }
         scratch.extend_from_slice(&items[self.tail.min(items.len())..]);
         std::mem::swap(items, scratch);
@@ -129,23 +154,51 @@ impl Frame {
         self.order.iter().position(|o| *o == id).unwrap_or(usize::MAX)
     }
 
-    fn stack(&mut self) {
-        self.segments.clear();
+    fn order_windows(&mut self) {
         let claims = &self.claims;
-        self.order.retain(|id| claims.iter().any(|c| c.window.as_ref().is_some_and(|w| w.id == *id)));
-        for w in claims.iter().filter_map(|c| c.window.as_ref()) {
-            if !self.order.contains(&w.id) {
-                self.order.push(w.id);
-            }
-        }
-        for id in self.activated.drain(..) {
+        let claimed = |id: &WindowId| claims.iter().any(|c| c.window.as_ref().is_some_and(|w| w.id == *id));
+        self.order.retain(claimed);
+        self.raised.sort_by_key(|&(stamp, _)| stamp);
+        for (_, id) in self.raised.drain(..) {
             if let Some(i) = self.order.iter().position(|o| *o == id) {
-                let id = self.order.remove(i);
+                self.order.remove(i);
+                self.order.push(id);
+            } else if claims.iter().any(|c| c.window.as_ref().is_some_and(|w| w.id == id)) {
                 self.order.push(id);
             }
         }
+    }
+
+    fn push_segment(&mut self, range: Range<usize>) {
+        if range.is_empty() {
+            return;
+        }
+        match self.segments.last_mut() {
+            Some(last) if last.end == range.start => last.end = range.end,
+            _ => self.segments.push(range),
+        }
+    }
+
+    fn push_below(&mut self, range: Range<usize>) {
+        let mut pos = range.start;
+        for i in 0..self.floats.len() {
+            let f = self.floats[i].clone();
+            if f.start >= range.end || f.end <= pos {
+                continue;
+            }
+            self.push_segment(pos..f.start.max(pos));
+            pos = f.end.min(range.end);
+        }
+        self.push_segment(pos..range.end);
+    }
+
+    fn stack(&mut self) {
+        self.segments.clear();
+        self.tail = 0;
+        self.order_windows();
         self.slots.clear();
         self.slots.extend((0..self.claims.len()).filter(|&i| self.claims[i].window.is_some()));
+        let Some(&last) = self.slots.last() else { return };
         let mut ranked = std::mem::take(&mut self.ranked);
         ranked.clear();
         ranked.extend_from_slice(&self.slots);
@@ -153,31 +206,34 @@ impl Frame {
             let w = self.claims[i].window.as_ref().map_or((Context::Desktop, WindowId(0)), |w| (w.context, w.id));
             (w.0, self.rank(w.1))
         });
-        if ranked == self.slots {
-            self.ranked = ranked;
-            return;
-        }
+        let window = |claims: &[Claim], i: usize| claims[i].window.as_ref().map_or(0..0, |w| w.quads.clone());
+        let mut end = 0;
         let mut pos = 0;
+        for n in 0..self.slots.len() {
+            let quads = window(&self.claims, self.slots[n]);
+            self.push_below(pos..quads.start.max(pos));
+            pos = pos.max(quads.end);
+            end = end.max(quads.end);
+        }
+        for &i in &ranked {
+            let quads = window(&self.claims, i);
+            self.push_segment(quads);
+        }
+        for i in 0..self.floats.len() {
+            let f = self.floats[i].clone();
+            if f.end <= end {
+                self.push_segment(f);
+            }
+        }
+        self.tail = end;
+        if self.segments.len() == 1 && self.segments[0] == (0..end) {
+            self.segments.clear();
+        }
         let mut stacked = std::mem::take(&mut self.spare);
         stacked.clear();
-        let mut next = ranked.iter();
-        for (i, claim) in self.claims.iter().enumerate() {
-            let Some(w) = &claim.window else {
-                stacked.push(claim.clone());
-                continue;
-            };
-            let source = next.next().copied().unwrap_or(i);
-            if pos < w.quads.start {
-                self.segments.push(pos..w.quads.start);
-            }
-            let chosen = self.claims[source].clone();
-            if let Some(cw) = &chosen.window {
-                self.segments.push(cw.quads.clone());
-            }
-            pos = w.quads.end;
-            stacked.push(chosen);
-        }
-        self.tail = pos;
+        stacked.extend(self.claims[..last].iter().filter(|c| c.window.is_none()).cloned());
+        stacked.extend(ranked.iter().map(|&i| self.claims[i].clone()));
+        stacked.extend(self.claims[last + 1..].iter().cloned());
         self.ranked = ranked;
         self.spare = std::mem::replace(&mut self.claims, stacked);
     }
@@ -218,15 +274,15 @@ mod tests {
             (a, Context::Desktop, Rect::new(0, 0, 100, 100), 1),
             (b, Context::Desktop, Rect::new(50, 50, 100, 100), 2),
         ];
-        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 1, 1, 2, 2]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 1, 1, 2, 2]);
         assert!(frame.topmost(b, 60, 60) && !frame.topmost(a, 60, 60));
         frame.activate(a);
-        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
         assert!(frame.topmost(a, 60, 60) && frame.receives(b, 60, 60) && !frame.receives(a, 60, 60));
-        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
         assert!(frame.receives(a, 60, 60));
         frame.activate(menu);
-        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
     }
 
     #[test]
@@ -236,11 +292,11 @@ mod tests {
         let (ra, rb) = (Rect::new(0, 0, 10, 10), Rect::new(0, 0, 10, 10));
         draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]);
         draw(&mut frame, &[(b, Context::Desktop, rb, 2)]);
-        assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 2, 2, 9, 1, 1]);
+        assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 9, 2, 2, 1, 1]);
         draw(&mut frame, &[(a, Context::Desktop, ra, 1)]);
-        assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 1, 1, 9, 2, 2]);
+        assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 9, 1, 1, 2, 2]);
         frame.activate(a);
-        assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 2, 2, 9, 1, 1]);
+        assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 9, 2, 2, 1, 1]);
         assert_eq!(frame.order.len(), 2);
     }
 
@@ -250,9 +306,45 @@ mod tests {
         let (popup, window, widget) = (WindowId::next(), WindowId::next(), WindowId::next());
         let r = Rect::new(0, 0, 10, 10);
         let windows = [(popup, Context::Popups, r, 1), (window, Context::Desktop, r, 2), (widget, Context::Widgets, r, 3)];
-        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
         frame.activate(window);
-        assert_eq!(draw(&mut frame, &windows), vec![0, 3, 3, 9, 2, 2, 1, 1]);
+        assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
         assert!(frame.topmost(popup, 5, 5));
+    }
+
+    #[test]
+    fn a_window_opened_by_a_click_stays_above_the_window_pressed_for_it() {
+        let mut frame = Frame::default();
+        let (profile, editor) = (WindowId::next(), WindowId::next());
+        let r = Rect::new(0, 0, 10, 10);
+        draw(&mut frame, &[(profile, Context::Desktop, r, 1)]);
+        frame.press(5, 5);
+        frame.begin();
+        let mut quads = vec![0];
+        frame.activate_pressed(profile);
+        paint(&mut frame, &mut quads, editor, Context::Desktop, r, 2);
+        paint(&mut frame, &mut quads, profile, Context::Desktop, r, 1);
+        frame.end();
+        frame.restack(&mut quads, &mut Vec::new());
+        assert_eq!(quads, vec![0, 1, 1, 2, 2]);
+        assert!(frame.topmost(editor, 5, 5));
+    }
+
+    #[test]
+    fn floated_quads_rise_above_every_window_and_loose_quads_sink_below() {
+        let mut frame = Frame::default();
+        let (a, b) = (WindowId::next(), WindowId::next());
+        let r = Rect::new(0, 0, 10, 10);
+        frame.begin();
+        let mut quads = vec![0];
+        paint(&mut frame, &mut quads, a, Context::Desktop, r, 1);
+        quads.push(7);
+        frame.float(quads.len() - 1..quads.len());
+        quads.push(8);
+        paint(&mut frame, &mut quads, b, Context::Desktop, r, 2);
+        quads.push(6);
+        frame.end();
+        frame.restack(&mut quads, &mut Vec::new());
+        assert_eq!(quads, vec![0, 8, 1, 1, 2, 2, 7, 6]);
     }
 }
