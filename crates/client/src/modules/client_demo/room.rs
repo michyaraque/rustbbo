@@ -46,6 +46,7 @@ pub(super) struct Furni {
     pub(super) lay: bool,
     pub(super) stand: bool,
     pub(super) height: f64,
+    pub(super) stuff: super::special::Stuff,
 }
 
 impl Furni {
@@ -63,6 +64,7 @@ impl Furni {
             lay: f.canlayon,
             stand: f.canstandon,
             height: f.height,
+            stuff: super::special::Stuff::Legacy,
         }
     }
 }
@@ -117,11 +119,13 @@ impl DemoRoom {
             .iter()
             .chain(super::music::FURNI)
             .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
+            .chain(super::special::floor(furnidata))
             .collect();
         let wired = super::wired::DemoWired::place(furnidata, &mut furni);
         let wall = WALL
             .iter()
             .filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at.to_string(), state.to_string())))
+            .chain(super::special::wall(furnidata))
             .collect();
         let stock = super::stock::initial(furnidata);
         Self {
@@ -299,7 +303,7 @@ impl DemoRoom {
 
     pub(super) fn object(w: &mut Writer, i: usize, f: &Furni) {
         w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
-        w.int(0).str(&f.state);
+        f.stuff.write(w, &f.state);
         w.int(-1).int(2).int(1);
     }
 
