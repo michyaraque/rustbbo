@@ -15,14 +15,17 @@ use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::wired_effects::{EffectTarget, sprite_filter};
 
 pub struct Furni {
     pub object: FloorObject,
     pub class: Box<str>,
     pub visual: FurniVisualization,
+    pub ready: bool,
 }
 
 pub struct WallFurni {
+    pub ready: bool,
     pub class: Box<str>,
     pub type_id: i32,
     pub usage_policy: i32,
@@ -43,7 +46,7 @@ pub struct FurniRegistry {
 pub struct FurniLayer {
     visualizer: Visualizer,
     layers: Vec<Layer>,
-    removals: Vec<(f64, i32)>,
+    removals: Vec<(f64, i32, bool)>,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -82,7 +85,18 @@ impl FurniLayer {
         }
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.receive(state, values);
-        floor.insert(object.id, Furni { object, class, visual });
+        floor.insert(object.id, Furni { object, class, visual, ready: false });
+    }
+
+    fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
+        if let Some(f) = state.furni.floor.remove(&id) {
+            if f.ready {
+                state.wired_effects.dispose(EffectTarget::Floor(id), capture);
+            }
+        } else if !capture {
+            state.wired_effects.dispose(EffectTarget::Floor(id), false);
+        }
+        state.furni.revision += 1;
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
@@ -113,17 +127,18 @@ impl FurniLayer {
             "ObjectRemove" => {
                 let m = ObjectRemove::parse(r)?;
                 if m.delay_ms > 0 {
-                    self.removals.push((ctx.time() * 1000.0 + m.delay_ms as f64, m.id));
+                    self.removals.push((ctx.time() * 1000.0 + m.delay_ms as f64, m.id, m.by_invisible_furni_manager));
                 } else {
-                    ctx.state.furni.floor.remove(&m.id);
-                    ctx.state.furni.revision += 1;
+                    Self::remove(ctx.state, m.id, m.by_invisible_furni_manager);
                 }
             }
             "ObjectRemoveMultiple" => {
-                for _ in 0..r.int()?.max(0) {
-                    ctx.state.furni.floor.remove(&r.int()?);
+                let ids: Vec<i32> = (0..r.int()?.max(0)).map(|_| r.int()).collect::<WireResult<_>>()?;
+                let _picker = r.int()?;
+                let capture = r.bool()?;
+                for id in ids {
+                    Self::remove(ctx.state, id, capture);
                 }
-                ctx.state.furni.revision += 1;
             }
             "ObjectDataUpdate" => {
                 let (id, data) = parse_object_data_update(r)?;
@@ -167,11 +182,10 @@ impl Module<Client> for FurniLayer {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now = ctx.time() * 1000.0;
-        let furni = &mut ctx.state.furni;
-        self.removals.retain(|&(due, id)| {
+        let state = &mut *ctx.state;
+        self.removals.retain(|&(due, id, capture)| {
             if due <= now {
-                furni.floor.remove(&id);
-                furni.revision += 1;
+                Self::remove(state, id, capture);
             }
             due > now
         });
@@ -205,6 +219,12 @@ impl Module<Client> for FurniLayer {
                 continue;
             };
             let Some(sheet) = content.loaded.sheet else { continue };
+            if !f.ready {
+                f.ready = true;
+                state.wired_effects.restore(EffectTarget::Floor(id), now as i32);
+            }
+            let wired = state.wired_effects.look(EffectTarget::Floor(id)).unwrap_or_default();
+            f.visual.set_wired_look(wired);
             let (loc, target) = match moving {
                 Some((moved, tile)) if moved == id => (tile, None),
                 _ => (DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z), Some(Target::Furni(id))),
@@ -214,9 +234,9 @@ impl Module<Client> for FurniLayer {
             };
             f.visual.set_invisible_hidden(hidden);
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
-            let filter = state.furni_filters.floor.get(&id).copied();
+            let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
-            frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter);
+            frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref());
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)

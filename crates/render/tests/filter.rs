@@ -8,7 +8,7 @@ static BW: ColorMatrix =
 static TINT: ColorMatrix =
     ColorMatrix([1.13, 0.0, 0.0, 0.0, 35.0, 0.0, 1.13, 0.0, 0.0, 35.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
 static GLOW: InnerGlow = InnerGlow { color: 0xFFFFFF, alpha: 1.0, blur_x: 5.0, blur_y: 5.0, strength: 3.0 };
-static PICKED: Filter = Filter { before: Some(BW), glow: Some(GLOW), after: [Some(TINT), None, None] };
+static PICKED: Filter = Filter { before: Some(BW), glow: Some(GLOW), after: [Some(TINT), None, None, None] };
 
 fn q8(v: f64) -> f64 {
     (v.clamp(0.0, 1.0) * 255.0).round() / 255.0
@@ -64,7 +64,8 @@ fn inner_glow_highlight_matches_the_reference_filter_chain() {
     let bytes: Vec<u8> = pixels.iter().flatten().copied().collect();
     let owned = r.upload(W as u32, H as u32, &bytes).unwrap();
     let mut list = render::DrawList::default();
-    list.push(Quad::sprite(owned.rect, 0.0, 0.0, false).filter(Some(&PICKED)));
+    let id = list.filter(&PICKED);
+    list.push(Quad::sprite(owned.rect, 0.0, 0.0, false).filter(Some(id)));
     let img = r.render_to_rgba((16, 16), 1, &list);
     for (i, want) in expected(&pixels).iter().enumerate() {
         let (x, y) = (i % W, i / W);

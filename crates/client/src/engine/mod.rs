@@ -64,6 +64,7 @@ impl Engine {
             me: None,
             furni: Default::default(),
             furni_filters: Default::default(),
+            wired_effects: Default::default(),
             placing: None,
             social: Default::default(),
             hud: Default::default(),
@@ -250,7 +251,7 @@ impl Engine {
         self.list.clear();
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_zoom);
         self.frame.painter.take_hits(&mut self.state.hits);
-        self.list.quads.append(&mut self.frame.overlay.quads);
+        self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);
         self.state.text.patch(&mut self.list);
         self.state.stats.record(Phase::Compose, start);

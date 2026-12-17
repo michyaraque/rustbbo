@@ -1,5 +1,6 @@
 use std::collections::VecDeque;
 
+use proto::messages::{WiredHighlight, WiredTransparency, WiredVisualizationState};
 use assets::gamedata::Furnidata;
 use proto::wire::Writer;
 use room::heightmap::FloorMap;
@@ -212,6 +213,16 @@ impl DemoRoom {
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
         })?;
         super::pets::enter_room(out)?;
+        out.send("WiredFurniVisualizationState", |w| {
+            let state = WiredVisualizationState {
+                transparencies: vec![(1006, WiredTransparency { transparency: 50, allow_click_through: false, easing: 0 })],
+                highlights: vec![
+                    (1004, WiredHighlight { highlight_type: 3, strength: 60, color: 0x3399FF, animation: 0, easing: 0 }),
+                    (1007, WiredHighlight { highlight_type: 2, strength: 100, color: 0, animation: 0, easing: 0 }),
+                ],
+            };
+            state.write(w);
+        })?;
         out.send("Dance", |w| {
             w.int(2).int(1);
         })?;

@@ -12,7 +12,7 @@ fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
 
 fn feed(units: &mut Units, name: &str, now_ms: f64, f: impl FnOnce(&mut Writer)) {
     let b = body(f);
-    units.handle(name, &mut Reader::new(&b), now_ms).unwrap();
+    units.handle(name, &mut Reader::new(&b), now_ms, &mut Default::default()).unwrap();
 }
 
 #[test]

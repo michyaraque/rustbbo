@@ -53,6 +53,7 @@ pub struct AvatarPainter<'a> {
     pub painter: &'a mut Painter,
     pub scale: Scale,
     pub placeholder: &'a [FigureEntry],
+    pub click_through: bool,
 }
 
 pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
@@ -117,7 +118,9 @@ impl AvatarPainter<'_> {
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255);
             let sort = depth - 0.01 + (count - i) as f64 * 1e-7;
-            self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
+            if !self.click_through {
+                self.painter.hit(sort, Target::Unit(unit.info.index), &quad);
+            }
             self.painter.push(sort, quad);
         }
         match (bounds, shadow_bounds) {

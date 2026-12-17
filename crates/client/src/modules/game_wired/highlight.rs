@@ -1,3 +1,4 @@
+use render::filter::MAX_AFTER;
 use render::{ColorMatrix, Filter, InnerGlow};
 
 use crate::host::FurniFilters;
@@ -20,9 +21,9 @@ const SECOND: usize = 8;
 const fn chain(bits: usize) -> Filter {
     if bits & PICKED == 0 {
         let before = if bits & ACTIVE != 0 { Some(ACTIVE_WIRED) } else { None };
-        return Filter { before, glow: None, after: [None; 3] };
+        return Filter { before, glow: None, after: [None; MAX_AFTER] };
     }
-    let mut after = [None; 3];
+    let mut after = [None; MAX_AFTER];
     let mut n = 0;
     if bits & ACTIVE != 0 {
         after[n] = Some(ACTIVE_WIRED);
@@ -116,8 +117,8 @@ mod tests {
         let picks = Picks { active: 9, first: &[9], second: &[9, 5], dual: true };
         let found = highlights(&picks);
         let own = found.iter().find(|(id, _)| *id == 9).unwrap().1.filter().unwrap();
-        assert_eq!(own.after, [Some(ACTIVE_WIRED), Some(DUAL_PICKING_1), Some(DUAL_PICKING_2)]);
+        assert_eq!(own.after, [Some(ACTIVE_WIRED), Some(DUAL_PICKING_1), Some(DUAL_PICKING_2), None]);
         let other = found.iter().find(|(id, _)| *id == 5).unwrap().1.filter().unwrap();
-        assert_eq!(other.after, [Some(DUAL_PICKING_2), None, None]);
+        assert_eq!(other.after, [Some(DUAL_PICKING_2), None, None, None]);
     }
 }

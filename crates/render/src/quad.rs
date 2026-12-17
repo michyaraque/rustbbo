@@ -23,8 +23,11 @@ pub struct Quad {
     pub clip: Clip,
     pub greyscale: bool,
     pub blend: Blend,
-    pub filter: Option<&'static Filter>,
+    pub filter: Option<FilterId>,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct FilterId(pub(crate) u16);
 
 pub(crate) const GREYSCALE: u8 = 4;
 
@@ -114,7 +117,7 @@ impl Quad {
         self
     }
 
-    pub fn filter(mut self, filter: Option<&'static Filter>) -> Self {
+    pub fn filter(mut self, filter: Option<FilterId>) -> Self {
         self.filter = filter;
         self
     }
@@ -123,13 +126,51 @@ impl Quad {
 #[derive(Default)]
 pub struct DrawList {
     pub quads: Vec<Quad>,
+    filters: Vec<Filter>,
 }
 
 impl DrawList {
     pub fn clear(&mut self) {
         self.quads.clear();
+        self.filters.clear();
     }
+
     pub fn push(&mut self, q: Quad) {
         self.quads.push(q);
+    }
+
+    pub fn filter(&mut self, filter: &Filter) -> FilterId {
+        intern(&mut self.filters, filter)
+    }
+
+    pub fn filters(&self) -> &[Filter] {
+        &self.filters
+    }
+
+    pub fn append(&mut self, other: &mut DrawList) {
+        if other.filters.is_empty() {
+            self.quads.append(&mut other.quads);
+            return;
+        }
+        self.extend_from(&other.filters, other.quads.drain(..));
+        other.filters.clear();
+    }
+
+    pub fn extend_from(&mut self, filters: &[Filter], quads: impl Iterator<Item = Quad>) {
+        let own = &mut self.filters;
+        self.quads.extend(quads.map(|mut q| {
+            q.filter = q.filter.and_then(|id| filters.get(id.0 as usize)).map(|f| intern(own, f));
+            q
+        }));
+    }
+}
+
+pub fn intern(filters: &mut Vec<Filter>, filter: &Filter) -> FilterId {
+    match filters.iter().position(|f| f == filter) {
+        Some(i) => FilterId(i as u16),
+        None => {
+            filters.push(*filter);
+            FilterId((filters.len() - 1) as u16)
+        }
     }
 }
