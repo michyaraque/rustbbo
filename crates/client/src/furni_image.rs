@@ -50,6 +50,19 @@ impl FurniImages {
         self.render(assets, gamedata, look.class, &state, center, out);
     }
 
+    pub fn oriented(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        look: FurniLook,
+        direction: i32,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) {
+        let state = FurniState::new(direction, look.state, look.color);
+        self.render(assets, gamedata, look.class, &state, center, out);
+    }
+
     pub fn wrapped(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, gift: Wrapped, out: &mut Vec<Quad>) {
         let mut state = FurniState::new(gift.direction, look.state, look.color);
         state.wrapping = Some(gift.frames);

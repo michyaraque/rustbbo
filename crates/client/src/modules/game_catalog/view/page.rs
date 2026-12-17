@@ -13,8 +13,9 @@ const BADGE_DUCKETS: u32 = 0xABC6D7;
 const BADGE_POINTS: u32 = 0x89D3C8;
 const DUCKETS: i32 = 0;
 const FEATURED_ITEMS: usize = 4;
-const HIDDEN_PAGE_PARTS: [&str; 9] = [
-    "colourGridWidget",
+const COLOUR_GRID_INSET: i32 = 6;
+pub const TROPHY_WIDGET: &str = "trophyWidget";
+const HIDDEN_PAGE_PARTS: [&str; 8] = [
     "activityPointDisplayWidget",
     "specialInfoWidget",
     "limitedItemWidget",
@@ -63,6 +64,13 @@ pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node) -> Node {
     attach(&mut page, "productViewWidget", &layouts.product_view.root, true);
     attach(&mut page, "itemGridWidget", &layouts.item_grid.root, true);
     attach(&mut page, "purchaseWidget", &layouts.purchase.root, false);
+    attach(&mut page, "colourGridWidget", &layouts.colour_grid.root, true);
+    if let Some(widget) = page.find_mut("colourGridWidget") {
+        let (w, h) = (widget.rect.w, widget.rect.h);
+        if let Some(grid) = widget.find_mut("colourGrid") {
+            grid.resize(w - COLOUR_GRID_INSET, h - COLOUR_GRID_INSET);
+        }
+    }
     for name in HIDDEN_PAGE_PARTS {
         if let Some(n) = page.find_mut(name) {
             n.visible = false;
@@ -218,12 +226,16 @@ impl CatalogView {
         badge
     }
     fn set_simple_price(&mut self, product: Option<&Product>) {
+        self.anchor_badge(product, "simplePriceWidget", "fake_productimage", true);
+        self.anchor_badge(product, TROPHY_WIDGET, PREVIEW, false);
+    }
+    fn anchor_badge(&mut self, product: Option<&Product>, widget: &str, anchor: &str, top: bool) {
         let badge = product.map(|p| self.price_badge(&p.price));
-        let Some(widget) = self.window.root.find_mut("simplePriceWidget") else { return };
+        let Some(widget) = self.window.root.find_mut(widget) else { return };
         widget.children.retain(|c| &*c.name != "price_badge");
-        let (Some(mut badge), Some(anchor)) = (badge, widget.find("fake_productimage").map(|n| n.rect)) else { return };
+        let (Some(mut badge), Some(anchor)) = (badge, widget.find(anchor).map(|n| n.rect)) else { return };
         badge.rect.x = anchor.x + anchor.w - badge.rect.w;
-        badge.rect.y = anchor.y;
+        badge.rect.y = if top { anchor.y } else { anchor.y + anchor.h - badge.rect.h };
         widget.children.push(badge);
     }
     fn set_product_view(&mut self, product: Option<&Product>) {

@@ -2,6 +2,7 @@ use assets::gamedata::color_index;
 
 use ui::skin::State;
 
+use super::amount::TrophyStep;
 use super::confirm::{self, Answer, Confirmation, Purchase};
 use super::gift;
 use super::price::Price;
@@ -120,6 +121,9 @@ impl Catalog {
                 self.redeem(ctx, &code);
             }
             Some(Click::Quantity) => self.focus_quantity(ctx),
+            Some(Click::Inscription) => self.focus_inscription(ctx),
+            Some(Click::Model(next)) => self.trophy_step(ctx, TrophyStep::Model(next)),
+            Some(Click::Colour(i)) => self.trophy_step(ctx, TrophyStep::Grade(i)),
             Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
             Some(Click::ClearSearch) => {
                 ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));

@@ -79,10 +79,22 @@ struct PageDef {
     texts: &'static [&'static str],
     images: &'static [&'static str],
     bundle: Option<(&'static str, i32)>,
+    names: &'static [&'static str],
 }
 
-const PLAIN: PageDef =
-    PageDef { id: 0, name: "", title: "", icon: 0, description: "", offers: &[], layout: LAYOUT, texts: &[], images: &[], bundle: None };
+const PLAIN: PageDef = PageDef {
+    id: 0,
+    name: "",
+    title: "",
+    icon: 0,
+    description: "",
+    offers: &[],
+    layout: LAYOUT,
+    texts: &[],
+    images: &[],
+    bundle: None,
+    names: &[],
+};
 
 struct TabDef {
     name: &'static str,
@@ -208,6 +220,37 @@ const EXTRAS: &[PageDef] = &[
         bundle: Some(("norja_bundle", 10)),
         ..PLAIN
     },
+    PageDef {
+        id: 34,
+        name: "trophies",
+        title: "Trophies",
+        icon: 71,
+        layout: "trophies",
+        texts: &["Reward your friends with a trophy and write your own message on it.", "Your inscription:"],
+        offers: &[
+            ("prizetrophy*1", 15, 0),
+            ("prizetrophy*2", 10, 0),
+            ("prizetrophy*3", 5, 0),
+            ("prizetrophy2*1", 15, 0),
+            ("prizetrophy2*2", 10, 0),
+            ("prizetrophy2*3", 5, 0),
+            ("prizetrophy3*1", 15, 0),
+            ("prizetrophy3*2", 10, 0),
+            ("prizetrophy3*3", 5, 0),
+        ],
+        names: &[
+            "trophy_classic_g",
+            "trophy_classic_s",
+            "trophy_classic_b",
+            "trophy_duck_g",
+            "trophy_duck_s",
+            "trophy_duck_b",
+            "trophy_globe_g",
+            "trophy_globe_s",
+            "trophy_globe_b",
+        ],
+        ..PLAIN
+    },
 ];
 
 struct Item {
@@ -300,7 +343,8 @@ impl DemoCatalog {
                             let Some((kind, wall)) = furni(furnidata, class) else { continue };
                             let id = if kind.offer_id == NO_OFFER { def.id * 100 + i as i32 } else { kind.offer_id };
                             let item = Item { kind: kind.clone(), wall, count: 1 };
-                            add(offer(id, class, (credits, points), vec![item.product()]), vec![item]);
+                            let name = def.names.get(i).copied().unwrap_or(class);
+                            add(offer(id, name, (credits, points), vec![item.product()]), vec![item]);
                         }
                     }
                 }

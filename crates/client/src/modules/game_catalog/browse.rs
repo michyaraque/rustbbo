@@ -4,7 +4,10 @@ use ui::layout::localize;
 use super::price::Price;
 use super::product::{catalogue_url, furni_of, is_badge, is_wall, product_name};
 use super::search::{SEARCH_PAGE, results_page, search};
-use super::view::{Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Product, RowView, image_field, text_field};
+use super::trophy::{COLOURS, TrophyPicker};
+use super::view::{
+    Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Product, RowView, TROPHY_WIDGET, image_field, text_field,
+};
 use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, MODE, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
 use crate::host::Ctx;
 use crate::room_preview::RoomPreview;
@@ -111,8 +114,16 @@ impl Catalog {
             view.localize(code, &page.texts, &page.images, |name| format!("{base}{name}.gif"));
         }
         self.selected = None;
+        self.extra.clear();
         let single_bundle = view.has(super::BUNDLE_GRID) && page.offers.len() == 1;
-        if page.offer_id > -1 {
+        self.trophies = view.has(TROPHY_WIDGET).then(|| TrophyPicker::new(page.offers.iter().map(|o| o.localization.as_str())));
+        if let Some(picker) = self.trophies.as_ref() {
+            view.set_models(page.offers.len() > 1);
+            view.set_colours(&COLOURS, picker.grade());
+            view.set_inscription("", false);
+            let selected = picker.selected();
+            self.select(ctx, selected);
+        } else if page.offer_id > -1 {
             let index = page.offers.iter().position(|o| o.id == page.offer_id);
             self.select(ctx, index);
         } else if single_bundle {
@@ -145,6 +156,9 @@ impl Catalog {
                 price_on_product: !self.bundle,
             }
         });
+        if offer.is_some() && view.has(TROPHY_WIDGET) {
+            view.clear_teaser();
+        }
         view.set_product(product.as_ref());
         if view.has(super::BUNDLE_GRID) {
             let counts: Vec<i32> = offer.iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)).map(|p| p.count)).collect();
