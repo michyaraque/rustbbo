@@ -1,7 +1,7 @@
-use proto::messages::{CallForHelp, CfhCategory, CfhTopic, ReportedChat};
+use proto::messages::{CallForHelp, CallForHelpFromIM, CfhCategory, CfhTopic, ChatReviewSessionCreate, ReportedChat};
 
 use super::flow::ReportKind;
-use super::registry::{ChatRegistry, UserRegistry};
+use super::registry::{ChatRegistry, MessageRegistry, UserRegistry};
 use super::view::UserRow;
 
 pub const UNLAWFUL_CATEGORIES: [&str; 1] = ["unlawful_activity"];
@@ -9,6 +9,7 @@ pub const ROOM_REPORT_TOPIC: &str = "inappropiate_room_group_event";
 pub const ROOM_REPORT_TOPIC_ID: i32 = 34;
 pub const ROOM_REPORT_CATEGORY: &str = "room_report";
 const TOPICS_WITHOUT_IGNORE: [i32; 1] = [21];
+const BULLYING_TOPIC: &str = "bullying";
 pub const MIN_MESSAGE: usize = 15;
 pub const MAX_MESSAGE: usize = 253;
 
@@ -37,6 +38,13 @@ impl Default for Report {
             message: String::new(),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Submission {
+    Call(CallForHelp),
+    InstantMessages(CallForHelpFromIM),
+    ChatReview(ChatReviewSessionCreate),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -112,6 +120,23 @@ impl Report {
             .collect()
     }
 
+    pub fn message_rows(&self, ims: &MessageRegistry) -> Vec<(u32, String, bool)> {
+        ims.by_user(self.user_id).iter().map(|m| (m.index, m.text.clone(), m.selected)).collect()
+    }
+
+    pub fn toggle_message(&self, ims: &mut MessageRegistry, index: u32) -> Option<bool> {
+        let item = ims.get_mut(self.user_id, index)?;
+        item.selected = !item.selected;
+        Some(item.selected)
+    }
+
+    pub fn has_selection(&self, chats: &ChatRegistry, ims: &MessageRegistry) -> bool {
+        match self.kind {
+            ReportKind::InstantMessage => ims.by_user(self.user_id).iter().any(|m| m.selected),
+            _ => chats.selected().next().is_some(),
+        }
+    }
+
     pub fn toggle_chat(&mut self, chats: &mut ChatRegistry, index: u32) -> Option<bool> {
         let item = chats.get_mut(index)?;
         if !item.selected && item.room_id != self.room_id {
@@ -126,23 +151,45 @@ impl Report {
         (self.user_id > 0 && !TOPICS_WITHOUT_IGNORE.contains(&topic.id)).then_some(self.user_id)
     }
 
-    pub fn call(&self, chats: &ChatRegistry, name: &str, email: &str) -> Option<CallForHelp> {
-        let topic = self.topic.as_ref()?;
-        let (name, email) = if self.unlawful() { (name.to_string(), email.to_string()) } else { (String::new(), String::new()) };
-        let (user_id, chats) = match self.kind {
-            ReportKind::Room => (-1, Vec::new()),
-            ReportKind::Default => {
-                (self.user_id, chats.selected().map(|c| ReportedChat { user_id: c.user_id, text: c.text.clone() }).collect())
+    pub fn submission(&self, chats: &ChatRegistry, ims: &MessageRegistry, contact: (&str, &str), chat_review: bool) -> Option<Submission> {
+        let topic = self.topic.as_ref().filter(|_| !self.message.is_empty())?;
+        let (name, email) = if self.unlawful() { (contact.0.to_string(), contact.1.to_string()) } else { (String::new(), String::new()) };
+        let message = self.message.clone();
+        Some(match self.kind {
+            ReportKind::InstantMessage => Submission::InstantMessages(CallForHelpFromIM {
+                message,
+                topic_id: topic.id,
+                reported_user_id: self.user_id,
+                chats: ims
+                    .by_user(self.user_id)
+                    .iter()
+                    .filter(|m| m.selected)
+                    .map(|m| ReportedChat { user_id: m.reported_sender(), text: m.text.clone() })
+                    .collect(),
+                name,
+                email,
+            }),
+            ReportKind::Room => Submission::Call(CallForHelp {
+                message,
+                topic_id: topic.id,
+                reported_user_id: -1,
+                room_id: self.room_id,
+                chats: Vec::new(),
+                name,
+                email,
+            }),
+            ReportKind::Default if chat_review && topic.name == BULLYING_TOPIC => {
+                Submission::ChatReview(ChatReviewSessionCreate { reported_user_id: self.user_id, room_id: self.room_id })
             }
-        };
-        Some(CallForHelp {
-            message: self.message.clone(),
-            topic_id: topic.id,
-            reported_user_id: user_id,
-            room_id: self.room_id,
-            chats,
-            name,
-            email,
+            ReportKind::Default => Submission::Call(CallForHelp {
+                message,
+                topic_id: topic.id,
+                reported_user_id: self.user_id,
+                room_id: self.room_id,
+                chats: chats.selected().map(|c| ReportedChat { user_id: c.user_id, text: c.text.clone() }).collect(),
+                name,
+                email,
+            }),
         })
     }
 }
@@ -190,9 +237,33 @@ mod tests {
         let index = chats.by_user(11).last().map(|c| c.index).unwrap();
         assert_eq!(report.toggle_chat(&mut chats, index), Some(true));
         report.topic = Some(CfhTopic { name: "bullying".into(), id: 6, consequence: String::new() });
-        let call = report.call(&chats, "n", "e").unwrap();
+        let Some(Submission::Call(call)) = report.submission(&chats, &MessageRegistry::default(), ("n", "e"), false) else { panic!() };
         assert_eq!((call.reported_user_id, call.topic_id, call.chats.len(), call.name.as_str()), (11, 6, 1, ""));
         assert_eq!(report.ignores_reported_user(), Some(11));
+        let review = report.submission(&chats, &MessageRegistry::default(), ("n", "e"), true);
+        assert_eq!(review, Some(Submission::ChatReview(ChatReviewSessionCreate { reported_user_id: 11, room_id: 3 })));
+    }
+
+    #[test]
+    fn instant_message_reports_carry_the_selected_messages() {
+        let mut ims = MessageRegistry::default();
+        ims.add(8, "Ada", "first", Duration::ZERO);
+        ims.add(8, "Ada", "second", Duration::ZERO);
+        let report = Report {
+            kind: ReportKind::InstantMessage,
+            user_id: 8,
+            message: "long enough message here".into(),
+            topic: Some(CfhTopic { name: "bullying".into(), id: 6, consequence: String::new() }),
+            ..Report::default()
+        };
+        assert!(!report.has_selection(&ChatRegistry::default(), &ims));
+        let index = report.message_rows(&ims)[1].0;
+        assert_eq!(report.toggle_message(&mut ims, index), Some(true));
+        assert!(report.has_selection(&ChatRegistry::default(), &ims));
+        let Some(Submission::InstantMessages(call)) = report.submission(&ChatRegistry::default(), &ims, ("", ""), true) else { panic!() };
+        assert_eq!((call.reported_user_id, call.chats), (8, vec![ReportedChat { user_id: 8, text: "second".into() }]));
+        let empty = Report { message: String::new(), ..report };
+        assert_eq!(empty.submission(&ChatRegistry::default(), &ims, ("", ""), false), None);
     }
 
     #[test]

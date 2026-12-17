@@ -7,7 +7,6 @@ use super::room::Furni;
 pub enum Stuff {
     Legacy,
     Ints(&'static [i32]),
-    Map(&'static [(&'static str, &'static str)]),
 }
 
 impl Stuff {
@@ -22,12 +21,6 @@ impl Stuff {
                     w.int(v);
                 }
             }
-            Self::Map(pairs) => {
-                w.int(1).int(pairs.len() as i32);
-                for &(k, v) in pairs.iter() {
-                    w.str(k).str(v);
-                }
-            }
         }
     }
 }
@@ -37,14 +30,7 @@ const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("bb_score_b", 11, 1, 2, "37", Stuff::Legacy),
     ("roombg_color", 12, 3, 2, "1", Stuff::Ints(&[1, 140, 200, 90])),
     ("bottle", 11, 2, 2, "3", Stuff::Legacy),
-    ("ads_background", 4, 1, 1, "0", Stuff::Map(BACKGROUND)),
-];
-
-const BACKGROUND: &[(&str, &str)] = &[
-    ("imageUrl", "https://images.habbo.com/c_images/web_promo_small/spromo_Chess_Bundle.png"),
-    ("offsetX", "0"),
-    ("offsetY", "-130"),
-    ("offsetZ", "0"),
+    ("conf_area_hide", 10, 8, 0, "0", Stuff::Ints(&[0, 9, 7, 2, 2, 0, 0, 0])),
 ];
 
 const WALL: &[(&str, &str, &str)] = &[("roomdimmer", ":w=12,0 l=6,40 r", "1,1,1,#000000,255")];

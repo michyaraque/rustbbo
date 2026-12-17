@@ -9,6 +9,7 @@ mod navigator;
 mod notices;
 mod path;
 mod pets;
+mod profiles;
 mod quests;
 mod room;
 mod room_settings;
@@ -19,6 +20,7 @@ mod stock;
 mod tests;
 mod trading;
 mod wired;
+mod wired_menu;
 
 use framework::{Manifest, Module, ModuleDef};
 

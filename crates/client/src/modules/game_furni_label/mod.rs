@@ -298,7 +298,7 @@ impl FurniLabelWidget {
                 continue;
             };
             let center = state.screen.center();
-            let zoom = state.screen.room_zoom.max(1) as f64;
+            let zoom = state.screen.room_scale as f64;
             let bounds = view::bounds(furni.visual.layers());
             let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
             let top = bounds.map(|(_, top)| center[1] as f64 + (sy + top as f64) * zoom);

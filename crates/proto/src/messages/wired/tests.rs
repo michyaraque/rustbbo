@@ -172,7 +172,10 @@ fn environment_achievements_are_optional() {
     let b = body(|w| {
         w.bool(true);
     });
-    assert_eq!(parse_wired_environment(&mut Reader::new(&b)).unwrap(), WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec![] });
+    assert_eq!(
+        parse_wired_environment(&mut Reader::new(&b)).unwrap(),
+        WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec![] }
+    );
     let e = WiredEnvironment { has_click_user_wired: false, enabled_achievements: vec!["ACH_Example1".into()] };
     let b = body(|w| e.write(w));
     assert_eq!(parse_wired_environment(&mut Reader::new(&b)).unwrap(), e);
@@ -259,4 +262,109 @@ fn labels_and_regions_round_trip_and_unknown_types_reject_the_message() {
         w.int(1).int(7).int(1).str("x");
     });
     assert!(parse_furniture_labels_and_regions(&mut Reader::new(&b)).is_err());
+}
+
+#[test]
+fn wired_menu_messages_round_trip() {
+    let stats = WiredRoomStats {
+        execution_cost: 12.5,
+        execution_cost_cap: 100.0,
+        is_heavy: true,
+        floor_item_count: 3,
+        floor_item_cap: 2500,
+        ..Default::default()
+    };
+    let b = body(|w| stats.write(w));
+    assert_eq!(WiredRoomStats::parse(&mut Reader::new(&b)).unwrap(), stats);
+    let errors = vec![WiredErrorData {
+        error_id: 4,
+        error_name: "loop".into(),
+        category: "Action".into(),
+        throw_count: 2,
+        ms_since_last_occurrence: 1500,
+    }];
+    let b = body(|w| write_wired_error_logs(w, &errors));
+    assert_eq!(parse_wired_error_logs(&mut Reader::new(&b)).unwrap(), errors);
+    let settings = WiredRoomSettings { modify_permission_mask: 2, read_permission_mask: 3, timezone: "UTC".into() };
+    let b = body(|w| settings.write(w));
+    assert_eq!(WiredRoomSettings::parse(&mut Reader::new(&b)).unwrap(), settings);
+}
+
+#[test]
+fn inspections_only_carry_the_fields_of_their_type() {
+    let furni = WiredObjectInspection {
+        kind: INSPECTION_TYPE_FURNI,
+        object_id: 9,
+        user_index: 0,
+        values: vec![("-1".into(), 5)],
+        configured_in_wireds: Some(vec![3]),
+    };
+    let b = body(|w| furni.write(w));
+    assert_eq!(WiredObjectInspection::parse(&mut Reader::new(&b)).unwrap(), furni);
+    let user =
+        WiredObjectInspection { kind: INSPECTION_TYPE_USER, object_id: 0, user_index: 4, values: vec![], configured_in_wireds: None };
+    let b = body(|w| user.write(w));
+    assert_eq!(WiredObjectInspection::parse(&mut Reader::new(&b)).unwrap(), user);
+    assert_eq!(b.len(), 12);
+    let global = WiredObjectInspection { kind: INSPECTION_TYPE_GLOBAL, ..user };
+    let b = body(|w| global.write(w));
+    assert_eq!(WiredObjectInspection::parse(&mut Reader::new(&b)).unwrap().user_index, 0);
+}
+
+#[test]
+fn variable_diffs_and_transaction_logs_round_trip() {
+    let variable = WiredVariable { id: "7".into(), name: "points".into(), has_value: true, ..Default::default() };
+    let diffs = WiredVariablesDiffs {
+        all_variables_hash: 77,
+        is_last_chunk: true,
+        removed: vec!["3".into()],
+        added_or_updated: vec![(variable.clone(), 11)],
+    };
+    let b = body(|w| diffs.write(w));
+    assert_eq!(WiredVariablesDiffs::parse(&mut Reader::new(&b)).unwrap(), diffs);
+    let holders = VariableHolders { variable, holders: vec![(1, 2)] };
+    let b = body(|w| write_all_variable_holders(w, &holders));
+    assert_eq!(parse_all_variable_holders(&mut Reader::new(&b)).unwrap(), holders);
+    let logs = WiredTransactionLogList {
+        list_type: LOG_LIST_TYPE_ROOM,
+        list_id: 1,
+        total_logs: 1,
+        current_page: 1,
+        amount: 10,
+        logs: vec![WiredTransactionInfo { user_name: "someone".into(), ..Default::default() }],
+    };
+    let b = body(|w| logs.write(w));
+    assert_eq!(WiredTransactionLogList::parse(&mut Reader::new(&b)).unwrap(), logs);
+}
+
+#[test]
+fn room_logs_and_variable_owners_round_trip() {
+    let entry = WiredLogEntry { id: 9, level: 1, source: 2, message: "hello".into(), timestamp: 5, timestamp_text: "now".into() };
+    let page = WiredLogPage { total_entries: 1, current_page: 1, amount: 50, entries: vec![entry], level_filter: 2, source_filter: -1, query: Some("x".into()) };
+    let b = body(|w| page.write(w));
+    assert_eq!(WiredLogPage::parse(&mut Reader::new(&b)).unwrap(), page);
+    let storage = VariableStorage { value: 3, creation_time_text: "a".into(), ..Default::default() };
+    let owners = VariableOwnersPage {
+        variable_id: "7".into(),
+        total_entries: 1,
+        current_page: 1,
+        amount: 50,
+        owners: vec![VariableOwner { entity_type: 1, entity_id: 4, entity_name: "someone".into(), storage }],
+        user_type_filter: -1,
+        sort_type_filter: 0,
+    };
+    let b = body(|w| owners.write(w));
+    assert_eq!(VariableOwnersPage::parse(&mut Reader::new(&b)).unwrap(), owners);
+    let pet = PermanentVariables {
+        entity_type: 2,
+        entity_id: 8,
+        owner_id: 3,
+        owner_name: "owner".into(),
+        storage: vec![VariableStorage { variable_id: Some("7".into()), value: 1, ..Default::default() }],
+        ..Default::default()
+    };
+    let b = body(|w| pet.write(w));
+    let parsed = PermanentVariables::parse(&mut Reader::new(&b)).unwrap();
+    assert_eq!(parsed, pet);
+    assert!(parsed.holds("7"));
 }

@@ -4,7 +4,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-MESSAGES = ROOT / "reference/html5/src/code/game/communication/HabboMessages.js"
+CODE = ROOT / "reference/html5/src/code"
+ASSETS = ROOT / "reference/html5/src/assets"
+MESSAGES = CODE / "game/communication/HabboMessages.js"
 BLUEPRINT = ROOT / "docs/migration/blueprint.md"
 SUFFIXES = ("MessageEvent", "MessageComposer", "Event", "Composer")
 
@@ -34,6 +36,44 @@ def protocol():
     return len(events & handled), len(events), len(composers & sent), len(composers)
 
 
+def layout_names():
+    names = {}
+    for path in sorted(ASSETS.glob("*/*.xml")):
+        head = path.read_text(encoding="utf-8", errors="ignore")[:400]
+        root = re.search(r"<(?![?!])([A-Za-z_]+)", head)
+        if root and root.group(1) == "layout":
+            names.setdefault(re.sub(r"[^a-z0-9]", "_", path.stem.lower()), path.parent.name)
+    return names
+
+
+def strip_xml(name):
+    name = name.lower()
+    return name[:-4] if name.endswith("_xml") else name
+
+
+def interfaces():
+    layouts = layout_names()
+    referenced = set()
+    for path in CODE.rglob("*.js"):
+        referenced |= {strip_xml(s) for s in re.findall(r"[\"'`]([A-Za-z0-9_]+)[\"'`]", path.read_text(encoding="utf-8", errors="ignore"))}
+    ported = set()
+    for path in glob.glob(str(ROOT / "crates/**/*.rs"), recursive=True):
+        text = Path(path).read_text(encoding="utf-8")
+        ported |= {strip_xml(s) for s in re.findall(r'"([A-Za-z0-9_]+_xml)"', text)}
+        ported |= {strip_xml(n) for n in re.findall(r'\bparse\([^()"]*"([A-Za-z0-9_]+)"', text)}
+    ported &= set(layouts)
+    used = (set(layouts) & referenced) | ported
+    bundles = {}
+    for name in used:
+        entry = bundles.setdefault(layouts[name], [0, 0, []])
+        entry[1] += 1
+        if name in ported:
+            entry[0] += 1
+        else:
+            entry[2].append(name)
+    return len(ported), len(used), bundles
+
+
 def roadmap():
     text = BLUEPRINT.read_text(encoding="utf-8")
     section = text.split("## 3. Roadmap")[1].split("## 4.")[0]
@@ -44,12 +84,20 @@ def main():
     if not MESSAGES.exists():
         sys.exit(f"missing {MESSAGES}")
     handled, events, sent, composers = protocol()
+    ported, layouts, bundles = interfaces()
     done, items = roadmap()
     covered = (handled + sent) / (events + composers) * 100
     print(f"incoming {handled}/{events} {handled / events * 100:.1f}%")
     print(f"outgoing {sent}/{composers} {sent / composers * 100:.1f}%")
     print(f"protocol {covered:.1f}%")
+    print(f"interfaces {ported}/{layouts} {ported / layouts * 100:.1f}%")
     print(f"roadmap {done}/{items} {done / items * 100:.1f}%")
+    print()
+    for bundle, (done_in, total_in, missing) in sorted(bundles.items()):
+        print(f"  {bundle:30} {done_in:4}/{total_in:<4} {done_in / total_in * 100:5.1f}%")
+        if "--missing" in sys.argv:
+            for name in sorted(missing):
+                print(f"      - {name}")
 
 
 main()

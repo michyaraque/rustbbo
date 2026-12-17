@@ -16,6 +16,7 @@ pub struct Hit {
     pub y: f32,
     pub tex: TexRect,
     pub mirrored: bool,
+    pub tag: room::furni::SpriteTag,
 }
 
 pub struct HitMasks {
@@ -82,7 +83,7 @@ mod tests {
         let mut masks = HitMasks::new(16);
         let rect = TexRect { page: 0, x: 2, y: 3, w: 2, h: 1 };
         masks.mark(rect, &[0, 0, 0, 255, 0, 0, 0, 0]);
-        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, tex: rect, mirrored: false };
+        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
         assert!(masks.test(&hit, 10.5, 10.5));
         assert!(!masks.test(&hit, 11.5, 10.5));
         let flipped = Hit { mirrored: true, ..hit };

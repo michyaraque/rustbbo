@@ -80,6 +80,59 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HtmlRun {
+    pub text: String,
+    pub color: Option<u32>,
+    pub bold: bool,
+    pub line: usize,
+}
+
+fn font_color(tag: &str) -> Option<u32> {
+    let at = tag.find("color")?;
+    let value = tag[at + 5..].trim_start().strip_prefix('=')?.trim_start();
+    let value = value.trim_start_matches(['"', '\'']);
+    let end = value.find(['"', '\'', ' ']).unwrap_or(value.len());
+    u32::from_str_radix(value[..end].trim_start_matches('#'), 16).ok()
+}
+
+pub fn html_runs(text: &str) -> Vec<HtmlRun> {
+    let mut runs = Vec::new();
+    let (mut colors, mut bold, mut line) = (Vec::<u32>::new(), 0usize, 0usize);
+    let mut rest = text;
+    let push = |runs: &mut Vec<HtmlRun>, s: &str, color: Option<u32>, bold: bool, line: usize| {
+        if !s.is_empty() {
+            runs.push(HtmlRun { text: s.to_string(), color, bold, line });
+        }
+    };
+    while let Some(start) = rest.find('<') {
+        push(&mut runs, &rest[..start], colors.last().copied(), bold > 0, line);
+        let Some(end) = rest[start..].find('>') else {
+            rest = &rest[start..];
+            break;
+        };
+        let tag = rest[start + 1..start + end].trim().to_ascii_lowercase();
+        match tag.as_str() {
+            "br" | "br/" | "br /" => line += 1,
+            "b" => bold += 1,
+            "/b" => bold = bold.saturating_sub(1),
+            "/font" => {
+                colors.pop();
+            }
+            t if t.starts_with("font") => colors.push(font_color(t).unwrap_or_else(|| colors.last().copied().unwrap_or(u32::MAX))),
+            _ => {}
+        }
+        rest = &rest[start + end + 1..];
+    }
+    push(&mut runs, rest, colors.last().copied(), bold > 0, line);
+    for r in &mut runs {
+        if r.color == Some(u32::MAX) {
+            r.color = None;
+        }
+    }
+    runs
+}
+
 pub fn plain_html(text: &str) -> std::borrow::Cow<'_, str> {
     if !text.contains('<') {
         return text.into();
@@ -105,6 +158,15 @@ pub fn plain_html(text: &str) -> std::borrow::Cow<'_, str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn html_runs_carry_font_colors_bold_and_lines() {
+        let runs = html_runs("Usage: <font color=\"#BD7800\">3/10</font><br><b>x</b>");
+        assert_eq!(runs.len(), 3);
+        assert_eq!((runs[0].text.as_str(), runs[0].color), ("Usage: ", None));
+        assert_eq!((runs[1].text.as_str(), runs[1].color, runs[1].line), ("3/10", Some(0xBD7800), 0));
+        assert_eq!((runs[2].text.as_str(), runs[2].bold, runs[2].line), ("x", true, 1));
+    }
 
     #[test]
     fn text_without_style_uses_its_theme_default_with_advanced_antialias() {
