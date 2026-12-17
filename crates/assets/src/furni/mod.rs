@@ -5,7 +5,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 pub use animation::{Animation, AnimationLayer, DirectionalOffset, Frame, Sequence, TRANSITION_FROM, TRANSITION_TO};
-pub use pet::{ANIMATION_NOT_DEFINED, PetPostures};
+pub use pet::{ANIMATION_NOT_DEFINED, PetPostures, layer_id_for_tag};
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
