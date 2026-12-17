@@ -7,7 +7,7 @@ fn main() {
     let start = std::time::Instant::now();
     let g = Gamedata::load(&http, DEFAULT_COPY, "com").expect("gamedata");
     println!("gamedata in {:?}: vars={} texts={} furni={}", start.elapsed(), g.variables.len(), g.texts.len(), g.furnidata.len());
-    let url = g.furni_url("chair_norja*2").unwrap();
+    let url = g.furni_url("chair_norja*2", &Default::default()).unwrap();
     let lib = Library::from_hab(http.get(&url).expect("furni")).expect("lib");
     println!("{url} -> {} assets", lib.assets.len());
     let url = g.figure_url("hh_human_body", "0").unwrap();

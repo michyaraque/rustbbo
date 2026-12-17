@@ -30,6 +30,11 @@ impl Templates {
         Ok(())
     }
 
+    pub fn layout_size(&self, descriptions: &Descriptions, kind: &str, style: i32) -> Option<Rect> {
+        let name = descriptions.get(kind, style)?.window_layout.as_deref()?;
+        self.templates.get(name).map(|t| t.size)
+    }
+
     pub fn contains(&self, name: &str) -> bool {
         self.templates.contains_key(name)
     }

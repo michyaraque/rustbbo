@@ -236,9 +236,34 @@ impl<'a> WindowPainter<'a> {
     pub fn window(&mut self, window: &mut ui::window::Window, frame: &mut ui::window::Frame) {
         window.pointer(frame);
         if window.visible {
-            frame.claim(window);
+            let start = self.out.quads.len();
             self.paint(&window.root, window.origin);
+            window.claim(frame, start..self.out.quads.len());
+            if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
+                self.tool_tip(&hint, window.context, frame);
+            }
         }
+    }
+
+    fn tool_tip(&mut self, hint: &ui::tooltip::Hint, context: ui::window::Context, frame: &mut ui::window::Frame) {
+        let ui = self.ui;
+        let text = &mut *self.text;
+        let tip = frame.tips.window.get_or_insert_with(|| {
+            let node = hint.node(&ui.theme.descriptions, &ui.templates);
+            let mut window = ui::window::Window::new(node).in_context(context);
+            autosize(&mut window, ui, text);
+            window
+        });
+        ui::tooltip::place(tip, frame.mouse, frame.desktop);
+        let start = self.out.quads.len();
+        self.paint(&tip.root, tip.origin);
+        let (id, quads) = (tip.id(), start..self.out.quads.len());
+        let tip = frame.tips.window.take();
+        if let Some(tip) = &tip {
+            tip.claim(frame, quads);
+        }
+        frame.tips.window = tip;
+        frame.activate(id);
     }
 
     pub fn paint(&mut self, root: &Node, origin: (i32, i32)) {

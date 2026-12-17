@@ -137,8 +137,8 @@ impl Module<Client> for WallItems {
             if key.is_empty() {
                 continue;
             }
-            let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&item.class)) else { continue };
-            let Some(sheet) = lib.sheet else { continue };
+            let Some(content) = state.assets.furni(&item.class, &boot.gamedata) else { continue };
+            let Some(sheet) = content.loaded.sheet else { continue };
             let (spot, target) = match (state.placing, state.hover_wall) {
                 (Some(Placement::MoveWall(moved)), Some(spot)) if moved == id => (spot, None),
                 _ => (item.spot, Some(Target::WallItem(id))),
@@ -147,19 +147,18 @@ impl Module<Client> for WallItems {
             look.direction_degrees = spot.direction();
             let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { continue };
             self.layers.clear();
-            self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+            self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
             let filter = state.furni_filters.wall.get(&id).copied();
             frame.painter.filtered_layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, target, filter);
         }
         let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };
-        let key = base_class(&kind.classname);
-        let Some(lib) = state.assets.library(key, || boot.gamedata.furni_url(&kind.classname)) else { return };
-        let Some(sheet) = lib.sheet else { return };
+        let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata) else { return };
+        let Some(sheet) = content.loaded.sheet else { return };
         let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { return };
         let look = FurniState::new(spot.direction(), 0, color_index(&kind.classname));
         self.layers.clear();
-        self.visualizer.layers(key, &lib.library, scale, &look, &mut self.layers);
+        self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
         crate::placement::fade(&mut self.layers);
         frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
     }

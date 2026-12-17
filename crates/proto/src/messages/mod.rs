@@ -13,6 +13,7 @@ mod quests;
 mod room;
 mod sound;
 mod units;
+mod users;
 mod wired;
 
 pub use achievements::*;
@@ -30,6 +31,7 @@ pub use quests::*;
 pub use room::*;
 pub use sound::*;
 pub use units::*;
+pub use users::*;
 pub use wired::*;
 
 pub(crate) fn float(s: &str) -> f64 {
@@ -65,6 +67,34 @@ mod tests {
         assert_eq!(o.data.state, "2");
         assert_eq!(o.data.unique_serial, Some((5, 100)));
         assert_eq!(o.owner_id, 9);
+    }
+
+    #[test]
+    fn furniture_aliases_in_order() {
+        let b = body(|w| {
+            w.int(2).str("chair_a").str("chair_b").str("lamp_a").str("lamp_b");
+        });
+        let m = FurnitureAliases::parse(&mut Reader::new(&b)).unwrap();
+        assert_eq!(m.aliases, vec![("chair_a".into(), "chair_b".into()), ("lamp_a".into(), "lamp_b".into())]);
+    }
+
+    #[test]
+    fn statuses_resolve_the_object_posture_like_the_reference() {
+        let update = |status: &str| {
+            let b = body(|w| {
+                w.int(1).int(3).int(5).int(6).str("0.0").int(2).int(2).int(0).str(status).int(0);
+            });
+            parse_statuses(&mut Reader::new(&b)).unwrap().remove(0).posture_update
+        };
+        let set = |p: &str, q: &str| PostureUpdate::Set { posture: p.into(), parameter: q.into() };
+        assert_eq!(update("/mv 6,7,0.0/sit 0.5 1/"), set("sit", "0.5"));
+        assert_eq!(update("/sit 0.5/mv 6,7,0.0/"), set("mv", "6,7,0.0"));
+        assert_eq!(update("/swim 1/"), set("float", "1"));
+        assert_eq!(update("/swim 1/mv 1,2,0/"), set("mv", "1,2,0"));
+        assert_eq!(update("/gst sml/"), PostureUpdate::Keep);
+        assert_eq!(update("/gst sml/flatctrl 4/"), PostureUpdate::Default);
+        assert_eq!(update("/eat/gst joy/"), set("eat", ""));
+        assert_eq!(update("//"), PostureUpdate::Default);
     }
 
     #[test]

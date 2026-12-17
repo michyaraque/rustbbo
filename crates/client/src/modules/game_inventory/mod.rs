@@ -76,6 +76,7 @@ pub struct Inventory {
     bot_icons: AHashMap<i32, Vec<Quad>>,
     bot_preview: Vec<Quad>,
     placeholders: Vec<(String, Vec<Quad>)>,
+    pet_images: crate::pet_image::PetImages,
 }
 
 impl ModuleDef<Client> for Inventory {
