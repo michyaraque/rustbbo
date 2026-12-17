@@ -1,4 +1,4 @@
-use avatar::compose::{CanvasRect, Carry, Composer, EffectPose, Gesture, Placed, Pose, Posture, Scale};
+use avatar::compose::{CanvasRect, Carry, Composer, EffectPose, Placed, Pose, Posture, Scale};
 use avatar::effects::Effects;
 use avatar::figure::FigureEntry;
 use proto::messages::UnitKind;
@@ -75,10 +75,6 @@ pub struct AvatarPainter<'a> {
     pub holder: bool,
 }
 
-pub fn gesture(unit: &Unit, time_ms: f64) -> Option<Gesture> {
-    unit.gesture.filter(|(_, until)| until.is_none_or(|t| time_ms < t)).map(|(g, _)| g)
-}
-
 pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     let spin = unit.habbicon.spin_offset(time_ms);
     let posture = match unit.posture.as_deref() {
@@ -89,9 +85,13 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     };
     Pose {
         posture,
-        gesture: gesture(unit, time_ms),
+        gesture: unit.actions.gesture(),
         dance: unit.dance.filter(|_| unit.posture.as_deref() != Some(super::POSTURE_WALK)),
+        sign: unit.actions.sign(),
         carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
+        talk: unit.actions.talking,
+        sleep: unit.actions.eyes_closed(),
+        expression: unit.actions.expression(),
         effect: (unit.effect.id > 0).then(|| EffectPose { id: unit.effect.id, start: (unit.effect.since_ms / FRAME_MS) as u32 }),
         body: ((unit.body + spin).rem_euclid(360) / 45) as u8,
         head: ((unit.head + spin).rem_euclid(360) / 45) as u8,

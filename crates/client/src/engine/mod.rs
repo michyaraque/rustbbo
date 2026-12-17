@@ -89,6 +89,7 @@ impl Engine {
             wallet: Default::default(),
             unseen: Default::default(),
             habbicons: Default::default(),
+            stacked_additions: Default::default(),
             preferences: Default::default(),
             exit: false,
         };
