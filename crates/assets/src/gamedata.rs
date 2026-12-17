@@ -122,6 +122,18 @@ pub struct FurniType {
     pub name: Box<str>,
     #[serde(default, deserialize_with = "text")]
     pub description: Box<str>,
+    #[serde(default = "no_offer", rename = "offerid")]
+    pub offer_id: i32,
+    #[serde(default = "no_offer", rename = "rentofferid")]
+    pub rent_offer_id: i32,
+    #[serde(default, rename = "excludeddynamic")]
+    pub excluded_dynamic: bool,
+}
+
+pub const NO_OFFER: i32 = -1;
+
+fn no_offer() -> i32 {
+    NO_OFFER
 }
 
 fn text<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Box<str>, D::Error> {
@@ -185,6 +197,10 @@ impl Furnidata {
 
     pub fn wall(&self, id: i32) -> Option<&FurniType> {
         self.wall.get(&id)
+    }
+
+    pub fn types(&self) -> impl Iterator<Item = (&FurniType, bool)> {
+        self.floor.values().map(|f| (f, false)).chain(self.wall.values().map(|f| (f, true)))
     }
 
     pub fn find_floor(&self, class: &str) -> Option<&FurniType> {
@@ -285,13 +301,14 @@ mod tests {
     #[test]
     fn furnidata_and_urls() {
         let fd = Furnidata::parse(
-            br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja","revision":61856,"xdim":1,"ydim":1},
+            br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja","revision":61856,"xdim":1,"ydim":1,"offerid":1234},
                                                {"id":31,"classname":"chair_norja*2","revision":61000}]},
                  "wallitemtypes":{"furnitype":{"id":4001,"classname":"poster","revision":5}}}"#,
         )
         .unwrap();
         assert_eq!(fd.len(), 3);
         assert_eq!(&*fd.floor(31).unwrap().classname, "chair_norja*2");
+        assert_eq!((fd.floor(30).unwrap().offer_id, fd.floor(31).unwrap().offer_id), (1234, NO_OFFER));
         assert_eq!(fd.revision("chair_norja*2"), 61856);
         assert_eq!(color_index("chair_norja*2"), 2);
         let g = Gamedata {

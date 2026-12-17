@@ -15,6 +15,12 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, NamedKey};
 use winit::window::{Window, WindowId};
 
+#[derive(Clone)]
+enum Step {
+    Click(f32, f32),
+    Type(String),
+}
+
 struct Options {
     settings: Settings,
     snapshot: Option<PathBuf>,
@@ -24,7 +30,7 @@ struct Options {
     select: Option<client::engine::pick::Target>,
     say: Option<String>,
     open: Option<client::host::ToolbarIcon>,
-    clicks: Vec<(f32, f32)>,
+    steps: Vec<Step>,
 }
 
 const CLICK_INTERVAL: f32 = 0.6;
@@ -46,7 +52,7 @@ fn options() -> Options {
         select: None,
         say: None,
         open: None,
-        clicks: Vec::new(),
+        steps: Vec::new(),
     };
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
@@ -64,9 +70,10 @@ fn options() -> Options {
             "--hover" => o.hover = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--click" => {
                 if let Some((x, y)) = args.next().as_deref().and_then(|s| s.split_once(',')) {
-                    o.clicks.push((x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0)));
+                    o.steps.push(Step::Click(x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0)));
                 }
             }
+            "--type" => o.steps.extend(args.next().map(Step::Type)),
             "--open" => o.open = args.next().and_then(|s| client::host::ToolbarIcon::from_region(&s.to_uppercase())),
             "--select" => {
                 o.select = args.next().and_then(|s| {
@@ -98,20 +105,24 @@ fn snapshot(o: Options) {
     let start = Instant::now();
     let mut acted = false;
     let mut simulated = 0.0;
-    let mut clicks = o.clicks.clone().into_iter();
+    let mut steps = o.steps.clone().into_iter();
     let mut next_click = f32::MAX;
     while simulated < o.seconds {
         engine.frame(&mut renderer, size, step);
         simulated += step;
         if simulated >= next_click {
             next_click = simulated + CLICK_INTERVAL;
-            if let Some((x, y)) = clicks.next() {
-                engine.state.focus = None;
-                engine.state.ui.mouse = (x as i32, y as i32);
-                engine.emit(Event::Hover { x, y });
-                engine.emit(Event::Press { x, y });
-                engine.emit(Event::Click { x, y });
-                engine.emit(Event::Release { x, y });
+            match steps.next() {
+                Some(Step::Click(x, y)) => {
+                    engine.state.focus = None;
+                    engine.state.ui.mouse = (x as i32, y as i32);
+                    engine.emit(Event::Hover { x, y });
+                    engine.emit(Event::Press { x, y });
+                    engine.emit(Event::Click { x, y });
+                    engine.emit(Event::Release { x, y });
+                }
+                Some(Step::Type(text)) => engine.state.typing().push_str(&text),
+                None => {}
             }
         }
         if !acted && engine.state.room.as_ref().is_some_and(|r| r.is_ready()) && simulated > o.seconds / 3.0 {

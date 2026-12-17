@@ -129,6 +129,7 @@ fn serve(stream: TcpStream, protocol: &Protocol, mut room: DemoRoom, mut catalog
                     let (page, offer) = (r.int().unwrap_or(-1), r.int().unwrap_or(-1));
                     catalog.send_page(&mut out, page, offer)?;
                 }
+                "GetProductOffer" => catalog.send_offer(&mut out, r.int().unwrap_or(-1))?,
                 "PurchaseFromCatalog" => {
                     let (page, offer, _, amount) =
                         (r.int().unwrap_or(-1), r.int().unwrap_or(-1), r.string().unwrap_or_default(), r.int().unwrap_or(1));

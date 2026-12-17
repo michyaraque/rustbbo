@@ -1,0 +1,288 @@
+mod page;
+
+use self::page::assemble_page;
+
+use ui::layout::Node;
+use ui::window::Window;
+
+use super::price::Price;
+use super::tree::{Row, RowStyle};
+use crate::content::CatalogLayouts;
+
+const NORMAL_FRAME: u32 = 0x418DB0;
+const NORMAL_HEADER_BORDER: u32 = 0x376275;
+const NORMAL_HEADER_BODY: u32 = 0x0E3F52;
+const PAGE_MARGIN: i32 = 8;
+const LEFT_PANE_MIN_X: i32 = 130;
+const SELECTED_TEXT: &str = "0xffffff";
+const NO_ETCHING: &str = "0x0";
+const TRIANGLE_DOWN: i32 = 7;
+const TRIANGLE_RIGHT: i32 = 5;
+const ROTATE: [&str; 2] = ["rotate_avatar_left", "rotate_avatar_right"];
+pub const CANVAS: &str = "room_canvas";
+const PREVIEW: &str = "ctlg_teaserimg_1";
+const SEARCH_ICON: &str = "common_small_pen";
+const CLEAR_ICON: &str = "icons_close";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Click {
+    Close,
+    Tab(usize),
+    Row(usize),
+    Offer(usize),
+    Buy,
+    Gift,
+    Rotate(bool),
+    Featured(usize),
+    SearchField,
+    ClearSearch,
+}
+
+fn index_in(path: &[String], prefix: &str) -> Option<usize> {
+    path.iter().find_map(|p| p.strip_prefix(prefix).and_then(|i| i.parse().ok()))
+}
+
+pub fn classify(path: &[String]) -> Option<Click> {
+    if path.iter().any(|p| p == "header_button_close") {
+        return Some(Click::Close);
+    }
+    if path.iter().any(|p| p == "buy_button") {
+        return Some(Click::Buy);
+    }
+    if path.iter().any(|p| p == "gift_button") {
+        return Some(Click::Gift);
+    }
+    if path.iter().any(|p| p == "clear_search_button") {
+        return Some(Click::ClearSearch);
+    }
+    if path.iter().any(|p| p == "search.input") {
+        return Some(Click::SearchField);
+    }
+    if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
+        return Some(Click::Rotate(left == 0));
+    }
+    index_in(path, "tab_")
+        .map(Click::Tab)
+        .or_else(|| index_in(path, "row_").map(Click::Row))
+        .or_else(|| index_in(path, "offer_").map(Click::Offer))
+        .or_else(|| index_in(path, "featured_").map(Click::Featured))
+}
+
+pub fn offer_slot(index: usize) -> String {
+    format!("offer_icon_{index}")
+}
+
+pub struct RowView {
+    pub row: Row,
+    pub title: String,
+    pub icon: Option<String>,
+    pub hovered: bool,
+}
+
+pub struct OfferCard {
+    pub price: Price,
+    pub selected: bool,
+}
+
+pub struct Product {
+    pub name: String,
+    pub description: String,
+    pub price: Price,
+    pub giftable: bool,
+    pub rent: bool,
+    pub in_room: bool,
+}
+
+pub struct Featured {
+    pub title: String,
+    pub image: Option<String>,
+}
+
+pub struct Header<'a> {
+    pub title: &'a str,
+    pub icon: Option<String>,
+    pub description: &'a str,
+    pub image: Option<String>,
+}
+
+struct Templates {
+    top: Node,
+    sub: Node,
+    tab: Node,
+    page: Node,
+    front: Node,
+    featured: Node,
+    grid_single: Node,
+    grid_multi: Node,
+    grid_plain: Node,
+    price: Node,
+    badge: Node,
+}
+
+pub struct CatalogView {
+    pub window: Window,
+    templates: Templates,
+    teaser: Option<String>,
+    page_description: String,
+}
+
+fn set_var(node: &mut Node, key: &str, value: &str) {
+    node.vars.insert(key.into(), value.into());
+}
+
+impl CatalogView {
+    pub fn new(layouts: &CatalogLayouts) -> Option<Self> {
+        let mut root = layouts.window.root.clone();
+        let mut take = |name: &str| root.take(name);
+        let top = take("normal_topitem_template")?;
+        let sub = take("normal_subitem_template")?;
+        for name in
+            ["normal_list_template", "builders_club_list_template", "builders_club_topitem_template", "builders_club_subitem_template"]
+        {
+            take(name);
+        }
+        let tab = root.find_tag_mut("_SELECTOR").and_then(|s| (!s.children.is_empty()).then(|| s.children.remove(0)))?;
+        root.color = Some(NORMAL_FRAME);
+        for (name, color) in
+            [("catalog.header.background.border", NORMAL_HEADER_BORDER), ("catalog.header.background.body", NORMAL_HEADER_BODY)]
+        {
+            if let Some(n) = root.find_mut(name) {
+                n.color = Some(color);
+            }
+        }
+        let mut window = Window::new(root);
+        window.show("catalog.mode.header", true);
+        window.show("builder.mode.header", false);
+        let mut front = layouts.front_page.root.clone();
+        let featured = front.take("featured_item_template")?;
+        let templates = Templates {
+            top,
+            sub,
+            tab,
+            page: assemble_page(layouts),
+            front,
+            featured,
+            grid_single: layouts.grid_item_single.root.clone(),
+            grid_multi: layouts.grid_item_multi.root.clone(),
+            grid_plain: layouts.grid_item.root.clone(),
+            price: layouts.price.root.clone(),
+            badge: layouts.price_badge.root.clone(),
+        };
+        window.arrange();
+        Some(Self { window, templates, teaser: None, page_description: String::new() })
+    }
+
+    pub fn set_tabs(&mut self, titles: &[String]) {
+        let Some(selector) = self.window.root.find_tag_mut("_SELECTOR") else { return };
+        let width = selector.rect.w / titles.len().max(1) as i32;
+        selector.children = titles
+            .iter()
+            .enumerate()
+            .map(|(i, title)| {
+                let mut tab = self.templates.tab.clone();
+                tab.name = format!("tab_{i}").into();
+                tab.set_caption(title);
+                let height = tab.rect.h;
+                tab.resize(width, height);
+                tab
+            })
+            .collect();
+        self.window.arrange();
+    }
+
+    pub fn select_tab(&mut self, index: Option<usize>) {
+        let count = self.window.root.find_tag("_SELECTOR").map_or(0, |s| s.children.len());
+        for i in 0..count {
+            self.window.select(&format!("tab_{i}"), Some(i) == index);
+        }
+    }
+
+    pub fn set_rows(&mut self, rows: &[RowView]) {
+        let nodes: Vec<Node> = rows.iter().enumerate().map(|(i, view)| self.row(i, view)).collect();
+        if let Some(list) = self.window.root.find_mut("navigationList").and_then(|l| l.find_tag_mut("_ITEMLIST")) {
+            list.children = nodes;
+        }
+        self.window.arrange();
+    }
+
+    fn row(&self, index: usize, view: &RowView) -> Node {
+        let row = &view.row;
+        let mut node = match row.style {
+            RowStyle::Top => self.templates.top.clone(),
+            RowStyle::Sub => self.templates.sub.clone(),
+        };
+        node.name = format!("row_{index}").into();
+        let lit = row.active || view.hovered;
+        if let Some(title) = node.find_tag_mut("ITEM_TITLE") {
+            title.caption = view.title.clone();
+            if lit {
+                set_var(title, "text_color", SELECTED_TEXT);
+            } else {
+                set_var(title, "etching_color", NO_ETCHING);
+            }
+            if row.depth > 3 {
+                title.rect.x = 42 + 6 * (row.depth as i32 - 3);
+            }
+        }
+        if let Some(hilight) = node.find_tag_mut("SELECTION_HILIGHT") {
+            hilight.visible = lit;
+        }
+        if let Some(button) = node.find_tag_mut("DOWNBTN") {
+            button.visible = row.branch;
+            button.style = if row.open { TRIANGLE_DOWN } else { TRIANGLE_RIGHT };
+        }
+        if let Some(icon) = node.find_mut("icon") {
+            match &view.icon {
+                Some(url) => set_var(icon, "asset_uri", url),
+                None => icon.visible = false,
+            }
+            if row.depth > 3 {
+                icon.rect.x = 15 + 6 * (row.depth as i32 - 3);
+            }
+        }
+        node
+    }
+
+    pub fn set_search(&mut self, text: &str, focused: bool) {
+        self.window.show("search.helper", text.is_empty() && !focused);
+        if let Some(input) = self.window.node_mut("search.input") {
+            input.caption = text.to_string();
+            set_var(input, "caret", if focused { "true" } else { "false" });
+        }
+        if let Some(icon) = self.window.node_mut("search.clear.icon") {
+            set_var(icon, "asset_uri", if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
+        }
+    }
+
+    pub fn set_header(&mut self, header: Header) {
+        self.window.caption("catalog.header.title", header.title);
+        self.window.caption("catalog.header.description", header.description);
+        for (name, url) in [("catalog.header.icon", header.icon), ("catalog.header.image", header.image)] {
+            if let Some(node) = self.window.node_mut(name) {
+                node.visible = url.is_some();
+                if let Some(url) = url {
+                    set_var(node, "asset_uri", &url);
+                }
+            }
+        }
+        self.window.arrange();
+    }
+
+    fn place_page(&mut self, mut page: Node) {
+        let width = page.rect.w;
+        let parent_width = self.window.root.rect.w;
+        if let Some(container) = self.window.node_mut("layoutContainer") {
+            container.rect.w = width;
+            container.rect.x = parent_width - width - PAGE_MARGIN;
+            page.rect.x = 0;
+            page.rect.y = 0;
+            let height = container.rect.h;
+            page.resize(width, height);
+            container.children = vec![page];
+            container.visible = true;
+        }
+        let left = self.window.root.find("layoutContainer").is_some_and(|c| c.rect.x >= LEFT_PANE_MIN_X);
+        self.window.show("navigationContainer", left);
+        self.window.show("searchContainer", left);
+    }
+}

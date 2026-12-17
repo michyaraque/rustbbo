@@ -21,6 +21,7 @@ pub struct Row {
 pub struct Navigation {
     pub root: CatalogNode,
     deep: bool,
+    filtered: Option<Vec<Path>>,
     tab: Option<usize>,
     chain: Vec<Path>,
     open: Vec<Path>,
@@ -66,7 +67,7 @@ fn find(node: &CatalogNode, wanted: &impl Fn(&CatalogNode) -> bool, base: &mut P
 
 impl Navigation {
     pub fn new(root: CatalogNode, deep: bool) -> Self {
-        Self { root, deep, tab: None, chain: Vec::new(), open: Vec::new(), active: None }
+        Self { root, deep, filtered: None, tab: None, chain: Vec::new(), open: Vec::new(), active: None }
     }
 
     pub fn tabs(&self) -> impl Iterator<Item = (usize, &CatalogNode)> {
@@ -83,6 +84,7 @@ impl Navigation {
 
     pub fn select_tab(&mut self, tab: usize) -> Option<i32> {
         let node = self.root.children.get(tab).filter(|n| n.visible)?;
+        self.filtered = None;
         self.tab = Some(tab);
         let base = vec![tab];
         let path = path_to_layout(node, &base);
@@ -127,6 +129,7 @@ impl Navigation {
     }
 
     pub fn open_at(&mut self, path: &[usize]) -> Option<i32> {
+        self.filtered = None;
         self.tab = path.first().copied();
         self.chain.clear();
         self.open.clear();
@@ -142,8 +145,97 @@ impl Navigation {
         if top { RowStyle::Top } else { RowStyle::Sub }
     }
 
+    pub fn has_visible_offer(&self, offer_id: i32) -> bool {
+        self.find(|n| n.visible && n.offer_ids.contains(&offer_id)).is_some()
+    }
+
+    pub fn pages_with_offer(&self, offer_id: i32, out: &mut Vec<i32>) {
+        fn walk(node: &CatalogNode, offer_id: i32, out: &mut Vec<i32>) {
+            for child in &node.children {
+                if child.visible && child.offer_ids.contains(&offer_id) && !out.contains(&child.page_id) {
+                    out.push(child.page_id);
+                }
+                walk(child, offer_id, out);
+            }
+        }
+        walk(&self.root, offer_id, out);
+    }
+
+    pub fn filter(&mut self, needle: &str, pages: &[i32]) {
+        fn navigable(node: &CatalogNode) -> bool {
+            node.visible && node.page_id > 0
+        }
+        fn matches(node: &CatalogNode, needle: &str, pages: &[i32]) -> bool {
+            if pages.contains(&node.page_id) {
+                return true;
+            }
+            let text: String = format!("{} {}", node.page_name, node.localization)
+                .to_lowercase()
+                .chars()
+                .filter(|c| !c.is_whitespace() && *c != '_' && *c != '-')
+                .collect();
+            text.contains(needle)
+        }
+        fn subtree(node: &CatalogNode, path: &Path, out: &mut Vec<Path>) {
+            if navigable(node) {
+                out.push(path.clone());
+            }
+            for (i, child) in node.children.iter().enumerate() {
+                let mut p = path.clone();
+                p.push(i);
+                subtree(child, &p, out);
+            }
+        }
+        fn mark(node: &CatalogNode, path: &Path, needle: &str, pages: &[i32], out: &mut Vec<Path>) -> bool {
+            if navigable(node) && matches(node, needle, pages) {
+                subtree(node, path, out);
+                return true;
+            }
+            let mut any = false;
+            for (i, child) in node.children.iter().enumerate() {
+                let mut p = path.clone();
+                p.push(i);
+                any |= mark(child, &p, needle, pages, out);
+            }
+            if any && navigable(node) {
+                out.push(path.clone());
+            }
+            any
+        }
+        let mut marked = Vec::new();
+        mark(&self.root, &Path::new(), needle, pages, &mut marked);
+        self.chain.clear();
+        self.open.clear();
+        self.active = None;
+        self.filtered = Some(marked);
+    }
+
+    fn filtered_rows(&self, node: &CatalogNode, base: &Path, depth: usize, marked: &[Path], rows: &mut Vec<Row>) {
+        for (i, child) in node.children.iter().enumerate() {
+            let mut path = base.clone();
+            path.push(i);
+            if child.visible && marked.contains(&path) {
+                rows.push(Row {
+                    depth: depth + 1,
+                    style: self.style(depth + 1),
+                    branch: !child.children.is_empty(),
+                    open: false,
+                    active: self.active.as_ref() == Some(&path),
+                    path: path.clone(),
+                });
+                self.filtered_rows(child, &path, depth + 1, marked, rows);
+            } else {
+                self.filtered_rows(child, &path, depth, marked, rows);
+            }
+        }
+    }
+
     pub fn rows(&self) -> Vec<Row> {
         let mut rows = Vec::new();
+        if let Some(marked) = &self.filtered {
+            self.filtered_rows(&self.root, &Path::new(), 1, marked, &mut rows);
+            return rows;
+        }
         if let Some(tab) = self.tab
             && let Some(node) = self.root.children.get(tab)
         {
@@ -234,6 +326,18 @@ mod tests {
         let rows = names(&nav);
         assert_eq!(rows[0], ("shop".into(), RowStyle::Top, true, false));
         assert_eq!(rows[2], ("plants".into(), RowStyle::Sub, true, true));
+    }
+
+    #[test]
+    fn search_lists_matching_pages_and_their_parents() {
+        let mut nav = Navigation::new(tree(), true);
+        nav.select_tab(0);
+        nav.filter("plan", &[]);
+        assert_eq!(names(&nav), vec![("plants".into(), RowStyle::Top, false, false)]);
+        nav.filter("", &[12]);
+        assert!(names(&nav).iter().any(|r| r.0 == "lights"));
+        assert_eq!(nav.select_tab(0), Some(10));
+        assert_eq!(names(&nav).len(), 4);
     }
 
     #[test]

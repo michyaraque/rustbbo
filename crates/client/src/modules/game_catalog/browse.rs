@@ -1,0 +1,188 @@
+use proto::messages::FrontPageTarget;
+use ui::layout::localize;
+
+use super::price::Price;
+use super::product::{catalogue_url, furni_of, is_wall, product_name};
+use super::search::{SEARCH_PAGE, results_page, search};
+use super::view::{Featured, Header, OfferCard, Product, RowView};
+use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, MODE, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
+use crate::host::Ctx;
+use crate::room_preview::RoomPreview;
+
+impl Catalog {
+    pub(super) fn load_page(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
+        if self.page.as_ref().is_some_and(|p| p.page_id == page_id) || self.loading == Some(page_id) {
+            if offer_id > -1
+                && let Some(index) = self.page.as_ref().and_then(|p| p.offers.iter().position(|o| o.id == offer_id))
+            {
+                self.select(ctx, Some(index));
+            }
+            return;
+        }
+        self.loading = Some(page_id);
+        ctx.send("GetCatalogPage", |w| {
+            w.int(page_id).int(offer_id).str(MODE);
+        });
+    }
+    pub(super) fn navigate(&mut self, ctx: &mut Ctx, page: Option<i32>) {
+        if let Some(page) = page {
+            self.load_page(ctx, page, -1);
+        }
+        self.refresh_tree(ctx);
+    }
+    pub(super) fn follow(&mut self, ctx: &mut Ctx, index: usize) {
+        let Some(item) = self.front_items.get(index) else { return };
+        let target = item.target.clone();
+        let Some(nav) = self.navigation.as_mut() else { return };
+        let (path, offer) = match target {
+            FrontPageTarget::Page(name) => (nav.find(|n| n.visible && n.page_name == name), -1),
+            FrontPageTarget::Offer(id) => (nav.find(|n| n.visible && n.offer_ids.contains(&id)), id),
+            FrontPageTarget::Product(_) | FrontPageTarget::Unknown(_) => (None, -1),
+        };
+        let Some(page) = path.and_then(|p| nav.open_at(&p)) else { return };
+        self.load_page(ctx, page, offer);
+        self.refresh_tree(ctx);
+    }
+    pub(super) fn refresh_tree(&mut self, ctx: &Ctx) {
+        let (Some(nav), Some(view), Some(boot)) = (self.navigation.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let base = catalogue_url(&boot.gamedata);
+        self.rows = nav.rows();
+        let rows: Vec<RowView> = self
+            .rows
+            .iter()
+            .enumerate()
+            .filter_map(|(i, row)| {
+                let node = nav.node(&row.path)?;
+                Some(RowView {
+                    row: row.clone(),
+                    title: node.localization.clone(),
+                    icon: (node.icon > 0).then(|| format!("{base}icon_{}.png", node.icon)),
+                    hovered: self.hovered == Some(i),
+                })
+            })
+            .collect();
+        view.set_rows(&rows);
+        view.select_tab(nav.tab());
+    }
+    pub(super) fn rebuild_tabs(&mut self, ctx: &Ctx) {
+        let (Some(nav), Some(view)) = (self.navigation.as_ref(), self.view.as_mut()) else { return };
+        let titles: Vec<String> = nav.tabs().map(|(_, t)| t.localization.clone()).collect();
+        view.set_tabs(&titles);
+        self.refresh_tree(ctx);
+    }
+    pub(super) fn tab_index(&self, visible_index: usize) -> Option<usize> {
+        self.navigation.as_ref()?.tabs().nth(visible_index).map(|(i, _)| i)
+    }
+    pub(super) fn show_page(&mut self, ctx: &Ctx) {
+        let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let base = catalogue_url(&boot.gamedata);
+        let image = |i: usize| page.images.get(i).filter(|n| !n.is_empty()).map(|n| format!("{base}{n}.gif"));
+        let text = |i: usize| page.texts.get(i).map(|t| t.replace("\r\n", "\n")).unwrap_or_default();
+        let node = self.navigation.as_ref().and_then(|nav| nav.page_node(page.page_id));
+        let texts = &boot.gamedata.texts;
+        let local = |t: &str| localize(t, |k| texts.get(k));
+        let searching = page.page_id == SEARCH_PAGE;
+        let title = match node {
+            Some(n) => n.localization.clone(),
+            None if searching => local(SEARCH_HEADER),
+            None => String::new(),
+        };
+        let icon = node.filter(|n| n.icon > 0).map(|n| format!("{base}icon_{}.png", n.icon));
+        let front = FRONT_LAYOUTS.contains(&page.layout.as_str());
+        let description = match (front, searching) {
+            (true, _) => String::new(),
+            (false, true) => self.search.describe(&local(&text(0))),
+            (false, false) => text(0),
+        };
+        view.set_header(Header { title: &title, icon, description: &description, image: image(0) });
+        if front {
+            let items: Vec<Featured> = self
+                .front_items
+                .iter()
+                .map(|i| Featured { title: i.name.clone(), image: (!i.image.is_empty()).then(|| format!("{IMAGE_LIBRARY}{}", i.image)) })
+                .collect();
+            view.show_front_page(&items, &text(1));
+        } else {
+            let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), selected: false }).collect();
+            view.show_page(&cards, image(1), &text(1));
+        }
+        self.selected = None;
+        if page.offer_id > -1 {
+            let index = page.offers.iter().position(|o| o.id == page.offer_id);
+            self.select(ctx, index);
+        }
+        self.dirty = true;
+    }
+    pub(super) fn select(&mut self, ctx: &Ctx, index: Option<usize>) {
+        let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let offer = index.and_then(|i| page.offers.get(i));
+        self.selected = offer.and(index);
+        view.select_offer(self.selected);
+        self.direction = PREVIEW_DIRECTION;
+        self.rotatable = None;
+        let product = offer.map(|o| {
+            let furni = furni_of(&boot.gamedata, o);
+            if is_wall(o) {
+                self.extra = o.products[0].extra.clone();
+            }
+            Product {
+                name: product_name(furni, o),
+                description: furni.map(|f| f.description.to_string()).unwrap_or_default(),
+                price: Price::of(o),
+                giftable: o.giftable,
+                rent: o.rent,
+                in_room: furni.is_some(),
+            }
+        });
+        view.set_product(product.as_ref());
+        self.dirty = true;
+    }
+    pub(super) fn press_offer(&mut self, ctx: &mut Ctx, index: usize) {
+        let Some(page) = self.page.as_ref() else { return };
+        let Some(offer_id) = page.offers.get(index).map(|o| o.id) else { return };
+        if page.page_id != SEARCH_PAGE || self.search.is_resolved(offer_id) {
+            self.select(ctx, Some(index));
+            return;
+        }
+        self.selected = Some(index);
+        if let Some(view) = self.view.as_mut() {
+            view.select_offer(self.selected);
+        }
+        if self.search.request(offer_id) {
+            ctx.send("GetProductOffer", |w| {
+                w.int(offer_id);
+            });
+        }
+    }
+    pub(super) fn run_search(&mut self, ctx: &mut Ctx, typed: &str) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(nav) = self.navigation.as_mut() else { return };
+        let results = search(&boot.gamedata.furnidata, nav, typed);
+        nav.filter(&typed.to_lowercase(), &results.pages);
+        if let Some(current) = self.page.as_ref().map(|p| p.page_id).filter(|&id| id > 0) {
+            self.search.previous_page = Some(current);
+        }
+        self.search.found(results.hits.len(), typed);
+        self.loading = None;
+        self.page = Some(results_page(&results.hits));
+        self.show_page(ctx);
+        self.refresh_tree(ctx);
+    }
+    pub(super) fn clear_search(&mut self, ctx: &mut Ctx) {
+        let Some(previous) = self.search.previous_page.take() else { return };
+        let Some(nav) = self.navigation.as_mut() else { return };
+        let page = nav.find(|n| n.page_id == previous).and_then(|path| nav.open_at(&path));
+        self.navigate(ctx, page);
+    }
+    pub(super) fn rotate(&mut self, ctx: &mut Ctx, left: bool) {
+        let (Some(page), Some(boot)) = (self.page.as_ref(), ctx.state.boot.clone()) else { return };
+        let Some(offer) = self.selected.and_then(|i| page.offers.get(i)) else { return };
+        if is_wall(offer) {
+            self.direction = if self.direction == WALL_MIRRORED { PREVIEW_DIRECTION } else { WALL_MIRRORED };
+            return;
+        }
+        let Some(kind) = furni_of(&boot.gamedata, offer) else { return };
+        let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, &boot.gamedata, &kind.classname);
+        self.direction = assets::furni::rotate_direction(&allowed, self.direction, left);
+    }
+}

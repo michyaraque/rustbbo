@@ -276,7 +276,7 @@ impl<'a> WindowPainter<'a> {
                         let quad = Quad::sprite(self.text.white, rect.x as f32, rect.y as f32, false).scaled(rect.w as f32, rect.h as f32);
                         push(self.out, quad, color, &effect);
                     }
-                    Command::Text { rect, text, spec } => draw_text(self.text, self.out, rect, text, &spec),
+                    Command::Text { rect, text, spec } => draw_text(self.text, self.out, rect, &text, &spec),
                 }
                 if let Some(r) = clip {
                     let rect = Clip::Rect { x: r.x as f32, y: r.y as f32, w: r.w as f32, h: r.h as f32 };

@@ -90,6 +90,28 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
     }
 }
 
+pub fn plain_html(text: &str) -> std::borrow::Cow<'_, str> {
+    if !text.contains('<') {
+        return text.into();
+    }
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(start) = rest.find('<') {
+        out.push_str(&rest[..start]);
+        let Some(end) = rest[start..].find('>') else {
+            out.push_str(&rest[start..]);
+            return out.into();
+        };
+        let tag = rest[start + 1..start + end].trim().to_ascii_lowercase();
+        if tag == "br" || tag == "br/" || tag == "br /" {
+            out.push('\n');
+        }
+        rest = &rest[start + end + 1..];
+    }
+    out.push_str(rest);
+    out.into()
+}
+
 fn bitmap_etching(node: &Node) -> Option<Etching> {
     let argb = node.var("etching_color").and_then(hex).filter(|c| c >> 24 != 0)?;
     let (dx, dy) = node.var("etching_position").and_then(etching_offset).unwrap_or(DEFAULT_BITMAP_ETCHING);
@@ -123,7 +145,7 @@ pub enum Command<'a> {
     Clip(Option<Rect>),
     Text {
         rect: Rect,
-        text: &'a str,
+        text: std::borrow::Cow<'a, str>,
         spec: TextSpec<'a>,
     },
 }
@@ -212,7 +234,8 @@ impl<'a, S: Skins> Painter<'a, S> {
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = node.margins;
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
-                    out.push(Command::Text { rect: inner, text: &node.caption, spec });
+                    let text = if &*node.kind == "formatted_text" { plain_html(&node.caption) } else { node.caption.as_str().into() };
+                    out.push(Command::Text { rect: inner, text, spec });
                 }
             }
             "static_bitmap" | "bitmap" | "display_object_wrapper" => {
@@ -281,5 +304,16 @@ impl<'a, S: Skins> Painter<'a, S> {
                 effect: Effect { etching: None, ..effect },
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn html_tags_become_plain_text() {
+        assert_eq!(plain_html("<b>3 items</b> for <b>\"x\"</b>!<br>next"), "3 items for \"x\"!\nnext");
+        assert_eq!(plain_html("a < b"), "a < b");
     }
 }
