@@ -27,7 +27,7 @@ pub fn guild_furni_type(type_id: i32, data: &StuffData) -> String {
     let mut key = type_id.to_string();
     for i in GUILD_VALUES {
         key.push(',');
-        key.push_str(data.strings.get(i).map_or("", String::as_str));
+        key.push_str(data.values.strings().get(i).map_or("", String::as_str));
     }
     key
 }
@@ -67,6 +67,7 @@ pub fn populate(items: &[TradeItem], external_image: impl Fn(i32) -> bool) -> Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proto::messages::StuffValues;
 
     fn item(id: i32, type_id: i32, category: i32, groupable: bool) -> TradeItem {
         TradeItem {
@@ -76,7 +77,7 @@ mod tests {
             type_id,
             category,
             groupable,
-            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), strings: Vec::new() },
+            data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
             created: (1, 1, 2020),
             extra: 0,
         }
@@ -105,7 +106,7 @@ mod tests {
 
     #[test]
     fn guild_furni_keys_carry_the_badge_values() {
-        let data = StuffData { strings: ["0", "12", "b05", "ff0000", "00ff00"].map(String::from).to_vec(), ..StuffData::default() };
+        let data = StuffData { values: StuffValues::Strings(["0", "12", "b05", "ff0000", "00ff00"].map(String::from).to_vec()), ..StuffData::default() };
         assert_eq!(guild_furni_type(40, &data), "40,12,b05,ff0000,00ff00");
         assert_eq!(item_group_key(true, 7, 1, &data), "I7");
     }

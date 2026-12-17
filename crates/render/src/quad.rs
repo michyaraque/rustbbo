@@ -7,6 +7,7 @@ pub enum Blend {
     Normal,
     Add,
     Darken,
+    Multiply,
 }
 
 #[derive(Debug, Clone, Copy)]

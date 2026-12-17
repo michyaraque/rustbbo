@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use ::assets::aliases::ObjectAliases;
 use ::assets::fetch::{Decode, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
@@ -41,6 +43,10 @@ fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
     Ok(Decoded::Image(decode_premultiplied(&bytes).map_err(|e| e.to_string())?))
 }
 
+fn decode_half_image(bytes: Bytes) -> Result<Decoded, String> {
+    Ok(Decoded::Image(::assets::image::half_nearest(&decode_premultiplied(&bytes).map_err(|e| e.to_string())?)))
+}
+
 fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {
     let text = std::str::from_utf8(&bytes).map_err(|e| e.to_string())?;
     Ok(Decoded::Skin(Skin::parse(text).map_err(|e| e.to_string())?))
@@ -72,7 +78,7 @@ enum Content {
 
 enum Slot {
     Loading,
-    Ready { content: Content, region: Option<Region>, last_used: u64 },
+    Ready { content: Content, region: Option<Region>, last_used: Cell<u64> },
     Failed,
 }
 
@@ -101,7 +107,7 @@ fn touch<'a>(
     }
     match slots.get_mut(key)? {
         Slot::Ready { content, last_used, .. } => {
-            *last_used = frame;
+            last_used.set(frame);
             Some(content)
         }
         _ => None,
@@ -187,7 +193,10 @@ impl AssetStore {
 
     pub fn peek_image(&self, key: &str) -> Option<TexRect> {
         match self.slots.get(key) {
-            Some(Slot::Ready { content: Content::Image(rect), .. }) => Some(*rect),
+            Some(Slot::Ready { content: Content::Image(rect), last_used, .. }) => {
+                last_used.set(self.frame);
+                Some(*rect)
+            }
             _ => None,
         }
     }
@@ -196,20 +205,30 @@ impl AssetStore {
         let _ = self.touch(key, url, decode_image);
     }
 
+    pub fn request_half_image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
+        let _ = self.touch(key, url, decode_half_image);
+    }
+
     pub fn request_skin(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
         let _ = self.touch(key, url, decode_skin);
     }
 
     pub fn skin(&self, key: &str) -> Option<&Skin> {
         match self.slots.get(key) {
-            Some(Slot::Ready { content: Content::Skin(skin), .. }) => Some(skin),
+            Some(Slot::Ready { content: Content::Skin(skin), last_used, .. }) => {
+                last_used.set(self.frame);
+                Some(skin)
+            }
             _ => None,
         }
     }
 
     pub fn peek(&self, key: &str) -> Option<&Loaded> {
         match self.slots.get(key) {
-            Some(Slot::Ready { content: Content::Library(lib), .. }) => Some(lib),
+            Some(Slot::Ready { content: Content::Library(lib), last_used, .. }) => {
+                last_used.set(self.frame);
+                Some(lib)
+            }
             _ => None,
         }
     }
@@ -253,7 +272,7 @@ impl AssetStore {
                         Decoded::Skin(skin) => (Content::Skin(Box::new(skin)), None),
                     };
                     arrived += 1;
-                    Slot::Ready { content, region, last_used: self.frame }
+                    Slot::Ready { content, region, last_used: Cell::new(self.frame) }
                 }
                 Err(e) => {
                     log::warn!("asset {key}: {e}");
@@ -273,7 +292,7 @@ impl AssetStore {
             .slots
             .iter()
             .filter_map(|(k, s)| match s {
-                Slot::Ready { last_used, .. } if self.frame.saturating_sub(*last_used) > IDLE_FRAMES => Some((*last_used, k.clone())),
+                Slot::Ready { last_used, .. } if self.frame.saturating_sub(last_used.get()) > IDLE_FRAMES => Some((last_used.get(), k.clone())),
                 _ => None,
             })
             .collect();

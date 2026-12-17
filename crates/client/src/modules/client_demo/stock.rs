@@ -40,7 +40,7 @@ fn item(id: i32, f: &FurniType, wall: bool) -> InventoryItem {
         ref_id: id,
         type_id: f.id,
         category: 1,
-        data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), strings: Vec::new() },
+        data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
         recyclable: false,
         tradeable: true,
         groupable: true,

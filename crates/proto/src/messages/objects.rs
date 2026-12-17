@@ -7,7 +7,41 @@ pub struct StuffData {
     pub state: String,
     pub unique_serial: Option<(i32, i32)>,
     pub chest_name: String,
-    pub strings: Vec<String>,
+    pub values: StuffValues,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum StuffValues {
+    #[default]
+    Legacy,
+    Map(Vec<(String, String)>),
+    Strings(Vec<String>),
+    VoteResult(i32),
+    Ints(Vec<i32>),
+    Crackable { hits: i32, target: i32 },
+}
+
+impl StuffValues {
+    pub fn int(&self, index: usize) -> Option<i32> {
+        match self {
+            Self::Ints(v) => v.get(index).copied(),
+            _ => None,
+        }
+    }
+
+    pub fn strings(&self) -> &[String] {
+        match self {
+            Self::Strings(v) => v,
+            _ => &[],
+        }
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        match self {
+            Self::Map(m) => m.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str()),
+            _ => None,
+        }
+    }
 }
 
 impl StuffData {
@@ -15,37 +49,48 @@ impl StuffData {
         let word = r.int()?;
         let mut state = String::new();
         let mut chest_name = String::new();
-        let mut strings = Vec::new();
         let mut serial_allowed = true;
+        let mut values = StuffValues::Legacy;
         match word & 0xFF {
             0 => state = r.string()?,
             1 => {
+                let mut map = Vec::new();
                 for _ in 0..r.int()?.max(0) {
                     let (k, v) = (r.string()?, r.string()?);
                     match k.as_str() {
-                        "state" => state = v,
-                        "chest_name" => chest_name = v,
+                        "state" => state.clone_from(&v),
+                        "chest_name" => chest_name.clone_from(&v),
                         _ => {}
                     }
+                    map.push((k, v));
                 }
+                values = StuffValues::Map(map);
             }
             2 => {
-                for _ in 0..r.int()?.max(0) {
-                    strings.push(r.string()?);
+                let mut list = Vec::new();
+                for i in 0..r.int()?.max(0) {
+                    let s = r.string()?;
+                    if i == 0 {
+                        state.clone_from(&s);
+                    }
+                    list.push(s);
                 }
-                state = strings.first().cloned().unwrap_or_default();
+                values = StuffValues::Strings(list);
             }
             3 => {
                 state = r.string()?;
-                r.int()?;
+                values = StuffValues::VoteResult(r.int()?);
             }
             5 => {
+                let mut list = Vec::new();
                 for i in 0..r.int()?.max(0) {
                     let v = r.int()?;
                     if i == 0 {
                         state = v.to_string();
                     }
+                    list.push(v);
                 }
+                values = StuffValues::Ints(list);
             }
             6 => {
                 state = r.string()?;
@@ -61,13 +106,13 @@ impl StuffData {
             }
             7 => {
                 state = r.string()?;
-                r.int()?;
-                r.int()?;
+                let hits = r.int()?;
+                values = StuffValues::Crackable { hits, target: r.int()? };
             }
             _ => {}
         }
         let unique_serial = if serial_allowed && word & 256 != 0 { Some((r.int()?, r.int()?)) } else { None };
-        Ok(Self { state, unique_serial, chest_name, strings })
+        Ok(Self { state, unique_serial, chest_name, values })
     }
 
     pub fn state_number(&self) -> i32 {

@@ -12,6 +12,7 @@ mod quests;
 mod room;
 mod room_settings;
 mod server;
+mod special;
 mod stock;
 #[cfg(test)]
 mod tests;

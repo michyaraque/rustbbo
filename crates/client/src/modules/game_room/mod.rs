@@ -5,7 +5,7 @@ mod tests;
 
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec2;
-use proto::messages::{FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
+use proto::messages::{AreaHide, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
@@ -29,11 +29,12 @@ pub struct Room {
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_wall_items", "game_avatar", "game_avatar_menu", "game_infostand", "game_walk"])
+        .later(&["game_furni", "game_wall_items", "game_avatar", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color"])
         .packets(&[
             "RoomReady",
             "RoomProperty",
             "FloorHeightMap",
+            "AreaHide",
             "HeightMap",
             "HeightMapUpdate",
             "RoomVisualizationSettings",
@@ -88,7 +89,9 @@ impl Room {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
                 view.set_floor(FloorMap::parse(&m.map, m.small, m.fixed_walls_height));
+                view.set_area_hides(&m.area_hides);
             }
+            "AreaHide" => view.update_area_hide(AreaHide::parse(r)?),
             "HeightMap" => view.set_stack(HeightMap::parse(r)?),
             "HeightMapUpdate" => {
                 for _ in 0..(r.byte()? as u8) {
