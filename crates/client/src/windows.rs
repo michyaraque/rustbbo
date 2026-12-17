@@ -157,6 +157,30 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     }
 }
 
+fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, spec: &TextSpec) {
+    let runs = ui::paint::html_runs(html);
+    let base = style(spec, spec.color);
+    let line_height = cache.line_height(base);
+    let run_style = |r: &ui::paint::HtmlRun| Style {
+        face: FontFace::of(spec.face, spec.bold || r.bold, spec.italic),
+        color: r.color.unwrap_or(spec.color),
+        ..base
+    };
+    let lines = runs.last().map_or(0, |r| r.line + 1);
+    let mut y = rect.y as f32 + GUTTER;
+    for line in 0..lines {
+        if !spec.multiline && line > 0 {
+            break;
+        }
+        let width: f32 = runs.iter().filter(|r| r.line == line).map(|r| cache.width(run_style(r), &r.text)).sum();
+        let mut x = line_x(rect, spec.align, width);
+        for r in runs.iter().filter(|r| r.line == line) {
+            x += draw_line(cache, out, run_style(r), spec, (x, y), &r.text);
+        }
+        y += line_height;
+    }
+}
+
 const DROP_ITEM_HEIGHT: i32 = 18;
 const DROP_BACKGROUND: u32 = 0xFFFFFF;
 
@@ -331,6 +355,15 @@ impl<'a> WindowPainter<'a> {
                     Command::Fill { rect, color, effect } => {
                         let quad = Quad::sprite(self.text.white, rect.x as f32, rect.y as f32, false).scaled(rect.w as f32, rect.h as f32);
                         push(self.out, quad, color, &effect);
+                    }
+                    Command::Html { rect, html, spec } => {
+                        let start = self.out.quads.len();
+                        draw_html(self.text, self.out, rect, html, &spec);
+                        if spec.alpha < 1.0 {
+                            for q in &mut self.out.quads[start..] {
+                                q.color[3] = (q.color[3] as f32 * spec.alpha).round() as u8;
+                            }
+                        }
                     }
                     Command::Text { rect, text, spec } => {
                         let start = self.out.quads.len();
