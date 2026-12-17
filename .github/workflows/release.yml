@@ -44,6 +44,10 @@ jobs:
             os: macos-latest
             target: x86_64-apple-darwin
             binary: rustbbo
+          - name: linux-x64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            binary: rustbbo
     env:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
@@ -59,6 +63,12 @@ jobs:
           cache-on-failure: true
           save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libasound2-dev
+
       - name: Build
         run: cargo build --release --locked -p client --target ${{ matrix.target }}
 
@@ -73,8 +83,8 @@ jobs:
           Compress-Archive -Path dist/* -DestinationPath "$name.zip"
           "ASSET=$name.zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Package (macOS)
-        if: runner.os == 'macOS'
+      - name: Package (macOS and Linux)
+        if: runner.os != 'Windows'
         run: |
           name="rustbbo-${TAG}-${{ matrix.name }}"
           mkdir -p dist
