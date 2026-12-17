@@ -57,6 +57,7 @@ pub enum Event {
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
+    Confirmed(ConfirmAction),
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
@@ -93,6 +94,12 @@ pub enum AlertKind {
     Alert,
     Confirm,
     Simple { subtitle: String },
+    ConfirmThen(ConfirmAction),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfirmAction {
+    ReplenishRespect,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -235,6 +242,7 @@ pub struct State {
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub wallet: crate::wallet::Wallet,
     pub exit: bool,
 }
 

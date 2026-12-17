@@ -4,7 +4,7 @@ use framework::{Manifest, Module, ModuleDef};
 use ui::layout::{Node, localize};
 use ui::window::{Context, Window};
 
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
 const BUTTON_LIST: &str = "_alert_button_list";
@@ -29,6 +29,7 @@ struct Dialog {
     window: Window,
     placed: bool,
     simple: bool,
+    on_ok: Option<ConfirmAction>,
 }
 
 #[derive(Default)]
@@ -64,14 +65,18 @@ impl Module<Client> for Alerts {
                 let ui = &boot.content.ui;
                 let texts = &boot.gamedata.texts;
                 let text = |t: &str| localize(t, |k| texts.get(k));
+                let on_ok = match alert.kind {
+                    AlertKind::ConfirmThen(action) => Some(action),
+                    _ => None,
+                };
                 let (window, simple) = match &alert.kind {
                     AlertKind::Alert => (build(&ui.alert.root, alert, text), false),
-                    AlertKind::Confirm => (build(&ui.confirm.root, alert, text), false),
+                    AlertKind::Confirm | AlertKind::ConfirmThen(_) => (build(&ui.confirm.root, alert, text), false),
                     AlertKind::Simple { subtitle } => {
                         (simple::build(&ui.simple_alert.root, &text(&alert.title), &text(subtitle), text(&alert.summary)), true)
                     }
                 };
-                self.open.push(Dialog { window, placed: false, simple });
+                self.open.push(Dialog { window, placed: false, simple, on_ok });
             }
             Event::Hover { x, y } => {
                 if let Some(top) = self.open.last_mut() {
@@ -81,9 +86,14 @@ impl Module<Client> for Alerts {
             Event::Click { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
                 let Some(top) = self.open.last() else { return };
-                if top.window.accepts(&ctx.state.ui, x, y) && top.window.hit(x, y).and_then(|p| classify(&p)).is_some() {
-                    self.open.pop();
+                if !top.window.accepts(&ctx.state.ui, x, y) {
+                    return;
                 }
+                let Some(answer) = top.window.hit(x, y).and_then(|p| classify(&p)) else { return };
+                if let (Answer::Ok, Some(action)) = (answer, top.on_ok) {
+                    ctx.emit(Event::Confirmed(action));
+                }
+                self.open.pop();
             }
             _ => {}
         }
@@ -122,5 +132,6 @@ mod tests {
         assert_eq!(classify(&path(&["_alert_frame", "_alert_button_list", "_alert_button_ok"])), Some(Answer::Ok));
         assert_eq!(classify(&path(&["_alert_frame", "header_button_close"])), Some(Answer::Cancel));
         assert_eq!(classify(&path(&["_alert_frame"])), None);
+        assert_eq!(classify(&path(&["", "list", "list_bottom", "close_button"])), Some(Answer::Ok));
     }
 }
