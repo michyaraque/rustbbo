@@ -146,6 +146,7 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
             y += line_height;
         }
         if spec.caret
+            && cache.caret_visible
             && let Some((x, y)) = end
         {
             out.push(Quad::sprite(cache.white, x, y, false).scaled(1.0, line_height).tint(spec.color, 255));
@@ -156,7 +157,7 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     let y = rect.y as f32 + GUTTER;
     let x = line_x(rect, spec.align, width);
     draw_line(cache, out, style, spec, (x, y), text);
-    if spec.caret {
+    if spec.caret && cache.caret_visible {
         out.push(Quad::sprite(cache.white, x + width, y, false).scaled(1.0, line_height).tint(spec.color, 255));
     }
 }

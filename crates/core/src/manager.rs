@@ -40,6 +40,7 @@ pub struct Modules<H: Host> {
     drawers: Vec<usize>,
     routes: AHashMap<&'static str, Vec<usize>>,
     disabled: AHashSet<String>,
+    unrouted: AHashSet<String>,
     loading: Vec<usize>,
     pub bus: Bus<H>,
 }
@@ -51,6 +52,7 @@ impl<H: Host> Default for Modules<H> {
             by_name: AHashMap::new(),
             order: Vec::new(),
             drawers: Vec::new(),
+            unrouted: AHashSet::new(),
             routes: AHashMap::new(),
             disabled: AHashSet::new(),
             loading: Vec::new(),
@@ -210,6 +212,10 @@ impl<H: Host> Modules<H> {
 
     pub fn packet(&mut self, state: &mut H::State, name: &str, body: &[u8]) {
         let Some(targets) = self.routes.get(name) else {
+            if !self.unrouted.contains(name) {
+                self.unrouted.insert(name.to_owned());
+                log::warn!("unhandled packet {name}");
+            }
             return;
         };
         for &i in targets {
