@@ -243,6 +243,9 @@ impl Module<Client> for Hud {
                     selector.hover(x as i32, y as i32);
                 }
                 self.habbicons.hover(x as i32, y as i32);
+                if let Some(window) = self.chat_input.as_mut() {
+                    window.hover(x as i32, y as i32, false);
+                }
                 let path = self.chat_input.as_ref().filter(|w| w.contains(x as i32, y as i32)).and_then(|w| w.hit(x as i32, y as i32));
                 let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
                 let over_button = self.help.visible && on(HELP_BUTTON);
@@ -299,16 +302,12 @@ impl Module<Client> for Hud {
         }
         window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         let origin = window.origin;
+        self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, &ui.unseen_counter.root);
+        let (mx, my) = state.ui.mouse;
         state.ui.claim_rect(
             ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP),
-            ui::window::Pointer::Text,
+            window.pointer_at(mx, my).unwrap_or_default(),
         );
-        if self.styles_enabled
-            && let Some(styles) = window.rect_of(STYLES_REGION)
-        {
-            state.ui.claim_rect(styles, ui::window::Pointer::Hand);
-        }
-        self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, &ui.unseen_counter.root);
         let set_icon = [(habbicons::SET_ICON, self.habbicons.set_icon())];
         crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&set_icon)
