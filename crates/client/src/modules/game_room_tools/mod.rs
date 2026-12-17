@@ -168,6 +168,7 @@ impl RoomTools {
             LIST if self.buttons.list => self.toggle_history(ctx),
             "button_share" => self.toggle_share(ctx),
             "button_chat_history" => ctx.emit(Event::ToggleChatHistory),
+            "button_settings" => ctx.emit(Event::ToggleRoomInfo),
             BACK | FORWARD | LIST => {}
             other => log::info!("room tools: {other} is not ported yet"),
         }

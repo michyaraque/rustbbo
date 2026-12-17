@@ -15,6 +15,7 @@ use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
+use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
 use crate::view::Painter;
 
@@ -54,6 +55,8 @@ pub enum Event {
     RoomEntered { room_id: i32 },
     RoomLeft,
     ToggleChatHistory,
+    ToggleSettings,
+    ToggleRoomInfo,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
@@ -242,6 +245,7 @@ pub struct State {
     pub pointer_captured: bool,
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
+    pub preferences: Preferences,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::wallet::Wallet,
     pub exit: bool,

@@ -1,0 +1,47 @@
+use ui::layout::Layout;
+
+pub struct SettingsLayouts {
+    pub menu: Layout,
+    pub category: Layout,
+    pub sound: Layout,
+    pub chat: Layout,
+    pub other: Layout,
+}
+
+impl SettingsLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            menu: parse("settings_xml")?,
+            category: parse("setting_category_xml")?,
+            sound: parse("me_menu_sound_settings_xml")?,
+            chat: parse("toolbar_chat_settings_xml")?,
+            other: parse("me_menu_other_settings_xml")?,
+        })
+    }
+}
+
+pub struct RoomSettingsLayouts {
+    pub window: Layout,
+    pub flat_controller: Layout,
+    pub friend: Layout,
+    pub banned_user: Layout,
+    pub confirm: Layout,
+    pub info: Layout,
+    pub tag: Layout,
+    pub error: Layout,
+}
+
+impl RoomSettingsLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            window: parse("ros_room_settings_xml")?,
+            flat_controller: parse("ros_flat_controller_xml")?,
+            friend: parse("ros_friend_xml")?,
+            banned_user: parse("ros_banned_user_xml")?,
+            confirm: parse("ros_confirm_xml")?,
+            info: parse("iro_room_details_framed_xml")?,
+            tag: parse("iro_tag_xml")?,
+            error: parse("nav_error_popup_xml")?,
+        })
+    }
+}

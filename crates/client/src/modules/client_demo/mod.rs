@@ -9,6 +9,7 @@ mod path;
 mod pets;
 mod quests;
 mod room;
+mod room_settings;
 mod server;
 mod stock;
 #[cfg(test)]
