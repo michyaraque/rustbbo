@@ -58,6 +58,7 @@ impl Room {
             let m = RoomReady::parse(r)?;
             log::info!("entering room {} ({})", m.room_id, m.model);
             ctx.state.room = Some(RoomView::new(m.room_id, m.model));
+            self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
             self.pan = [0.0, 0.0];
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
             return Ok(());
@@ -82,7 +83,6 @@ impl Room {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
                 view.set_floor(FloorMap::parse(&m.map, m.small, m.fixed_walls_height));
-                ctx.state.screen.set_room_level(if m.small { NORMAL_ROOM_LEVEL - 1 } else { NORMAL_ROOM_LEVEL });
             }
             "HeightMap" => view.set_stack(HeightMap::parse(r)?),
             "HeightMapUpdate" => {
