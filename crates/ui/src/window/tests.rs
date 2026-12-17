@@ -1,0 +1,97 @@
+use super::*;
+use crate::layout::Layout;
+
+const XML: &str = r#"<layout name="menu"><window><container x="0" y="0" width="100" height="200" params="0" style="0" name="root"><children>
+    <itemlist x="0" y="10" width="100" height="150" params="0" style="0" name="buttons"><children>
+      <container x="0" y="0" width="100" height="26" params="0" style="0" name="sit"><children>
+        <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
+      <container x="0" y="27" width="100" height="26" params="0" style="0" name="stand"><children>
+        <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
+      <container x="0" y="54" width="100" height="26" params="0" style="0" name="wave"><children>
+        <container_button x="0" y="0" width="100" height="26" params="0" style="3" name="button"/></children></container>
+    </children></itemlist></children></container></window></layout>"#;
+
+#[test]
+fn viewport_lists_scroll_within_their_content() {
+    let xml = r#"<layout><window><itemlist_vertical x="0" y="0" width="50" height="20" params="0" style="0" name="list" tags="_ITEMLIST"><children>
+        <region x="0" y="0" width="50" height="15" params="0" style="0" name="a"/>
+        <region x="0" y="0" width="50" height="15" params="0" style="0" name="b"/>
+        <region x="0" y="0" width="50" height="15" params="0" style="0" name="c"/>
+    </children></itemlist_vertical></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    assert_eq!((w.root.rect.h, w.root.extent), (20, 45));
+    assert!(w.scroll_at(10, 10, 100));
+    assert_eq!(w.root.scroll, 25);
+    assert_eq!(w.root.find_mut("b").unwrap().rect.y, 15 - 25);
+    assert!(!w.scroll_at(10, 30, 5));
+}
+
+#[test]
+fn stacks_visible_items_and_hits_named_buttons() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.origin = (50, 50);
+    w.show("stand", false);
+    w.arrange();
+    assert_eq!(w.root.find_mut("wave").unwrap().rect.y, 26);
+    assert_eq!(w.root.find_mut("buttons").unwrap().rect.h, 52);
+    let path = w.hit(60, 50 + 10 + 30).unwrap();
+    assert_eq!(path, vec!["root", "buttons", "wave", "button"]);
+    assert!(w.hit(60, 50 + 5).is_none());
+    w.hover(60, 50 + 10 + 30, false);
+    assert_eq!(w.root.find_mut("wave").unwrap().children[0].state, State::Hovering);
+    assert_eq!(w.root.find_mut("sit").unwrap().children[0].state, State::Default);
+}
+
+#[test]
+fn the_scrollbar_lift_takes_the_press_instead_of_the_window_drag() {
+    let xml = r#"<layout><window><frame x="0" y="0" width="200" height="100" params="32769" style="0" name="frame"><children>
+        <header x="0" y="0" width="200" height="20" params="257" style="0" name="titlebar"/>
+        <scrollbar_vertical x="180" y="20" width="17" height="80" params="0" style="0" name="bar"><children>
+          <scrollbar_slider_track_vertical x="0" y="0" width="17" height="80" params="1" style="0" name="slider_track"><children>
+            <scrollbar_slider_bar_vertical x="0" y="0" width="17" height="40" params="33057" style="0" name="slider_bar"/>
+          </children></scrollbar_slider_track_vertical></children></scrollbar_vertical>
+        </children></frame></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.origin = (10, 10);
+    assert!(w.drag_handle(60, 15));
+    assert!(!w.drag_handle(195, 40));
+    assert!(!w.drag_handle(60, 60));
+    let mut frame = Frame::default();
+    frame.press(60, 60);
+    w.pointer(&mut frame);
+    w.claim(&mut frame, 0..0);
+    frame.end();
+    assert!(w.accepts(&frame, 60, 60));
+}
+
+#[test]
+fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
+    let mut w = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+    w.arrange();
+    let state = |w: &Window| w.root.find("sit").unwrap().children[0].state;
+    let mut frame = Frame::default();
+    let step = |w: &mut Window, frame: &mut Frame, mouse: (i32, i32)| {
+        frame.begin();
+        frame.mouse = mouse;
+        w.pointer(frame);
+        w.claim(frame, 0..0);
+        frame.end();
+    };
+    w.hover(5, 15, false);
+    frame.press(5, 15);
+    step(&mut w, &mut frame, (5, 15));
+    assert_eq!(state(&w), State::Pressed);
+    w.hover(6, 15, false);
+    step(&mut w, &mut frame, (6, 15));
+    assert_eq!(state(&w), State::Pressed);
+    frame.release();
+    step(&mut w, &mut frame, (6, 15));
+    assert_eq!(state(&w), State::Hovering);
+    frame.press(5, 15);
+    step(&mut w, &mut frame, (5, 15));
+    step(&mut w, &mut frame, (5, 150));
+    assert_eq!(state(&w), State::Default);
+    step(&mut w, &mut frame, (5, 15));
+    assert_eq!(state(&w), State::Default);
+}

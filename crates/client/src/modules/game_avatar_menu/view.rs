@@ -1,6 +1,6 @@
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::Window;
+use ui::window::{Context, Window};
 
 use super::own::VIP;
 
@@ -20,7 +20,7 @@ fn list_bottom(window: &Window) -> Option<i32> {
 }
 
 pub fn menu_window(template: &Node) -> (Window, i32, String) {
-    let mut window = Window::new(template.clone());
+    let mut window = Window::new(template.clone()).in_context(Context::Widgets);
     let content = window.root.find_tag(CONTENT).map_or(0, |c| c.rect.h);
     if let Some(border) = window.node_mut("border") {
         border.rect.h = content;

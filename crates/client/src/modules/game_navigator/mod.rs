@@ -51,10 +51,15 @@ impl ModuleDef<Client> for Navigator {
 }
 
 pub fn open_room(ctx: &mut Ctx, room_id: i32) {
-    log::info!("opening room {room_id}");
+    start_session(ctx, room_id);
     ctx.send("OpenFlatConnection", |w| {
         w.int(room_id).str("").int(-1);
     });
+}
+
+fn start_session(ctx: &mut Ctx, room_id: i32) {
+    log::info!("opening room {room_id}");
+    ctx.emit(Event::RoomSessionStarted { room_id });
 }
 
 fn text(ctx: &Ctx, key: &str, fallback: &str) -> String {
@@ -299,13 +304,11 @@ impl Module<Client> for Navigator {
                     open_room(ctx, id);
                 }
             }
-            "GetGuestRoomResult" => {
-                if let Ok(result) = parse_guest_room_result(r)
-                    && result.forward
-                {
-                    open_room(ctx, result.room.id);
-                }
-            }
+            "GetGuestRoomResult" => match parse_guest_room_result(r) {
+                Ok(result) if !result.enter_room && result.forward && result.opening_connection => start_session(ctx, result.room.id),
+                Ok(result) if !result.enter_room && result.forward => open_room(ctx, result.room.id),
+                _ => {}
+            },
             "NavigatorMetaData" => {
                 if let Ok(contexts) = parse_navigator_metadata(r) {
                     self.contexts = contexts.into_iter().map(|c| c.code).collect();

@@ -224,13 +224,6 @@ pub fn parse_search_results(r: &mut Reader) -> WireResult<SearchResults> {
     Ok(SearchResults { code, filter, blocks })
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct RoomModeration {
-    pub who_can_mute: i32,
-    pub who_can_kick: i32,
-    pub who_can_ban: i32,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuestRoomResult {
     pub enter_room: bool,
@@ -238,16 +231,31 @@ pub struct GuestRoomResult {
     pub forward: bool,
     pub staff_pick: bool,
     pub group_member: bool,
-    pub all_in_room_muted: bool,
+    pub all_muted: bool,
     pub moderation: RoomModeration,
     pub can_mute: bool,
     pub flood_sensitivity: i32,
+    pub opening_connection: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RoomModeration {
+    pub who_can_mute: i32,
+    pub who_can_kick: i32,
+    pub who_can_ban: i32,
 }
 
 pub fn parse_guest_room_result(r: &mut Reader) -> WireResult<GuestRoomResult> {
-    let (enter_room, room, forward) = (r.bool()?, GuestRoom::parse(r)?, r.bool()?);
-    let (staff_pick, group_member, all_in_room_muted) = (r.bool()?, r.bool()?, r.bool()?);
-    let moderation = RoomModeration { who_can_mute: r.int()?, who_can_kick: r.int()?, who_can_ban: r.int()? };
-    let (can_mute, flood_sensitivity) = (r.bool()?, r.int()?);
-    Ok(GuestRoomResult { enter_room, room, forward, staff_pick, group_member, all_in_room_muted, moderation, can_mute, flood_sensitivity })
+    Ok(GuestRoomResult {
+        enter_room: r.bool()?,
+        room: GuestRoom::parse(r)?,
+        forward: r.bool()?,
+        staff_pick: r.bool()?,
+        group_member: r.bool()?,
+        all_muted: r.bool()?,
+        moderation: RoomModeration { who_can_mute: r.int()?, who_can_kick: r.int()?, who_can_ban: r.int()? },
+        can_mute: r.bool()?,
+        flood_sensitivity: r.int()?,
+        opening_connection: r.bool()?,
+    })
 }
