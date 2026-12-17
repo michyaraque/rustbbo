@@ -35,8 +35,18 @@ impl Help {
         let own = ctx.state.me.as_ref().map_or(0, |m| m.id);
         let rows = self.report.chat_rows(&self.chats, own);
         let Some(mut dialog) = self.dialog.take() else { return };
-        Self::with_text_height(ctx, |measure| view::fill_chats(&mut dialog.window, &dialog.templates.chat, &rows, &mut |n| measure(n)));
+        Self::with_text_height(ctx, |measure| {
+            view::fill_chats(&mut dialog.window, &dialog.templates.chat, &rows, Some(&mut |n: &Node| measure(n)))
+        });
         self.dialog = Some(dialog);
+    }
+
+    pub(super) fn populate_messages(&mut self) -> bool {
+        self.ims.hold_purges = true;
+        let rows = self.report.message_rows(&self.ims);
+        let Some(dialog) = self.dialog.as_mut() else { return false };
+        view::fill_chats::<fn(&Node) -> i32>(&mut dialog.window, &dialog.templates.chat, &rows, None);
+        !rows.is_empty()
     }
 
     pub(super) fn populate_reasons(&mut self, ctx: &mut Ctx) {
@@ -107,7 +117,7 @@ impl Help {
             }
         }
         if dialog.current.needs_user_data()
-            && self.report.kind == ReportKind::Default
+            && matches!(self.report.kind, ReportKind::Default | ReportKind::InstantMessage)
             && let Some(user) = self.users.get(self.report.user_id)
         {
             wanted.push((REPORTED_AVATAR.to_string(), user.figure.clone(), true));

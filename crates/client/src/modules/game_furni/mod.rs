@@ -1,5 +1,6 @@
 pub mod actions;
 pub mod branding;
+pub mod moving;
 #[cfg(test)]
 mod tests;
 
@@ -16,7 +17,8 @@ use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::furni_image::FurniImages;
+use crate::host::{Client, Ctx, Event, Frame, Placement, State};
 use crate::furni_labels::LabelLogic;
 use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
@@ -27,6 +29,7 @@ pub struct Furni {
     pub ready: bool,
     pub motion: MovingObject,
     pub label_logic: LabelLogic,
+    pub received_ms: f64,
 }
 
 fn object_location(o: &FloorObject) -> DVec3 {
@@ -49,6 +52,7 @@ pub struct FurniRegistry {
     pub wall: AHashMap<i32, WallFurni>,
     pub invisible_hidden: bool,
     pub revision: u64,
+    pub moving: Option<moving::FurniMove>,
 }
 
 #[derive(Default)]
@@ -57,6 +61,8 @@ pub struct FurniLayer {
     layers: Vec<Layer>,
     removals: Vec<(f64, i32, bool)>,
     glow: GlowScratch,
+    images: FurniImages,
+    mover: Vec<render::Quad>,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -88,6 +94,7 @@ impl FurniLayer {
             (None, None) => "".into(),
         };
         ctx.state.furni.revision += 1;
+        let received_ms = ctx.time() * 1000.0;
         let floor = &mut ctx.state.furni.floor;
         let (state, values) = (object.data.state_number(), object.data.values.clone());
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
@@ -95,12 +102,13 @@ impl FurniLayer {
             f.visual.receive(state, values);
             f.motion.set_location(object_location(&object));
             f.object = object;
+            f.received_ms = received_ms;
             return;
         }
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.receive(state, values);
         let motion = MovingObject::at(object_location(&object));
-        floor.insert(object.id, Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other });
+        floor.insert(object.id, Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other, received_ms });
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
@@ -204,6 +212,47 @@ impl FurniLayer {
         Ok(())
     }
 
+    fn sync_move(state: &mut State) {
+        let wanted = match state.placing {
+            Some(Placement::Move(id)) => Some(id),
+            _ => None,
+        };
+        if state.furni.moving.as_ref().map(|m| m.id) != wanted {
+            if let Some(m) = state.furni.moving.take()
+                && let Some(f) = state.furni.floor.get_mut(&m.id)
+            {
+                f.motion.set_location(m.origin);
+                f.visual.set_direction(m.origin_direction);
+            }
+            if let Some(id) = wanted
+                && let Some(f) = state.furni.floor.get(&id)
+            {
+                let model = state.assets.peek(base_class(&f.class)).and_then(|l| l.library.furni.as_ref());
+                match model {
+                    Some(model) => {
+                        state.furni.moving = Some(moving::FurniMove::start(id, object_location(&f.object), f.object.direction, model))
+                    }
+                    None => state.placing = None,
+                }
+            }
+        }
+        let (mx, my) = (state.ui.mouse.0 as f32, state.ui.mouse.1 as f32);
+        if state.furni.moving.is_none() || state.over_ui(mx, my) || crate::modules::game_room::picked_at(state, mx, my).is_some() {
+            return;
+        }
+        let hover = state.hover_tile;
+        let (Some(m), Some(view)) = (state.furni.moving.as_mut(), state.room.as_ref()) else { return };
+        if !m.needs_update(hover) {
+            return;
+        }
+        let target = m.target(view, hover);
+        m.apply(hover, target);
+        if let Some(f) = state.furni.floor.get_mut(&m.id) {
+            f.motion.set_location(target.location);
+            f.visual.set_direction(target.direction);
+        }
+    }
+
     fn receive(ctx: &mut Ctx, id: i32, data: StuffData) {
         ctx.state.furni.revision += 1;
         if let Some(f) = ctx.state.furni.floor.get_mut(&id) {
@@ -224,6 +273,7 @@ impl Module<Client> for FurniLayer {
         if let Event::RoomEntered { .. } = event {
             ctx.state.furni_labels.clear();
             ctx.state.furni.floor.clear();
+            ctx.state.furni.moving = None;
             ctx.state.furni.revision += 1;
             self.removals.clear();
         }
@@ -238,6 +288,7 @@ impl Module<Client> for FurniLayer {
             }
             due > now
         });
+        Self::sync_move(state);
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
@@ -251,11 +302,8 @@ impl Module<Client> for FurniLayer {
         }
         let center = state.screen.center();
         let scale = view.geometry.scale() as u16;
-        let ghost_tile = state.hover_tile.map(|(x, y)| DVec3::new(x as f64, y as f64, view.floor_z(x, y)));
-        let moving = match state.placing {
-            Some(Placement::Move(id)) => ghost_tile.map(|t| (id, t)),
-            _ => None,
-        };
+        let moving = state.furni.moving.as_ref().map(|m| (m.id, m.valid));
+        let see_through = state.area_selection.look_through();
         let now = ctx_time_ms;
         let hidden = state.furni.invisible_hidden;
         for (&id, f) in state.furni.floor.iter_mut() {
@@ -277,20 +325,45 @@ impl Module<Client> for FurniLayer {
             let wired = state.wired_effects.look(EffectTarget::Floor(id)).unwrap_or_default();
             f.visual.set_wired_look(wired);
             f.motion.update(now as i64);
-            let (loc, target) = match moving {
-                Some((moved, tile)) if moved == id => (tile, None),
-                _ => (f.motion.position(), Some(Target::Furni(id))),
+            let (target, faded) = match moving {
+                Some((moved, valid)) if moved == id => (None, Some(valid)),
+                _ => (Some(Target::Furni(id)), None),
             };
-            let Some((sx, sy, depth)) = view.screen(loc) else {
+            let Some((sx, sy, depth)) = view.screen(f.motion.position()) else {
                 continue;
             };
             f.visual.set_invisible_hidden(hidden);
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
+            let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
-            frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref());
+            match faded {
+                Some(false) => continue,
+                Some(true) => {
+                    self.layers.clear();
+                    self.layers.extend_from_slice(f.visual.layers());
+                    crate::placement::fade(&mut self.layers);
+                    frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
+                    continue;
+                }
+                None if see_through => {
+                    self.layers.clear();
+                    self.layers.extend_from_slice(f.visual.layers());
+                    crate::placement::look_through(&mut self.layers);
+                    frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
+                }
+                None => frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref()),
+            }
             let set = LayerSet { layers: f.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Floor(id), f.visual.wired_look(), set);
+        }
+        self.mover.clear();
+        if let Some(m) = state.furni.moving.as_ref().filter(|m| !m.valid)
+            && let Some(f) = state.furni.floor.get(&m.id)
+        {
+            let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
+            self.images.icon(&mut state.assets, &boot.gamedata, &f.class, color_index(&f.class), mouse, &mut self.mover);
+            frame.overlay.quads.extend_from_slice(&self.mover);
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)

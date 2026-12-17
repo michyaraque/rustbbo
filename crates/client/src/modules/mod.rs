@@ -9,6 +9,7 @@ pub mod client_prog_menu;
 pub mod client_stats;
 pub mod client_toolbar;
 pub mod game_achievements;
+pub mod game_area_hide;
 pub mod game_avatar;
 pub mod game_avatar_editor;
 pub mod game_avatar_menu;
@@ -44,6 +45,7 @@ pub mod game_wall_items;
 pub mod game_wired;
 pub mod game_wired_effects;
 pub mod game_wired_environment;
+pub mod game_wired_menu;
 
 use crate::host::Modules;
 
@@ -73,6 +75,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room_color::RoomColor>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni_label::FurniLabelWidget>()
+        .register::<game_area_hide::AreaHide>()
         .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()
@@ -90,6 +93,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired::Wired>()
         .register::<game_wired_effects::WiredEffectsModule>()
         .register::<game_wired_environment::WiredEnvironment>()
+        .register::<game_wired_menu::WiredMenu>()
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_groups::Groups>()

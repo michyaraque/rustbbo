@@ -70,5 +70,6 @@ impl Notification {
 pub enum HelpRequest {
     Toggle,
     ReportUser { user_id: i32 },
+    ReportInstantMessages { user_id: i32 },
     ReportRoom { room_id: i32, name: String },
 }

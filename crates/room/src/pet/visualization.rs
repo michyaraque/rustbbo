@@ -306,6 +306,7 @@ impl PetVisualization {
                     ink: data.ink,
                     ignore_mouse: data.ignore_mouse || self.wired.click_through,
                     external: false,
+                    tag: crate::furni::SpriteTag::Plain,
                 },
                 palette,
             });
@@ -328,6 +329,7 @@ impl PetVisualization {
                     ink: Ink::Normal,
                     ignore_mouse: true,
                     external: false,
+                    tag: crate::furni::SpriteTag::Plain,
                 },
                 palette,
             });

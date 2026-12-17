@@ -88,6 +88,11 @@ impl Inventory {
             return;
         }
         if Self::room_owner(ctx) {
+            ctx.state.placing_unit = Some(crate::host::PlacingUnit {
+                kind: proto::messages::UnitKind::Pet,
+                figure: pet.figure.figure_string(),
+                posture: (pet.type_id() == MONSTERPLANT).then(|| monsterplant_posture(pet)),
+            });
             ctx.state.placing = Some(Placement::Pet(id));
             self.visible = false;
             return;

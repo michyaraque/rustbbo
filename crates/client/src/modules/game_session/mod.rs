@@ -1,10 +1,12 @@
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FigureUpdate, GetIgnoredUsers, IgnoreResult, UserObject, parse_account_preferences, parse_ignored_users, parse_style_change, parse_style_ids,
+    BlockListInit, BlockUpdate, FigureUpdate, GetIgnoredUsers, IgnoreResult, UserObject, parse_account_preferences, parse_block_list,
+    parse_ignored_users, parse_style_change, parse_style_ids,
 };
 use proto::wire::Reader;
 
 use crate::host::{Client, Ctx, Event, Me};
+use crate::notification::{Notification, NotificationStyle};
 
 const MAX_FONT_MODE: i32 = 4;
 
@@ -22,6 +24,8 @@ impl ModuleDef<Client> for Session {
         "UserPurchasableChatStyleChanged",
         "IgnoredUsers",
         "IgnoreResult",
+        "BlockList",
+        "BlockUserUpdate",
     ]);
 }
 
@@ -34,6 +38,8 @@ impl Module<Client> for Session {
         if let Event::Authenticated { .. } = event {
             ctx.state.social.ignored.clear();
             ctx.post(&GetIgnoredUsers);
+            ctx.state.social.blocked.clear();
+            ctx.post(&BlockListInit);
             ctx.send("GetUserNftChatStyles", |_| {});
         }
     }
@@ -89,6 +95,22 @@ impl Module<Client> for Session {
                     result.apply(&mut ctx.state.social.ignored);
                 }
             }
+            "BlockList" => {
+                if let Ok(ids) = parse_block_list(r) {
+                    ctx.state.social.blocked = ids.into_iter().collect();
+                }
+            }
+            "BlockUserUpdate" => match BlockUpdate::parse(r) {
+                Ok(BlockUpdate::Blocked(id)) => {
+                    ctx.state.social.blocked.insert(id);
+                    ctx.emit(Event::Notify(Notification::new("${notification.blocked_player}", NotificationStyle::Info)));
+                }
+                Ok(BlockUpdate::Unblocked(id)) => {
+                    ctx.state.social.blocked.remove(&id);
+                    ctx.emit(Event::Notify(Notification::new("${notification.unblocked_player}", NotificationStyle::Info)));
+                }
+                _ => {}
+            },
             "UserNftChatStyles" => ctx.state.chat_style.nft = parse_style_ids(r).unwrap_or_default(),
             "UserPurchasableChatStyles" => ctx.state.chat_style.purchasable = parse_style_ids(r).unwrap_or_default(),
             "UserPurchasableChatStyleChanged" => {

@@ -2,7 +2,7 @@ use assets::furni::Ink;
 use render::{Blend, DrawList, Filter, Quad, TexRect};
 
 use crate::engine::pick::{Hit, Target};
-use room::furni::Layer;
+use room::furni::{Layer, SpriteTag};
 use room::scene::PlaneShape;
 
 pub fn multiply(a: u32, b: u32) -> u32 {
@@ -55,8 +55,12 @@ impl Painter {
     }
 
     pub fn hit(&mut self, sort: f64, target: Target, quad: &Quad) {
+        self.tagged_hit(sort, target, quad, SpriteTag::Plain);
+    }
+
+    pub fn tagged_hit(&mut self, sort: f64, target: Target, quad: &Quad, tag: SpriteTag) {
         let mirrored = quad.repeat[0] < 0.0;
-        self.hits.push((sort, Hit { target, x: quad.origin[0], y: quad.origin[1], tex: quad.tex, mirrored }));
+        self.hits.push((sort, Hit { target, x: quad.origin[0], y: quad.origin[1], tex: quad.tex, mirrored, tag }));
     }
 
     pub fn take_hits(&mut self, out: &mut Vec<Hit>) {
@@ -136,7 +140,7 @@ impl Painter {
             let quad =
                 Quad::sprite(tex, at[0] + l.x as f32, at[1] + l.y as f32, l.frame.flip_h).tint(color, l.alpha).blend(blend).filter(filter);
             if let (Some(t), false) = (target, l.ignore_mouse) {
-                self.hit(depth + l.relative_depth, t, &quad);
+                self.tagged_hit(depth + l.relative_depth, t, &quad, l.tag);
             }
             self.items.push((depth + l.relative_depth, quad));
         }
@@ -151,13 +155,15 @@ impl Painter {
         self.items.push((sort, quad.filter(filter)));
     }
 
-    pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], zoom: u32) {
+    pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], scale: f32) {
         self.items.sort_by(|a, b| b.0.total_cmp(&a.0));
-        let z = zoom.max(1) as f32;
         let tint = self.colors.sprites;
         list.quads.extend(self.colors.backdrop);
+        let proxied = scale < 1.0 && self.items.iter().all(|(_, q)| q.blend == Blend::Normal);
+        let z = if proxied { 1.0 } else { scale };
+        let start = list.quads.len();
         list.extend_from(&self.filters, self.items.drain(..).map(|(_, mut q)| {
-            if zoom > 1 {
+            if z != 1.0 {
                 q.origin = [pivot[0] + (q.origin[0] - pivot[0]) * z, pivot[1] + (q.origin[1] - pivot[1]) * z];
                 q.axis_x = [q.axis_x[0] * z, q.axis_x[1] * z];
                 q.axis_y = [q.axis_y[0] * z, q.axis_y[1] * z];
@@ -169,6 +175,9 @@ impl Painter {
             }
             q
         }));
+        if proxied {
+            list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale });
+        }
         list.quads.extend(self.colors.colorizer);
     }
 }

@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod activity_points;
+pub mod area_selection;
 pub mod chat_skins;
 pub mod content;
 pub mod dropdown;
@@ -10,6 +11,7 @@ pub mod field_errors;
 pub mod furni_image;
 pub mod furni_labels;
 pub mod help_content;
+pub mod holder_highlight;
 pub mod host;
 pub mod identity;
 pub mod input;

@@ -2,6 +2,7 @@ mod planes;
 mod state;
 #[cfg(test)]
 mod tests;
+mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec2;
@@ -24,12 +25,13 @@ pub struct Room {
     hover: Option<(i32, i32)>,
     cursor: room::furni::Visualizer,
     cursor_layers: Vec<room::furni::Layer>,
+    zoom: zoom::ZoomAnimation,
 }
 
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color"])
+        .later(&["game_furni", "game_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_area_hide", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color"])
         .packets(&[
             "RoomReady",
             "RoomProperty",
@@ -49,11 +51,23 @@ impl ModuleDef<Client> for Room {
 
 impl Room {
     fn zoom_to(&mut self, ctx: &mut Ctx, level: i32) {
+        self.zoom.stop();
         ctx.state.screen.set_room_level(level);
-        let out = ctx.state.screen.room_zoomed_out();
-        if let Some(view) = ctx.state.room.as_mut() {
-            view.set_zoomed_out(out);
+    }
+
+    fn animate_zoom(&mut self, ctx: &mut Ctx, dt: f32) {
+        let screen = &mut ctx.state.screen;
+        let current = screen.room_scale;
+        if let Some(step) = self.zoom.update(current, dt * 1000.0) {
+            if let Some(o) = ctx.state.room.as_ref().filter(|v| v.is_ready()).map(|v| v.center_offset()) {
+                let center = [(screen.width / 2) as f32 + o[0] + self.pan[0], (screen.height / 2) as f32 + o[1] + self.pan[1]];
+                let pivot = step.pivot.unwrap_or([(screen.width / 2) as f32, (screen.height / 2) as f32]);
+                let shift = zoom::pan_shift(center, pivot, current, step.scale);
+                self.pan = [self.pan[0] + shift[0], self.pan[1] + shift[1]];
+            }
+            screen.set_room_scale(step.scale);
         }
+        screen.room_level = zoom::level(zoom::nearest(self.zoom.controllable(screen.room_scale)));
     }
 
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
@@ -119,10 +133,14 @@ impl Room {
     }
 }
 
-pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
+pub fn hit_at(state: &crate::host::State, x: f32, y: f32) -> Option<&crate::engine::pick::Hit> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
-    state.hits.iter().find(|h| masks.test(h, px, py)).map(|h| h.target)
+    state.hits.iter().find(|h| masks.test(h, px, py))
+}
+
+pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
+    hit_at(state, x, y).map(|h| h.target)
 }
 
 const BUTTON_LOGICS: [&str; 2] = ["furniture_multistate", "furniture_present"];
@@ -152,8 +170,9 @@ impl Module<Client> for Room {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.hover_tile = self.hover;
+        self.animate_zoom(ctx, dt);
         if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
             let o = view.center_offset();
             ctx.state.screen.camera = [(o[0] + self.pan[0]).round(), (o[1] + self.pan[1]).round()];
@@ -163,22 +182,25 @@ impl Module<Client> for Room {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
+            Event::Drag { .. } if ctx.state.area_selection.phase() == crate::area_selection::Phase::Selecting => {}
             Event::Drag { dx, dy } => {
                 self.pan[0] += dx;
                 self.pan[1] += dy;
             }
             Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
-            Event::Wheel { steps, .. } => {
-                let level = ctx.state.screen.room_level + steps.signum();
-                self.zoom_to(ctx, level);
+            Event::Wheel { steps, x, y } if ctx.state.modifiers.only_ctrl() => {
+                self.zoom.zoom_by(ctx.state.screen.room_scale, steps, Some([x, y]));
             }
-            Event::Zoom { level } => self.zoom_to(ctx, level),
+            Event::Zoom { level } => self.zoom.animate(zoom::scale_of_level(level), None),
             Event::Hover { x, y } if ctx.state.over_ui(x, y) => self.hover = None,
             Event::Click { x, y } if ctx.state.over_ui(x, y) => {}
             Event::Hover { x, y } => {
                 let (lx, ly) = ctx.state.screen.room_point(x, y);
                 let local = DVec2::new(lx, ly);
                 self.hover = ctx.state.room.as_ref().and_then(|v| v.pick(local));
+                if let Some(tile) = self.hover {
+                    ctx.state.area_selection.mouse_move(tile);
+                }
                 let placing_wall = matches!(
                     ctx.state.placing,
                     Some(crate::host::Placement::Inventory { wall: true, .. } | crate::host::Placement::MoveWall(_))
@@ -193,8 +215,29 @@ impl Module<Client> for Room {
                 }
             }
             Event::DoubleClick { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => {
-                if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y) {
-                    actions::use_object(ctx, target);
+                if let Some(&crate::engine::pick::Hit { target: target @ (Target::Furni(_) | Target::WallItem(_)), tag, .. }) =
+                    hit_at(ctx.state, x, y)
+                {
+                    actions::double_click(ctx, target, tag);
+                }
+            }
+            Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.look_through() => {
+                let shift = ctx.state.modifiers.shift;
+                if let Some(tile) = self.hover {
+                    ctx.state.area_selection.mouse_down(tile, shift);
+                }
+            }
+            Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.finish() => {}
+            Event::Click { x, y } if matches!(ctx.state.placing, Some(crate::host::Placement::Move(_))) => {
+                if let Some(picked) = picked_at(ctx.state, x, y) {
+                    ctx.state.selected = Some(picked);
+                    ctx.emit(Event::Selected(Some(picked)));
+                    return;
+                }
+                let (lx, ly) = ctx.state.screen.room_point(x, y);
+                let local = DVec2::new(lx, ly);
+                if ctx.state.room.as_ref().is_some_and(|v| v.pick(local).is_some() || v.wall_spot(local).is_some()) {
+                    actions::confirm_move(ctx);
                 }
             }
             Event::Click { x, y } => {
