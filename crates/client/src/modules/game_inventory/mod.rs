@@ -48,6 +48,7 @@ const BOTS_MAX: &str = "inventory.bots.max";
 #[derive(Default)]
 pub struct Inventory {
     view: Option<InventoryView>,
+    visible_thumbs: Vec<usize>,
     category: Option<Category>,
     badges: Badges,
     visible: bool,
@@ -77,6 +78,7 @@ pub struct Inventory {
     bot_icons: AHashMap<i32, Vec<Quad>>,
     bot_preview: Vec<Quad>,
     placeholders: Vec<(String, Vec<Quad>)>,
+    pet_thumbs: AHashMap<i32, Vec<Quad>>,
     pet_images: crate::pet_image::PetImages,
     trading: trading::Trading,
 }
@@ -522,19 +524,18 @@ impl Inventory {
     fn draw_images(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
-        let grid = self.view.as_ref().and_then(|v| v.tab_rect(Category::Furni, GRID));
+        let mut visible = std::mem::take(&mut self.visible_thumbs);
+        if let Some(view) = self.view.as_ref() {
+            view.visible_thumbs(Category::Furni, GRID, &mut visible);
+        }
         let mut budget = ICONS_PER_FRAME;
-        for &i in &self.shown {
-            let group = &self.groups[i];
+        for &i in &visible {
+            let Some(group) = self.groups.get(i) else { continue };
             let key = (group.type_id, group.wall);
-            if budget == 0 || self.icons.contains_key(&key) {
-                continue;
+            if budget == 0 {
+                break;
             }
-            let visible = match (grid, self.view.as_ref().and_then(|v| v.tab_rect(Category::Furni, &thumb_name(i)))) {
-                (Some(grid), Some(thumb)) => grid.intersect(thumb).w > 0 && grid.intersect(thumb).h > 0,
-                _ => false,
-            };
-            if !visible {
+            if self.icons.contains_key(&key) {
                 continue;
             }
             budget -= 1;
@@ -547,6 +548,7 @@ impl Inventory {
                 self.icons.insert(key, quads);
             }
         }
+        self.visible_thumbs = visible;
         self.preview.clear();
         let (Some((_, _, class, color)), Some(view)) = (self.describe(ctx), self.view.as_ref()) else { return };
         if let Some(rect) = view.window.rect_of("furni_preview_widget") {

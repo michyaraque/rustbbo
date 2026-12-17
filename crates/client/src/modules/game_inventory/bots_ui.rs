@@ -59,15 +59,14 @@ impl Inventory {
     pub(super) fn draw_bot_images(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut ctx.state.assets };
-        let grid = self.view.as_ref().and_then(|v| v.tab_rect(Category::Bots, GRID));
         self.bot_icons.retain(|id, _| self.bots.get(*id).is_some());
-        for bot in &self.bots.bots {
-            let id = bot.data.id;
-            let shown = match (grid, self.view.as_ref().and_then(|v| v.tab_rect(Category::Bots, &thumb(id)))) {
-                (Some(grid), Some(r)) => grid.intersect(r).w > 0 && grid.intersect(r).h > 0,
-                _ => false,
-            };
-            if !shown {
+        let mut visible: Vec<i32> = Vec::new();
+        if let Some(view) = self.view.as_ref() {
+            view.visible_ids(Category::Bots, GRID, BOT_PREFIX, &mut visible);
+        }
+        for id in visible {
+            let Some(bot) = self.bots.get(id) else { continue };
+            if self.bot_icons.get(&id).is_some_and(|q| !q.is_empty()) {
                 continue;
             }
             let quads = self.bot_icons.entry(id).or_default();

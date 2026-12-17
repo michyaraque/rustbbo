@@ -23,6 +23,7 @@ use framework::{Manifest, Module, ModuleDef};
 
 use crate::host::{Client, Ctx, Event};
 
+const STACK_LAYERS: &str = "demo.stack.layers";
 #[derive(Default)]
 pub struct Demo {
     started: bool,
@@ -43,7 +44,9 @@ impl Module<Client> for Demo {
         self.started = true;
         let furnidata = &boot.gamedata.furnidata;
         let trading = trading::DemoTrading::new(furnidata);
-        match server::spawn(boot.protocol.clone(), room::DemoRoom::new(furnidata), catalog::DemoCatalog::new(furnidata), trading) {
+        let layers = boot.gamedata.variables.get(STACK_LAYERS).and_then(|v| v.parse().ok()).unwrap_or(1);
+        let room = room::DemoRoom::new(furnidata).stacked(layers);
+        match server::spawn(boot.protocol.clone(), room, catalog::DemoCatalog::new(furnidata), trading) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });

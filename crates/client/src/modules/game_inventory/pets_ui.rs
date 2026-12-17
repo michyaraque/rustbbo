@@ -230,24 +230,23 @@ impl Inventory {
             Quad::sprite(white, x, y, false).scaled(PLACEHOLDER_SIZE * scale, PLACEHOLDER_SIZE * scale).tint(PLACEHOLDER_COLOR, 255)
         };
         let offset = ((THUMB_SIZE - PLACEHOLDER_SIZE) / 2.0).floor();
-        let grid = view.tab_rect(Category::Pets, GRID);
         let Some(boot) = ctx.state.boot.clone() else { return };
         let assets = &mut ctx.state.assets;
-        for p in &self.pets.pets {
-            let shown = match (grid, view.tab_rect(Category::Pets, &thumb(p.id))) {
-                (Some(grid), Some(r)) => grid.intersect(r).w > 0 && grid.intersect(r).h > 0,
-                _ => false,
-            };
-            let mut quads = Vec::new();
-            let rendered = if shown { self.pet_images.render(assets, &boot.gamedata, thumb_look(p).look(), &mut quads) } else { None };
-            match rendered {
-                Some(size) => {
+        let mut visible: Vec<i32> = Vec::new();
+        view.visible_ids(Category::Pets, GRID, PET_PREFIX, &mut visible);
+        self.pet_thumbs.retain(|id, _| self.pets.pets.iter().any(|p| p.id == *id));
+        for id in visible {
+            let Some(p) = self.pets.pets.iter().find(|p| p.id == id) else { continue };
+            if !self.pet_thumbs.contains_key(&id) {
+                let mut quads = Vec::new();
+                if let Some(size) = self.pet_images.render(assets, &boot.gamedata, thumb_look(p).look(), &mut quads) {
                     let center = |side: i32| (THUMB_SIZE / 2.0 - side as f32 / 2.0) as i32 as f32;
                     pet_image::place(&mut quads, center(size.w), center(size.h), 1.0);
+                    self.pet_thumbs.insert(id, quads);
                 }
-                None => quads.push(square(offset, offset, 1.0)),
             }
-            self.placeholders.push((slot(p.id), quads));
+            let quads = self.pet_thumbs.get(&id).cloned().unwrap_or_else(|| vec![square(offset, offset, 1.0)]);
+            self.placeholders.push((slot(id), quads));
         }
         if let (Some(image), Some(pet)) = (image, self.pets.selected_pet()) {
             let (w, h) = (image.w as f32, image.h as f32);
