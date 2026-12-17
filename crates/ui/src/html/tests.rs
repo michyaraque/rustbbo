@@ -56,7 +56,7 @@ fn runs_resolve_their_style_from_tags_classes_and_the_sheet() {
 fn a_stray_angle_bracket_opens_a_tag_up_to_the_next_closing_bracket() {
     let parsed = parse("a < b<br/>c<x>d</x>", None);
     assert_eq!(parsed.text, "a cd");
-    assert_eq!(resolve(&parsed, &base(), None)[1].style.bold, true);
+    assert!(resolve(&parsed, &base(), None)[1].style.bold);
     assert_eq!(parse("x<>y < z", None).text, "x>y  z");
 }
 
