@@ -17,6 +17,20 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
 window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
+## Progress
+
+Overall: **27%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
+and update this section at every milestone.
+
+| Measure | Done | Total | % |
+|---|---|---|---|
+| incoming messages handled | 184 | 637 | 28.9 |
+| outgoing messages sent | 155 | 618 | 25.1 |
+| protocol (overall) | 339 | 1255 | 27.0 |
+| roadmap items checked (only what has been planned so far) | 61 | 103 | 59.2 |
+| mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
+
 ## 2. Mapping and status
 
 Status: done, partial, missing.
