@@ -57,6 +57,9 @@ impl Module<Client> for Login {
     fn load(&mut self, ctx: &mut Ctx) {
         let settings = ctx.state.settings.clone();
         let parsed = settings.ticket.as_deref().and_then(hotel::parse_ticket);
+        if settings.ticket.is_some() && parsed.is_none() {
+            log::warn!("ticket format not recognised: it is sent as is and the hotel comes from --hotel");
+        }
         self.hotel = parsed.as_ref().and_then(|t| t.hotel.clone()).or(settings.hotel).unwrap_or_else(|| "com".into());
         self.ticket = parsed.map(|t| t.sso).or(settings.ticket).unwrap_or_default();
         if self.ticket.is_empty() && !settings.demo {
