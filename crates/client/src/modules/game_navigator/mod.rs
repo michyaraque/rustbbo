@@ -188,14 +188,9 @@ impl Navigator {
         };
         let (Some(boot), Some(view)) = (ctx.state.boot.clone(), self.view.as_ref()) else { return };
         let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
-        let texts = boot.gamedata.clone();
-        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, &own, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
-        if let Some(row) = view.window.rect_of(&format!("room_{id}")) {
-            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
-            popup.place((row.x + row.w, row.y + row.h / 2), screen);
-        }
-        crate::windows::autosize(&mut popup.window, &boot.content.ui, &mut ctx.state.text);
-        ctx.state.ui.activate(popup.window.id());
+        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, &own, |k| boot.gamedata.texts.get(k).unwrap_or_else(|| k.to_string()));
+        let anchor = view.window.rect_of(&format!("room_{id}")).map(|row| (row.x + row.w, row.y + row.h / 2));
+        popup.show(anchor, &boot.content.ui, ctx.state);
         self.room_popup = Some(popup);
     }
 
@@ -367,6 +362,10 @@ impl Module<Client> for Navigator {
             }
             _ => {}
         }
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        self.room_popup.take_if(|p| p.expired(dt, ctx.state.ui.mouse));
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
