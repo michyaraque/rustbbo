@@ -135,6 +135,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] room tools: link to this room
 - [ ] option to hide invisible furni
 - [ ] area hiding furni: do not render what is inside the hidden area (`areaHideData` from the floor heightmap)
+- [ ] chat bubbles: each bubble style carries its own icon (notification and bot styles), not always the user face (`free-flow-chat-com` style assets)
 
 ## 4. Verification
 
