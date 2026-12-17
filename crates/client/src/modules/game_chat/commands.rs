@@ -1,9 +1,11 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Expression(i32),
     Sign(i32),
     Zoom(i32),
     Fullscreen,
+    WiredMenu(&'static str),
+    PlayTest,
 }
 
 const WAVE: i32 = 1;
@@ -27,6 +29,10 @@ pub fn parse(text: &str) -> Option<Command> {
         ":sign" => arg.parse().ok().map(Command::Sign),
         ":zoom" => Some(Command::Zoom(arg.parse().unwrap_or(1))),
         ":fs" | ":fullscreen" => Some(Command::Fullscreen),
+        ":wf" | ":wired" => Some(Command::WiredMenu("wiredmenu/open")),
+        ":var" | ":variables" => Some(Command::WiredMenu("wiredmenu/open/variable_overview")),
+        ":inspect" | ":inspection" => Some(Command::WiredMenu("wiredmenu/open/inspection")),
+        ":playtest" => Some(Command::PlayTest),
         _ => None,
     }
 }
@@ -42,6 +48,9 @@ mod tests {
         assert_eq!(parse(":zoom"), Some(Command::Zoom(1)));
         assert_eq!(parse(":zoom 2"), Some(Command::Zoom(2)));
         assert_eq!(parse(":fs"), Some(Command::Fullscreen));
+        assert_eq!(parse(":WIRED"), Some(Command::WiredMenu("wiredmenu/open")));
+        assert_eq!(parse(":var"), Some(Command::WiredMenu("wiredmenu/open/variable_overview")));
+        assert_eq!(parse(":playtest"), Some(Command::PlayTest));
         assert_eq!(parse("hola o/"), None);
     }
 }

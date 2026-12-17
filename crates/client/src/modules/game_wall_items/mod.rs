@@ -207,6 +207,7 @@ impl Module<Client> for WallItems {
             let Some((sx, sy, depth)) = location.and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
+            let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
