@@ -25,6 +25,7 @@ pub struct WallFurni {
     pub usage_policy: i32,
     pub owner_id: i32,
     pub owner_name: String,
+    pub data: String,
 }
 
 #[derive(Default)]
@@ -32,6 +33,7 @@ pub struct FurniRegistry {
     pub floor: AHashMap<i32, Furni>,
     pub wall: AHashMap<i32, WallFurni>,
     pub invisible_hidden: bool,
+    pub revision: u64,
 }
 
 #[derive(Default)]
@@ -56,6 +58,7 @@ impl FurniLayer {
             (None, Some(b)) => b.gamedata.furnidata.floor(object.type_id).map_or_else(|| "".into(), |f| f.classname.clone()),
             (None, None) => "".into(),
         };
+        ctx.state.furni.revision += 1;
         let floor = &mut ctx.state.furni.floor;
         let (state, values) = (object.data.state_number(), object.data.values.clone());
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
@@ -100,12 +103,14 @@ impl FurniLayer {
                     self.removals.push((ctx.time() * 1000.0 + m.delay_ms as f64, m.id));
                 } else {
                     ctx.state.furni.floor.remove(&m.id);
+                    ctx.state.furni.revision += 1;
                 }
             }
             "ObjectRemoveMultiple" => {
                 for _ in 0..r.int()?.max(0) {
                     ctx.state.furni.floor.remove(&r.int()?);
                 }
+                ctx.state.furni.revision += 1;
             }
             "ObjectDataUpdate" => {
                 let (id, data) = parse_object_data_update(r)?;
@@ -124,6 +129,7 @@ impl FurniLayer {
     }
 
     fn receive(ctx: &mut Ctx, id: i32, data: StuffData) {
+        ctx.state.furni.revision += 1;
         if let Some(f) = ctx.state.furni.floor.get_mut(&id) {
             f.visual.receive(data.state_number(), data.values.clone());
             f.object.data = data;
@@ -141,16 +147,18 @@ impl Module<Client> for FurniLayer {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         if let Event::RoomEntered { .. } = event {
             ctx.state.furni.floor.clear();
+            ctx.state.furni.revision += 1;
             self.removals.clear();
         }
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now = ctx.time() * 1000.0;
-        let floor = &mut ctx.state.furni.floor;
+        let furni = &mut ctx.state.furni;
         self.removals.retain(|&(due, id)| {
             if due <= now {
-                floor.remove(&id);
+                furni.floor.remove(&id);
+                furni.revision += 1;
             }
             due > now
         });

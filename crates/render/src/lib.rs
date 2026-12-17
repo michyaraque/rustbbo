@@ -14,6 +14,7 @@ pub enum Blend {
     Normal,
     Add,
     Darken,
+    Multiply,
 }
 
 #[repr(C)]
@@ -168,6 +169,7 @@ pub struct Renderer {
     normal: wgpu::RenderPipeline,
     add: wgpu::RenderPipeline,
     darken: wgpu::RenderPipeline,
+    multiply: wgpu::RenderPipeline,
     globals: wgpu::Buffer,
     globals_bg: wgpu::BindGroup,
     instances: wgpu::Buffer,
@@ -282,6 +284,22 @@ impl Renderer {
             },
             "fs_main",
         );
+        let multiply = make(
+            "quad multiply",
+            wgpu::BlendState {
+                color: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::Dst,
+                    dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                    operation: wgpu::BlendOperation::Add,
+                },
+                alpha: wgpu::BlendComponent {
+                    src_factor: wgpu::BlendFactor::Zero,
+                    dst_factor: wgpu::BlendFactor::One,
+                    operation: wgpu::BlendOperation::Add,
+                },
+            },
+            "fs_main",
+        );
         let globals = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("globals"),
             size: std::mem::size_of::<Globals>() as u64,
@@ -305,6 +323,7 @@ impl Renderer {
             normal,
             add,
             darken,
+            multiply,
             globals,
             globals_bg,
             instances,
@@ -416,6 +435,7 @@ impl Renderer {
                         Blend::Normal => &self.normal,
                         Blend::Add => &self.add,
                         Blend::Darken => &self.darken,
+                        Blend::Multiply => &self.multiply,
                     });
                     pass.set_bind_group(1, self.atlas.bind_group(b.page).unwrap(), &[]);
                     pass.draw(0..6, b.range.clone());

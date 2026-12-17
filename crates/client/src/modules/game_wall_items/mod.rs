@@ -51,8 +51,10 @@ impl WallItems {
             usage_policy: item.usage_policy,
             owner_id: item.owner_id,
             owner_name,
+            data: item.data.clone(),
         };
         ctx.state.furni.wall.insert(item.id, furni);
+        ctx.state.furni.revision += 1;
         if let Some(old) = self.items.get_mut(&item.id).filter(|old| old.class == class) {
             old.spot = spot;
             old.visual.set_direction(spot.direction());
@@ -64,7 +66,11 @@ impl WallItems {
         self.items.insert(item.id, Item { spot, class, visual });
     }
 
-    fn set_state(&mut self, id: i32, data: &str) {
+    fn set_state(&mut self, ctx: &mut Ctx, id: i32, data: &str) {
+        if let Some(furni) = ctx.state.furni.wall.get_mut(&id) {
+            data.clone_into(&mut furni.data);
+            ctx.state.furni.revision += 1;
+        }
         if let Some(item) = self.items.get_mut(&id) {
             item.visual.receive(data.trim().parse().unwrap_or(0), StuffValues::Legacy);
         }
@@ -83,19 +89,20 @@ impl WallItems {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
                 self.items.remove(&id);
                 ctx.state.furni.wall.remove(&id);
+                ctx.state.furni.revision += 1;
             }
             "ItemStateUpdate" => {
                 let id = r.int()?;
-                self.set_state(id, &r.str()?);
+                self.set_state(ctx, id, &r.str()?);
             }
             "ItemDataUpdate" => {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
-                self.set_state(id, &r.str()?);
+                self.set_state(ctx, id, &r.str()?);
             }
             "ItemsStateUpdate" => {
                 for _ in 0..r.int()?.max(0) {
                     let id = r.int()?;
-                    self.set_state(id, &r.str()?);
+                    self.set_state(ctx, id, &r.str()?);
                 }
             }
             _ => {}
