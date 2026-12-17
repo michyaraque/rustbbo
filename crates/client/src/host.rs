@@ -50,6 +50,14 @@ pub enum Event {
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
+    FlyToIcon(Box<Flight>),
+}
+
+#[derive(Debug, Clone)]
+pub struct Flight {
+    pub icon: ToolbarIcon,
+    pub from: (i32, i32),
+    pub image: Vec<render::Quad>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,21 +227,42 @@ pub enum ToolbarIcon {
 }
 
 impl ToolbarIcon {
+    pub const ALL: [ToolbarIcon; 11] = [
+        Self::Home,
+        Self::Navigator,
+        Self::Progression,
+        Self::Games,
+        Self::Stories,
+        Self::Catalogue,
+        Self::Builder,
+        Self::Inventory,
+        Self::MeMenu,
+        Self::WiredMenu,
+        Self::Camera,
+    ];
+
+    pub fn region(self) -> &'static str {
+        match self {
+            Self::Home => "HOME",
+            Self::Navigator => "NAVIGATOR",
+            Self::Progression => "PROGRESSION",
+            Self::Games => "GAMES",
+            Self::Stories => "STORIES",
+            Self::Catalogue => "CATALOGUE",
+            Self::Builder => "BUILDER",
+            Self::Inventory => "INVENTORY",
+            Self::MeMenu => "MEMENU",
+            Self::WiredMenu => "WIRED_MENU",
+            Self::Camera => "CAMERA",
+        }
+    }
+
     pub fn from_region(name: &str) -> Option<Self> {
-        Some(match name {
-            "HOME" => Self::Home,
-            "NAVIGATOR" => Self::Navigator,
-            "PROGRESSION" => Self::Progression,
-            "GAMES" => Self::Games,
-            "STORIES" => Self::Stories,
-            "CATALOGUE" => Self::Catalogue,
-            "BUILDER" => Self::Builder,
-            "INVENTORY" => Self::Inventory,
-            "MEMENU" => Self::MeMenu,
-            "WIRED_MENU" => Self::WiredMenu,
-            "CAMERA" => Self::Camera,
-            _ => return None,
-        })
+        Self::ALL.into_iter().find(|i| i.region() == name)
+    }
+
+    pub fn index(self) -> usize {
+        Self::ALL.iter().position(|&i| i == self).unwrap_or(0)
     }
 }
 
@@ -260,6 +289,8 @@ pub struct HudLayout {
     pub toolbar_area: i32,
     pub friend_bar: i32,
     pub room_tools_right: i32,
+    pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
+    pub bounce: Option<(ToolbarIcon, i32)>,
 }
 
 #[derive(Debug, Clone)]

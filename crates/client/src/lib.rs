@@ -6,6 +6,7 @@ pub mod furni_image;
 pub mod host;
 pub mod input;
 pub mod modules;
+pub mod motion;
 pub mod portrait;
 pub mod room_preview;
 pub mod view;
