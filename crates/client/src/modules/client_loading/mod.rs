@@ -33,26 +33,26 @@ impl ModuleDef<Client> for LoadingScreen {
     const MANIFEST: Manifest = Manifest::new("client_loading").describe("Loading screen until the hotel is ready").autoload(1).layer(250);
 }
 
-fn rect(out: &mut DrawList, white: TexRect, x: f32, y: f32, w: f32, h: f32, color: u32, alpha: u8) {
+fn rect(out: &mut DrawList, white: TexRect, [x, y, w, h]: [f32; 4], color: u32, alpha: u8) {
     if w > 0.0 && h > 0.0 {
         out.push(Quad::sprite(white, x, y, false).scaled(w, h).tint(color, alpha));
     }
 }
 
 fn bar(out: &mut DrawList, white: TexRect, x: f32, y: f32, progress: f32) {
-    rect(out, white, x + 1.0, y, BAR_WIDTH - 1.0, 1.0, BAR_LINE, 255);
-    rect(out, white, x + BAR_WIDTH, y + 1.0, 1.0, BAR_HEIGHT - 1.0, BAR_LINE, 255);
-    rect(out, white, x + 1.0, y + BAR_HEIGHT, BAR_WIDTH - 1.0, 1.0, BAR_LINE, 255);
-    rect(out, white, x, y + 1.0, 1.0, BAR_HEIGHT - 1.0, BAR_LINE, 255);
+    rect(out, white, [x + 1.0, y, BAR_WIDTH - 1.0, 1.0], BAR_LINE, 255);
+    rect(out, white, [x + BAR_WIDTH, y + 1.0, 1.0, BAR_HEIGHT - 1.0], BAR_LINE, 255);
+    rect(out, white, [x + 1.0, y + BAR_HEIGHT, BAR_WIDTH - 1.0, 1.0], BAR_LINE, 255);
+    rect(out, white, [x, y + 1.0, 1.0, BAR_HEIGHT - 1.0], BAR_LINE, 255);
     let (ix, iy) = (x + BAR_BORDER + BAR_SPACING, y + BAR_BORDER + BAR_SPACING);
-    rect(out, white, ix - 1.0, iy - 1.0, BAR_WIDTH - BAR_BORDER * 2.0, BAR_HEIGHT - BAR_SPACING * 2.0, BAR_BACK, 255);
+    rect(out, white, [ix - 1.0, iy - 1.0, BAR_WIDTH - BAR_BORDER * 2.0, BAR_HEIGHT - BAR_SPACING * 2.0], BAR_BACK, 255);
     let inner = BAR_HEIGHT - BAR_BORDER * 2.0 - BAR_SPACING * 2.0;
     let fill = ((BAR_WIDTH - BAR_BORDER * 2.0 - BAR_SPACING * 2.0) * progress).floor();
     let half = (inner / 2.0).floor();
-    rect(out, white, ix, iy, fill, half, BAR_TOP, 255);
-    rect(out, white, ix, iy + half, fill, 1.0, BAR_TOP, 255);
-    rect(out, white, ix, iy + half, fill, 1.0, BAR_BOTTOM, 128);
-    rect(out, white, ix, iy + half + 1.0, fill, inner - half, BAR_BOTTOM, 255);
+    rect(out, white, [ix, iy, fill, half], BAR_TOP, 255);
+    rect(out, white, [ix, iy + half, fill, 1.0], BAR_TOP, 255);
+    rect(out, white, [ix, iy + half, fill, 1.0], BAR_BOTTOM, 128);
+    rect(out, white, [ix, iy + half + 1.0, fill, inner - half], BAR_BOTTOM, 255);
 }
 
 impl Module<Client> for LoadingScreen {
@@ -75,7 +75,7 @@ impl Module<Client> for LoadingScreen {
         let (w, h) = (state.screen.width as f32, state.screen.height as f32);
         let white = state.screen.white;
         let out = &mut frame.overlay;
-        rect(out, white, 0.0, 0.0, w, h, BACKGROUND, 255);
+        rect(out, white, [0.0, 0.0, w, h], BACKGROUND, 255);
         let logo = state.assets.peek_image(LOGO_KEY);
         let text_style = Style::new(FontFace::UbuntuBold, TEXT_SIZE, TEXT_COLOR);
         let percent_style = Style::new(FontFace::UbuntuBold, PERCENT_SIZE, PERCENT_COLOR);
