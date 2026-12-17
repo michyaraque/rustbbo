@@ -111,6 +111,7 @@ pub enum AlertKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfirmAction {
     ReplenishRespect,
+    IgnoreUser(i32),
     WiredRollback,
     WiredDeleteAllHolders,
     WiredLockAllChests,
@@ -265,6 +266,7 @@ pub struct State {
     pub preferences: Preferences,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::wallet::Wallet,
+    pub unseen: crate::unseen::UnseenItems,
     pub exit: bool,
 }
 

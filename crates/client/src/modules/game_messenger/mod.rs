@@ -24,7 +24,6 @@ const MAX_CHARS: usize = 120;
 const WHEEL_STEP: i32 = 20;
 const SCROLL_TRIGGER_HEIGHT: i32 = 150;
 const TIMESTAMP_INTERVAL: f32 = 6e4 / 1e3;
-const HEAD_ZOOM: f32 = 0.5;
 const SOUTH_EAST: u8 = 2;
 const SOUTH_WEST: u8 = 4;
 const SEPARATOR_IMAGE: &str = "illumina_light_separator_png";
@@ -327,8 +326,12 @@ impl Messenger {
                 continue;
             }
             let quads = self.heads.entry(avatar.id).or_default();
+            quads.clear();
             let portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: true };
-            faces.canvas(&mut self.composer, &parse_figure(&avatar.figure), portrait, HEAD_ZOOM, quads);
+            let figure = parse_figure(&avatar.figure);
+            if let Some(tex) = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, true, None) {
+                quads.push(Quad::sprite(tex, 0.0, 0.0, false));
+            }
         }
         self.bubbles.resize_with(conversations.items.len(), Vec::new);
         for (index, item) in conversations.items.iter().enumerate() {

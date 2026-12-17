@@ -5,7 +5,7 @@ mod mode;
 
 use std::collections::VecDeque;
 
-use avatar::compose::{Composer, Placed};
+use avatar::compose::Composer;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
@@ -33,7 +33,6 @@ pub struct Chat {
     lines: VecDeque<Line>,
     tracking: i32,
     composer: Composer,
-    parts: Vec<Placed>,
     targets: Vec<([f32; 4], i32)>,
 }
 
@@ -155,6 +154,8 @@ impl Module<Client> for Chat {
         let mut painter = bubble::BubblePainter {
             skins: &boot.content.chat,
             avatar: &boot.content.avatar,
+            gamedata: &boot.gamedata,
+            compositions: &mut state.compositions,
             assets: &mut state.assets,
             text: &mut state.text,
             out: &mut frame.overlay,
@@ -171,8 +172,9 @@ impl Module<Client> for Chat {
                 style: line.style,
                 figure: unit.map(|u| u.figure.as_slice()),
                 user_x,
+                kind: bubble::ChatKind::of(line.kind),
             };
-            let painted = painter.paint(bubble, top, state.preferences.chat.bubble_width, &mut self.composer, &mut self.parts);
+            let painted = painter.paint(bubble, top, state.preferences.chat.bubble_width, &mut self.composer);
             if painted.selectable && unit.is_some() {
                 let [x, y, w, h] = painted.rect;
                 state.ui.claim_rect(ui::skin::Rect::new(x as i32, y as i32, w as i32, h as i32), ui::window::Pointer::Arrow);

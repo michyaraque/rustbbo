@@ -1,6 +1,5 @@
 mod confirm;
 mod control;
-mod errors;
 mod form;
 mod handlers;
 mod info;

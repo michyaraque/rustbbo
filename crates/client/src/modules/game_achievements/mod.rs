@@ -1,6 +1,5 @@
 mod categories;
 mod controller;
-mod currency;
 mod progress;
 mod view;
 

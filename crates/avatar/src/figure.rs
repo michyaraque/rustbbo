@@ -111,6 +111,10 @@ impl FigureData {
         Some((t, t.sets.get(&id)?))
     }
 
+    pub fn has_palette(&self, palette: u32) -> bool {
+        self.palettes.contains_key(&palette)
+    }
+
     pub fn color(&self, palette: u32, id: u32) -> Option<u32> {
         self.palettes.get(&palette)?.get(&id).copied()
     }
@@ -132,7 +136,9 @@ pub struct LibraryId(u16);
 #[derive(Debug, Default)]
 pub struct FigureMap {
     libraries: Vec<(Box<str>, Box<str>)>,
+    names: AHashMap<Box<str>, u16>,
     parts: AHashMap<(PartKind, u32), u16>,
+    extra: AHashMap<(PartKind, u32), Vec<u16>>,
 }
 
 impl FigureMap {
@@ -153,7 +159,7 @@ impl FigureMap {
                     match e.name().as_ref() {
                         "lib" => {
                             if let Some(id) = attr("id") {
-                                out.libraries.push((id.into(), attr("revision").unwrap_or_default().into()));
+                                out.add_library(&id, &attr("revision").unwrap_or_default());
                             }
                         }
                         "part" => {
@@ -163,7 +169,19 @@ impl FigureMap {
                                 continue;
                             };
                             if let Some(lib) = out.libraries.len().checked_sub(1) {
-                                out.parts.entry((kind, id)).or_insert(lib as u16);
+                                let lib = lib as u16;
+                                match out.parts.get(&(kind, id)) {
+                                    None => {
+                                        out.parts.insert((kind, id), lib);
+                                    }
+                                    Some(&first) if first != lib => {
+                                        let extra = out.extra.entry((kind, id)).or_default();
+                                        if !extra.contains(&lib) {
+                                            extra.push(lib);
+                                        }
+                                    }
+                                    Some(_) => {}
+                                }
                             }
                         }
                         _ => {}
@@ -177,8 +195,24 @@ impl FigureMap {
         Ok(out)
     }
 
+    pub fn add_library(&mut self, name: &str, revision: &str) -> LibraryId {
+        if let Some(&i) = self.names.get(name) {
+            return LibraryId(i);
+        }
+        self.libraries.push((name.into(), revision.into()));
+        let id = (self.libraries.len() - 1) as u16;
+        self.names.insert(name.into(), id);
+        LibraryId(id)
+    }
+
     pub fn library(&self, kind: PartKind, id: u32) -> Option<LibraryId> {
         self.parts.get(&(kind, id)).map(|&i| LibraryId(i))
+    }
+
+    pub fn libraries(&self, kind: PartKind, id: u32) -> impl Iterator<Item = LibraryId> + '_ {
+        let first = self.parts.get(&(kind, id)).copied();
+        let extra = self.extra.get(&(kind, id)).map(Vec::as_slice).unwrap_or_default();
+        first.into_iter().chain(extra.iter().copied()).map(LibraryId)
     }
 
     pub fn name(&self, id: LibraryId) -> &str {
@@ -190,7 +224,7 @@ impl FigureMap {
     }
 
     pub fn find(&self, name: &str) -> Option<LibraryId> {
-        self.libraries.iter().position(|(n, _)| &**n == name).map(|i| LibraryId(i as u16))
+        self.names.get(name).map(|&i| LibraryId(i))
     }
 
     pub fn len(&self) -> usize {
@@ -230,5 +264,11 @@ mod tests {
         let hair = map.library(crate::kind!("hr"), 115).unwrap();
         assert_eq!((map.name(hair), map.revision(hair)), ("hair_M_x", "7"));
         assert_eq!(map.library(crate::kind!("bd"), 1), map.find("hh_human_body"));
+        let multi = FigureMap::parse(
+            r#"<map><lib id="a" revision="1"><part id="7" type="ea"/></lib><lib id="b" revision="2"><part id="7" type="ea"/></lib></map>"#,
+        )
+        .unwrap();
+        let names: Vec<&str> = multi.libraries(crate::kind!("ea"), 7).map(|l| multi.name(l)).collect();
+        assert_eq!(names, vec!["a", "b"]);
     }
 }
