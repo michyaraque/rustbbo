@@ -77,7 +77,6 @@ impl RoomView {
     }
 
     pub fn set_floor(&mut self, map: FloorMap) {
-        self.geometry = RoomGeometry::new(if map.small { RoomGeometry::ZOOMED_OUT } else { RoomGeometry::ZOOMED_IN });
         self.map = Some(map);
         self.rebuild();
     }
