@@ -11,7 +11,7 @@ const STOCK: [(&str, usize); 6] = [
     ("bed_polyfon*2", 1),
     ("chair_norja*2", 2),
 ];
-const WALL_STOCK: [(&str, usize); 2] = [("wallmirror", 1), ("hc_wall_lamp", 2)];
+const WALL_STOCK: [(&str, usize); 3] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2)];
 const FIRST_ID: i32 = 5000;
 const WALL_LOCATION: &str = ":w=";
 
@@ -106,6 +106,17 @@ impl DemoRoom {
         out.send("ItemUpdate", |w| {
             w.str(&id.to_string()).int(type_id).str(location).str(&state).int(-1).int(2).int(1);
         })
+    }
+
+    pub fn hang_note(&mut self, out: &mut impl Sink, id: i32, location: &str, color: &str) -> Result<Option<i32>, String> {
+        let Some(i) = self.stock.iter().position(|s| s.id == id && s.wall) else { return Ok(None) };
+        let kind = self.stock.remove(i).kind;
+        let wall_id = 2000 + self.wall.len() as i32;
+        self.wall.push((kind.id, location.to_string(), color.to_string()));
+        out.send("ItemAdd", |w| {
+            w.str(&wall_id.to_string()).int(kind.id).str(location).str(color).int(-1).int(2).int(1).str("Demo");
+        })?;
+        Ok(Some(wall_id))
     }
 
     fn hang_from_stock(&mut self, out: &mut impl Sink, id: i32, location: &str) -> Result<(), String> {

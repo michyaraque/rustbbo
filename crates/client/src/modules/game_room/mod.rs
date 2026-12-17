@@ -44,7 +44,7 @@ pub struct Room {
 impl ModuleDef<Client> for Room {
     const MANIFEST: Manifest = Manifest::new("game_room")
         .describe("Room model, planes, camera and tile picking")
-        .later(&["game_furni", "game_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_area_hide", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color"])
+        .later(&["game_furni", "game_wall_items", "game_avatar", "game_wired_effects", "game_furni_label", "game_area_hide", "game_avatar_menu", "game_infostand", "game_walk", "game_room_color", "game_stickies"])
         .packets(&[
             "RoomReady",
             "RoomProperty",

@@ -47,6 +47,7 @@ fn window_attributes() -> winit::window::WindowAttributes {
 #[derive(Clone)]
 enum Step {
     Click(f32, f32),
+    DoubleClick(f32, f32),
     Press(f32, f32),
     Move(f32, f32),
     Release(f32, f32),
@@ -116,6 +117,7 @@ fn options() -> Options {
                     o.steps.push(Step::Click(x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0)));
                 }
             }
+            "--double-click" => o.steps.extend(point(args.next()).map(|(x, y)| Step::DoubleClick(x, y))),
             "--type" => o.steps.extend(args.next().map(Step::Type)),
             "--press" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Press(x, y))),
             "--move" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Move(x, y))),
@@ -166,6 +168,15 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
                     engine.emit(Event::Click { x, y });
+                    engine.emit(Event::Release { x, y });
+                }
+                Some(Step::DoubleClick(x, y)) => {
+                    engine.state.focus = None;
+                    engine.state.ui.mouse = (x as i32, y as i32);
+                    engine.emit(Event::Hover { x, y });
+                    engine.emit(Event::Press { x, y });
+                    engine.emit(Event::Click { x, y });
+                    engine.emit(Event::DoubleClick { x, y });
                     engine.emit(Event::Release { x, y });
                 }
                 Some(Step::Press(x, y)) => {
