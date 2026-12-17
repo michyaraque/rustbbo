@@ -6,6 +6,7 @@ use crate::fetch::{FetchError, Http};
 use crate::pets::{self, PetTypes};
 
 pub const DEFAULT_COPY: &str = "https://www.habbo.com";
+const ESCAPED_NEWLINE: &str = "\\n";
 
 #[derive(Debug, Default)]
 pub struct Variables {
@@ -16,6 +17,14 @@ impl Variables {
     pub fn parse(text: &str) -> Self {
         let mut v = Self::default();
         v.extend(text);
+        v
+    }
+
+    pub fn parse_texts(text: &str) -> Self {
+        let mut v = Self::parse(text);
+        for value in v.map.values_mut().filter(|v| v.contains(ESCAPED_NEWLINE)) {
+            *value = value.replace(ESCAPED_NEWLINE, "\n").into();
+        }
         v
     }
 
@@ -276,7 +285,7 @@ impl Gamedata {
         let resources = resources(&http.get_text(&base)?).map_err(|_| invalid("hashes2"))?;
         let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));
         let variables = Variables::parse(&http.get_text(&need("external_variables")?)?);
-        let texts = Variables::parse(&http.get_text(&need("external_texts")?)?);
+        let texts = Variables::parse_texts(&http.get_text(&need("external_texts")?)?);
         let furnidata = Furnidata::parse(&http.get(&need("furnidata")?)?).map_err(|_| invalid("furnidata"))?;
         let pets = PetTypes::from_variables(&variables);
         Ok(Self { variables, texts, furnidata, resources, pets })
@@ -331,6 +340,7 @@ mod tests {
 
     #[test]
     fn interpolates_variables() {
+        assert_eq!(Variables::parse_texts("t=one\\ntwo").raw("t"), Some("one\ntwo"));
         let v = Variables::parse("a=x\nb=${a}/y\nc=${b}${missing}\n#d=no\nflash.client.url=https://h/g/\nlib=${flash.client.url}");
         assert_eq!(v.get("b").unwrap(), "x/y");
         assert_eq!(v.get("c").unwrap(), "x/y${missing}");
