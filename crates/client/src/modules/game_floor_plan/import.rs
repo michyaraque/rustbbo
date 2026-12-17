@@ -27,6 +27,7 @@ pub struct ImportExportDialog {
     pub drag: Option<(i32, i32)>,
     pub text: String,
     pub raise: bool,
+    caret: bool,
 }
 
 impl ImportExportDialog {
@@ -36,7 +37,7 @@ impl ImportExportDialog {
         window.arrange();
         let r = window.root.rect;
         window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
-        Self { window, drag: None, text: String::new(), raise: false }
+        Self { window, drag: None, text: String::new(), raise: false, caret: false }
     }
 
     pub fn set_text(&mut self, text: String) {
@@ -45,6 +46,10 @@ impl ImportExportDialog {
     }
 
     pub fn show_caret(&mut self, focused: bool) {
+        if self.caret == focused {
+            return;
+        }
+        self.caret = focused;
         if let Some(node) = self.window.node_mut(DATA) {
             node.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
         }

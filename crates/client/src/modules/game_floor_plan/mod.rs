@@ -215,7 +215,7 @@ impl FloorPlanEditor {
         }
     }
 
-    fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
+    fn handle(&mut self, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
@@ -256,7 +256,6 @@ impl FloorPlanEditor {
             "PerkAllowances" => self.plan.large_allowed = PerkAllowances::parse(r)?.is_allowed(PERK_BUILDER_AT_WORK),
             _ => {}
         }
-        let _ = ctx;
         Ok(())
     }
 
@@ -278,8 +277,8 @@ impl FloorPlanEditor {
 }
 
 impl Module<Client> for FloorPlanEditor {
-    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
-        if let Err(e) = self.handle(ctx, name, r) {
+    fn packet(&mut self, _ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if let Err(e) = self.handle(name, r) {
             log::warn!("{name}: {e}");
         }
     }

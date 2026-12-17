@@ -127,3 +127,15 @@ fn centred_buttons_keep_their_centre_when_fitted_to_the_caption() {
     w.autosize(&TextStyles::default(), &mut |_, _, _| (80, 14));
     assert_eq!(w.root.find("save").unwrap().rect.x, 119);
 }
+
+#[test]
+fn regions_with_the_interactive_cursor_disabled_keep_the_arrow() {
+    let xml = r#"<layout><window><container x="0" y="0" width="50" height="40" params="0" style="0" name="root"><children>
+        <region x="0" y="0" width="50" height="20" params="1" style="0" name="plain"/>
+        <region x="0" y="20" width="50" height="20" params="1" style="0" name="capturer">
+          <variables><var key="interactive_cursor_disabled" value="true" type="Boolean"/></variables></region>
+        </children></container></window></layout>"#;
+    let w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    assert_eq!(w.pointer_at(10, 10), Some(Pointer::Hand));
+    assert_eq!(w.pointer_at(10, 30), Some(Pointer::Arrow));
+}

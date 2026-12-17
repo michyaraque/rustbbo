@@ -314,6 +314,9 @@ impl EditorView {
             return;
         }
         self.window.scroll_at(x, y, -steps * WHEEL_STEP);
+    }
+
+    pub fn sync_scrolls(&mut self) {
         for pane in Pane::ALL {
             self.apply_h_scroll(pane);
         }
