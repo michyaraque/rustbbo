@@ -1,6 +1,6 @@
 use crate::bitmap::BitmapFit;
 use crate::layout::Node;
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, FORCE_CLIPPING, H_CENTER, PARENT_CONTEXT};
 
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
@@ -161,8 +161,15 @@ pub struct Painter<'a, S: Skins> {
 #[derive(Clone, Copy, Default)]
 struct Inherited {
     clip: Option<Rect>,
+    forced: Option<Rect>,
     effect: Effect,
     style: Option<(DynamicStyle, State)>,
+}
+
+const OPEN_EXTENT: i32 = i32::MAX / 4;
+
+fn narrow(clip: Option<Rect>, rect: Rect) -> Option<Rect> {
+    Some(clip.map_or(rect, |c| c.intersect(rect)))
 }
 
 fn role(node: &Node) -> Option<Role> {
@@ -218,10 +225,18 @@ impl<'a, S: Skins> Painter<'a, S> {
         let local = Effect { dx: 0, dy: 0, ..effect };
         let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text" | "html" | "link");
         let bounded = sized_by_text && node.width_limits.1 > 0;
-        let clip = if (node.clipping && !sized_by_text) || bounded {
-            Some(inherited.clip.map_or(rect, |c| c.intersect(rect)))
-        } else {
-            inherited.clip
+        let own_context = node.params & PARENT_CONTEXT == 0;
+        let outer = match (own_context, node.params & FORCE_CLIPPING != 0) {
+            (false, _) => inherited.clip,
+            (true, true) => inherited.forced,
+            (true, false) => None,
+        };
+        let clip = if ((own_context || node.clipping) && !sized_by_text) || bounded { narrow(outer, rect) } else { outer };
+        let forced = match (own_context, node.clipping) {
+            (true, true) => Some(Rect::new(rect.x, rect.y, OPEN_EXTENT, OPEN_EXTENT)),
+            (true, false) => None,
+            (false, true) => narrow(inherited.forced, rect),
+            (false, false) => inherited.forced,
         };
         if out.is_empty() || self.clip != clip {
             self.clip = clip;
@@ -277,7 +292,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "display_object_wrapper"
             );
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
-        let passed = Inherited { clip, effect: Effect { etching: None, ..inherited_effect }, style };
+        let passed = Inherited { clip, forced, effect: Effect { etching: None, ..inherited_effect }, style };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);
@@ -338,5 +353,43 @@ mod tests {
         assert_eq!(text_spec(&etched, &styles).etching, Some(Etching { argb: 0xB2FF_FFFF, dx: 0, dy: 1 }));
         let label = node("label", 100, &[]);
         assert_eq!(text_spec(&label, &styles).etching.map(|e| e.argb), Some(0xFFFF_FFFF));
+    }
+
+    #[test]
+    fn own_context_children_escape_ancestor_clipping() {
+        struct NoSkins;
+        impl Skins for NoSkins {
+            fn skin(&self, _: &str) -> Option<&Skin> {
+                None
+            }
+            fn request(&self, _: &str) {}
+        }
+        let fill = |name: &str, rect: Rect, params: u32| Node {
+            name: name.into(),
+            kind: "container".into(),
+            rect,
+            params,
+            background: true,
+            color: Some(0xFFFFFF),
+            ..Node::default()
+        };
+        let mut content = fill("content", Rect::new(8, 8, 50, 50), PARENT_CONTEXT);
+        content.children = vec![fill("inner", Rect::new(0, -20, 10, 10), PARENT_CONTEXT), fill("own", Rect::new(0, -20, 10, 10), 0)];
+        let mut root = fill("root", Rect::new(0, 0, 66, 66), 0);
+        root.children = vec![content];
+        let theme = Theme::default();
+        let mut out = Vec::new();
+        Painter::new(&theme, &NoSkins).paint(&root, (0, 0), &mut out);
+        let mut clip = None;
+        let mut clips = Vec::new();
+        for c in &out {
+            match c {
+                Command::Clip(c) => clip = *c,
+                Command::Fill { rect, .. } => clips.push((*rect, clip)),
+                _ => {}
+            }
+        }
+        assert_eq!(clips[2], (Rect::new(8, -12, 10, 10), Some(Rect::new(8, 8, 10, 0))));
+        assert_eq!(clips[3], (Rect::new(8, -12, 10, 10), Some(Rect::new(8, -12, 10, 10))));
     }
 }
