@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 292 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 52 314 |
-| largest file | | 844 lines; 6 files over the 600 hard limit, see phase E |
+| files | 6254 | 308 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 53 771 |
+| largest file | | 844 lines; 5 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -35,7 +35,7 @@ Status: done, partial, missing.
 | room visualization planes, PlaneRasterizer, materials | room::materials, client::game_room::planes | partial: first cell only, no landscapes, door mask only |
 | furniture visualizations (static, animated) | room::furni, room::animation, room::pet | partial: gift wrapping, pets (AnimatedPetVisualization: posture and gesture animation states, palettes, head turning, custom parts, saddle and riding, head only); no posters, special types, pet experience bubble |
 | LegacyWallGeometry | room::scene::WallSpot | done |
-| room/renderer (sprite canvas, sorting) | client::view::Painter | done |
+| room/renderer (sprite canvas, sorting, filters) | client::view::Painter, render::Filter | done: per-quad filter chains (color matrix, inner glow) byte-exact with the reference |
 | mouse picking (planes) | room::scene::tile_at | done |
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: postures, gestures, dances, hand items; no effects |
@@ -55,7 +55,7 @@ Status: done, partial, missing.
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; no resolutions, level-up notification bubble |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; no settings or playlist UI |
-| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, common trigger/action/condition/addon/selector types; no variables, advanced sections, frame menu, highlighter |
+| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types; no variables, advanced sections, dropdown/number/message editor/floor editor presets, wired menu, toasts |
 | help, moderation, notifications, campaign, nux | | missing |
 | room zoom, camera follow | client::game_room | partial: pan, reference zoom levels 0 to 5, normal zoom on entry; no small avatars at level 0 |
 
@@ -109,15 +109,15 @@ Phase D, the rest of the hotel
 - [ ] notifications, help, moderation
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), proto wired, content
+- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), content
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
 - [x] entering the own room: furni vanish right after the room loads (RoomReady only resets on a new room id, scene disposed on session start, Objects/Items add instead of replace, room info forwards only when not entering, delayed ObjectRemove)
-- [ ] wired window: header and frame drawn wrong at the top (compare with `wired_style_illumina.xml` and `FramePreset`)
-- [ ] wired window: frame menu button does not open (`FramePreset.createMenuPreset`)
-- [ ] wired: selected furni are not highlighted (`RoomObjectHighLighter` shader)
-- [ ] wired: many element types do not open their window (unported presets, see the wired row)
+- [x] wired window: header and frame drawn wrong at the top (compare with `wired_style_illumina.xml` and `FramePreset`)
+- [x] wired window: frame menu button does not open (`FramePreset.createMenuPreset`)
+- [x] wired: selected furni are not highlighted (`RoomObjectHighLighter` shader)
+- [ ] wired: element types still without presets (need dropdown, number input, option extras, checkbox grids, message editor, floor editor, variables, chests): see the wired row
 - [ ] chests cannot be opened: furni chest window as in the reference (stored item grid with counts, preview with amount and withdraw, lock and auto-lock options, capacity field and max capacity with upgrade, withdraw all, start deposit, logs, notification and settings buttons, stored-stats header)
 - [x] chat history window
 - [ ] room settings window
