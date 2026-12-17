@@ -7,6 +7,7 @@ mod navigator;
 mod objects;
 mod room;
 mod units;
+mod wired;
 
 pub use badges::*;
 pub use catalog::*;
@@ -17,6 +18,7 @@ pub use navigator::*;
 pub use objects::*;
 pub use room::*;
 pub use units::*;
+pub use wired::*;
 
 pub(crate) fn float(s: &str) -> f64 {
     s.trim().parse().unwrap_or(0.0)
