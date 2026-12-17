@@ -15,6 +15,28 @@ pub use visualization::FurniVisualization;
 const LETTERS: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
 const STILL_SEED: u64 = 1;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum SpriteTag {
+    #[default]
+    Plain,
+    TurnOn,
+    TurnOff,
+}
+
+impl SpriteTag {
+    pub fn of(tag: &str) -> Self {
+        match tag {
+            "turn_on" => Self::TurnOn,
+            "turn_off" => Self::TurnOff,
+            _ => Self::Plain,
+        }
+    }
+
+    pub fn is_switch(self) -> bool {
+        self != Self::Plain
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layer {
     pub frame: AssetFrame,
@@ -26,6 +48,7 @@ pub struct Layer {
     pub ink: Ink,
     pub ignore_mouse: bool,
     pub external: bool,
+    pub tag: SpriteTag,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -80,6 +103,7 @@ impl Visualizer {
                 ink: data.map_or(Ink::Normal, |d| d.ink),
                 ignore_mouse: true,
                 external: false,
+                tag: SpriteTag::Plain,
             });
         }
     }

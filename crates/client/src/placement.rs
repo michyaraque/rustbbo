@@ -4,6 +4,7 @@ use room::furni::{Layer, footprint};
 use crate::host::State;
 
 const GHOST_ALPHA: f32 = 0.5;
+const LOOK_THROUGH_ALPHA: f32 = 0.2;
 const DIRECTION_SCALE: u16 = 64;
 const DEGREES_PER_DIRECTION: i32 = 45;
 
@@ -37,6 +38,12 @@ pub fn floor_ghost(state: &State, gamedata: &Gamedata, type_id: i32) -> Option<F
     let direction = first_direction(state, &kind.classname);
     let (width, length) = footprint(kind.xdim, kind.ydim, direction);
     view.can_place(x, y, width, length).then_some(FloorGhost { x, y, direction })
+}
+
+pub fn look_through(layers: &mut [Layer]) {
+    for l in layers {
+        l.alpha = (l.alpha as f32 * LOOK_THROUGH_ALPHA) as u8;
+    }
 }
 
 pub fn fade(layers: &mut [Layer]) {

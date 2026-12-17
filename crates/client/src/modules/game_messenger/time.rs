@@ -21,9 +21,13 @@ pub fn friendly_key(seconds: f64, suffix: &str, threshold: f64) -> (String, i64)
     (format!("friendlytime.{unit}{suffix}"), (seconds / size).round() as i64)
 }
 
-pub fn friendly_time(text: impl Fn(&str) -> Option<String>, seconds: f64) -> String {
-    let (key, amount) = friendly_key(seconds, ".ago", 1.0);
+pub fn friendly_text(text: impl Fn(&str) -> Option<String>, seconds: f64, suffix: &str, threshold: f64) -> String {
+    let (key, amount) = friendly_key(seconds, suffix, threshold);
     text(&key).unwrap_or(key).replace("%amount%", &amount.to_string())
+}
+
+pub fn friendly_time(text: impl Fn(&str) -> Option<String>, seconds: f64) -> String {
+    friendly_text(text, seconds, ".ago", 1.0)
 }
 
 #[cfg(test)]

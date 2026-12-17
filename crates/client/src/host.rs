@@ -76,6 +76,10 @@ pub enum Event {
     WiredUserClickHandled { index: i32, open_menu: bool },
     WiredAchievementsUpdated,
     FurnitureLabelSettings { furni_id: i32 },
+    AreaHideRequested { furni_id: i32 },
+    OpenCatalogOffer { offer_id: i32 },
+    ClientLink(String),
+    RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired_menu::MenuLink),
     WiredMenuButtonChanged,
 }
@@ -166,6 +170,7 @@ pub struct Screen {
     pub height: u32,
     pub zoom: u32,
     pub room_zoom: u32,
+    pub room_scale: f32,
     pub room_level: i32,
     pub white: TexRect,
     pub camera: [f32; 2],
@@ -179,6 +184,7 @@ impl Default for Screen {
             height: 0,
             zoom: 1,
             room_zoom: 1,
+            room_scale: 1.0,
             room_level: NORMAL_ROOM_LEVEL,
             white: TexRect::default(),
             camera: [0.0, 0.0],
@@ -187,17 +193,19 @@ impl Default for Screen {
     }
 }
 
-pub const MAX_ROOM_LEVEL: i32 = 5;
+pub const ROOM_ZOOM_SCALES: [f32; 6] = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
+pub const MAX_ROOM_LEVEL: i32 = ROOM_ZOOM_SCALES.len() as i32 - 1;
 pub const NORMAL_ROOM_LEVEL: i32 = 1;
 
 impl Screen {
     pub fn set_room_level(&mut self, level: i32) {
         self.room_level = level.clamp(0, MAX_ROOM_LEVEL);
-        self.room_zoom = 1 << (self.room_level - NORMAL_ROOM_LEVEL).max(0);
+        self.set_room_scale(ROOM_ZOOM_SCALES[self.room_level as usize]);
     }
 
-    pub fn room_zoomed_out(&self) -> bool {
-        self.room_level < NORMAL_ROOM_LEVEL
+    pub fn set_room_scale(&mut self, scale: f32) {
+        self.room_scale = scale;
+        self.room_zoom = (scale as u32).max(1);
     }
 
     pub fn center(&self) -> [f32; 2] {
@@ -206,13 +214,13 @@ impl Screen {
 
     pub fn unzoom(&self, x: f32, y: f32) -> (f32, f32) {
         let c = self.center();
-        let z = self.room_zoom.max(1) as f32;
+        let z = self.room_scale;
         (c[0] + (x - c[0]) / z, c[1] + (y - c[1]) / z)
     }
 
     pub fn room_point(&self, x: f32, y: f32) -> (f64, f64) {
         let c = self.center();
-        let z = self.room_zoom.max(1) as f32;
+        let z = self.room_scale;
         (((x - c[0]) / z) as f64, ((y - c[1]) / z) as f64)
     }
 
@@ -252,8 +260,10 @@ pub struct State {
     pub wired_environment: proto::messages::WiredEnvironment,
     pub compositions: crate::engine::compose::Compositions,
     pub furni_labels: crate::furni_labels::FurniLabels,
+    pub area_selection: crate::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
+    pub placing_unit: Option<PlacingUnit>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
@@ -301,6 +311,13 @@ impl Modifiers {
 pub struct FurniFilters {
     pub floor: ahash::AHashMap<i32, &'static render::Filter>,
     pub wall: ahash::AHashMap<i32, &'static render::Filter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacingUnit {
+    pub kind: proto::messages::UnitKind,
+    pub figure: String,
+    pub posture: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -615,9 +632,9 @@ mod tests {
     #[test]
     fn room_levels_follow_the_reference_scales() {
         let mut screen = Screen::default();
-        for (level, zoom, out) in [(0, 1, true), (1, 1, false), (2, 2, false), (5, 16, false), (9, 16, false), (-3, 1, true)] {
+        for (level, zoom, scale) in [(0, 1, 0.5), (1, 1, 1.0), (2, 2, 2.0), (5, 16, 16.0), (9, 16, 16.0), (-3, 1, 0.5)] {
             screen.set_room_level(level);
-            assert_eq!((screen.room_zoom, screen.room_zoomed_out()), (zoom, out), "level {level}");
+            assert_eq!((screen.room_zoom, screen.room_scale), (zoom, scale), "level {level}");
         }
     }
 }
