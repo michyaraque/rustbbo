@@ -115,6 +115,9 @@ fn serve(
                     })?;
                     achievements::send_score(&mut out)?;
                     notices::send_topics(&mut out)?;
+                    out.send("UnseenItems", |w| {
+                        w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
+                    })?;
                 }
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,

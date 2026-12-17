@@ -84,6 +84,7 @@ impl Engine {
             sound: Default::default(),
             friends: Default::default(),
             wallet: Default::default(),
+            unseen: Default::default(),
             preferences: Default::default(),
             exit: false,
         };

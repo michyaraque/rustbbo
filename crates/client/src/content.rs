@@ -233,6 +233,7 @@ pub struct UiContent {
     pub friend_facebook: Layout,
     pub purse: Layout,
     pub purse_seasonal: Layout,
+    pub unseen_counter: Layout,
     pub room_tools: RoomToolsLayouts,
     pub event_info: Layout,
     pub navigator: Layout,
@@ -365,6 +366,7 @@ impl UiContent {
         };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
+        let unseen_counter = parse(0, "unseen_item_counter_xml")?;
         let (style_menu, style_cell, font_cell) = (
             parse(1, "styleselector_menu_new_xml")?,
             parse(1, "chatinput_chatstyle_template_xml")?,
@@ -439,6 +441,7 @@ impl UiContent {
             hotel_view,
             purse,
             purse_seasonal,
+            unseen_counter,
             room_tools,
             catalog,
             quests,

@@ -8,6 +8,7 @@ use render::Quad;
 use self::bar::{BarState, BottomBar, Features};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
+use crate::unseen::UnseenCategory;
 use crate::windows::WindowPainter;
 
 const ME_ICON: &str = "icon_me_menu";
@@ -20,6 +21,7 @@ pub struct Toolbar {
     figure: (String, Vec<FigureEntry>),
     composer: Composer,
     head: Vec<Quad>,
+    unseen_revision: Option<u32>,
 }
 
 impl ModuleDef<Client> for Toolbar {
@@ -59,6 +61,20 @@ impl Toolbar {
         }
     }
 
+    fn refresh_unseen(&mut self, ctx: &mut Ctx) {
+        let revision = ctx.state.unseen.revision();
+        if self.unseen_revision == Some(revision) {
+            return;
+        }
+        let (Some(bar), Some(boot)) = (self.bar.as_mut(), ctx.state.boot.clone()) else { return };
+        self.unseen_revision = Some(revision);
+        let unseen = &ctx.state.unseen;
+        let template = &boot.content.ui.unseen_counter.root;
+        bar.set_unseen(ToolbarIcon::Inventory.region(), unseen.inventory_count() as i32, template);
+        bar.set_unseen(ToolbarIcon::Games.region(), unseen.count(UnseenCategory::Games) as i32, template);
+        crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
+    }
+
     fn me_head(&mut self, ctx: &mut Ctx) {
         let state = &mut *ctx.state;
         let (Some(me), Some(boot)) = (state.me.as_ref(), state.boot.as_ref()) else { return };
@@ -94,6 +110,7 @@ impl Module<Client> for Toolbar {
             self.bar = Self::build(ctx);
         }
         self.me_head(ctx);
+        self.refresh_unseen(ctx);
         let state = &mut *ctx.state;
         let (Some(bar), Some(boot)) = (self.bar.as_mut(), state.boot.as_ref()) else { return };
         bar.place(state.screen.width as i32, state.screen.height as i32);
