@@ -1,4 +1,4 @@
-mod bubble;
+pub mod bubble;
 mod commands;
 mod markup;
 

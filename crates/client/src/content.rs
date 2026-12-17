@@ -98,6 +98,7 @@ pub struct BubbleSkin {
     pub pointer_y: i32,
     pub face: Option<[i32; 2]>,
     pub margins: [i32; 4],
+    pub overlap: [i32; 4],
     pub text_color: u32,
     pub font_size: u16,
     pub anonymous: bool,
@@ -126,6 +127,7 @@ impl BubbleSkin {
                 "pointerY" => skin.pointer_y = n(0) as i32,
                 "faceXY" => skin.face = Some([n(0) as i32, n(1) as i32]),
                 "textFieldMargins" => skin.margins = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],
+                "overlapRect" => skin.overlap = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],
                 "textColorRGB" => skin.text_color = n(0) as u32,
                 "fontSize" => skin.font_size = n(0).max(1) as u16,
                 _ => {}
