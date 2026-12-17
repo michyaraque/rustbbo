@@ -156,7 +156,9 @@ impl Module<Client> for WallItems {
             item.visual.set_invisible_hidden(hidden);
             let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
-            frame.painter.layers_with_image(sheet, image, [sx as f32 + center[0], sy as f32 + center[1]], depth, item.visual.layers(), target);
+            let filter = state.furni_filters.wall.get(&id).copied();
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter);
         }
         let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };

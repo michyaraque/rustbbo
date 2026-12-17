@@ -172,7 +172,7 @@ impl Module<Client> for Chat {
                 figure: unit.map(|u| u.figure.as_slice()),
                 user_x,
             };
-            let painted = painter.paint(bubble, top, &mut self.composer, &mut self.parts);
+            let painted = painter.paint(bubble, top, state.preferences.chat.bubble_width, &mut self.composer, &mut self.parts);
             if painted.selectable && unit.is_some() {
                 let [x, y, w, h] = painted.rect;
                 state.ui.claim_rect(ui::skin::Rect::new(x as i32, y as i32, w as i32, h as i32), ui::window::Pointer::Arrow);

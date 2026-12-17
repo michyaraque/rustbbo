@@ -1,5 +1,7 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Converter {
+    Integer,
+    Hundredth,
     Pulses,
     Seconds5,
     Milliseconds50,
@@ -9,6 +11,8 @@ pub enum Converter {
 impl Converter {
     pub fn to_string(self, v: i32) -> String {
         match self {
+            Self::Integer => v.to_string(),
+            Self::Hundredth => format!("{:.2}", v as f64 / 100.0),
             Self::Pulses => {
                 let t = v.div_euclid(2);
                 if v % 2 == 0 { t.to_string() } else { format!("{t}.5") }
@@ -29,6 +33,8 @@ impl Converter {
 
     pub fn precision(self) -> i32 {
         match self {
+            Self::Integer => 0,
+            Self::Hundredth => 2,
             Self::Pulses => 1,
             Self::Seconds5 => 0,
             Self::Milliseconds50 => -1,
@@ -37,7 +43,7 @@ impl Converter {
     }
 
     pub fn ends_with_five(self) -> bool {
-        true
+        !matches!(self, Self::Integer | Self::Hundredth)
     }
 }
 
@@ -405,6 +411,7 @@ mod tests {
     #[test]
     fn converters_format_like_the_reference() {
         assert_eq!(Converter::Pulses.to_string(3), "1.5");
+        assert_eq!(Converter::Hundredth.to_string(150), "1.50");
         assert_eq!(Converter::Pulses.to_string(4), "2");
         assert_eq!(Converter::Seconds5.to_string(7), "35");
         assert_eq!(Converter::Milliseconds50.to_string(3), "150");

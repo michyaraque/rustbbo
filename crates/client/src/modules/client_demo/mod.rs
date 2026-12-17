@@ -9,11 +9,13 @@ mod path;
 mod pets;
 mod quests;
 mod room;
+mod room_settings;
 mod server;
 mod special;
 mod stock;
 #[cfg(test)]
 mod tests;
+mod trading;
 mod wired;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -39,7 +41,8 @@ impl Module<Client> for Demo {
         };
         self.started = true;
         let furnidata = &boot.gamedata.furnidata;
-        match server::spawn(boot.protocol.clone(), room::DemoRoom::new(furnidata), catalog::DemoCatalog::new(furnidata)) {
+        let trading = trading::DemoTrading::new(furnidata);
+        match server::spawn(boot.protocol.clone(), room::DemoRoom::new(furnidata), catalog::DemoCatalog::new(furnidata), trading) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });

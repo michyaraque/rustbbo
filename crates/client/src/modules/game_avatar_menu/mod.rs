@@ -2,6 +2,7 @@ mod anchor;
 mod info;
 mod own;
 mod peer;
+mod replenish;
 mod view;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -16,7 +17,7 @@ use self::anchor::{AVATAR_OFFSET, Anchor, ObjectRect};
 use self::info::{AvatarInfo, Peer, ROOM_CONTROLLER, RoomContext};
 use self::peer::{Action, Flags};
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
 const MAX_HAND_ITEM: u32 = 999_999;
@@ -220,7 +221,8 @@ impl AvatarMenu {
             Action::Trade => ctx.post(&OpenTrading(index)),
             Action::PassHandItem => ctx.post(&PassCarryItem(id)),
             Action::Relationship(status) => ctx.post(&SetRelationshipStatus { friend_id: id, status }),
-            Action::ReplenishRespect | Action::Report | Action::WiredInspect => {}
+            Action::ReplenishRespect => replenish::request(ctx),
+            Action::Report | Action::WiredInspect => {}
         }
         if action.closes(self.info.respect_left) {
             self.close(ctx);
@@ -297,6 +299,7 @@ impl Module<Client> for AvatarMenu {
                 }
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Confirmed(ConfirmAction::ReplenishRespect) => replenish::confirmed(ctx),
             _ => {}
         }
     }

@@ -202,7 +202,9 @@ impl Module<Client> for FurniLayer {
             };
             f.visual.set_invisible_hidden(hidden);
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
-            frame.painter.layers_with_image(sheet, image, [sx as f32 + center[0], sy as f32 + center[1]], depth, f.visual.layers(), target);
+            let filter = state.furni_filters.floor.get(&id).copied();
+            let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter);
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = crate::placement::floor_ghost(state, &boot.gamedata, type_id)

@@ -15,6 +15,7 @@ use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
+use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
 use crate::view::Painter;
 
@@ -54,9 +55,12 @@ pub enum Event {
     RoomEntered { room_id: i32 },
     RoomLeft,
     ToggleChatHistory,
+    ToggleSettings,
+    ToggleRoomInfo,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),
+    Confirmed(ConfirmAction),
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
@@ -88,10 +92,17 @@ pub struct Flight {
     pub image: Vec<render::Quad>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AlertKind {
     Alert,
     Confirm,
+    Simple { subtitle: String },
+    ConfirmThen(ConfirmAction),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConfirmAction {
+    ReplenishRespect,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -221,6 +232,7 @@ pub struct State {
     pub ui: ui::window::Frame,
     pub me: Option<Me>,
     pub furni: FurniRegistry,
+    pub furni_filters: FurniFilters,
     pub placing: Option<Placement>,
     pub social: crate::social::Social,
     pub hud: HudLayout,
@@ -233,7 +245,9 @@ pub struct State {
     pub pointer_captured: bool,
     pub extensions: crate::extensions::Extensions,
     pub sound: SoundStatus,
+    pub preferences: Preferences,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
+    pub wallet: crate::wallet::Wallet,
     pub exit: bool,
 }
 
@@ -260,6 +274,12 @@ impl Modifiers {
     pub fn only_alt(self) -> bool {
         self.alt && !self.ctrl && !self.shift
     }
+}
+
+#[derive(Debug, Default)]
+pub struct FurniFilters {
+    pub floor: ahash::AHashMap<i32, &'static render::Filter>,
+    pub wall: ahash::AHashMap<i32, &'static render::Filter>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

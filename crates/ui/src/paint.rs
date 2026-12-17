@@ -3,6 +3,7 @@ use crate::layout::Node;
 use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, PARENT_CONTEXT};
 
 const TEXT_BACKGROUND: u32 = 0xFFFFFF;
+const PASSWORD_MASK: char = '*';
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
 use crate::text::{AntiAlias, Rendering, TextStyle, TextStyles};
@@ -36,6 +37,7 @@ pub struct TextSpec<'a> {
     pub caret: bool,
     pub wrap: bool,
     pub multiline: bool,
+    pub alpha: f32,
 }
 
 fn hex(value: &str) -> Option<u32> {
@@ -90,6 +92,7 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         caret: node.var("caret") == Some("true"),
         wrap: node.var("word_wrap") == Some("true"),
         multiline: node.var("word_wrap") == Some("true") || node.var("multiline") == Some("true"),
+        alpha: 1.0,
     }
 }
 
@@ -221,7 +224,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
         let local = Effect { dx: 0, dy: 0, ..effect };
-        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "formatted_text" | "html" | "link");
+        let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "password" | "formatted_text" | "html" | "link");
         let bounded = sized_by_text && node.width_limits.1 > 0;
         let clip = if (node.clipping && !sized_by_text) || bounded {
             Some(inherited.clip.map_or(rect, |c| c.intersect(rect)))
@@ -233,16 +236,29 @@ impl<'a, S: Skins> Painter<'a, S> {
             out.push(Command::Clip(clip));
         }
         match &*node.kind {
-            "text" | "input" | "label" | "formatted_text" | "html" | "link" => {
-                if node.background && node.alpha > 0 {
-                    out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND), effect: local });
+            "text" | "input" | "password" | "label" | "formatted_text" | "html" | "link" => {
+                if node.background {
+                    out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND) & 0xFF_FFFF, effect: local });
                 }
-                let spec = text_spec(node, &self.theme.text);
+                if node.var("border") == Some("true") {
+                    let color = node.var("border_color").and_then(hex).unwrap_or(0) & 0xFF_FFFF;
+                    for edge in [
+                        Rect::new(rect.x, rect.y, rect.w, 1),
+                        Rect::new(rect.x, rect.y + rect.h - 1, rect.w, 1),
+                        Rect::new(rect.x, rect.y + 1, 1, rect.h - 2),
+                        Rect::new(rect.x + rect.w - 1, rect.y + 1, 1, rect.h - 2),
+                    ] {
+                        out.push(Command::Fill { rect: edge, color, effect: local });
+                    }
+                }
+                let spec = TextSpec { alpha: effect.mul[3], ..text_spec(node, &self.theme.text) };
                 if !node.caption.is_empty() || spec.caret {
                     let [left, top, right, bottom] = node.margins;
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
                     let text = if matches!(&*node.kind, "formatted_text" | "html") {
                         plain_html(&node.caption)
+                    } else if node.var("display_as_password") == Some("true") {
+                        PASSWORD_MASK.to_string().repeat(node.caption.chars().count()).into()
                     } else {
                         node.caption.as_str().into()
                     };

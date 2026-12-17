@@ -7,6 +7,7 @@ mod furni_ui;
 mod model;
 mod pets;
 mod pets_ui;
+mod trading;
 mod view;
 
 use ahash::{AHashMap, AHashSet};
@@ -77,6 +78,7 @@ pub struct Inventory {
     bot_preview: Vec<Quad>,
     placeholders: Vec<(String, Vec<Quad>)>,
     pet_images: crate::pet_image::PetImages,
+    trading: trading::Trading,
 }
 
 impl ModuleDef<Client> for Inventory {
@@ -97,6 +99,17 @@ impl ModuleDef<Client> for Inventory {
             "BotAddedToInventory",
             "BotRemovedFromInventory",
             "GetGuestRoomResult",
+            "TradingOpen",
+            "TradeOpenFailed",
+            "TradingNotOpen",
+            "TradingNoSuchItem",
+            "TradingItemList",
+            "TradingAccept",
+            "TradingClose",
+            "TradingConfirmation",
+            "TradingCompleted",
+            "TradingOtherNotAllowed",
+            "TradingYouAreNotAllowed",
         ]);
 }
 
@@ -166,6 +179,11 @@ impl Inventory {
 
     fn rebuild_thumbs(&mut self) {
         let phase = self.phase();
+        let thumbs: Vec<view::Thumb> = self
+            .shown
+            .iter()
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: self.unlocked_count(i), selected: i == self.selected })
+            .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
             Category::Furni,
@@ -176,11 +194,6 @@ impl Inventory {
         if !self.loaded {
             return;
         }
-        let thumbs: Vec<view::Thumb> = self
-            .shown
-            .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: self.groups[i].count(), selected: i == self.selected })
-            .collect();
         view.set_grid(Category::Furni, GRID, &thumbs);
     }
 
@@ -254,6 +267,7 @@ impl Inventory {
             !view.as_ref().and_then(|v| v.tab_rect(category, name)).is_some_and(|r| r.contains(x, y))
         };
         if let Some(index) = self.pressed
+            && !self.trade_dragging_blocked()
             && outside(&self.view, Category::Furni, &thumb_name(index))
         {
             self.pressed = None;
@@ -351,12 +365,13 @@ impl Inventory {
                 self.furni_text = text;
                 self.apply_furni_filter(ctx);
             }
+            trading::COUNT_FIELD => self.trade_count_typed(focus, submitted),
             _ => {}
         }
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if self.pick_popup(ctx, x, y) {
+        if self.pick_popup(ctx, x, y) || self.trade_click(ctx, x, y) {
             return;
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
@@ -577,6 +592,10 @@ impl Inventory {
 }
 
 impl Module<Client> for Inventory {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        self.tick_trading(ctx, dt);
+    }
+
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "FurniList" => {
@@ -683,6 +702,7 @@ impl Module<Client> for Inventory {
                     self.refresh_bots(ctx);
                 }
             }
+            name if trading::PACKETS.contains(&name) => self.trade_packet(ctx, name, r),
             "GetGuestRoomResult" => {
                 if let Ok(result) = parse_guest_room_result(r)
                     && !result.forward
@@ -716,7 +736,7 @@ impl Module<Client> for Inventory {
             &Event::DoubleClick { x, y } => {
                 let hit = self.view.as_ref().filter(|_| self.visible).and_then(|v| v.window.hit(x as i32, y as i32));
                 if let Some(Click::Select(_)) = hit.and_then(|p| classify(&p)) {
-                    self.place(ctx);
+                    self.current_action(ctx);
                 }
             }
             &Event::Hover { x, y } => {
@@ -749,6 +769,7 @@ impl Module<Client> for Inventory {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_mover(ctx, frame);
+        self.trade_close_check(ctx);
         if !self.visible {
             self.popup = None;
             return;
@@ -757,6 +778,7 @@ impl Module<Client> for Inventory {
         let ui = &boot.content.ui;
         self.ensure_view(ctx);
         self.sync_filter_inputs(ctx);
+        self.sync_trading(ctx);
         if let Some((name, description, _, _)) = self.describe(ctx)
             && let Some(view) = self.view.as_mut()
         {
@@ -774,7 +796,7 @@ impl Module<Client> for Inventory {
         }
         let state = &mut *ctx.state;
         let Some(mut view) = self.view.take() else { return };
-        let slots: Vec<(&str, &[Quad])> = match category {
+        let mut slots: Vec<(&str, &[Quad])> = match category {
             Category::Furni => self
                 .shown
                 .iter()
@@ -787,6 +809,7 @@ impl Module<Client> for Inventory {
             Category::Bots => self.bot_slots(),
             Category::Badges => Vec::new(),
         };
+        slots.extend(self.trading.slot_bitmaps());
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&mut view.window, &mut state.ui);
