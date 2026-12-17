@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **32.9%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **33.4%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 221 | 637 | 34.7 |
-| outgoing messages sent | 192 | 618 | 31.1 |
-| protocol (overall) | 413 | 1255 | 32.9 |
-| interfaces (window layouts the reference uses, loaded by the port) | 125 | 584 | 21.4 |
-| roadmap items checked (only what has been planned so far) | 70 | 113 | 61.9 |
+| incoming messages handled | 225 | 637 | 35.3 |
+| outgoing messages sent | 194 | 618 | 31.4 |
+| protocol (overall) | 419 | 1255 | 33.4 |
+| interfaces (window layouts the reference uses, loaded by the port) | 130 | 584 | 22.3 |
+| roadmap items checked (only what has been planned so far) | 71 | 113 | 62.8 |
 | mapping rows (section 2) | 15 done, 22 partial, 3 missing | 40 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -53,7 +53,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | quest-engine-com | 14 | 24 | 58.3 |
 | room-ui-com | 15 | 155 | 9.7 |
 | toolbar-com | 11 | 32 | 34.4 |
-| user-defined-room-events-com | 3 | 34 | 8.8 |
+| user-defined-room-events-com | 8 | 34 | 23.5 |
 | window-manager-com | 7 | 34 | 20.6 |
 
 ## 2. Mapping and status
@@ -95,7 +95,7 @@ Status: done, partial, missing.
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; sound settings window; no playlist UI |
-| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types, wired furni and user transparency and highlight (`WiredFurnitureEffectState` transitions and pulse in room::wired_effect, buffered until the object is ready, colour matrix highlights, outline and glow silhouette composites as `FurnitureHighlightComposite`, avatars composed into one image for their alpha and filters; client::wired_effects, game_wired_effects), wired environment (click user wired: WiredClickUser instead of LookTo and the avatar menu waits for WiredClickUserResponse, wired achievements button in room tools; game_wired_environment); furni labels (game_furni_label), wired movements (furni, wall items and users through room::motion, a port of `MovingObjectLogic` with overshoot, curve and jump, `roundLocation` and the move and slide postures); wired creator tools window (game_wired_menu: monitor, variables, inspection with furni and avatar previews, chests, settings; reference TableView with visible-row rendering), label text wrapped like the Flash text field (ui::wrap: \r line breaks, long words broken by character); no click settings, advanced sections, dropdown/number/message editor/floor editor presets, toasts, variable management and room logs windows, give-variable picker, variable highlight on objects |
+| game/roomevents (wired) | client::game_wired, proto::messages::wired | partial: configuration window, frame menu (copy, paste, paste into, clear picks, reset, save, close), furni highlighter (reference filter chains in render::Filter), field based presets (radio grids with icons, checks, sliders, text), 74 trigger/action/condition/addon/selector types, wired furni and user transparency and highlight (`WiredFurnitureEffectState` transitions and pulse in room::wired_effect, buffered until the object is ready, colour matrix highlights, outline and glow silhouette composites as `FurnitureHighlightComposite`, avatars composed into one image for their alpha and filters; client::wired_effects, game_wired_effects), wired environment (click user wired: WiredClickUser instead of LookTo and the avatar menu waits for WiredClickUserResponse, wired achievements button in room tools; game_wired_environment); furni labels (game_furni_label), wired movements (furni, wall items and users through room::motion, a port of `MovingObjectLogic` with overshoot, curve and jump, `roundLocation` and the move and slide postures); wired creator tools window (game_wired_menu: monitor, variables, inspection with furni and avatar previews, chests, settings; reference TableView with visible-row rendering), label text wrapped like the Flash text field (ui::wrap: \r line breaks, long words broken by character); variable management and detail windows, room logs window, give-variable picker (tabs, dotted tree, recent history, search), holder highlights on furni, users and pets with value bubbles, toolbar wired icon by preference and permission, `:wf`/`:wired`/`:var`/`:inspect`/`:playtest` commands; no click settings, advanced sections, dropdown/number/message editor/floor editor presets, toasts, editor style switch (only with wired.ui_picker_enabled), value bubbles on wall items |
 | game/notifications | client::game_notifications, client::notification, client::modal | partial: bubble stack (config styles/views, fade, hover, links), MOTD, popups, moderation/hotel/broadcast alerts, wired toasts; no new-feature, club gift, safety lock, treasure hunt, NFT, friend online, feed |
 | game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup, instant message reports (CallForHelpFromIM), chat review sessions for bullying, call for help replies and results, issue closing, reporter feedback window; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen, photo and forum reports |
 | game/tracking (LatencyTracker) | client::game_tracking | done: latency ping every latencytest.interval, report after latencytest.report.index samples |
