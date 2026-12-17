@@ -11,11 +11,12 @@ pub enum Extension {
     RoomEvent,
     QuestTracker(u32),
     SeasonalCurrency(i32),
+    TargetedOffer,
 }
 
 impl Extension {
     fn listed_on_landing_view(self) -> bool {
-        matches!(self, Self::Purse | Self::Settings | Self::SeasonalCurrency(_))
+        matches!(self, Self::Purse | Self::Settings | Self::SeasonalCurrency(_) | Self::TargetedOffer)
     }
 }
 

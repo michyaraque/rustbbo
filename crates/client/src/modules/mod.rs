@@ -26,6 +26,7 @@ pub mod game_inventory;
 pub mod game_messenger;
 pub mod game_navigator;
 pub mod game_notifications;
+pub mod game_offers;
 pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
@@ -74,6 +75,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()
+        .register::<game_offers::Offers>()
         .register::<game_inventory::Inventory>()
         .register::<game_achievements::Achievements>()
         .register::<game_quests::Quests>()

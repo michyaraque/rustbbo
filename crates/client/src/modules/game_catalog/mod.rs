@@ -5,7 +5,7 @@ mod confirm;
 mod gift;
 mod gifting;
 mod input;
-mod price;
+pub(crate) mod price;
 mod product;
 mod search;
 mod tree;
