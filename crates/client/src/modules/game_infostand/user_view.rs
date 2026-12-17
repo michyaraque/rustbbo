@@ -71,7 +71,7 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
         let height = (crate::windows::text_height(ui, text, motto) + ITEM_SPACER).clamp(MIN_MOTTO_HEIGHT, MAX_MOTTO_HEIGHT);
         motto.rect.h = height;
         if let Some(container) = window.node_mut("motto_container") {
-            container.rect.h = height + MOTTO_TEXT_OFFSET;
+            container.resize(container.rect.w, height + MOTTO_TEXT_OFFSET);
         }
     }
     let croco = content.motto.to_lowercase().contains(CROCO_WORD);
