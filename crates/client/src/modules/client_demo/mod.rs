@@ -19,6 +19,7 @@ mod room;
 mod room_settings;
 mod server;
 mod special;
+mod stickies;
 mod stock;
 #[cfg(test)]
 mod tests;

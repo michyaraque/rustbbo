@@ -92,6 +92,53 @@ mod moves {
         assert!(t.valid);
         assert_eq!(t.location.z, 1.0);
     }
+
+    #[test]
+    fn moving_onto_a_stack_of_equal_height_lifts_the_object() {
+        let view = view(&[&[FLAT, RAISED, RAISED], &[FLAT, RAISED, RAISED]]);
+        let mut m = FurniMove::start(5, DVec3::ZERO, 0, &model(2.0, 2.0, &[0, 90], ""));
+        let t = m.target(&view, Some((1, 0)));
+        assert!(t.valid);
+        assert_eq!(t.location, DVec3::new(1.0, 0.0, 1.0));
+        m.apply(Some((1, 0)), t);
+        assert!(!m.needs_update(Some((1, 0))));
+        assert!(m.needs_update(Some((2, 0))));
+        assert_eq!((m.location, m.direction, m.valid), (DVec3::new(1.0, 0.0, 1.0), 0, true));
+    }
+
+    #[test]
+    fn rotating_the_preview_keeps_it_in_place_and_becomes_the_new_origin() {
+        let view = view(&[&[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT], &[FLAT, FLAT, FLAT]]);
+        let mut m = FurniMove::start(5, DVec3::ZERO, 0, &model(2.0, 1.0, &[0, 90, 180, 270], ""));
+        let t = m.target(&view, Some((1, 1)));
+        m.apply(Some((1, 1)), t);
+        assert!(m.rotate(&view, true));
+        assert_eq!((m.direction, m.origin, m.origin_direction), (90, DVec3::new(1.0, 1.0, 0.0), 90));
+        assert!(m.needs_update(Some((1, 1))));
+        let t = m.target(&view, Some((1, 1)));
+        assert_eq!((t.location, t.direction, t.valid), (DVec3::new(1.0, 1.0, 0.0), 90, true));
+        assert!(m.rotate(&view, false));
+        assert_eq!(m.direction, 0);
+    }
+
+    #[test]
+    fn rotating_into_a_blocked_footprint_is_refused() {
+        let view = view(&[&[FLAT, FLAT], &[BLOCKED, FLAT]]);
+        let mut m = FurniMove::start(5, DVec3::ZERO, 0, &model(2.0, 1.0, &[0, 90], ""));
+        assert!(!m.rotate(&view, true));
+        assert_eq!(m.direction, 0);
+    }
+
+    #[test]
+    fn placing_starts_off_the_map_with_the_first_allowed_direction() {
+        let view = view(&[&[VOID, FLAT, FLAT], &[FLAT, FLAT, BLOCKED]]);
+        let p = FurniMove::place(77, 0, &model(1.0, 1.0, &[90, 180], ""));
+        assert_eq!((p.origin, p.direction), (super::super::moving::PLACEMENT_ORIGIN, 90));
+        assert!(p.target(&view, Some((1, 0))).valid);
+        assert!(!p.target(&view, Some((2, 1))).valid);
+        assert!(!p.target(&view, None).valid);
+        assert_eq!(FurniMove::place(77, 180, &model(1.0, 1.0, &[90, 180], "")).direction, 180);
+    }
 }
 
 mod pushable {

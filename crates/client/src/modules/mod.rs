@@ -43,6 +43,7 @@ pub mod game_room_settings;
 pub mod game_room_tools;
 pub mod game_session;
 pub mod game_settings;
+pub mod game_stickies;
 pub mod game_sound;
 pub mod game_tracking;
 pub mod game_variable_fx;
@@ -85,6 +86,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_furni::FurniLayer>()
         .register::<game_furni_label::FurniLabelWidget>()
         .register::<game_area_hide::AreaHide>()
+        .register::<game_stickies::Stickies>()
         .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()

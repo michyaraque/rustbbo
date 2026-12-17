@@ -26,6 +26,7 @@ use super::profiles::{self, DemoProfiles};
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_settings::{self, DemoRoomSettings};
+use super::stickies::{self, DemoStickies};
 use super::trading::DemoTrading;
 use super::variable_fx::DemoVariableFx;
 use super::wired_menu::DemoWiredMenu;
@@ -106,6 +107,7 @@ fn serve(
     let mut avatar_actions = DemoAvatarActions::default();
     let mut variable_fx = DemoVariableFx::default();
     let mut floor_plan = DemoFloorPlan::default();
+    let mut stickies = DemoStickies::new(&room);
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -151,6 +153,7 @@ fn serve(
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
+                name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
