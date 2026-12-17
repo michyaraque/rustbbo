@@ -127,9 +127,11 @@ fn settle(r: &mut Renderer) -> (i32, i32) {
     (r.frame().width(), r.frame().height())
 }
 
+type RendererCase<'a> = (RendererClass, i32, &'a [(&'a str, &'a str)]);
+
 #[test]
 fn every_renderer_class_produces_a_frame() {
-    let cases: &[(RendererClass, i32, &[(&str, &str)])] = &[
+    let cases: &[RendererCase] = &[
         (RendererClass::ClassicProgressBar, 1, &[]),
         (RendererClass::ClassicMiniProgressBar, 1, &[]),
         (RendererClass::HealthProgressBar, 0, &[]),
