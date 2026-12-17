@@ -2,6 +2,7 @@ mod achievements;
 mod badges;
 mod catalog;
 mod clothing;
+mod floor_plan;
 mod groups;
 mod habbicons;
 mod landing;

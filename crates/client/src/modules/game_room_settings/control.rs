@@ -123,6 +123,10 @@ impl RoomSettings {
                     w.int(owner).bool(true);
                 });
             }
+            Some(InfoClick::FloorPlanEditor) => {
+                ctx.emit(Event::OpenFloorPlanEditor);
+                self.info = None;
+            }
             Some(InfoClick::Unported(what)) => log::info!("room info: {what} is not ported yet"),
             None => {}
         }
