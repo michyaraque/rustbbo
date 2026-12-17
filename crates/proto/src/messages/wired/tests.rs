@@ -50,11 +50,7 @@ fn definition(specifics: Specifics) -> WiredDefinition {
             global_variable: Some(VariableValue { variable: variable("g"), value: 8 }),
             reference_variables: Some(vec![SharedVariable { room_id: 2, room_name: "Lab".into(), variable: variable("r") }]),
             ruleset_variables: Some(vec![variable("s")]),
-            reference_placeholders: Some(vec![SharedPlaceholder {
-                room_id: 2,
-                room_name: "Lab".into(),
-                placeholder_name: "#name".into(),
-            }]),
+            reference_placeholders: Some(vec![SharedPlaceholder { room_id: 2, room_name: "Lab".into(), placeholder_name: "#name".into() }]),
             text_placeholders: Some(TextPlaceholders { placeholder_names: vec!["#a".into()], capturer_names: vec!["#b".into()] }),
             leaderboard: Some(LeaderboardContext {
                 overlay_instance_id: 4,

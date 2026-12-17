@@ -1,5 +1,6 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Converter {
+    Integer,
     Pulses,
     Seconds5,
     Milliseconds50,
@@ -9,6 +10,7 @@ pub enum Converter {
 impl Converter {
     pub fn to_string(self, v: i32) -> String {
         match self {
+            Self::Integer => v.to_string(),
             Self::Pulses => {
                 let t = v.div_euclid(2);
                 if v % 2 == 0 { t.to_string() } else { format!("{t}.5") }
@@ -29,6 +31,7 @@ impl Converter {
 
     pub fn precision(self) -> i32 {
         match self {
+            Self::Integer => 0,
             Self::Pulses => 1,
             Self::Seconds5 => 0,
             Self::Milliseconds50 => -1,
@@ -37,7 +40,7 @@ impl Converter {
     }
 
     pub fn ends_with_five(self) -> bool {
-        true
+        self != Self::Integer
     }
 }
 

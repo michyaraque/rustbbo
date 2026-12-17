@@ -3,11 +3,13 @@ mod editor;
 mod elements;
 mod form;
 mod highlight;
+mod hit;
 mod input;
 mod layout;
 mod menu;
 mod session;
 mod style;
+mod widgets;
 
 use std::collections::HashMap;
 
@@ -19,11 +21,13 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use self::editor::Editor;
-use self::form::{ControlId, Hit};
+use self::form::ControlId;
+use self::hit::Hit;
 use self::layout::{Env, Layouter};
 use self::menu::{FrameMenu, Permissions};
 use self::style::WiredStyle;
 use crate::content::UiContent;
+use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
@@ -39,7 +43,9 @@ const BADGE_DONATED: i32 = 7;
 struct ClientEnv<'a> {
     ui: &'a UiContent,
     text: &'a mut TextCache,
+    assets: &'a mut AssetStore,
     texts: &'a Variables,
+    pending: bool,
 }
 
 impl Env for ClientEnv<'_> {
@@ -51,6 +57,17 @@ impl Env for ClientEnv<'_> {
 
     fn has_asset(&self, name: &str) -> bool {
         self.ui.url(name).is_some()
+    }
+
+    fn image_size(&mut self, name: &str) -> Option<(i32, i32)> {
+        let ui = self.ui;
+        match self.assets.image(name, || ui.url(name)) {
+            Some(tex) => Some((tex.w as i32, tex.h as i32)),
+            None => {
+                self.pending |= !self.assets.is_failed(name);
+                None
+            }
+        }
     }
 
     fn text(&self, key: &str) -> Option<String> {
@@ -166,7 +183,7 @@ impl Wired {
         let state = &mut *ctx.state;
         let screen = (state.screen.width as i32, state.screen.height as i32);
         let rebuild = self.dirty || self.window.is_none();
-        let mut env = ClientEnv { ui, text: &mut state.text, texts: &boot.gamedata.texts };
+        let mut env = ClientEnv { ui, text: &mut state.text, assets: &mut state.assets, texts: &boot.gamedata.texts, pending: false };
         if rebuild {
             let root = Layouter::new(WiredStyle::new(&ui.wired_style.root), &mut env, &editor.form, self.focused)
                 .frame(&editor.form.blocks, editor.width_modifier());
@@ -187,9 +204,11 @@ impl Wired {
             }
             self.menu_window = Some(window);
         }
-        self.dirty = false;
+        self.dirty = env.pending;
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        for window in [self.window.as_mut(), self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten() {
+        for window in
+            [self.window.as_mut(), self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten()
+        {
             painter.window(window, &mut state.ui);
         }
         if let Some(c) = self.confirm.as_mut() {

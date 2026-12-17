@@ -132,4 +132,3 @@ impl DrawList {
         self.quads.push(q);
     }
 }
-

@@ -3,8 +3,10 @@ use render::{ColorMatrix, Filter, InnerGlow, Quad, headless};
 const W: usize = 7;
 const H: usize = 6;
 
-static BW: ColorMatrix = ColorMatrix([0.25, 0.0, 0.0, 0.0, 115.5, 0.0, 0.25, 0.0, 0.0, 141.0, 0.0, 0.0, 0.25, 0.0, 141.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
-static TINT: ColorMatrix = ColorMatrix([1.13, 0.0, 0.0, 0.0, 35.0, 0.0, 1.13, 0.0, 0.0, 35.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+static BW: ColorMatrix =
+    ColorMatrix([0.25, 0.0, 0.0, 0.0, 115.5, 0.0, 0.25, 0.0, 0.0, 141.0, 0.0, 0.0, 0.25, 0.0, 141.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
+static TINT: ColorMatrix =
+    ColorMatrix([1.13, 0.0, 0.0, 0.0, 35.0, 0.0, 1.13, 0.0, 0.0, 35.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]);
 static GLOW: InnerGlow = InnerGlow { color: 0xFFFFFF, alpha: 1.0, blur_x: 5.0, blur_y: 5.0, strength: 3.0 };
 static PICKED: Filter = Filter { before: Some(BW), glow: Some(GLOW), after: [Some(TINT), None, None] };
 

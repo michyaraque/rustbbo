@@ -105,14 +105,14 @@ impl Editor {
     }
 
     pub fn selection_mode(&self) -> bool {
-        self.def.input_sources.allow_furni_selection() || self.spec.force_furni_selection
+        self.def.input_sources.allow_furni_selection() || self.spec.furni_selection()
     }
 
     fn hide_pick_furni_instructions(&self) -> bool {
         if self.spec.force_hide_pick_furni {
             return true;
         }
-        !self.def.input_sources.furni_selection_default() && !self.spec.force_furni_selection
+        !self.def.input_sources.furni_selection_default() && !self.spec.furni_selection()
     }
 
     fn active(&mut self) -> &mut Vec<i32> {
