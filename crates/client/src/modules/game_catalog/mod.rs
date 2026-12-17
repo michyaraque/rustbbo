@@ -12,9 +12,10 @@ use render::Quad;
 use self::confirm::{Answer, Confirmation, IMAGE_SLOT, Purchase};
 use self::price::Price;
 use self::tree::{Navigation, Row};
-use self::view::{CatalogView, Click, Header, OfferCard, Product, RowView, classify, offer_slot};
+use self::view::{CANVAS, CatalogView, Click, Header, OfferCard, Product, RowView, classify, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::room_preview::{Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
 const START: (i32, i32) = (100, 5);
@@ -25,6 +26,8 @@ const DEEP_HIERARCHY: &str = "catalog.deep.hierarchy";
 const WHEEL_STEP: i32 = 21;
 const WALL: &str = "i";
 const BADGE: &str = "b";
+const PREVIEW_DIRECTION: i32 = 90;
+const WALL_MIRRORED: i32 = 180;
 
 #[derive(Default)]
 pub struct Catalog {
@@ -41,7 +44,10 @@ pub struct Catalog {
     confirmation: Option<Confirmation>,
     images: FurniImages,
     icons: Vec<(String, Vec<Quad>)>,
-    preview: Vec<Quad>,
+    room: RoomPreview,
+    canvas: Vec<Quad>,
+    direction: i32,
+    rotatable: Option<bool>,
     product_image: Vec<Quad>,
     drag: Option<(i32, i32)>,
     dirty: bool,
@@ -57,6 +63,10 @@ impl ModuleDef<Client> for Catalog {
 
 fn catalogue_url(gamedata: &Gamedata) -> String {
     gamedata.variables.get(CATALOGUE_URL).filter(|u| !u.is_empty()).unwrap_or_else(|| CATALOGUE_FALLBACK.to_string())
+}
+
+fn is_wall(offer: &CatalogOffer) -> bool {
+    offer.products.first().is_some_and(|p| p.kind == WALL)
 }
 
 fn furni_of<'a>(gamedata: &'a Gamedata, offer: &CatalogOffer) -> Option<&'a FurniType> {
@@ -157,9 +167,11 @@ impl Catalog {
         let offer = index.and_then(|i| page.offers.get(i));
         self.selected = offer.and(index);
         view.select_offer(self.selected);
+        self.direction = PREVIEW_DIRECTION;
+        self.rotatable = None;
         let product = offer.map(|o| {
             let furni = furni_of(&boot.gamedata, o);
-            if o.products.first().is_some_and(|p| p.kind == WALL) {
+            if is_wall(o) {
                 self.extra = o.products[0].extra.clone();
             }
             Product {
@@ -168,6 +180,7 @@ impl Catalog {
                 price: Price::of(o),
                 giftable: o.giftable,
                 rent: o.rent,
+                in_room: furni.is_some(),
             }
         });
         view.set_product(product.as_ref());
@@ -205,6 +218,18 @@ impl Catalog {
             }
             Answer::Buy => {}
         }
+    }
+
+    fn rotate(&mut self, ctx: &mut Ctx, left: bool) {
+        let (Some(page), Some(boot)) = (self.page.as_ref(), ctx.state.boot.clone()) else { return };
+        let Some(offer) = self.selected.and_then(|i| page.offers.get(i)) else { return };
+        if is_wall(offer) {
+            self.direction = if self.direction == WALL_MIRRORED { PREVIEW_DIRECTION } else { WALL_MIRRORED };
+            return;
+        }
+        let Some(kind) = furni_of(&boot.gamedata, offer) else { return };
+        let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, &boot.gamedata, &kind.classname);
+        self.direction = assets::furni::rotate_direction(&allowed, self.direction, left);
     }
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -253,6 +278,7 @@ impl Catalog {
                 self.navigate(ctx, page);
             }
             Some(Click::Buy) => self.buy(ctx),
+            Some(Click::Rotate(left)) => self.rotate(ctx, left),
             Some(Click::Gift | Click::Offer(_)) | None => {}
         }
     }
@@ -291,14 +317,22 @@ impl Catalog {
                 self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [size[0] / 2.0, size[1] / 2.0], &mut slot.1);
             }
         }
-        self.preview.clear();
+        self.canvas.clear();
         if let Some(offer) = self.selected.and_then(|i| page.offers.get(i))
             && let Some(kind) = furni_of(gamedata, offer)
-            && let Some(rect) = view.preview_rect()
+            && let Some(rect) = view.canvas_rect()
         {
+            let placement = if is_wall(offer) { Placement::Wall } else { Placement::Floor };
             let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
-            let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
-            self.images.preview(&mut ctx.state.assets, gamedata, look, center, &mut self.preview);
+            let subject = Subject { look, direction: self.direction, placement };
+            let white = ctx.state.screen.white;
+            self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.canvas);
+            if self.rotatable.is_none() && placement == Placement::Floor {
+                let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, gamedata, &kind.classname);
+                if !allowed.is_empty() {
+                    self.rotatable = Some(allowed.len() > 1);
+                }
+            }
         }
         self.product_image.clear();
         if let Some(c) = self.confirmation.as_ref()
@@ -397,12 +431,15 @@ impl Module<Client> for Catalog {
             }
         }
         self.draw_images(ctx);
+        if let (Some(rotatable), Some(view)) = (self.rotatable, self.view.as_mut()) {
+            view.set_rotatable(rotatable);
+        }
         let state = &mut *ctx.state;
         if self.visible
             && let Some(view) = self.view.as_ref()
         {
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
-            slots.push(("ctlg_teaserimg_1", &self.preview));
+            slots.push((CANVAS, &self.canvas));
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&view.window, &mut state.ui);

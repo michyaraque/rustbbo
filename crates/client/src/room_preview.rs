@@ -1,0 +1,129 @@
+use assets::gamedata::{Gamedata, base_class};
+use glam::DVec3;
+use render::{DrawList, Quad, TexRect};
+use room::furni::{FurniState, Layer, Visualizer};
+use room::heightmap::FloorMap;
+use room::materials::PlaneLayer;
+
+use crate::engine::assets::AssetStore;
+use crate::furni_image::FurniLook;
+use crate::host::Boot;
+use crate::modules::game_room::{PlanePainter, RoomView};
+use crate::view::Painter;
+
+const MODEL: &str = "xxxxxxxxx\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rxxxxxxxxx";
+const FLOOR: &str = "110";
+const WALL: &str = "99999";
+const SCALE: u16 = 64;
+const FLOOR_SPOT: DVec3 = DVec3::new(2.0, 2.0, 0.0);
+const WALL_SPOT: DVec3 = DVec3::new(0.5, 2.3, 1.8);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Placement {
+    Floor,
+    Wall,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Subject<'a> {
+    pub look: FurniLook<'a>,
+    pub direction: i32,
+    pub placement: Placement,
+}
+
+pub struct RoomPreview {
+    view: RoomView,
+    painter: Painter,
+    planes: Vec<PlaneLayer>,
+    layers: Vec<Layer>,
+    visualizer: Visualizer,
+    list: DrawList,
+}
+
+impl Default for RoomPreview {
+    fn default() -> Self {
+        let mut view = RoomView::new(0, String::new());
+        view.floor_type = FLOOR.into();
+        view.wall_type = WALL.into();
+        view.set_floor(FloorMap::parse(MODEL, false, -1));
+        Self {
+            view,
+            painter: Painter::default(),
+            planes: Vec::new(),
+            layers: Vec::new(),
+            visualizer: Visualizer::default(),
+            list: DrawList::default(),
+        }
+    }
+}
+
+pub fn view_offset(canvas: (i32, i32), bounds: [i32; 4]) -> (i32, i32) {
+    let [left, top, right, bottom] = bounds;
+    let x = -((left + right) >> 1);
+    let mut y = -((top + bottom) >> 1);
+    let room = (canvas.1 - (bottom - top)) >> 1;
+    y += if room > 10 { (room - 10).min(15) } else { 5 - (room / 2).max(0) };
+    (x, y)
+}
+
+impl RoomPreview {
+    pub fn allowed_directions(assets: &mut AssetStore, gamedata: &Gamedata, class: &str) -> Vec<i32> {
+        assets
+            .library(base_class(class), || gamedata.furni_url(class))
+            .and_then(|lib| lib.library.furni.as_ref().and_then(|m| m.size(SCALE)).map(|s| s.allowed_degrees()))
+            .unwrap_or_default()
+    }
+
+    pub fn paint(
+        &mut self,
+        boot: &Boot,
+        assets: &mut AssetStore,
+        white: TexRect,
+        canvas: (i32, i32),
+        subject: Subject,
+        out: &mut Vec<Quad>,
+    ) {
+        let (content, gamedata) = (&boot.content, &boot.gamedata);
+        self.painter.clear();
+        PlanePainter { view: &self.view, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
+        let FurniLook { class, state, color } = subject.look;
+        let key = base_class(class);
+        let spot = match subject.placement {
+            Placement::Floor => self.view.screen(FLOOR_SPOT),
+            Placement::Wall => self.view.wall_screen(WALL_SPOT),
+        };
+        let mut bounds = [-1, -1, 1, 1];
+        if let (Some(lib), Some((sx, sy, depth))) = (assets.library(key, || gamedata.furni_url(class)), spot)
+            && let Some(sheet) = lib.sheet
+        {
+            self.layers.clear();
+            self.visualizer.layers(key, &lib.library, SCALE, &FurniState::new(subject.direction, state, color), &mut self.layers);
+            let at = [sx.round() as f32, sy.round() as f32];
+            let mut b = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
+            for l in &self.layers {
+                let (x, y) = (at[0] as i32 + l.x, at[1] as i32 + l.y);
+                b = [b[0].min(x), b[1].min(y), b[2].max(x + l.frame.w as i32), b[3].max(y + l.frame.h as i32)];
+            }
+            if !self.layers.is_empty() {
+                bounds = b;
+            }
+            self.painter.layers(sheet, at, depth, &self.layers, None);
+        }
+        let (dx, dy) = view_offset(canvas, bounds);
+        let origin = ((canvas.0 >> 1) + dx, (canvas.1 >> 1) + dy);
+        self.list.clear();
+        self.painter.finish(&mut self.list, [0.0, 0.0], 1);
+        out.extend(self.list.quads.drain(..).map(|q| q.translated(origin.0 as f32, origin.1 as f32)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn small_objects_sit_slightly_below_the_canvas_centre() {
+        assert_eq!(view_offset((360, 240), [-20, -60, 20, 0]), (0, 45));
+        assert_eq!(view_offset((360, 240), [-20, -230, 20, 0]), (0, 118));
+    }
+}

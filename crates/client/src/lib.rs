@@ -7,5 +7,6 @@ pub mod host;
 pub mod input;
 pub mod modules;
 pub mod portrait;
+pub mod room_preview;
 pub mod view;
 pub mod windows;
