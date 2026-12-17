@@ -108,7 +108,7 @@ pub struct CatalogOffer {
 }
 
 impl CatalogOffer {
-    fn parse(r: &mut Reader) -> WireResult<Self> {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let (id, localization, rent) = (r.int()?, r.string()?, r.bool()?);
         let (credits, points, points_type, silver, giftable) = (r.int()?, r.int()?, r.int()?, r.int()?, r.bool()?);
         let products = (0..r.int()?.max(0)).map(|_| CatalogProduct::parse(r)).collect::<WireResult<_>>()?;

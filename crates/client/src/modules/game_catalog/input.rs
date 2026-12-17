@@ -1,0 +1,117 @@
+use assets::gamedata::color_index;
+
+use super::confirm::{self, Answer, Confirmation, Purchase};
+use super::price::Price;
+use super::product::{furni_of, product_name};
+use super::view::{Click, classify};
+use super::{Catalog, NAME, SEARCH_FIELD};
+use crate::host::{Ctx, Focus};
+
+impl Catalog {
+    pub(super) fn buy(&mut self, ctx: &Ctx) {
+        let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.as_ref()) else { return };
+        let Some(offer) = page.offers.get(index) else { return };
+        let furni = furni_of(&boot.gamedata, offer);
+        let name = product_name(furni, offer);
+        let class = furni.map(|f| f.classname.to_string()).unwrap_or_default();
+        let purchase = Purchase {
+            page_id: page.page_id,
+            offer_id: offer.id,
+            extra: self.extra.clone(),
+            quantity: 1,
+            color: color_index(&class),
+            class,
+        };
+        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        self.confirmation = Some(Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), screen));
+    }
+    pub(super) fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
+        let Some(confirmation) = self.confirmation.as_mut() else { return };
+        match answer {
+            Answer::Cancel => self.confirmation = None,
+            Answer::Buy if !confirmation.pending => {
+                confirmation.send();
+                let p = confirmation.purchase.clone();
+                ctx.send("PurchaseFromCatalog", |w| {
+                    w.int(p.page_id).int(p.offer_id).str(&p.extra).int(p.quantity);
+                });
+            }
+            Answer::Buy => {}
+        }
+    }
+    pub(super) fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(c) = self.confirmation.as_ref()
+            && c.window.accepts(&ctx.state.ui, x, y)
+        {
+            if c.window.drag_handle(x, y) {
+                self.drag = None;
+            }
+            return;
+        }
+        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
+        if !view.window.accepts(&ctx.state.ui, x, y) {
+            return;
+        }
+        if view.window.drag_handle(x, y) {
+            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
+            return;
+        }
+        match view.window.hit(x, y).and_then(|p| classify(&p)) {
+            Some(Click::Offer(i)) => self.press_offer(ctx, i),
+            Some(Click::Featured(i)) => self.follow(ctx, i),
+            _ => {}
+        }
+    }
+    pub(super) fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(c) = self.confirmation.as_ref()
+            && c.window.accepts(&ctx.state.ui, x, y)
+        {
+            if let Some(answer) = c.window.hit(x, y).and_then(|p| confirm::classify(&p)) {
+                self.answer(ctx, answer);
+            }
+            return;
+        }
+        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
+        if !view.window.accepts(&ctx.state.ui, x, y) {
+            return;
+        }
+        match view.window.hit(x, y).and_then(|p| classify(&p)) {
+            Some(Click::Close) => self.visible = false,
+            Some(Click::Tab(i)) => {
+                let page = self.tab_index(i).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
+                self.navigate(ctx, page);
+            }
+            Some(Click::Row(i)) => {
+                let page = self.rows.get(i).map(|r| r.path.clone()).and_then(|path| self.navigation.as_mut()?.activate(&path));
+                self.navigate(ctx, page);
+            }
+            Some(Click::Buy) => self.buy(ctx),
+            Some(Click::Rotate(left)) => self.rotate(ctx, left),
+            Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
+            Some(Click::ClearSearch) => {
+                ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));
+                self.search.reset();
+                self.clear_search(ctx);
+            }
+            Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
+        }
+    }
+    pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
+        if let Some(c) = self.confirmation.as_mut() {
+            c.window.hover(x, y, false);
+        }
+        let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
+        if let Some((dx, dy)) = self.drag {
+            view.window.origin = (x - dx, y - dy);
+        }
+        view.window.hover(x, y, false);
+        let row = view.window.accepts(&ctx.state.ui, x, y).then(|| view.window.hit(x, y)).flatten().and_then(|p| match classify(&p) {
+            Some(Click::Row(i)) => Some(i),
+            _ => None,
+        });
+        if row != self.hovered {
+            self.hovered = row;
+            self.refresh_tree(ctx);
+        }
+    }
+}

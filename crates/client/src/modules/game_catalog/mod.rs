@@ -1,39 +1,38 @@
+mod browse;
 mod confirm;
+mod input;
 mod price;
+mod product;
+mod search;
 mod tree;
 mod view;
 
-use assets::gamedata::{FurniType, Gamedata, color_index};
+use assets::gamedata::color_index;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{
-    CatalogOffer, CatalogPage, FrontPageItem, FrontPageTarget, NotEnoughBalance, parse_catalog_index, parse_catalog_page,
-    parse_not_enough_balance,
-};
+use proto::messages::{CatalogOffer, CatalogPage, FrontPageItem, parse_catalog_index, parse_catalog_page, parse_not_enough_balance};
 use proto::wire::Reader;
 use render::Quad;
 
-use self::confirm::{Answer, Confirmation, IMAGE_SLOT, Purchase};
-use self::price::Price;
+use self::confirm::{Confirmation, IMAGE_SLOT};
+use self::product::{alert, furni_of, is_wall, not_enough};
+use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
-use self::view::{CANVAS, CatalogView, Click, Featured, Header, OfferCard, Product, RowView, classify, offer_slot};
+use self::view::{CANVAS, CatalogView, offer_slot};
 use crate::furni_image::{FurniImages, FurniLook};
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::host::{AlertKind, Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::room_preview::{Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
+const NAME: &str = "game_catalog";
+const SEARCH_HEADER: &str = "${catalog.search.header}";
+const SEARCH_FIELD: &str = "search";
 const START: (i32, i32) = (100, 5);
 const MODE: &str = "NORMAL";
-const CATALOGUE_URL: &str = "image.library.catalogue.url";
-const CATALOGUE_FALLBACK: &str = "${image.library.url}catalogue/";
 const DEEP_HIERARCHY: &str = "catalog.deep.hierarchy";
 const WHEEL_STEP: i32 = 21;
-const WALL: &str = "i";
-const BADGE: &str = "b";
 const PREVIEW_DIRECTION: i32 = 90;
-const DUCKETS: i32 = 0;
 const FRONT_LAYOUTS: [&str; 2] = ["frontpage4", "frontpage_featured"];
 const IMAGE_LIBRARY: &str = "${image.library.url}";
-const CURRENCY_NAME: &str = "%currencyname%";
 const WALL_MIRRORED: i32 = 180;
 
 #[derive(Default)]
@@ -47,6 +46,7 @@ pub struct Catalog {
     page: Option<CatalogPage>,
     front_items: Vec<FrontPageItem>,
     loading: Option<i32>,
+    search: SearchBox,
     selected: Option<usize>,
     extra: String,
     confirmation: Option<Confirmation>,
@@ -66,43 +66,7 @@ impl ModuleDef<Client> for Catalog {
         .describe("Catalogue window, pages and purchases")
         .autoload(40)
         .layer(112)
-        .packets(&["CatalogIndex", "CatalogPage", "PurchaseOK", "PurchaseError", "NotEnoughBalance", "CatalogPublished"]);
-}
-
-fn catalogue_url(gamedata: &Gamedata) -> String {
-    gamedata.variables.get(CATALOGUE_URL).filter(|u| !u.is_empty()).unwrap_or_else(|| CATALOGUE_FALLBACK.to_string())
-}
-
-fn alert(kind: AlertKind, title: impl Into<String>, summary: impl Into<String>) -> Event {
-    Event::Alert(Alert { kind, title: title.into(), summary: summary.into() })
-}
-
-fn not_enough(gamedata: &Gamedata, balance: &NotEnoughBalance) -> Option<Event> {
-    if balance.credits {
-        return Some(alert(AlertKind::Confirm, "${catalog.alert.notenough.title}", "${catalog.alert.notenough.credits.description}"));
-    }
-    if !balance.points {
-        return None;
-    }
-    let kind = balance.points_type.unwrap_or(DUCKETS);
-    let key = gamedata.variables.get(&format!("activitypoint.name.{kind}")).unwrap_or_default();
-    let name = gamedata.texts.get(&key).unwrap_or(key);
-    let text = |key: &str| gamedata.texts.get(key).unwrap_or_default().replace(CURRENCY_NAME, &name);
-    let dialog = if kind == DUCKETS { AlertKind::Confirm } else { AlertKind::Alert };
-    Some(alert(dialog, text("catalog.alert.notenough.activitypoints.title"), text("catalog.alert.notenough.activitypoints.description")))
-}
-
-fn is_wall(offer: &CatalogOffer) -> bool {
-    offer.products.first().is_some_and(|p| p.kind == WALL)
-}
-
-fn furni_of<'a>(gamedata: &'a Gamedata, offer: &CatalogOffer) -> Option<&'a FurniType> {
-    let product = offer.products.first()?;
-    match product.kind.as_str() {
-        WALL => gamedata.furnidata.wall(product.class_id),
-        BADGE => None,
-        _ => gamedata.furnidata.floor(product.class_id),
-    }
+        .packets(&["CatalogIndex", "CatalogPage", "ProductOffer", "PurchaseOK", "PurchaseError", "NotEnoughBalance", "CatalogPublished"]);
 }
 
 impl Catalog {
@@ -116,247 +80,6 @@ impl Catalog {
             ctx.send("GetCatalogIndex", |w| {
                 w.str(MODE);
             });
-        }
-    }
-
-    fn load_page(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
-        if self.page.as_ref().is_some_and(|p| p.page_id == page_id) || self.loading == Some(page_id) {
-            if offer_id > -1
-                && let Some(index) = self.page.as_ref().and_then(|p| p.offers.iter().position(|o| o.id == offer_id))
-            {
-                self.select(ctx, Some(index));
-            }
-            return;
-        }
-        self.loading = Some(page_id);
-        ctx.send("GetCatalogPage", |w| {
-            w.int(page_id).int(offer_id).str(MODE);
-        });
-    }
-
-    fn navigate(&mut self, ctx: &mut Ctx, page: Option<i32>) {
-        if let Some(page) = page {
-            self.load_page(ctx, page, -1);
-        }
-        self.refresh_tree(ctx);
-    }
-
-    fn follow(&mut self, ctx: &mut Ctx, index: usize) {
-        let Some(item) = self.front_items.get(index) else { return };
-        let target = item.target.clone();
-        let Some(nav) = self.navigation.as_mut() else { return };
-        let (path, offer) = match target {
-            FrontPageTarget::Page(name) => (nav.find(|n| n.visible && n.page_name == name), -1),
-            FrontPageTarget::Offer(id) => (nav.find(|n| n.visible && n.offer_ids.contains(&id)), id),
-            FrontPageTarget::Product(_) | FrontPageTarget::Unknown(_) => (None, -1),
-        };
-        let Some(page) = path.and_then(|p| nav.open_at(&p)) else { return };
-        self.load_page(ctx, page, offer);
-        self.refresh_tree(ctx);
-    }
-
-    fn refresh_tree(&mut self, ctx: &Ctx) {
-        let (Some(nav), Some(view), Some(boot)) = (self.navigation.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
-        let base = catalogue_url(&boot.gamedata);
-        self.rows = nav.rows();
-        let rows: Vec<RowView> = self
-            .rows
-            .iter()
-            .enumerate()
-            .filter_map(|(i, row)| {
-                let node = nav.node(&row.path)?;
-                Some(RowView {
-                    row: row.clone(),
-                    title: node.localization.clone(),
-                    icon: (node.icon > 0).then(|| format!("{base}icon_{}.png", node.icon)),
-                    hovered: self.hovered == Some(i),
-                })
-            })
-            .collect();
-        view.set_rows(&rows);
-        view.select_tab(nav.tab());
-    }
-
-    fn rebuild_tabs(&mut self, ctx: &Ctx) {
-        let (Some(nav), Some(view)) = (self.navigation.as_ref(), self.view.as_mut()) else { return };
-        let titles: Vec<String> = nav.tabs().map(|(_, t)| t.localization.clone()).collect();
-        view.set_tabs(&titles);
-        self.refresh_tree(ctx);
-    }
-
-    fn tab_index(&self, visible_index: usize) -> Option<usize> {
-        self.navigation.as_ref()?.tabs().nth(visible_index).map(|(i, _)| i)
-    }
-
-    fn show_page(&mut self, ctx: &Ctx) {
-        let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
-        let base = catalogue_url(&boot.gamedata);
-        let image = |i: usize| page.images.get(i).filter(|n| !n.is_empty()).map(|n| format!("{base}{n}.gif"));
-        let text = |i: usize| page.texts.get(i).map(|t| t.replace("\r\n", "\n")).unwrap_or_default();
-        let node = self.navigation.as_ref().and_then(|nav| nav.page_node(page.page_id));
-        let title = node.map(|n| n.localization.clone()).unwrap_or_default();
-        let icon = node.filter(|n| n.icon > 0).map(|n| format!("{base}icon_{}.png", n.icon));
-        let front = FRONT_LAYOUTS.contains(&page.layout.as_str());
-        let description = if front { String::new() } else { text(0) };
-        view.set_header(Header { title: &title, icon, description: &description, image: image(0) });
-        if front {
-            let items: Vec<Featured> = self
-                .front_items
-                .iter()
-                .map(|i| Featured { title: i.name.clone(), image: (!i.image.is_empty()).then(|| format!("{IMAGE_LIBRARY}{}", i.image)) })
-                .collect();
-            view.show_front_page(&items, &text(1));
-        } else {
-            let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), selected: false }).collect();
-            view.show_page(&cards, image(1), &text(1));
-        }
-        self.selected = None;
-        if page.offer_id > -1 {
-            let index = page.offers.iter().position(|o| o.id == page.offer_id);
-            self.select(ctx, index);
-        }
-        self.dirty = true;
-    }
-
-    fn select(&mut self, ctx: &Ctx, index: Option<usize>) {
-        let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
-        let offer = index.and_then(|i| page.offers.get(i));
-        self.selected = offer.and(index);
-        view.select_offer(self.selected);
-        self.direction = PREVIEW_DIRECTION;
-        self.rotatable = None;
-        let product = offer.map(|o| {
-            let furni = furni_of(&boot.gamedata, o);
-            if is_wall(o) {
-                self.extra = o.products[0].extra.clone();
-            }
-            Product {
-                name: furni.map(|f| f.name.to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| o.localization.clone()),
-                description: furni.map(|f| f.description.to_string()).unwrap_or_default(),
-                price: Price::of(o),
-                giftable: o.giftable,
-                rent: o.rent,
-                in_room: furni.is_some(),
-            }
-        });
-        view.set_product(product.as_ref());
-        self.dirty = true;
-    }
-
-    fn buy(&mut self, ctx: &Ctx) {
-        let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.as_ref()) else { return };
-        let Some(offer) = page.offers.get(index) else { return };
-        let furni = furni_of(&boot.gamedata, offer);
-        let name = furni.map(|f| f.name.to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| offer.localization.clone());
-        let class = furni.map(|f| f.classname.to_string()).unwrap_or_default();
-        let purchase = Purchase {
-            page_id: page.page_id,
-            offer_id: offer.id,
-            extra: self.extra.clone(),
-            quantity: 1,
-            color: color_index(&class),
-            class,
-        };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
-        self.confirmation = Some(Confirmation::new(&boot.content.ui.catalog, purchase, &name, Price::of(offer), screen));
-    }
-
-    fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
-        let Some(confirmation) = self.confirmation.as_mut() else { return };
-        match answer {
-            Answer::Cancel => self.confirmation = None,
-            Answer::Buy if !confirmation.pending => {
-                confirmation.send();
-                let p = confirmation.purchase.clone();
-                ctx.send("PurchaseFromCatalog", |w| {
-                    w.int(p.page_id).int(p.offer_id).str(&p.extra).int(p.quantity);
-                });
-            }
-            Answer::Buy => {}
-        }
-    }
-
-    fn rotate(&mut self, ctx: &mut Ctx, left: bool) {
-        let (Some(page), Some(boot)) = (self.page.as_ref(), ctx.state.boot.clone()) else { return };
-        let Some(offer) = self.selected.and_then(|i| page.offers.get(i)) else { return };
-        if is_wall(offer) {
-            self.direction = if self.direction == WALL_MIRRORED { PREVIEW_DIRECTION } else { WALL_MIRRORED };
-            return;
-        }
-        let Some(kind) = furni_of(&boot.gamedata, offer) else { return };
-        let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, &boot.gamedata, &kind.classname);
-        self.direction = assets::furni::rotate_direction(&allowed, self.direction, left);
-    }
-
-    fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(c) = self.confirmation.as_ref()
-            && c.window.accepts(&ctx.state.ui, x, y)
-        {
-            if c.window.drag_handle(x, y) {
-                self.drag = None;
-            }
-            return;
-        }
-        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
-        if !view.window.accepts(&ctx.state.ui, x, y) {
-            return;
-        }
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-            return;
-        }
-        match view.window.hit(x, y).and_then(|p| classify(&p)) {
-            Some(Click::Offer(i)) => self.select(ctx, Some(i)),
-            Some(Click::Featured(i)) => self.follow(ctx, i),
-            _ => {}
-        }
-    }
-
-    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some(c) = self.confirmation.as_ref()
-            && c.window.accepts(&ctx.state.ui, x, y)
-        {
-            if let Some(answer) = c.window.hit(x, y).and_then(|p| confirm::classify(&p)) {
-                self.answer(ctx, answer);
-            }
-            return;
-        }
-        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
-        if !view.window.accepts(&ctx.state.ui, x, y) {
-            return;
-        }
-        match view.window.hit(x, y).and_then(|p| classify(&p)) {
-            Some(Click::Close) => self.visible = false,
-            Some(Click::Tab(i)) => {
-                let page = self.tab_index(i).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
-                self.navigate(ctx, page);
-            }
-            Some(Click::Row(i)) => {
-                let page = self.rows.get(i).map(|r| r.path.clone()).and_then(|path| self.navigation.as_mut()?.activate(&path));
-                self.navigate(ctx, page);
-            }
-            Some(Click::Buy) => self.buy(ctx),
-            Some(Click::Rotate(left)) => self.rotate(ctx, left),
-            Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
-        }
-    }
-
-    fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        if let Some(c) = self.confirmation.as_mut() {
-            c.window.hover(x, y, false);
-        }
-        let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-        if let Some((dx, dy)) = self.drag {
-            view.window.origin = (x - dx, y - dy);
-        }
-        view.window.hover(x, y, false);
-        let row = view.window.accepts(&ctx.state.ui, x, y).then(|| view.window.hit(x, y)).flatten().and_then(|p| match classify(&p) {
-            Some(Click::Row(i)) => Some(i),
-            _ => None,
-        });
-        if row != self.hovered {
-            self.hovered = row;
-            self.refresh_tree(ctx);
         }
     }
 
@@ -405,6 +128,15 @@ impl Catalog {
 }
 
 impl Module<Client> for Catalog {
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
+        match self.search.observe(typed.as_deref()) {
+            SearchStep::Search(text) => self.run_search(ctx, &text),
+            SearchStep::Clear => self.clear_search(ctx),
+            SearchStep::Idle => {}
+        }
+    }
+
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "CatalogIndex" => {
@@ -428,6 +160,16 @@ impl Module<Client> for Catalog {
                 }
                 self.page = Some(page);
                 self.show_page(ctx);
+            }
+            "ProductOffer" => {
+                let Ok(offer) = CatalogOffer::parse(r) else { return };
+                self.search.resolve(offer.id);
+                let Some(page) = self.page.as_mut().filter(|p| p.page_id == SEARCH_PAGE) else { return };
+                let Some(index) = page.offers.iter().position(|o| o.id == offer.id) else { return };
+                page.offers[index] = offer;
+                if self.selected == Some(index) {
+                    self.select(ctx, Some(index));
+                }
             }
             "PurchaseOK" => self.confirmation = None,
             "PurchaseError" => {
@@ -462,6 +204,11 @@ impl Module<Client> for Catalog {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle(ctx),
+            Event::Submit { ref focus } if focus.is(NAME, SEARCH_FIELD) => {
+                if let SearchStep::Search(text) = self.search.submit(&focus.text) {
+                    self.run_search(ctx, &text);
+                }
+            }
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => self.drag = None,
@@ -501,8 +248,12 @@ impl Module<Client> for Catalog {
             }
         }
         self.draw_images(ctx);
-        if let (Some(rotatable), Some(view)) = (self.rotatable, self.view.as_mut()) {
-            view.set_rotatable(rotatable);
+        let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
+        if let Some(view) = self.view.as_mut() {
+            if let Some(rotatable) = self.rotatable {
+                view.set_rotatable(rotatable);
+            }
+            view.set_search(focused.as_deref().unwrap_or(&self.search.query), focused.is_some());
         }
         let state = &mut *ctx.state;
         if self.visible

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use assets::gamedata::{FurniType, Furnidata};
+use assets::gamedata::{FurniType, Furnidata, NO_OFFER};
 use proto::messages::{
     CatalogIndex, CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, FrontPageItem, FrontPageTarget, NotEnoughBalance,
 };
@@ -11,6 +11,7 @@ const LAYOUT: &str = "default_3x3";
 const HEADER: &str = "catalog_header_roombuilder";
 const CATALOG_TYPE: &str = "NORMAL";
 const FRONT_PAGE_ID: i32 = 1;
+const SEARCH_PAGE: i32 = -12345678;
 const FRONT_LAYOUT: &str = "frontpage4";
 const FRONT_ITEMS: [(&str, &str, &str); 4] = [
     ("Norja is back!", "catalogue/catalog_monkey_teaser.gif", "norja"),
@@ -150,8 +151,9 @@ impl DemoCatalog {
                 let mut page_offers = Vec::new();
                 for (i, &(class, credits, points)) in def.offers.iter().enumerate() {
                     let Some((kind, wall)) = furni(furnidata, class) else { continue };
+                    let id = if kind.offer_id == NO_OFFER { def.id * 100 + i as i32 } else { kind.offer_id };
                     let data = CatalogOffer {
-                        id: def.id * 100 + i as i32,
+                        id,
                         localization: class.into(),
                         rent: false,
                         credits,
@@ -212,8 +214,13 @@ impl DemoCatalog {
         })
     }
 
+    pub fn send_offer(&self, out: &mut impl Sink, offer_id: i32) -> Result<(), String> {
+        let Some(offer) = self.offers.iter().find(|o| o.data.id == offer_id) else { return Ok(()) };
+        out.send("ProductOffer", |w| offer.data.write(w))
+    }
+
     pub fn purchase(&mut self, out: &mut impl Sink, room: &mut DemoRoom, page_id: i32, offer_id: i32, amount: i32) -> Result<(), String> {
-        let Some(offer) = self.offers.iter().find(|o| o.page == page_id && o.data.id == offer_id) else {
+        let Some(offer) = self.offers.iter().find(|o| (o.page == page_id || page_id == SEARCH_PAGE) && o.data.id == offer_id) else {
             return out.send("PurchaseError", |w| {
                 w.int(0);
             });
