@@ -70,9 +70,11 @@ fn find<'a>(node: &'a Node, origin: (i32, i32), point: (i32, i32), path: &mut Ve
     let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
     let inside = point.0 >= r.x && point.1 >= r.y && point.0 < r.x + r.w && point.1 < r.y + r.h;
     path.push(&node.name);
-    for child in node.children.iter().rev() {
-        if find(child, (r.x, r.y), point, path) {
-            return true;
+    if inside || !node.clipping {
+        for child in node.children.iter().rev() {
+            if find(child, (r.x, r.y), point, path) {
+                return true;
+            }
         }
     }
     if inside && interactive(node) {
