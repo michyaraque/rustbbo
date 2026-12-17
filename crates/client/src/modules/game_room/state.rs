@@ -286,6 +286,10 @@ impl RoomView {
     }
 
     pub fn pick(&self, local: DVec2) -> Option<(i32, i32)> {
-        tile_at(&self.geometry, &self.planes, local).map(|(x, y, _)| (x, y))
+        self.pick_floor(local).map(|(x, y, _)| (x, y))
+    }
+
+    pub fn pick_floor(&self, local: DVec2) -> Option<(i32, i32, f64)> {
+        tile_at(&self.geometry, &self.planes, local)
     }
 }
