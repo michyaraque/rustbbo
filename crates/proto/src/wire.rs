@@ -64,7 +64,9 @@ impl<'a> Reader<'a> {
         Ok(self.array::<1>()?[0] as i8)
     }
     pub fn bool(&mut self) -> WireResult<bool> {
-        Ok(self.array::<1>()?[0] != 0)
+        let value = self.buf.get(self.pos).is_some_and(|&b| b != 0);
+        self.pos = (self.pos + 1).min(self.buf.len());
+        Ok(value)
     }
     pub fn float(&mut self) -> WireResult<f32> {
         Ok(f32::from_be_bytes(self.array()?))
@@ -77,7 +79,7 @@ impl<'a> Reader<'a> {
     }
 
     pub fn str(&mut self) -> WireResult<Cow<'a, str>> {
-        let len = self.ushort()? as usize;
+        let len = (self.ushort()? as usize).min(self.remaining());
         let bytes = self.take(len)?;
         Ok(String::from_utf8_lossy(bytes))
     }
@@ -207,6 +209,17 @@ impl Deframer {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn strings_and_bools_past_the_end_are_clamped_like_the_reference() {
+        let data = [0xFF, 0xFF, b'a', b'b'];
+        let mut r = Reader::new(&data);
+        assert_eq!(r.str().unwrap(), "ab");
+        assert!(!r.bool().unwrap());
+        assert!(r.int().is_err());
+        assert!(Reader::new(&[0x00]).str().is_err());
+    }
+
     use super::*;
 
     #[test]

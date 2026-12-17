@@ -235,6 +235,23 @@ mod tests {
     }
 
     #[test]
+    fn a_pet_with_a_short_posture_keeps_the_room_units() {
+        let b = body(|w| {
+            w.int(2);
+            w.int(42).str("Neo").str("hi").str("hd-180-1").int(0).int(3).int(4).str("0.0").int(2).int(1);
+            w.str("M").int(0).int(0).str("").str("").int(10).bool(false).str("").str("").int(0).int(0).int(0);
+            w.int(7).str("Rex").str("").str("1 2 3").int(1).int(5).int(5).str("0.0").int(4).int(2);
+            w.int(1).int(42).str("Neo").int(0);
+            for _ in 0..6 {
+                w.bool(false);
+            }
+            w.int(1).short(-1).short(-1);
+        });
+        let units = parse_units(&mut Reader::new(&b)).unwrap();
+        assert_eq!(units.iter().map(|u| u.kind).collect::<Vec<_>>(), vec![UnitKind::User, UnitKind::Pet]);
+    }
+
+    #[test]
     fn user_unit() {
         let b = body(|w| {
             w.int(1);
