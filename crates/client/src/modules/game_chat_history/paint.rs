@@ -1,0 +1,128 @@
+use avatar::compose::{Composer, Placed};
+use render::{Blend, Clip, DrawList, Quad, TexRect};
+
+use super::buffer::{ChatLine, ENTRY_VERTICAL_OVERLAP, Entry, EntryKind, EntrySize, HistoryBuffer};
+use super::tray::TIMESTAMP_FIXED_WIDTH;
+use crate::content::{AvatarContent, ChatSkins};
+use crate::engine::assets::AssetStore;
+use crate::engine::text::{FontFace, Style, TextCache};
+use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter};
+use crate::view::nine_slice;
+
+const LEFT_MARGIN: i32 = 3;
+const ENTRY_TOP_PADDING: i32 = 3;
+const BUBBLE_MAX_WIDTH: f32 = 350.0 - 15.0;
+const ROOM_CHANGE_TOP_MARGIN: i32 = 4;
+const ROOM_CHANGE_NAME_X: i32 = TIMESTAMP_FIXED_WIDTH + 20;
+const ROOM_CHANGE_EXTRA: i32 = 5;
+const TEXT_GUTTER: f32 = 2.0;
+const TIMESTAMP: Style = Style::new(FontFace::Ubuntu, 12, 0xA0A0A0);
+const ROOM_NAME: Style = Style::new(FontFace::Ubuntu, 12, 0xFF0000);
+const TRAY_BACKGROUND: (u32, u8) = (0x24231E, 0xA2);
+const SCROLLBAR_BACK_SLICE: [u16; 4] = [2, 2, 5, 5];
+const SCROLLBAR_THUMB_SLICE: [u16; 4] = [2, 2, 1, 1];
+const SCROLLBAR_THUMB_X: f32 = 2.0;
+pub const TRAY_BAR: &str = "tray_bar";
+pub const TRAY_HANDLE_CLOSE: &str = "tray_handle_close";
+pub const SCROLLBAR_BACK: &str = "scrollbar_back";
+const SCROLLBAR_THUMB: &str = "scrollbar_thumb";
+const ROOM_CHANGE: &str = "room_change";
+
+pub struct HistoryPainter<'a> {
+    pub skins: &'a ChatSkins,
+    pub avatar: &'a AvatarContent,
+    pub assets: &'a mut AssetStore,
+    pub text: &'a mut TextCache,
+    pub composer: &'a mut Composer,
+    pub parts: &'a mut Vec<Placed>,
+}
+
+impl HistoryPainter<'_> {
+    pub fn image(&mut self, asset: &str) -> Option<TexRect> {
+        let bundle = &self.skins.bundle;
+        self.assets.image(asset, || bundle.url(asset)).filter(|t| t.w > 0)
+    }
+
+    fn bubble(&mut self, out: &mut DrawList, line: &ChatLine, x: f32, y: f32) -> f32 {
+        let bubble = Bubble {
+            name: &line.name,
+            text: &line.text,
+            style: line.style,
+            figure: (!line.figure.is_empty()).then_some(line.figure.as_slice()),
+            user_x: x,
+        };
+        let mut painter = BubblePainter { skins: self.skins, avatar: self.avatar, assets: self.assets, text: self.text, out };
+        let anchor = Anchor::Left { x, max_width: BUBBLE_MAX_WIDTH };
+        painter.paint_anchored(bubble, anchor, y, self.composer, self.parts).extent
+    }
+
+    pub fn measure(&mut self, buffer: &mut HistoryBuffer, scratch: &mut DrawList) {
+        for entry in buffer.entries_mut().filter(|e| e.size.is_none()) {
+            entry.size = match &entry.kind {
+                EntryKind::Chat(line) => {
+                    let extent = self.bubble(scratch, line, 0.0, 0.0).round() as i32;
+                    scratch.clear();
+                    (extent > 0).then(|| EntrySize { height: extent, overlap_y: self.skins.style(line.style).1.overlap[1] })
+                }
+                EntryKind::RoomChange { .. } => {
+                    let line = self.text.line_height(ROOM_NAME).round() as i32;
+                    Some(EntrySize { height: line + ROOM_CHANGE_EXTRA + ENTRY_VERTICAL_OVERLAP + ROOM_CHANGE_TOP_MARGIN, overlap_y: 0 })
+                }
+            };
+        }
+    }
+
+    pub fn entry(&mut self, out: &mut DrawList, entry: &Entry, y: i32) {
+        let x = LEFT_MARGIN;
+        match &entry.kind {
+            EntryKind::Chat(line) => {
+                let overlap_top = self.skins.style(line.style).1.overlap[1];
+                let stamp_y = ENTRY_TOP_PADDING.max(ENTRY_TOP_PADDING + overlap_top);
+                self.label(out, TIMESTAMP, x, y + stamp_y, &entry.stamp);
+                self.bubble(out, line, (x + TIMESTAMP_FIXED_WIDTH) as f32, y as f32);
+            }
+            EntryKind::RoomChange { name } => {
+                if let Some(icon) = self.image(ROOM_CHANGE) {
+                    let at = (x + TIMESTAMP_FIXED_WIDTH, y + 1 + ROOM_CHANGE_TOP_MARGIN);
+                    out.push(Quad::sprite(icon, at.0 as f32, at.1 as f32, false));
+                }
+                self.label(out, TIMESTAMP, x, y + ROOM_CHANGE_TOP_MARGIN, &entry.stamp);
+                self.label(out, ROOM_NAME, x + ROOM_CHANGE_NAME_X, y + ROOM_CHANGE_TOP_MARGIN, name);
+            }
+        }
+    }
+
+    fn label(&mut self, out: &mut DrawList, style: Style, x: i32, y: i32, text: &str) {
+        self.text.draw(out, style, x as f32 + TEXT_GUTTER, y as f32 + TEXT_GUTTER, text);
+    }
+
+    pub fn background(&mut self, out: &mut DrawList, width: i32, height: i32) {
+        let (color, alpha) = TRAY_BACKGROUND;
+        out.push(Quad::sprite(self.text.white, 0.0, 0.0, false).scaled(width as f32, height as f32).tint(color, alpha));
+    }
+
+    pub fn chrome(&mut self, out: &mut DrawList, width: i32, height: i32, handle_y: i32) {
+        let Some(bar) = self.image(TRAY_BAR) else { return };
+        out.push(Quad::sprite(bar, width as f32, 0.0, false).scaled(bar.w as f32, height as f32));
+        if let Some(handle) = self.image(TRAY_HANDLE_CLOSE) {
+            out.push(Quad::sprite(handle, (width + bar.w as i32) as f32, handle_y as f32, false));
+        }
+    }
+
+    pub fn scrollbar(&mut self, out: &mut DrawList, x: i32, height: i32, thumb: (i32, i32)) {
+        if let Some(back) = self.image(SCROLLBAR_BACK) {
+            nine_slice(out, back, SCROLLBAR_BACK_SLICE, [x as f32, 0.0, back.w as f32, height as f32], 0xFFFFFF, Blend::Normal);
+        }
+        if let Some(knob) = self.image(SCROLLBAR_THUMB) {
+            let rect = [x as f32 + SCROLLBAR_THUMB_X, thumb.0 as f32, knob.w as f32, thumb.1 as f32];
+            nine_slice(out, knob, SCROLLBAR_THUMB_SLICE, rect, 0xFFFFFF, Blend::Normal);
+        }
+    }
+}
+
+pub fn clip_from(out: &mut DrawList, start: usize, width: i32, height: i32) {
+    let clip = Clip::Rect { x: 0.0, y: 0.0, w: width as f32, h: height as f32 };
+    for q in out.quads[start..].iter_mut().filter(|q| q.clip == Clip::None) {
+        q.clip = clip;
+    }
+}

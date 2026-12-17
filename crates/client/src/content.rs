@@ -98,6 +98,7 @@ pub struct BubbleSkin {
     pub pointer_y: i32,
     pub face: Option<[i32; 2]>,
     pub margins: [i32; 4],
+    pub overlap: [i32; 4],
     pub text_color: u32,
     pub font_size: u16,
     pub anonymous: bool,
@@ -126,6 +127,7 @@ impl BubbleSkin {
                 "pointerY" => skin.pointer_y = n(0) as i32,
                 "faceXY" => skin.face = Some([n(0) as i32, n(1) as i32]),
                 "textFieldMargins" => skin.margins = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],
+                "overlapRect" => skin.overlap = [n(0) as i32, n(1) as i32, n(2) as i32, n(3) as i32],
                 "textColorRGB" => skin.text_color = n(0) as u32,
                 "fontSize" => skin.font_size = n(0).max(1) as u16,
                 _ => {}
@@ -331,6 +333,13 @@ pub struct FriendListLayouts {
     pub pagelink: Layout,
 }
 
+pub struct RoomToolsLayouts {
+    pub toolbar: Layout,
+    pub history: Layout,
+    pub history_item: Layout,
+    pub share: Layout,
+}
+
 pub struct MessengerLayouts {
     pub window: Layout,
     pub chat_bubble: Layout,
@@ -359,7 +368,7 @@ pub struct UiContent {
     pub hotel_view: Layout,
     pub friend_facebook: Layout,
     pub purse: Layout,
-    pub room_tools: Layout,
+    pub room_tools: RoomToolsLayouts,
     pub event_info: Layout,
     pub navigator: Layout,
     pub inventory: Layout,
@@ -409,7 +418,13 @@ impl UiContent {
         };
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
-        let (avatar_menu, room_tools) = (parse(1, "avatar_menu_widget")?, parse(1, "room_tools_toolbar_xml")?);
+        let avatar_menu = parse(1, "avatar_menu_widget")?;
+        let room_tools = RoomToolsLayouts {
+            toolbar: parse(1, "room_tools_toolbar_xml")?,
+            history: parse(1, "room_tools_history_xml")?,
+            history_item: parse(1, "room_tools_history_item_xml")?,
+            share: parse(1, "share_room_xml")?,
+        };
         let me_menu = parse(2, "me_menu_new_view_xml")?;
         let prog_menu = parse(2, "prog_menu_view_xml")?;
         let (bottom_border, bottom_bar, purse) =
