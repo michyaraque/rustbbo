@@ -181,6 +181,19 @@ pub const EFFECTS: &[Spec] = &[
             0,
         )],
     ),
+    fields(
+        Action,
+        29,
+        &[
+            radio(
+                "wiredfurni.params.choose_type",
+                &[opt(0, "wiredfurni.params.operator.0"), opt(1, "wiredfurni.params.operator.1"), opt(2, "wiredfurni.params.operator.2")],
+                1,
+                0,
+            ),
+            slider(ALTITUDE, 0, Some(0)),
+        ],
+    ),
     plain(Action, 32),
     Spec { force_hide_pick_furni: true, ..plain(Action, 34) },
     plain(Action, 35),

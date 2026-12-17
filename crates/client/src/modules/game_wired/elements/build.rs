@@ -76,6 +76,13 @@ pub(super) const fn time(key: &'static str, converter: Converter, max: i32, offs
     Field::Slider { slider: bar(key, "", converter, (1, max, 1), true), param: 0, default: None, offset }
 }
 
+pub(super) const COMPARISONS: [RadioOption; 3] =
+    [opt(0, "wiredfurni.params.comparison.0"), opt(1, "wiredfurni.params.comparison.1"), opt(2, "wiredfurni.params.comparison.2")];
+
+pub(super) const fn comparison(param: usize) -> Field {
+    radio("wiredfurni.params.comparison_selection", &COMPARISONS, param, 0)
+}
+pub(super) const ALTITUDE: SliderSpec = bar("wiredfurni.params.setaltitude", "altitude", Converter::Hundredth, (0, 8000, 1), true);
 pub(super) const REQUIRE_ALL: &str = "wiredfurni.params.requireall";
 pub(super) const TEAM: &str = "wiredfurni.params.team";
 pub(super) const BOT_NAME: Field = text("wiredfurni.params.bot.name", 32);

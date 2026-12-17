@@ -62,6 +62,16 @@ pub const RULES: &[Spec] = &[
             ),
         ],
     ),
+    fields(
+        Condition,
+        34,
+        &[
+            grid(TEAM, &[line(0, "wiredfurni.params.team.triggerer"), TEAMS[0], TEAMS[1], TEAMS[2], TEAMS[3]], 2, 0, 0),
+            comparison(2),
+            slider(bar("wiredfurni.params.setscore2", "points", Integer, (0, 1000, 1), true), 1, Some(1)),
+        ],
+    ),
+    fields(Condition, 36, &[comparison(1), slider(ALTITUDE, 0, None)]),
     plain(Condition, 39),
     fields(
         Addon,
@@ -138,4 +148,5 @@ pub const RULES: &[Spec] = &[
     plain(Selector, 5),
     plain(Selector, 8),
     plain(Selector, 10),
+    fields(Selector, 16, &[comparison(1), slider(ALTITUDE, 0, Some(0))]),
 ];
