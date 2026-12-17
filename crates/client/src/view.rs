@@ -82,8 +82,21 @@ impl Painter {
     }
 
     pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer], target: Option<Target>) {
+        self.layers_with_image(sheet, None, at, depth, layers, target);
+    }
+
+    pub fn layers_with_image(
+        &mut self,
+        sheet: TexRect,
+        image: Option<TexRect>,
+        at: [f32; 2],
+        depth: f64,
+        layers: &[Layer],
+        target: Option<Target>,
+    ) {
         for l in layers {
-            let Some(tex) = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h) else {
+            let source = if l.external { image } else { Some(sheet) };
+            let Some(tex) = source.and_then(|s| s.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)) else {
                 continue;
             };
             let blend = if l.ink == Ink::Add { Blend::Add } else { Blend::Normal };

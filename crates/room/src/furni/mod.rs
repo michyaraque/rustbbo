@@ -1,4 +1,5 @@
 mod behaviour;
+mod branding;
 mod logic;
 #[cfg(test)]
 mod tests;
@@ -24,6 +25,7 @@ pub struct Layer {
     pub color: u32,
     pub ink: Ink,
     pub ignore_mouse: bool,
+    pub external: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -77,6 +79,7 @@ impl Visualizer {
                 color: size.map_or(0xFFFFFF, |s| s.color(color_id, index)),
                 ink: data.map_or(Ink::Normal, |d| d.ink),
                 ignore_mouse: true,
+                external: false,
             });
         }
     }

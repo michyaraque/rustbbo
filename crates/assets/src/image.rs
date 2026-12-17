@@ -18,6 +18,19 @@ pub struct Rgba {
 
 const GIF_SIGNATURE: &[u8] = b"GIF8";
 
+pub fn half_nearest(src: &Rgba) -> Rgba {
+    let (width, height) = (src.width / 2, src.height / 2);
+    let mut pixels = Vec::with_capacity((width * height * 4) as usize);
+    for y in 0..height {
+        let row = ((2 * y + 1) * src.width) as usize * 4;
+        for x in 0..width {
+            let at = row + (2 * x + 1) as usize * 4;
+            pixels.extend_from_slice(&src.pixels[at..at + 4]);
+        }
+    }
+    Rgba { width, height, pixels }
+}
+
 pub fn decode_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
     if bytes.starts_with(GIF_SIGNATURE) { decode_gif_premultiplied(bytes) } else { decode_png_premultiplied(bytes) }
 }
@@ -75,5 +88,18 @@ pub fn premultiply(rgba: &mut [u8]) {
                 *c = ((*c as u16 * a + 127) / 255) as u8;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn halving_samples_the_pixel_under_each_target_centre() {
+        let pixels = (0..5 * 3).flat_map(|i| [i as u8, 0, 0, 255]).collect();
+        let half = half_nearest(&Rgba { width: 5, height: 3, pixels });
+        assert_eq!((half.width, half.height), (2, 1));
+        assert_eq!(half.pixels.chunks(4).map(|p| p[0]).collect::<Vec<_>>(), vec![6, 8]);
     }
 }
