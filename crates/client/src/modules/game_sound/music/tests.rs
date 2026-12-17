@@ -1,0 +1,147 @@
+use std::sync::Arc;
+
+use proto::messages::{NowPlaying, PlayList, PlayListEntry, SongInfo};
+use sound::decode::Pcm;
+use sound::output::Output;
+use sound::trax::SAMPLES_PER_BAR;
+
+use super::*;
+use crate::modules::game_sound::status::SongPriority;
+
+const PREVIEW: i32 = 3;
+
+fn request(song_id: i32, priority: SongPriority, fade_out: f64) -> SongRequest {
+    SongRequest { song_id, priority, start: 0.0, play_length: 0.0, fade_in: 0.0, fade_out }
+}
+
+fn info(id: i32, data: &str) -> SongInfo {
+    SongInfo { id, code: String::new(), name: format!("song {id}"), data: data.into(), length: 30000, creator: "maker".into() }
+}
+
+fn bar() -> Arc<Pcm> {
+    Arc::new(Pcm::mono(vec![0.1; SAMPLES_PER_BAR as usize]))
+}
+
+fn tick(music: &mut Music, audio: &mut Output, seconds: f64) {
+    let mut finished = Vec::new();
+    music.update(seconds * 1000.0, audio);
+    audio.update(seconds, &mut finished);
+    for voice in finished {
+        music.voice_finished(voice, audio);
+    }
+}
+
+fn deliver_samples(music: &mut Music, audio: &mut Output) {
+    for id in music.sample_requests() {
+        music.sample_arrived(id, Some(bar()));
+    }
+    tick(music, audio, 0.0);
+}
+
+fn ready_song(music: &mut Music, audio: &mut Output, id: i32, data: &str) {
+    music.add_song_info_request(id);
+    music.on_song_info(vec![info(id, data)], audio);
+    deliver_samples(music, audio);
+}
+
+#[test]
+fn a_requested_song_loads_its_samples_then_plays_and_finishes() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    assert!(!music.play_song(request(40, SongPriority::RoomPlaylist, 0.0), &mut audio));
+    tick(&mut music, &mut audio, 1.0);
+    assert_eq!(music.outgoing, vec![Query::SongInfo(vec![40])]);
+    music.on_song_info(vec![info(40, "1:7,2")], &mut audio);
+    assert_eq!(music.playing(), None);
+    assert_eq!(music.sample_requests(), vec![7]);
+    music.sample_arrived(7, Some(bar()));
+    tick(&mut music, &mut audio, 0.0);
+    assert_eq!(music.playing(), Some((0, 40)));
+    tick(&mut music, &mut audio, 4.1);
+    assert_eq!(music.playing(), None);
+}
+
+#[test]
+fn a_failed_sample_clears_the_loading_song() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.add_song_info_request(41);
+    music.on_song_info(vec![info(41, "1:9,1")], &mut audio);
+    assert!(music.loading.is_some());
+    music.sample_requests();
+    music.sample_arrived(9, None);
+    assert!(music.loading.is_none());
+}
+
+#[test]
+fn a_preview_interrupts_the_room_song_which_resumes_afterwards() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    ready_song(&mut music, &mut audio, 1, "1:7,8");
+    ready_song(&mut music, &mut audio, 2, "1:7,1");
+    assert!(music.play_song(request(1, SongPriority::RoomPlaylist, 0.0), &mut audio));
+    assert_eq!(music.playing(), Some((0, 1)));
+    assert!(music.play_song(request(2, SongPriority::PurchasePreview, 0.0), &mut audio));
+    assert_eq!(music.playing(), Some((PREVIEW, 2)));
+    tick(&mut music, &mut audio, 2.5);
+    assert_eq!(music.playing(), Some((0, 1)));
+}
+
+#[test]
+fn stopping_with_a_fade_out_completes_after_the_fade() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    ready_song(&mut music, &mut audio, 3, "1:7,8");
+    music.play_song(request(3, SongPriority::RoomPlaylist, 1.0), &mut audio);
+    music.stop(0, &mut audio);
+    assert_eq!(music.playing(), Some((0, 3)));
+    tick(&mut music, &mut audio, 0.5);
+    assert_eq!(music.playing(), Some((0, 3)));
+    tick(&mut music, &mut audio, 0.6);
+    assert_eq!(music.playing(), None);
+}
+
+#[test]
+fn jukebox_follows_now_playing() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.on_jukebox_init(&mut audio);
+    assert_eq!(music.outgoing, vec![Query::NowPlaying]);
+    ready_song(&mut music, &mut audio, 5, "1:7,8");
+    music.on_now_playing(
+        NowPlaying { current_song_id: 5, current_position: 2, next_song_id: 6, next_position: 3, sync_count: 1500 },
+        &mut audio,
+    );
+    assert_eq!(music.playing(), Some((0, 5)));
+    let Some(RoomPlaylist::Jukebox(j)) = &music.playlist else { panic!("jukebox") };
+    assert!(j.is_playing && j.now_playing == 5 && j.play_position == 2);
+    music.on_now_playing(
+        NowPlaying { current_song_id: -1, current_position: -1, next_song_id: -1, next_position: -1, sync_count: 0 },
+        &mut audio,
+    );
+    let Some(RoomPlaylist::Jukebox(j)) = &music.playlist else { panic!("jukebox") };
+    assert!(!j.is_playing && j.now_playing == -1);
+}
+
+#[test]
+fn sound_machine_requests_its_playlist_then_cycles_songs() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    ready_song(&mut music, &mut audio, 10, "1:7,1");
+    ready_song(&mut music, &mut audio, 11, "1:7,1");
+    music.on_machine_init(&mut audio);
+    music.on_machine_switched(true, &mut audio);
+    assert_eq!(music.outgoing.last(), Some(&Query::SoundMachinePlayList));
+    let entry = |id| PlayListEntry { id, length: 2000, name: String::new(), creator: String::new() };
+    music.on_play_list(PlayList { sync_count: 2500, entries: vec![entry(10), entry(11)] }, &mut audio);
+    assert_eq!(music.playing(), Some((0, 11)));
+    tick(&mut music, &mut audio, 2.5);
+    assert_eq!(music.playing(), Some((0, 10)));
+    music.on_machine_switched(false, &mut audio);
+    assert_eq!(music.playing(), None);
+}
+
+#[test]
+fn disk_inventory_requests_unknown_songs_without_samples() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.on_song_disk_inventory(vec![SongDisk { disk_id: 70, song_id: 12 }]);
+    tick(&mut music, &mut audio, 1.0);
+    assert_eq!(music.outgoing, vec![Query::SongInfo(vec![12])]);
+    music.on_song_info(vec![info(12, "1:7,1")], &mut audio);
+    assert!(music.sample_requests().is_empty());
+    assert!(music.pending_disk_songs.is_empty());
+}

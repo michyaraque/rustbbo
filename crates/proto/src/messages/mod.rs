@@ -10,6 +10,7 @@ mod objects;
 mod pets;
 mod quests;
 mod room;
+mod sound;
 mod units;
 mod wired;
 
@@ -25,6 +26,7 @@ pub use objects::*;
 pub use pets::*;
 pub use quests::*;
 pub use room::*;
+pub use sound::*;
 pub use units::*;
 pub use wired::*;
 

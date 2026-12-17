@@ -115,6 +115,7 @@ impl DemoRoom {
     pub fn new(furnidata: &Furnidata) -> Self {
         let mut furni = FURNI
             .iter()
+            .chain(super::music::FURNI)
             .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
             .collect();
         let wired = super::wired::DemoWired::place(furnidata, &mut furni);
