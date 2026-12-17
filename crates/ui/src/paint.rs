@@ -138,8 +138,8 @@ impl<'a, S: Skins> Painter<'a, S> {
             (true, true) => inherited.forced,
             (true, false) => None,
         };
-        let bounded = sized_by_text && node.width_limits.1 > 0;
-        let clip = if ((own_context || node.clipping) && !sized_by_text) || bounded { narrow(outer, rect) } else { outer };
+        let fixed_field = sized_by_text && &*node.kind != "label" && node.var("auto_size").is_none_or(|a| a == "none");
+        let clip = if ((own_context || node.clipping) && !sized_by_text) || fixed_field { narrow(outer, rect) } else { outer };
         let forced = match (own_context, node.clipping) {
             (true, true) => Some(Rect::new(rect.x, rect.y, OPEN_EXTENT, OPEN_EXTENT)),
             (true, false) => None,
