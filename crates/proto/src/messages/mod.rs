@@ -53,6 +53,40 @@ mod tests {
     }
 
     #[test]
+    fn stuff_values_keep_their_typed_payload() {
+        let ints = body(|w| {
+            w.int(5).int(3).int(1).int(140).int(200);
+        });
+        let data = StuffData::parse(&mut Reader::new(&ints)).unwrap();
+        assert_eq!((data.state.as_str(), data.values.int(1)), ("1", Some(140)));
+        let votes = body(|w| {
+            w.int(3).str("1").int(42);
+        });
+        assert_eq!(StuffData::parse(&mut Reader::new(&votes)).unwrap().values, StuffValues::VoteResult(42));
+        let map = body(|w| {
+            w.int(1).int(2).str("imageUrl").str("https://example.test/a.png").str("state").str("0");
+        });
+        assert_eq!(StuffData::parse(&mut Reader::new(&map)).unwrap().values.get("imageUrl"), Some("https://example.test/a.png"));
+    }
+
+    #[test]
+    fn floor_heightmap_carries_area_hides_and_item_states_their_flags() {
+        let b = body(|w| {
+            w.bool(false).int(-1).str("x0\r").int(1).int(9).bool(true).int(1).int(2).int(3).int(4).bool(true).int(-1).int(-1).float(0.0);
+        });
+        let m = FloorHeightMap::parse(&mut Reader::new(&b)).unwrap();
+        assert_eq!(m.area_hides, vec![AreaHide { furni_id: 9, on: true, root_x: 1, root_y: 2, width: 3, length: 4, invert: true }]);
+        let states = body(|w| {
+            w.bool(true).bool(false).bool(false).bool(true);
+        });
+        assert!(ConfigurationItemStates::parse(&mut Reader::new(&states)).unwrap().invisible_furni);
+        let short = body(|w| {
+            w.bool(false);
+        });
+        assert!(!ConfigurationItemStates::parse(&mut Reader::new(&short)).unwrap().invisible_furni);
+    }
+
+    #[test]
     fn floor_object_with_map_stuff_and_serial() {
         let b = body(|w| {
             w.int(0);
