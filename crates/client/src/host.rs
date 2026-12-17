@@ -76,6 +76,7 @@ pub enum Event {
     WiredUserClickHandled { index: i32, open_menu: bool },
     WiredAchievementsUpdated,
     FurnitureLabelSettings { furni_id: i32 },
+    WiredMenu(crate::modules::game_wired_menu::MenuLink),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +112,9 @@ pub enum AlertKind {
 pub enum ConfirmAction {
     ReplenishRespect,
     IgnoreUser(i32),
+    WiredRollback,
+    WiredDeleteAllHolders,
+    WiredLockAllChests,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

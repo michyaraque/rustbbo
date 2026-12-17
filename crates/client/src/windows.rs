@@ -113,19 +113,13 @@ fn draw_line(cache: &mut TextCache, out: &mut DrawList, style: Style, spec: &Tex
     width
 }
 
-fn wrap_lines(cache: &mut TextCache, style: Style, text: &str, width: f32) -> Vec<String> {
+fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str, width: f32) -> Vec<&'t str> {
     let mut lines = Vec::new();
-    for paragraph in text.split('\n') {
-        let mut line = String::new();
-        for word in paragraph.split(' ') {
-            let candidate = if line.is_empty() { word.to_string() } else { format!("{line} {word}") };
-            if !line.is_empty() && cache.width(style, &candidate).round() > width.round() {
-                lines.push(std::mem::replace(&mut line, word.to_string()));
-            } else {
-                line = candidate;
-            }
+    for paragraph in ui::wrap::paragraphs(text) {
+        match width.is_finite() {
+            true => ui::wrap::wrap_paragraph(paragraph, width.max(1.0), |s| cache.width(style, s), &mut lines),
+            false => lines.push(paragraph),
         }
-        lines.push(line);
     }
     lines
 }
@@ -141,8 +135,8 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
             if y >= (rect.y + rect.h) as f32 {
                 break;
             }
-            let x = line_x(rect, spec.align, cache.width(style, &line));
-            end = Some((x + draw_line(cache, out, style, spec, (x, y), &line), y));
+            let x = line_x(rect, spec.align, cache.width(style, line));
+            end = Some((x + draw_line(cache, out, style, spec, (x, y), line), y));
             y += line_height;
         }
         if spec.caret
@@ -153,12 +147,37 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
         }
         return;
     }
-    let width = cache.width(style, text);
+    let text = ui::wrap::single_line(text);
+    let width = cache.width(style, &text);
     let y = rect.y as f32 + GUTTER;
     let x = line_x(rect, spec.align, width);
-    draw_line(cache, out, style, spec, (x, y), text);
+    draw_line(cache, out, style, spec, (x, y), &text);
     if spec.caret && cache.caret_visible {
         out.push(Quad::sprite(cache.white, x + width, y, false).scaled(1.0, line_height).tint(spec.color, 255));
+    }
+}
+
+fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, spec: &TextSpec) {
+    let runs = ui::paint::html_runs(html);
+    let base = style(spec, spec.color);
+    let line_height = cache.line_height(base);
+    let run_style = |r: &ui::paint::HtmlRun| Style {
+        face: FontFace::of(spec.face, spec.bold || r.bold, spec.italic),
+        color: r.color.unwrap_or(spec.color),
+        ..base
+    };
+    let lines = runs.last().map_or(0, |r| r.line + 1);
+    let mut y = rect.y as f32 + GUTTER;
+    for line in 0..lines {
+        if !spec.multiline && line > 0 {
+            break;
+        }
+        let width: f32 = runs.iter().filter(|r| r.line == line).map(|r| cache.width(run_style(r), &r.text)).sum();
+        let mut x = line_x(rect, spec.align, width);
+        for r in runs.iter().filter(|r| r.line == line) {
+            x += draw_line(cache, out, run_style(r), spec, (x, y), &r.text);
+        }
+        y += line_height;
     }
 }
 
@@ -206,7 +225,7 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let width = (node.rect.w - left - right) as f32 - 2.0 * GUTTER;
     let lines = match (spec.wrap, spec.multiline) {
         (true, _) => wrap_lines(cache, style, &node.caption, width).len(),
-        (false, true) => node.caption.split('\n').count(),
+        (false, true) => ui::wrap::paragraphs(&node.caption).count(),
         (false, false) => 1,
     };
     (lines as f32 * cache.line_height(style)).round() as i32
@@ -215,7 +234,7 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
 pub fn widest_line(ui: &UiContent, cache: &mut TextCache, node: &Node) -> f32 {
     let spec = ui::paint::text_spec(node, &ui.theme.text);
     let style = style(&spec, 0);
-    node.caption.split('\n').map(|line| cache.width(style, line)).fold(0.0, f32::max)
+    ui::wrap::paragraphs(&node.caption).map(|line| cache.width(style, line)).fold(0.0, f32::max)
 }
 
 pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
@@ -229,7 +248,15 @@ pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut Text
         let line = text.line_height(style);
         match wrap {
             Some(width) => (width, (wrap_lines(text, style, caption, width as f32).len() as f32 * line).round() as i32),
-            None => (text.width(style, caption).round() as i32, line.round() as i32),
+            None if spec.multiline => {
+                let (mut widest, mut lines) = (0.0f32, 0);
+                for paragraph in ui::wrap::paragraphs(caption) {
+                    widest = widest.max(text.width(style, paragraph));
+                    lines += 1;
+                }
+                (widest.round() as i32, (lines as f32 * line).round() as i32)
+            }
+            None => (text.width(style, &ui::wrap::single_line(caption)).round() as i32, line.round() as i32),
         }
     });
 }
@@ -328,6 +355,15 @@ impl<'a> WindowPainter<'a> {
                     Command::Fill { rect, color, effect } => {
                         let quad = Quad::sprite(self.text.white, rect.x as f32, rect.y as f32, false).scaled(rect.w as f32, rect.h as f32);
                         push(self.out, quad, color, &effect);
+                    }
+                    Command::Html { rect, html, spec } => {
+                        let start = self.out.quads.len();
+                        draw_html(self.text, self.out, rect, html, &spec);
+                        if spec.alpha < 1.0 {
+                            for q in &mut self.out.quads[start..] {
+                                q.color[3] = (q.color[3] as f32 * spec.alpha).round() as u8;
+                            }
+                        }
                     }
                     Command::Text { rect, text, spec } => {
                         let start = self.out.quads.len();
