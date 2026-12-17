@@ -11,7 +11,7 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 |---|---|---|
 | files | 6254 | 553 |
 | non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 109 394 |
-| largest file | | 972 lines; 18 files over the 600 hard limit, see phase E |
+| largest file | | 963 lines; 17 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -165,7 +165,7 @@ Phase D, the rest of the hotel
 - [x] notifications, help (call for help); moderation tool still missing
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view), game_variable_fx renderers/level.rs
+- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view)
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
