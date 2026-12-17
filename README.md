@@ -20,6 +20,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--client-assets <url>` | client bundles (default the reference's `src/assets` on GitHub) |
 | `--demo` | start a local hotel that speaks the real protocol |
 | `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
+| `--open <icon> [--click x,y] [--type text]` | snapshot script: open a toolbar window, then click and type in order |
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
 | `--stats` | show the fps, quad and atlas line at the top |
 
@@ -56,6 +57,8 @@ load-later, autoload priority, packets, draw layer). They share a typed `State`,
 Working: login handshake and encryption, room entry, floors and walls with their materials, stairs, floor and wall
 furniture with animation, avatars with walking, chat with the original bubble skins, the original chat input window,
 pixel-exact text, integer zoom, tile picking and walking, sitting, lying, gestures, dances, hand items, the avatar and
-furni menus, the in-room HUD (bottom bar with the me icon, friend bar, purse, room tools), the offline demo hotel.
+furni menus, the in-room HUD (bottom bar with the me icon, friend bar, purse, room tools), the navigator, the
+furni inventory with placement, the catalogue (front page, navigation tree, search, room previewer, purchases),
+alerts, the offline demo hotel.
 
-Not yet: landscapes and window masks, effects, pets, navigator, catalog, inventory and the other windows, sound.
+Not yet: landscapes and window masks, effects, pets, gifts, friends and messenger, the other windows, sound.
