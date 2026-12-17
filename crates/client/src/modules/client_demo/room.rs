@@ -195,12 +195,12 @@ impl DemoRoom {
             w.int(3);
             let figure = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
             unit(w, UnitSpec { id: 1, name: "Demo", motto: "Rust", figure, index: 0, at: self.me, dir: 2, kind: 1 });
-            w.str("M").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(0).int(0);
+            w.str("M").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
             let figure = "hr-890-42.hd-600-1.ch-635-73.lg-716-66.sh-735-68";
             unit(w, UnitSpec { id: -2, name: "Bot", motto: "beep", figure, index: 1, at: (9, 8), dir: 2, kind: 3 });
             let figure = "hr-3090-45.hd-600-10.ch-665-92.lg-700-110.sh-725-62";
             unit(w, UnitSpec { id: 2, name: "Alma", motto: "hola", figure, index: 2, at: (11, 4), dir: 6, kind: 1 });
-            w.str("F").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(0).int(0);
+            w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
         })?;
         out.send("Dance", |w| {
             w.int(2).int(1);

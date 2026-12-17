@@ -26,16 +26,6 @@ pub struct RoomUnit {
     pub sex: String,
 }
 
-fn worn(r: &mut Reader) -> WireResult<()> {
-    r.str()?;
-    for _ in 0..r.int()?.max(0) {
-        r.int()?;
-        r.int()?;
-        r.int()?;
-    }
-    Ok(())
-}
-
 impl RoomUnit {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let web_id = r.int()?;
@@ -57,8 +47,6 @@ impl RoomUnit {
                 r.str()?;
                 r.int()?;
                 r.bool()?;
-                r.str()?;
-                worn(r)?;
                 r.int()?;
                 r.int()?;
                 UnitKind::User
