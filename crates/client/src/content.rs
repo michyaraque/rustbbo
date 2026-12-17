@@ -267,6 +267,27 @@ pub struct CatalogLayouts {
     pub confirmation: Layout,
 }
 
+pub struct FriendListLayouts {
+    pub window: Layout,
+    pub tab_content: Layout,
+    pub friend_entry: Layout,
+    pub friends_footer: Layout,
+    pub requests_footer: Layout,
+    pub search_footer: Layout,
+    pub request_entry: Layout,
+    pub search_entry: Layout,
+    pub remove_confirm: Layout,
+    pub invite_confirm: Layout,
+    pub pagelink: Layout,
+}
+
+pub struct MessengerLayouts {
+    pub window: Layout,
+    pub chat_bubble: Layout,
+    pub input: Layout,
+    pub timestamp: Layout,
+}
+
 pub struct UiContent {
     pub theme: Theme,
     pub templates: Templates,
@@ -300,6 +321,8 @@ pub struct UiContent {
     pub style_menu: Layout,
     pub style_cell: Layout,
     pub font_cell: Layout,
+    pub friend_list: FriendListLayouts,
+    pub messenger: MessengerLayouts,
 }
 
 impl UiContent {
@@ -313,6 +336,8 @@ impl UiContent {
             Bundle::load(http, root, "new-navigator")?,
             Bundle::load(http, root, "inventory-com")?,
             Bundle::load(http, root, "catalog-com")?,
+            Bundle::load(http, root, "friend-list-com")?,
+            Bundle::load(http, root, "messenger-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -358,6 +383,25 @@ impl UiContent {
             parse(1, "chatinput_chatstyle_template_xml")?,
             parse(1, "chatinput_chatfontsize_template_xml")?,
         );
+        let friend_list = FriendListLayouts {
+            window: parse(8, "main_window_xml")?,
+            tab_content: parse(8, "tab_content_xml")?,
+            friend_entry: parse(8, "friend_entry_xml")?,
+            friends_footer: parse(8, "friends_footer_xml")?,
+            requests_footer: parse(8, "friend_requests_footer_xml")?,
+            search_footer: parse(8, "search_footer_xml")?,
+            request_entry: parse(8, "friend_request_entry_xml")?,
+            search_entry: parse(8, "search_entry_xml")?,
+            remove_confirm: parse(8, "friend_remove_confirm_xml")?,
+            invite_confirm: parse(8, "room_invite_confirm_xml")?,
+            pagelink: parse(8, "pagelink_xml")?,
+        };
+        let messenger = MessengerLayouts {
+            window: parse(9, "messenger_xml")?,
+            chat_bubble: parse(0, "illumina_chat_bubble_xml")?,
+            input: parse(0, "illumina_input_xml")?,
+            timestamp: parse(0, "updating_timestamp_xml")?,
+        };
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
@@ -392,6 +436,8 @@ impl UiContent {
             style_menu,
             style_cell,
             font_cell,
+            friend_list,
+            messenger,
         })
     }
 

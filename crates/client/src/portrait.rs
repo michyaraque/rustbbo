@@ -22,14 +22,24 @@ impl AssetSource for StoreSource<'_> {
 pub enum FaceIcon {
     MeMenu,
     FriendBar,
+    FriendList,
 }
+
+pub const LIST_FACE_SIZE: i32 = 20;
 
 impl FaceIcon {
     fn portrait(self) -> (Portrait, (i32, i32)) {
         match self {
             FaceIcon::MeMenu => (Portrait { scale: Scale::Large, dir: 3, head_only: false }, (21, 30)),
             FaceIcon::FriendBar => (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28)),
+            FaceIcon::FriendList => {
+                (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28 - (LIST_FACE_SIZE * 2 - ICON_SIZE) / 2))
+            }
         }
+    }
+
+    fn zoom(self) -> f32 {
+        if self == FaceIcon::FriendList { 0.5 } else { 1.0 }
     }
 
     fn clip(self) -> Clip {
@@ -37,6 +47,7 @@ impl FaceIcon {
         match self {
             FaceIcon::MeMenu => Clip::Circle { cx: half, cy: half, r: CIRCLE_RADIUS },
             FaceIcon::FriendBar => Clip::Rect { x: 0.0, y: 0.0, w: ICON_SIZE as f32, h: ICON_SIZE as f32 },
+            FaceIcon::FriendList => Clip::Rect { x: 0.0, y: 0.0, w: LIST_FACE_SIZE as f32, h: LIST_FACE_SIZE as f32 },
         }
     }
 }
@@ -65,7 +76,10 @@ impl Faces<'_> {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let (x, y) = (p.x - ox - crop.0, p.y - oy - crop.1);
-            out.push(Quad::sprite(tex, x as f32, y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255).clip(icon.clip()));
+            let zoom = icon.zoom();
+            let quad = Quad::sprite(tex, (x as f32 * zoom).floor(), (y as f32 * zoom).floor(), p.mirrored)
+                .scaled(tex.w as f32 * zoom, tex.h as f32 * zoom);
+            out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255).clip(icon.clip()));
         }
     }
 }
