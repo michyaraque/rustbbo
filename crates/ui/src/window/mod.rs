@@ -315,7 +315,7 @@ impl Window {
         {
             let target = target::under(&self.root, self.origin, (x, y));
             if let Some(t) = &target {
-                frame.activate(self.id);
+                frame.activate_pressed(self.id);
                 self.scale = ScaleDrag::begin(&self.root, t, (x, y));
             }
             self.press_down(target);
