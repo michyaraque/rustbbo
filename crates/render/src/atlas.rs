@@ -80,9 +80,11 @@ fn bind(device: &wgpu::Device, layout: &wgpu::BindGroupLayout, sampler: &wgpu::S
     })
 }
 
+pub const MAX_PAGE_SIZE: u32 = 2048;
+
 impl Atlas {
     pub fn new(device: &wgpu::Device, layout: wgpu::BindGroupLayout) -> Self {
-        let page_size = device.limits().max_texture_dimension_2d.min(2048);
+        let page_size = device.limits().max_texture_dimension_2d.min(MAX_PAGE_SIZE);
         let max_layers = device.limits().max_texture_array_layers.min(u16::MAX as u32 - 1);
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("atlas sampler"),
