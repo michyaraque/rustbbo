@@ -12,6 +12,7 @@ pub mod game_catalog;
 pub mod game_chat;
 pub mod game_friend_bar;
 pub mod game_furni;
+pub mod game_groups;
 pub mod game_hotel_view;
 pub mod game_infostand;
 pub mod game_inventory;
@@ -52,5 +53,6 @@ pub fn register(modules: &mut Modules) {
         .register::<game_session::Session>()
         .register::<game_walk::Walk>()
         .register::<game_wall_items::WallItems>()
-        .register::<game_chat::Chat>();
+        .register::<game_chat::Chat>()
+        .register::<game_groups::Groups>();
 }

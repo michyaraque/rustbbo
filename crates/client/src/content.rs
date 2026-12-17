@@ -267,6 +267,14 @@ pub struct CatalogLayouts {
     pub confirmation: Layout,
 }
 
+pub struct GroupLayouts {
+    pub info_window: Layout,
+    pub info: Layout,
+    pub room_info: Layout,
+    pub members_window: Layout,
+    pub member_entry: Layout,
+}
+
 pub struct UiContent {
     pub theme: Theme,
     pub templates: Templates,
@@ -295,6 +303,7 @@ pub struct UiContent {
     pub room_tag: Layout,
     pub room_property: Layout,
     pub catalog: CatalogLayouts,
+    pub groups: GroupLayouts,
     pub alert: Layout,
     pub confirm: Layout,
     pub style_menu: Layout,
@@ -313,6 +322,7 @@ impl UiContent {
             Bundle::load(http, root, "new-navigator")?,
             Bundle::load(http, root, "inventory-com")?,
             Bundle::load(http, root, "catalog-com")?,
+            Bundle::load(http, root, "groups-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -352,6 +362,14 @@ impl UiContent {
             grid_item_multi: parse(7, "grid_item_with_price_multi")?,
             confirmation: parse(7, "purchase_confirmation")?,
         };
+        let groups_bundle = bundles.iter().position(|b| b.url("group_info_window").is_some()).unwrap_or_default();
+        let groups = GroupLayouts {
+            info_window: parse(groups_bundle, "group_info_window")?,
+            info: parse(groups_bundle, "group")?,
+            room_info: parse(groups_bundle, "group_room_info")?,
+            members_window: parse(groups_bundle, "guild_members_window")?,
+            member_entry: parse(groups_bundle, "member_entry")?,
+        };
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let (style_menu, style_cell, font_cell) = (
             parse(1, "styleselector_menu_new_xml")?,
@@ -387,6 +405,7 @@ impl UiContent {
             purse,
             room_tools,
             catalog,
+            groups,
             alert,
             confirm,
             style_menu,

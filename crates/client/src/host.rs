@@ -347,6 +347,7 @@ pub struct HudLayout {
     pub toolbar_area: i32,
     pub friend_bar: i32,
     pub room_tools_right: i32,
+    pub room_group_info: i32,
     pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
     pub bounce: Option<(ToolbarIcon, i32)>,
 }

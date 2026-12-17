@@ -68,4 +68,25 @@ impl Faces<'_> {
             out.push(Quad::sprite(tex, x as f32, y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255).clip(icon.clip()));
         }
     }
+
+    pub fn cropped_head(&mut self, composer: &mut Composer, figure: &[FigureEntry], out: &mut Vec<Quad>) {
+        out.clear();
+        let inputs = self.avatar.inputs();
+        let (map, gamedata) = (&self.avatar.map, self.gamedata);
+        let assets = &mut *self.assets;
+        composer.libraries(&inputs, figure, Pose::default(), |lib| {
+            let (name, rev) = (map.name(lib), map.revision(lib));
+            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        });
+        let (portrait, _) = FaceIcon::FriendBar.portrait();
+        let mut parts: Vec<Placed> = Vec::new();
+        composer.compose_portrait(&inputs, &StoreSource(self.assets), figure, portrait, &mut parts);
+        let left = parts.iter().map(|p| p.x).min().unwrap_or(0);
+        let top = parts.iter().map(|p| p.y).min().unwrap_or(0);
+        for p in &parts {
+            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            out.push(Quad::sprite(tex, (p.x - left) as f32, (p.y - top) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
+        }
+    }
 }

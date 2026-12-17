@@ -150,6 +150,10 @@ impl AssetStore {
         }
     }
 
+    pub fn contains(&self, key: &str) -> bool {
+        self.slots.contains_key(key)
+    }
+
     pub fn is_failed(&self, key: &str) -> bool {
         matches!(self.slots.get(key), Some(Slot::Failed))
     }
