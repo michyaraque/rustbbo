@@ -5,6 +5,7 @@ use super::Inventory;
 use super::pets::{Location, MONSTERPLANT, type_label};
 use super::view::{Category, Menu, PET_PREFIX, Phase, Thumb};
 use crate::host::{Ctx, Placement};
+use crate::pet_image::{self, PetLook};
 
 pub const FILTER_FIELD: &str = "pet_filter";
 const GRID: &str = "grid";
@@ -18,6 +19,13 @@ const BUTTON_GAP: i32 = 4;
 const INFO_GAP: i32 = 5;
 const DESCRIPTION_GAP: i32 = 24;
 const THUMB_SIZE: f32 = 40.0;
+const HORSE: i32 = 15;
+const COW: i32 = 35;
+const GNOME: i32 = 26;
+const LEPRECHAUN: i32 = 27;
+const MONSTERPLANT_GROWN_LEVEL: i32 = 7;
+const MONSTERPLANT_GROWN: &str = "std";
+const MONSTERPLANT_GROWING: &str = "grw";
 
 pub fn thumb(id: i32) -> String {
     format!("{PET_PREFIX}{id}")
@@ -187,7 +195,7 @@ impl Inventory {
         view.window.arrange();
     }
 
-    pub(super) fn layout_pet_preview(&mut self, ctx: &Ctx) {
+    pub(super) fn layout_pet_preview(&mut self, ctx: &mut Ctx) {
         let white = ctx.state.text.white;
         self.placeholders.clear();
         let Some(view) = self.view.as_mut() else { return };
@@ -222,15 +230,84 @@ impl Inventory {
             Quad::sprite(white, x, y, false).scaled(PLACEHOLDER_SIZE * scale, PLACEHOLDER_SIZE * scale).tint(PLACEHOLDER_COLOR, 255)
         };
         let offset = ((THUMB_SIZE - PLACEHOLDER_SIZE) / 2.0).floor();
+        let grid = view.tab_rect(Category::Pets, GRID);
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let assets = &mut ctx.state.assets;
         for p in &self.pets.pets {
-            self.placeholders.push((slot(p.id), vec![square(offset, offset, 1.0)]));
+            let shown = match (grid, view.tab_rect(Category::Pets, &thumb(p.id))) {
+                (Some(grid), Some(r)) => grid.intersect(r).w > 0 && grid.intersect(r).h > 0,
+                _ => false,
+            };
+            let mut quads = Vec::new();
+            let rendered = if shown { self.pet_images.render(assets, &boot.gamedata, thumb_look(p).look(), &mut quads) } else { None };
+            match rendered {
+                Some(size) => {
+                    let center = |side: i32| (THUMB_SIZE / 2.0 - side as f32 / 2.0) as i32 as f32;
+                    pet_image::place(&mut quads, center(size.w), center(size.h), 1.0);
+                }
+                None => quads.push(square(offset, offset, 1.0)),
+            }
+            self.placeholders.push((slot(p.id), quads));
         }
-        if let (Some(image), Some(_)) = (image, self.pets.selected_pet()) {
+        if let (Some(image), Some(pet)) = (image, self.pets.selected_pet()) {
             let (w, h) = (image.w as f32, image.h as f32);
-            let scale = (w / PLACEHOLDER_SIZE).min(h / PLACEHOLDER_SIZE).min(1.0);
-            let x = ((w - PLACEHOLDER_SIZE * scale) / 2.0).floor();
-            let y = ((h - PLACEHOLDER_SIZE * scale) / 2.0).floor();
-            self.placeholders.push((PREVIEW_IMAGE.to_string(), vec![square(x, y, scale)]));
+            let mut quads = Vec::new();
+            match self.pet_images.render(assets, &boot.gamedata, preview_look(pet).look(), &mut quads) {
+                Some(size) => {
+                    let scale = (w / size.w as f32).min(h / size.h as f32).min(1.0);
+                    let x = ((w - size.w as f32 * scale) / 2.0).floor();
+                    let y = ((h - size.h as f32 * scale) / 2.0).floor();
+                    pet_image::place(&mut quads, x, y, scale);
+                }
+                None => {
+                    let scale = (w / PLACEHOLDER_SIZE).min(h / PLACEHOLDER_SIZE).min(1.0);
+                    let x = ((w - PLACEHOLDER_SIZE * scale) / 2.0).floor();
+                    let y = ((h - PLACEHOLDER_SIZE * scale) / 2.0).floor();
+                    quads.push(square(x, y, scale));
+                }
+            }
+            self.placeholders.push((PREVIEW_IMAGE.to_string(), quads));
+        }
+    }
+}
+
+fn monsterplant_posture(pet: &PetData) -> String {
+    if pet.level >= MONSTERPLANT_GROWN_LEVEL { MONSTERPLANT_GROWN.to_string() } else { format!("{MONSTERPLANT_GROWING}{}", pet.level) }
+}
+
+fn thumb_look(pet: &PetData) -> PetThumb<'_> {
+    let (scale, direction, full_body) = match pet.type_id() {
+        HORSE | MONSTERPLANT => (32, 2, true),
+        COW => (64, 3, true),
+        GNOME | LEPRECHAUN => (32, 3, true),
+        _ => (64, 3, false),
+    };
+    let posture = (pet.type_id() == MONSTERPLANT).then(|| monsterplant_posture(pet));
+    PetThumb { figure: &pet.figure, direction, scale, full_body, posture }
+}
+
+fn preview_look(pet: &PetData) -> PetThumb<'_> {
+    let monsterplant = pet.type_id() == MONSTERPLANT;
+    let direction = if monsterplant { 2 } else { 4 };
+    PetThumb { figure: &pet.figure, direction, scale: 64, full_body: true, posture: monsterplant.then(|| monsterplant_posture(pet)) }
+}
+
+struct PetThumb<'a> {
+    figure: &'a proto::messages::PetFigure,
+    direction: i32,
+    scale: i32,
+    full_body: bool,
+    posture: Option<String>,
+}
+
+impl PetThumb<'_> {
+    fn look(&self) -> PetLook<'_> {
+        PetLook {
+            figure: self.figure,
+            direction: self.direction * 45,
+            scale: self.scale,
+            full_body: self.full_body,
+            posture: self.posture.as_deref(),
         }
     }
 }

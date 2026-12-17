@@ -192,9 +192,17 @@ impl AnimationState {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+const INITIAL_UPDATE_TIME_MS: f64 = -1000.0;
+
+#[derive(Debug, Clone, Copy)]
 pub struct UpdateClock {
     last: f64,
+}
+
+impl Default for UpdateClock {
+    fn default() -> Self {
+        Self { last: INITIAL_UPDATE_TIME_MS }
+    }
 }
 
 impl UpdateClock {
