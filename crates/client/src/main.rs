@@ -22,6 +22,17 @@ fn app_icon() -> Option<winit::window::Icon> {
     winit::window::Icon::from_rgba(image.pixels, image.width, image.height).ok()
 }
 
+fn window_attributes() -> winit::window::WindowAttributes {
+    let attributes =
+        Window::default_attributes().with_title("Rustbbo").with_window_icon(app_icon()).with_inner_size(PhysicalSize::new(1280, 800));
+    #[cfg(windows)]
+    let attributes = {
+        use winit::platform::windows::WindowAttributesExtWindows;
+        attributes.with_taskbar_icon(app_icon())
+    };
+    attributes
+}
+
 #[derive(Clone)]
 enum Step {
     Click(f32, f32),
@@ -241,12 +252,7 @@ impl App {
     fn create_gpu(event_loop: &ActiveEventLoop) -> Gpu {
         let window = Arc::new(
             event_loop
-                .create_window(
-                    Window::default_attributes()
-                        .with_title("Rustbbo")
-                        .with_window_icon(app_icon())
-                        .with_inner_size(PhysicalSize::new(1280, 800)),
-                )
+                .create_window(window_attributes())
                 .expect("create window"),
         );
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
