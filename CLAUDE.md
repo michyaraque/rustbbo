@@ -24,7 +24,6 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 12. Never test against the live hotel and never put real data (user names, mottos, ids, tickets, cookies, room names, captured traffic) in code, tests, docs or commits. Work from html5, the reference sources and the demo hotel; tests use invented values.
 13. This is a port: no heuristics, guesses or invented behaviour, constants or offsets. Every behaviour, value and layout comes from the reference (html5 sources, its assets and layouts); when the reference does not cover something, stop and say so instead of making it up.
 14. Keep `docs/migration/blueprint.md` current: update its census, mapping and roadmap with every milestone or merge, never let it lag behind the code.
-15. Port work runs in background agents, at most 4 at once, each in its own worktree on a separate area. The main session only coordinates: it assigns tasks, merges the branches and updates the blueprint; it does not solve large things itself.
 
 ## Layout
 
