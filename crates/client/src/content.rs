@@ -389,6 +389,7 @@ pub struct UiContent {
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
     pub settings: crate::layouts::SettingsLayouts,
+    pub room_settings: crate::layouts::RoomSettingsLayouts,
 }
 
 impl UiContent {
@@ -518,6 +519,7 @@ impl UiContent {
             timestamp: parse(0, "updating_timestamp_xml")?,
         };
         let settings = crate::layouts::SettingsLayouts::load(|name| parse(2, name))?;
+        let room_settings = crate::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -562,6 +564,7 @@ impl UiContent {
             friend_list,
             messenger,
             settings,
+            room_settings,
         })
     }
 

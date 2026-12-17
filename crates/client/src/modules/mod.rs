@@ -26,6 +26,7 @@ pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
 pub mod game_room_event;
+pub mod game_room_settings;
 pub mod game_room_tools;
 pub mod game_session;
 pub mod game_settings;
@@ -53,6 +54,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_navigator::Navigator>()
         .register::<game_room::Room>()
         .register::<game_room_tools::RoomTools>()
+        .register::<game_room_settings::RoomSettings>()
         .register::<game_purse::Purse>()
         .register::<game_settings::Settings>()
         .register::<game_room_event::RoomEvent>()

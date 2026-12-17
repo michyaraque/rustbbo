@@ -164,7 +164,10 @@ mod tests {
         assert_eq!(p.wired.ui_style, "volter");
         assert_eq!(p.chat_size, 2);
         assert!(p.free_flow_chat_disabled);
-        assert_eq!(p.chat, ChatPreferences { mode: ChatMode::LineByLine, bubble_width: BubbleWidth::Thin, scroll_speed: ScrollSpeed::Fast });
+        assert_eq!(
+            p.chat,
+            ChatPreferences { mode: ChatMode::LineByLine, bubble_width: BubbleWidth::Thin, scroll_speed: ScrollSpeed::Fast }
+        );
         assert_eq!(p.online_indicator, OnlineIndicator::Nobody);
     }
 
@@ -178,12 +181,18 @@ mod tests {
     #[test]
     fn composers_follow_the_reference_order() {
         let chat = ChatPreferences { mode: ChatMode::LineByLine, bubble_width: BubbleWidth::Wide, scroll_speed: ScrollSpeed::Slow };
-        assert_eq!(body(|w| chat.write(w)), body(|w| {
-            w.bool(false).int(1).int(0).int(2);
-        }));
+        assert_eq!(
+            body(|w| chat.write(w)),
+            body(|w| {
+                w.bool(false).int(1).int(0).int(2);
+            })
+        );
         let wired = WiredPreferences { whisper_disabled: true, ui_style: "x".into(), ..Default::default() };
-        assert_eq!(body(|w| wired.write(w)), body(|w| {
-            w.bool(false).bool(false).bool(false).int(0).bool(true).bool(false).str("x");
-        }));
+        assert_eq!(
+            body(|w| wired.write(w)),
+            body(|w| {
+                w.bool(false).bool(false).bool(false).int(0).bool(true).bool(false).str("x");
+            })
+        );
     }
 }

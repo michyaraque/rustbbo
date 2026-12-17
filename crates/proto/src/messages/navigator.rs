@@ -13,6 +13,7 @@ pub enum DoorMode {
     Password,
     Invisible,
     NoobsOnly,
+    FriendsOnly,
     Other(i32),
 }
 
@@ -24,17 +25,19 @@ impl DoorMode {
             Self::Password => 2,
             Self::Invisible => 3,
             Self::NoobsOnly => 4,
+            Self::FriendsOnly => 7,
             Self::Other(v) => v,
         }
     }
 
-    fn from_wire(v: i32) -> Self {
+    pub fn from_wire(v: i32) -> Self {
         match v {
             0 => Self::Open,
             1 => Self::Doorbell,
             2 => Self::Password,
             3 => Self::Invisible,
             4 => Self::NoobsOnly,
+            7 => Self::FriendsOnly,
             other => Self::Other(other),
         }
     }

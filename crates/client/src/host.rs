@@ -56,6 +56,7 @@ pub enum Event {
     RoomLeft,
     ToggleChatHistory,
     ToggleSettings,
+    ToggleRoomInfo,
     TileClicked { x: i32, y: i32 },
     Selected(Option<Target>),
     Alert(Alert),

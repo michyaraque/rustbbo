@@ -155,7 +155,12 @@ mod tests {
     }
 
     fn view(volumes: Volumes) -> SoundView {
-        let root = Node { kind: "border".into(), rect: Rect::new(1, 1, 312, 170), children: VolumeKind::ALL.map(container).to_vec(), ..Node::default() };
+        let root = Node {
+            kind: "border".into(),
+            rect: Rect::new(1, 1, 312, 170),
+            children: VolumeKind::ALL.map(container).to_vec(),
+            ..Node::default()
+        };
         SoundView::new(&root, volumes)
     }
 

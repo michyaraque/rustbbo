@@ -1,6 +1,5 @@
 mod chat;
 mod config;
-mod drop;
 mod menu;
 mod other;
 mod preferences;
@@ -11,13 +10,13 @@ use proto::messages::{OnlineIndicator, parse_account_preferences};
 use proto::wire::Reader;
 use ui::window::Window;
 
-pub use self::preferences::Preferences;
 use self::chat::ChatView;
 use self::config::Config;
-use self::drop::{DropPopup, Menus};
 use self::menu::Category;
 use self::other::{OtherClick, OtherView, Toggle};
+pub use self::preferences::Preferences;
 use self::sound::{SliderDrag, SoundClick, SoundView};
+use crate::dropdown::{DropPopup, Menus};
 use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::modules::game_sound::SoundRequest;

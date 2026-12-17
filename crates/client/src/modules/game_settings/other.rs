@@ -3,8 +3,8 @@ use ui::skin::State;
 use ui::window::Window;
 
 use super::config::Config;
-use super::drop::{self, Menus};
 use super::preferences::Preferences;
+use crate::dropdown::{self, Menus};
 
 pub const ONLINE_INDICATOR: &str = "online_indicator_preference";
 const OPTIONS: &str = "other_settings_options";
@@ -94,7 +94,7 @@ impl OtherView {
         }
         window.caption("collapse_avatar_actions_label", config.text("memenu.settings.other.avatar.clickthrough", "Click through avatars"));
         let items = INDICATORS.iter().map(|&(key, fallback)| config.text(key, fallback)).collect();
-        drop::populate(&mut window, ONLINE_INDICATOR, items, preferences.online_indicator.wire());
+        dropdown::populate(&mut window, ONLINE_INDICATOR, items, preferences.online_indicator.wire());
         let camera = config.flag(CAMERA_FOLLOW_ENABLED);
         window.show(CAMERA_ROW, camera);
         if camera {
