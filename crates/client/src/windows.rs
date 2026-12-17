@@ -135,9 +135,10 @@ fn wrap_lines(cache: &mut TextCache, style: Style, text: &str, width: f32) -> Ve
 fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
     let style = style(spec, spec.color);
     let line_height = cache.line_height(style);
-    if spec.wrap {
+    if spec.multiline {
         let mut y = rect.y as f32 + GUTTER;
-        for line in wrap_lines(cache, style, text, rect.w as f32 - 2.0 * GUTTER) {
+        let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
+        for line in wrap_lines(cache, style, text, width) {
             if y >= (rect.y + rect.h) as f32 {
                 break;
             }
@@ -198,7 +199,11 @@ pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let style = style(&spec, 0);
     let [left, _, right, _] = node.margins;
     let width = (node.rect.w - left - right) as f32 - 2.0 * GUTTER;
-    let lines = if spec.wrap { wrap_lines(cache, style, &node.caption, width).len() } else { 1 };
+    let lines = match (spec.wrap, spec.multiline) {
+        (true, _) => wrap_lines(cache, style, &node.caption, width).len(),
+        (false, true) => node.caption.split('\n').count(),
+        (false, false) => 1,
+    };
     (lines as f32 * cache.line_height(style)).round() as i32
 }
 

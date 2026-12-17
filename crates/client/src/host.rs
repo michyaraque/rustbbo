@@ -53,6 +53,7 @@ pub enum Event {
     Selected(Option<Target>),
     Alert(Alert),
     FlyToIcon(Box<Flight>),
+    ShowAchievements { category: Option<String> },
 }
 
 #[derive(Debug, Clone)]

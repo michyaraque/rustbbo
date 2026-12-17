@@ -1,5 +1,5 @@
-mod badges;
-mod badges_view;
+pub(crate) mod badges;
+pub(crate) mod badges_view;
 mod bots;
 mod bots_ui;
 mod filter;

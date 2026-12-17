@@ -251,6 +251,15 @@ fn load_templates(http: &Http, bundle: &Bundle, descriptions: &Descriptions) -> 
 
 const IMAGE_LIBRARY: &str = "image.library.url";
 const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
+const QUESTING_LIBRARY: &str = "image.library.questing.url";
+const QUESTING_LIBRARY_REF: &str = "${image.library.questing.url}";
+
+pub struct AchievementLayouts {
+    pub window: Layout,
+    pub category: Layout,
+    pub achievement: Layout,
+    pub progress_bar: Layout,
+}
 
 pub struct CatalogLayouts {
     pub window: Layout,
@@ -272,6 +281,7 @@ pub struct UiContent {
     pub templates: Templates,
     bundles: Vec<Bundle>,
     image_library: String,
+    questing_library: String,
     pub chat_input: Layout,
     pub own_avatar_menu: Layout,
     pub avatar_menu: Layout,
@@ -279,6 +289,7 @@ pub struct UiContent {
     pub bottom_border: Layout,
     pub bottom_bar: Layout,
     pub me_menu: Layout,
+    pub prog_menu: Layout,
     pub friend_bar: Layout,
     pub friend_tab: Layout,
     pub find_tab: Layout,
@@ -300,6 +311,7 @@ pub struct UiContent {
     pub style_menu: Layout,
     pub style_cell: Layout,
     pub font_cell: Layout,
+    pub achievements: AchievementLayouts,
 }
 
 impl UiContent {
@@ -313,6 +325,7 @@ impl UiContent {
             Bundle::load(http, root, "new-navigator")?,
             Bundle::load(http, root, "inventory-com")?,
             Bundle::load(http, root, "catalog-com")?,
+            Bundle::load(http, root, "quest-engine-com")?,
         ];
         let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
@@ -327,6 +340,7 @@ impl UiContent {
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
         let (avatar_menu, room_tools) = (parse(1, "avatar_menu_widget")?, parse(1, "room_tools_toolbar_xml")?);
         let me_menu = parse(2, "me_menu_new_view_xml")?;
+        let prog_menu = parse(2, "prog_menu_view_xml")?;
         let (bottom_border, bottom_bar, purse) =
             (parse(2, "bottom_background_border_xml")?, parse(2, "bottom_bar_left_xml")?, parse(2, "purse_xml")?);
         let (friend_bar, friend_tab, find_tab) =
@@ -358,12 +372,20 @@ impl UiContent {
             parse(1, "chatinput_chatstyle_template_xml")?,
             parse(1, "chatinput_chatfontsize_template_xml")?,
         );
+        let achievements = AchievementLayouts {
+            window: parse(8, "Achievements")?,
+            category: parse(8, "AchievementCategory")?,
+            achievement: parse(8, "Achievement")?,
+            progress_bar: parse(8, "ProgressBar")?,
+        };
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
+        let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
             templates,
             bundles,
             image_library,
+            questing_library,
             event_info,
             navigator,
             inventory,
@@ -378,6 +400,7 @@ impl UiContent {
             bottom_border,
             bottom_bar,
             me_menu,
+            prog_menu,
             friend_bar,
             friend_tab,
             find_tab,
@@ -392,6 +415,7 @@ impl UiContent {
             style_menu,
             style_cell,
             font_cell,
+            achievements,
         })
     }
 
@@ -402,8 +426,12 @@ impl UiContent {
         if name.starts_with("//") {
             return Some(format!("https:{name}"));
         }
+        let library = |root: &str, path: &str| format!("{}/{}", root.trim_end_matches('/'), path.trim_start_matches('/'));
+        if let Some(path) = name.strip_prefix(QUESTING_LIBRARY_REF) {
+            return Some(library(&self.questing_library, path));
+        }
         match name.strip_prefix(IMAGE_LIBRARY_REF) {
-            Some(path) => Some(format!("{}/{}", self.image_library.trim_end_matches('/'), path.trim_start_matches('/'))),
+            Some(path) => Some(library(&self.image_library, path)),
             None => self.bundles.iter().find_map(|b| b.url(name)),
         }
     }
