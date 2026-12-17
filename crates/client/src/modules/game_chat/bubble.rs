@@ -137,8 +137,30 @@ fn wrap(text: &mut TextCache, body: Style, label: Run, pieces: &[Piece], width: 
     lines
 }
 
+struct StyleAssets {
+    base: String,
+    pointer: String,
+    color: String,
+    emblem: String,
+    emblem_multiline: String,
+    icon: String,
+}
+
+impl StyleAssets {
+    fn of(asset: &str) -> Self {
+        Self {
+            base: format!("style_{asset}_chat_bubble_base"),
+            pointer: format!("style_{asset}_chat_bubble_pointer"),
+            color: format!("style_{asset}_chat_bubble_color"),
+            emblem: format!("style_{asset}_chat_bubble_emblem"),
+            emblem_multiline: format!("style_{asset}_chat_bubble_emblem_multiline"),
+            icon: format!("style_{asset}_icon"),
+        }
+    }
+}
+
 pub struct Layout {
-    asset: String,
+    assets: StyleAssets,
     skin: BubbleSkin,
     notification: bool,
     lines: Vec<Line>,
@@ -185,8 +207,8 @@ impl BubblePainter<'_> {
 
     pub fn layout(&mut self, bubble: &Bubble, max_width: f32, max_height: Option<f32>) -> Option<Layout> {
         let (asset, skin) = self.skins.style(bubble.style);
-        let asset = asset.to_string();
-        let base = self.image(&format!("style_{asset}_chat_bubble_base"))?;
+        let assets = StyleAssets::of(asset);
+        let base = self.image(&assets.base)?;
         let BubbleSkin { margins: [ml, mt, mr, mb], .. } = skin;
         let whisper = bubble.kind == ChatKind::Whisper && !skin.anonymous;
         let shout = bubble.kind == ChatKind::Shout;
@@ -217,24 +239,24 @@ impl BubblePainter<'_> {
         let color = bubble.figure.and_then(|f| self.avatar.figure.part_color(f, kind!("ch"))).unwrap_or(0);
         let mut bounds = [0.0, 0.0, width, height];
         if !skin.anonymous
-            && let Some(p) = self.image(&format!("style_{asset}_chat_bubble_pointer"))
+            && let Some(p) = self.image(&assets.pointer)
         {
             let py = height - (base.h as f32 - skin.pointer_y as f32);
             bounds[3] = bounds[3].max(py + p.h as f32);
         }
-        if let Some((tex, [ex, ey])) = self.emblem(&asset, &skin, lines.len() > 1) {
+        if let Some((tex, [ex, ey])) = self.emblem(&assets, &skin, lines.len() > 1) {
             let (ex, ey) = (ex as f32, ey as f32);
             bounds = [bounds[0].min(ex), bounds[1].min(ey), bounds[2].max(ex + tex.w as f32), bounds[3].max(ey + tex.h as f32)];
         }
-        Some(Layout { asset, skin, notification, lines, line_h, color, text_clip, text_width, width, height, bounds })
+        Some(Layout { assets, skin, notification, lines, line_h, color, text_clip, text_width, width, height, bounds })
     }
 
-    fn emblem(&mut self, asset: &str, skin: &BubbleSkin, multiline: bool) -> Option<(TexRect, [i32; 2])> {
+    fn emblem(&mut self, assets: &StyleAssets, skin: &BubbleSkin, multiline: bool) -> Option<(TexRect, [i32; 2])> {
         match (multiline, skin.emblem_multiline) {
-            (true, Some(at)) => self.image(&format!("style_{asset}_chat_bubble_emblem_multiline")).map(|t| (t, at)),
+            (true, Some(at)) => self.image(&assets.emblem_multiline).map(|t| (t, at)),
             _ => None,
         }
-        .or_else(|| skin.emblem.and_then(|at| self.image(&format!("style_{asset}_chat_bubble_emblem")).map(|t| (t, at))))
+        .or_else(|| skin.emblem.and_then(|at| self.image(&assets.emblem).map(|t| (t, at))))
     }
 
     pub fn draw(
@@ -246,13 +268,9 @@ impl BubblePainter<'_> {
         figure: Option<&[FigureEntry]>,
         composer: &mut Composer,
     ) -> Painted {
-        let Layout { asset, skin, notification, width, height, .. } = layout;
+        let Layout { assets, skin, notification, width, height, .. } = layout;
         let (skin, width, height) = (*skin, *width, *height);
-        let (Some(base), pointer, color) = (
-            self.image(&format!("style_{asset}_chat_bubble_base")),
-            self.image(&format!("style_{asset}_chat_bubble_pointer")),
-            self.image(&format!("style_{asset}_chat_bubble_color")),
-        ) else {
+        let (Some(base), pointer, color) = (self.image(&assets.base), self.image(&assets.pointer), self.image(&assets.color)) else {
             return Painted::default();
         };
         let BubbleSkin { margins: [ml, mt, ..], .. } = skin;
@@ -261,7 +279,7 @@ impl BubblePainter<'_> {
         if let Some(color) = color {
             nine_slice(self.out, color, skin.slice, [x, y, width, height], layout.color, Blend::Darken);
         }
-        if let Some((tex, [ex, ey])) = self.emblem(asset, &skin, layout.lines.len() > 1) {
+        if let Some((tex, [ex, ey])) = self.emblem(assets, &skin, layout.lines.len() > 1) {
             self.out.push(Quad::sprite(tex, x + ex as f32, y + ey as f32, false));
         }
         let mut extent = height;
@@ -275,7 +293,7 @@ impl BubblePainter<'_> {
             self.out.push(Quad::sprite(p, x + px, y + py, false));
         }
         if let Some([fx, fy]) = skin.face {
-            let icon = self.image(&format!("style_{asset}_icon"));
+            let icon = self.image(&assets.icon);
             let image = match (icon, figure) {
                 (Some(icon), _) => Some(icon),
                 (None, Some(figure)) => self.face(composer, figure, height as i32),
