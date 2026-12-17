@@ -1,3 +1,4 @@
+mod achievements;
 mod badges;
 mod catalog;
 mod chat;
@@ -8,6 +9,7 @@ mod objects;
 mod room;
 mod units;
 
+pub use achievements::*;
 pub use badges::*;
 pub use catalog::*;
 pub use chat::*;
