@@ -489,6 +489,11 @@ impl Module<Client> for WiredMenu {
         match event {
             Event::Toolbar(ToolbarIcon::WiredMenu) => self.toggle(ctx),
             Event::WiredMenu(link) => self.link(ctx, link),
+            Event::ClientLink(link) => {
+                if let Some(link) = MenuLink::parse(link) {
+                    self.link(ctx, &link);
+                }
+            }
             Event::RoomLeft => {
                 if let Some(mut view) = self.view.take() {
                     let mut env = menu_env!(self, ctx);

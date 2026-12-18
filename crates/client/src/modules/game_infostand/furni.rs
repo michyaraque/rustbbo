@@ -5,6 +5,7 @@ use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::{Ctx, Event, Frame};
 use crate::modules::game_furni::actions;
 use crate::windows::WindowPainter;
+use crate::wired_access::inspect_furni_link;
 
 use super::place;
 
@@ -299,6 +300,7 @@ impl FurniStand {
         } else {
             Pickup::None
         };
+        let wired_inspect = !ctx.state.preferences.wired.play_test && ctx.state.wired_inspect_button();
         for button in BUTTONS {
             let visible = match button {
                 "move" => can_move,
@@ -306,6 +308,7 @@ impl FurniStand {
                 "use" => can_use,
                 "pickup" => pickup != Pickup::None,
                 "label_settings" => data.label_settings,
+                "wired_inspect" => wired_inspect,
                 _ => false,
             };
             window.show(button, visible);
@@ -361,6 +364,8 @@ impl FurniStand {
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
             ("move", t) => actions::start_move(ctx, t),
             ("label_settings", Target::Furni(id)) => ctx.emit(Event::FurnitureLabelSettings { furni_id: id }),
+            ("wired_inspect", Target::Furni(id)) => ctx.emit(Event::ClientLink(inspect_furni_link(id, false))),
+            ("wired_inspect", Target::WallItem(id)) => ctx.emit(Event::ClientLink(inspect_furni_link(id, true))),
             ("catalog_button", _) => {
                 if let Some((offers, _)) = self.offers {
                     ctx.emit(Event::OpenCatalogOffer { offer_id: offers.purchase });

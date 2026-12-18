@@ -6,6 +6,7 @@ use proto::messages::{
 use super::pet::{self, Action, Breeding, Mode};
 use super::{AvatarMenu, Kind, MAX_HAND_ITEM, MODERATOR, flag, view};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
+use crate::wired_access::inspect_unit_link;
 
 const ROOM_CONTROLLER: i32 = 1;
 const COMPOST_TITLE: &str = "${monsterplant.confirm.title.compost}";
@@ -73,7 +74,7 @@ impl AvatarMenu {
                 || room.is_some_and(|r| r.rights.controller >= ROOM_CONTROLLER),
             shared_riding: flag(ctx, "sharedhorseriding.enabled"),
             pass_hand_item: flag(ctx, "handitem.give.pet.enabled") && own_carry,
-            wired_inspect: false,
+            wired_inspect: ctx.state.wired_inspect_button(),
             breeding: Breeding {
                 bear: flag(ctx, "nest.breeding.bear.enabled"),
                 terrier: flag(ctx, "nest.breeding.terrier.enabled"),
@@ -138,7 +139,12 @@ impl AvatarMenu {
                 title: COMPOST_TITLE.into(),
                 summary: COMPOST_DESC.into(),
             })),
-            Action::Breed | Action::WiredInspect | Action::Revive | Action::BuySaddle => {}
+            Action::WiredInspect => {
+                if let Some(index) = self.unit {
+                    ctx.emit(Event::ClientLink(inspect_unit_link(index)));
+                }
+            }
+            Action::Breed | Action::Revive | Action::BuySaddle => {}
         }
         self.close(ctx);
     }
