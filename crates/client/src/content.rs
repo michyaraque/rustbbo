@@ -338,6 +338,7 @@ pub struct UiContent {
     pub inventory: Layout,
     pub inventory_thumb: Layout,
     pub inventory_trading: [Layout; 2],
+    pub selling: crate::layouts::SellingLayouts,
     pub room_info: Layout,
     pub room_tag: Layout,
     pub room_property: Layout,
@@ -432,6 +433,7 @@ impl UiContent {
         let navigator = parse(5, "navigator_frame_2_xml")?;
         let (inventory, inventory_thumb) = (parse(6, "inventory_xml")?, parse(6, "inventory_thumb_xml")?);
         let inventory_trading = [parse(6, "inventory_trading_xml")?, parse(6, "inventory_trading_minimized_xml")?];
+        let selling = crate::layouts::SellingLayouts::load(|name| parse(6, name))?;
         let (room_info, room_tag, room_property) =
             (parse(5, "room_info_popup_bubble_xml")?, parse(5, "tag_xml")?, parse(5, "property_xml")?);
         let catalog = CatalogLayouts {
@@ -580,6 +582,7 @@ impl UiContent {
             unseen_counter,
             room_tools,
             catalog,
+            selling,
             quests,
             groups,
             alert,

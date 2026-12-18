@@ -62,6 +62,17 @@ impl CreateRoomLayouts {
     }
 }
 
+pub struct SellingLayouts {
+    pub make_offer: Layout,
+    pub buy_tokens: Layout,
+}
+
+impl SellingLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { make_offer: parse("make_marketplace_offer_xml")?, buy_tokens: parse("buy_marketplace_tokens_xml")? })
+    }
+}
+
 pub struct MarketplaceLayouts {
     pub search_simple: Layout,
     pub search_advanced: Layout,
