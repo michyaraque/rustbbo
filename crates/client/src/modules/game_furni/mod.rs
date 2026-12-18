@@ -27,6 +27,10 @@ use crate::furni_image::FurniImages;
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
 use crate::furni_labels::LabelLogic;
 use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
+use room::planes::FloorHole;
+
+const FLOOR_HOLE: &str = "furniture_floor_hole";
+const HOLE_STATE: i32 = 0;
 
 pub struct Furni {
     pub object: FloorObject,
@@ -37,6 +41,12 @@ pub struct Furni {
     pub label_logic: LabelLogic,
     pub received_ms: f64,
     pub pushable: bool,
+    pub hole_size: Option<(i32, i32)>,
+}
+
+fn floor_hole(id: i32, object: &FloorObject, size: Option<(i32, i32)>) -> Option<FloorHole> {
+    let (width, height) = size.filter(|_| object.data.state_number() == HOLE_STATE)?;
+    Some(FloorHole { id, x: object.x, y: object.y, width, height, invert: false })
 }
 
 fn object_location(o: &FloorObject) -> DVec3 {
@@ -72,6 +82,8 @@ pub struct FurniLayer {
     glow: GlowScratch,
     images: FurniImages,
     mover: Vec<render::Quad>,
+    holes: Vec<FloorHole>,
+    holes_revision: Option<(u64, Option<i32>)>,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -130,7 +142,17 @@ impl FurniLayer {
         let motion = MovingObject::at(object_location(&object));
         floor.insert(
             object.id,
-            Furni { object, class, visual, ready: false, motion, label_logic: LabelLogic::Other, received_ms, pushable: false },
+            Furni {
+                object,
+                class,
+                visual,
+                ready: false,
+                motion,
+                label_logic: LabelLogic::Other,
+                received_ms,
+                pushable: false,
+                hole_size: None,
+            },
         );
     }
 
@@ -319,6 +341,20 @@ impl FurniLayer {
         }
     }
 
+    fn sync_holes(&mut self, state: &mut crate::host::State) {
+        let key = (state.furni.revision, state.room.as_ref().map(|v| v.room_id));
+        if self.holes_revision == Some(key) {
+            return;
+        }
+        self.holes_revision = Some(key);
+        self.holes.clear();
+        self.holes.extend(state.furni.floor.iter().filter_map(|(&id, f)| floor_hole(id, &f.object, f.hole_size)));
+        self.holes.sort_unstable_by_key(|h| h.id);
+        if let Some(view) = state.room.as_mut() {
+            view.set_furni_holes(&self.holes);
+        }
+    }
+
     fn receive(ctx: &mut Ctx, id: i32, data: StuffData) {
         ctx.state.furni.revision += 1;
         if let Some(f) = ctx.state.furni.floor.get_mut(&id) {
@@ -369,6 +405,7 @@ impl Module<Client> for FurniLayer {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.sync_holes(ctx.state);
         let ctx_time_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
@@ -398,6 +435,12 @@ impl Module<Client> for FurniLayer {
                 let logic_type = content.loaded.library.furni.as_ref().map(|m| &*m.logic_type);
                 f.label_logic = logic_type.map_or(LabelLogic::Other, LabelLogic::of);
                 f.pushable = logic_type == Some(pushable::LOGIC_TYPE);
+                f.hole_size = content.loaded.library.furni.as_ref().filter(|m| &*m.logic_type == FLOOR_HOLE).map(|m| {
+                    (m.dimensions[0] as i32, m.dimensions[1] as i32)
+                });
+                if f.hole_size.is_some() {
+                    state.furni.revision += 1;
+                }
                 state.wired_effects.restore(EffectTarget::Floor(id), now as i32);
                 state.furni_labels.restore(id, f.label_logic);
             }

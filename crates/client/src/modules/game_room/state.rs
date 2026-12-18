@@ -61,6 +61,7 @@ pub struct RoomView {
     walls_hidden: bool,
     bounds: [f32; 4],
     holes: Vec<FloorHole>,
+    furni_holes: Vec<FloorHole>,
 }
 
 impl RoomView {
@@ -86,6 +87,7 @@ impl RoomView {
             bounds: [0.0; 4],
             legacy: None,
             holes: Vec::new(),
+            furni_holes: Vec::new(),
         }
     }
 
@@ -123,6 +125,13 @@ impl RoomView {
         if hide.on {
             let AreaHide { furni_id: id, root_x: x, root_y: y, width, length: height, invert, .. } = hide;
             self.holes.push(FloorHole { id, x, y, width, height, invert });
+        }
+    }
+
+    pub fn set_furni_holes(&mut self, holes: &[FloorHole]) {
+        if self.furni_holes != holes {
+            self.furni_holes = holes.to_vec();
+            self.rebuild();
         }
     }
 
@@ -225,7 +234,8 @@ impl RoomView {
     fn rebuild(&mut self) {
         let Some(map) = &self.map else { return };
         self.door = map.door(self.entry);
-        let mut parser = map.planes_with_holes(thickness(self.wall_thickness), thickness(self.floor_thickness), &self.holes);
+        let holes: Vec<FloorHole> = self.holes.iter().chain(&self.furni_holes).copied().collect();
+        let mut parser = map.planes_with_holes(thickness(self.wall_thickness), thickness(self.floor_thickness), &holes);
         self.planes = std::mem::take(&mut parser.planes);
         self.parser = Some(parser);
         if self.walls_hidden {

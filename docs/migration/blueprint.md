@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 284 | 618 | 46.0 |
 | protocol (overall) | 580 | 1255 | 46.2 |
 | interfaces (window layouts the reference uses, ported as views) | 209 | 605 | 34.5 |
-| roadmap items checked (only what has been planned so far) | 101 | 148 | 68.2 |
+| roadmap items checked (only what has been planned so far) | 102 | 149 | 68.5 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -219,6 +219,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] room tools: link to this room (no clipboard copy yet)
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
+- [x] floor hole furni (FurnitureFloorHoleLogic, `furniture_floor_hole`): in state 0 they open a hole the size of their model at their tile, rebuilt when they are added, moved, removed or change state; not yet the automatic state index
 - [ ] chat bubbles: each bubble style carries its own icon (notification and bot styles), not always the user face (`free-flow-chat-com` style assets)
 - [x] purse buttons: help opens the help window, settings opens the settings dropdown, logout exits the client as the reference reboot
 - [x] wired furni and user transparency, click-through and colour matrix highlights (darken, tint, brighten) with their transitions and pulse, on floor, wall and pet layers
