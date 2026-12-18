@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 284 | 618 | 46.0 |
 | protocol (overall) | 580 | 1255 | 46.2 |
 | interfaces (window layouts the reference uses, loaded by the port) | 192 | 589 | 32.6 |
-| roadmap items checked (only what has been planned so far) | 97 | 141 | 68.8 |
+| roadmap items checked (only what has been planned so far) | 98 | 143 | 68.5 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -135,6 +135,8 @@ Phase C, interface
 - [x] deviations approved by the user: the catalog windows open centred instead of HabboCatalog.DEFAULT_VIEW_LOCATION_LARGE (100, 5); the sticky note editor opens beside the clicked note instead of StickieFurniWidget's (100, 100); the wired creator tools open centred the first time instead of at the layout's (36, 35); the disconnection alert always names the localized reason (the reference shows the server's raw reason name when it has 6 or more characters)
 - [x] button captions centred as the reference (illumina style 102 labels), wired Inspect button in avatar, pet and bot menus and the furni infostand (showInspectButton, wiredmenu/open/inspection links), wired menu toolbar icon re-checked on GetGuestRoomResult, toolbar unseen counter badge sized to its number
 - [ ] Window::autosize does not pass a label's width change to its parent (reflect resize); the habbicon picker counter badge still has the old sizing
+- [x] chat font size preference (chatSizePreference modes 0-4, chatFontSizeScale 1/1.15/1.3/1.5/1.75): bubble text size rounded like FlashTextFormat.size and the bubble max height, in the flow and the history
+- [ ] chat bubbles already shown and history entries are not re-laid out when the font size mode changes (refreshSettings)
 - [ ] group and event panels: room event info panel done (RoomEventInfoCtrl in game_room::event: RoomEvent, RoomEventCancel, rights, collapse, room_ad page); pending: event settings window (RoomEventViewCtrl, iro_event_settings, RoomAdError) and the room ad extend page
 - [x] furni recolor updates (FurniRecolorUpdate into the furni map data)
 - [ ] ui: autosize does not propagate reflect_horizontal_resize_to_parent to the parent (about 47 reference layouts; compensated locally in the navigator popup)
