@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **38.8%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **41.9%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 258 | 637 | 40.5 |
-| outgoing messages sent | 229 | 618 | 37.1 |
-| protocol (overall) | 487 | 1255 | 38.8 |
-| interfaces (window layouts the reference uses, loaded by the port) | 161 | 589 | 27.3 |
-| roadmap items checked (only what has been planned so far) | 82 | 131 | 62.6 |
+| incoming messages handled | 276 | 637 | 43.3 |
+| outgoing messages sent | 250 | 618 | 40.5 |
+| protocol (overall) | 526 | 1255 | 41.9 |
+| interfaces (window layouts the reference uses, loaded by the port) | 169 | 589 | 28.7 |
+| roadmap items checked (only what has been planned so far) | 83 | 132 | 62.9 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -37,14 +37,14 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | Bundle | Done | Total | % |
 |---|---|---|---|
 | avatar-editor-com | 5 | 7 | 71.4 |
-| catalog-com | 21 | 77 | 27.3 |
+| catalog-com | 27 | 77 | 35.1 |
 | communication-demo-com | 0 | 3 | 0.0 |
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
 | games-com | 0 | 14 | 0.0 |
 | groups-com | 11 | 17 | 64.7 |
 | help-com | 6 | 45 | 13.3 |
-| inventory-com | 4 | 15 | 26.7 |
+| inventory-com | 6 | 15 | 40.0 |
 | messenger-com | 2 | 2 | 100.0 |
 | moderation-com | 0 | 12 | 0.0 |
 | navigator-com | 12 | 32 | 37.5 |
@@ -90,9 +90,9 @@ Status: done, partial, missing.
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar (home goes to the home room, reception leaves the room, click tracking), help pages viewer (HabboPagesViewer in client_pages with the reference HtmlTextParser, FlashStyleSheet and rich text layout in ui::html and ui::rich), me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window, seasonal currency indicators, activity point icons (diamonds), unseen item counters on toolbar icons, targeted offers (game_offers); no connected accounts, word filter, HC center, video offers |
 | game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator; landing view with timing code backgrounds, moving background objects, the dynamic widget grid (DynamicLayoutManager slots, pane widths, separators, row and column spacing), widget containers switched by timing codes, generic widgets (caption, subcaption, bodytext, title, spacing, catalog button, internal link button, link) with the common widget colours, and the avatar image; no bonus rare and other promo widgets, timer and badge elements, onboarding, web page opening |
 | game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings, alternating row backgrounds, create room window, somewhere new, promote room; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
-| game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping; no spaces_new, pets, club, marketplace, recycler, guild purchase layouts |
+| game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping, marketplace (public market with simple and advanced search, offer details with the price and volume chart, purchase confirmation with price change, own offers with recall and mark as seen, private offers received and sent inserted in the tree as pages -2 and -3); no spaces_new, pets, club, recycler, guild purchase layouts, limited and rarity overlay widgets, NFT marketplace purchases |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
-| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
+| game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count), marketplace selling (sell button, offer dialog with price stats, final price after commission, amount, public or private recipient, ad token purchase, result alerts, locks); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
 | game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats |
 | game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members, extended profile (new_extended_profile: figures sized to their cropped images, change looks and badges links, badges with details popup, relationships, groups list with favourite and details, add friend, rooms, block and unblock with the block list; every reference entry point); no guild creation and management |
@@ -142,7 +142,8 @@ Phase C, interface
 - [x] catalog: index, tabs, tree, default 3x3 pages, room previewer, purchases, alerts
 - [x] catalog: search, front page, vouchers, purchase flight to the toolbar
 - [x] catalog: gifts, info and bundle layouts, trophies, multiple purchase
-- [ ] catalog: spaces_new, pets, club, marketplace, recycler layouts
+- [x] catalog: marketplace (public, own and private offers) and selling from the inventory
+- [ ] catalog: spaces_new, pets, club, recycler layouts
 - [x] inventory badges
 - [x] inventory filters, pets, bots
 - [x] pet visualization for inventory images
