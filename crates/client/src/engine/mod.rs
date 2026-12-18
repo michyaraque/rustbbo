@@ -57,6 +57,7 @@ impl Engine {
             net: Net::default(),
             screen: Screen::default(),
             boot: None,
+            views: Default::default(),
             local_server: None,
             room: None,
             units: Default::default(),
@@ -328,6 +329,12 @@ impl Engine {
         self.state.assets.pump(renderer);
         self.state.stats.record(Phase::Assets, start);
         let start = Instant::now();
+        if !self.state.views.loaded()
+            && let Some(boot) = self.state.boot.clone()
+        {
+            let views = self.modules.manifests().flat_map(|(m, _)| m.views.iter());
+            self.state.views.load(views, &boot.content.ui, &boot.gamedata.texts);
+        }
         self.modules.update(&mut self.state, dt);
         self.commands();
         self.flush_outbox();

@@ -284,6 +284,7 @@ pub struct State {
     pub screen: Screen,
     pub assets: AssetStore,
     pub boot: Option<Boot>,
+    pub views: crate::views::Views,
     pub local_server: Option<String>,
     pub room: Option<RoomView>,
     pub units: Units,

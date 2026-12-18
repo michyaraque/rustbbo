@@ -16,6 +16,7 @@ glam = "0.34.3"
 log = "0.4.35"
 assets = { path = "../assets" }
 framework = { path = "../core" }
+markup = { path = "../markup" }
 proto = { path = "../proto" }
 render = { path = "../render" }
 room = { path = "../room" }

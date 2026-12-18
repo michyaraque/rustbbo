@@ -39,6 +39,7 @@ pub mod social;
 pub mod stacked_additions;
 pub mod unseen;
 pub mod view;
+pub mod views;
 pub mod wallet;
 pub mod windows;
 pub mod wired_access;

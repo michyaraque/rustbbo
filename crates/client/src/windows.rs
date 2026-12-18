@@ -81,7 +81,7 @@ pub fn css_style(style: &ui::text::TextStyle, color: u32) -> Style {
     }
 }
 
-fn style(spec: &TextSpec, color: u32) -> Style {
+pub(crate) fn style(spec: &TextSpec, color: u32) -> Style {
     let r = spec.rendering;
     let antialias = match r.antialias {
         ui::text::AntiAlias::Normal => Antialias::Normal,
@@ -95,7 +95,7 @@ fn style(spec: &TextSpec, color: u32) -> Style {
     Style { antialias, align, kerning: spec.kerning, ..Style::new(FontFace::of(spec.face, spec.bold, spec.italic), spec.size, color) }
 }
 
-const GUTTER: f32 = 2.0;
+pub(crate) const GUTTER: f32 = 2.0;
 
 fn line_x(rect: Rect, align: Align, width: f32) -> f32 {
     match align {
@@ -119,7 +119,7 @@ fn draw_line(cache: &mut TextCache, out: &mut DrawList, style: Style, spec: &Tex
     width
 }
 
-fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str, width: f32) -> Vec<&'t str> {
+pub(crate) fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str, width: f32) -> Vec<&'t str> {
     let mut lines = Vec::new();
     for paragraph in ui::wrap::paragraphs(text) {
         match width.is_finite() {
