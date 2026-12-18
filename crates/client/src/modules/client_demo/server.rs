@@ -247,6 +247,10 @@ fn serve(
                     out.send("RoomEntryInfo", |w| {
                         w.int(id).bool(navigator::owns(id));
                     })?;
+                    out.send("RoomEvent", |w| {
+                        w.int(1).int(1).str("Demo").int(id).int(1).str("Pixel party").str("Bring your best hat and dance until the lights go out.");
+                        w.int(10).int(110).int(1);
+                    })?;
                 }
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
