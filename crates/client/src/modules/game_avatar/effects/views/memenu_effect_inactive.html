@@ -1,0 +1,79 @@
+<div theme="classic" id="selected_border" class="absolute" params="input_event_processor use_parent_graphic_context">
+  <ui-border class="skin-2 border1" params="use_parent_graphic_context">
+    <canvas id="effect_icon_bg" params="use_parent_graphic_context"/>
+    <canvas id="effect_icon" params="use_parent_graphic_context"/>
+    <span id="effect_name" params="use_parent_graphic_context" auto_size="left" mouse_wheel_enabled="false">${widget.memenu.effectname}</span>
+    <button id="activate_effect" class="skin-1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widgets.memenu.effects.activate}</button>
+    <div id="effect_amount_bg1" params="use_parent_graphic_context">
+      <div id="effect_amount_bg2" params="use_parent_graphic_context">
+        <span id="effect_amount" params="use_parent_graphic_context" mouse_wheel_enabled="false">99</span>
+      </div>
+    </div>
+  </ui-border>
+</div>
+
+<style>
+#selected_border {
+  width: 154px;
+  height: 52px;
+  --color: #3d3d3dff;
+}
+
+.border1 {
+  width: 175px;
+  height: 48px;
+  opacity: 0;
+}
+
+#effect_icon_bg {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#effect_icon {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#effect_name {
+  left: 50px;
+  top: 6px;
+  width: 163px;
+  height: 13px;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#activate_effect {
+  left: 50px;
+  top: 20px;
+  width: 98px;
+  height: 22px;
+}
+
+#effect_amount_bg1 {
+  left: 24px;
+  top: 4px;
+  width: 20px;
+  height: 15px;
+  background-color: #ddddddff;
+}
+
+#effect_amount_bg2 {
+  left: 1px;
+  top: 1px;
+  width: 18px;
+  height: 13px;
+  background-color: #666666ff;
+}
+
+#effect_amount {
+  width: 18px;
+  height: 13px;
+  color: #eeeeee;
+}
+</style>

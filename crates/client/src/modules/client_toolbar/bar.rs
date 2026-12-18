@@ -150,23 +150,82 @@ impl BottomBar {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ui::layout::Layout;
 
-    const XML: &str = r#"<layout><window><container x="0" y="0" width="623" height="46" params="0" style="9" name="main_toolbar"><children>
-        <container x="0" y="1" width="15" height="46" params="16" style="3" name="arrow_container_left" tags="TOGGLE%2CVISIBLE_ROOM"><children>
-          <region x="0" y="-2" width="15" height="45" params="1" style="0" name="collapse_left"/></children></container>
-        <boxsizer x="19" y="0" width="607" height="46" params="16" style="0" name="toolbar_items"><children>
-          <region x="0" y="1" width="45" height="41" params="1" style="0" name="RECEPTION" tags="TOGGLE%2CVISIBLE_ROOM"/>
-          <region x="53" y="1" width="45" height="41" params="1" style="0" name="HOME" tags="TOGGLE%2CVISIBLE_HOTEL"/>
-          <region x="106" y="1" width="45" height="41" params="1" style="0" name="GAMES" tags="TOGGLE%2CVISIBLE_ROOM"/>
-          <region x="159" y="1" width="45" height="41" params="1" style="0" name="CATALOGUE" tags="TOGGLE%2CVISIBLE_ROOM%2CVISIBLE_HOTEL"/>
-          <static_bitmap x="636" y="1" width="1" height="40" params="16" style="3" name="line"/>
-        </children><variables><var key="spacing" value="8" type="int"/><var key="padding_vertical" value="1" type="int"/></variables></boxsizer>
-      </children></container></window></layout>"#;
+    const HTML: &str = r#"<div theme="classic" id="main_toolbar" class="absolute skin-9" params="">
+          <div id="arrow_container_left" class="skin-3" tags="TOGGLE,VISIBLE_ROOM" params="use_parent_graphic_context">
+            <ui-region id="collapse_left"/>
+          </div>
+          <ui-boxsizer id="toolbar_items" params="use_parent_graphic_context" padding_vertical="1" spacing="8">
+            <ui-region id="RECEPTION" tags="TOGGLE,VISIBLE_ROOM"/>
+            <ui-region id="HOME" tags="TOGGLE,VISIBLE_HOTEL"/>
+            <ui-region id="GAMES" tags="TOGGLE,VISIBLE_ROOM"/>
+            <ui-region id="CATALOGUE" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL"/>
+            <img id="line" class="skin-3" params="use_parent_graphic_context"/>
+          </ui-boxsizer>
+        </div>
+
+        <style>
+        #main_toolbar {
+          width: 623px;
+          height: 46px;
+        }
+
+        #arrow_container_left {
+          top: 1px;
+          width: 15px;
+          height: 46px;
+        }
+
+        #collapse_left {
+          top: -2px;
+          width: 15px;
+          height: 45px;
+        }
+
+        #toolbar_items {
+          left: 19px;
+          width: 607px;
+          height: 46px;
+        }
+
+        #RECEPTION {
+          top: 1px;
+          width: 45px;
+          height: 41px;
+        }
+
+        #HOME {
+          left: 53px;
+          top: 1px;
+          width: 45px;
+          height: 41px;
+        }
+
+        #GAMES {
+          left: 106px;
+          top: 1px;
+          width: 45px;
+          height: 41px;
+        }
+
+        #CATALOGUE {
+          left: 159px;
+          top: 1px;
+          width: 45px;
+          height: 41px;
+        }
+
+        #line {
+          left: 636px;
+          top: 1px;
+          width: 1px;
+          height: 40px;
+        }
+        </style>"#;
 
     #[test]
     fn room_state_packs_visible_icons_and_sizes_the_bar() {
-        let bar = Layout::parse(XML, |_| None).unwrap().root;
+        let bar = crate::views::fixture(HTML);
         let features = Features { builders_club: true, games: false, stories: false, camera: false };
         let mut b = BottomBar::new(bar.clone(), bar, features);
         b.set_state(BarState::Room);
@@ -179,11 +238,25 @@ mod tests {
 
     #[test]
     fn counters_hug_their_number_and_keep_the_right_edge() {
-        const COUNTER_XML: &str = r#"<layout><window><border x="3" y="0" width="29" height="18" params="262160" style="7" name="unseen_item_container"><children>
-            <text x="4" y="0" width="21" height="16" params="4194320" style="100" name="count" caption="999"/>
-          </children></border></window></layout>"#;
-        let bar = Layout::parse(XML, |_| None).unwrap().root;
-        let template = Layout::parse(COUNTER_XML, |_| None).unwrap().root;
+        const COUNTER_HTML: &str = r#"<ui-border theme="classic" id="unseen_item_container" class="absolute skin-7" params="use_parent_graphic_context on_resize_align_right">
+              <span id="count" class="skin-100" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">999</span>
+            </ui-border>
+
+            <style>
+            #unseen_item_container {
+              left: 3px;
+              width: 29px;
+              height: 18px;
+            }
+
+            #count {
+              left: 4px;
+              width: 21px;
+              height: 16px;
+            }
+            </style>"#;
+        let bar = crate::views::fixture(HTML);
+        let template = crate::views::fixture(COUNTER_HTML);
         let features = Features { builders_club: true, games: false, stories: false, camera: false };
         let mut b = BottomBar::new(bar.clone(), bar, features);
         b.set_unseen("CATALOGUE", 3, &template);

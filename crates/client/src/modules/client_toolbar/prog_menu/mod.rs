@@ -1,3 +1,4 @@
+mod views;
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::{Context, Window};
 
@@ -20,7 +21,7 @@ pub struct ProgMenu {
 
 impl ModuleDef<Client> for ProgMenu {
     const MANIFEST: Manifest =
-        Manifest::new("client_toolbar_prog_menu").describe("Progression menu above the toolbar progression icon").autoload(31).layer(112);
+        Manifest::new("client_toolbar_prog_menu").views(views::VIEWS).describe("Progression menu above the toolbar progression icon").autoload(31).layer(112);
 }
 
 fn item_at(window: &Window, x: i32, y: i32) -> Option<ProgressionItem> {

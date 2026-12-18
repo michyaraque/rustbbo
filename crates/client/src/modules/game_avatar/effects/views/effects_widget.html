@@ -1,0 +1,62 @@
+<ui-border theme="classic" class="absolute skin-6 border1" params="mouse_dragging_trigger bound_to_parent_rect mouse_dragging_target on_resize_align_bottom">
+  <ui-border class="skin-3 border2" params="use_parent_graphic_context"/>
+  <span id="title" class="u-frame-title" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.effects}</span>
+  <ui-closebutton id="close" class="skin-3 fill" params="input_event_processor use_parent_graphic_context"/>
+  <ui-scrollable-itemlist-vertical id="list" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent"/>
+  <div id="no_effects" params="use_parent_graphic_context">
+    <span class="italic text1" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${widget.memenu.effects.info}</span>
+  </div>
+</ui-border>
+
+<style>
+.border1 {
+  width: 190px;
+  height: 85px;
+  --color: #5b595300;
+}
+
+.border2 {
+  left: 5px;
+  top: 5px;
+  width: 157px;
+  height: 22px;
+  --color: #292929ff;
+}
+
+#title {
+  left: 3px;
+  top: 7px;
+  width: 184px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#close {
+  left: 165px;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+}
+
+#list {
+  left: 6px;
+  top: 30px;
+  width: 178px;
+  height: 48px;
+}
+
+#no_effects {
+  top: 30px;
+  width: 190px;
+  height: 48px;
+}
+
+.text1 {
+  top: 15px;
+  width: 190px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+</style>

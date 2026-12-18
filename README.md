@@ -3,13 +3,14 @@
 <p align="center">
   <img src="https://img.shields.io/badge/port-46.2%25-blue" alt="Port progress 46.2%">
   <img src="https://img.shields.io/badge/protocol-580%2F1255-blue" alt="Protocol 580 of 1255 messages">
-  <img src="https://img.shields.io/badge/interfaces-192%2F589-blue" alt="Interfaces 192 of 589 layouts">
+  <img src="https://img.shields.io/badge/interfaces-209%2F605-blue" alt="Interfaces 209 of 605 layouts">
 </p>
 
 # Rustbbo
 
 Native port of the Habbo client, in Rust with a wgpu renderer. It talks to the real hotels with your own login
-ticket and reads all game data and assets at runtime from the hotel and its CDN.
+ticket and reads all game data and assets at runtime from the hotel and its CDN; its windows, controls and skins are HTML + CSS
+components converted one to one from the original client's layouts.
 
 ## Run
 
@@ -46,12 +47,15 @@ up, Alt + press starts moving it (it follows the cursor until the next click), E
 | `crates/room` | room geometry, plane parser, plane materials, furni visualizer, wall placement, picking |
 | `crates/avatar` | figure data, figure map, animations, avatar composition |
 | `crates/ui` | window layouts, element descriptions and bitmap skins |
+| `crates/markup` | HTML and CSS views, themes and skins built into the window tree |
 | `crates/render` | wgpu instanced quad renderer with atlas pages |
 | `crates/core` (`framework`) | typed module system |
 | `crates/client` | the `rustbbo` executable, engine and feature modules |
 
 Features are modules under `crates/client/src/modules/<prefix>_<name>/`, each with a manifest (dependencies,
 load-later, autoload priority, packets, draw layer). They share a typed `State`, an `Event` enum and the outbox.
+Their windows are single-file HTML and CSS components in each module's `views/` folder; `docs/views.md` explains how
+they are written.
 
 ## Memory
 
@@ -66,7 +70,7 @@ load-later, autoload priority, packets, draw layer). They share a typed `State`,
 | Port progress | Done | Total | % |
 |---|---|---|---|
 | protocol (incoming and outgoing messages handled) | 580 | 1255 | 46.2 |
-| interfaces (window layouts of the original client) | 192 | 589 | 32.6 |
+| interfaces (window layouts of the original client) | 209 | 605 | 34.5 |
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
 `docs/migration/blueprint.md`.

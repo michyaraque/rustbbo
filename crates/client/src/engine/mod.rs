@@ -51,7 +51,7 @@ enum Pumped {
 impl Engine {
     pub fn new(settings: Settings, register: impl FnOnce(&mut Modules)) -> Self {
         let disk = settings.cache_dir.clone().map(DiskCache::new);
-        let state = State {
+        let mut state = State {
             assets: AssetStore::new(Http::new(disk), 4, GPU_BUDGET),
             settings,
             net: Net::default(),
@@ -103,6 +103,7 @@ impl Engine {
         };
         let mut modules = Modules::new();
         register(&mut modules);
+        state.views = crate::views::Views::new(crate::views::Library::new(modules.manifests().flat_map(|(m, _)| m.views.iter())));
         Self {
             state,
             modules,
@@ -329,12 +330,6 @@ impl Engine {
         self.state.assets.pump(renderer);
         self.state.stats.record(Phase::Assets, start);
         let start = Instant::now();
-        if !self.state.views.loaded()
-            && let Some(boot) = self.state.boot.clone()
-        {
-            let views = self.modules.manifests().flat_map(|(m, _)| m.views.iter());
-            self.state.views.load(views, &boot.content.ui, &boot.gamedata.texts);
-        }
         self.modules.update(&mut self.state, dt);
         self.commands();
         self.flush_outbox();

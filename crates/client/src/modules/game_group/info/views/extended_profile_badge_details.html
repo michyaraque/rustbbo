@@ -1,0 +1,75 @@
+<ui-border theme="classic" id="test" class="absolute" params="">
+  <ui-itemlist-vertical id="details_list" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="3">
+    <span id="name" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <span id="description" class="overflow-visible wrap" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <ui-border id="rarity_tag" class="skin-2" params="use_parent_graphic_context" hidden>
+      <span id="rarity_border" tags="BLEND_SUBTRACT" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Unique badge</span>
+      <span id="rarity" class="bold text" tags="BLEND_INVERT" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Unique badge</span>
+    </ui-border>
+    <span id="owner_count" class="wrap" params="use_parent_graphic_context" hidden antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+  </ui-itemlist-vertical>
+</ui-border>
+
+<style>
+.text {
+  font-family: Volter Bold;
+}
+
+#test {
+  left: 87px;
+  top: 53px;
+  width: 263px;
+  height: 25px;
+}
+
+#details_list {
+  top: 6px;
+  width: 263px;
+  height: 11px;
+}
+
+#name {
+  left: 8px;
+  width: 250px;
+  height: 4px;
+}
+
+#description {
+  left: 8px;
+  top: 7px;
+  width: 250px;
+  height: 4px;
+}
+
+#rarity_tag {
+  left: 8px;
+  top: 14px;
+  width: 92px;
+  height: 17px;
+  --color: #cccccc00;
+}
+
+#rarity_border {
+  left: 5px;
+  top: 2px;
+  width: 81px;
+  height: 13px;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#rarity {
+  left: 5px;
+  top: 2px;
+  width: 81px;
+  height: 13px;
+}
+
+#owner_count {
+  left: 8px;
+  top: 42px;
+  width: 250px;
+  height: 4px;
+  color: #555555;
+}
+</style>

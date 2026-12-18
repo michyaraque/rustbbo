@@ -1,0 +1,636 @@
+.absolute,
+.absolute * {
+  position: absolute;
+}
+
+.skin-inherit {
+  --skin-style: -1;
+}
+
+.skin-0 {
+  --skin-style: 0;
+}
+
+.skin-1 {
+  --skin-style: 1;
+}
+
+.skin-2 {
+  --skin-style: 2;
+}
+
+.skin-3 {
+  --skin-style: 3;
+}
+
+.skin-4 {
+  --skin-style: 4;
+}
+
+.skin-5 {
+  --skin-style: 5;
+}
+
+.skin-6 {
+  --skin-style: 6;
+}
+
+.skin-7 {
+  --skin-style: 7;
+}
+
+.skin-8 {
+  --skin-style: 8;
+}
+
+.skin-9 {
+  --skin-style: 9;
+}
+
+.skin-10 {
+  --skin-style: 10;
+}
+
+.skin-11 {
+  --skin-style: 11;
+}
+
+.skin-12 {
+  --skin-style: 12;
+}
+
+.skin-13 {
+  --skin-style: 13;
+}
+
+.skin-14 {
+  --skin-style: 14;
+}
+
+.skin-15 {
+  --skin-style: 15;
+}
+
+.skin-16 {
+  --skin-style: 16;
+}
+
+.skin-17 {
+  --skin-style: 17;
+}
+
+.skin-18 {
+  --skin-style: 18;
+}
+
+.skin-19 {
+  --skin-style: 19;
+}
+
+.skin-20 {
+  --skin-style: 20;
+}
+
+.skin-21 {
+  --skin-style: 21;
+}
+
+.skin-22 {
+  --skin-style: 22;
+}
+
+.skin-23 {
+  --skin-style: 23;
+}
+
+.skin-24 {
+  --skin-style: 24;
+}
+
+.skin-25 {
+  --skin-style: 25;
+}
+
+.skin-26 {
+  --skin-style: 26;
+}
+
+.skin-27 {
+  --skin-style: 27;
+}
+
+.skin-28 {
+  --skin-style: 28;
+}
+
+.skin-29 {
+  --skin-style: 29;
+}
+
+.skin-30 {
+  --skin-style: 30;
+}
+
+.skin-31 {
+  --skin-style: 31;
+}
+
+.skin-32 {
+  --skin-style: 32;
+}
+
+.skin-33 {
+  --skin-style: 33;
+}
+
+.skin-34 {
+  --skin-style: 34;
+}
+
+.skin-35 {
+  --skin-style: 35;
+}
+
+.skin-36 {
+  --skin-style: 36;
+}
+
+.skin-37 {
+  --skin-style: 37;
+}
+
+.skin-38 {
+  --skin-style: 38;
+}
+
+.skin-39 {
+  --skin-style: 39;
+}
+
+.skin-40 {
+  --skin-style: 40;
+}
+
+.skin-41 {
+  --skin-style: 41;
+}
+
+.skin-42 {
+  --skin-style: 42;
+}
+
+.skin-43 {
+  --skin-style: 43;
+}
+
+.skin-44 {
+  --skin-style: 44;
+}
+
+.skin-45 {
+  --skin-style: 45;
+}
+
+.skin-46 {
+  --skin-style: 46;
+}
+
+.skin-47 {
+  --skin-style: 47;
+}
+
+.skin-48 {
+  --skin-style: 48;
+}
+
+.skin-49 {
+  --skin-style: 49;
+}
+
+.skin-50 {
+  --skin-style: 50;
+}
+
+.skin-51 {
+  --skin-style: 51;
+}
+
+.skin-52 {
+  --skin-style: 52;
+}
+
+.skin-53 {
+  --skin-style: 53;
+}
+
+.skin-54 {
+  --skin-style: 54;
+}
+
+.skin-55 {
+  --skin-style: 55;
+}
+
+.skin-56 {
+  --skin-style: 56;
+}
+
+.skin-57 {
+  --skin-style: 57;
+}
+
+.skin-58 {
+  --skin-style: 58;
+}
+
+.skin-59 {
+  --skin-style: 59;
+}
+
+.skin-60 {
+  --skin-style: 60;
+}
+
+.skin-61 {
+  --skin-style: 61;
+}
+
+.skin-62 {
+  --skin-style: 62;
+}
+
+.skin-63 {
+  --skin-style: 63;
+}
+
+.skin-64 {
+  --skin-style: 64;
+}
+
+.skin-65 {
+  --skin-style: 65;
+}
+
+.skin-66 {
+  --skin-style: 66;
+}
+
+.skin-67 {
+  --skin-style: 67;
+}
+
+.skin-68 {
+  --skin-style: 68;
+}
+
+.skin-69 {
+  --skin-style: 69;
+}
+
+.skin-70 {
+  --skin-style: 70;
+}
+
+.skin-71 {
+  --skin-style: 71;
+}
+
+.skin-72 {
+  --skin-style: 72;
+}
+
+.skin-73 {
+  --skin-style: 73;
+}
+
+.skin-74 {
+  --skin-style: 74;
+}
+
+.skin-75 {
+  --skin-style: 75;
+}
+
+.skin-76 {
+  --skin-style: 76;
+}
+
+.skin-77 {
+  --skin-style: 77;
+}
+
+.skin-78 {
+  --skin-style: 78;
+}
+
+.skin-79 {
+  --skin-style: 79;
+}
+
+.skin-80 {
+  --skin-style: 80;
+}
+
+.skin-81 {
+  --skin-style: 81;
+}
+
+.skin-82 {
+  --skin-style: 82;
+}
+
+.skin-83 {
+  --skin-style: 83;
+}
+
+.skin-84 {
+  --skin-style: 84;
+}
+
+.skin-85 {
+  --skin-style: 85;
+}
+
+.skin-86 {
+  --skin-style: 86;
+}
+
+.skin-87 {
+  --skin-style: 87;
+}
+
+.skin-88 {
+  --skin-style: 88;
+}
+
+.skin-100 {
+  --skin-style: 100;
+}
+
+.skin-101 {
+  --skin-style: 101;
+}
+
+.skin-102 {
+  --skin-style: 102;
+}
+
+.skin-103 {
+  --skin-style: 103;
+}
+
+.skin-104 {
+  --skin-style: 104;
+}
+
+.skin-105 {
+  --skin-style: 105;
+}
+
+.skin-106 {
+  --skin-style: 106;
+}
+
+.skin-107 {
+  --skin-style: 107;
+}
+
+.skin-108 {
+  --skin-style: 108;
+}
+
+.skin-109 {
+  --skin-style: 109;
+}
+
+.skin-200 {
+  --skin-style: 200;
+}
+
+.skin-10000 {
+  --skin-style: 10000;
+}
+
+.skin-10001 {
+  --skin-style: 10001;
+}
+
+.skin-10002 {
+  --skin-style: 10002;
+}
+
+.skin-10003 {
+  --skin-style: 10003;
+}
+
+.skin-10004 {
+  --skin-style: 10004;
+}
+
+.skin-10005 {
+  --skin-style: 10005;
+}
+
+.skin-10006 {
+  --skin-style: 10006;
+}
+
+.skin-10007 {
+  --skin-style: 10007;
+}
+
+.bold {
+  --text-style: bold;
+}
+
+.button-bold {
+  --text-style: button_bold;
+}
+
+.button-regular {
+  --text-style: button_regular;
+}
+
+.button-shiny-bold {
+  --text-style: button_shiny_bold;
+}
+
+.button-shiny-regular {
+  --text-style: button_shiny_regular;
+}
+
+.button-tab {
+  --text-style: button_tab;
+}
+
+.dynamic-brightness-and-shadow-under {
+  --dynamic-style: brightness_and_shadow_under;
+}
+
+.dynamic-button {
+  --dynamic-style: button;
+}
+
+.dynamic-lifted-hover {
+  --dynamic-style: lifted_hover;
+}
+
+.fill {
+  --background: true;
+}
+
+.frame-title {
+  --text-style: frame_title;
+}
+
+.headline-medium {
+  --text-style: headline_medium;
+}
+
+.id-button {
+  --text-style: id_button;
+}
+
+.id-frame-title {
+  --text-style: id_frame_title;
+}
+
+.id-heading-2 {
+  --text-style: id_heading_2;
+}
+
+.id-link-strong {
+  --text-style: id_link_strong;
+}
+
+.il-border {
+  --text-style: il_border;
+}
+
+.il-button {
+  --text-style: il_button;
+}
+
+.il-button-white {
+  --text-style: il_button_white;
+}
+
+.il-frame-modal-title {
+  --text-style: il_frame_modal_title;
+}
+
+.il-frame-title {
+  --text-style: il_frame_title;
+}
+
+.il-frame-title-white {
+  --text-style: il_frame_title_white;
+}
+
+.il-heading-1 {
+  --text-style: il_heading_1;
+}
+
+.il-heading-2 {
+  --text-style: il_heading_2;
+}
+
+.il-heading-3 {
+  --text-style: il_heading_3;
+}
+
+.il-heading-title {
+  --text-style: il_heading_title;
+}
+
+.il-link-regular {
+  --text-style: il_link_regular;
+}
+
+.il-link-strong {
+  --text-style: il_link_strong;
+}
+
+.il-regular {
+  --text-style: il_regular;
+}
+
+.il-regular-white {
+  --text-style: il_regular_white;
+}
+
+.il-small {
+  --text-style: il_small;
+}
+
+.italic {
+  font-style: italic;
+}
+
+.overflow-visible {
+  overflow: visible;
+}
+
+.regular {
+  --text-style: regular;
+}
+
+.u-bold {
+  --text-style: u_bold;
+}
+
+.u-button-tab {
+  --text-style: u_button_tab;
+}
+
+.u-frame-title {
+  --text-style: u_frame_title;
+}
+
+.u-headline-big {
+  --text-style: u_headline_big;
+}
+
+.u-headline-medium {
+  --text-style: u_headline_medium;
+}
+
+.u-headline-small {
+  --text-style: u_headline_small;
+}
+
+.u-italic {
+  --text-style: u_italic;
+}
+
+.u-regular {
+  --text-style: u_regular;
+}
+
+.u-small {
+  --text-style: u_small;
+}
+
+.u-tool-tip {
+  --text-style: u_tool_tip;
+}
+
+.ubuntu-condensed-title {
+  --text-style: ubuntu_condensed_title;
+}
+
+.underline {
+  text-decoration: underline;
+}
+
+.weight-bold {
+  font-weight: bold;
+}
+
+.weight-normal {
+  font-weight: normal;
+}
+
+.wrap {
+  white-space: normal;
+}

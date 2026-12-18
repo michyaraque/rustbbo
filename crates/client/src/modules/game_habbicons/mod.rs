@@ -3,6 +3,7 @@ mod loader;
 mod model;
 mod progress;
 mod purchase;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{HabbiconData, HabbiconShopData, RoomUseHabbicon, UserHabbicon, UserHabbicons};
@@ -33,7 +34,7 @@ pub struct HabbiconsModule {
 }
 
 impl ModuleDef<Client> for HabbiconsModule {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Habbicons: owned and shop data, the asset library, the habbicon hub and its purchase confirmation")
         .autoload(38)
         .layer(114)

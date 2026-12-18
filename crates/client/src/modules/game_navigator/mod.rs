@@ -11,6 +11,7 @@ mod thumbnails;
 mod tracking;
 mod view;
 mod window;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
@@ -76,7 +77,7 @@ pub struct Navigator {
 }
 
 impl ModuleDef<Client> for Navigator {
-    const MANIFEST: Manifest = Manifest::new(NAME).describe("Room navigator window and start room entry").layer(110).packets(&[
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Room navigator window and start room entry").layer(110).packets(&[
         "NavigatorSettings",
         "RoomEntryInfo",
         "RoomForward",

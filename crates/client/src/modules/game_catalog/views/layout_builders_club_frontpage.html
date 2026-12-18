@@ -1,0 +1,70 @@
+<div theme="classic" id="ctlg_builders_club_frontpage" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <ui-html id="ctlg_description" class="skin-3 wrap" editable="false" leading="0" link_target="internal" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0">Formatted text</ui-html>
+  <div id="builderSubscriptionWidget" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move">
+    <ui-button-thick id="subscribe_button_big" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${builder.front_page.join}</ui-button-thick>
+    <ui-button-thick id="subscribe_button" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${builder.front_page.join}</ui-button-thick>
+    <ui-button-thick id="try_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${builder.front_page.try}</ui-button-thick>
+    <ui-button-thick id="subscribe_button_sms" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${builder.front_page.join.sms}</ui-button-thick>
+  </div>
+</div>
+
+<style>
+.button-thick {
+  --color: #0a9bc500;
+}
+
+#ctlg_builders_club_frontpage {
+  width: 360px;
+  height: 508px;
+}
+
+#ctlg_description {
+  left: 15px;
+  top: 10px;
+  width: 330px;
+  height: 380px;
+}
+
+#builderSubscriptionWidget {
+  top: 408px;
+  width: 360px;
+  height: 100px;
+}
+
+#subscribe_button_big {
+  left: 90px;
+  top: 40px;
+  width: 180px;
+  height: 50px;
+  min-width: 180px;
+  max-width: 180px;
+}
+
+#subscribe_button {
+  left: 195px;
+  top: 60px;
+  width: 140px;
+  height: 30px;
+  min-width: 140px;
+  max-width: 140px;
+}
+
+#try_button {
+  left: 25px;
+  top: 60px;
+  width: 140px;
+  height: 30px;
+  min-width: 140px;
+  max-width: 140px;
+  --color: #dda10000;
+}
+
+#subscribe_button_sms {
+  left: 195px;
+  top: 20px;
+  width: 140px;
+  height: 30px;
+  min-width: 140px;
+  max-width: 140px;
+}
+</style>

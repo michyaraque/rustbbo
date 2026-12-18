@@ -12,6 +12,7 @@ mod selling;
 mod skeleton;
 mod trading;
 mod view;
+mod views;
 
 use ahash::{AHashMap, AHashSet};
 use avatar::compose::Composer;
@@ -95,7 +96,7 @@ pub struct Inventory {
 
 impl ModuleDef<Client> for Inventory {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Furni, pet, bot and badge inventory window and placement").autoload(39).layer(111).packets(&[
+        Manifest::new(NAME).views(views::VIEWS).describe("Furni, pet, bot and badge inventory window and placement").autoload(39).layer(111).packets(&[
             "FurniList",
             "FurniListAddOrUpdate",
             "FurniListRemove",

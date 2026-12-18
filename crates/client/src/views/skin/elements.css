@@ -1,0 +1,2354 @@
+ui-null.style-0 {
+  --intent: "default";
+  --skin: skin_frame;
+  --layout: null;
+}
+
+ui-container.style-0 {
+  --intent: "default";
+  --renderer: null;
+}
+
+ui-bitmap.style-0 {
+  --intent: "default";
+  --renderer: bitmap;
+}
+
+ui-static-bitmap.style-0 {
+  --intent: "default";
+  --renderer: bitmap;
+}
+
+ui-background.style-0 {
+  --intent: "default";
+  --renderer: null;
+}
+
+ui-gradient.style-0 {
+  --intent: "default";
+  --renderer: gradient;
+}
+
+ui-shape.style-0 {
+  --intent: "default";
+  --renderer: shape;
+  --color: #ffffffff;
+}
+
+ui-stroke.style-0 {
+  --intent: "default";
+  --renderer: stroke;
+  --color: #000000ff;
+}
+
+ui-bitmap-fill.style-0 {
+  --intent: "default";
+  --renderer: bitmap_fill;
+  --color: #ffffffff;
+}
+
+ui-text.style-0 {
+  --intent: "default";
+  --renderer: text;
+  --skin: text_styles_css;
+}
+
+ui-formatted-text.style-0 {
+  --intent: "default";
+  --renderer: text;
+  --skin: text_styles_css;
+}
+
+ui-label.style-0 {
+  --intent: "default";
+  --renderer: label;
+  --skin: text_styles_css;
+}
+
+ui-password.style-0 {
+  --intent: "default";
+  --renderer: text;
+  --skin: text_styles_css;
+}
+
+ui-link.style-0 {
+  --intent: "default";
+  --renderer: text;
+  --skin: text_styles_css;
+}
+
+ui-border.style-3 {
+  --intent: "white with sharper corners";
+  --skin: skin_border_slot;
+  --layout: border_slot;
+}
+
+ui-border.style-4 {
+  --intent: "white with thin dark border";
+  --skin: skin_border_4;
+  --layout: border_4;
+}
+
+ui-border.style-5 {
+  --intent: "white with thin dark border and sharper corners";
+  --skin: skin_border_5;
+  --layout: border_5;
+}
+
+ui-border.style-6 {
+  --intent: "grey with thick border";
+  --skin: skin_border_6;
+  --layout: border_6;
+}
+
+ui-border.style-7 {
+  --intent: "grey with thin border";
+  --skin: skin_border_7;
+  --layout: border_7;
+}
+
+ui-border.style-8 {
+  --intent: "white with thick dark border";
+  --skin: skin_border_8;
+  --layout: border_8;
+}
+
+ui-border.style-9 {
+  --intent: "transp. grey with thick border";
+  --skin: skin_border_9;
+  --layout: border_9;
+}
+
+ui-border.style-11 {
+  --intent: "white with sharpest corners";
+  --skin: skin_border_slot_2;
+  --layout: border_slot_2;
+}
+
+ui-border.style-12 {
+  --intent: "white with thin dark border, sharpest corners, shadow";
+  --skin: skin_border_12;
+  --layout: border_12;
+}
+
+ui-border.style-13 {
+  --intent: "ancient border";
+  --skin: skin_border_13;
+  --layout: border_13;
+}
+
+ui-border.style-14 {
+  --intent: "white round with grey light border";
+  --skin: skin_border_14;
+  --layout: border_14;
+}
+
+ui-border.style-15 {
+  --intent: "recolorable round border";
+  --skin: skin_border_15;
+  --layout: border_15;
+}
+
+ui-border.style-16 {
+  --intent: "recolorable round border 2";
+  --skin: skin_border_16;
+  --layout: border_16;
+}
+
+ui-border.style-17 {
+  --intent: "cutscene frame";
+  --skin: skin_border_17;
+  --layout: border_17;
+}
+
+ui-border.style-18 {
+  --intent: "cutscene choice";
+  --renderer: null;
+  --control: window_layout_cutscene_choice;
+}
+
+ui-container.style-17 {
+  --intent: "cutscene choice face";
+  --skin: skin_border_18;
+  --layout: choice_face;
+}
+
+ui-container.style-18 {
+  --intent: "cutscene choice outline";
+  --skin: skin_border_18;
+  --layout: choice_rim;
+}
+
+ui-border.style-10 {
+  --intent: "white with drop shadow";
+  --skin: skin_border_colorless_dropshadow;
+  --layout: border_colorless_dropshadow;
+}
+
+ui-bubble.style-0 {
+  --intent: "default";
+  --skin: skin_bubble;
+  --control: window_layout_bubble;
+  --layout: bubble;
+}
+
+ui-bubble-pointer-up.style-0 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_up;
+  --layout: pointer_up;
+}
+
+ui-bubble-pointer-right.style-0 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_right;
+  --layout: pointer_right;
+}
+
+ui-bubble-pointer-down.style-0 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_down;
+  --layout: pointer_down;
+}
+
+ui-bubble-pointer-left.style-0 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_left;
+  --layout: pointer_left;
+}
+
+ui-bubble.style-7 {
+  --intent: "default";
+  --skin: skin_bubble_7;
+  --control: window_layout_bubble_7;
+  --layout: bubble_7;
+}
+
+ui-bubble-pointer-up.style-7 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_up_7;
+  --layout: pointer_up_7;
+}
+
+ui-bubble-pointer-right.style-7 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_right_7;
+  --layout: pointer_right_7;
+}
+
+ui-bubble-pointer-down.style-7 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_down_7;
+  --layout: pointer_down_7;
+}
+
+ui-bubble-pointer-left.style-7 {
+  --intent: "default";
+  --skin: skin_bubble_pointer_left_7;
+  --layout: pointer_left_7;
+}
+
+ui-tab-context.style-0 {
+  --intent: "default";
+  --renderer: null;
+  --skin: skin_tab_context;
+  --control: window_layout_tab_context;
+  --layout: tab_context;
+}
+
+ui-tooltip.style-0 {
+  --intent: "default";
+  --skin: skin_tooltip;
+  --control: window_layout_tooltip;
+  --layout: tooltip;
+}
+
+ui-scrollable-itemlist-vertical.style-0 {
+  --intent: "default";
+  --renderer: null;
+  --control: window_layout_scrollable_itemlist_vertical;
+}
+
+ui-scrollable-itemgrid-vertical.style-0 {
+  --intent: "default";
+  --renderer: null;
+  --control: window_layout_scrollable_itemgrid_vertical;
+}
+
+ui-frame.style-0 {
+  --intent: "blue";
+  --skin: skin_frame;
+  --control: window_layout_frame;
+  --layout: frame;
+  --color: #418db0ff;
+}
+
+ui-border.style-0 {
+  --intent: "white with thin light border";
+  --skin: skin_border_white;
+  --layout: border_white;
+}
+
+ui-header.style-0 {
+  --intent: "blue";
+  --skin: skin_header;
+  --control: window_layout_header;
+  --layout: header;
+  --color: #418db0ff;
+  --treshold: 1;
+}
+
+ui-button.style-0 {
+  --intent: "default";
+  --skin: skin_button_default;
+  --control: window_layout_button;
+  --layout: button;
+}
+
+ui-button-thick.style-0 {
+  --intent: "default";
+  --skin: skin_button_thick;
+  --control: window_layout_button_thick;
+  --layout: button_thick;
+}
+
+ui-container-button.style-0 {
+  --intent: "default";
+  --skin: skin_button_default;
+  --layout: button;
+}
+
+ui-button-group-left.style-0 {
+  --intent: "default";
+  --skin: skin_button_group_left;
+  --control: window_layout_button;
+  --layout: button_group_left;
+}
+
+ui-button-group-center.style-0 {
+  --intent: "default";
+  --skin: skin_button_group_center;
+  --control: window_layout_button;
+  --layout: button_group_center;
+}
+
+ui-button-group-right.style-0 {
+  --intent: "default";
+  --skin: skin_button_group_right;
+  --control: window_layout_button;
+  --layout: button_group_right;
+}
+
+ui-scaler.style-0 {
+  --intent: "default";
+  --skin: skin_scaler;
+  --control: window_layout_scaler;
+  --layout: scaler;
+}
+
+ui-closebutton.style-0 {
+  --intent: "default";
+  --skin: skin_button_close;
+  --layout: button_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-dropmenu.style-0 {
+  --intent: "default";
+  --skin: skin_dropmenu;
+  --control: window_layout_dropmenu;
+  --layout: dropmenu_frame;
+}
+
+ui-dropmenu-item.style-0 {
+  --intent: "default";
+  --skin: skin_dropmenu;
+  --control: window_layout_dropmenu_item;
+  --layout: dropmenu_item;
+}
+
+ui-radiobutton.style-0 {
+  --intent: "default";
+  --skin: skin_button_radio;
+  --layout: button_radio;
+}
+
+ui-checkbox.style-0 {
+  --intent: "default";
+  --skin: skin_button_checkbox;
+  --layout: button_checkbox;
+}
+
+ui-tab-button.style-0 {
+  --intent: "default";
+  --skin: skin_button_tab;
+  --control: window_layout_tab_button;
+  --layout: button_tab;
+}
+
+ui-tab-container-button.style-0 {
+  --intent: "default";
+  --skin: skin_button_tab;
+  --layout: button_tab;
+}
+
+ui-tab-content.style-0 {
+  --intent: "default";
+  --skin: skin_border_white;
+  --layout: border_white;
+}
+
+ui-droplist.style-0 {
+  --intent: "default";
+  --skin: skin_droplist;
+  --control: window_layout_droplist;
+  --layout: droplist_frame;
+}
+
+ui-droplist-item.style-0 {
+  --intent: "default";
+  --skin: skin_droplist;
+  --layout: droplist_item;
+}
+
+ui-scrollbar-horizontal.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --control: window_layout_scrollbar_horizontal;
+  --layout: scrollbar_horizontal;
+}
+
+ui-scrollbar-vertical.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --control: window_layout_scrollbar_vertical;
+  --layout: scrollbar_vertical;
+}
+
+ui-scrollbar-slider-button-up.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_button_up;
+}
+
+ui-scrollbar-slider-button-down.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_button_down;
+}
+
+ui-scrollbar-slider-button-left.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_button_left;
+}
+
+ui-scrollbar-slider-button-right.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_button_right;
+}
+
+ui-scrollbar-slider-track-horizontal.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_track_horizontal;
+}
+
+ui-scrollbar-slider-track-vertical.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-horizontal.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_lift_horizontal;
+}
+
+ui-scrollbar-slider-bar-vertical.style-0 {
+  --intent: "default";
+  --skin: skin_scrollbar;
+  --layout: scrollbar_lift_vertical;
+}
+
+ui-closebutton.style-5 {
+  --intent: "menu";
+  --skin: skin_button_menu;
+  --layout: button_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-1 {
+  --intent: "black";
+  --skin: skin_frame;
+  --control: window_layout_frame;
+  --layout: frame;
+  --color: #4c4c4cff;
+}
+
+ui-border.style-1 {
+  --intent: "black borderless";
+  --skin: skin_border_black;
+  --layout: border_black;
+}
+
+ui-header.style-1 {
+  --intent: "black";
+  --skin: skin_header;
+  --control: window_layout_header_black;
+  --layout: header;
+  --color: #4c4c4cff;
+  --treshold: 1;
+}
+
+ui-button.style-1 {
+  --intent: "black";
+  --skin: skin_button_default_black;
+  --control: window_layout_button_black;
+  --layout: button_black;
+}
+
+ui-button-thick.style-1 {
+  --intent: "black";
+  --skin: skin_button_thick_black;
+  --control: window_layout_button_thick_black;
+  --layout: button_thick_black;
+}
+
+ui-container-button.style-1 {
+  --intent: "black";
+  --skin: skin_button_default_black;
+  --layout: button_black;
+}
+
+ui-button-group-left.style-1 {
+  --intent: "black";
+  --skin: skin_button_group_left_black;
+  --control: window_layout_button_black;
+  --layout: button_group_left_black;
+}
+
+ui-button-group-center.style-1 {
+  --intent: "black";
+  --skin: skin_button_group_center_black;
+  --control: window_layout_button_black;
+  --layout: button_group_center_black;
+}
+
+ui-button-group-right.style-1 {
+  --intent: "black";
+  --skin: skin_button_group_right_black;
+  --control: window_layout_button_black;
+  --layout: button_group_right_black;
+}
+
+ui-scaler.style-1 {
+  --intent: "black";
+  --skin: skin_scaler;
+  --control: window_layout_scaler;
+  --layout: scaler;
+}
+
+ui-closebutton.style-1 {
+  --intent: "black";
+  --skin: skin_button_close_black;
+  --layout: button_close_black;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-dropmenu.style-1 {
+  --intent: "black";
+  --skin: skin_dropmenu_black;
+  --control: window_layout_dropmenu_black;
+  --layout: dropmenu_frame_black;
+}
+
+ui-dropmenu-item.style-1 {
+  --intent: "black";
+  --skin: skin_dropmenu_black;
+  --control: window_layout_dropmenu_item_black;
+  --layout: dropmenu_item_black;
+}
+
+ui-radiobutton.style-1 {
+  --intent: "black";
+  --skin: skin_button_radio_black;
+  --layout: button_radio_black;
+}
+
+ui-checkbox.style-1 {
+  --intent: "black";
+  --skin: skin_button_checkbox_black;
+  --layout: button_checkbox_black;
+}
+
+ui-tab-button.style-1 {
+  --intent: "black";
+  --skin: skin_button_tab_black;
+  --control: window_layout_tab_button_black;
+  --layout: button_tab_black;
+}
+
+ui-tab-container-button.style-1 {
+  --intent: "black";
+  --skin: skin_button_tab_black;
+  --layout: button_tab_black;
+}
+
+ui-tab-content.style-1 {
+  --intent: "black";
+  --skin: skin_border_black;
+  --layout: border_black;
+}
+
+ui-droplist.style-1 {
+  --intent: "white";
+  --skin: skin_droplist_thick;
+  --control: window_layout_droplist;
+  --layout: droplist_thick_frame;
+}
+
+ui-droplist-item.style-1 {
+  --intent: "white";
+  --skin: skin_droplist;
+  --layout: droplist_item;
+}
+
+ui-scrollbar-horizontal.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --control: window_layout_scrollbar_horizontal;
+  --layout: scrollbar_horizontal_black;
+}
+
+ui-scrollbar-vertical.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --control: window_layout_scrollbar_vertical;
+  --layout: scrollbar_vertical_black;
+}
+
+ui-scrollbar-slider-button-up.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_button_up_black;
+}
+
+ui-scrollbar-slider-button-down.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_button_down_black;
+}
+
+ui-scrollbar-slider-button-left.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_button_left_black;
+}
+
+ui-scrollbar-slider-button-right.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_button_right_black;
+}
+
+ui-scrollbar-slider-track-horizontal.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_track_horizontal_black;
+}
+
+ui-scrollbar-slider-track-vertical.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_track_vertical_black;
+}
+
+ui-scrollbar-slider-bar-horizontal.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_lift_horizontal_black;
+}
+
+ui-scrollbar-slider-bar-vertical.style-1 {
+  --intent: "black";
+  --skin: skin_scrollbar_black;
+  --layout: scrollbar_lift_vertical_black;
+}
+
+ui-frame.style-2 {
+  --intent: "yellow";
+  --skin: skin_frame;
+  --control: window_layout_frame;
+  --layout: frame;
+  --color: #fac200ff;
+}
+
+ui-border.style-2 {
+  --intent: "white borderless";
+  --skin: skin_border_colorless;
+  --layout: border_colorless;
+}
+
+ui-header.style-2 {
+  --intent: "yellow";
+  --skin: skin_header;
+  --control: window_layout_header;
+  --layout: header;
+  --color: #fac200ff;
+  --treshold: 1;
+}
+
+ui-button.style-2 {
+  --intent: "white";
+  --skin: skin_button_default_white;
+  --control: window_layout_button;
+  --layout: button_white;
+}
+
+ui-button-thick.style-2 {
+  --intent: "white";
+  --skin: skin_button_thick_white;
+  --control: window_layout_button_thick;
+  --layout: button_thick_white;
+}
+
+ui-container-button.style-2 {
+  --intent: "white";
+  --skin: skin_button_default_white;
+  --layout: button_white;
+}
+
+ui-button-group-left.style-2 {
+  --intent: "white";
+  --skin: skin_button_group_left_white;
+  --control: window_layout_button;
+  --layout: button_group_left_white;
+}
+
+ui-button-group-center.style-2 {
+  --intent: "white";
+  --skin: skin_button_group_center_white;
+  --control: window_layout_button;
+  --layout: button_group_center_white;
+}
+
+ui-button-group-right.style-2 {
+  --intent: "white";
+  --skin: skin_button_group_right_white;
+  --control: window_layout_button;
+  --layout: button_group_right_white;
+}
+
+ui-scaler.style-2 {
+  --intent: "white";
+  --skin: skin_scaler;
+  --control: window_layout_scaler;
+  --layout: scaler;
+}
+
+ui-closebutton.style-2 {
+  --intent: "white";
+  --skin: skin_button_close_white;
+  --layout: button_close_white;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-radiobutton.style-2 {
+  --intent: "white";
+  --skin: skin_button_radio_white;
+  --layout: button_radio_white;
+}
+
+ui-checkbox.style-2 {
+  --intent: "white";
+  --skin: skin_button_checkbox_white;
+  --layout: button_checkbox_white;
+}
+
+ui-tab-button.style-2 {
+  --intent: "white";
+  --skin: skin_button_tab_white;
+  --control: window_layout_tab_button;
+  --layout: button_tab_white;
+}
+
+ui-tab-container-button.style-2 {
+  --intent: "white";
+  --skin: skin_button_tab_white;
+  --layout: button_tab_white;
+}
+
+ui-tab-content.style-2 {
+  --intent: "white";
+  --skin: skin_border_colorless;
+  --layout: border_colorless;
+}
+
+ui-frame.style-3 {
+  --intent: "default";
+  --skin: skin_frame_3;
+  --control: window_layout_frame_3;
+  --layout: frame_3;
+  --color: #418db0ff;
+}
+
+ui-header.style-3 {
+  --intent: "default";
+  --skin: skin_header_3;
+  --control: window_layout_header_3;
+  --layout: header_3;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-scaler.style-3 {
+  --intent: "default";
+  --skin: skin_scaler_3;
+  --control: window_layout_scaler_3;
+  --layout: scaler_3;
+}
+
+ui-button.style-3 {
+  --intent: "default";
+  --skin: skin_button_shiny_default;
+  --control: window_layout_button_shiny;
+  --layout: button_shiny;
+}
+
+ui-button-thick.style-3 {
+  --intent: "default";
+  --skin: skin_button_shiny_thick;
+  --control: window_layout_button_shiny_thick;
+  --layout: button_shiny_thick;
+}
+
+ui-container-button.style-3 {
+  --intent: "default";
+  --skin: skin_button_shiny_thick;
+  --layout: button_shiny_thick;
+}
+
+ui-closebutton.style-3 {
+  --intent: "default";
+  --skin: skin_button_close_3;
+  --layout: button_close_3;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-dropmenu.style-3 {
+  --intent: "default";
+  --skin: skin_dropmenu_3;
+  --control: window_layout_dropmenu_3;
+  --layout: dropmenu_frame_3;
+}
+
+ui-dropmenu-item.style-3 {
+  --intent: "default";
+  --skin: skin_dropmenu_3;
+  --control: window_layout_dropmenu_item_3;
+  --layout: dropmenu_item_3;
+}
+
+ui-tab-button.style-3 {
+  --intent: "default";
+  --skin: skin_button_tab_3;
+  --control: window_layout_tab_button_3;
+  --layout: button_tab_3;
+}
+
+ui-tab-container-button.style-3 {
+  --intent: "default";
+  --skin: skin_button_tab_3;
+  --layout: button_tab_3;
+}
+
+ui-tab-content.style-3 {
+  --intent: "default";
+  --skin: skin_tab_content_3;
+  --layout: tab_content_3;
+}
+
+ui-tab-context.style-3 {
+  --intent: "default";
+  --renderer: null;
+  --skin: skin_tab_context;
+  --control: window_layout_tab_context_3;
+  --layout: tab_context;
+}
+
+ui-scrollbar-horizontal.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --control: window_layout_scrollbar_horizontal;
+  --layout: scrollbar_horizontal_3;
+}
+
+ui-scrollbar-vertical.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --control: window_layout_scrollbar_vertical;
+  --layout: scrollbar_vertical_3;
+}
+
+ui-scrollbar-slider-button-up.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_button_up_3;
+}
+
+ui-scrollbar-slider-button-down.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_button_down_3;
+}
+
+ui-scrollbar-slider-button-left.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_button_left_3;
+}
+
+ui-scrollbar-slider-button-right.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_button_right_3;
+}
+
+ui-scrollbar-slider-track-horizontal.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_track_horizontal_3;
+}
+
+ui-scrollbar-slider-track-vertical.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_track_vertical_3;
+}
+
+ui-scrollbar-slider-bar-horizontal.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_lift_horizontal_3;
+}
+
+ui-scrollbar-slider-bar-vertical.style-3 {
+  --intent: "default";
+  --skin: skin_scrollbar_3;
+  --layout: scrollbar_lift_vertical_3;
+}
+
+ui-scrollable-itemlist-vertical.style-3 {
+  --intent: "default";
+  --renderer: null;
+  --control: window_layout_scrollable_itemlist_vertical_ubuntu;
+}
+
+ui-scrollable-itemgrid-vertical.style-3 {
+  --intent: "default";
+  --renderer: null;
+  --control: window_layout_scrollable_itemgrid_vertical_ubuntu;
+}
+
+ui-iconbutton.style-3 {
+  --intent: "plus";
+  --skin: skin_button_plus_3;
+  --layout: button_plus_3;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-4 {
+  --intent: "light";
+  --skin: skin_frame_3;
+  --control: window_layout_frame_3;
+  --layout: frame_3;
+  --color: #67a3bfff;
+}
+
+ui-header.style-4 {
+  --intent: "light";
+  --skin: skin_header_3;
+  --control: window_layout_header_3;
+  --layout: header_3;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-scaler.style-4 {
+  --intent: "light";
+  --skin: skin_scaler_3;
+  --control: window_layout_scaler_3;
+  --layout: scaler_3;
+}
+
+ui-button.style-4 {
+  --intent: "black";
+  --skin: skin_button_shiny_black;
+  --control: window_layout_button_shiny_black;
+  --layout: button_shiny_black;
+}
+
+ui-button-thick.style-4 {
+  --intent: "black";
+  --skin: skin_button_shiny_thick_black;
+  --control: window_layout_button_shiny_thick_black;
+  --layout: button_shiny_thick_black;
+}
+
+ui-container-button.style-4 {
+  --intent: "black";
+  --skin: skin_button_shiny_large;
+  --layout: button_shiny_large;
+}
+
+ui-closebutton.style-4 {
+  --intent: "help";
+  --skin: skin_button_help_3;
+  --layout: button_help_3;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-iconbutton.style-4 {
+  --intent: "minus";
+  --skin: skin_button_minus_3;
+  --layout: button_minus_3;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-button.style-5 {
+  --intent: "white";
+  --skin: skin_button_shiny_default;
+  --control: window_layout_button_shiny_black;
+  --layout: button_shiny;
+}
+
+ui-button-thick.style-5 {
+  --intent: "white";
+  --skin: skin_button_shiny_thick;
+  --control: window_layout_button_shiny_thick_black;
+  --layout: button_shiny_thick;
+}
+
+ui-container-button.style-5 {
+  --intent: "white";
+  --skin: skin_button_shiny_large;
+  --layout: button_shiny_large;
+}
+
+ui-button.style-6 {
+  --intent: "green";
+  --skin: skin_button_shiny_default;
+  --control: window_layout_button_shiny_black;
+  --layout: button_shiny;
+  --color: #00aa0000;
+}
+
+ui-button-thick.style-6 {
+  --intent: "green";
+  --skin: skin_button_shiny_thick;
+  --control: window_layout_button_shiny_thick_black;
+  --layout: button_shiny_thick;
+  --color: #00aa0000;
+}
+
+ui-container-button.style-6 {
+  --intent: "green";
+  --skin: skin_button_shiny_thick;
+  --layout: button_shiny_thick;
+  --color: #00aa0000;
+}
+
+ui-frame.style-7 {
+  --intent: "bubble";
+  --skin: skin_frame_7;
+  --control: window_layout_frame_7;
+  --layout: frame_7;
+  --color: #ffffffff;
+}
+
+ui-header.style-7 {
+  --intent: "bubble";
+  --skin: skin_header_7;
+  --control: window_layout_header_7;
+  --layout: header_7;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-frame-pointer-down.style-7 {
+  --intent: "bubble";
+  --skin: skin_frame_pointer_down;
+  --layout: frame_pointer_down;
+}
+
+ui-container-button.style-7 {
+  --intent: "default thin";
+  --skin: skin_button_shiny_default;
+  --control: window_layout_button_shiny;
+  --layout: button_shiny;
+}
+
+ui-frame.style-8 {
+  --intent: "dialog";
+  --skin: skin_frame_dialog;
+  --control: window_layout_frame_dialog;
+  --layout: frame_dialog;
+  --color: #4da7d1ff;
+}
+
+ui-container.style-10 {
+  --intent: "dialog header";
+  --skin: skin_frame_dialog;
+  --layout: header_dialog;
+  --color: #4da7d1ff;
+  --treshold: 1;
+}
+
+ui-frame.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_frame;
+  --control: illumina_light_frame;
+  --layout: illumina_light_frame;
+}
+
+ui-frame.style-101 {
+  --intent: "modal";
+  --renderer: null;
+  --control: illumina_light_frame_modal;
+}
+
+ui-frame.style-102 {
+  --intent: "wired";
+  --skin: illumina_light_skin_frame;
+  --control: illumina_light_frame_wired;
+  --layout: illumina_light_frame;
+}
+
+ui-frame.style-103 {
+  --intent: "purple";
+  --skin: illumina_purple_skin_frame;
+  --control: illumina_purple_frame;
+  --layout: illumina_purple_frame;
+}
+
+ui-scaler.style-100 {
+  --intent: "default";
+  --renderer: null;
+}
+
+ui-border.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_border;
+  --layout: illumina_light_border;
+}
+
+ui-border.style-101 {
+  --intent: "frame";
+  --skin: illumina_light_skin_frame;
+  --layout: illumina_light_frame;
+}
+
+ui-border.style-102 {
+  --intent: "sunk";
+  --skin: illumina_light_skin_border_sunk;
+  --layout: illumina_light_border_sunk;
+}
+
+ui-border.style-103 {
+  --intent: "light";
+  --skin: illumina_light_skin_border_light;
+  --layout: illumina_light_border_light;
+}
+
+ui-border.style-104 {
+  --intent: "raised";
+  --skin: illumina_light_skin_border_raised;
+  --layout: illumina_light_border_raised;
+}
+
+ui-border.style-105 {
+  --intent: "input";
+  --skin: illumina_light_skin_border_input;
+  --layout: illumina_light_border_input;
+}
+
+ui-border.style-106 {
+  --intent: "chat bubble";
+  --skin: illumina_light_skin_border_chat_bubble;
+  --layout: illumina_light_border_chat_bubble;
+}
+
+ui-border.style-107 {
+  --intent: "balloon";
+  --skin: illumina_light_skin_border_balloon;
+  --layout: illumina_light_border_balloon;
+}
+
+ui-border.style-108 {
+  --intent: "info box";
+  --skin: illumina_light_skin_border_infobox;
+  --layout: illumina_light_border_infobox;
+  --color: #67676700;
+}
+
+ui-border.style-109 {
+  --intent: "filled etched";
+  --skin: illumina_light_skin_border_filled;
+  --layout: illumina_light_border_filled;
+}
+
+ui-button.style-100 {
+  --intent: "landing view";
+  --skin: illumina_light_skin_button;
+  --control: illumina_light_button;
+  --layout: illumina_light_button;
+}
+
+ui-button.style-101 {
+  --intent: "window";
+  --skin: illumina_light_skin_button;
+  --control: illumina_light_button;
+  --layout: illumina_light_button;
+  --color: #bbbbbb00;
+}
+
+ui-button.style-102 {
+  --intent: "plain";
+  --skin: illumina_light_skin_button_plain;
+  --control: illumina_light_button_plain;
+  --layout: illumina_light_button_plain;
+}
+
+ui-button.style-103 {
+  --intent: "unetched";
+  --skin: illumina_light_skin_button_unetched;
+  --control: illumina_light_button_plain;
+  --layout: illumina_light_button_unetched;
+}
+
+ui-button.style-104 {
+  --intent: "purple window";
+  --skin: illumina_purple_skin_button;
+  --control: illumina_purple_button;
+  --layout: illumina_purple_button;
+}
+
+ui-button.style-105 {
+  --intent: "purple plain";
+  --skin: illumina_purple_skin_button_plain;
+  --control: illumina_purple_button_plain;
+  --layout: illumina_purple_button_plain;
+}
+
+ui-button.style-106 {
+  --intent: "dark recolorable";
+  --skin: illumina_light_skin_button_dark_recolorable;
+  --control: illumina_light_button_plain;
+  --layout: illumina_light_button_dark_recolorable;
+}
+
+ui-container-button.style-100 {
+  --intent: "landing view";
+  --skin: illumina_light_skin_button;
+  --layout: illumina_light_button;
+}
+
+ui-container-button.style-101 {
+  --intent: "window";
+  --skin: illumina_light_skin_button;
+  --layout: illumina_light_button;
+  --color: #bbbbbb00;
+}
+
+ui-container-button.style-102 {
+  --intent: "plain";
+  --skin: illumina_light_skin_button_plain;
+  --layout: illumina_light_button_plain;
+}
+
+ui-container-button.style-103 {
+  --intent: "unetched";
+  --skin: illumina_light_skin_button_unetched;
+  --layout: illumina_light_button_unetched;
+}
+
+ui-container-button.style-104 {
+  --intent: "multi-left";
+  --skin: illumina_light_skin_button_multi_left;
+  --layout: illumina_light_button_multi_left;
+}
+
+ui-container-button.style-105 {
+  --intent: "multi-right";
+  --skin: illumina_light_skin_button_multi_right;
+  --layout: illumina_light_button_multi_right;
+}
+
+ui-container-button.style-106 {
+  --intent: "multi-middle";
+  --skin: illumina_light_skin_button_multi_middle;
+  --layout: illumina_light_button_multi_middle;
+}
+
+ui-container-button.style-107 {
+  --intent: "purple window";
+  --skin: illumina_purple_skin_button;
+  --layout: illumina_purple_button;
+}
+
+ui-container-button.style-108 {
+  --intent: "purple plain";
+  --skin: illumina_purple_skin_button_plain;
+  --layout: illumina_purple_button_plain;
+}
+
+ui-container-button.style-109 {
+  --intent: "dark recolorable";
+  --skin: illumina_light_skin_button_dark_recolorable;
+  --layout: illumina_light_button_dark_recolorable;
+}
+
+ui-button-group-left.style-100 {
+  --intent: "default";
+  --skin: skin_button_group_left;
+  --control: illumina_light_button_plain;
+  --layout: button_group_left;
+}
+
+ui-button-group-center.style-100 {
+  --intent: "default";
+  --skin: skin_button_group_center;
+  --control: illumina_light_button_plain;
+  --layout: button_group_center;
+}
+
+ui-button-group-right.style-100 {
+  --intent: "default";
+  --skin: skin_button_group_right;
+  --control: illumina_light_button_plain;
+  --layout: button_group_right;
+}
+
+ui-dropmenu.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_dropmenu;
+  --control: illumina_light_dropmenu;
+  --layout: illumina_light_dropmenu_frame;
+}
+
+ui-dropmenu-item.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_dropmenu;
+  --control: illumina_light_dropmenu_item;
+  --layout: illumina_light_dropmenu_item;
+}
+
+ui-checkbox.style-100 {
+  --intent: "switch";
+  --skin: illumina_light_skin_switch;
+  --control: illumina_light_switch;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-checkbox.style-101 {
+  --intent: "basic";
+  --skin: illumina_light_skin_checkbox_basic;
+  --control: illumina_light_checkbox_basic;
+  --layout: button_checkbox;
+  --treshold: 0;
+  --height-min: 21;
+  --height-max: 21;
+}
+
+ui-radiobutton.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_radio_button;
+  --control: illumina_light_radio_button;
+  --layout: button_radio;
+  --treshold: 0;
+  --height-min: 16;
+  --height-max: 16;
+}
+
+ui-scrollbar-horizontal.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_scrollbar;
+  --control: illumina_light_scrollbar_horizontal;
+  --layout: illumina_light_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-horizontal.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_scrollbar;
+  --layout: illumina_light_scrollbar_track_horizontal;
+}
+
+ui-scrollbar-slider-bar-horizontal.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_scrollbar;
+  --layout: illumina_light_scrollbar_lift_horizontal;
+}
+
+ui-scrollbar-vertical.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_scrollbar;
+  --control: illumina_light_scrollbar_vertical;
+  --layout: illumina_light_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_scrollbar;
+  --layout: illumina_light_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-100 {
+  --intent: "default";
+  --skin: illumina_light_skin_scrollbar;
+  --layout: illumina_light_scrollbar_lift_vertical;
+}
+
+ui-scrollable-itemlist-vertical.style-100 {
+  --intent: "default";
+  --renderer: null;
+  --control: illumina_light_scrollable_itemlist_vertical;
+}
+
+ui-closebutton.style-100 {
+  --intent: "close";
+  --skin: illumina_light_skin_button_frame_close;
+  --layout: illumina_light_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-101 {
+  --intent: "menu";
+  --skin: illumina_light_skin_button_frame_menu;
+  --layout: illumina_light_button_frame_menu;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-102 {
+  --intent: "minimize";
+  --skin: illumina_light_skin_button_frame_minimize;
+  --layout: illumina_light_button_frame_minimize;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-closebutton.style-103 {
+  --intent: "close";
+  --skin: illumina_purple_skin_button_frame_close;
+  --layout: illumina_purple_button_frame_close;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_frame;
+  --control: illumina_dark_frame;
+  --layout: illumina_dark_frame;
+}
+
+ui-border.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_border;
+  --layout: illumina_dark_border;
+}
+
+ui-header.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_header;
+  --control: illumina_dark_header;
+  --layout: illumina_dark_header;
+}
+
+ui-button.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_button;
+  --control: illumina_dark_button;
+  --layout: illumina_dark_button;
+}
+
+ui-container-button.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_button;
+  --layout: illumina_dark_button;
+}
+
+ui-scrollbar-horizontal.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_scrollbar;
+  --control: illumina_dark_scrollbar_horizontal;
+  --layout: illumina_dark_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-horizontal.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_scrollbar;
+  --layout: illumina_dark_scrollbar_track_horizontal;
+}
+
+ui-scrollbar-slider-bar-horizontal.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_scrollbar;
+  --layout: illumina_dark_scrollbar_lift_horizontal;
+}
+
+ui-scrollbar-vertical.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_scrollbar;
+  --control: illumina_dark_scrollbar_vertical;
+  --layout: illumina_dark_scrollbar_vertical;
+}
+
+ui-scrollbar-slider-track-vertical.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_scrollbar;
+  --layout: illumina_dark_scrollbar_track_vertical;
+}
+
+ui-scrollbar-slider-bar-vertical.style-200 {
+  --intent: "default";
+  --skin: illumina_dark_skin_scrollbar;
+  --layout: illumina_dark_scrollbar_lift_vertical;
+}
+
+ui-frame.style-10000 {
+  --intent: "leaderboard total badges";
+  --skin: skin_frame_leaderboard_all;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10000 {
+  --intent: "leaderboard total badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10000 {
+  --intent: "leaderboard total badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10001 {
+  --intent: "leaderboard achievement level";
+  --skin: skin_frame_leaderboard_ach;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10001 {
+  --intent: "leaderboard achievement level";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10001 {
+  --intent: "leaderboard achievement level";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10007 {
+  --intent: "leaderboard uncommon badges";
+  --skin: skin_frame_leaderboard_rarity_uncommon;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10007 {
+  --intent: "leaderboard uncommon badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10007 {
+  --intent: "leaderboard uncommon badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10002 {
+  --intent: "leaderboard rare badges";
+  --skin: skin_frame_leaderboard_rarity_1;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10002 {
+  --intent: "leaderboard rare badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10002 {
+  --intent: "leaderboard rare badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10003 {
+  --intent: "leaderboard very rare badges";
+  --skin: skin_frame_leaderboard_rarity_2;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10003 {
+  --intent: "leaderboard very rare badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10003 {
+  --intent: "leaderboard very rare badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10004 {
+  --intent: "leaderboard mythical badges";
+  --skin: skin_frame_leaderboard_rarity_3;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10004 {
+  --intent: "leaderboard mythical badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10004 {
+  --intent: "leaderboard mythical badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10005 {
+  --intent: "leaderboard legendary badges";
+  --skin: skin_frame_leaderboard_rarity_4;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10005 {
+  --intent: "leaderboard legendary badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10005 {
+  --intent: "leaderboard legendary badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-frame.style-10006 {
+  --intent: "leaderboard unique badges";
+  --skin: skin_frame_leaderboard_rarity_5;
+  --control: window_layout_frame_leaderboard;
+  --layout: frame_leaderboard;
+  --color: #ffffffff;
+}
+
+ui-header.style-10006 {
+  --intent: "leaderboard unique badges";
+  --skin: skin_header_leaderboard;
+  --control: window_layout_header_leaderboard;
+  --layout: header_leaderboard;
+  --color: #ffffffff;
+  --treshold: 0;
+}
+
+ui-closebutton.style-10006 {
+  --intent: "leaderboard unique badges";
+  --skin: skin_button_close_leaderboard;
+  --layout: button_close_leaderboard;
+  --treshold: 0;
+  --background: true;
+}
+
+ui-icon.style-0 {
+  --intent: "Simple arrow down";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_0;
+}
+
+ui-icon.style-1 {
+  --intent: "Simple arrow up";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_1;
+}
+
+ui-icon.style-2 {
+  --intent: "Simple arrow left";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_2;
+}
+
+ui-icon.style-3 {
+  --intent: "Simple arrow right";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_3;
+}
+
+ui-icon.style-4 {
+  --intent: "Triangle arrow left";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_4;
+}
+
+ui-icon.style-5 {
+  --intent: "Triangle arrow right";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_5;
+}
+
+ui-icon.style-6 {
+  --intent: "Triangle arrow up";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_6;
+}
+
+ui-icon.style-7 {
+  --intent: "Triangle arrow down";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_7;
+}
+
+ui-icon.style-8 {
+  --intent: "Symbol Accept";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_8;
+}
+
+ui-icon.style-9 {
+  --intent: "Symbol Decline";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_9;
+}
+
+ui-icon.style-10 {
+  --intent: "Coin";
+  --skin: skin_icon_set;
+  --layout: icon32;
+  --state-default: icon32 icon_10;
+}
+
+ui-icon.style-11 {
+  --intent: "Club icon small";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_11;
+}
+
+ui-icon.style-12 {
+  --intent: "VIP icon small";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_12;
+}
+
+ui-icon.style-13 {
+  --intent: "Club icon square";
+  --skin: skin_icon_set;
+  --layout: icon24;
+  --state-default: icon24 icon_13;
+}
+
+ui-icon.style-14 {
+  --intent: "VIP icon square";
+  --skin: skin_icon_set;
+  --layout: icon24;
+  --state-default: icon24 icon_14;
+}
+
+ui-icon.style-15 {
+  --intent: "Club icon square big";
+  --skin: skin_icon_set;
+  --layout: icon32;
+  --state-default: icon32 icon_15;
+}
+
+ui-icon.style-16 {
+  --intent: "VIP icon square big";
+  --skin: skin_icon_set;
+  --layout: icon32;
+  --state-default: icon32 icon_16;
+}
+
+ui-icon.style-17 {
+  --intent: "Club icon gigantic";
+  --skin: skin_icon_set;
+  --layout: icon32;
+  --state-default: icon32 icon_17;
+}
+
+ui-icon.style-18 {
+  --intent: "VIP icon gigantic";
+  --skin: skin_icon_set;
+  --layout: icon32;
+  --state-default: icon32 icon_18;
+}
+
+ui-icon.style-19 {
+  --intent: "Pixel icon";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_19;
+}
+
+ui-icon.style-20 {
+  --intent: "Clear text field icon";
+  --skin: skin_icon_set;
+  --layout: icon16;
+  --state-default: icon16 icon_20;
+}
+
+ui-icon.style-21 {
+  --intent: "Extended profile icon";
+  --skin: skin_icon_set;
+  --layout: icon15;
+  --state-default: icon15 icon_21;
+}
+
+ui-icon.style-22 {
+  --intent: "Extended profile hover icon";
+  --skin: skin_icon_set;
+  --layout: icon15;
+  --state-default: icon15 icon_22;
+}
+
+ui-icon.style-23 {
+  --intent: "Loading animation frame 1";
+  --skin: skin_icon_set;
+  --layout: icon15x15;
+  --state-default: icon15x15 icon_23;
+}
+
+ui-icon.style-24 {
+  --intent: "Loading animation frame 2";
+  --skin: skin_icon_set;
+  --layout: icon15x15;
+  --state-default: icon15x15 icon_24;
+}
+
+ui-icon.style-25 {
+  --intent: "Loading animation frame 3";
+  --skin: skin_icon_set;
+  --layout: icon15x15;
+  --state-default: icon15x15 icon_25;
+}
+
+ui-icon.style-26 {
+  --intent: "Loading animation frame 4";
+  --skin: skin_icon_set;
+  --layout: icon15x15;
+  --state-default: icon15x15 icon_26;
+}
+
+ui-icon.style-27 {
+  --intent: "Snowflake";
+  --skin: skin_icon_set;
+  --layout: iconSnowflake;
+  --state-default: iconSnowflake icon_27;
+}
+
+ui-icon.style-28 {
+  --intent: "Lock";
+  --skin: skin_icon_set;
+  --layout: iconLock;
+  --state-default: iconLock icon_28;
+}
+
+ui-icon.style-29 {
+  --intent: "Valentines";
+  --skin: skin_icon_set;
+  --layout: iconValentines;
+  --state-default: iconValentines icon_29;
+}
+
+ui-icon.style-30 {
+  --intent: "Horseshoe Big";
+  --skin: skin_icon_set;
+  --layout: iconHorseshoeBig;
+  --state-default: iconHorseshoeBig icon_30;
+}
+
+ui-icon.style-31 {
+  --intent: "Horseshoe Small";
+  --skin: skin_icon_set;
+  --layout: iconHorseshoeSmall;
+  --state-default: iconHorseshoeSmall icon_31;
+}
+
+ui-icon.style-32 {
+  --intent: "Ducket Big";
+  --skin: skin_icon_set;
+  --layout: iconDucketBig;
+  --state-default: iconDucketBig icon_32;
+}
+
+ui-icon.style-33 {
+  --intent: "Ducket Small";
+  --skin: skin_icon_set;
+  --layout: iconDucketSmall;
+  --state-default: iconDucketSmall icon_33;
+}
+
+ui-icon.style-34 {
+  --intent: "Credit Big";
+  --skin: skin_icon_set;
+  --layout: iconCreditBig;
+  --state-default: iconCreditBig icon_34;
+}
+
+ui-icon.style-35 {
+  --intent: "Credit Small";
+  --skin: skin_icon_set;
+  --layout: iconCreditSmall;
+  --state-default: iconCreditSmall icon_35;
+}
+
+ui-icon.style-36 {
+  --intent: "Subscription Point Big";
+  --skin: skin_icon_set;
+  --layout: iconSubscriptionPointBig;
+  --state-default: iconSubscriptionPointBig icon_36;
+}
+
+ui-icon.style-37 {
+  --intent: "Subscription Point Small";
+  --skin: skin_icon_set;
+  --layout: iconSubscriptionPointSmall;
+  --state-default: iconSubscriptionPointSmall icon_37;
+}
+
+ui-icon.style-38 {
+  --intent: "Nut Big";
+  --skin: skin_icon_set;
+  --layout: iconNutBig;
+  --state-default: iconNutBig icon_38;
+}
+
+ui-icon.style-39 {
+  --intent: "Nut Small";
+  --skin: skin_icon_set;
+  --layout: iconNutSmall;
+  --state-default: iconNutSmall icon_39;
+}
+
+ui-icon.style-40 {
+  --intent: "Credit And Nut Combo Big";
+  --skin: skin_icon_set;
+  --layout: iconCreditAndNutBig;
+  --state-default: iconCreditAndNutBig icon_40;
+}
+
+ui-icon.style-41 {
+  --intent: "Diamond Big";
+  --skin: skin_icon_set;
+  --layout: iconDiamondBig;
+  --state-default: iconDiamondBig icon_41;
+}
+
+ui-icon.style-42 {
+  --intent: "Diamond Small";
+  --skin: skin_icon_set;
+  --layout: iconDiamondSmall;
+  --state-default: iconDiamondSmall icon_42;
+}
+
+ui-icon.style-43 {
+  --intent: "Credit And Diamond Combo Big";
+  --skin: skin_icon_set;
+  --layout: iconCreditAndDiamondBig;
+  --state-default: iconCreditAndDiamondBig icon_43;
+}
+
+ui-icon.style-44 {
+  --intent: "Star Big";
+  --skin: skin_icon_set;
+  --layout: iconStarBig;
+  --state-default: iconStarBig icon_44;
+}
+
+ui-icon.style-45 {
+  --intent: "Star Small";
+  --skin: skin_icon_set;
+  --layout: iconStarSmall;
+  --state-default: iconStarSmall icon_45;
+}
+
+ui-icon.style-46 {
+  --intent: "Cloud Small";
+  --skin: skin_icon_set;
+  --layout: iconCloudSmall;
+  --state-default: iconCloudSmall icon_46;
+}
+
+ui-icon.style-47 {
+  --intent: "Cloud Big";
+  --skin: skin_icon_set;
+  --layout: iconCloudBig;
+  --state-default: iconCloudBig icon_47;
+}
+
+ui-icon.style-48 {
+  --intent: "Cloud And Credits Big";
+  --skin: skin_icon_set;
+  --layout: iconCloudAndCreditsBig;
+  --state-default: iconCloudAndCreditsBig icon_48;
+}
+
+ui-icon.style-49 {
+  --intent: "Plain Pumpkin Small";
+  --skin: skin_icon_set;
+  --layout: iconPlainPumpkinSmall;
+  --state-default: iconPlainPumpkinSmall icon_49;
+}
+
+ui-icon.style-50 {
+  --intent: "Plain Pumpkin Big";
+  --skin: skin_icon_set;
+  --layout: iconPlainPumpkinBig;
+  --state-default: iconPlainPumpkinBig icon_50;
+}
+
+ui-icon.style-51 {
+  --intent: "Plain Pumpkin And Credits Big";
+  --skin: skin_icon_set;
+  --layout: iconPumpkinAndCreditsBig;
+  --state-default: iconPlainPumpkinAndCreditsBig icon_51;
+}
+
+ui-icon.style-52 {
+  --intent: "Mobile icon square";
+  --skin: skin_icon_set;
+  --layout: icon24;
+  --state-default: icon24 icon_52;
+}
+
+ui-icon.style-53 {
+  --intent: "Loyalty Big";
+  --skin: skin_icon_set;
+  --layout: iconLoyaltyBig;
+  --state-default: iconLoyaltyBig icon_53;
+}
+
+ui-icon.style-54 {
+  --intent: "Loyalty Small";
+  --skin: skin_icon_set;
+  --layout: iconLoyaltySmall;
+  --state-default: iconLoyaltySmall icon_54;
+}
+
+ui-icon.style-55 {
+  --intent: "seashell Big";
+  --skin: skin_icon_set;
+  --layout: iconSeashellBig;
+  --state-default: iconSeashellBig icon_55;
+}
+
+ui-icon.style-56 {
+  --intent: "silver Big";
+  --skin: skin_icon_set;
+  --layout: iconSilverBig;
+  --state-default: iconSilverBig icon_56;
+}
+
+ui-icon.style-57 {
+  --intent: "silver Small";
+  --skin: skin_icon_set;
+  --layout: iconSilverSmall;
+  --state-default: iconSilverSmall icon_57;
+}
+
+ui-icon.style-58 {
+  --intent: "flower Big";
+  --skin: skin_icon_set;
+  --layout: iconSilverBig;
+  --state-default: iconSilverBig icon_58;
+}
+
+ui-icon.style-59 {
+  --intent: "flower Small";
+  --skin: skin_icon_set;
+  --layout: iconSilverSmall;
+  --state-default: iconSilverSmall icon_59;
+}
+
+ui-icon.style-60 {
+  --intent: "candy Big";
+  --skin: skin_icon_set;
+  --layout: iconCandyBig;
+  --state-default: iconCandyBig icon_60;
+}
+
+ui-icon.style-61 {
+  --intent: "candy Small";
+  --skin: skin_icon_set;
+  --layout: iconCandySmall;
+  --state-default: iconCandySmall icon_61;
+}
+
+ui-icon.style-62 {
+  --intent: "popsicle Big";
+  --skin: skin_icon_set;
+  --layout: iconPopsicleBig;
+  --state-default: iconPopsicleBig icon_62;
+}
+
+ui-icon.style-63 {
+  --intent: "popsicle Small";
+  --skin: skin_icon_set;
+  --layout: iconPopsicleSmall;
+  --state-default: iconPopsicleSmall icon_63;
+}
+
+ui-icon.style-64 {
+  --intent: "goldfish Big";
+  --skin: skin_icon_set;
+  --layout: iconGoldfishBig;
+  --state-default: iconGoldfishBig icon_64;
+}
+
+ui-icon.style-65 {
+  --intent: "goldfish Small";
+  --skin: skin_icon_set;
+  --layout: iconGoldfishSmall;
+  --state-default: iconGoldfishSmall icon_65;
+}
+
+ui-icon.style-66 {
+  --intent: "balloon Big";
+  --skin: skin_icon_set;
+  --layout: iconBalloonBig;
+  --state-default: iconBalloonBig icon_66;
+}
+
+ui-icon.style-67 {
+  --intent: "balloon Small";
+  --skin: skin_icon_set;
+  --layout: iconBalloonSmall;
+  --state-default: iconBalloonSmall icon_67;
+}
+
+ui-icon.style-68 {
+  --intent: "pumpkin Big";
+  --skin: skin_icon_set;
+  --layout: iconPumpkinBig;
+  --state-default: iconPumpkinBig icon_68;
+}
+
+ui-icon.style-69 {
+  --intent: "pumpkin Small";
+  --skin: skin_icon_set;
+  --layout: iconPumpkinSmall;
+  --state-default: iconPumpkinSmall icon_69;
+}
+
+ui-icon.style-70 {
+  --intent: "emerald Big";
+  --skin: skin_icon_set;
+  --layout: iconEmeraldBig;
+  --state-default: iconEmeraldBig icon_70;
+}
+
+ui-icon.style-71 {
+  --intent: "emerald Small";
+  --skin: skin_icon_set;
+  --layout: iconEmeraldSmall;
+  --state-default: iconEmeraldSmall icon_71;
+}
+
+ui-icon.style-72 {
+  --intent: "easterEggs Big";
+  --skin: skin_icon_set;
+  --layout: iconEasterEggsBig;
+  --state-default: iconEasterEggsBig icon_72;
+}
+
+ui-icon.style-73 {
+  --intent: "easterEggs Small";
+  --skin: skin_icon_set;
+  --layout: iconEasterEggsSmall;
+  --state-default: iconEasterEggsSmall icon_73;
+}
+
+ui-icon.style-74 {
+  --intent: "truffles Big";
+  --skin: skin_icon_set;
+  --layout: iconTrufflesBig;
+  --state-default: iconTrufflesBig icon_74;
+}
+
+ui-icon.style-75 {
+  --intent: "truffles Small";
+  --skin: skin_icon_set;
+  --layout: iconTrufflesSmall;
+  --state-default: iconTrufflesSmall icon_75;
+}
+
+ui-icon.style-76 {
+  --intent: "blueBalloon Big";
+  --skin: skin_icon_set;
+  --layout: iconBlueBalloonsBig;
+  --state-default: iconBlueBalloonsBig icon_76;
+}
+
+ui-icon.style-77 {
+  --intent: "blueBalloon Small";
+  --skin: skin_icon_set;
+  --layout: iconBlueBalloonsSmall;
+  --state-default: iconBlueBalloonsSmall icon_77;
+}
+
+ui-icon.style-78 {
+  --intent: "mushrooms Big";
+  --skin: skin_icon_set;
+  --layout: iconMushroomsBig;
+  --state-default: iconMushroomsBig icon_78;
+}
+
+ui-icon.style-79 {
+  --intent: "mushrooms Small";
+  --skin: skin_icon_set;
+  --layout: iconMushroomsSmall;
+  --state-default: iconMushroomsSmall icon_79;
+}
+
+ui-icon.style-80 {
+  --intent: "acorn Big";
+  --skin: skin_icon_set;
+  --layout: iconAcornBig;
+  --state-default: iconAcornBig icon_80;
+}
+
+ui-icon.style-81 {
+  --intent: "acorn Small";
+  --skin: skin_icon_set;
+  --layout: iconAcornSmall;
+  --state-default: iconAcornSmall icon_81;
+}
+
+ui-icon.style-82 {
+  --intent: "coconuts Big";
+  --skin: skin_icon_set;
+  --layout: iconCoconutsBig;
+  --state-default: iconCoconutsBig icon_82;
+}
+
+ui-icon.style-83 {
+  --intent: "coconuts Small";
+  --skin: skin_icon_set;
+  --layout: iconCoconutsSmall;
+  --state-default: iconCoconutsSmall icon_83;
+}
+
+ui-icon.style-84 {
+  --intent: "cards Big";
+  --skin: skin_icon_set;
+  --layout: iconCardsBig;
+  --state-default: iconCardsBig icon_84;
+}
+
+ui-icon.style-85 {
+  --intent: "cards Small";
+  --skin: skin_icon_set;
+  --layout: iconCardsSmall;
+  --state-default: iconCardsSmall icon_85;
+}
+
+ui-icon.style-86 {
+  --intent: "letter Big";
+  --skin: skin_icon_set;
+  --layout: iconLetterBig;
+  --state-default: iconLetterBig icon_86;
+}
+
+ui-icon.style-87 {
+  --intent: "letter Small";
+  --skin: skin_icon_set;
+  --layout: iconLetterSmall;
+  --state-default: iconLetterSmall icon_87;
+}
+
+ui-icon.style-88 {
+  --intent: "Snowflake Small";
+  --skin: skin_icon_set;
+  --layout: icon13;
+  --state-default: icon13 icon_88;
+}

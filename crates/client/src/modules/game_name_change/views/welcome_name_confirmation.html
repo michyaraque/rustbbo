@@ -1,0 +1,57 @@
+<div theme="classic" class="absolute skin-101 container1" params="use_parent_graphic_context">
+  <span id="info_text" class="il-regular wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${tutorial.name_change.info.confirm}</span>
+  <span id="confirm_text" class="il-regular" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${tutorial.name_change.confirm}</span>
+  <span id="final_name" class="weight-bold il-regular" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">final_name</span>
+  <button id="confirm_name_button" class="skin-3 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.ok}</button>
+  <button id="cancel_confirmation_button" class="skin-3 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${generic.cancel}</button>
+</div>
+
+<style>
+.button {
+  --color: #bbbbbb00;
+}
+
+.container1 {
+  width: 303px;
+  height: 193px;
+}
+
+#info_text {
+  left: 47px;
+  top: 29px;
+  width: 205px;
+  height: 37px;
+}
+
+#confirm_text {
+  left: 8px;
+  top: 78px;
+  width: 285px;
+  height: 16px;
+}
+
+#final_name {
+  left: 47px;
+  top: 105px;
+  width: 205px;
+  height: 16px;
+}
+
+#confirm_name_button {
+  left: 22px;
+  top: 136px;
+  width: 120px;
+  height: 43px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#cancel_confirmation_button {
+  left: 162px;
+  top: 136px;
+  width: 120px;
+  height: 43px;
+  min-width: 120px;
+  max-width: 120px;
+}
+</style>

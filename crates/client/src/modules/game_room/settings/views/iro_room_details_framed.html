@@ -1,0 +1,423 @@
+<ui-window theme="classic" id="event_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${navigator.roomsettings.roominfo}">
+  <div id="embed_info" class="fill" params="use_parent_graphic_context" hidden>
+    <canvas id="icon_weblink" params="use_parent_graphic_context"/>
+    <span class="skin-1 u-regular underline text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.embed.caption}</span>
+    <span id="embed_info_txt" class="u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.embed.info}</span>
+    <input id="embed_src_txt" class="fill u-regular" always_show_selection="true" border="true" leading="0" spacing="0"/>
+    <ui-region id="embed_info_region" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+  <div id="public_space_details" params="input_event_processor use_parent_graphic_context" hidden>
+    <span id="public_space_name" class="skin-1 u-bold wrap" params="input_event_processor use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Public space name placeholder Diipa Daapa Zaapa</span>
+    <span id="public_space_desc" class="u-regular wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">PH Room Desc: Neque porro quisquam est qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit</span>
+  </div>
+  <div id="room_details" params="use_parent_graphic_context">
+    <ui-region id="remove_rights_region" title="${navigator.roominfo.removerights.tooltip}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas id="remove_rights" params="use_parent_graphic_context"/>
+    </ui-region>
+    <ui-region id="make_home_region" title="${navigator.roominfo.makehome.tooltip}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas id="make_home" params="use_parent_graphic_context"/>
+    </ui-region>
+    <canvas id="home" params="use_parent_graphic_context" hidden/>
+    <ui-region id="favourite_region" title="${navigator.favourite.tooltip}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas id="favourite" params="use_parent_graphic_context"/>
+    </ui-region>
+    <ui-region id="make_favourite_region" title="${navigator.makefavourite.tooltip}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas id="make_favourite" params="use_parent_graphic_context"/>
+    </ui-region>
+    <span id="room_name" class="skin-1 u-bold wrap" params="input_event_processor use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Room name placeholder. Diipa daapi dipaa.</span>
+    <ui-region id="owner_name_cont" title="${infostand.profile.link.tooltip}" class="skin-1" params="input_event_processor use_parent_graphic_context" tool_tip_delay="100">
+      <span id="owner_caption" class="skin-1 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.roomownercaption}</span>
+      <div id="user_info_region" params="use_parent_graphic_context">
+        <ui-icon id="icon_eye_off" class="skin-21" params="use_parent_graphic_context"/>
+        <ui-icon id="icon_eye_over" class="skin-22" params="use_parent_graphic_context"/>
+      </div>
+      <span id="owner_name" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">PH Owner Name</span>
+    </ui-region>
+    <div id="tags" class="skin-1" params="input_event_processor use_parent_graphic_context"/>
+    <span id="room_desc" class="u-regular wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">PH Room Desc: Neque porro quisquam est qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit</span>
+    <div id="rating_cont" class="skin-1" params="input_event_processor use_parent_graphic_context">
+      <ui-region id="rating_region" title="${navigator.rateroom}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+        <canvas id="thumb_up" params="use_parent_graphic_context"/>
+      </ui-region>
+      <span id="rating_caption" class="u-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.roomrating}</span>
+      <span id="rating_txt" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">PH 123</span>
+    </div>
+    <div id="ranking_cont" class="skin-1" params="input_event_processor use_parent_graphic_context">
+      <span id="ranking_caption" class="u-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.roomranking}</span>
+      <span id="ranking_txt" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">PH 123</span>
+    </div>
+    <div id="padding_cont" class="skin-1" params="use_parent_graphic_context"/>
+    <div id="thumbnail_container" class="skin-3" params="use_parent_graphic_context">
+      <div id="thumbnail_edges" class="skin-3" params="use_parent_graphic_context">
+        <img id="thumbnail_image" src="newnavigator_default_room" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+      <ui-region id="add_thumbnail_region" title="${tooltip.navigator.room.info.add.thumbnail}" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img src="roomtools_camera" class="skin-3 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </div>
+  </div>
+  <div id="buttons_cont" params="use_parent_graphic_context">
+    <button id="room_settings_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${navigator.roomsettings}</button>
+    <button id="raid_protection_settings_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${raid.protection.settings.button}</button>
+    <button id="room_filter_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${navigator.roomsettings.roomfilter}</button>
+    <button id="floor_plan_editor_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${open.floor.plan.editor}</button>
+    <button id="staff_pick_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">filledByTheServer</button>
+    <ui-container-button id="room_report_button" class="skin-100">
+      <img src="icons_panic" class="skin-100 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <img src="illumina_light_border_center_left" class="skin-100 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false"/>
+      <label class="skin-100 il-heading-1 label1" params="use_parent_graphic_context" margin_bottom="5" margin_right="20">${create.room.report}</label>
+    </ui-container-button>
+    <button id="room_muteall_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${navigator.muteall}</button>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  --color: #00000000;
+  color: #777777;
+}
+
+#event_window {
+  width: 236px;
+  height: 411px;
+  --color: #418db0ff;
+}
+
+#embed_info {
+  width: 230px;
+  height: 79px;
+}
+
+#icon_weblink {
+  left: 11px;
+  top: 5px;
+  width: 17px;
+  height: 15px;
+}
+
+.text1 {
+  left: 29px;
+  top: 3px;
+  width: 143px;
+  height: 17px;
+}
+
+#embed_info_txt {
+  left: 9px;
+  top: 20px;
+  width: 216px;
+  height: 38px;
+}
+
+#embed_src_txt {
+  left: 11px;
+  top: 57px;
+  width: 208px;
+  height: 15px;
+}
+
+#embed_info_region {
+  width: 230px;
+  height: 79px;
+}
+
+#public_space_details {
+  width: 230px;
+  height: 100px;
+}
+
+#public_space_name {
+  left: 5px;
+  top: 3px;
+  width: 220px;
+  height: 37px;
+}
+
+#public_space_desc {
+  left: 5px;
+  top: 31px;
+  width: 220px;
+  height: 53px;
+}
+
+#room_details {
+  width: 230px;
+  height: 256px;
+}
+
+#remove_rights_region {
+  left: 163px;
+  top: 1px;
+  width: 18px;
+  height: 22px;
+}
+
+#remove_rights {
+  width: 18px;
+  height: 22px;
+}
+
+#make_home_region {
+  left: 185px;
+  top: 1px;
+  width: 18px;
+  height: 16px;
+}
+
+#make_home {
+  width: 18px;
+  height: 16px;
+}
+
+#home {
+  left: 185px;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#favourite_region {
+  left: 206px;
+  top: 1px;
+  width: 18px;
+  height: 16px;
+}
+
+#favourite {
+  width: 18px;
+  height: 16px;
+}
+
+#make_favourite_region {
+  left: 206px;
+  top: 1px;
+  width: 18px;
+  height: 16px;
+}
+
+#make_favourite {
+  width: 18px;
+  height: 16px;
+}
+
+#room_name {
+  left: 5px;
+  top: 3px;
+  width: 153px;
+  height: 31px;
+}
+
+#owner_name_cont {
+  top: 34px;
+  width: 230px;
+  height: 16px;
+}
+
+#owner_caption {
+  left: 5px;
+  width: 168px;
+  height: 17px;
+  color: #777777;
+}
+
+#user_info_region {
+  left: 50px;
+  width: 15px;
+  height: 15px;
+}
+
+#icon_eye_off {
+  top: 4px;
+  width: 15px;
+  height: 11px;
+}
+
+#icon_eye_over {
+  top: 4px;
+  width: 15px;
+  height: 11px;
+}
+
+#owner_name {
+  left: 67px;
+  width: 97px;
+  height: 17px;
+}
+
+#tags {
+  left: 5px;
+  top: 37px;
+  width: 220px;
+  height: 100px;
+}
+
+#room_desc {
+  left: 5px;
+  top: 52px;
+  width: 220px;
+  height: 82px;
+}
+
+#rating_cont {
+  left: 5px;
+  top: 110px;
+  width: 220px;
+  height: 16px;
+}
+
+#rating_region {
+  width: 18px;
+  height: 16px;
+}
+
+#thumb_up {
+  width: 18px;
+  height: 16px;
+}
+
+#rating_caption {
+  width: 124px;
+  height: 17px;
+}
+
+#rating_txt {
+  left: 70px;
+  width: 43px;
+  height: 17px;
+}
+
+#ranking_cont {
+  left: 5px;
+  top: 125px;
+  width: 220px;
+  height: 16px;
+}
+
+#ranking_caption {
+  width: 134px;
+  height: 17px;
+}
+
+#ranking_txt {
+  left: 70px;
+  width: 43px;
+  height: 17px;
+}
+
+#padding_cont {
+  left: 5px;
+  top: 185px;
+  width: 220px;
+  height: 10px;
+}
+
+#thumbnail_container {
+  left: 1px;
+  top: 140px;
+  width: 227px;
+  height: 114px;
+}
+
+#thumbnail_edges {
+  left: 57px;
+  top: 1px;
+  width: 112px;
+  height: 112px;
+  background-color: #000000ff;
+}
+
+#thumbnail_image {
+  left: 1px;
+  top: 1px;
+  width: 110px;
+  height: 110px;
+}
+
+#add_thumbnail_region {
+  left: 144px;
+  top: 89px;
+  width: 24px;
+  height: 26px;
+}
+
+.static-bitmap1 {
+  width: 26px;
+  height: 26px;
+}
+
+#buttons_cont {
+  left: 5px;
+  top: 261px;
+  width: 220px;
+  height: 29px;
+}
+
+#room_settings_button {
+  width: 220px;
+  height: 29px;
+  min-width: 220px;
+  max-width: 220px;
+}
+
+#raid_protection_settings_button {
+  width: 220px;
+  height: 29px;
+  min-width: 220px;
+  max-width: 220px;
+}
+
+#room_filter_button {
+  width: 220px;
+  height: 29px;
+  min-width: 220px;
+  max-width: 220px;
+}
+
+#floor_plan_editor_button {
+  width: 220px;
+  height: 29px;
+  min-width: 220px;
+  max-width: 220px;
+}
+
+#staff_pick_button {
+  width: 220px;
+  height: 29px;
+  min-width: 220px;
+  max-width: 220px;
+}
+
+#room_report_button {
+  width: 218px;
+  height: 55px;
+}
+
+.static-bitmap2 {
+  left: 11px;
+  top: 16px;
+  width: 39px;
+  height: 25px;
+}
+
+.static-bitmap3 {
+  left: 47px;
+  top: 17px;
+  width: 7px;
+  height: 20px;
+}
+
+.label1 {
+  left: 56px;
+  top: 18px;
+  width: 151px;
+  height: 24px;
+}
+
+#room_muteall_button {
+  top: 48px;
+  width: 220px;
+  height: 29px;
+  min-width: 220px;
+  max-width: 220px;
+}
+</style>

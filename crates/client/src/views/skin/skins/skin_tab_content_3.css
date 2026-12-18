@@ -1,0 +1,33 @@
+state.default {
+  --layout: tab_content_3;
+  --template: tab_content_3;
+}
+
+layout.tab_content_3 {
+}
+
+layout.tab_content_3 .top {
+  width: 32px;
+  height: 15px;
+  --horizontal: stretch;
+}
+
+layout.tab_content_3 .btm {
+  top: 14px;
+  width: 32px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+template.tab_content_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.tab_content_3 .top {
+  --source: 100px 100px 14px 15px;
+}
+
+template.tab_content_3 .btm {
+  --source: 100px 110px 14px 4px;
+}

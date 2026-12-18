@@ -1,0 +1,69 @@
+<div theme="classic" id="container" class="absolute" params="use_parent_graphic_context">
+  <ui-border id="border" class="skin-3" params="use_parent_graphic_context"/>
+  <div id="preview_container" params="use_parent_graphic_context">
+    <ui-button-thick id="part_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    <canvas id="part_preview" params="use_parent_graphic_context"/>
+  </div>
+  <div id="position_container" params="use_parent_graphic_context">
+    <canvas id="position_grid" params="input_event_processor use_parent_graphic_context"/>
+    <canvas id="position_picker" params="use_parent_graphic_context"/>
+  </div>
+  <ui-itemgrid-vertical id="color_selector" params="use_parent_graphic_context" scale_to_fit_items="true"/>
+</div>
+
+<style>
+#container {
+  width: 247px;
+  height: 49px;
+}
+
+#border {
+  width: 247px;
+  height: 49px;
+  --color: #bebba500;
+}
+
+#preview_container {
+  left: 3px;
+  width: 51px;
+  height: 49px;
+}
+
+#part_button {
+  width: 49px;
+  height: 49px;
+}
+
+#part_preview {
+  left: 5px;
+  top: 5px;
+  width: 39px;
+  height: 39px;
+}
+
+#position_container {
+  left: 67px;
+  top: 3px;
+  width: 43px;
+  height: 43px;
+}
+
+#position_grid {
+  width: 43px;
+  height: 43px;
+}
+
+#position_picker {
+  left: 1px;
+  top: 1px;
+  width: 13px;
+  height: 13px;
+}
+
+#color_selector {
+  left: 124px;
+  top: 2px;
+  width: 120px;
+  height: 45px;
+}
+</style>

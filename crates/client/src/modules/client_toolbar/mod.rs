@@ -1,6 +1,7 @@
 mod bar;
 pub mod me_menu;
 pub mod prog_menu;
+mod views;
 
 use avatar::compose::Composer;
 use avatar::figure::{FigureEntry, parse_figure};
@@ -35,7 +36,7 @@ pub struct Toolbar {
 
 impl ModuleDef<Client> for Toolbar {
     const MANIFEST: Manifest =
-        Manifest::new("client_toolbar").describe("Bottom bar with the main icons").autoload(30).layer(95).packets(&["GetGuestRoomResult"]);
+        Manifest::new("client_toolbar").views(views::VIEWS).describe("Bottom bar with the main icons").autoload(30).layer(95).packets(&["GetGuestRoomResult"]);
 }
 
 impl Toolbar {

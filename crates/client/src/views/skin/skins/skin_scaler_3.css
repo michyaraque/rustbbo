@@ -1,0 +1,20 @@
+state.default {
+  --layout: scaler_3;
+  --template: default_scaler_3;
+}
+
+layout.scaler_3 {
+}
+
+layout.scaler_3 .scaler {
+  width: 20px;
+  height: 20px;
+}
+
+template.default_scaler_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_scaler_3 .scaler {
+  --source: 120px 100px 20px 20px;
+}

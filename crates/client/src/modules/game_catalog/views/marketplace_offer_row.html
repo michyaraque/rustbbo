@@ -1,0 +1,107 @@
+<ui-border theme="classic" id="offer_item" class="absolute skin-100" params="input_event_processor use_parent_graphic_context">
+  <div id="image_container" params="use_parent_graphic_context">
+    <img id="unique_item_background_bitmap" src="unique_item_label_1" params="use_parent_graphic_context" hidden/>
+    <canvas id="item_image" tags="BITMAP" params="use_parent_graphic_context"/>
+    <ui-widget id="unique_item_overlay_widget" class="skin-3" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+    <ui-widget id="rarity_item_overlay_widget" class="skin-3" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+  </div>
+  <span id="item_name" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+  <span id="item_desc" class="skin-3 italic u-small" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+  <span id="item_usage_state" class="skin-3 weight-bold italic u-small" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">unused</span>
+  <span id="item_price" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+  <span id="offer_count" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+  <button id="buy_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${buy}</button>
+  <button id="more_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${catalog.marketplace.view_more}</button>
+</ui-border>
+
+<style>
+#offer_item {
+  width: 340px;
+  height: 58px;
+  background-color: #f6f6f3ff;
+}
+
+#image_container {
+  left: 9px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+}
+
+#unique_item_background_bitmap {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#item_image {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+#unique_item_overlay_widget {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#rarity_item_overlay_widget {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#item_name {
+  left: 57px;
+  top: 6px;
+  width: 74px;
+  height: 17px;
+}
+
+#item_desc {
+  left: 57px;
+  top: 18px;
+  width: 65px;
+  height: 15px;
+}
+
+#item_usage_state {
+  left: 57px;
+  top: 18px;
+  width: 40px;
+  height: 15px;
+}
+
+#item_price {
+  left: 57px;
+  top: 30px;
+  width: 62px;
+  height: 15px;
+}
+
+#offer_count {
+  left: 57px;
+  top: 42px;
+  width: 62px;
+  height: 15px;
+}
+
+#buy_button {
+  left: 295px;
+  top: 6px;
+  width: 39px;
+  height: 22px;
+}
+
+#more_button {
+  left: 137px;
+  top: 31px;
+  width: 197px;
+  height: 22px;
+}
+</style>

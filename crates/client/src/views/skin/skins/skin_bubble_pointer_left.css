@@ -1,0 +1,22 @@
+state.default {
+  --layout: pointer_left;
+  --template: default_pointer_left;
+}
+
+layout.pointer_left {
+}
+
+layout.pointer_left .pointer {
+  width: 8px;
+  height: 13px;
+  --horizontal: move;
+  --vertical: center;
+}
+
+template.default_pointer_left {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_pointer_left .pointer {
+  --source: 110px 230px 8px 13px;
+}

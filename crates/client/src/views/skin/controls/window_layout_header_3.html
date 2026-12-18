@@ -1,0 +1,49 @@
+<div theme="classic" class="absolute container1">
+  <div id="header_container" tags="_EXCLUDE,_INTERNAL" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech inherit_caption">
+    <label id="header_title_text" class="skin-inherit u-frame-title" tags="_TITLE,_EXCLUDE,_INTERNAL" params="relative_horizontal_scale_center use_parent_graphic_context inherit_caption" grid_fit_type="subpixel"/>
+    <ui-itemlist-horizontal class="skin-inherit itemlist-horizontal1" tags="_EXCLUDE,_INTERNAL,_COLORIZE,_CONTROLS" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" spacing="5">
+      <ui-closebutton id="header_button_help" class="skin-4" tags="_EXCLUDE,_INTERNAL,help" params="input_event_processor use_parent_graphic_context"/>
+      <ui-closebutton id="header_button_close" class="skin-3" tags="_EXCLUDE,_INTERNAL,close" params="input_event_processor use_parent_graphic_context"/>
+    </ui-itemlist-horizontal>
+  </div>
+</div>
+
+<style>
+.container1 {
+  width: 64px;
+  height: 33px;
+}
+
+#header_container {
+  width: 64px;
+  height: 33px;
+}
+
+#header_title_text {
+  left: 4px;
+  top: 2px;
+  width: 12px;
+  height: 15px;
+  margin: 1px 8px 1px 8px;
+  color: #ffffff;
+}
+
+.itemlist-horizontal1 {
+  left: 20px;
+  top: 2px;
+  width: 45px;
+  height: 20px;
+  --color: #ffffffff;
+}
+
+#header_button_help {
+  width: 19px;
+  height: 20px;
+}
+
+#header_button_close {
+  left: 23px;
+  width: 21px;
+  height: 20px;
+}
+</style>

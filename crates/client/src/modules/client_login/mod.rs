@@ -37,6 +37,7 @@ impl Login {
             settings.client_assets,
             self.hotel.clone(),
             settings.variables,
+            ctx.state.views.library(),
         ));
         ctx.state.loading.begin(boot::STEPS.len() + INIT_STEPS);
     }

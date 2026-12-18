@@ -7,6 +7,7 @@ mod kit;
 mod movers;
 mod view;
 mod widget;
+mod views;
 
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
@@ -35,7 +36,7 @@ pub struct HotelView {
 }
 
 impl ModuleDef<Client> for HotelView {
-    const MANIFEST: Manifest = Manifest::new("game_hotel_view")
+    const MANIFEST: Manifest = Manifest::new("game_hotel_view").views(views::VIEWS)
         .describe("Hotel view shown outside rooms")
         .autoload(36)
         .packets(&["NavigatorSettings", "CurrentTimingCode"])

@@ -1,0 +1,46 @@
+state.default {
+  --layout: button_close_leaderboard;
+  --template: default_button_mode_leaderboard;
+}
+
+state.hovering {
+  --layout: button_close_leaderboard;
+  --template: hovering_button_mode_leaderboard;
+}
+
+state.pressed {
+  --layout: button_close_leaderboard;
+  --template: pressed_button_mode_leaderboard;
+}
+
+layout.button_close_leaderboard {
+}
+
+layout.button_close_leaderboard .button_close {
+  width: 15px;
+  height: 16px;
+}
+
+template.default_button_mode_leaderboard {
+  --image: leaderboard_button_close_png;
+}
+
+template.default_button_mode_leaderboard .button_close {
+  --source: 0 0 15px 16px;
+}
+
+template.hovering_button_mode_leaderboard {
+  --image: leaderboard_button_close_png;
+}
+
+template.hovering_button_mode_leaderboard .button_close {
+  --source: 18px 0 15px 16px;
+}
+
+template.pressed_button_mode_leaderboard {
+  --image: leaderboard_button_close_png;
+}
+
+template.pressed_button_mode_leaderboard .button_close {
+  --source: 37px 0 15px 16px;
+}

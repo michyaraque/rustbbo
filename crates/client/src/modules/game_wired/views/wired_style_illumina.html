@@ -1,0 +1,722 @@
+<div theme="classic" class="absolute skin-3 container1" params="use_parent_graphic_context">
+  <div id="ruler_view" class="skin-3" params="use_parent_graphic_context" hidden>
+    <div class="skin-3 container container2" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+    <div class="skin-3 container3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+  </div>
+  <span id="text_view" class="skin-3 il-regular" params="resize_to_accommodate_children use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">some text</span>
+  <span id="text_bold_view" class="skin-3 weight-bold il-regular" params="resize_to_accommodate_children use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">some bold text</span>
+  <ui-html id="text_html" class="skin-3 il-regular" params="use_parent_graphic_context force_clipping" hidden auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Use this by typing</ui-html>
+  <ui-border id="input_template" class="skin-105" params="use_parent_graphic_context" hidden>
+    <input id="field" class="skin-3 il-regular" tags="INPUT" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" always_show_selection="true" leading="0" margin_left="5" spacing="0"/>
+    <div id="char_limit_warn" class="skin-3" params="relative_horizontal_scale_move" hidden>
+      <ui-border class="skin-2 border1" params="use_parent_graphic_context on_resize_align_right">
+        <span id="limit_text" class="skin-3 il-regular-white" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">95/100</span>
+      </ui-border>
+    </div>
+    <div id="warning_display" class="skin-3" params="relative_horizontal_scale_center" hidden>
+      <ui-border class="border2" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context">
+        <span id="error_text" class="skin-3 il-regular" params="use_parent_graphic_context reflect_horizontal_resize_to_parent 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">88888</span>
+      </ui-border>
+      <div class="skin-3 container4" params="relative_horizontal_scale_center use_parent_graphic_context">
+        <ui-shape class="skin-3 shape1" params="use_parent_graphic_context" shape="rhombus" stroke_color="0xff5a5a5a" stroke_thickness="1"/>
+      </div>
+    </div>
+  </ui-border>
+  <select id="dropdown_view" class="skin-100" params="input_event_processor use_parent_graphic_context" hidden/>
+  <input type="checkbox" id="checkbox_view" class="skin-101" params="input_event_processor use_parent_graphic_context" hidden/>
+  <input type="radio" id="radiobutton_view" class="skin-100" params="input_event_processor use_parent_graphic_context" hidden/>
+  <ui-region id="expand_collapse_region" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>
+    <img id="up_arrow" src="wired_volter_uparrow" class="skin-3 static-bitmap" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    <img id="down_arrow" src="wired_volter_downarrow" class="skin-3 static-bitmap" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-container-button id="iconbutton_left" class="skin-102" params="input_event_processor use_parent_graphic_context" hidden>
+    <ui-icon class="skin-2 icon icon1" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <ui-container-button id="iconbutton_right" class="skin-102" params="input_event_processor use_parent_graphic_context" hidden>
+    <ui-icon class="skin-3 icon icon2" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <ui-container-button id="iconbutton_up" class="skin-102" params="input_event_processor use_parent_graphic_context" hidden>
+    <ui-icon class="skin-1 icon icon3" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <ui-container-button id="iconbutton_down" class="skin-102" params="input_event_processor use_parent_graphic_context" hidden>
+    <ui-icon class="icon icon4" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <button id="button" class="skin-102 il-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>text</button>
+  <ui-window id="frame" class="skin-102" params="input_event_processor mouse_dragging_target" hidden title="${wiredfurni.title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25"/>
+  <ui-border id="quick_menu" class="skin-3" hidden>
+    <ui-border class="skin-11 border3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-border class="skin-11 border4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+        <ui-itemlist-vertical id="menu_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true">
+          <ui-region id="menu_item_template" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech" interactive_cursor_disabled="true">
+            <input type="checkbox" id="checkbox" class="skin-101" params="input_event_processor use_parent_graphic_context" hidden/>
+            <span id="text" class="skin-3 il-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Copy configuration</span>
+          </ui-region>
+          <div id="spacer_template" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+            <ui-background class="skin-3 container background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+          </div>
+        </ui-itemlist-vertical>
+      </ui-border>
+    </ui-border>
+  </ui-border>
+  <ui-itemlist-horizontal id="sourcetype_selector_view" class="skin-3" tags="NEW" params="" hidden resize_on_item_update="true">
+    <ui-container-button id="left_button_template" class="skin-104 dynamic-button">
+      <img name="type_image" src="wired_styles_illumina_icon_source_furni" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" etching_color="0x48000000" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+    <div name="splitter_template" class="skin-3 container5" params="use_parent_graphic_context">
+      <ui-background class="skin-3 background background2" params="use_parent_graphic_context"/>
+      <ui-background class="skin-3 background-2 background3" params="use_parent_graphic_context"/>
+    </div>
+    <ui-container-button id="middle_button_template" class="skin-106 dynamic-button">
+      <img name="type_image" src="wired_styles_illumina_icon_source_users" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+    <div name="splitter_template" class="skin-3 container6" params="use_parent_graphic_context">
+      <ui-background class="skin-3 background background4" params="use_parent_graphic_context"/>
+      <ui-background class="skin-3 background-2 background5" params="use_parent_graphic_context"/>
+    </div>
+    <ui-container-button id="right_button_template" class="skin-105 dynamic-button">
+      <img name="type_image" src="wired_styles_illumina_icon_source_global" class="skin-3 static-bitmap3" tags="#icon" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" etching_color="0x48000000" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+  </ui-itemlist-horizontal>
+  <div id="slider" class="skin-3" params="use_parent_graphic_context" hidden>
+    <img id="slider_base" src="wired_styles_volter_slider_bg" class="skin-3 static-bitmap" params="use_parent_graphic_context relative_horizontal_scale_strech" stretched_y="false"/>
+    <div id="slider_movement_area" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <img id="slider_button" src="wired_styles_illumina_slider_obj" class="skin-3" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </div>
+  </div>
+  <div id="mini_button_view" class="skin-3" params="use_parent_graphic_context" hidden>
+    <ui-container-button id="mini_button_click" class="skin-102" params="input_event_processor use_parent_graphic_context">
+      <img id="mini_button_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+  </div>
+  <ui-border id="border" class="skin-105" params="use_parent_graphic_context" hidden/>
+  <ui-container-button id="asset_button" class="skin-102 dynamic-button" hidden>
+    <img id="asset" class="skin-3" tags="#icon" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-container-button>
+  <div id="message_editor_toolbar" class="skin-3" params="use_parent_graphic_context" hidden>
+    <ui-container-button id="bold_button" class="skin-104 dynamic-button">
+      <span id="bold_label" class="skin-3 weight-bold il-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">B</span>
+    </ui-container-button>
+    <div class="skin-3 container7" params="use_parent_graphic_context">
+      <ui-background class="skin-3 background background6" params="use_parent_graphic_context"/>
+      <ui-background class="skin-3 background-2 background7" params="use_parent_graphic_context"/>
+    </div>
+    <ui-container-button id="italic_button" class="skin-106 dynamic-button">
+      <span id="italic_label" class="skin-3 italic il-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">I</span>
+    </ui-container-button>
+    <div class="skin-3 container8" params="use_parent_graphic_context">
+      <ui-background class="skin-3 background background8" params="use_parent_graphic_context"/>
+      <ui-background class="skin-3 background-2 background9" params="use_parent_graphic_context"/>
+    </div>
+    <ui-container-button id="underline_button" class="skin-105 dynamic-button">
+      <span id="underline_label" class="skin-3 il-regular underline" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">U</span>
+    </ui-container-button>
+    <ui-container-button id="color_button" class="skin-103 dynamic-button">
+      <span id="color_label" class="skin-3 il-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">A</span>
+    </ui-container-button>
+    <button id="align_button" class="skin-102 il-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    <button id="placeholder_button" class="skin-102 il-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    <span id="counter" class="skin-3 il-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0/400</span>
+  </div>
+  <ui-border id="message_editor_palette" class="skin-105" params="internal_event_handling" hidden>
+    <ui-itemlist-horizontal id="swatch_list" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" spacing="3">
+      <ui-region id="swatch_template" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border id="swatch_color" class="skin-105" params="use_parent_graphic_context"/>
+      </ui-region>
+    </ui-itemlist-horizontal>
+  </ui-border>
+  <div id="message_editor_preview" class="skin-3" params="use_parent_graphic_context" hidden>
+    <span id="preview_title" class="skin-3 il-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredfurni.params.message_editor.preview.title}</span>
+    <div id="preview_area" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+      <canvas id="preview_bitmap" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </div>
+  </div>
+  <ui-container-button id="container_button" class="skin-102" params="input_event_processor use_parent_graphic_context" hidden/>
+</div>
+
+<style>
+.container {
+  background-color: #aaaaaaff;
+}
+
+.static-bitmap {
+  --color: #99999900;
+}
+
+.icon {
+  --color: #7f7f7f00;
+}
+
+.background {
+  background-color: #919191ff;
+}
+
+.background-2 {
+  background-color: #f2f2f2ff;
+}
+
+.container1 {
+  width: 200px;
+  height: 200px;
+  background-color: #e2e2e2ff;
+}
+
+#ruler_view {
+  width: 228px;
+  height: 2px;
+}
+
+.container2 {
+  width: 228px;
+  height: 1px;
+}
+
+.container3 {
+  top: 1px;
+  width: 228px;
+  height: 1px;
+  background-color: #ffffffaf;
+}
+
+#text_view {
+  width: 53px;
+  height: 16px;
+}
+
+#text_bold_view {
+  width: 82px;
+  height: 16px;
+}
+
+#text_html {
+  width: 97px;
+  height: 16px;
+}
+
+#input_template {
+  width: 178px;
+  height: 21px;
+}
+
+#field {
+  left: 4px;
+  top: 2px;
+  width: 170px;
+  height: 16px;
+  color: #4a4a4a;
+}
+
+#char_limit_warn {
+  left: 62px;
+  top: -30px;
+  width: 116px;
+  height: 50px;
+}
+
+.border1 {
+  left: 67px;
+  top: 10px;
+  width: 49px;
+  height: 17px;
+  --color: #22222200;
+  opacity: 0.7;
+}
+
+#limit_text {
+  left: 5px;
+  top: 1px;
+  width: 39px;
+  height: 16px;
+}
+
+#warning_display {
+  left: -211px;
+  top: -40px;
+  width: 600px;
+  height: 60px;
+}
+
+.border2 {
+  left: 276px;
+  top: 8px;
+  width: 48px;
+  height: 23px;
+}
+
+#error_text {
+  left: 7px;
+  top: 4px;
+  width: 33px;
+  height: 16px;
+}
+
+.container4 {
+  left: 297px;
+  top: 30px;
+  width: 7px;
+  height: 6px;
+}
+
+.shape1 {
+  left: -7px;
+  top: -15px;
+  width: 21px;
+  height: 20px;
+}
+
+#dropdown_view {
+  width: 149px;
+  height: 22px;
+}
+
+#checkbox_view {
+  width: 19px;
+  height: 21px;
+  min-height: 21px;
+  max-height: 21px;
+}
+
+#radiobutton_view {
+  width: 12px;
+  height: 16px;
+  min-height: 16px;
+  max-height: 16px;
+}
+
+#expand_collapse_region {
+  top: 2px;
+  width: 16px;
+  height: 12px;
+  --color: #3d3d3dff;
+}
+
+#up_arrow {
+  top: 1px;
+  width: 16px;
+  height: 10px;
+}
+
+#down_arrow {
+  top: 1px;
+  width: 16px;
+  height: 10px;
+}
+
+#iconbutton_left {
+  width: 20px;
+  height: 20px;
+}
+
+.icon1 {
+  left: 5px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+}
+
+#iconbutton_right {
+  width: 20px;
+  height: 20px;
+}
+
+.icon2 {
+  left: 5px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+}
+
+#iconbutton_up {
+  width: 20px;
+  height: 20px;
+}
+
+.icon3 {
+  left: 6px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+}
+
+#iconbutton_down {
+  width: 20px;
+  height: 20px;
+}
+
+.icon4 {
+  left: 6px;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+}
+
+#button {
+  width: 49px;
+  height: 22px;
+}
+
+#frame {
+  width: 240px;
+  height: 200px;
+  min-width: 100px;
+  --color: #3e3e3e00;
+}
+
+#quick_menu {
+  width: 145px;
+  height: 27px;
+  --color: #00000000;
+}
+
+.border3 {
+  left: 1px;
+  top: 1px;
+  width: 143px;
+  height: 25px;
+  --color: #f2f2f200;
+}
+
+.border4 {
+  left: 1px;
+  top: 1px;
+  width: 141px;
+  height: 23px;
+  --color: #d6d6d600;
+}
+
+#menu_list {
+  width: 141px;
+  height: 23px;
+}
+
+#menu_item_template {
+  width: 141px;
+  height: 20px;
+  --color: #b2b2b2ff;
+}
+
+#checkbox {
+  left: 6px;
+  top: 1px;
+  width: 19px;
+  height: 21px;
+  min-height: 21px;
+  max-height: 21px;
+}
+
+#text {
+  left: 28px;
+  top: 3px;
+  width: 101px;
+  height: 16px;
+}
+
+#spacer_template {
+  top: 20px;
+  width: 141px;
+  height: 3px;
+}
+
+.background1 {
+  left: 6px;
+  top: 1px;
+  width: 129px;
+  height: 1px;
+}
+
+#sourcetype_selector_view {
+  width: 50px;
+  height: 19px;
+}
+
+#left_button_template {
+  width: 17px;
+  height: 19px;
+}
+
+.static-bitmap1 {
+  left: 6px;
+  top: 4px;
+  width: 7px;
+  height: 11px;
+}
+
+.container5 {
+  left: 17px;
+  width: 1px;
+  height: 19px;
+}
+
+.background2 {
+  width: 1px;
+  height: 18px;
+}
+
+.background3 {
+  top: 18px;
+  width: 1px;
+  height: 1px;
+}
+
+#middle_button_template {
+  left: 18px;
+  width: 14px;
+  height: 19px;
+}
+
+.static-bitmap2 {
+  left: 3px;
+  top: 5px;
+  width: 8px;
+  height: 10px;
+}
+
+.container6 {
+  left: 32px;
+  width: 1px;
+  height: 19px;
+}
+
+.background4 {
+  width: 1px;
+  height: 18px;
+}
+
+.background5 {
+  top: 18px;
+  width: 1px;
+  height: 1px;
+}
+
+#right_button_template {
+  left: 33px;
+  width: 17px;
+  height: 19px;
+}
+
+.static-bitmap3 {
+  left: 4px;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+}
+
+#slider {
+  width: 148px;
+  height: 18px;
+}
+
+#slider_base {
+  width: 148px;
+  height: 19px;
+}
+
+#slider_movement_area {
+  top: 1px;
+  width: 148px;
+  height: 17px;
+}
+
+#slider_button {
+  width: 12px;
+  height: 17px;
+}
+
+#mini_button_view {
+  width: 19px;
+  height: 19px;
+}
+
+#mini_button_click {
+  width: 19px;
+  height: 19px;
+  max-width: 19px;
+}
+
+#mini_button_icon {
+  left: 3px;
+  top: 2px;
+  width: 13px;
+  height: 15px;
+}
+
+#border {
+  width: 30px;
+  height: 30px;
+  --color: #dadada00;
+}
+
+#asset_button {
+  width: 25px;
+  height: 25px;
+}
+
+#asset {
+  left: 5px;
+  top: 5px;
+  width: 15px;
+  height: 15px;
+}
+
+#message_editor_toolbar {
+  width: 368px;
+  height: 19px;
+}
+
+#bold_button {
+  width: 17px;
+  height: 19px;
+}
+
+#bold_label {
+  left: 3px;
+  top: 1px;
+  width: 11px;
+  height: 16px;
+}
+
+.container7 {
+  left: 17px;
+  width: 1px;
+  height: 19px;
+}
+
+.background6 {
+  width: 1px;
+  height: 18px;
+}
+
+.background7 {
+  top: 18px;
+  width: 1px;
+  height: 1px;
+}
+
+#italic_button {
+  left: 18px;
+  width: 14px;
+  height: 19px;
+}
+
+#italic_label {
+  left: 2px;
+  top: 1px;
+  width: 10px;
+  height: 16px;
+}
+
+.container8 {
+  left: 32px;
+  width: 1px;
+  height: 19px;
+}
+
+.background8 {
+  width: 1px;
+  height: 18px;
+}
+
+.background9 {
+  top: 18px;
+  width: 1px;
+  height: 1px;
+}
+
+#underline_button {
+  left: 33px;
+  width: 17px;
+  height: 19px;
+}
+
+#underline_label {
+  left: 3px;
+  top: 1px;
+  width: 11px;
+  height: 16px;
+}
+
+#color_button {
+  left: 54px;
+  width: 19px;
+  height: 19px;
+}
+
+#color_label {
+  left: 4px;
+  top: 1px;
+  width: 11px;
+  height: 14px;
+}
+
+#align_button {
+  left: 56px;
+  width: 45px;
+  height: 19px;
+  min-height: 19px;
+  max-height: 19px;
+}
+
+#placeholder_button {
+  left: 106px;
+  width: 105px;
+  height: 19px;
+  min-height: 19px;
+  max-height: 19px;
+}
+
+#counter {
+  left: 308px;
+  top: 1px;
+  width: 60px;
+  height: 16px;
+}
+
+#message_editor_palette {
+  width: 21px;
+  height: 21px;
+  --color: #e2e2e2ff;
+}
+
+#swatch_list {
+  left: 4px;
+  top: 4px;
+  width: 13px;
+  height: 14px;
+}
+
+#swatch_template {
+  width: 13px;
+  height: 14px;
+}
+
+#swatch_color {
+  width: 13px;
+  height: 14px;
+  --color: #abcdef00;
+}
+
+#message_editor_preview {
+  width: 434px;
+  height: 90px;
+}
+
+#preview_title {
+  width: 434px;
+  height: 16px;
+}
+
+#preview_area {
+  top: 21px;
+  width: 434px;
+  height: 69px;
+}
+
+#preview_bitmap {
+  width: 1px;
+  height: 1px;
+}
+
+#container_button {
+  width: 30px;
+  height: 30px;
+}
+</style>

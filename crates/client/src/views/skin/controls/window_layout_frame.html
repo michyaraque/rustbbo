@@ -1,0 +1,33 @@
+<div theme="classic" class="absolute container1">
+  <ui-header id="titlebar" class="skin-inherit" tags="_HEADER,_EXCLUDE,_INTERNAL,_COLORIZE" params="mouse_dragging_trigger use_parent_graphic_context relative_horizontal_scale_strech inherit_caption"/>
+  <div id="content_area" class="skin-inherit" tags="_CONTENT,_INTERNAL,_EXCLUDE" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent"/>
+  <ui-scaler id="_FRAME_SCALER" class="skin-inherit" tags="_SCALER,_EXCLUDE,_INTERNAL,_COLORIZE" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_move relative_vertical_scale_move"/>
+</div>
+
+<style>
+.container1 {
+  width: 40px;
+  height: 40px;
+}
+
+#titlebar {
+  left: 6px;
+  top: 6px;
+  width: 28px;
+  height: 15px;
+}
+
+#content_area {
+  left: 6px;
+  top: 25px;
+  width: 28px;
+  height: 8px;
+}
+
+#_FRAME_SCALER {
+  left: 25px;
+  top: 25px;
+  width: 15px;
+  height: 15px;
+}
+</style>

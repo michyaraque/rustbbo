@@ -1,0 +1,106 @@
+<div theme="classic" id="dynamic_widget_grid_container" class="absolute" params="resize_to_accommodate_children use_parent_graphic_context">
+  <ui-itemlist-vertical id="widgetlist_fromtop" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+    <div id="widget_slot_1" params="resize_to_accommodate_children use_parent_graphic_context"/>
+    <div id="center_slots_container" params="resize_to_accommodate_children use_parent_graphic_context">
+      <ui-itemlist-horizontal id="widget_slots_center_scrollable" params="use_parent_graphic_context 0x4000" resize_on_item_update="true" scale_to_fit_items="true" spacing="50">
+        <ui-itemlist-vertical id="widget_slots_center_left" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="50">
+          <div id="widget_slot_2" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          <ui-itemlist-vertical id="widget_slot_4_root" class="skin-100" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+            <div id="widget_slot_4" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          </ui-itemlist-vertical>
+        </ui-itemlist-vertical>
+        <div id="widget_slots_right" params="resize_to_accommodate_children use_parent_graphic_context">
+          <ui-itemlist-vertical id="widget_slots_center_right" params="resize_to_accommodate_children use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="50">
+            <div id="widget_slot_3" params="resize_to_accommodate_children use_parent_graphic_context"/>
+            <ui-itemlist-vertical id="widget_slot_5_root" class="skin-100" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+              <div id="widget_slot_5" params="resize_to_accommodate_children use_parent_graphic_context"/>
+            </ui-itemlist-vertical>
+          </ui-itemlist-vertical>
+        </div>
+      </ui-itemlist-horizontal>
+    </div>
+  </ui-itemlist-vertical>
+</div>
+
+<style>
+#dynamic_widget_grid_container {
+  left: 170px;
+  width: 1011px;
+  height: 771px;
+}
+
+#widgetlist_fromtop {
+  left: 86px;
+  top: 4px;
+  width: 925px;
+  height: 767px;
+}
+
+#widget_slot_1 {
+  left: -1px;
+  width: 800px;
+  height: 75px;
+}
+
+#center_slots_container {
+  top: 85px;
+  width: 800px;
+  height: 682px;
+}
+
+#widget_slots_center_scrollable {
+  top: 1px;
+  width: 800px;
+  height: 681px;
+}
+
+#widget_slots_center_left {
+  width: 500px;
+  height: 52px;
+  max-width: 500px;
+}
+
+#widget_slot_2 {
+  width: 500px;
+  height: 1px;
+}
+
+#widget_slot_4_root {
+  top: 51px;
+  width: 500px;
+  height: 1px;
+}
+
+#widget_slot_4 {
+  width: 500px;
+  height: 1px;
+}
+
+#widget_slots_right {
+  left: 550px;
+  width: 250px;
+  height: 52px;
+  max-width: 250px;
+}
+
+#widget_slots_center_right {
+  width: 250px;
+  height: 52px;
+}
+
+#widget_slot_3 {
+  width: 250px;
+  height: 1px;
+}
+
+#widget_slot_5_root {
+  top: 51px;
+  width: 250px;
+  height: 1px;
+}
+
+#widget_slot_5 {
+  width: 250px;
+  height: 1px;
+}
+</style>

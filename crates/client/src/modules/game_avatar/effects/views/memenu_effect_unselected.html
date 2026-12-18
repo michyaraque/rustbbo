@@ -1,0 +1,129 @@
+<div theme="classic" id="selected_border" class="absolute" params="input_event_processor use_parent_graphic_context">
+  <ui-border class="skin-2 border1" params="use_parent_graphic_context">
+    <canvas id="effect_icon_bg" params="use_parent_graphic_context"/>
+    <canvas id="effect_icon" params="use_parent_graphic_context"/>
+    <canvas id="effect_hilite" params="use_parent_graphic_context"/>
+    <div id="loader_border" params="use_parent_graphic_context">
+      <div id="loader_bg" params="use_parent_graphic_context">
+        <div id="loader_bar" class="container" params="use_parent_graphic_context">
+          <div id="loader_highlight" params="use_parent_graphic_context"/>
+        </div>
+      </div>
+    </div>
+    <span id="time_left" params="use_parent_graphic_context" auto_size="center" mouse_wheel_enabled="false">${widgets.memenu.effects.active.timeleft}</span>
+    <span id="effect_name" params="use_parent_graphic_context" auto_size="left" mouse_wheel_enabled="false">${widget.memenu.effectname}</span>
+    <div id="effect_amount_bg1" params="use_parent_graphic_context">
+      <div id="effect_amount_bg2" class="container" params="use_parent_graphic_context">
+        <span id="effect_amount" params="use_parent_graphic_context" mouse_wheel_enabled="false">99</span>
+      </div>
+    </div>
+  </ui-border>
+</div>
+
+<style>
+.container {
+  background-color: #666666ff;
+}
+
+#selected_border {
+  width: 154px;
+  height: 52px;
+  --color: #3d3d3dff;
+}
+
+.border1 {
+  width: 154px;
+  height: 48px;
+  --color: #66666600;
+}
+
+#effect_icon_bg {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#effect_icon {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#effect_hilite {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#loader_border {
+  left: 50px;
+  top: 20px;
+  width: 98px;
+  height: 22px;
+  background-color: #ffffffff;
+}
+
+#loader_bg {
+  left: 1px;
+  top: 1px;
+  width: 96px;
+  height: 20px;
+  background-color: #3d3d3dff;
+}
+
+#loader_bar {
+  left: 1px;
+  top: 1px;
+  width: 94px;
+  height: 18px;
+}
+
+#loader_highlight {
+  width: 94px;
+  height: 2px;
+  background-color: #999999ff;
+}
+
+#time_left {
+  left: 52px;
+  top: 24px;
+  width: 98px;
+  height: 13px;
+  min-width: 98px;
+  max-width: 98px;
+  opacity: 0.8;
+}
+
+#effect_name {
+  left: 50px;
+  top: 6px;
+  width: 163px;
+  height: 13px;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#effect_amount_bg1 {
+  left: 24px;
+  top: 4px;
+  width: 20px;
+  height: 15px;
+  background-color: #ddddddff;
+}
+
+#effect_amount_bg2 {
+  left: 1px;
+  top: 1px;
+  width: 18px;
+  height: 13px;
+}
+
+#effect_amount {
+  width: 18px;
+  height: 13px;
+  color: #eeeeee;
+}
+</style>

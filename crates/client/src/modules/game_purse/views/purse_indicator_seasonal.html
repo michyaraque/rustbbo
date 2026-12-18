@@ -1,0 +1,81 @@
+<ui-region theme="classic" class="absolute overflow-visible region1" params="input_event_processor use_parent_graphic_context">
+  <ui-border class="skin-9 border1" tags="BGCOLOR" params="use_parent_graphic_context"/>
+  <ui-border class="skin-3 border2" params="use_parent_graphic_context" hidden/>
+  <ui-border id="seasonal_bg" class="skin-6" params="use_parent_graphic_context">
+    <img class="skin-100 static-bitmap1" tags="ICON" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-icon id="seasonal_icon" class="skin-27" params="resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech 0x6"/>
+  </ui-border>
+  <span id="seasonal_name" class="skin-100 weight-bold il-regular-white" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0" thickness="200"/>
+  <span id="amount" class="weight-bold il-regular-white" params="use_parent_graphic_context on_resize_align_right" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+  <ui-border id="change_overlay" class="skin-6" params="resize_to_accommodate_children" hidden>
+    <span id="change" class="weight-bold il-regular-white" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="7" margin_left="4" margin_right="6" margin_top="6" mouse_wheel_enabled="false" spacing="0">+50</span>
+  </ui-border>
+</ui-region>
+
+<style>
+.region1 {
+  width: 192px;
+  height: 29px;
+}
+
+.border1 {
+  width: 192px;
+  height: 29px;
+  --color: #68666100;
+}
+
+.border2 {
+  left: 3px;
+  top: 3px;
+  width: 186px;
+  height: 22px;
+  --color: #201e1900;
+  opacity: 0.8;
+}
+
+#seasonal_bg {
+  left: 163px;
+  width: 29px;
+  height: 29px;
+  --color: #7adde900;
+}
+
+.static-bitmap1 {
+  width: 29px;
+  height: 29px;
+}
+
+#seasonal_icon {
+  left: 3px;
+  top: 3px;
+  width: 23px;
+  height: 23px;
+}
+
+#seasonal_name {
+  left: 5px;
+  top: 6px;
+  width: 105px;
+  height: 16px;
+  color: #bb7dc3;
+}
+
+#amount {
+  left: 90px;
+  top: 6px;
+  width: 60px;
+  height: 16px;
+}
+
+#change_overlay {
+  left: 44px;
+  width: 33px;
+  height: 29px;
+  --color: #bb7dc300;
+}
+
+#change {
+  width: 33px;
+  height: 29px;
+}
+</style>

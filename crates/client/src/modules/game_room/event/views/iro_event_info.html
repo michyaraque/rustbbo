@@ -1,0 +1,129 @@
+<div theme="classic" id="event_info_window" class="absolute" params="use_parent_graphic_context relative_horizontal_scale_move">
+  <img id="event_bg_visitor" src="${image.library.url}Events/event_bg_visitor.png" params=""/>
+  <img id="event_bg_owner" src="${image.library.url}Events/event_bg_owner.png" params=""/>
+  <img id="event_bg_contracted" src="${image.library.url}Events/event_bg_contracted.png" params=""/>
+  <ui-region id="bg_region" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <div id="content_cont" params="">
+    <span id="header_txt" class="weight-bold" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="-0.4" thickness="0">Caption PH</span>
+    <span id="get_event" class="underline text" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${roomad.get.event}</span>
+    <span id="desc_txt" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">Search around hotel and locate this very valuable dino egg jhg jhg jhg jh gjhg jhg jhg jhg jh gjhg jhg jhg jhg jhg jhgjhgjh gjhg jh gjhg jh gjhg jhg jhg jhg jhg jhg</span>
+    <span id="in_progress_txt" class="weight-bold text" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.eventinprogress}</span>
+    <span id="create_link" class="underline text" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.createevent}</span>
+    <ui-region id="modify_link_region" params="input_event_processor use_parent_graphic_context">
+      <span name="modify_link" class="underline text text1" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.roominfo.editevent}</span>
+    </ui-region>
+    <ui-region id="extend_event_region" params="input_event_processor use_parent_graphic_context">
+      <span name="modify_link" class="underline text text2" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="right" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${roomad.extend.event}</span>
+    </ui-region>
+    <img id="event_icon" src="${image.library.url}Events/event_icon.png" params="use_parent_graphic_context"/>
+  </div>
+</div>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#event_info_window {
+  width: 195px;
+  height: 135px;
+  --color: #00000000;
+}
+
+#event_bg_visitor {
+  width: 195px;
+  height: 135px;
+}
+
+#event_bg_owner {
+  width: 195px;
+  height: 135px;
+}
+
+#event_bg_contracted {
+  width: 195px;
+  height: 25px;
+}
+
+#bg_region {
+  width: 195px;
+  height: 135px;
+}
+
+#content_cont {
+  width: 195px;
+  height: 135px;
+  background-color: #00000000;
+}
+
+#header_txt {
+  left: 61px;
+  top: 2px;
+  width: 67px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#get_event {
+  left: 31px;
+  top: 3px;
+  width: 126px;
+  height: 17px;
+}
+
+#desc_txt {
+  left: 10px;
+  top: 27px;
+  width: 175px;
+  height: 90px;
+}
+
+#in_progress_txt {
+  left: 17px;
+  top: 107px;
+  width: 156px;
+  height: 17px;
+}
+
+#create_link {
+  left: 31px;
+  top: 3px;
+  width: 126px;
+  height: 17px;
+}
+
+#modify_link_region {
+  top: 110px;
+  width: 88px;
+  height: 18px;
+}
+
+.text1 {
+  left: 5px;
+  width: 88px;
+  height: 17px;
+}
+
+#extend_event_region {
+  left: 88px;
+  top: 110px;
+  width: 88px;
+  height: 18px;
+}
+
+.text2 {
+  width: 88px;
+  height: 17px;
+}
+
+#event_icon {
+  left: 5px;
+  top: 2px;
+  width: 16px;
+  height: 19px;
+}
+</style>

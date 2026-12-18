@@ -1,0 +1,69 @@
+<ui-region theme="classic" id="thumbnail" class="absolute skin-3" params="input_event_processor use_parent_graphic_context">
+  <ui-border id="bg_sel" params="use_parent_graphic_context"/>
+  <ui-border id="bg_unsel" params="use_parent_graphic_context"/>
+  <img id="bg_pic" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <span id="tile_size_txt" params="use_parent_graphic_context" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">104</span>
+  <canvas id="tile_icon_black" params="use_parent_graphic_context"/>
+  <canvas id="tile_icon_white" params="use_parent_graphic_context"/>
+  <canvas id="select_arrow" params="use_parent_graphic_context"/>
+  <ui-icon id="club_icon" class="skin-12" params="use_parent_graphic_context"/>
+</ui-region>
+
+<style>
+#thumbnail {
+  width: 137px;
+  height: 99px;
+}
+
+#bg_sel {
+  width: 135px;
+  height: 96px;
+  --color: #6f828500;
+}
+
+#bg_unsel {
+  width: 135px;
+  height: 96px;
+  --color: #cccccc00;
+}
+
+#bg_pic {
+  width: 135px;
+  height: 96px;
+}
+
+#tile_size_txt {
+  left: 25px;
+  top: 78px;
+  width: 18px;
+  height: 13px;
+  background-color: #000000ff;
+}
+
+#tile_icon_black {
+  left: 5px;
+  top: 80px;
+  width: 18px;
+  height: 10px;
+}
+
+#tile_icon_white {
+  left: 5px;
+  top: 80px;
+  width: 18px;
+  height: 10px;
+}
+
+#select_arrow {
+  left: 60px;
+  width: 18px;
+  height: 20px;
+}
+
+#club_icon {
+  left: 109px;
+  top: 5px;
+  width: 20px;
+  height: 10px;
+}
+</style>

@@ -1,0 +1,166 @@
+<div theme="classic" id="master_container" class="absolute skin-3" params="use_parent_graphic_context">
+  <div id="bubblecont" class="skin-3" tags="chat_bubble" params="use_parent_graphic_context on_resize_align_bottom">
+    <div id="chat_input_container" class="skin-3" params="use_parent_graphic_context">
+      <ui-border id="input_border" class="skin-8" params="">
+        <ui-region id="helpbutton_show_hover_region" class="skin-3"/>
+        <span id="block_text" class="weight-bold" params="use_parent_graphic_context" hidden antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${chat.input.alert.flood}</span>
+        <input id="chat_input" class="overflow-visible" tags="FIT:chatInputField" value="${widgets.chatinput.default}" always_show_selection="true" antialias_type="advanced" focus_capturer="true" kerning="false" leading="0" max_chars="100" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      </ui-border>
+      <ui-region id="styles" class="skin-3 overflow-visible">
+        <img id="style_bg" src="common_chat_style_block" class="skin-3 overflow-visible" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        <img id="style_icon" src="common_chat_styles" class="skin-100 overflow-visible" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <ui-icon class="skin-7 dynamic-brightness-and-shadow-under icon1"/>
+      </ui-region>
+      <ui-region id="chat_extra_button" class="skin-3 overflow-visible dynamic-lifted-hover">
+        <div class="skin-3 container1" tags="#icon" params="use_parent_graphic_context">
+          <img name="chat_extra_bg" src="habbicons_sticky_note" class="skin-3 overflow-visible static-bitmap1" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+          <canvas id="chat_extra_set_icon" class="skin-3" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <img id="chat_extra_icon" src="habbicons_clip" class="skin-100 overflow-visible" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <img name="chat_extra_bg" src="habbicons_sticky_note2" class="skin-3 overflow-visible static-bitmap2" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </div>
+      </ui-region>
+    </div>
+    <ui-closebutton id="helpbutton" class="skin-4 fill"/>
+  </div>
+  <div id="chatstyles_menu" params="expand_to_accommodate_children on_resize_align_bottom"/>
+  <div id="habbicon_menu" params="expand_to_accommodate_children on_resize_align_bottom"/>
+</div>
+
+<style>
+#master_container {
+  width: 471px;
+  height: 100px;
+  min-width: 90px;
+}
+
+#bubblecont {
+  width: 471px;
+  height: 100px;
+  min-width: 90px;
+}
+
+#chat_input_container {
+  top: 60px;
+  width: 471px;
+  height: 57px;
+}
+
+#input_border {
+  left: 11px;
+  width: 400px;
+  height: 38px;
+  --color: #e5e5e500;
+}
+
+#helpbutton_show_hover_region {
+  left: 1px;
+  top: -1px;
+  width: 401px;
+  height: 37px;
+}
+
+#block_text {
+  left: 10px;
+  top: 9px;
+  width: 325px;
+  height: 23px;
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #ff0000;
+}
+
+#chat_input {
+  left: 50px;
+  top: 7px;
+  width: 326px;
+  height: 24px;
+  font-family: Ubuntu;
+  font-size: 17px;
+  color: #777777;
+}
+
+#styles {
+  width: 60px;
+  height: 39px;
+}
+
+#style_bg {
+  width: 57px;
+  height: 38px;
+}
+
+#style_icon {
+  left: 25px;
+  top: 10px;
+  width: 17px;
+  height: 19px;
+}
+
+.icon1 {
+  left: 10px;
+  top: 17px;
+  width: 10px;
+  height: 5px;
+  --color: #4c4c4c00;
+}
+
+#chat_extra_button {
+  left: 427px;
+  width: 41px;
+  height: 38px;
+}
+
+.container1 {
+  width: 41px;
+  height: 38px;
+}
+
+.static-bitmap1 {
+  width: 36px;
+  height: 38px;
+}
+
+#chat_extra_set_icon {
+  left: 3px;
+  top: 3px;
+  width: 30px;
+  height: 30px;
+}
+
+#chat_extra_icon {
+  left: 23px;
+  top: 2px;
+  width: 18px;
+  height: 15px;
+}
+
+.static-bitmap2 {
+  left: 24px;
+  top: 26px;
+  width: 12px;
+  height: 12px;
+}
+
+#helpbutton {
+  left: 382px;
+  top: 68px;
+  width: 20px;
+  height: 25px;
+  min-height: 25px;
+  max-height: 25px;
+}
+
+#chatstyles_menu {
+  left: 2px;
+  top: -6px;
+  width: 160px;
+  height: 60px;
+}
+
+#habbicon_menu {
+  left: 2px;
+  top: -6px;
+  width: 270px;
+  height: 260px;
+}
+</style>

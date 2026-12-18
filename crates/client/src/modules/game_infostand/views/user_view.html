@@ -1,0 +1,420 @@
+<ui-itemlist-vertical theme="classic" class="absolute itemlist-vertical1" params="use_parent_graphic_context" spacing="10">
+  <ui-border id="info_border" class="skin-1" params="input_event_processor use_parent_graphic_context">
+    <canvas id="home_icon" params="input_event_processor use_parent_graphic_context"/>
+    <ui-closebutton class="skin-1 fill closebutton1" tags="close" params="input_event_processor use_parent_graphic_context"/>
+    <img id="sticker_croco" src="sticker_croco" class="skin-3" params="" stretched_x="false" stretched_y="false"/>
+    <ui-itemlist-vertical id="infostand_element_list" class="fill" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="3">
+      <ui-region id="profile_link" title="${infostand.profile.link.tooltip}" params="input_event_processor use_parent_graphic_context" tool_tip_delay="100">
+        <span id="name_text" params="use_parent_graphic_context relative_horizontal_scale_strech 0x2" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      </ui-region>
+      <div id="images_spacer" class="container" params="use_parent_graphic_context"/>
+      <div id="image_and_badges_container" params="use_parent_graphic_context">
+        <div id="portrait_background" params="use_parent_graphic_context">
+          <ui-border id="grey_bg" class="border" params="use_parent_graphic_context"/>
+        </div>
+        <ui-region id="avatar_image_profile_link" title="${infostand.profile.link.tooltip}" params="input_event_processor use_parent_graphic_context" tool_tip_delay="100">
+          <ui-widget id="avatar_image" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context 0x2" hidden avatar_image:cropped="true" avatar_image:direction="southwest" widget_type="avatar_image"/>
+        </ui-region>
+        <div id="collectible_footer" params="use_parent_graphic_context" hidden>
+          <ui-border class="border1" params="use_parent_graphic_context"/>
+          <div class="container container1" params="use_parent_graphic_context"/>
+          <ui-region id="nft_trigger" params="input_event_processor use_parent_graphic_context">
+            <canvas id="nft_icon" params="use_parent_graphic_context"/>
+          </ui-region>
+          <ui-region id="ltd_trigger" params="input_event_processor use_parent_graphic_context">
+            <canvas id="ltd_icon" params="use_parent_graphic_context"/>
+          </ui-region>
+        </div>
+        <ui-widget id="badge_0" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_group" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+        <ui-widget id="badge_1" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_2" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_3" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_4" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+      </div>
+      <div id="motto_spacer" class="container" params="use_parent_graphic_context"/>
+      <ui-border id="motto_container" class="border" params="input_event_processor use_parent_graphic_context">
+        <img name="changemotto.image" src="common_small_pen" class="static-bitmap1" params="relative_vertical_scale_center use_parent_graphic_context"/>
+        <input id="motto_text" class="wrap input" always_show_selection="true" antialias_type="advanced" kerning="false" leading="0" margin_top="6" max_chars="38" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      </ui-border>
+      <div id="badges_rank_spacer" class="container" params="use_parent_graphic_context" hidden/>
+      <ui-region id="badges_rank_region" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>
+        <span id="badges_rank_text" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.badges_rank}</span>
+      </ui-region>
+      <div id="score_spacer" class="container" params="use_parent_graphic_context" hidden/>
+      <span id="score_text" class="wrap text" params="use_parent_graphic_context" hidden antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.achievement_score}</span>
+      <span id="score_value" class="wrap text" params="use_parent_graphic_context" hidden antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      <div id="handitem_spacer" class="container" params="use_parent_graphic_context" hidden/>
+      <span id="handitem_txt" class="wrap input" params="use_parent_graphic_context" hidden antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.handitem}</span>
+      <div id="generic_spacer" class="container" params="use_parent_graphic_context"/>
+      <ui-itemlist-vertical id="relationship_status_container" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="3">
+        <ui-itemlist-horizontal id="relationship_heart" class="skin-100" params="use_parent_graphic_context" hidden scale_to_fit_items="true">
+          <img src="relationship_status_heart" class="skin-100 static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <a id="heart_randomusername" class="skin-100 bold underline input" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">user PH</a>
+          <label id="heart_others" class="skin-100 regular input" params="use_parent_graphic_context">${infostand.relstatus.heart.others}</label>
+        </ui-itemlist-horizontal>
+        <ui-itemlist-horizontal id="relationship_smile" class="skin-100" params="use_parent_graphic_context" hidden scale_to_fit_items="true">
+          <img src="relationship_status_smile" class="skin-100 static-bitmap3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <a id="smile_randomusername" class="skin-100 bold underline input" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">user PH</a>
+          <label id="smile_others" class="skin-100 regular input" params="use_parent_graphic_context">${infostand.relstatus.smile.others}</label>
+        </ui-itemlist-horizontal>
+        <ui-itemlist-horizontal id="relationship_bobba" class="skin-100" params="use_parent_graphic_context" hidden scale_to_fit_items="true">
+          <img src="relationship_status_bobba" class="skin-100 static-bitmap4" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <a id="bobba_randomusername" class="skin-100 bold underline input" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">user PH</a>
+          <label id="bobba_others" class="skin-100 regular input" params="use_parent_graphic_context">${infostand.relstatus.bobba.others}</label>
+        </ui-itemlist-horizontal>
+      </ui-itemlist-vertical>
+    </ui-itemlist-vertical>
+  </ui-border>
+</ui-itemlist-vertical>
+
+<style>
+.container {
+  background-color: #333333ff;
+}
+
+.border {
+  --color: #66666600;
+}
+
+.input {
+  color: #ffffff;
+}
+
+.text {
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+.itemlist-vertical1 {
+  width: 1036px;
+  height: 400px;
+}
+
+#info_border {
+  width: 190px;
+  height: 357px;
+}
+
+#home_icon {
+  left: 8px;
+  top: 11px;
+  width: 16px;
+  height: 15px;
+}
+
+.closebutton1 {
+  left: 168px;
+  top: 6px;
+  width: 18px;
+  height: 16px;
+}
+
+#sticker_croco {
+  left: 2px;
+  top: 64px;
+  width: 92px;
+  height: 63px;
+}
+
+#infostand_element_list {
+  left: 10px;
+  top: 10px;
+  width: 170px;
+  height: 277px;
+}
+
+#profile_link {
+  left: 18px;
+  width: 135px;
+  height: 12px;
+}
+
+#name_text {
+  width: 4px;
+  height: 4px;
+  background-color: #3d3d3d00;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#images_spacer {
+  top: 15px;
+  width: 170px;
+  height: 1px;
+}
+
+#image_and_badges_container {
+  left: -16px;
+  top: 19px;
+  width: 193px;
+  height: 132px;
+  background-color: #6d6d6d00;
+}
+
+#portrait_background {
+  left: 16px;
+  width: 80px;
+  height: 130px;
+}
+
+#grey_bg {
+  width: 80px;
+  height: 130px;
+}
+
+#avatar_image_profile_link {
+  left: 17px;
+  top: 2px;
+  width: 78px;
+  height: 126px;
+}
+
+#avatar_image {
+  left: 22px;
+  top: 21px;
+  width: 34px;
+  height: 84px;
+}
+
+#collectible_footer {
+  left: 16px;
+  top: 108px;
+  width: 80px;
+  height: 22px;
+}
+
+.border1 {
+  top: -108px;
+  width: 80px;
+  height: 130px;
+  --color: #48484800;
+}
+
+.container1 {
+  left: 1px;
+  width: 78px;
+  height: 1px;
+}
+
+#nft_trigger {
+  left: 12px;
+  top: 1px;
+  width: 26px;
+  height: 20px;
+}
+
+#nft_icon {
+  left: 6px;
+  top: 3px;
+  width: 14px;
+  height: 14px;
+}
+
+#ltd_trigger {
+  left: 38px;
+  top: 1px;
+  width: 26px;
+  height: 20px;
+}
+
+#ltd_icon {
+  left: 3px;
+  top: 5px;
+  width: 20px;
+  height: 10px;
+}
+
+#badge_0 {
+  left: 101px;
+  top: 1px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_group {
+  left: 144px;
+  top: 1px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_1 {
+  left: 101px;
+  top: 44px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_2 {
+  left: 144px;
+  top: 44px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_3 {
+  left: 101px;
+  top: 87px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_4 {
+  left: 144px;
+  top: 87px;
+  width: 42px;
+  height: 42px;
+}
+
+#motto_spacer {
+  top: 154px;
+  width: 170px;
+  height: 1px;
+}
+
+#motto_container {
+  top: 158px;
+  width: 170px;
+  height: 57px;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  top: 19px;
+  width: 17px;
+  height: 18px;
+}
+
+#motto_text {
+  left: 20px;
+  top: 2px;
+  width: 140px;
+  height: 53px;
+}
+
+#badges_rank_spacer {
+  top: 218px;
+  width: 170px;
+  height: 1px;
+}
+
+#badges_rank_region {
+  top: 158px;
+  width: 170px;
+  height: 15px;
+}
+
+#badges_rank_text {
+  width: 170px;
+  height: 15px;
+}
+
+#score_spacer {
+  top: 218px;
+  width: 170px;
+  height: 1px;
+}
+
+#score_text {
+  top: 222px;
+  width: 170px;
+  height: 15px;
+}
+
+#score_value {
+  top: 240px;
+  width: 170px;
+  height: 15px;
+}
+
+#handitem_spacer {
+  top: 218px;
+  width: 170px;
+  height: 1px;
+}
+
+#handitem_txt {
+  top: 222px;
+  width: 170px;
+  height: 17px;
+}
+
+#generic_spacer {
+  top: 218px;
+  width: 170px;
+  height: 1px;
+}
+
+#relationship_status_container {
+  top: 222px;
+  width: 170px;
+  height: 55px;
+}
+
+#relationship_heart {
+  width: 172px;
+  height: 16px;
+}
+
+.static-bitmap2 {
+  width: 17px;
+  height: 14px;
+}
+
+#heart_randomusername {
+  left: 17px;
+  width: 48px;
+  height: 13px;
+}
+
+#heart_others {
+  left: 65px;
+  width: 170px;
+  height: 13px;
+}
+
+#relationship_smile {
+  width: 172px;
+  height: 16px;
+}
+
+.static-bitmap3 {
+  width: 17px;
+  height: 14px;
+}
+
+#smile_randomusername {
+  left: 17px;
+  width: 48px;
+  height: 13px;
+}
+
+#smile_others {
+  left: 65px;
+  width: 166px;
+  height: 13px;
+}
+
+#relationship_bobba {
+  width: 172px;
+  height: 16px;
+}
+
+.static-bitmap4 {
+  width: 17px;
+  height: 14px;
+}
+
+#bobba_randomusername {
+  left: 17px;
+  width: 48px;
+  height: 13px;
+}
+
+#bobba_others {
+  left: 65px;
+  width: 172px;
+  height: 13px;
+}
+</style>

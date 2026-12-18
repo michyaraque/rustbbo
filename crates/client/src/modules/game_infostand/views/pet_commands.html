@@ -1,0 +1,92 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" tags="pet_commands" params="input_event_processor bound_to_parent_rect mouse_dragging_target" title="${widgets.pet.commands.title}" help_page="help/pets/training" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <div id="image_container" class="skin-3" params="input_event_processor use_parent_graphic_context">
+    ${widgets.pet.commands.title}
+    <canvas id="avatar_image" class="skin-3" params="input_event_processor use_parent_graphic_context">${widgets.pet.commands.title}</canvas>
+  </div>
+  <span id="pet_name" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widgets.pet.commands.title}</span>
+  <div id="commands_container" class="skin-3" params="use_parent_graphic_context">
+    ${widgets.pet.commands.title}
+    <button id="pet_command_template" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+  </div>
+  <div id="status_skill_container" class="skin-3" params="on_resize_align_center input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+    <canvas id="status_skill_bitmap" class="skin-3" params="use_parent_graphic_context"/>
+    <span id="status_skill_value_text" class="skin-3" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    <canvas id="status_skill_icon" class="skin-3" params="use_parent_graphic_context" bitmap_asset_name="icon_pet_experience"/>
+    <span id="status_skill_text" class="skin-3" params="relative_horizontal_scale_center use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.pet.text.skill.next}</span>
+  </div>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 27px;
+  top: 30px;
+  width: 195px;
+  height: 462px;
+  --color: #67a3bfff;
+}
+
+#image_container {
+  left: 5px;
+  top: 7px;
+  width: 71px;
+  height: 90px;
+}
+
+#avatar_image {
+  width: 71px;
+  height: 90px;
+}
+
+#pet_name {
+  left: 76px;
+  top: 43px;
+  width: 159px;
+  height: 17px;
+}
+
+#commands_container {
+  left: 6px;
+  top: 103px;
+  width: 170px;
+  height: 279px;
+}
+
+#pet_command_template {
+  width: 84px;
+  height: 22px;
+  min-width: 84px;
+  max-width: 84px;
+}
+
+#status_skill_container {
+  left: 5px;
+  top: 400px;
+  width: 169px;
+  height: 20px;
+}
+
+#status_skill_bitmap {
+  left: 6px;
+  top: 1px;
+  width: 162px;
+  height: 17px;
+}
+
+#status_skill_value_text {
+  left: 82px;
+  width: 4px;
+  height: 4px;
+}
+
+#status_skill_icon {
+  width: 18px;
+  height: 18px;
+}
+
+#status_skill_text {
+  left: 7px;
+  top: 1px;
+  width: 155px;
+  height: 17px;
+}
+</style>

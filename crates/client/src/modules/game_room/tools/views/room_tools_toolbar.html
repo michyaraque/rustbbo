@@ -1,0 +1,463 @@
+<div theme="classic" class="absolute skin-7 container1" params="0x4000">
+  <ui-border id="window_bg" class="skin-2" params="resize_to_accommodate_children relative_vertical_scale_strech reflect_vertical_resize_to_parent">
+    <ui-itemlist-vertical id="itemlist_buttons" class="skin-3" params="resize_to_accommodate_children reflect_vertical_resize_to_parent">
+      <div class="skin-3 container2" params="use_parent_graphic_context">
+        <span id="zoom_text" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.zoom.text}</span>
+        <div class="skin-3 container3" params="use_parent_graphic_context"/>
+        <ui-region id="zoom_in_btn" title="${room.zoom.zoom_in.tooltip}" class="skin-3 dynamic-button">
+          <img src="roomtools_zoom_in" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region id="zoom_out_btn" title="${room.zoom.zoom_out.tooltip}" class="skin-3 dynamic-button">
+          <img src="roomtools_zoom_out" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+      </div>
+      <ui-region id="button_zoom" title="${toolbar.icon.tooltip.zoom}" class="dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children" hidden>
+        z
+        <div class="overflow-visible container container4" params="use_parent_graphic_context"/>
+        <img src="roomtools_magnifier" class="skin-3 overflow-visible static-bitmap3" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="text_zoom" class="skin-3 u-button-tab underline text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.zoom.button.text}</span>
+      </ui-region>
+      <ui-region id="button_achievements" title="${room.settings.button.tooltip}" class="dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children">
+        <div class="overflow-visible container container5" params="use_parent_graphic_context"/>
+        <img src="roomtools_achievements" class="skin-3 overflow-visible static-bitmap4" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="text_settings" class="skin-3 underline text text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.achievements.button.text}</span>
+      </ui-region>
+      <ui-region id="button_settings" title="${room.settings.button.tooltip}" class="dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children">
+        <div class="overflow-visible container container6" params="use_parent_graphic_context"/>
+        <img src="roomtools_gear" class="skin-3 overflow-visible static-bitmap5" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="text_settings" class="skin-3 underline text text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.settings.button.text}</span>
+      </ui-region>
+      <ui-region id="button_chat_history" title="${chat.history.button.tooltip}" class="overflow-visible dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children">
+        z
+        <div class="skin-6 overflow-visible container-2 container7" params="use_parent_graphic_context" hidden/>
+        <img src="roomtools_chat_history" class="skin-3 overflow-visible static-bitmap6" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="text_chat_history" class="skin-3 u-button-tab underline text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.chathistory.button.text}</span>
+      </ui-region>
+      <ui-region id="button_like" title="${room.like.button.tooltip}" class="overflow-visible dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children">
+        z
+        <div class="skin-6 overflow-visible container8" params="use_parent_graphic_context"/>
+        <img src="roomtools_like" class="skin-3 overflow-visible static-bitmap7" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="text_like" class="skin-3 u-button-tab underline text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.like.button.text}</span>
+      </ui-region>
+      <ui-region id="button_camera" title="${room.camera.button.tooltip}" class="overflow-visible dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children">
+        z
+        <div class="skin-6 overflow-visible container-2 container9" params="use_parent_graphic_context"/>
+        <img src="roomtools_camera" class="skin-3 overflow-visible static-bitmap8" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="text_camera" class="skin-3 u-button-tab underline text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${room.camera.button.text}</span>
+      </ui-region>
+      <ui-region id="button_share" class="overflow-visible dynamic-brightness-and-shadow-under region" params="input_event_processor expand_to_accommodate_children">
+        z
+        <div class="skin-6 overflow-visible container-2 container10" params="use_parent_graphic_context"/>
+        <img src="navigation_icon_weblink" class="skin-3 overflow-visible static-bitmap9" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="text_share" class="skin-3 u-button-tab underline text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.embed.caption}</span>
+      </ui-region>
+      <div id="cnt_history" class="skin-3 overflow-visible" params="">
+        <ui-region id="button_history_back" title="${room.history.button.back.tooltip}" class="skin-3 overflow-visible dynamic-brightness-and-shadow-under" params="input_event_processor expand_to_accommodate_children">
+          &lt;
+          <img src="roomtools_history_forward_bg" class="skin-3 overflow-visible static-bitmap static-bitmap10" tags="#bg" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+          <img src="roomtools_history_back_icon" class="skin-3 overflow-visible static-bitmap11" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region id="button_history" title="${room.history.button.tooltip}" class="skin-3 overflow-visible dynamic-brightness-and-shadow-under" params="input_event_processor expand_to_accommodate_children">
+          H
+          <img src="roomtools_history_open_bg" class="skin-3 overflow-visible static-bitmap static-bitmap12" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+          <img src="roomtools_history_open_icon" class="skin-3 overflow-visible static-bitmap13" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region id="button_history_forward" title="${room.history.button.forward.tooltip}" class="skin-3 overflow-visible dynamic-brightness-and-shadow-under" params="input_event_processor expand_to_accommodate_children">
+          &gt;
+          <img src="roomtools_history_forward_bg" class="skin-3 overflow-visible static-bitmap static-bitmap14" tags="#bg" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+          <img src="roomtools_history_back_icon" class="skin-3 overflow-visible static-bitmap15" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+        </ui-region>
+      </div>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <ui-border id="side_bar_collapse" class="skin-2 border" params="0x4000">
+    <ui-region id="button_collapse" class="skin-3">
+      <img id="arrow_collapse" src="roomtools_minimizebutton" class="skin-3" tags="#icon" params="on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </ui-border>
+  <ui-border id="side_bar_expand" class="skin-2 border" params="on_resize_align_bottom 0x4000">
+    <ui-region id="button_expand" class="skin-3" params="input_event_processor relative_vertical_scale_strech">
+      <img id="arrow_expand" src="roomtools_minimizebutton" class="skin-3" params="on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+    </ui-region>
+  </ui-border>
+</div>
+
+<style>
+.text {
+  font-size: 11px;
+  color: #cccccc;
+}
+
+.region {
+  --color: #49474200;
+}
+
+.container {
+  --color: #68666100;
+  opacity: 0;
+}
+
+.text-2 {
+  --color: #99999900;
+  font-size: 11px;
+  color: #bbbbbb;
+}
+
+.container-2 {
+  --color: #55534e00;
+}
+
+.static-bitmap {
+  --color: #44a88d00;
+}
+
+.border {
+  --color: #3b393300;
+}
+
+.container1 {
+  left: -2px;
+  width: 165px;
+  height: 229px;
+}
+
+#window_bg {
+  left: 1px;
+  width: 164px;
+  height: 229px;
+  --color: #24231e00;
+  opacity: 0.8;
+}
+
+#itemlist_buttons {
+  left: 24px;
+  top: 6px;
+  width: 140px;
+  height: 223px;
+  min-width: 140px;
+}
+
+.container2 {
+  width: 130px;
+  height: 30px;
+}
+
+#zoom_text {
+  left: 6px;
+  top: 4px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+.container3 {
+  left: 3px;
+  top: 26px;
+  width: 125px;
+  height: 1px;
+  background-color: #707070ff;
+  opacity: 0.5;
+}
+
+#zoom_in_btn {
+  left: 87px;
+  top: 3px;
+  width: 18px;
+  height: 19px;
+}
+
+.static-bitmap1 {
+  width: 18px;
+  height: 18px;
+}
+
+#zoom_out_btn {
+  left: 107px;
+  top: 3px;
+  width: 18px;
+  height: 19px;
+}
+
+.static-bitmap2 {
+  width: 18px;
+  height: 18px;
+}
+
+#button_zoom {
+  width: 130px;
+  height: 25px;
+}
+
+.container4 {
+  width: 28px;
+  height: 25px;
+}
+
+.static-bitmap3 {
+  left: 3px;
+  width: 25px;
+  height: 25px;
+}
+
+#text_zoom {
+  left: 36px;
+  top: 3px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#button_achievements {
+  top: 30px;
+  width: 130px;
+  height: 25px;
+}
+
+.container5 {
+  width: 28px;
+  height: 25px;
+}
+
+.static-bitmap4 {
+  left: 3px;
+  width: 25px;
+  height: 25px;
+}
+
+.text1 {
+  left: 36px;
+  top: 4px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#button_settings {
+  top: 55px;
+  width: 130px;
+  height: 25px;
+}
+
+.container6 {
+  width: 28px;
+  height: 25px;
+}
+
+.static-bitmap5 {
+  left: 3px;
+  width: 25px;
+  height: 25px;
+}
+
+.text2 {
+  left: 36px;
+  top: 4px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#button_chat_history {
+  top: 80px;
+  width: 130px;
+  height: 25px;
+}
+
+.container7 {
+  width: 28px;
+  height: 25px;
+}
+
+.static-bitmap6 {
+  left: 3px;
+  width: 25px;
+  height: 25px;
+}
+
+#text_chat_history {
+  left: 36px;
+  top: 3px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#button_like {
+  top: 105px;
+  width: 130px;
+  height: 25px;
+}
+
+.container8 {
+  width: 28px;
+  height: 25px;
+  --color: #2e506f00;
+}
+
+.static-bitmap7 {
+  left: 2px;
+  width: 27px;
+  height: 25px;
+}
+
+#text_like {
+  left: 36px;
+  top: 3px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#button_camera {
+  top: 130px;
+  width: 130px;
+  height: 25px;
+}
+
+.container9 {
+  top: 5px;
+  width: 28px;
+  height: 2px;
+}
+
+.static-bitmap8 {
+  left: 2px;
+  width: 27px;
+  height: 25px;
+}
+
+#text_camera {
+  left: 36px;
+  top: 3px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#button_share {
+  top: 155px;
+  width: 130px;
+  height: 25px;
+}
+
+.container10 {
+  top: 5px;
+  width: 28px;
+  height: 2px;
+}
+
+.static-bitmap9 {
+  left: 2px;
+  width: 27px;
+  height: 25px;
+}
+
+#text_share {
+  left: 36px;
+  top: 3px;
+  width: 90px;
+  height: 14px;
+  max-width: 90px;
+}
+
+#cnt_history {
+  left: 3px;
+  top: 180px;
+  width: 115px;
+  height: 43px;
+}
+
+#button_history_back {
+  top: 3px;
+  width: 37px;
+  height: 34px;
+}
+
+.static-bitmap10 {
+  left: 3px;
+  top: 2px;
+  width: 34px;
+  height: 31px;
+}
+
+.static-bitmap11 {
+  left: 4px;
+  top: 3px;
+  width: 30px;
+  height: 30px;
+}
+
+#button_history {
+  left: 38px;
+  width: 35px;
+  height: 38px;
+}
+
+.static-bitmap12 {
+  left: 1px;
+  top: 1px;
+  width: 33px;
+  height: 35px;
+}
+
+.static-bitmap13 {
+  left: 2px;
+  top: 3px;
+  width: 32px;
+  height: 35px;
+}
+
+#button_history_forward {
+  left: 74px;
+  top: 5px;
+  width: 34px;
+  height: 32px;
+}
+
+.static-bitmap14 {
+  width: 34px;
+  height: 31px;
+}
+
+.static-bitmap15 {
+  left: 3px;
+  top: 1px;
+  width: 30px;
+  height: 30px;
+}
+
+#side_bar_collapse {
+  width: 19px;
+  height: 172px;
+}
+
+#button_collapse {
+  width: 19px;
+  height: 172px;
+}
+
+#arrow_collapse {
+  left: 9px;
+  top: 99px;
+  width: 6px;
+  height: 8px;
+}
+
+#side_bar_expand {
+  top: 64px;
+  width: 19px;
+  height: 108px;
+}
+
+#button_expand {
+  width: 19px;
+  height: 108px;
+}
+
+#arrow_expand {
+  left: 11px;
+  top: 50px;
+  width: 6px;
+  height: 8px;
+}
+</style>

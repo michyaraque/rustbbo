@@ -1,0 +1,492 @@
+<ui-itemlist-vertical theme="classic" class="absolute itemlist-vertical1" params="use_parent_graphic_context" spacing="10">
+  <ui-border id="info_border" class="skin-1" params="input_event_processor use_parent_graphic_context">
+    <ui-closebutton class="skin-1 fill closebutton1" tags="close" params="input_event_processor use_parent_graphic_context"/>
+    <ui-itemlist-vertical id="infostand_element_list" params="use_parent_graphic_context">
+      <span id="name_text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      <span id="breed_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      <div id="image_container" params="use_parent_graphic_context">
+        <canvas id="avatar_image" params="use_parent_graphic_context"/>
+        <div id="level_container" params="use_parent_graphic_context">
+          <span id="level_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${pet.level}</span>
+          <span id="status_skill_text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.skill}</span>
+          <canvas id="skill_level_indicator" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+        </div>
+      </div>
+      <div id="status_container" params="use_parent_graphic_context">
+        <ui-itemlist-vertical id="status_item_list_default" params="use_parent_graphic_context">
+          <div id="status_happiness_container" params="use_parent_graphic_context">
+            <span id="status_happiness_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.happiness}</span>
+            <canvas id="status_happiness_bitmap" params="use_parent_graphic_context"/>
+            <span id="status_happiness_value_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+            <canvas id="status_happiness_icon" params="use_parent_graphic_context" bitmap_asset_name="icon_pet_happiness"/>
+          </div>
+          <div id="status_experience_container" params="use_parent_graphic_context">
+            <span id="status_experience_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.experience}</span>
+            <canvas id="status_experience_bitmap" params="use_parent_graphic_context"/>
+            <span id="status_experience_value_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+            <canvas id="status_experience_icon" params="use_parent_graphic_context" bitmap_asset_name="icon_pet_experience"/>
+          </div>
+          <div id="status_energy_container" params="use_parent_graphic_context">
+            <span id="status_energy_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.energy}</span>
+            <canvas id="status_energy_bitmap" params="use_parent_graphic_context"/>
+            <span id="status_energy_value_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+            <canvas id="status_energy_icon" params="use_parent_graphic_context" bitmap_asset_name="icon_pet_energy"/>
+          </div>
+          <span name="status_rarity_level" class="text text1" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" margin_top="5" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.raritylevel}</span>
+        </ui-itemlist-vertical>
+        <ui-itemlist-vertical id="status_item_list_monsterplant" params="use_parent_graphic_context" hidden resize_on_item_update="true" spacing="2">
+          <div id="status_wellbeing_container" params="use_parent_graphic_context">
+            <span id="status_wellbeing_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.wellbeing}</span>
+            <canvas id="status_wellbeing_bitmap" params="use_parent_graphic_context"/>
+            <span id="status_wellbeing_value_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+            <canvas id="status_wellbeing_icon" params="use_parent_graphic_context" bitmap_asset_name="icon_pet_wellbeing"/>
+          </div>
+          <span id="growth_status_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" margin_bottom="2" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.growth}</span>
+          <ui-widget id="growth_status_widget" params="relative_horizontal_scale_center resize_to_accommodate_children use_parent_graphic_context" countdown:seconds="12054" widget_type="countdown"/>
+          <span name="status_rarity_level" class="text text2" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" margin_top="-2" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.pet.text.raritylevel}</span>
+          <ui-widget id="rarity_item_overlay_widget" params="use_parent_graphic_context" widget_type="rarity_item_overlay_preview"/>
+        </ui-itemlist-vertical>
+      </div>
+      <div id="petrespect_container" params="use_parent_graphic_context">
+        <span id="petrespect_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.petrespect}</span>
+        <canvas id="petrespect_icon" params="use_parent_graphic_context"/>
+      </div>
+      <span id="age_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${pet.age}</span>
+      <span id="owner_text" class="text" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.petowner}</span>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <div id="button_list" params="use_parent_graphic_context">
+    <ui-region id="pick" class="skin-1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_pick" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.pickup}</button>
+    </ui-region>
+    <ui-region id="train" class="skin-1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_train" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.train}</button>
+    </ui-region>
+    <ui-region id="buy_food" class="skin-1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_buy_food" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.buyfood}</button>
+    </ui-region>
+    <ui-region id="petrespect" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_petrespect" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.petrespect}</button>
+    </ui-region>
+    <ui-region id="pettreat" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_pettreat" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.pettreat}</button>
+    </ui-region>
+    <ui-region id="kick" class="skin-1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_kick" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.petkick}</button>
+    </ui-region>
+    <ui-region id="rotate" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_rotate" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.rotate}</button>
+    </ui-region>
+    <ui-region id="move" class="skin-1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button id="btn_move" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.move}</button>
+    </ui-region>
+    <ui-region id="rename" class="skin-1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context" hidden>
+      <button id="btn_rename" class="skin-1 button-regular" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    </ui-region>
+  </div>
+</ui-itemlist-vertical>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+.itemlist-vertical1 {
+  width: 1036px;
+  height: 440px;
+}
+
+#info_border {
+  width: 190px;
+  height: 285px;
+}
+
+.closebutton1 {
+  left: 170px;
+  top: 6px;
+  width: 18px;
+  height: 16px;
+}
+
+#infostand_element_list {
+  left: 10px;
+  top: 10px;
+  width: 173px;
+  height: 270px;
+}
+
+#name_text {
+  left: 84px;
+  width: 4px;
+  height: 4px;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#breed_text {
+  left: 84px;
+  top: 4px;
+  width: 4px;
+  height: 4px;
+}
+
+#image_container {
+  top: 8px;
+  width: 163px;
+  height: 83px;
+  max-width: 163px;
+}
+
+#avatar_image {
+  width: 80px;
+  height: 83px;
+  max-width: 80px;
+}
+
+#level_container {
+  left: 76px;
+  width: 95px;
+  height: 78px;
+}
+
+#level_text {
+  left: 24px;
+  top: 10px;
+  width: 46px;
+  height: 13px;
+}
+
+#status_skill_text {
+  top: 31px;
+  width: 117px;
+  height: 13px;
+  color: #a4a4a4;
+}
+
+#skill_level_indicator {
+  left: 8px;
+  top: 47px;
+  width: 78px;
+  height: 18px;
+}
+
+#status_container {
+  top: 91px;
+  width: 170px;
+  height: 140px;
+}
+
+#status_item_list_default {
+  width: 170px;
+  height: 142px;
+}
+
+#status_happiness_container {
+  width: 169px;
+  height: 34px;
+}
+
+#status_happiness_text {
+  left: 9px;
+  top: 1px;
+  width: 150px;
+  height: 13px;
+}
+
+#status_happiness_bitmap {
+  left: 6px;
+  top: 17px;
+  width: 162px;
+  height: 17px;
+}
+
+#status_happiness_value_text {
+  left: 82px;
+  top: 18px;
+  width: 4px;
+  height: 4px;
+}
+
+#status_happiness_icon {
+  top: 16px;
+  width: 18px;
+  height: 18px;
+}
+
+#status_experience_container {
+  top: 34px;
+  width: 169px;
+  height: 34px;
+}
+
+#status_experience_text {
+  left: 7px;
+  top: 1px;
+  width: 155px;
+  height: 13px;
+}
+
+#status_experience_bitmap {
+  left: 6px;
+  top: 17px;
+  width: 162px;
+  height: 17px;
+}
+
+#status_experience_value_text {
+  left: 82px;
+  top: 18px;
+  width: 4px;
+  height: 4px;
+}
+
+#status_experience_icon {
+  top: 16px;
+  width: 18px;
+  height: 18px;
+}
+
+#status_energy_container {
+  top: 68px;
+  width: 169px;
+  height: 34px;
+}
+
+#status_energy_text {
+  left: 17px;
+  top: 1px;
+  width: 135px;
+  height: 13px;
+}
+
+#status_energy_bitmap {
+  left: 6px;
+  top: 17px;
+  width: 162px;
+  height: 17px;
+}
+
+#status_energy_value_text {
+  left: 82px;
+  top: 18px;
+  width: 4px;
+  height: 4px;
+}
+
+#status_energy_icon {
+  top: 16px;
+  width: 18px;
+  height: 18px;
+}
+
+.text1 {
+  left: 10px;
+  top: 102px;
+  width: 151px;
+  height: 18px;
+  min-height: 15px;
+}
+
+#status_item_list_monsterplant {
+  width: 170px;
+  height: 137px;
+}
+
+#status_wellbeing_container {
+  width: 169px;
+  height: 34px;
+}
+
+#status_wellbeing_text {
+  left: 12px;
+  top: 1px;
+  width: 144px;
+  height: 13px;
+}
+
+#status_wellbeing_bitmap {
+  left: 6px;
+  top: 17px;
+  width: 162px;
+  height: 17px;
+}
+
+#status_wellbeing_value_text {
+  left: 82px;
+  top: 18px;
+  width: 4px;
+  height: 4px;
+}
+
+#status_wellbeing_icon {
+  top: 16px;
+  width: 18px;
+  height: 18px;
+}
+
+#growth_status_text {
+  left: 17px;
+  top: 36px;
+  width: 136px;
+  height: 15px;
+}
+
+#growth_status_widget {
+  left: 36px;
+  top: 53px;
+  width: 99px;
+  height: 37px;
+}
+
+.text2 {
+  left: 10px;
+  top: 92px;
+  width: 151px;
+  height: 15px;
+  min-height: 15px;
+}
+
+#rarity_item_overlay_widget {
+  left: 67px;
+  top: 109px;
+  width: 40px;
+  height: 28px;
+}
+
+#petrespect_container {
+  top: 231px;
+  width: 164px;
+  height: 21px;
+}
+
+#petrespect_text {
+  left: 14px;
+  top: 5px;
+  width: 137px;
+  height: 13px;
+}
+
+#petrespect_icon {
+  top: 3px;
+  width: 13px;
+  height: 21px;
+}
+
+#age_text {
+  left: 65px;
+  top: 252px;
+  width: 42px;
+  height: 13px;
+}
+
+#owner_text {
+  left: 22px;
+  top: 265px;
+  width: 128px;
+  height: 13px;
+}
+
+#button_list {
+  top: 295px;
+  width: 1000px;
+  height: 25px;
+}
+
+#pick {
+  width: 54px;
+  height: 25px;
+}
+
+#btn_pick {
+  width: 139px;
+  height: 25px;
+}
+
+#train {
+  left: 64px;
+  width: 44px;
+  height: 25px;
+}
+
+#btn_train {
+  width: 132px;
+  height: 25px;
+}
+
+#buy_food {
+  left: 118px;
+  width: 147px;
+  height: 25px;
+}
+
+#btn_buy_food {
+  width: 149px;
+  height: 25px;
+}
+
+#petrespect {
+  left: 275px;
+  width: 163px;
+  height: 25px;
+}
+
+#btn_petrespect {
+  width: 165px;
+  height: 25px;
+}
+
+#pettreat {
+  left: 275px;
+  width: 163px;
+  height: 25px;
+}
+
+#btn_pettreat {
+  width: 152px;
+  height: 25px;
+}
+
+#kick {
+  left: 448px;
+  width: 141px;
+  height: 25px;
+}
+
+#btn_kick {
+  width: 143px;
+  height: 25px;
+}
+
+#rotate {
+  left: 600px;
+  width: 132px;
+  height: 25px;
+}
+
+#btn_rotate {
+  width: 141px;
+  height: 25px;
+}
+
+#move {
+  left: 589px;
+  width: 132px;
+  height: 25px;
+}
+
+#btn_move {
+  width: 134px;
+  height: 25px;
+}
+
+#rename {
+  left: 738px;
+  width: 110px;
+  height: 25px;
+}
+
+#btn_rename {
+  width: 110px;
+  height: 25px;
+}
+</style>

@@ -1,0 +1,51 @@
+<div theme="classic" id="controls" class="absolute overflow-visible" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+  <ui-region id="btn_chat" class="skin-3 dynamic-lifted-hover">
+    <img src="friend_bar_friendlist_chat" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="button_profile" class="skin-3 dynamic-lifted-hover">
+    ${friendbar.request.profile}
+    <img src="friend_bar_friendlist_eye" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="btn_visit" class="skin-3 dynamic-lifted-hover" tags="#icon">
+    <img src="friend_bar_friendlist_go_room" class="skin-3 static-bitmap3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+</div>
+
+<style>
+#controls {
+  width: 85px;
+  height: 35px;
+}
+
+#btn_chat {
+  width: 25px;
+  height: 25px;
+}
+
+.static-bitmap1 {
+  width: 30px;
+  height: 30px;
+}
+
+#button_profile {
+  left: 58px;
+  width: 25px;
+  height: 25px;
+}
+
+.static-bitmap2 {
+  width: 30px;
+  height: 30px;
+}
+
+#btn_visit {
+  left: 29px;
+  width: 25px;
+  height: 25px;
+}
+
+.static-bitmap3 {
+  width: 30px;
+  height: 30px;
+}
+</style>

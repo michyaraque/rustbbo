@@ -1,0 +1,125 @@
+state.default {
+  --layout: illumina_dark_button;
+  --template: illumina_dark_button_template;
+}
+
+layout.illumina_dark_button {
+}
+
+layout.illumina_dark_button .top_left {
+  width: 4px;
+  height: 4px;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .top_center {
+  left: 4px;
+  width: 20px;
+  height: 4px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .top_right {
+  left: 24px;
+  width: 4px;
+  height: 4px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .center_left {
+  top: 4px;
+  width: 4px;
+  height: 20px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .center_center {
+  left: 4px;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .center_right {
+  left: 24px;
+  top: 4px;
+  width: 4px;
+  height: 20px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .bottom_left {
+  top: 24px;
+  width: 4px;
+  height: 5px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .bottom_center {
+  left: 4px;
+  top: 24px;
+  width: 20px;
+  height: 5px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_button .bottom_right {
+  left: 24px;
+  top: 24px;
+  width: 4px;
+  height: 5px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_dark_button_template {
+  --image: habbo_skin_illumina_dark_png;
+}
+
+template.illumina_dark_button_template .top_left {
+  --source: 33px 0 4px 4px;
+}
+
+template.illumina_dark_button_template .top_center {
+  --source: 37px 0 20px 4px;
+}
+
+template.illumina_dark_button_template .top_right {
+  --source: 57px 0 4px 4px;
+}
+
+template.illumina_dark_button_template .center_left {
+  --source: 33px 4px 4px 20px;
+}
+
+template.illumina_dark_button_template .center_center {
+  --source: 37px 4px 20px 20px;
+}
+
+template.illumina_dark_button_template .center_right {
+  --source: 57px 4px 4px 20px;
+}
+
+template.illumina_dark_button_template .bottom_left {
+  --source: 33px 24px 4px 5px;
+}
+
+template.illumina_dark_button_template .bottom_center {
+  --source: 37px 24px 20px 5px;
+}
+
+template.illumina_dark_button_template .bottom_right {
+  --source: 57px 24px 4px 5px;
+}

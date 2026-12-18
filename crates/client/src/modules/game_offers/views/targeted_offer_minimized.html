@@ -1,0 +1,49 @@
+<ui-region theme="classic" id="targetedoffers_minimized" class="absolute overflow-visible" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+  <ui-border class="skin-9 border1" tags="BGCOLOR" params="resize_to_accommodate_children use_parent_graphic_context">
+    <ui-itemlist-vertical id="itemlist" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" spacing="2">
+      <span id="txt_title" class="skin-100 weight-bold il-regular-white wrap" params="use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      <span id="txt_time_left" class="skin-100 weight-bold il-regular-white" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-itemlist-vertical>
+    <img id="bmp_icon" class="skin-3" params="use_parent_graphic_context"/>
+  </ui-border>
+</ui-region>
+
+<style>
+#targetedoffers_minimized {
+  width: 192px;
+  height: 51px;
+}
+
+.border1 {
+  width: 192px;
+  height: 51px;
+  --color: #68666100;
+}
+
+#itemlist {
+  top: 6px;
+  width: 192px;
+  height: 22px;
+}
+
+#txt_title {
+  left: 50px;
+  width: 138px;
+  height: 4px;
+  max-width: 162px;
+}
+
+#txt_time_left {
+  left: 50px;
+  top: 6px;
+  width: 138px;
+  height: 16px;
+}
+
+#bmp_icon {
+  left: 6px;
+  top: 6px;
+  width: 40px;
+  height: 40px;
+}
+</style>

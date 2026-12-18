@@ -1,0 +1,464 @@
+<ui-window theme="classic" id="catalog_main_container" class="absolute skin-3" params="input_event_processor bound_to_parent_rect mouse_dragging_target mouse_scaling_target" title="${catalog.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <ui-background name="catalog.header.background.border" class="skin-3 background1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-background name="catalog.header.background.body" class="skin-3 background2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <img name="catalog.header.image" src="${image.library.url}catalogue/catalog_header_roombuilder.gif" class="skin-3 static-bitmap1" params="use_parent_graphic_context relative_horizontal_scale_strech" greyscale="true" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+    <img name="catalog.header.icon" src="${image.library.url}catalogue/icon_1.png" class="skin-3 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+    <div name="catalog.mode.header" class="skin-3 container1" params="use_parent_graphic_context" hidden>
+      <ui-formatted-text name="catalog.header.title" class="skin-3 u-headline-big formatted-text formatted-text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.header}</ui-formatted-text>
+      <ui-formatted-text name="catalog.header.description" class="skin-3 wrap formatted-text formatted-text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog.description}</ui-formatted-text>
+    </div>
+    <div name="builder.mode.header" class="skin-3 container2" params="use_parent_graphic_context">
+      <ui-formatted-text name="builder.header.title" class="skin-3 u-headline-big formatted-text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${builder.header.title}</ui-formatted-text>
+      <ui-formatted-text name="builder.header.status.membership" class="skin-3 wrap formatted-text formatted-text4" params="use_parent_graphic_context" auto_size="left" leading="2" mouse_wheel_enabled="false" multiline="true" spacing="0">${builder.header.status.membership}</ui-formatted-text>
+      <ui-formatted-text name="builder.header.status.limit" class="skin-3 wrap formatted-text formatted-text5" params="use_parent_graphic_context" auto_size="left" leading="2" mouse_wheel_enabled="false" multiline="true" spacing="0">${builder.header.status.limit}</ui-formatted-text>
+    </div>
+  </ui-background>
+  <ui-border id="searchContainer" class="skin-105" params="use_parent_graphic_context">
+    <ui-formatted-text name="search.helper" class="skin-3 formatted-text6" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.search}</ui-formatted-text>
+    <input name="search.input" class="skin-3 input input1" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    <ui-region id="clear_search_button" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <img name="search.clear.icon" src="common_small_pen" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </ui-border>
+  <div id="navigationContainer" class="skin-6" params="use_parent_graphic_context relative_vertical_scale_strech">
+    Catalog
+    <ui-border class="skin-6 border1" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+    <ui-scrollable-itemlist-vertical id="navigationList" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+      Catalog
+      <ui-itemlist id="normal_list_template" class="skin-3" params="use_parent_graphic_context"/>
+      <ui-region id="normal_topitem_template" class="region" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+        <ui-background class="skin-106 background background3" tags="SELECTION_HILIGHT" params="use_parent_graphic_context">
+          <ui-background name="item_hilight_outer" class="skin-3 background-2 background4" params="use_parent_graphic_context">
+            <ui-background name="item_hilight_inner" class="skin-3 background-3 background5" params="use_parent_graphic_context"/>
+          </ui-background>
+        </ui-background>
+        <img name="icon" src="${image.library.url}catalogue/icon_1.png" class="static-bitmap4" tags="ICON_IMAGE" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="item_title" class="skin-3 u-bold input text1" tags="ITEM_TITLE,SELECTION_COLOR" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" etching_color="0xffb4b4ae" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">item</span>
+        <ui-icon name="drop_button" class="skin-5 icon icon1" tags="DOWNBTN" params="use_parent_graphic_context" hidden/>
+      </ui-region>
+      <ui-region id="normal_subitem_template" class="region" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+        <ui-background class="skin-106 background background6" tags="SELECTION_HILIGHT" params="use_parent_graphic_context">
+          <ui-background name="item_hilight_outer" class="skin-3 background-2 background7" params="use_parent_graphic_context">
+            <ui-background name="item_hilight_inner" class="skin-3 background-3 background8" params="use_parent_graphic_context"/>
+          </ui-background>
+        </ui-background>
+        <img name="icon" src="${image.library.url}catalogue/icon_2.png" class="static-bitmap5" tags="ICON_IMAGE" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="item_title" class="skin-3 italic u-bold text2" tags="ITEM_TITLE,SELECTION_COLOR" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" etching_color="0xffb4b4ae" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">sub-item</span>
+        <ui-icon name="drop_button" class="skin-5 icon icon2" tags="DOWNBTN" params="use_parent_graphic_context" hidden/>
+      </ui-region>
+      <ui-itemlist id="builders_club_list_template" class="skin-3" params="use_parent_graphic_context"/>
+      <ui-region id="builders_club_topitem_template" class="region" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+        <ui-background class="skin-106 background background9" tags="SELECTION_HILIGHT" params="use_parent_graphic_context">
+          <ui-background name="item_hilight_outer" class="skin-3 background-4 background10" params="use_parent_graphic_context">
+            <ui-background name="item_hilight_inner" class="skin-3 background-5 background11" params="use_parent_graphic_context"/>
+          </ui-background>
+        </ui-background>
+        <img name="icon" src="${image.library.url}catalogue/icon_1.png" class="static-bitmap6" tags="ICON_IMAGE" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="item_title" class="skin-3 u-bold input text3" tags="ITEM_TITLE,SELECTION_COLOR" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" etching_color="0xffcf7200" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">item</span>
+        <ui-icon name="drop_button" class="skin-5 icon icon3" tags="DOWNBTN" params="use_parent_graphic_context" hidden/>
+      </ui-region>
+      <ui-region id="builders_club_subitem_template" class="region" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+        <ui-background class="skin-106 background background12" tags="SELECTION_HILIGHT" params="use_parent_graphic_context">
+          <ui-background name="item_hilight_outer" class="skin-3 background-4 background13" params="use_parent_graphic_context">
+            <ui-background name="item_hilight_inner" class="skin-3 background-5 background14" params="use_parent_graphic_context"/>
+          </ui-background>
+        </ui-background>
+        <img name="icon" src="${image.library.url}catalogue/icon_2.png" class="static-bitmap7" tags="ICON_IMAGE" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="item_title" class="skin-3 italic u-bold text4" tags="ITEM_TITLE,SELECTION_COLOR" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" etching_color="0xffcf7200" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">sub-item</span>
+        <ui-icon name="drop_button" class="skin-5 icon icon4" tags="DOWNBTN" params="use_parent_graphic_context" hidden/>
+      </ui-region>
+    </ui-scrollable-itemlist-vertical>
+  </div>
+  <div id="layoutContainer" class="fill" tags="UBUNTU" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+  <ui-tab-context id="tab_context" class="skin-3" params="">
+    <ui-tab-button id="tab_button" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  </ui-tab-context>
+  <div id="search_waiting_for_results_mask" class="skin-3" params="relative_horizontal_scale_strech relative_vertical_scale_strech" hidden/>
+</ui-window>
+
+<style>
+.formatted-text {
+  color: #ffffff;
+}
+
+.input {
+  color: #666666;
+}
+
+.region {
+  --color: #777777ff;
+}
+
+.background {
+  background-color: #b4b4aeff;
+}
+
+.background-2 {
+  background-color: #82d1edff;
+}
+
+.background-3 {
+  background-color: #63c5e9ff;
+}
+
+.icon {
+  --color: #99999900;
+}
+
+.background-4 {
+  background-color: #ffb53cff;
+}
+
+.background-5 {
+  background-color: #ff8d00ff;
+}
+
+#catalog_main_container {
+  width: 570px;
+  height: 635px;
+  min-width: 570px;
+  max-width: 570px;
+  min-height: 570px;
+  --color: #418db0ff;
+}
+
+.background1 {
+  left: 1px;
+  top: 35px;
+  width: 568px;
+  height: 90px;
+  background-color: #376275ff;
+}
+
+.background2 {
+  left: 2px;
+  top: 2px;
+  width: 564px;
+  height: 86px;
+  background-color: #0e3f52ff;
+}
+
+.static-bitmap1 {
+  width: 568px;
+  height: 90px;
+  opacity: 0.1;
+}
+
+.static-bitmap2 {
+  left: 24px;
+  top: 30px;
+  width: 40px;
+  height: 35px;
+}
+
+.container1 {
+  width: 570px;
+  height: 90px;
+}
+
+.formatted-text1 {
+  left: 80px;
+  top: 11px;
+  width: 133px;
+  height: 24px;
+}
+
+.formatted-text2 {
+  left: 80px;
+  top: 34px;
+  width: 475px;
+  height: 17px;
+}
+
+.container2 {
+  width: 570px;
+  height: 90px;
+}
+
+.formatted-text3 {
+  left: 80px;
+  top: 11px;
+  width: 226px;
+  height: 30px;
+  font-size: 24px;
+  color: #ffffff;
+}
+
+.formatted-text4 {
+  left: 80px;
+  top: 41px;
+  width: 475px;
+  height: 19px;
+}
+
+.formatted-text5 {
+  left: 80px;
+  top: 56px;
+  width: 475px;
+  height: 19px;
+}
+
+#searchContainer {
+  left: 8px;
+  top: 131px;
+  width: 184px;
+  height: 24px;
+}
+
+.formatted-text6 {
+  left: 4px;
+  top: 3px;
+  width: 82px;
+  height: 17px;
+  opacity: 0.5;
+  color: #666666;
+}
+
+.input1 {
+  left: 4px;
+  top: 3px;
+  width: 144px;
+  height: 18px;
+}
+
+#clear_search_button {
+  left: 160px;
+  top: 2px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap3 {
+  width: 20px;
+  height: 20px;
+}
+
+#navigationContainer {
+  left: 8px;
+  top: 159px;
+  width: 184px;
+  height: 433px;
+}
+
+.border1 {
+  width: 184px;
+  height: 433px;
+  opacity: 0.5;
+}
+
+#navigationList {
+  left: 3px;
+  top: 5px;
+  width: 178px;
+  height: 423px;
+}
+
+#normal_list_template {
+  width: 178px;
+  height: 19px;
+}
+
+#normal_topitem_template {
+  top: 19px;
+  width: 180px;
+  height: 21px;
+}
+
+.background3 {
+  left: 1px;
+  width: 178px;
+  height: 21px;
+}
+
+.background4 {
+  width: 178px;
+  height: 20px;
+}
+
+.background5 {
+  top: 2px;
+  width: 178px;
+  height: 16px;
+}
+
+.static-bitmap4 {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text1 {
+  left: 26px;
+  top: 2px;
+  width: 27px;
+  height: 17px;
+}
+
+.icon1 {
+  left: 145px;
+  top: 6px;
+  width: 15px;
+  height: 15px;
+}
+
+#normal_subitem_template {
+  top: 40px;
+  width: 179px;
+  height: 21px;
+}
+
+.background6 {
+  left: 1px;
+  width: 178px;
+  height: 20px;
+}
+
+.background7 {
+  width: 178px;
+  height: 19px;
+}
+
+.background8 {
+  top: 2px;
+  width: 178px;
+  height: 15px;
+}
+
+.static-bitmap5 {
+  left: 15px;
+  width: 20px;
+  height: 20px;
+}
+
+.text2 {
+  left: 42px;
+  top: 1px;
+  width: 55px;
+  height: 17px;
+  color: #52819a;
+}
+
+.icon2 {
+  left: 145px;
+  top: 6px;
+  width: 15px;
+  height: 15px;
+}
+
+#builders_club_list_template {
+  top: 61px;
+  width: 178px;
+  height: 19px;
+}
+
+#builders_club_topitem_template {
+  top: 80px;
+  width: 180px;
+  height: 21px;
+}
+
+.background9 {
+  left: 1px;
+  width: 178px;
+  height: 21px;
+}
+
+.background10 {
+  width: 178px;
+  height: 20px;
+}
+
+.background11 {
+  top: 2px;
+  width: 178px;
+  height: 16px;
+}
+
+.static-bitmap6 {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text3 {
+  left: 26px;
+  top: 2px;
+  width: 27px;
+  height: 17px;
+}
+
+.icon3 {
+  left: 145px;
+  top: 6px;
+  width: 15px;
+  height: 15px;
+}
+
+#builders_club_subitem_template {
+  top: 101px;
+  width: 179px;
+  height: 21px;
+}
+
+.background12 {
+  left: 1px;
+  width: 178px;
+  height: 20px;
+}
+
+.background13 {
+  width: 178px;
+  height: 19px;
+}
+
+.background14 {
+  top: 2px;
+  width: 178px;
+  height: 15px;
+}
+
+.static-bitmap7 {
+  left: 15px;
+  width: 20px;
+  height: 20px;
+}
+
+.text4 {
+  left: 42px;
+  top: 1px;
+  width: 55px;
+  height: 17px;
+  color: #b77734;
+}
+
+.icon4 {
+  left: 145px;
+  top: 6px;
+  width: 15px;
+  height: 15px;
+}
+
+#layoutContainer {
+  left: 200px;
+  top: 131px;
+  width: 360px;
+  height: 460px;
+}
+
+#tab_context {
+  top: 5px;
+  width: 568px;
+  height: 30px;
+}
+
+#tab_button {
+  width: 110px;
+  height: 30px;
+}
+
+#search_waiting_for_results_mask {
+  width: 570px;
+  height: 598px;
+  background-color: #eceae06f;
+}
+</style>

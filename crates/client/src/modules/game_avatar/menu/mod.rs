@@ -9,6 +9,7 @@ mod pet_menu;
 mod replenish;
 mod tag;
 mod view;
+mod views;
 
 use ahash::AHashMap;
 use framework::{Manifest, Module, ModuleDef};
@@ -78,7 +79,7 @@ pub struct AvatarMenu {
 }
 
 impl ModuleDef<Client> for AvatarMenu {
-    const MANIFEST: Manifest = Manifest::new("game_avatar_menu")
+    const MANIFEST: Manifest = Manifest::new("game_avatar_menu").views(views::VIEWS)
         .describe("Avatar context menus for the own user and other users")
         .deps(&["game_avatar"])
         .packets(&["GetGuestRoomResult", "BotSkillListUpdate", "BotForceOpenContextMenu", "PetInfo", "PetStatusUpdate", "PetLevelUpdate"])

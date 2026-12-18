@@ -1,0 +1,196 @@
+<ui-region theme="classic" class="absolute skin-3 region1" params="input_event_processor use_parent_graphic_context">
+  <ui-border id="bg" class="skin-3" params="use_parent_graphic_context" hidden/>
+  <ui-border class="skin-2 border1" tags="ITEM_HILIGHT" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-border id="border_outline" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-border class="skin-3 border2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    </ui-border>
+  </ui-border>
+  <div id="wide_container" class="skin-3" params="use_parent_graphic_context 0x8">
+    <canvas id="image_wide" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <canvas id="badge_add_on" params="use_parent_graphic_context" handle_bitmap_disposing="false"/>
+  <div id="small_container" class="skin-3" params="input_event_processor use_parent_graphic_context">
+    <img id="unique_item_background_bitmap" src="unique_item_label_1" class="fill" params="use_parent_graphic_context" hidden/>
+    <canvas id="image" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-widget id="unique_item_overlay_container" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+    <ui-icon id="clubLevelIcon" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right"/>
+    <span id="bundleCounter" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <ui-border id="multiContainer" class="skin-2" params="use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">
+      <span id="multiCounter" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    </ui-border>
+    <img id="unique_item_sold_out_bitmap" src="unique_item_sold_out_tile" params="use_parent_graphic_context" hidden/>
+    <img src="inventory_thumb_selected_outline" class="skin-3 static-bitmap1" tags="ITEM_HILIGHT_TOP" params="use_parent_graphic_context" hidden/>
+  </div>
+  <ui-itemlist-horizontal name="totalprice_container" class="skin-3 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" spacing="1">
+    <span id="amount_text_left" class="skin-3 weight-bold" params="use_parent_graphic_context on_resize_align_right" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">00</span>
+    <ui-icon id="currency_indicator_bitmap_left" class="skin-35" params="use_parent_graphic_context"/>
+  </ui-itemlist-horizontal>
+  <ui-itemlist-horizontal name="totalprice_container" class="skin-3 itemlist-horizontal2" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" spacing="1">
+    <span id="plus" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">+</span>
+    <span id="amount_text_right" class="skin-3 weight-bold" params="use_parent_graphic_context on_resize_align_right" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">00</span>
+    <ui-icon id="currency_indicator_bitmap_right" class="skin-35" params="use_parent_graphic_context"/>
+  </ui-itemlist-horizontal>
+</ui-region>
+
+<style>
+.region1 {
+  width: 53px;
+  height: 74px;
+  min-width: 53px;
+  max-width: 73px;
+}
+
+#bg {
+  width: 53px;
+  height: 74px;
+}
+
+.border1 {
+  width: 53px;
+  height: 74px;
+  --color: #a1a19bff;
+}
+
+#border_outline {
+  width: 53px;
+  height: 74px;
+  --color: #63c5e900;
+}
+
+.border2 {
+  left: 2px;
+  top: 2px;
+  width: 49px;
+  height: 70px;
+}
+
+#wide_container {
+  left: 6px;
+  top: 2px;
+  width: 60px;
+  height: 36px;
+}
+
+#image_wide {
+  width: 60px;
+  height: 36px;
+}
+
+#badge_add_on {
+  left: 8px;
+  top: 2px;
+  width: 10px;
+  height: 10px;
+}
+
+#small_container {
+  left: 8px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#unique_item_background_bitmap {
+  width: 36px;
+  height: 36px;
+}
+
+#image {
+  width: 36px;
+  height: 36px;
+}
+
+#unique_item_overlay_container {
+  width: 36px;
+  height: 36px;
+}
+
+#clubLevelIcon {
+  left: 15px;
+  top: 2px;
+  width: 19px;
+  height: 10px;
+}
+
+#bundleCounter {
+  left: 18px;
+  top: 18px;
+  width: 4px;
+  height: 4px;
+  font-family: Volter Bold;
+  color: #cccc66;
+}
+
+#multiContainer {
+  left: 18px;
+  top: 21px;
+  width: 17px;
+  height: 13px;
+  --color: #ff330000;
+}
+
+#multiCounter {
+  left: 3px;
+  width: 4px;
+  height: 4px;
+  color: #cccc66;
+}
+
+#unique_item_sold_out_bitmap {
+  top: 7px;
+  width: 36px;
+  height: 29px;
+}
+
+.static-bitmap1 {
+  width: 36px;
+  height: 36px;
+}
+
+.itemlist-horizontal1 {
+  left: 19px;
+  top: 36px;
+  width: 32px;
+  height: 19px;
+}
+
+#amount_text_left {
+  top: 2px;
+  width: 17px;
+  height: 17px;
+}
+
+#currency_indicator_bitmap_left {
+  left: 18px;
+  top: 4px;
+  width: 14px;
+  height: 15px;
+}
+
+.itemlist-horizontal2 {
+  left: 8px;
+  top: 51px;
+  width: 43px;
+  height: 19px;
+}
+
+#plus {
+  top: 2px;
+  width: 10px;
+  height: 17px;
+}
+
+#amount_text_right {
+  left: 11px;
+  top: 2px;
+  width: 17px;
+  height: 17px;
+}
+
+#currency_indicator_bitmap_right {
+  left: 29px;
+  top: 4px;
+  width: 14px;
+  height: 15px;
+}
+</style>

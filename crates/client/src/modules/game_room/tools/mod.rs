@@ -1,6 +1,7 @@
 mod list;
 mod share;
 mod visits;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::parse_guest_room_result;
@@ -51,7 +52,7 @@ pub struct RoomTools {
 }
 
 impl ModuleDef<Client> for RoomTools {
-    const MANIFEST: Manifest = Manifest::new("game_room_tools")
+    const MANIFEST: Manifest = Manifest::new("game_room_tools").views(views::VIEWS)
         .describe("Zoom, settings and history at the bottom left of a room")
         .deps(&["game_room"])
         .autoload(37)

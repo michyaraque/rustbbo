@@ -1,0 +1,197 @@
+<div theme="classic" id="badge_editor" class="absolute" params="use_parent_graphic_context">
+  <div name="guild_badge" class="container1" params="use_parent_graphic_context">
+    <label name="guild_badge" class="u-bold label1" params="use_parent_graphic_context">${group.edit.badge.badge}</label>
+    <ui-border id="border" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border1" params="use_parent_graphic_context"/>
+      <canvas id="layer_0" params="use_parent_graphic_context"/>
+      <canvas id="layer_1" params="use_parent_graphic_context"/>
+      <canvas id="layer_2" params="use_parent_graphic_context"/>
+      <canvas id="layer_3" params="use_parent_graphic_context"/>
+      <canvas id="layer_4" params="use_parent_graphic_context"/>
+    </ui-border>
+  </div>
+  <div id="part_edit" params="use_parent_graphic_context">
+    <div name="part_edit_top_labels" class="container2" params="use_parent_graphic_context">
+      <label name="label_symbol" class="u-bold label2" params="use_parent_graphic_context">${group.edit.badge.symbol}</label>
+      <label id="label_position" class="u-bold" params="use_parent_graphic_context">${group.edit.badge.position}</label>
+      <label id="label_colors" class="u-bold" params="use_parent_graphic_context">${group.edit.badge.colors}</label>
+    </div>
+    <ui-itemlist-vertical id="part_edit_list" params="relative_horizontal_scale_strech relative_vertical_scale_strech" spacing="2">
+      <div class="container3" params="use_parent_graphic_context">
+        <span id="label_base" class="u-bold" params="use_parent_graphic_context" mouse_wheel_enabled="false" sharpness="80" thickness="-15">${group.edit.badge.base}</span>
+      </div>
+    </ui-itemlist-vertical>
+  </div>
+  <div id="part_select" params="use_parent_graphic_context">
+    <div name="part_edit_top_labels" class="container4" params="use_parent_graphic_context">
+      <label name="label_symbol" class="u-bold label3" params="use_parent_graphic_context">${group.edit.badge.pick.symbol}</label>
+    </div>
+    <ui-border id="part_select_outer_border" class="skin-3" params="use_parent_graphic_context">
+      <ui-border id="part_select_inner_border" class="skin-3" params="use_parent_graphic_context">
+        <ui-itemgrid-vertical id="part_select_grid" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+        <ui-scrollbar-vertical id="part_select_grid_scrollbar" params="input_event_processor use_parent_graphic_context" scrollable="part_select_grid"/>
+      </ui-border>
+    </ui-border>
+  </div>
+</div>
+
+<style>
+#badge_editor {
+  width: 392px;
+  height: 305px;
+}
+
+.container1 {
+  width: 128px;
+  height: 305px;
+}
+
+.label1 {
+  left: 25px;
+  top: 8px;
+  width: 71px;
+  height: 17px;
+}
+
+#border {
+  left: 17px;
+  top: 29px;
+  width: 94px;
+  height: 94px;
+}
+
+.border1 {
+  left: 4px;
+  top: 4px;
+  width: 86px;
+  height: 86px;
+  --color: #e9e9e100;
+}
+
+#layer_0 {
+  left: 27px;
+  top: 27px;
+  width: 39px;
+  height: 39px;
+}
+
+#layer_1 {
+  left: 27px;
+  top: 27px;
+  width: 39px;
+  height: 39px;
+}
+
+#layer_2 {
+  left: 27px;
+  top: 27px;
+  width: 39px;
+  height: 39px;
+}
+
+#layer_3 {
+  left: 27px;
+  top: 27px;
+  width: 39px;
+  height: 39px;
+}
+
+#layer_4 {
+  left: 27px;
+  top: 27px;
+  width: 39px;
+  height: 39px;
+}
+
+#part_edit {
+  left: 128px;
+  width: 264px;
+  height: 305px;
+}
+
+.container2 {
+  width: 264px;
+  height: 29px;
+}
+
+.label2 {
+  top: 8px;
+  width: 43px;
+  height: 17px;
+}
+
+#label_position {
+  left: 64px;
+  top: 8px;
+  width: 49px;
+  height: 17px;
+}
+
+#label_colors {
+  left: 155px;
+  top: 8px;
+  width: 40px;
+  height: 17px;
+}
+
+#part_edit_list {
+  top: 29px;
+  width: 264px;
+  height: 276px;
+}
+
+.container3 {
+  width: 264px;
+  height: 19px;
+}
+
+#label_base {
+  width: 30px;
+  height: 17px;
+}
+
+#part_select {
+  left: 128px;
+  width: 264px;
+  height: 305px;
+}
+
+.container4 {
+  width: 264px;
+  height: 29px;
+}
+
+.label3 {
+  top: 8px;
+  width: 78px;
+  height: 17px;
+}
+
+#part_select_outer_border {
+  top: 29px;
+  width: 247px;
+  height: 274px;
+  --color: #bebba500;
+}
+
+#part_select_inner_border {
+  left: 4px;
+  top: 4px;
+  width: 239px;
+  height: 266px;
+}
+
+#part_select_grid {
+  left: 3px;
+  top: 4px;
+  width: 214px;
+  height: 258px;
+}
+
+#part_select_grid_scrollbar {
+  left: 219px;
+  top: 4px;
+  width: 17px;
+  height: 258px;
+}
+</style>

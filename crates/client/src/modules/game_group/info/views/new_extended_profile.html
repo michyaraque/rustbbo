@@ -1,0 +1,835 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${extendedprofile.caption}" margin_bottom="3" margin_left="3" margin_right="3" margin_top="36">
+  <ui-itemlist class="skin-3 itemlist1" params="use_parent_graphic_context" spacing="6">
+    <ui-itemlist-horizontal id="top" class="skin-3" params="use_parent_graphic_context" auto_arrange_items="false" spacing="8">
+      <div id="top_left" class="skin-100" params="use_parent_graphic_context">
+        <div id="avatar" class="skin-100" params="use_parent_graphic_context">
+          <ui-widget id="avatar_image" class="skin-100" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move" avatar_image:cropped="true" widget_type="avatar_image"/>
+        </div>
+        <ui-itemlist id="user_info" class="skin-100" params="use_parent_graphic_context" auto_arrange_items="false">
+          <ui-formatted-text id="user_name" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.username}</ui-formatted-text>
+          <span id="motto_txt" class="skin-100 u-italic wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+          <ui-formatted-text id="user_created" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.created}</ui-formatted-text>
+          <ui-formatted-text id="user_activity_points" class="skin-100" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.activitypoints}</ui-formatted-text>
+          <ui-formatted-text id="user_last_login" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.last.login}</ui-formatted-text>
+          <div class="skin-100 container1" params="use_parent_graphic_context"/>
+          <ui-itemlist-horizontal id="status" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_arrange_items="false" spacing="5">
+            <div id="online_offline_container" class="skin-100" params="use_parent_graphic_context">
+              <img id="offline_icon" src="${image.library.url}guilds/offline_icon.png" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+              <img id="online_icon" src="${image.library.url}guilds/online_icon.png" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+              <img id="hidden_icon" src="${image.library.url}guilds/hidden_icon.png" params="use_parent_graphic_context" hidden fit_size_to_contents="true"/>
+            </div>
+            <div id="friendstatus" class="skin-100" params="use_parent_graphic_context">
+              <ui-icon id="ok_icon" class="skin-8" params="use_parent_graphic_context" hidden/>
+              <span id="status_txt" class="u-bold text-2" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.friend}</span>
+              <span id="friend_request_sent_txt" class="italic u-regular text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.friendrequestsent}</span>
+              <button id="addasfriend_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${extendedprofile.addasafriend}</button>
+            </div>
+          </ui-itemlist-horizontal>
+        </ui-itemlist>
+        <div id="change_own_attributes" class="skin-100" params="use_parent_graphic_context">
+          <a id="change_looks" class="skin-100 il-link-regular" leading="0" mouse_wheel_enabled="false" spacing="0">${extended.profile.change.looks}</a>
+          <a id="change_badges" class="skin-100 il-link-regular" leading="0" mouse_wheel_enabled="false" spacing="0">${extended.profile.change.badges}</a>
+          <a id="change_own_name" class="skin-100 il-link-regular"/>
+        </div>
+        <ui-border id="badges" class="skin-2" params="use_parent_graphic_context">
+          <ui-widget id="badge_0" class="skin-100" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+          <ui-widget id="badge_1" class="skin-100" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+          <ui-widget id="badge_2" class="skin-100" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+          <ui-widget id="badge_3" class="skin-100" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+          <ui-widget id="badge_4" class="skin-100" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        </ui-border>
+      </div>
+      <div name="spacer" class="skin-8 container container2" params="use_parent_graphic_context"/>
+      <div id="top_right" class="skin-100" params="use_parent_graphic_context">
+        <ui-formatted-text id="friend_count" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.friends.count}</ui-formatted-text>
+        <ui-formatted-text id="rel_status_label_txt" class="skin-100 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.relstatus}</ui-formatted-text>
+        <ui-itemlist id="relationships" class="skin-100" params="use_parent_graphic_context">
+          <div id="relationship_heart" class="skin-100" params="use_parent_graphic_context">
+            <img src="relationship_status_heart" class="skin-100 static-bitmap1" params="use_parent_graphic_context"/>
+            <ui-border class="skin-2 border1" params="use_parent_graphic_context">
+              <ui-region id="heart_friend_name_link_region" class="skin-100" params="input_event_processor use_parent_graphic_context">
+                ${extended.profile.relationship.add.friends}
+                <span id="heart_friend_name_link_text" class="skin-100 weight-bold underline" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.add.friends}</span>
+              </ui-region>
+            </ui-border>
+            <ui-widget id="heart_head" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_bottom" avatar_image:cropped="true" avatar_image:direction="southwest" avatar_image:only_head="true" widget_type="avatar_image"/>
+            <span id="heart_txt" class="skin-100 italic text-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.no.friends.in.this.category}</span>
+          </div>
+          <div id="relationship_smile" class="skin-100" params="use_parent_graphic_context">
+            <img src="relationship_status_smile" class="skin-100 static-bitmap2" params="use_parent_graphic_context"/>
+            <ui-border class="skin-2 border2" params="use_parent_graphic_context">
+              <ui-region id="smile_friend_name_link_region" class="skin-100" params="input_event_processor use_parent_graphic_context">
+                ${extended.profile.relationship.add.friends}
+                <span id="smile_friend_name_link_text" class="skin-100 weight-bold underline" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.add.friends}</span>
+              </ui-region>
+            </ui-border>
+            <ui-widget id="smile_head" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_bottom" avatar_image:cropped="true" avatar_image:direction="southwest" avatar_image:only_head="true" widget_type="avatar_image"/>
+            <span id="smile_txt" class="skin-100 italic text-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.no.friends.in.this.category}</span>
+          </div>
+          <div id="relationship_bobba" class="skin-100" params="use_parent_graphic_context">
+            <img src="relationship_status_bobba" class="skin-100 static-bitmap3" params="use_parent_graphic_context"/>
+            <ui-border class="skin-2 border3" params="use_parent_graphic_context">
+              <ui-region id="bobba_friend_name_link_region" class="skin-100" params="input_event_processor use_parent_graphic_context">
+                ${extended.profile.relationship.add.friends}
+                <span id="bobba_friend_name_link_text" class="skin-100 weight-bold underline" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.add.friends}</span>
+              </ui-region>
+            </ui-border>
+            <ui-widget id="bobba_head" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_bottom" avatar_image:cropped="true" avatar_image:direction="southwest" avatar_image:only_head="true" widget_type="avatar_image"/>
+            <span id="bobba_txt" class="skin-100 italic text-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.no.friends.in.this.category}</span>
+          </div>
+        </ui-itemlist>
+      </div>
+    </ui-itemlist-horizontal>
+    <div name="spacer" class="skin-8 container container3" params="use_parent_graphic_context"/>
+    <ui-itemlist-horizontal id="middle" class="skin-100" params="use_parent_graphic_context">
+      <div name="spacer" class="skin-3 container container4" params=""/>
+      <ui-region id="rooms_button" class="skin-100" params="input_event_processor use_parent_graphic_context 0x4000">
+        <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+          <img src="extended_profile_rooms" class="skin-100 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="rooms_link_text" class="skin-100 il-link-strong" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.rooms}</span>
+        </ui-itemlist-horizontal>
+        <div name="spacer" class="skin-3 container container5" params=""/>
+      </ui-region>
+      <ui-region id="badgeCountRegion" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-itemlist-horizontal class="skin-3 itemlist-horizontal2" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+          <img src="badge_rarity_badges_emblem" class="skin-3 static-bitmap5" params="use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="badgeCountLabel" class="skin-100 weight-bold u-regular underline text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.badges}</span>
+          <ui-itemlist-horizontal class="skin-3 itemlist-horizontal3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+            <span id="badgeCount" class="skin-100 weight-bold u-regular text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            <span id="badgeRank" class="skin-100 u-regular text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">(#123)</span>
+          </ui-itemlist-horizontal>
+        </ui-itemlist-horizontal>
+        <div name="spacer" class="skin-3 container container6" params=""/>
+      </ui-region>
+      <ui-region id="levelRegion" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-itemlist-horizontal class="skin-3 itemlist-horizontal4" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+          <img src="extended_profile_icon_level" class="skin-3 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="levelLabel" class="skin-100 weight-bold u-regular underline text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${generic.level}</span>
+          <span id="levelValue" class="skin-100 weight-bold u-regular text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-itemlist-horizontal>
+        <div name="spacer" class="skin-3 container container7" params=""/>
+      </ui-region>
+    </ui-itemlist-horizontal>
+    <div name="spacer" class="skin-8 container container8" params="use_parent_graphic_context"/>
+    <div id="bottom_container" class="skin-3" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal id="bottom" class="skin-100" params="use_parent_graphic_context" spacing="6">
+        <div id="all_groups" class="skin-100" params="use_parent_graphic_context">
+          <ui-formatted-text id="total_group_count" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${extendedprofile.groups.count}</ui-formatted-text>
+          <ui-scrollable-itemlist-vertical id="groups_list" class="skin-100" params="use_parent_graphic_context"/>
+        </div>
+        <ui-border id="group_details" class="skin-2" params="use_parent_graphic_context">
+          <div id="group_cont" class="skin-100" params="use_parent_graphic_context"/>
+        </ui-border>
+      </ui-itemlist-horizontal>
+      <ui-border id="full_profile_hidden" class="skin-3" params="">
+        <span class="skin-3 weight-bold text1" params="on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${profile.full_profile_hidden}</span>
+      </ui-border>
+    </div>
+  </ui-itemlist>
+  <ui-container-button id="block_button" class="skin-7 dynamic-button">
+    <img src="extended_profile_block_icon" class="skin-3 static-bitmap7" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-container-button>
+  <div id="blocked_container" class="skin-3" params="internal_event_handling" hidden>
+    <ui-background name="blocked_bg" class="skin-3 background background1" params="use_parent_graphic_context 0x8"/>
+    <ui-background name="blocked_bg" class="skin-3 background background2" params="use_parent_graphic_context 0x8"/>
+    <ui-background name="blocked_bg" class="skin-3 background background3" params="use_parent_graphic_context 0x8"/>
+    <ui-background name="blocked_bg" class="skin-3 background background4" params="use_parent_graphic_context 0x8"/>
+    <ui-background name="blocked_bg" class="skin-3 background background5" params="use_parent_graphic_context 0x8"/>
+    <ui-border class="skin-2 border4" params="on_resize_align_middle use_parent_graphic_context">
+      <ui-html id="blocked_html" class="skin-3 wrap" params="input_event_processor reflect_vertical_resize_to_parent" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${extendedprofile.blocked}</ui-html>
+    </ui-border>
+    <img id="frank_stop" src="extended_profile_frank_stop" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-size: 11px;
+}
+
+.text-2 {
+  --color: #00000000;
+}
+
+.container {
+  background-color: #afafafff;
+}
+
+.text-3 {
+  color: #7f7f7f;
+}
+
+.background {
+  background-color: #898985cc;
+}
+
+.frame1 {
+  left: 2px;
+  top: -2px;
+  width: 521px;
+  height: 537px;
+  --color: #418db0ff;
+}
+
+.itemlist1 {
+  left: 6px;
+  top: -1px;
+  width: 500px;
+  height: 495px;
+}
+
+#top {
+  width: 500px;
+  height: 207px;
+}
+
+#top_left {
+  top: 16px;
+  width: 257px;
+  height: 192px;
+}
+
+#avatar {
+  width: 56px;
+  height: 113px;
+}
+
+#avatar_image {
+  left: 10px;
+  width: 34px;
+  height: 84px;
+}
+
+#user_info {
+  left: 56px;
+  top: -4px;
+  width: 200px;
+  height: 118px;
+}
+
+#user_name {
+  width: 141px;
+  height: 16px;
+}
+
+#motto_txt {
+  top: 16px;
+  width: 200px;
+  height: 30px;
+}
+
+#user_created {
+  top: 46px;
+  width: 129px;
+  height: 16px;
+}
+
+#user_activity_points {
+  top: 78px;
+  width: 161px;
+  height: 16px;
+}
+
+#user_last_login {
+  top: 62px;
+  width: 137px;
+  height: 16px;
+}
+
+.container1 {
+  top: 94px;
+  width: 200px;
+  height: 1px;
+}
+
+#status {
+  top: 95px;
+  width: 198px;
+  height: 27px;
+}
+
+#online_offline_container {
+  width: 40px;
+  height: 23px;
+}
+
+#offline_icon {
+  top: 3px;
+  width: 40px;
+  height: 18px;
+}
+
+#online_icon {
+  left: 1px;
+  top: 3px;
+  width: 37px;
+  height: 18px;
+}
+
+#hidden_icon {
+  top: 3px;
+  width: 40px;
+  height: 18px;
+}
+
+#friendstatus {
+  left: 45px;
+  width: 140px;
+  height: 23px;
+  max-width: 140px;
+  min-height: 23px;
+  max-height: 23px;
+}
+
+#ok_icon {
+  top: 5px;
+  width: 16px;
+  height: 16px;
+  --color: #3ce60000;
+}
+
+#status_txt {
+  left: 16px;
+  top: 4px;
+  width: 132px;
+  height: 17px;
+}
+
+#friend_request_sent_txt {
+  top: 4px;
+  width: 189px;
+  height: 17px;
+}
+
+#addasfriend_button {
+  left: 12px;
+  width: 105px;
+  height: 23px;
+  min-width: 105px;
+  max-width: 105px;
+}
+
+#change_own_attributes {
+  top: 117px;
+  width: 257px;
+  height: 15px;
+}
+
+#change_looks {
+  width: 84px;
+  height: 16px;
+}
+
+#change_badges {
+  left: 88px;
+  width: 83px;
+  height: 16px;
+}
+
+#change_own_name {
+  left: 174px;
+  width: 83px;
+  height: 16px;
+}
+
+#badges {
+  left: 1px;
+  top: 136px;
+  width: 256px;
+  height: 55px;
+  --color: #afafafff;
+}
+
+#badge_0 {
+  left: 7px;
+  top: 6px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_1 {
+  left: 57px;
+  top: 6px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_2 {
+  left: 107px;
+  top: 6px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_3 {
+  left: 157px;
+  top: 6px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_4 {
+  left: 207px;
+  top: 6px;
+  width: 42px;
+  height: 42px;
+}
+
+.container2 {
+  left: 265px;
+  top: 12px;
+  width: 1px;
+  height: 192px;
+}
+
+#top_right {
+  left: 274px;
+  top: 13px;
+  width: 226px;
+  height: 192px;
+}
+
+#friend_count {
+  top: 5px;
+  width: 161px;
+  height: 16px;
+}
+
+#rel_status_label_txt {
+  top: 24px;
+  width: 150px;
+  height: 17px;
+}
+
+#relationships {
+  top: 39px;
+  width: 227px;
+  height: 156px;
+}
+
+#relationship_heart {
+  width: 227px;
+  height: 47px;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  top: 15px;
+  width: 16px;
+  height: 14px;
+}
+
+.border1 {
+  left: 23px;
+  top: 11px;
+  width: 202px;
+  height: 22px;
+}
+
+#heart_friend_name_link_region {
+  left: 7px;
+  top: 3px;
+  width: 160px;
+  height: 16px;
+  max-width: 160px;
+}
+
+#heart_friend_name_link_text {
+  width: 151px;
+  height: 16px;
+  max-width: 160px;
+}
+
+#heart_head {
+  left: 191px;
+  top: 2px;
+  width: 33px;
+  height: 34px;
+}
+
+#heart_txt {
+  left: 31px;
+  top: 33px;
+  width: 210px;
+  height: 16px;
+}
+
+#relationship_smile {
+  top: 47px;
+  width: 227px;
+  height: 47px;
+}
+
+.static-bitmap2 {
+  left: 3px;
+  top: 15px;
+  width: 16px;
+  height: 14px;
+}
+
+.border2 {
+  left: 23px;
+  top: 11px;
+  width: 202px;
+  height: 22px;
+}
+
+#smile_friend_name_link_region {
+  left: 7px;
+  top: 3px;
+  width: 160px;
+  height: 16px;
+  max-width: 160px;
+}
+
+#smile_friend_name_link_text {
+  width: 151px;
+  height: 16px;
+  max-width: 160px;
+}
+
+#smile_head {
+  left: 191px;
+  top: 2px;
+  width: 33px;
+  height: 34px;
+}
+
+#smile_txt {
+  left: 31px;
+  top: 33px;
+  width: 210px;
+  height: 16px;
+}
+
+#relationship_bobba {
+  top: 94px;
+  width: 227px;
+  height: 47px;
+}
+
+.static-bitmap3 {
+  left: 3px;
+  top: 15px;
+  width: 16px;
+  height: 14px;
+}
+
+.border3 {
+  left: 23px;
+  top: 11px;
+  width: 202px;
+  height: 22px;
+}
+
+#bobba_friend_name_link_region {
+  left: 7px;
+  top: 3px;
+  width: 160px;
+  height: 16px;
+  max-width: 160px;
+}
+
+#bobba_friend_name_link_text {
+  width: 151px;
+  height: 16px;
+  max-width: 160px;
+}
+
+#bobba_head {
+  left: 191px;
+  top: 2px;
+  width: 33px;
+  height: 34px;
+}
+
+#bobba_txt {
+  left: 31px;
+  top: 33px;
+  width: 210px;
+  height: 16px;
+}
+
+.container3 {
+  top: 213px;
+  width: 512px;
+  height: 1px;
+}
+
+#middle {
+  top: 220px;
+  width: 500px;
+  height: 27px;
+  min-width: 495px;
+}
+
+.container4 {
+  top: -6px;
+  width: 1px;
+  height: 39px;
+}
+
+#rooms_button {
+  left: 1px;
+  width: 166px;
+  height: 30px;
+}
+
+.itemlist-horizontal1 {
+  left: 2px;
+  width: 162px;
+  height: 30px;
+  min-height: 30px;
+  max-height: 30px;
+}
+
+.static-bitmap4 {
+  width: 32px;
+  height: 28px;
+}
+
+#rooms_link_text {
+  left: 38px;
+  top: 5px;
+  width: 124px;
+  height: 16px;
+}
+
+.container5 {
+  left: 165px;
+  top: -6px;
+  width: 1px;
+  height: 39px;
+}
+
+#badgeCountRegion {
+  left: 167px;
+  width: 166px;
+  height: 32px;
+}
+
+.itemlist-horizontal2 {
+  left: 17px;
+  width: 127px;
+  height: 30px;
+}
+
+.static-bitmap5 {
+  width: 25px;
+  height: 25px;
+}
+
+#badgeCountLabel {
+  left: 31px;
+  top: 5px;
+  width: 42px;
+  height: 16px;
+}
+
+.itemlist-horizontal3 {
+  left: 79px;
+  width: 48px;
+  height: 30px;
+}
+
+#badgeCount {
+  top: 5px;
+  width: 10px;
+  height: 16px;
+}
+
+#badgeRank {
+  left: 12px;
+  top: 5px;
+  width: 36px;
+  height: 16px;
+}
+
+.container6 {
+  left: 165px;
+  top: -6px;
+  width: 1px;
+  height: 39px;
+}
+
+#levelRegion {
+  left: 333px;
+  width: 167px;
+  height: 30px;
+}
+
+.itemlist-horizontal4 {
+  left: 19px;
+  width: 123px;
+  height: 30px;
+}
+
+.static-bitmap6 {
+  width: 29px;
+  height: 28px;
+}
+
+#levelLabel {
+  left: 35px;
+  top: 5px;
+  width: 72px;
+  height: 16px;
+}
+
+#levelValue {
+  left: 113px;
+  top: 5px;
+  width: 10px;
+  height: 16px;
+}
+
+.container7 {
+  left: 166px;
+  top: -6px;
+  width: 1px;
+  height: 39px;
+}
+
+.container8 {
+  top: 253px;
+  width: 512px;
+  height: 1px;
+}
+
+#bottom_container {
+  top: 260px;
+  width: 500px;
+  height: 236px;
+}
+
+#bottom {
+  width: 500px;
+  height: 236px;
+}
+
+#all_groups {
+  top: 5px;
+  width: 83px;
+  height: 227px;
+}
+
+#total_group_count {
+  width: 159px;
+  height: 16px;
+}
+
+#groups_list {
+  left: 3px;
+  top: 27px;
+  width: 74px;
+  height: 195px;
+}
+
+#group_details {
+  left: 89px;
+  top: 5px;
+  width: 410px;
+  height: 224px;
+  --color: #afafaf00;
+}
+
+#group_cont {
+  left: 33px;
+  top: 5px;
+  width: 343px;
+  height: 214px;
+}
+
+#full_profile_hidden {
+  top: 5px;
+  width: 498px;
+  height: 226px;
+  --color: #cccccc00;
+}
+
+.text1 {
+  left: 131px;
+  top: 104px;
+  width: 215px;
+  height: 17px;
+  color: #555555;
+}
+
+#block_button {
+  left: 481px;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+}
+
+.static-bitmap7 {
+  left: 4px;
+  top: 4px;
+  width: 16px;
+  height: 16px;
+}
+
+#blocked_container {
+  left: -2px;
+  top: -3px;
+  width: 519px;
+  height: 503px;
+}
+
+.background1 {
+  width: 519px;
+  height: 497px;
+}
+
+.background2 {
+  left: 1px;
+  top: 497px;
+  width: 517px;
+  height: 2px;
+}
+
+.background3 {
+  left: 2px;
+  top: 499px;
+  width: 515px;
+  height: 1px;
+}
+
+.background4 {
+  left: 3px;
+  top: 500px;
+  width: 513px;
+  height: 1px;
+}
+
+.background5 {
+  left: 5px;
+  top: 501px;
+  width: 509px;
+  height: 1px;
+}
+
+.border4 {
+  left: 44px;
+  top: 195px;
+  width: 250px;
+  height: 100px;
+  --color: #e9e9e100;
+}
+
+#blocked_html {
+  left: 13px;
+  top: 14px;
+  width: 218px;
+  height: 71px;
+  min-width: 218px;
+  max-width: 218px;
+}
+
+#frank_stop {
+  left: 312px;
+  top: 146px;
+  width: 148px;
+  height: 192px;
+}
+</style>

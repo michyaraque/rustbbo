@@ -1,0 +1,1476 @@
+<ui-window theme="classic" id="inventoryBase" class="absolute skin-3" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="${inventory.title}" margin_bottom="6" margin_left="6" margin_right="6" margin_top="35">
+  <div id="top_content" class="skin-3" tags="TOP_CONTENT" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-tab-context id="tabs" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+      Inventory
+      <ui-tab-container-button name="furni" class="skin-3 tab-container-button1" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        ${inventory.furni}
+        <label class="skin-3 label1" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">${inventory.furni}</label>
+      </ui-tab-container-button>
+      <ui-tab-container-button name="furni_by_room" class="skin-3 tab-container-button2" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        By Room
+        <label id="furni_by_room_tab_caption" class="skin-3" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">By Room</label>
+      </ui-tab-container-button>
+      <ui-tab-container-button name="collectibles" class="skin-3 tab-container-button3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        ${inventory.collectibles}
+        <label class="skin-3 label2" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">${inventory.collectibles}</label>
+      </ui-tab-container-button>
+      <ui-tab-container-button id="rentables" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        ${inventory.rentables}
+        <label class="skin-3 label3" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">${inventory.rentables}</label>
+      </ui-tab-container-button>
+      <ui-tab-container-button name="pets" class="skin-3 tab-container-button4" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        ${inventory.furni.tab.pets}
+        <label class="skin-3 label4" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">${inventory.furni.tab.pets}</label>
+      </ui-tab-container-button>
+      <ui-tab-container-button name="badges" class="skin-3 tab-container-button5" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        ${inventory.badges}
+        <label class="skin-3 label5" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">${inventory.badges}</label>
+      </ui-tab-container-button>
+      <ui-tab-container-button name="bots" class="skin-3 tab-container-button6" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        ${inventory.bots}
+        <label class="skin-3 label6" params="use_parent_graphic_context" margin_bottom="10" margin_left="10" margin_right="10" margin_top="7">${inventory.bots}</label>
+      </ui-tab-container-button>
+    </ui-tab-context>
+    <div id="empty_container" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+      <img id="image" src="inventory_inventory_empty" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" spacing="5">
+        <span id="inventory_empty_title" class="skin-3 il-heading-2 wrap" tags="furni_description" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.empty.title}</span>
+        <span id="inventory_empty_description" class="skin-3 wrap" tags="furni_description" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${inventory.empty.desc}</span>
+      </ui-itemlist-vertical>
+      <button id="open_catalog_btn" class="skin-3 button-shiny-regular" params="on_resize_align_center input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${inventory.open.catalog}</button>
+    </div>
+    <div id="loading_container" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+      <img id="download_image" src="inventory_download_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <div id="contentArea" class="skin-4" params="use_parent_graphic_context relative_vertical_scale_strech">
+      <div name="furni_by_room" class="skin-3 container1" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+        <div name="options_container" class="skin-3 container2" params="use_parent_graphic_context">
+          <ui-border class="border1" params="use_parent_graphic_context">
+            <img src="var_picker_search" class="skin-3 static-bitmap1" params="use_parent_graphic_context"/>
+            <span id="room_search_hint" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+            <input id="room_search" class="skin-3" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-region id="clear_room_search" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>
+              <img src="icons_close" class="skin-3 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-border>
+          <select id="room_ownership" params="input_event_processor use_parent_graphic_context"/>
+        </div>
+        <ui-border id="room_table" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+          <div id="room_list_header" class="skin-3" params="use_parent_graphic_context">
+            <span id="room_header" class="skin-3 weight-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+            <span id="items_header" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_move" auto_size="right" overflow_replace="..."/>
+            <ui-background class="skin-3 background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+          </div>
+          <ui-scrollable-itemlist-vertical id="room_list" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech">
+            <ui-region id="room_row" params="input_event_processor use_parent_graphic_context">
+              <div id="selection" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden/>
+              <span id="room_name" class="skin-3 u-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" overflow_replace="..."/>
+              <span id="row_owner" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" overflow_replace="..."/>
+              <span id="furni_count" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move" auto_size="right"/>
+            </ui-region>
+          </ui-scrollable-itemlist-vertical>
+        </ui-border>
+        <span id="room_list_status" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true"/>
+        <div id="room_details" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+          <ui-itemlist-vertical id="room_details_content" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" resize_on_item_update="true" spacing="2">
+            <div id="thumbnail_container" class="skin-3" params="use_parent_graphic_context">
+              <div class="skin-3 container3" params="use_parent_graphic_context">
+                <img src="newnavigator_default_room" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                <img id="room_thumbnail" src="" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+              </div>
+            </div>
+            <span id="selected_room_name" class="skin-3 u-headline-small" params="use_parent_graphic_context" overflow_replace="..."/>
+            <span id="room_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" max_lines="2" multiline="true" overflow_replace="..."/>
+            <ui-region id="room_owner_link" class="skin-3" params="input_event_processor use_parent_graphic_context">
+              <ui-icon id="icon_eye_off" class="skin-21" params="use_parent_graphic_context"/>
+              <span id="room_owner" class="skin-3 u-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+            </ui-region>
+            <button id="visit_room" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+            <button id="pickup_furni" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+          </ui-itemlist-vertical>
+        </div>
+      </div>
+      <div name="furni" class="skin-3 container4" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+        <ui-border name="options_container" class="skin-3 border border2" params="use_parent_graphic_context">
+          <ui-border class="border3" params="use_parent_graphic_context">
+            <input name="filter" class="skin-3 input1" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-region name="clear_filter_button" class="skin-3 region1" params="input_event_processor use_parent_graphic_context" hidden>
+              <img src="icons_close" class="skin-3 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-border>
+          <select name="filter.options" class="dropmenu1" params="input_event_processor use_parent_graphic_context"/>
+          <select name="placement.options" class="dropmenu2" params="input_event_processor use_parent_graphic_context"/>
+          <select name="sort.options" class="dropmenu3" params="input_event_processor use_parent_graphic_context"/>
+        </ui-border>
+        <div name="grid_container" class="skin-3 container5" params="use_parent_graphic_context relative_vertical_scale_strech">
+          <ui-scrollable-itemgrid-vertical name="item_grid" class="skin-3 scrollable-itemgrid-vertical1" tags="FURNI_ITEM_GRID" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+          <ui-itemlist-horizontal name="item_grid_pages" class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context relative_vertical_scale_move" spacing="2">
+            <ui-region class="skin-3 region2" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+              <span class="skin-3 il-small text1" tags="PAGE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            </ui-region>
+          </ui-itemlist-horizontal>
+          <label name="items.shown" class="skin-3 label label7" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_right">Items shown: x/y</label>
+        </div>
+        <div name="preview_container" class="skin-3 container6" params="use_parent_graphic_context relative_vertical_scale_strech">
+          <ui-region id="furni_preview_region" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech 0x4000"/>
+          <ui-widget id="furni_preview_widget" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" widget_type="room_previewer"/>
+          <ui-itemlist-vertical id="preview_element_list" class="skin-3" params="relative_horizontal_scale_strech relative_vertical_scale_move on_resize_align_bottom" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+            <span id="furni_name" class="skin-3 weight-bold wrap" tags="furni_name" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">name</span>
+            <span id="furni_description" class="skin-3 wrap" tags="furni_description" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">description lakjdsf lkjas dflkjalkjasdflkja sdlfkj asdf</span>
+            <span id="furni_extra" class="skin-3 wrap" tags="furni_extra" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">extra</span>
+            <div id="spacer" class="skin-3" params="use_parent_graphic_context"/>
+            <button id="placeinroom_btn" class="skin-3 button-shiny-regular" tags="FIT:inventory.furni.placetoroom" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.furni.placetoroom}</button>
+            <button id="goto_room_btn" class="skin-3 button-shiny-regular" tags="FIT:inventory.furni.gotoroom" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.furni.gotoroom}</button>
+            <input name="offertotrade_cnt" class="skin-3 fill input2" value="1" always_show_selection="true" border="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <button name="offertotrade_btn" class="skin-3 button-shiny-regular button1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.trading.offer}</button>
+            <button id="sell_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.marketplace.sell}</button>
+            <button id="use_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.furni.use}</button>
+            <button id="extendrent_btn" class="skin-3 button-shiny-regular" tags="FIT:inventory.furni.extendrent" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.furni.extendrent}</button>
+            <button id="buyrenteditem_btn" class="skin-3 button-shiny-regular" tags="FIT:inventory.furni.buyrenteditem" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.furni.buyrenteditem}</button>
+          </ui-itemlist-vertical>
+          <ui-itemlist-vertical name="icons_element_list" class="skin-3 itemlist-vertical2" params="">
+            <ui-region name="tradeable_info_region" title="${inventory.furni.preview.tradeable_amount}" class="skin-3 region3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+              <span name="tradeable_number" class="skin-3 text2" tags="NUMBER,COUNT" params="" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <img name="tradeable_icon" src="inventory_furni_no_trade_icon" class="skin-3 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+            <ui-region id="recyclable_info_region" title="${inventory.furni.preview.recyclable_amount}" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+              <span id="recyclable_number" class="skin-3" tags="NUMBER,COUNT" params="" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <img id="recyclable_icon" src="inventory_furni_no_recycle_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-itemlist-vertical>
+          <ui-widget name="rarity_item_overlay_widget" class="skin-3 widget1" params="relative_horizontal_scale_move" widget_type="rarity_item_overlay_preview"/>
+          <ui-widget name="unique_limited_item_overlay_widget" class="skin-3 widget2" params="relative_horizontal_scale_move" widget_type="limited_item_overlay_preview"/>
+          <button name="nextItemButton" class="skin-3 button-shiny-regular button2" params="input_event_processor expand_to_accommodate_children on_resize_align_right">${inventory.furni.next}</button>
+          <button name="viewItemButton" class="skin-3 button-shiny-regular button3" params="input_event_processor expand_to_accommodate_children on_resize_align_right">${inventory.furni.view}</button>
+        </div>
+      </div>
+      <div name="collectibles" class="skin-3 container7" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+        <ui-border name="options_container" class="skin-3 border border4" params="use_parent_graphic_context">
+          <ui-border class="border5" params="use_parent_graphic_context">
+            <input name="filter" class="skin-3 input3" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-region name="clear_filter_button" class="skin-3 region4" params="input_event_processor use_parent_graphic_context" hidden>
+              <img src="icons_close" class="skin-3 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-border>
+          <select name="filter.options" class="dropmenu4" params="input_event_processor use_parent_graphic_context"/>
+        </ui-border>
+        <div name="grid_container" class="skin-3 container8" params="use_parent_graphic_context relative_vertical_scale_strech">
+          <ui-scrollable-itemgrid-vertical name="item_grid" class="skin-3 scrollable-itemgrid-vertical2" tags="FURNI_ITEM_GRID" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+          <ui-itemlist-horizontal name="item_grid_pages" class="skin-3 itemlist-horizontal2" params="use_parent_graphic_context relative_vertical_scale_move" spacing="2">
+            <ui-region class="skin-3 region5" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+              <span class="skin-3 il-small text3" tags="PAGE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            </ui-region>
+          </ui-itemlist-horizontal>
+          <label name="items.shown" class="skin-3 label label8" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_right" hidden>Items shown: x/y</label>
+        </div>
+        <div name="preview_container" class="skin-3 container9" params="use_parent_graphic_context relative_vertical_scale_strech">
+          <ui-border class="skin-2 border6" params="use_parent_graphic_context">
+            <ui-itemlist-vertical id="nft_info" class="skin-3" params="relative_horizontal_scale_strech" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+              <span id="nft_name" class="skin-3 weight-bold wrap" tags="furni_name" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech" caption="name " leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <span id="nft_type" class="skin-3 wrap" tags="furni_description" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">Type: furni fdgfgdf</span>
+            </ui-itemlist-vertical>
+            <ui-widget id="nft_image" class="skin-3" params="use_parent_graphic_context" widget_type="product_image"/>
+            <ui-itemlist-horizontal id="offer_options" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech on_resize_align_right" spacing="10">
+              <input name="offertotrade_cnt" class="skin-3 fill input4" params="input_event_processor on_resize_align_right" value="1" always_show_selection="true" border="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <button name="offertotrade_btn" class="skin-3 button-shiny-regular button4" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${inventory.trading.offer}</button>
+            </ui-itemlist-horizontal>
+          </ui-border>
+          <ui-itemlist-vertical name="icons_element_list" class="skin-3 itemlist-vertical3" params="">
+            <ui-region name="tradeable_info_region" title="${inventory.furni.preview.tradeable_amount}" class="skin-3 region6" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>
+              <span name="tradeable_number" class="skin-3 text4" tags="NUMBER,COUNT" params="" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <img name="tradeable_icon" src="inventory_furni_no_trade_icon" class="skin-3 static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-itemlist-vertical>
+          <ui-widget name="rarity_item_overlay_widget" class="skin-3 widget3" params="relative_horizontal_scale_move" hidden widget_type="rarity_item_overlay_preview"/>
+          <ui-widget name="unique_limited_item_overlay_widget" class="skin-3 widget4" params="relative_horizontal_scale_move" hidden widget_type="limited_item_overlay_preview"/>
+          <button name="nextItemButton" class="skin-3 button-shiny-regular button5" params="input_event_processor expand_to_accommodate_children on_resize_align_right" hidden>${inventory.furni.next}</button>
+          <button name="viewItemButton" class="skin-3 button-shiny-regular button6" params="input_event_processor expand_to_accommodate_children on_resize_align_right" hidden>${inventory.furni.view}</button>
+        </div>
+      </div>
+      <div name="pets" class="skin-3 container10" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+        <div name="options_container" class="skin-3 container11" params="use_parent_graphic_context">
+          <ui-border class="border7" params="use_parent_graphic_context">
+            <input name="filter" class="skin-3 input5" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-region name="clear_filter_button" class="skin-3 region7" params="input_event_processor use_parent_graphic_context" hidden>
+              <img src="icons_close" class="skin-3 static-bitmap8" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-border>
+          <select name="filter.options" class="dropmenu5" params="input_event_processor use_parent_graphic_context"/>
+          <select name="filter.location" class="dropmenu6" params="input_event_processor use_parent_graphic_context"/>
+        </div>
+        <ui-scrollable-itemgrid-vertical name="grid" class="skin-3 scrollable-itemgrid-vertical3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+        <div name="preview_container" class="skin-3 container12" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech">
+          <span id="preview_text" class="skin-3 u-headline-small" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." sharpness="0" spacing="0" thickness="0">PetName</span>
+          <canvas name="preview_image" class="skin-3 bitmap1" params="input_event_processor use_parent_graphic_context"/>
+          <span id="preview_description" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" overflow_replace="..." spacing="0">Lorem ipsumlkj lj</span>
+          <span id="preview_info" class="skin-3 wrap" params="use_parent_graphic_context" hidden leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" overflow_replace="..." spacing="0">...</span>
+          <button name="place_button" class="skin-3 button-shiny-regular button7" params="input_event_processor use_parent_graphic_context">${inventory.pets.placetoroom}</button>
+          <button id="retire_pet_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context" hidden/>
+        </div>
+        <select name="filter.rarity" class="dropmenu7" params="input_event_processor use_parent_graphic_context"/>
+      </div>
+      <div name="bots" class="skin-3 container13" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+        <ui-scrollable-itemgrid-vertical name="grid" class="skin-3 scrollable-itemgrid-vertical4" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+        <div name="preview_container" class="skin-3 container14" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech">
+          <span id="bot_name" class="skin-3 u-headline-small" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">bot name</span>
+          <canvas name="preview_image" class="skin-3 bitmap2" params="input_event_processor use_parent_graphic_context"/>
+          <span id="bot_description" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+          <button name="place_button" class="skin-3 button-shiny-regular button8" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${inventory.bot.placetoroom}</button>
+        </div>
+      </div>
+      <div name="badges" class="skin-3 container15" params="use_parent_graphic_context relative_vertical_scale_strech">
+        <ui-border name="options_container" class="skin-3 border border8" params="use_parent_graphic_context">
+          <ui-border class="border9" params="use_parent_graphic_context">
+            <input name="filter" class="skin-3 input6" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-region name="clear_filter_button" class="skin-3 region8" params="input_event_processor use_parent_graphic_context">
+              <img src="icons_close" class="skin-3 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-border>
+          <select name="filter.options" class="dropmenu8" params="input_event_processor use_parent_graphic_context"/>
+        </ui-border>
+        <select name="filter.rarity" class="dropmenu9" params="input_event_processor use_parent_graphic_context"/>
+        <ui-scrollable-itemgrid-vertical id="inactive_items" class="skin-3" tags="BADGE_ITEM_GRID" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+        <ui-itemlist-horizontal name="item_grid_pages" class="skin-3 itemlist-horizontal3" params="use_parent_graphic_context relative_vertical_scale_move" spacing="2">
+          <ui-region class="skin-3 region9" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+            <span class="skin-3 il-small text5" tags="PAGE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          </ui-region>
+        </ui-itemlist-horizontal>
+        <ui-itemgrid-vertical id="active_items" class="skin-3" tags="ACTIVE_BADGE_ITEM_GRID" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+        <span id="myBadgesTitle" class="skin-3 u-headline-small" params="use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${inventory.badges.inactivebadges}</span>
+        <span id="wearingTitle" class="skin-3 u-headline-small" params="use_parent_graphic_context relative_horizontal_scale_move" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${inventory.badges.activebadges}</span>
+        <div id="descriptionArea" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+          <ui-border id="badge_desc_bg_box" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+          <ui-widget id="badge_image" class="skin-3" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+          <ui-itemlist-vertical id="badgeDetailsList" class="skin-3" params="" resize_on_item_update="true" spacing="2">
+            <span id="badgeName" class="skin-3 u-headline-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${inventory.badges.defaultdescription}</span>
+            <span id="badgeDescription" class="skin-3 wrap" params="use_parent_graphic_context" hidden auto_size="left" leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" overflow_replace="..." spacing="0"/>
+            <ui-itemlist-horizontal class="skin-3 itemlist-horizontal4" params="use_parent_graphic_context" resize_on_item_update="true" spacing="5">
+              <ui-border id="badgeRarityTag" class="skin-2" params="use_parent_graphic_context" hidden>
+                <span id="badgeRarityBorder" class="skin-3 weight-bold text" tags="BLEND_SUBTRACT" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Unique badge</span>
+                <span id="badgeRarity" class="skin-3 weight-bold text" tags="BLEND_INVERT" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Unique badge</span>
+              </ui-border>
+              <span id="badgeOwnerCount" class="skin-3" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            </ui-itemlist-horizontal>
+          </ui-itemlist-vertical>
+          <button id="wearBadge_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${inventory.badges.wearbadge}</button>
+        </div>
+        <div id="achievements_score_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" hidden>
+          <ui-border id="score_description_border" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+            <span id="score_description_text" class="skin-3 weight-bold" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_move" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${achievements_score_description}</span>
+          </ui-border>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="subContentArea" class="skin-3" params="use_parent_graphic_context">${inventory.title}</div>
+</ui-window>
+
+<style>
+.border {
+  --color: #cacaca00;
+}
+
+.label {
+  color: #777777;
+}
+
+.text {
+  font-family: Volter Bold;
+  font-size: 9px;
+  color: #ffffff;
+}
+
+#inventoryBase {
+  width: 490px;
+  height: 342px;
+  min-width: 490px;
+  max-width: 490px;
+  min-height: 300px;
+  --color: #418db0ff;
+}
+
+#top_content {
+  width: 478px;
+  height: 301px;
+}
+
+#tabs {
+  width: 478px;
+  height: 301px;
+}
+
+.tab-container-button1 {
+  width: 107px;
+  height: 34px;
+}
+
+.label1 {
+  width: 107px;
+  height: 34px;
+}
+
+.tab-container-button2 {
+  left: 107px;
+  width: 87px;
+  height: 34px;
+}
+
+#furni_by_room_tab_caption {
+  width: 87px;
+  height: 34px;
+}
+
+.tab-container-button3 {
+  left: 107px;
+  width: 87px;
+  height: 34px;
+}
+
+.label2 {
+  width: 87px;
+  height: 34px;
+}
+
+#rentables {
+  left: 194px;
+  width: 131px;
+  height: 34px;
+}
+
+.label3 {
+  width: 131px;
+  height: 34px;
+}
+
+.tab-container-button4 {
+  left: 325px;
+  width: 155px;
+  height: 34px;
+}
+
+.label4 {
+  width: 155px;
+  height: 34px;
+}
+
+.tab-container-button5 {
+  left: 480px;
+  width: 64px;
+  height: 34px;
+}
+
+.label5 {
+  width: 64px;
+  height: 34px;
+}
+
+.tab-container-button6 {
+  left: 544px;
+  width: 105px;
+  height: 34px;
+}
+
+.label6 {
+  width: 105px;
+  height: 34px;
+}
+
+#empty_container {
+  top: 20px;
+  width: 478px;
+  height: 278px;
+}
+
+#image {
+  left: 46px;
+  top: 42px;
+  width: 180px;
+  height: 180px;
+}
+
+.itemlist-vertical1 {
+  left: 287px;
+  top: 64px;
+  width: 176px;
+  height: 154px;
+}
+
+#inventory_empty_title {
+  width: 176px;
+  height: 17px;
+  color: #dd0000;
+}
+
+#inventory_empty_description {
+  top: 22px;
+  width: 176px;
+  height: 17px;
+}
+
+#open_catalog_btn {
+  left: 241px;
+  top: 225px;
+  width: 149px;
+  height: 51px;
+}
+
+#loading_container {
+  left: 6px;
+  top: 27px;
+  width: 264px;
+  height: 268px;
+}
+
+#download_image {
+  width: 264px;
+  height: 268px;
+}
+
+#contentArea {
+  left: 5px;
+  top: 35px;
+  width: 468px;
+  height: 261px;
+}
+
+.container1 {
+  width: 468px;
+  height: 261px;
+}
+
+.container2 {
+  width: 468px;
+  height: 25px;
+}
+
+.border1 {
+  left: 4px;
+  top: 3px;
+  width: 270px;
+  height: 20px;
+}
+
+.static-bitmap1 {
+  left: 7px;
+  top: 4px;
+  width: 11px;
+  height: 11px;
+}
+
+#room_search_hint {
+  left: 21px;
+  top: 2px;
+  width: 228px;
+  height: 16px;
+  color: #66665f;
+}
+
+#room_search {
+  left: 21px;
+  top: 2px;
+  width: 228px;
+  height: 15px;
+  min-width: 60px;
+}
+
+#clear_room_search {
+  left: 249px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap2 {
+  width: 20px;
+  height: 20px;
+}
+
+#room_ownership {
+  left: 284px;
+  top: 2px;
+  width: 180px;
+  height: 21px;
+}
+
+#room_table {
+  top: 33px;
+  width: 278px;
+  height: 225px;
+}
+
+#room_list_header {
+  left: 5px;
+  top: 5px;
+  width: 268px;
+  height: 24px;
+}
+
+#room_header {
+  left: 4px;
+  top: 2px;
+  width: 194px;
+  height: 17px;
+}
+
+#items_header {
+  left: 210px;
+  top: 2px;
+  width: 54px;
+  height: 17px;
+}
+
+.background1 {
+  top: 23px;
+  width: 268px;
+  height: 1px;
+  background-color: #00000050;
+}
+
+#room_list {
+  left: 5px;
+  top: 29px;
+  width: 268px;
+  height: 191px;
+}
+
+#room_row {
+  width: 268px;
+  height: 33px;
+  background-color: #ffffffff;
+}
+
+#selection {
+  width: 268px;
+  height: 33px;
+  background-color: #c4e0edff;
+}
+
+#room_name {
+  left: 4px;
+  top: 1px;
+  width: 194px;
+  height: 17px;
+}
+
+#row_owner {
+  left: 4px;
+  top: 15px;
+  width: 194px;
+  height: 16px;
+  color: #555555;
+}
+
+#furni_count {
+  left: 210px;
+  top: 7px;
+  width: 54px;
+  height: 17px;
+}
+
+#room_list_status {
+  left: 4px;
+  top: 34px;
+  width: 454px;
+  height: 44px;
+}
+
+#room_details {
+  left: 284px;
+  top: 33px;
+  width: 184px;
+  height: 225px;
+}
+
+#room_details_content {
+  left: 9px;
+  top: 2px;
+  width: 166px;
+  height: 223px;
+}
+
+#thumbnail_container {
+  width: 166px;
+  height: 112px;
+}
+
+.container3 {
+  left: 27px;
+  width: 112px;
+  height: 112px;
+  background-color: #64645cff;
+}
+
+.static-bitmap3 {
+  left: 1px;
+  top: 1px;
+  width: 110px;
+  height: 110px;
+}
+
+#room_thumbnail {
+  left: 1px;
+  top: 1px;
+  width: 110px;
+  height: 110px;
+}
+
+#selected_room_name {
+  top: 114px;
+  width: 166px;
+  height: 18px;
+}
+
+#room_description {
+  top: 134px;
+  width: 166px;
+  height: 28px;
+  max-height: 28px;
+}
+
+#room_owner_link {
+  top: 164px;
+  width: 166px;
+  height: 15px;
+}
+
+#icon_eye_off {
+  top: 2px;
+  width: 15px;
+  height: 11px;
+}
+
+#room_owner {
+  left: 20px;
+  width: 138px;
+  height: 15px;
+}
+
+#visit_room {
+  top: 181px;
+  width: 166px;
+  height: 20px;
+  min-width: 166px;
+  max-width: 166px;
+}
+
+#pickup_furni {
+  top: 203px;
+  width: 166px;
+  height: 20px;
+  min-width: 166px;
+  max-width: 166px;
+}
+
+.container4 {
+  width: 468px;
+  height: 261px;
+}
+
+.border2 {
+  width: 468px;
+  height: 25px;
+}
+
+.border3 {
+  left: 4px;
+  top: 3px;
+  width: 139px;
+  height: 20px;
+}
+
+.input1 {
+  left: 3px;
+  top: 2px;
+  width: 122px;
+  height: 15px;
+  min-width: 60px;
+}
+
+.region1 {
+  left: 120px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap4 {
+  width: 20px;
+  height: 20px;
+}
+
+.dropmenu1 {
+  left: 150px;
+  top: 2px;
+  width: 102px;
+  height: 21px;
+}
+
+.dropmenu2 {
+  left: 256px;
+  top: 2px;
+  width: 112px;
+  height: 21px;
+}
+
+.dropmenu3 {
+  left: 372px;
+  top: 2px;
+  width: 93px;
+  height: 21px;
+}
+
+.container5 {
+  top: 27px;
+  width: 284px;
+  height: 231px;
+}
+
+.scrollable-itemgrid-vertical1 {
+  width: 284px;
+  height: 221px;
+}
+
+.itemlist-horizontal1 {
+  top: 220px;
+  width: 280px;
+  height: 10px;
+}
+
+.region2 {
+  width: 8px;
+  height: 14px;
+}
+
+.text1 {
+  width: 8px;
+  height: 14px;
+}
+
+.label7 {
+  left: 185px;
+  top: 217px;
+  width: 98px;
+  height: 17px;
+}
+
+.container6 {
+  left: 290px;
+  top: 27px;
+  width: 180px;
+  height: 237px;
+}
+
+#furni_preview_region {
+  left: 5px;
+  width: 170px;
+  height: 130px;
+  min-height: 50px;
+}
+
+#furni_preview_widget {
+  left: 5px;
+  width: 170px;
+  height: 130px;
+  min-height: 50px;
+}
+
+#preview_element_list {
+  top: -31px;
+  width: 180px;
+  height: 266px;
+}
+
+#furni_name {
+  width: 190px;
+  height: 17px;
+  min-width: 190px;
+  max-width: 190px;
+}
+
+#furni_description {
+  top: 18px;
+  width: 190px;
+  height: 30px;
+  min-width: 190px;
+  max-width: 190px;
+  max-height: 45px;
+}
+
+#furni_extra {
+  top: 49px;
+  width: 190px;
+  height: 17px;
+  min-width: 190px;
+  max-width: 190px;
+}
+
+#spacer {
+  top: 67px;
+  width: 30px;
+  height: 12px;
+}
+
+#placeinroom_btn {
+  top: 80px;
+  width: 180px;
+  height: 22px;
+}
+
+#goto_room_btn {
+  top: 103px;
+  width: 165px;
+  height: 22px;
+}
+
+.input2 {
+  top: 126px;
+  width: 50px;
+  height: 19px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.button1 {
+  top: 146px;
+  width: 148px;
+  height: 22px;
+  min-width: 60px;
+}
+
+#sell_btn {
+  top: 169px;
+  width: 167px;
+  height: 22px;
+}
+
+#use_btn {
+  top: 192px;
+  width: 125px;
+  height: 28px;
+}
+
+#extendrent_btn {
+  top: 221px;
+  width: 168px;
+  height: 22px;
+}
+
+#buyrenteditem_btn {
+  top: 244px;
+  width: 189px;
+  height: 22px;
+}
+
+.itemlist-vertical2 {
+  width: 52px;
+  height: 34px;
+}
+
+.region3 {
+  width: 52px;
+  height: 16px;
+}
+
+.text2 {
+  left: 33px;
+  top: 1px;
+  width: 4px;
+  height: 4px;
+}
+
+.static-bitmap5 {
+  width: 40px;
+  height: 16px;
+}
+
+#recyclable_info_region {
+  top: 16px;
+  width: 52px;
+  height: 16px;
+}
+
+#recyclable_number {
+  left: 18px;
+  top: 1px;
+  width: 4px;
+  height: 4px;
+}
+
+#recyclable_icon {
+  width: 28px;
+  height: 16px;
+}
+
+.widget1 {
+  left: 121px;
+  top: 5px;
+  width: 36px;
+  height: 30px;
+}
+
+.widget2 {
+  left: 119px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+.button2 {
+  left: 33px;
+  top: 5px;
+  width: 131px;
+  height: 23px;
+}
+
+.button3 {
+  left: 33px;
+  top: 31px;
+  width: 131px;
+  height: 23px;
+}
+
+.container7 {
+  width: 468px;
+  height: 261px;
+}
+
+.border4 {
+  width: 468px;
+  height: 25px;
+}
+
+.border5 {
+  left: 4px;
+  top: 3px;
+  width: 139px;
+  height: 20px;
+}
+
+.input3 {
+  left: 3px;
+  top: 2px;
+  width: 120px;
+  height: 15px;
+  min-width: 60px;
+}
+
+.region4 {
+  left: 120px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap6 {
+  width: 20px;
+  height: 20px;
+}
+
+.dropmenu4 {
+  left: 150px;
+  top: 2px;
+  width: 119px;
+  height: 21px;
+}
+
+.container8 {
+  top: 27px;
+  width: 284px;
+  height: 231px;
+}
+
+.scrollable-itemgrid-vertical2 {
+  width: 284px;
+  height: 221px;
+}
+
+.itemlist-horizontal2 {
+  top: 220px;
+  width: 280px;
+  height: 10px;
+}
+
+.region5 {
+  width: 8px;
+  height: 14px;
+}
+
+.text3 {
+  width: 8px;
+  height: 14px;
+}
+
+.label8 {
+  left: 185px;
+  top: 217px;
+  width: 98px;
+  height: 17px;
+}
+
+.container9 {
+  left: 290px;
+  top: 27px;
+  width: 180px;
+  height: 237px;
+}
+
+.border6 {
+  top: 5px;
+  width: 175px;
+  height: 188px;
+  --color: #d8d8d800;
+}
+
+#nft_info {
+  left: 5px;
+  top: 5px;
+  width: 170px;
+  height: 35px;
+}
+
+#nft_name {
+  width: 190px;
+  height: 17px;
+  min-width: 190px;
+  max-width: 190px;
+}
+
+#nft_type {
+  top: 18px;
+  width: 190px;
+  height: 17px;
+  min-width: 190px;
+  max-width: 190px;
+  max-height: 45px;
+}
+
+#nft_image {
+  left: 2px;
+  top: 45px;
+  width: 170px;
+  height: 110px;
+}
+
+#offer_options {
+  left: -18px;
+  top: 160px;
+  width: 188px;
+  height: 28px;
+}
+
+.input4 {
+  top: 1px;
+  width: 30px;
+  height: 19px;
+  min-width: 30px;
+  max-width: 30px;
+}
+
+.button4 {
+  left: 40px;
+  width: 148px;
+  height: 22px;
+  min-width: 60px;
+}
+
+.itemlist-vertical3 {
+  width: 52px;
+  height: 34px;
+}
+
+.region6 {
+  width: 52px;
+  height: 16px;
+}
+
+.text4 {
+  left: 33px;
+  top: 1px;
+  width: 4px;
+  height: 4px;
+}
+
+.static-bitmap7 {
+  width: 40px;
+  height: 16px;
+}
+
+.widget3 {
+  left: 121px;
+  top: 5px;
+  width: 36px;
+  height: 30px;
+}
+
+.widget4 {
+  left: 119px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+.button5 {
+  left: 33px;
+  top: 5px;
+  width: 131px;
+  height: 23px;
+}
+
+.button6 {
+  left: 33px;
+  top: 31px;
+  width: 131px;
+  height: 23px;
+}
+
+.container10 {
+  width: 468px;
+  height: 261px;
+}
+
+.container11 {
+  width: 468px;
+  height: 25px;
+}
+
+.border7 {
+  left: 4px;
+  top: 3px;
+  width: 139px;
+  height: 20px;
+}
+
+.input5 {
+  left: 3px;
+  top: 2px;
+  width: 122px;
+  height: 15px;
+  min-width: 60px;
+}
+
+.region7 {
+  left: 120px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap8 {
+  width: 20px;
+  height: 20px;
+}
+
+.dropmenu5 {
+  left: 147px;
+  top: 2px;
+  width: 106px;
+  height: 21px;
+}
+
+.dropmenu6 {
+  left: 352px;
+  top: 2px;
+  width: 112px;
+  height: 21px;
+}
+
+.scrollable-itemgrid-vertical3 {
+  top: 27px;
+  width: 274px;
+  height: 231px;
+}
+
+.container12 {
+  left: 280px;
+  width: 190px;
+  height: 261px;
+}
+
+#preview_text {
+  top: 32px;
+  width: 180px;
+  height: 19px;
+}
+
+.bitmap1 {
+  left: 5px;
+  top: 53px;
+  width: 150px;
+  height: 152px;
+}
+
+#preview_description {
+  left: 4px;
+  top: 205px;
+  width: 180px;
+  height: 17px;
+}
+
+#preview_info {
+  left: 5px;
+  top: 195px;
+  width: 154px;
+  height: 29px;
+}
+
+.button7 {
+  top: 229px;
+  width: 158px;
+  height: 28px;
+  min-width: 158px;
+  max-width: 158px;
+}
+
+#retire_pet_button {
+  top: 229px;
+  width: 158px;
+  height: 28px;
+  min-width: 158px;
+  max-width: 158px;
+}
+
+.dropmenu7 {
+  left: 257px;
+  top: 2px;
+  width: 91px;
+  height: 21px;
+}
+
+.container13 {
+  width: 468px;
+  height: 261px;
+}
+
+.scrollable-itemgrid-vertical4 {
+  width: 274px;
+  height: 256px;
+}
+
+.container14 {
+  left: 280px;
+  width: 190px;
+  height: 261px;
+}
+
+#bot_name {
+  width: 67px;
+  height: 19px;
+}
+
+.bitmap2 {
+  left: 43px;
+  top: 24px;
+  width: 100px;
+  height: 150px;
+}
+
+#bot_description {
+  top: 174px;
+  width: 190px;
+  height: 45px;
+}
+
+.button8 {
+  left: 10px;
+  top: 225px;
+  width: 158px;
+  height: 28px;
+  min-width: 158px;
+  max-width: 158px;
+}
+
+.container15 {
+  width: 468px;
+  height: 261px;
+}
+
+.border8 {
+  width: 468px;
+  height: 25px;
+}
+
+.border9 {
+  left: 4px;
+  top: 3px;
+  width: 139px;
+  height: 20px;
+}
+
+.input6 {
+  left: 3px;
+  top: 2px;
+  width: 122px;
+  height: 15px;
+  min-width: 60px;
+}
+
+.region8 {
+  left: 120px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap9 {
+  width: 20px;
+  height: 20px;
+}
+
+.dropmenu8 {
+  left: 150px;
+  top: 2px;
+  width: 119px;
+  height: 21px;
+}
+
+.dropmenu9 {
+  left: 274px;
+  top: 2px;
+  width: 119px;
+  height: 21px;
+}
+
+#inactive_items {
+  top: 27px;
+  width: 328px;
+  height: 143px;
+}
+
+.itemlist-horizontal3 {
+  top: 170px;
+  width: 328px;
+  height: 10px;
+}
+
+.region9 {
+  width: 8px;
+  height: 14px;
+}
+
+.text5 {
+  width: 8px;
+  height: 14px;
+}
+
+#active_items {
+  left: 335px;
+  top: 58px;
+  width: 135px;
+  height: 120px;
+}
+
+#myBadgesTitle {
+  left: 20px;
+  top: -3px;
+  width: 285px;
+  height: 19px;
+}
+
+#wearingTitle {
+  left: 330px;
+  top: 32px;
+  width: 134px;
+  height: 19px;
+}
+
+#descriptionArea {
+  top: 184px;
+  width: 468px;
+  height: 78px;
+}
+
+#badge_desc_bg_box {
+  width: 468px;
+  height: 78px;
+}
+
+#badge_image {
+  left: 9px;
+  top: 14px;
+  width: 50px;
+  height: 50px;
+}
+
+#badgeDetailsList {
+  left: 63px;
+  top: 3px;
+  width: 271px;
+  height: 39px;
+}
+
+#badgeName {
+  width: 211px;
+  height: 17px;
+  font-size: 12px;
+}
+
+#badgeDescription {
+  top: 17px;
+  width: 271px;
+  height: 4px;
+  max-height: 28px;
+  font-size: 11px;
+}
+
+.itemlist-horizontal4 {
+  top: 19px;
+  width: -5px;
+  height: 20px;
+}
+
+#badgeRarityTag {
+  width: 92px;
+  height: 17px;
+  --color: #cccccc00;
+}
+
+#badgeRarityBorder {
+  left: 5px;
+  top: 2px;
+  width: 81px;
+  height: 13px;
+}
+
+#badgeRarity {
+  left: 5px;
+  top: 2px;
+  width: 81px;
+  height: 13px;
+}
+
+#badgeOwnerCount {
+  top: 1px;
+  width: 4px;
+  height: 4px;
+  font-size: 11px;
+  color: #555555;
+}
+
+#wearBadge_button {
+  left: 282px;
+  top: 40px;
+  width: 179px;
+  height: 28px;
+}
+
+#achievements_score_container {
+  top: 239px;
+  width: 468px;
+  height: 24px;
+}
+
+#score_description_border {
+  top: 4px;
+  width: 468px;
+  height: 17px;
+  min-width: 368px;
+  --color: #428bb200;
+}
+
+#score_description_text {
+  width: 468px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#subContentArea {
+  top: 301px;
+  width: 478px;
+  height: 1px;
+}
+</style>

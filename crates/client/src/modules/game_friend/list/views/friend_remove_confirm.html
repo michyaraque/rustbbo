@@ -1,0 +1,38 @@
+<ui-window theme="classic" title="${friendlist.removefriendconfirm.title}" draggable>
+  <ui-border>
+    <p id="remove_info">${friendlist.removefriendconfirm.userlist}</p>
+  </ui-border>
+  <footer>
+    <ui-button-thick id="ok">${generic.ok}</ui-button-thick>
+    <button id="cancel">${generic.cancel}</button>
+  </footer>
+</ui-window>
+
+<style>
+ui-window {
+  width: 200px;
+  gap: 4px;
+}
+
+ui-border {
+  padding: 10px;
+}
+
+p {
+  font: 9px Volter;
+  color: #000000;
+  white-space: normal;
+  min-height: 120px;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+footer button,
+footer ui-button-thick {
+  width: 60px;
+  height: 21px;
+}
+</style>

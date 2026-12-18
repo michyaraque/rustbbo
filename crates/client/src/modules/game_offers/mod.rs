@@ -1,5 +1,6 @@
 mod offer;
 mod view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::TargetedOfferData;
@@ -32,7 +33,7 @@ pub struct Offers {
 }
 
 impl ModuleDef<Client> for Offers {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Targeted offers: the minimized toolbar extension, the offer dialog and its purchase confirmation")
         .autoload(37)
         .packets(&["TargetedOffer", "TargetedOfferNotFound"])

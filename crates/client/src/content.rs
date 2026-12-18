@@ -1,6 +1,6 @@
 use ahash::AHashMap;
 use assets::fetch::Http;
-use assets::gamedata::Gamedata;
+use assets::gamedata::{Gamedata, Variables};
 use avatar::actions::Actions;
 use avatar::animation::Animations;
 use avatar::compose::Inputs;
@@ -8,15 +8,16 @@ use avatar::effects::{EffectAnimation, EffectMap, Effects};
 use avatar::figure::{FigureData, FigureMap};
 use avatar::geometry::AvatarGeometry;
 use room::materials::RoomMaterials;
-use ui::expand::{Templates, expand};
+use ui::expand::Templates;
 use ui::layout::Layout;
 use ui::paint::Theme;
-use ui::skin::Descriptions;
+use ui::skin::{Descriptions, Skin};
 use ui::text::TextStyles;
 
 pub use crate::chat_skins::{BubbleSkin, ChatSkins, StyleFlags};
 use crate::engine::text::FontFace;
 use crate::help_content::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
+use crate::views::{Library, ViewLayouts};
 use serde::Deserialize;
 
 pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/140_classic-js-017c98ab5911/generated";
@@ -181,22 +182,15 @@ impl AvatarContent {
     }
 }
 
-fn load_templates(http: &Http, bundle: &Bundle, descriptions: &Descriptions) -> Templates {
-    let mut templates = Templates::default();
-    let mut names: Vec<&str> = descriptions.window_layouts().filter(|n| bundle.url(n).is_some()).collect();
-    names.sort_unstable();
-    names.dedup();
-    for name in names {
-        match bundle.text(http, name) {
-            Ok(xml) => {
-                if let Err(e) = templates.insert(name, &xml) {
-                    log::warn!("window layout {name}: {e}");
-                }
-            }
-            Err(e) => log::warn!("window layout {name}: {e}"),
-        }
-    }
-    templates
+pub struct Skinning {
+    pub descriptions: Descriptions,
+    pub templates: Templates,
+    pub skins: AHashMap<Box<str>, Skin>,
+}
+
+pub trait LayoutSource {
+    fn skinning(&self, window_manager: &Bundle) -> Result<Skinning, String>;
+    fn layout(&self, bundle: &Bundle, name: &str, descriptions: &Descriptions, templates: &Templates) -> Result<Layout, String>;
 }
 
 const IMAGE_LIBRARY: &str = "image.library.url";
@@ -310,6 +304,7 @@ pub struct MessengerLayouts {
 pub struct UiContent {
     pub theme: Theme,
     pub templates: Templates,
+    pub skins: AHashMap<Box<str>, Skin>,
     bundles: Vec<Bundle>,
     image_library: String,
     questing_library: String,
@@ -383,7 +378,7 @@ pub struct UiContent {
 }
 
 impl UiContent {
-    pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
+    pub fn load(http: &Http, root: &str, variables: &Variables, source: &impl LayoutSource) -> Result<Self, String> {
         let mut bundles = vec![
             Bundle::load(http, root, "window-manager-com")?,
             Bundle::load(http, root, "room-ui-com")?,
@@ -408,15 +403,9 @@ impl UiContent {
         } else {
             None
         };
-        let descriptions = Descriptions::parse(&bundles[0].text(http, "habbo_element_description_xml")?).map_err(|e| e.to_string())?;
+        let Skinning { descriptions, templates, skins } = source.skinning(&bundles[0])?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
-        let templates = load_templates(http, &bundles[0], &theme.descriptions);
-        let texts = |key: &str| gamedata.texts.get(key);
-        let parse = |bundle: usize, name: &str| -> Result<Layout, String> {
-            let mut layout = Layout::parse(&bundles[bundle].text(http, name)?, texts).map_err(|e| e.to_string())?;
-            expand(&mut layout.root, &theme.descriptions, &templates);
-            Ok(layout)
-        };
+        let parse = |bundle: usize, name: &str| source.layout(&bundles[bundle], name, &theme.descriptions, &templates);
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
         let avatar_menu = parse(1, "avatar_menu_widget")?;
@@ -563,11 +552,12 @@ impl UiContent {
         let pets = crate::pet_layouts::PetLayouts::load(|name| parse(1, name))?;
         let effects = crate::layouts::EffectsLayouts::load(|name| parse(1, name))?;
         bundles.push(Bundle::load(http, root, crate::pet_layouts::OBJECT_LIBRARY)?);
-        let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
-        let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
+        let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
+        let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
             theme,
             templates,
+            skins,
             bundles,
             image_library,
             questing_library,
@@ -708,12 +698,17 @@ pub struct ClientContent {
 }
 
 impl ClientContent {
-    pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
+    pub fn load(http: &Http, root: &str, gamedata: &Gamedata, views: &Library) -> Result<Self, String> {
         let room = Bundle::load(http, root, "room-content")?;
         let materials = RoomMaterials::parse(&room.text(http, "room_visualization")?).map_err(|e| e.to_string())?;
         let avatar = AvatarContent::load(http, root, gamedata)?;
         let chat = ChatSkins::load(http, root)?;
-        let ui = UiContent::load(http, root, gamedata)?;
+        let ui = UiContent::load(
+            http,
+            root,
+            &gamedata.variables,
+            &ViewLayouts { library: views, shared: crate::views::components(), texts: &gamedata.texts },
+        )?;
         let includes = ["TileCursor", "SelectionArrow"]
             .into_iter()
             .filter_map(|n| Include::load(http, root, n).map_err(|e| log::warn!("{n}: {e}")).ok())

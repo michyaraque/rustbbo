@@ -1,4 +1,5 @@
 mod simple;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use ui::layout::{Node, localize};
@@ -39,7 +40,7 @@ pub struct Alerts {
 }
 
 impl ModuleDef<Client> for Alerts {
-    const MANIFEST: Manifest = Manifest::new("client_alert").describe("Alert and confirm dialogs").autoload(15).layer(200);
+    const MANIFEST: Manifest = Manifest::new("client_alert").views(views::VIEWS).describe("Alert and confirm dialogs").autoload(15).layer(200);
 }
 
 fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Window {

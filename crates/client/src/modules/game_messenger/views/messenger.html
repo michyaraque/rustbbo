@@ -1,0 +1,272 @@
+<div theme="classic" class="absolute skin-3 container1" params="route_input_events_to_parent mouse_dragging_target">
+  <ui-window id="frame" class="skin-100" params="input_event_processor mouse_scaling_target reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" title="${messenger.window.title}" margin_bottom="0" margin_left="1" margin_right="1" margin_top="40">
+    <div id="avatar_list" class="skin-103" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <ui-border class="skin-102 border1" params="use_parent_graphic_context">
+        <ui-widget id="avatar_image" class="skin-100" params="use_parent_graphic_context" avatar_image:only_head="true" avatar_image:scale="sh" widget_type="avatar_image"/>
+        <ui-widget id="group_badge_image" params="use_parent_graphic_context" hidden badge_image:fit_size_to_contents="true" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" badge_image:zoom_x="0.5" badge_image:zoom_y="0.5" widget_type="badge_image"/>
+        <img id="chat_indicator" src="common_chat_indicator" class="skin-100" params="use_parent_graphic_context" hidden/>
+        <ui-region id="avatar_click_region" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+      </ui-border>
+    </div>
+    <ui-region id="avatars_scroll_left" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <img src="help_habboway_prev" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center left" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="avatars_scroll_right" class="skin-100" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <img src="help_habboway_next" class="skin-100 static-bitmap2" params="use_parent_graphic_context" pivot_point="center left" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-widget class="skin-100 widget1" params="use_parent_graphic_context relative_horizontal_scale_strech" widget_type="separator">
+      <label id="separator_label" class="skin-100 il-border" params="relative_vertical_scale_center use_parent_graphic_context" margin_left="5" margin_right="5">${messenger.window.separator}</label>
+    </ui-widget>
+    <ui-itemlist-horizontal id="button_strip" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech" spacing="4">
+      <ui-container-button id="follow_button" title="${messenger.followfriend.tooltip}" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+        Follow
+        <img src="messenger_visit_icon" class="skin-100 static-bitmap3" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+      </ui-container-button>
+      <ui-container-button id="profile_button" title="${infostand.profile.link.tooltip}" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+        Profile
+        <img src="messenger_profile_icon" class="skin-100 static-bitmap4" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+      </ui-container-button>
+      <button id="report_button" title="${messenger.window.button.report.tooltip}" class="skin-102 il-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${messenger.window.button.report}</button>
+    </ui-itemlist-horizontal>
+    <ui-closebutton id="close_conversation_button" class="skin-100 fill" params="input_event_processor relative_horizontal_scale_move"/>
+    <ui-scrollable-itemlist-vertical id="conversation" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-widget id="msg_normal" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" illumina_chat_bubble:figure="hd-180-1.ch-210-66.lg-270-82.sh-290-81" widget_type="illumina_chat_bubble"/>
+      <ui-border id="msg_notification" class="skin-105" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img src="messenger_caution" class="skin-100 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="content" class="skin-100 wrap text1" params="relative_vertical_scale_center use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="9" margin_top="7" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      </ui-border>
+      <ui-border id="msg_invitation" class="skin-105" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img src="messenger_notification_icon" class="skin-100 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="content" class="skin-100 wrap text2" params="relative_vertical_scale_center use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="9" margin_top="7" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      </ui-border>
+      <div id="msg_info" class="skin-102" params="resize_to_accommodate_children use_parent_graphic_context">
+        <span name="content" class="skin-100 wrap text3" params="use_parent_graphic_context" auto_size="center" leading="0" margin_bottom="10" margin_top="10" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      </div>
+    </ui-scrollable-itemlist-vertical>
+    <ui-container-button id="habbicon_button" title="${messenger.habbicons.tooltip}" class="skin-102" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move">
+      <img id="habbicon_button_icon" src="habbicons_habbicons_dm" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-container-button>
+    <ui-widget id="input_widget" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" illumina_input:empty_message="${messenger.window.input.default}" illumina_input:max_chars="120" widget_type="illumina_input"/>
+  </ui-window>
+</div>
+
+<style>
+.container1 {
+  left: 120px;
+  top: 120px;
+  width: 510px;
+  height: 385px;
+  min-width: 282px;
+  min-height: 275px;
+}
+
+#frame {
+  width: 282px;
+  height: 385px;
+  min-width: 282px;
+  min-height: 275px;
+}
+
+#avatar_list {
+  left: 16px;
+  width: 248px;
+  height: 40px;
+}
+
+.border1 {
+  width: 35px;
+  height: 35px;
+}
+
+#avatar_image {
+  left: -3px;
+  top: -14px;
+  width: 45px;
+  height: 72px;
+}
+
+#group_badge_image {
+  left: 8px;
+  top: 8px;
+  width: 20px;
+  height: 20px;
+}
+
+#chat_indicator {
+  left: 19px;
+  top: 6px;
+  width: 13px;
+  height: 12px;
+}
+
+#avatar_click_region {
+  width: 35px;
+  height: 35px;
+}
+
+#avatars_scroll_left {
+  width: 15px;
+  height: 35px;
+}
+
+.static-bitmap1 {
+  left: 7px;
+  width: 8px;
+  height: 35px;
+}
+
+#avatars_scroll_right {
+  left: 265px;
+  width: 15px;
+  height: 35px;
+}
+
+.static-bitmap2 {
+  left: 1px;
+  width: 8px;
+  height: 35px;
+}
+
+.widget1 {
+  top: 39px;
+  width: 281px;
+  height: 15px;
+}
+
+#separator_label {
+  width: 157px;
+  height: 15px;
+  color: #444444;
+}
+
+#button_strip {
+  left: 7px;
+  top: 57px;
+  width: 266px;
+  height: 21px;
+}
+
+#follow_button {
+  width: 21px;
+  height: 20px;
+  max-height: 20px;
+}
+
+.static-bitmap3 {
+  left: 6px;
+  top: 5px;
+  width: 9px;
+  height: 10px;
+}
+
+#profile_button {
+  left: 25px;
+  width: 30px;
+  height: 20px;
+  max-height: 20px;
+}
+
+.static-bitmap4 {
+  left: 7px;
+  top: 4px;
+  width: 16px;
+  height: 12px;
+}
+
+#report_button {
+  left: 59px;
+  width: 193px;
+  height: 20px;
+  max-height: 20px;
+}
+
+#close_conversation_button {
+  left: 253px;
+  top: 57px;
+  width: 20px;
+  height: 20px;
+}
+
+#conversation {
+  left: 7px;
+  top: 84px;
+  width: 266px;
+  height: 212px;
+}
+
+#msg_normal {
+  width: 259px;
+  height: 60px;
+}
+
+#msg_notification {
+  top: 60px;
+  width: 255px;
+  height: 50px;
+}
+
+.static-bitmap5 {
+  width: 50px;
+  height: 50px;
+}
+
+.text1 {
+  left: 50px;
+  top: 15px;
+  width: 205px;
+  height: 20px;
+}
+
+#msg_invitation {
+  top: 110px;
+  width: 255px;
+  height: 50px;
+  --color: #d1efde00;
+}
+
+.static-bitmap6 {
+  width: 50px;
+  height: 50px;
+}
+
+.text2 {
+  left: 50px;
+  top: 15px;
+  width: 205px;
+  height: 20px;
+}
+
+#msg_info {
+  top: 160px;
+  width: 255px;
+  height: 24px;
+}
+
+.text3 {
+  width: 255px;
+  height: 24px;
+  min-width: 255px;
+  max-width: 255px;
+}
+
+#habbicon_button {
+  left: 243px;
+  top: 305px;
+  width: 30px;
+  height: 28px;
+}
+
+#habbicon_button_icon {
+  left: 8px;
+  top: 7px;
+  width: 14px;
+  height: 14px;
+}
+
+#input_widget {
+  left: 7px;
+  top: 305px;
+  width: 232px;
+  height: 30px;
+}
+</style>

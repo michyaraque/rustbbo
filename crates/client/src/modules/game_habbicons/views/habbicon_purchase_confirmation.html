@@ -1,0 +1,272 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${habbicon_purchase.confirm.title}" margin_bottom="-2" margin_left="1" margin_right="1" margin_top="25">
+  <ui-itemlist id="content" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent 0x4000" resize_on_item_update="true" spacing="10">
+    <div id="top_body" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <ui-border id="preview_panel" params="use_parent_graphic_context">
+        <ui-border id="preview_frame" params="use_parent_graphic_context">
+          <canvas id="product_image" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-border>
+        <span id="preview_label" class="u-bold wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicons.hud.title}</span>
+      </ui-border>
+      <ui-itemlist id="properties_itemlist" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" spacing="6">
+        <span id="product_name" class="u-bold wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicons.hud.title}</span>
+        <span id="description_text" class="u-regular wrap" params="use_parent_graphic_context relative_horizontal_scale_strech 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicon_purchase.confirm.habbicon.desc}</span>
+        <ui-border id="receive_row" params="use_parent_graphic_context">
+          <span id="receive_text" class="u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">${habbicon_purchase.confirm.habbicon.progress}</span>
+        </ui-border>
+      </ui-itemlist>
+      <div id="price_line" params="use_parent_graphic_context">
+        <span id="price_label" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.purchase.confirmation.dialog.cost}</span>
+        <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+          <div id="price_credits_row" class="skin-3" params="use_parent_graphic_context">
+            <span id="price_amount" class="skin-3 u-bold text" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            <div class="skin-3 container1" params="use_parent_graphic_context">
+              <ui-icon id="price_icon" class="skin-34" params="use_parent_graphic_context"/>
+            </div>
+          </div>
+          <div id="price_activity_points_row" class="skin-3" params="use_parent_graphic_context">
+            <span id="price_activity_points_amount" class="skin-3 u-bold text" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+            <div class="skin-3 container2" params="use_parent_graphic_context">
+              <ui-icon id="price_activity_points_icon" class="skin-41" params="use_parent_graphic_context"/>
+            </div>
+          </div>
+        </ui-itemlist-vertical>
+      </div>
+    </div>
+    <ui-itemlist id="value_area" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" spacing="5">
+      <div id="normal_price_row" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span id="normal_price_label" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_purchase.confirm.normal_price}</span>
+        <span id="normal_price_amount" class="u-regular" params="use_parent_graphic_context relative_horizontal_scale_move" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+      </div>
+      <div id="discount_row" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span id="discount_label" class="u-bold text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_purchase.confirm.discount}</span>
+        <span id="discount_amount" class="u-bold text-2" params="use_parent_graphic_context relative_vertical_scale_move" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+      </div>
+    </ui-itemlist>
+    <ui-itemlist-horizontal id="buttons" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children" spacing="105">
+      Confirm purchase
+      <button id="cancel_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.purchase_confirmation.cancel}</button>
+      <ui-button-thick id="confirm_button" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.purchase_confirmation.buy}</ui-button-thick>
+    </ui-itemlist-horizontal>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.text {
+  font-size: 14px;
+}
+
+.text-2 {
+  color: #5f4c16;
+}
+
+.frame1 {
+  width: 353px;
+  height: 296px;
+  min-width: 353px;
+  max-width: 353px;
+  --color: #418db0ff;
+}
+
+#content {
+  top: 8px;
+  width: 351px;
+  height: 250px;
+}
+
+#top_body {
+  width: 349px;
+  height: 184px;
+}
+
+#preview_panel {
+  left: 10px;
+  top: 12px;
+  width: 126px;
+  height: 152px;
+  --color: #f6f1df0f;
+}
+
+#preview_frame {
+  left: 20px;
+  top: 19px;
+  width: 86px;
+  height: 86px;
+}
+
+#product_image {
+  left: 23px;
+  top: 23px;
+  width: 40px;
+  height: 40px;
+}
+
+#preview_label {
+  left: 8px;
+  top: 114px;
+  width: 110px;
+  height: 17px;
+}
+
+#properties_itemlist {
+  left: 143px;
+  top: 15px;
+  width: 197px;
+  height: 89px;
+}
+
+#product_name {
+  width: 197px;
+  height: 19px;
+}
+
+#description_text {
+  top: 25px;
+  width: 197px;
+  height: 30px;
+}
+
+#receive_row {
+  top: 61px;
+  width: 197px;
+  height: 28px;
+  --color: #f0e8cf0f;
+}
+
+#receive_text {
+  left: 8px;
+  top: 5px;
+  width: 246px;
+  height: 17px;
+}
+
+#price_line {
+  left: 144px;
+  top: 126px;
+  width: 197px;
+  height: 50px;
+}
+
+#price_label {
+  top: 3px;
+  width: 91px;
+  height: 17px;
+}
+
+.itemlist-vertical1 {
+  left: 97px;
+  width: 100px;
+  height: 50px;
+}
+
+#price_credits_row {
+  width: 100px;
+  height: 24px;
+}
+
+#price_amount {
+  top: 2px;
+  width: 72px;
+  height: 19px;
+}
+
+.container1 {
+  left: 76px;
+  width: 24px;
+  height: 24px;
+}
+
+#price_icon {
+  width: 22px;
+  height: 22px;
+}
+
+#price_activity_points_row {
+  top: 26px;
+  width: 100px;
+  height: 24px;
+}
+
+#price_activity_points_amount {
+  top: 2px;
+  width: 72px;
+  height: 19px;
+}
+
+.container2 {
+  left: 76px;
+  width: 24px;
+  height: 24px;
+}
+
+#price_activity_points_icon {
+  width: 22px;
+  height: 22px;
+}
+
+#value_area {
+  left: 12px;
+  top: 174px;
+  width: 327px;
+  height: 39px;
+}
+
+#normal_price_row {
+  width: 327px;
+  height: 17px;
+}
+
+#normal_price_label {
+  width: 80px;
+  height: 17px;
+}
+
+#normal_price_amount {
+  left: 232px;
+  width: 95px;
+  height: 17px;
+}
+
+#discount_row {
+  top: 22px;
+  width: 327px;
+  height: 17px;
+}
+
+#discount_label {
+  width: 58px;
+  height: 17px;
+}
+
+#discount_amount {
+  left: 232px;
+  width: 95px;
+  height: 17px;
+}
+
+#buttons {
+  left: 13px;
+  top: 223px;
+  width: 341px;
+  height: 27px;
+}
+
+#cancel_button {
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+}
+
+#confirm_button {
+  left: 215px;
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+  --color: #00aa0000;
+}
+</style>

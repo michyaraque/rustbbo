@@ -1,0 +1,149 @@
+<ui-window theme="classic" id="groups_info_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${group.members.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <div id="header_cont" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-widget id="group_logo" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+    <select id="type_drop_menu" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <input id="filter_members_input" class="fill" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" border="true" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <ui-icon id="searching_icon" class="skin-23" params="use_parent_graphic_context"/>
+  </div>
+  <div id="members_cont" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <div id="footer_cont" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+    <ui-container-button id="previous_page_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+      <ui-icon class="skin-4 icon icon1" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <ui-container-button id="next_page_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">
+      <ui-icon class="skin-5 icon icon2" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <span id="footer_info_txt" class="u-regular" params="on_resize_align_center use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${group.members.pageinfo}</span>
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span id="pagina_text_start" class="skin-3 text" params="use_parent_graphic_context" caption="X matching users. Page " auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+      <input id="pagina_number_input" class="skin-3 fill" value="1" border="true" leading="0" spacing="0"/>
+      <span id="pagina_text_end" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">/ Y</span>
+    </ui-itemlist-horizontal>
+  </div>
+</ui-window>
+
+<style>
+.icon {
+  --color: #00000000;
+}
+
+.text {
+  opacity: 0.7;
+}
+
+#groups_info_window {
+  width: 352px;
+  height: 431px;
+  --color: #418db0ff;
+}
+
+#header_cont {
+  left: 10px;
+  width: 333px;
+  height: 77px;
+}
+
+#group_logo {
+  left: 17px;
+  top: 22px;
+  width: 39px;
+  height: 39px;
+}
+
+#type_drop_menu {
+  left: 78px;
+  top: 48px;
+  width: 243px;
+  height: 25px;
+}
+
+#filter_members_input {
+  left: 78px;
+  top: 14px;
+  width: 214px;
+  height: 25px;
+  font-family: Ubuntu;
+  font-size: 13px;
+}
+
+#searching_icon {
+  left: 300px;
+  top: 18px;
+  width: 15px;
+  height: 15px;
+}
+
+#members_cont {
+  left: 10px;
+  top: 82px;
+  width: 333px;
+  height: 277px;
+}
+
+#footer_cont {
+  left: 10px;
+  top: 363px;
+  width: 333px;
+  height: 25px;
+}
+
+#previous_page_button {
+  width: 50px;
+  height: 25px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.icon1 {
+  left: 21px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+}
+
+#next_page_button {
+  left: 283px;
+  width: 50px;
+  height: 25px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.icon2 {
+  left: 24px;
+  top: 7px;
+  width: 17px;
+  height: 16px;
+}
+
+#footer_info_txt {
+  left: 98px;
+  top: 4px;
+  width: 144px;
+  height: 17px;
+}
+
+.itemlist-horizontal1 {
+  left: 77px;
+  top: 4px;
+  width: 178px;
+  height: 25px;
+}
+
+#pagina_text_start {
+  width: 135px;
+  height: 17px;
+}
+
+#pagina_number_input {
+  left: 137px;
+  width: 21px;
+  height: 17px;
+}
+
+#pagina_text_end {
+  left: 160px;
+  width: 18px;
+  height: 17px;
+}
+</style>

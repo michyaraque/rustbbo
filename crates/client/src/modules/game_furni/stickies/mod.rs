@@ -2,6 +2,7 @@ mod note;
 #[cfg(test)]
 mod tests;
 mod view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{AddSpamWallPostIt, SetItemData, StickieData};
@@ -24,7 +25,7 @@ pub struct Stickies {
 
 impl ModuleDef<Client> for Stickies {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Sticky note widget for post-its and spam walls").deps(&["game_room", "game_furni_wall_items"]).layer(89);
+        Manifest::new(NAME).views(views::VIEWS).describe("Sticky note widget for post-its and spam walls").deps(&["game_room", "game_furni_wall_items"]).layer(89);
 }
 
 fn controller(state: &State) -> bool {

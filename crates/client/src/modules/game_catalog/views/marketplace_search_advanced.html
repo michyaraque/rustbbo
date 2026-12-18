@@ -1,0 +1,164 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context">
+  <div id="text_search_container" params="use_parent_graphic_context">
+    <span class="skin-3 text text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.search_name}</span>
+    <ui-border class="border1" params="use_parent_graphic_context">
+      <input id="search_input" class="skin-3" always_show_selection="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-border>
+  </div>
+  <div id="price_container" params="use_parent_graphic_context">
+    <span class="skin-3 text text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.search_price}</span>
+    <ui-border class="border2" params="use_parent_graphic_context">
+      <input id="min_price_input" class="skin-3" always_show_selection="true" leading="0" mouse_wheel_enabled="false" restrict="0-9" spacing="0"/>
+    </ui-border>
+    <ui-border class="border3" params="use_parent_graphic_context">
+      <input id="max_price_input" class="skin-3" always_show_selection="true" leading="0" mouse_wheel_enabled="false" restrict="0-9" spacing="0"/>
+    </ui-border>
+  </div>
+  <div id="offer_source_container" params="use_parent_graphic_context">
+    <span class="skin-3 text text3" params="use_parent_graphic_context">Type</span>
+    <select id="offer_source_dropmenu" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+  <div id="sort_container" params="use_parent_graphic_context">
+    <span class="skin-3 text text4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.sort_order}</span>
+    <select id="sort_dropmenu" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+  <input type="checkbox" id="combine_uniques_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <span class="skin-3 text text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.combine_uniques}</span>
+  <button id="search_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${generic.search}</button>
+</div>
+
+<style>
+.text {
+  color: #666666;
+}
+
+.container1 {
+  width: 360px;
+  height: 150px;
+}
+
+#text_search_container {
+  left: 10px;
+  top: 10px;
+  width: 340px;
+  height: 20px;
+}
+
+.text1 {
+  top: 3px;
+  width: 102px;
+  height: 16px;
+}
+
+.border1 {
+  left: 120px;
+  width: 220px;
+  height: 20px;
+}
+
+#search_input {
+  left: 6px;
+  top: 2px;
+  width: 210px;
+  height: 16px;
+}
+
+#price_container {
+  left: 10px;
+  top: 35px;
+  width: 340px;
+  height: 20px;
+}
+
+.text2 {
+  top: 3px;
+  width: 102px;
+  height: 16px;
+}
+
+.border2 {
+  left: 120px;
+  width: 70px;
+  height: 20px;
+}
+
+#min_price_input {
+  left: 6px;
+  top: 3px;
+  width: 60px;
+  height: 16px;
+}
+
+.border3 {
+  left: 270px;
+  width: 70px;
+  height: 20px;
+}
+
+#max_price_input {
+  left: 6px;
+  top: 3px;
+  width: 60px;
+  height: 16px;
+}
+
+#offer_source_container {
+  left: 10px;
+  top: 60px;
+  width: 340px;
+  height: 24px;
+}
+
+.text3 {
+  top: 3px;
+  width: 102px;
+  height: 16px;
+}
+
+#offer_source_dropmenu {
+  left: 120px;
+  width: 220px;
+  height: 24px;
+}
+
+#sort_container {
+  left: 10px;
+  top: 89px;
+  width: 340px;
+  height: 24px;
+}
+
+.text4 {
+  top: 3px;
+  width: 102px;
+  height: 16px;
+}
+
+#sort_dropmenu {
+  left: 120px;
+  width: 220px;
+  height: 24px;
+}
+
+#combine_uniques_checkbox {
+  left: 10px;
+  top: 122px;
+  width: 16px;
+  height: 15px;
+}
+
+.text5 {
+  left: 29px;
+  top: 121px;
+  width: 218px;
+  height: 17px;
+}
+
+#search_button {
+  left: 250px;
+  top: 119px;
+  width: 100px;
+  height: 22px;
+  min-width: 100px;
+}
+</style>

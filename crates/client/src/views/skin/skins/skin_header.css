@@ -1,0 +1,44 @@
+state.default {
+  --layout: header;
+  --template: default_header_mode;
+}
+
+layout.header {
+}
+
+layout.header .header_center {
+  width: 24px;
+  height: 15px;
+  --horizontal: tiled;
+}
+
+layout.header .header_shine {
+  width: 24px;
+  height: 15px;
+  --horizontal: tiled;
+  --colorize: false;
+}
+
+template.default_header_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_header_mode .header_center {
+  --source: 393px 0 6px 15px;
+}
+
+template.default_header_mode .header_shine {
+  --source: 401px 16px 6px 15px;
+}
+
+template.passive_header_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.passive_header_mode .header_center {
+  --source: 401px 0 6px 15px;
+}
+
+template.passive_header_mode .header_shine {
+  --source: 401px 16px 6px 15px;
+}

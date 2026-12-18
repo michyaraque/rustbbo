@@ -1,0 +1,34 @@
+state.default {
+  --layout: button_radio;
+  --template: default_btn_mode;
+}
+
+state.selected {
+  --layout: button_radio;
+  --template: pressed_btn_mode;
+}
+
+layout.button_radio {
+}
+
+layout.button_radio .radio_button {
+  top: 2px;
+  width: 11px;
+  height: 12px;
+}
+
+template.default_btn_mode {
+  --image: illumina_light_radio_button_png;
+}
+
+template.default_btn_mode .radio_button {
+  --source: 0 0 11px 12px;
+}
+
+template.pressed_btn_mode {
+  --image: illumina_light_radio_button_png;
+}
+
+template.pressed_btn_mode .radio_button {
+  --source: 0 12px 11px 12px;
+}

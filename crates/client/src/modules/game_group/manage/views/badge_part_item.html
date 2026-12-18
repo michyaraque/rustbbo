@@ -1,0 +1,29 @@
+<div theme="classic" id="container" class="absolute" params="input_event_processor use_parent_graphic_context">
+  <ui-border id="background" class="skin-3" params="use_parent_graphic_context"/>
+  <canvas id="part" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <canvas id="selected" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+</div>
+
+<style>
+#container {
+  width: 41px;
+  height: 41px;
+  background-color: #ffffffff;
+}
+
+#background {
+  width: 41px;
+  height: 41px;
+  --color: #e9e9e100;
+}
+
+#part {
+  width: 39px;
+  height: 39px;
+}
+
+#selected {
+  width: 41px;
+  height: 41px;
+}
+</style>

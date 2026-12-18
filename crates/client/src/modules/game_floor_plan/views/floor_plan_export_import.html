@@ -1,0 +1,66 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="${floor.plan.editor.import.export}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="30">
+  <ui-border class="skin-105 border1" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <input id="data" class="skin-100" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+  </ui-border>
+  <ui-scrollbar-vertical class="skin-3 scrollbar-vertical1" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech on_resize_align_right" scrollable="data"/>
+  <ui-scrollbar-horizontal class="skin-3 scrollbar-horizontal1" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move on_resize_align_bottom" scrollable="data"/>
+  <button id="revert" class="skin-101 button" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${floor.plan.editor.revert.to.last.received.map}</button>
+  <button id="save" class="skin-101 button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right">${floor.plan.editor.save}</button>
+</ui-window>
+
+<style>
+.button {
+  --color: #bbbbbb00;
+}
+
+.frame1 {
+  width: 379px;
+  height: 374px;
+  --color: #418db0ff;
+}
+
+.border1 {
+  left: 8px;
+  top: 12px;
+  width: 348px;
+  height: 269px;
+  background-color: #ffffffff;
+}
+
+#data {
+  top: 1px;
+  width: 347px;
+  height: 266px;
+  font-family: Courier;
+}
+
+.scrollbar-vertical1 {
+  left: 356px;
+  top: 12px;
+  width: 17px;
+  height: 268px;
+}
+
+.scrollbar-horizontal1 {
+  left: 8px;
+  top: 280px;
+  width: 349px;
+  height: 18px;
+}
+
+#revert {
+  left: -3px;
+  top: 294px;
+  width: 191px;
+  height: 49px;
+  max-width: 191px;
+}
+
+#save {
+  left: 301px;
+  top: 294px;
+  width: 73px;
+  height: 49px;
+  max-width: 73px;
+}
+</style>

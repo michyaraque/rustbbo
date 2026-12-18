@@ -1,22 +1,29 @@
+use std::sync::Arc;
+
 use ahash::AHashMap;
 use assets::gamedata::Variables;
 use framework::View;
 use markup::{Document, Templates, Theme};
-use ui::layout::Node;
+use ui::layout::{Layout, Node};
+use ui::skin::Descriptions;
 use ui::window::Window;
 
-use crate::content::UiContent;
+use crate::content::{Bundle, LayoutSource, Skinning, UiContent};
 use crate::engine::text::TextCache;
 use crate::windows;
 
+pub mod skin;
+
 const COMPONENTS: &str = include_str!("components.html");
+pub const CLASSES: &str = include_str!("classes.css");
 const THEMES: [(&str, &str); 2] = [("illumina", include_str!("themes/illumina.css")), ("classic", include_str!("themes/classic.css"))];
 const DEFAULT_THEME: &str = "illumina";
 
 #[derive(Default)]
 pub struct Views {
+    library: Arc<Library>,
+    shared: Option<Templates>,
     documents: AHashMap<&'static str, Document>,
-    loaded: bool,
 }
 
 pub fn measure(ui: &UiContent, cache: &mut TextCache, node: &Node, width: Option<f32>) -> (f32, f32) {
@@ -36,41 +43,181 @@ pub fn measure(ui: &UiContent, cache: &mut TextCache, node: &Node, width: Option
 
 fn theme_of(html: &str) -> Option<&'static str> {
     let roots = markup::html::parse(html).ok()?;
-    let name = roots.iter().find(|r| &*r.tag != "template").and_then(|r| r.attr("theme")).unwrap_or(DEFAULT_THEME);
+    let name = roots.iter().find(|r| !matches!(&*r.tag, "template" | "style")).and_then(|r| r.attr("theme")).unwrap_or(DEFAULT_THEME);
     THEMES.iter().find(|(n, _)| *n == name).map(|(_, css)| *css)
 }
 
-impl Views {
-    pub fn loaded(&self) -> bool {
-        self.loaded
+pub fn components() -> Templates {
+    match markup::html::parse(COMPONENTS).and_then(markup::components::collect) {
+        Ok(shared) => shared,
+        Err(e) => {
+            log::error!("ui components: {e}");
+            Templates::default()
+        }
+    }
+}
+
+pub fn document(view: &View, shared: &Templates, descriptions: &Descriptions, texts: impl Fn(&str) -> Option<String>) -> Result<Document, String> {
+    document_with(CLASSES, view, shared, descriptions, texts)
+}
+
+pub fn document_with(
+    classes: &str,
+    view: &View,
+    shared: &Templates,
+    descriptions: &Descriptions,
+    texts: impl Fn(&str) -> Option<String>,
+) -> Result<Document, String> {
+    parse(classes, view.html, shared, descriptions, texts).map_err(|e| format!("view {}: {e}", view.name))
+}
+
+fn parse(
+    classes: &str,
+    html: &str,
+    shared: &Templates,
+    descriptions: &Descriptions,
+    texts: impl Fn(&str) -> Option<String>,
+) -> Result<Document, String> {
+    let theme = theme_of(html).ok_or("unknown theme")?;
+    Document::parse(html, theme, classes, shared, descriptions, texts).map_err(|e| e.to_string())
+}
+
+pub fn skinning(classes: &str, elements: &str, controls: &[View], skins: &[(&str, &str)]) -> Result<Skinning, String> {
+    let descriptions = markup::theme::descriptions(elements).map_err(|e| format!("elements: {e}"))?;
+    let mut templates = ui::expand::Templates::default();
+    let empty = ui::expand::Templates::default();
+    for view in controls {
+        let document = document_with(classes, view, &Templates::default(), &descriptions, |_| None)?;
+        let root = document.layout(Theme { descriptions: &descriptions, templates: &empty }, |_, _| (0.0, 0.0)).map_err(|e| format!("control {}: {e}", view.name))?;
+        templates.insert_nodes(view.name, root.rect, root.children);
+    }
+    let skins = skins
+        .iter()
+        .map(|(name, css)| markup::theme::skin(css).map(|skin| (Box::from(*name), skin)).map_err(|e| format!("skin {name}: {e}")))
+        .collect::<Result<_, _>>()?;
+    Ok(Skinning { descriptions, templates, skins })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::view_name;
+
+    #[test]
+    fn view_names_are_plain_snake_case() {
+        assert_eq!(view_name("habbo_window_alert_xml"), "window_alert");
+        assert_eq!(view_name("AvatarEditorFrame"), "avatar_editor_frame");
+        assert_eq!(view_name("colourGridWidget"), "colour_grid_widget");
+        assert_eq!(view_name("habbopedia_xml"), "pages");
+        assert_eq!(view_name("layout_default_3x3"), "layout_default_3x3");
+    }
+}
+
+#[cfg(test)]
+pub fn fixture(html: &str) -> Node {
+    let (descriptions, templates) = (Descriptions::default(), ui::expand::Templates::default());
+    let document = parse(CLASSES, html, &Templates::default(), &descriptions, |_| None).expect("fixture view");
+    document.instantiate(Theme { descriptions: &descriptions, templates: &templates }, |_, _| (0.0, 0.0)).expect("fixture layout")
+}
+
+const BRAND: [(&str, &str); 2] = [("habbopedia", "pages"), ("habbo_", "")];
+
+pub fn view_name(reference: &str) -> String {
+    let base = reference.strip_suffix("_xml").unwrap_or(reference);
+    let mut snake = String::with_capacity(base.len() + 4);
+    let mut previous: Option<char> = None;
+    for c in base.chars() {
+        if c.is_ascii_uppercase() && previous.is_some_and(|p| p.is_ascii_lowercase() || p.is_ascii_digit()) {
+            snake.push('_');
+        }
+        snake.push(c.to_ascii_lowercase());
+        previous = Some(c);
+    }
+    BRAND.iter().fold(snake, |name, (brand, plain)| name.replace(brand, plain))
+}
+
+#[derive(Default, Clone)]
+pub struct Library {
+    views: AHashMap<&'static str, &'static View>,
+}
+
+impl Library {
+    pub fn new(views: impl Iterator<Item = &'static View>) -> Self {
+        let mut library = Self::default();
+        for view in views {
+            if library.views.insert(view.name, view).is_some() {
+                log::error!("view {} is declared twice", view.name);
+            }
+        }
+        library
     }
 
-    pub fn load<'a>(&mut self, views: impl Iterator<Item = &'a View>, ui: &UiContent, texts: &Variables) {
-        self.loaded = true;
-        let shared = match markup::html::parse(COMPONENTS).and_then(markup::components::collect) {
-            Ok(shared) => shared,
-            Err(e) => {
-                log::error!("ui components: {e}");
-                Templates::default()
-            }
-        };
-        for view in views {
-            let Some(theme) = theme_of(view.html) else {
-                log::error!("view {}: unknown theme", view.name);
-                continue;
-            };
-            let css = format!("{theme}\n{}", view.css);
-            match Document::parse(view.html, &css, &shared, &ui.theme.descriptions, |k| texts.get(k)) {
+    pub fn get(&self, name: &str) -> Option<&'static View> {
+        self.views.get(name).copied()
+    }
+
+    pub fn len(&self) -> usize {
+        self.views.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.views.is_empty()
+    }
+}
+
+pub struct ViewLayouts<'a> {
+    pub library: &'a Library,
+    pub shared: Templates,
+    pub texts: &'a Variables,
+}
+
+impl LayoutSource for ViewLayouts<'_> {
+    fn skinning(&self, _: &Bundle) -> Result<Skinning, String> {
+        skinning(CLASSES, skin::ELEMENTS, skin::CONTROLS, skin::SKINS)
+    }
+
+    fn layout(&self, _: &Bundle, name: &str, descriptions: &Descriptions, templates: &ui::expand::Templates) -> Result<Layout, String> {
+        let view = self.library.get(&view_name(name)).ok_or_else(|| format!("no view for {name}"))?;
+        let document = document(view, &self.shared, descriptions, |k| self.texts.get(k))?;
+        let root = document.instantiate(Theme { descriptions, templates }, |_, _| (0.0, 0.0)).map_err(|e| format!("view {name}: {e}"))?;
+        Ok(Layout { name: name.into(), root })
+    }
+}
+
+impl Views {
+    pub fn new(library: Library) -> Self {
+        Self { library: Arc::new(library), ..Self::default() }
+    }
+
+    pub fn library(&self) -> Arc<Library> {
+        self.library.clone()
+    }
+
+    fn document(&mut self, name: &str, ui: &UiContent, texts: &Variables) -> Option<Document> {
+        let view = self.library.get(name)?;
+        if !self.documents.contains_key(view.name) {
+            let shared = self.shared.get_or_insert_with(components);
+            match document(view, shared, &ui.theme.descriptions, |k| texts.get(k)) {
                 Ok(document) => {
                     self.documents.insert(view.name, document);
                 }
-                Err(e) => log::error!("view {}: {e}", view.name),
+                Err(e) => {
+                    log::error!("{e}");
+                    return None;
+                }
             }
         }
+        self.documents.get(view.name).cloned()
     }
 
-    pub fn window(&self, name: &str, ui: &UiContent, cache: &mut TextCache, captions: &[(&str, String)]) -> Option<Window> {
-        let mut document = self.documents.get(name)?.clone();
+    pub fn window(
+        &mut self,
+        name: &str,
+        ui: &UiContent,
+        texts: &Variables,
+        cache: &mut TextCache,
+        captions: &[(&str, String)],
+    ) -> Option<Window> {
+        let mut document = self.document(name, ui, texts)?;
         for (node, caption) in captions {
             if !document.set_caption(node, caption.clone()) {
                 log::warn!("view {name}: no node named {node}");

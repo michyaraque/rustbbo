@@ -1,0 +1,143 @@
+<ui-border theme="classic" id="habbicon_selector_window" class="absolute skin-2" params="input_event_processor use_parent_graphic_context">
+  <ui-itemlist-horizontal id="top_controls" params="use_parent_graphic_context" spacing="9">
+    <ui-border id="habbicon_search_border" class="skin-4" params="use_parent_graphic_context">
+      <input id="habbicon_search_input" class="skin-100" params="relative_vertical_scale_center input_event_processor relative_horizontal_scale_strech" leading="0" max_chars="24" mouse_wheel_enabled="false" spacing="0"/>
+      <span id="habbicon_search_placeholder" class="skin-100 u-italic" params="relative_vertical_scale_center use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${generic.search}</span>
+      <ui-region id="habbicon_search_clear_button" class="skin-3" params="relative_vertical_scale_center input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+        <img src="common_promo_arrow_close" class="skin-3 static-bitmap1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </ui-border>
+    <button id="habbicon_open_hub_button" class="skin-4 button-shiny-regular" params="input_event_processor expand_to_accommodate_children">${habbicons.hud.get_more}</button>
+  </ui-itemlist-horizontal>
+  <ui-scrollable-itemlist-vertical id="habbicon_section_list" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech" spacing="4">
+    <div id="habbicon_section_template" params="use_parent_graphic_context">
+      <span id="section_title" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Section</span>
+      <ui-itemgrid-vertical id="habbicon_grid" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="2">
+        <ui-region id="habbicon_item_template" params="input_event_processor use_parent_graphic_context">
+          <ui-border id="habbicon_item_bg" class="skin-2" params="use_parent_graphic_context"/>
+          <canvas id="habbicon_icon" class="skin-3" params="use_parent_graphic_context"/>
+        </ui-region>
+      </ui-itemgrid-vertical>
+    </div>
+  </ui-scrollable-itemlist-vertical>
+  <div id="empty_view" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <span id="empty_text" class="skin-3 wrap" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicons.no_habbicons}</span>
+  </div>
+</ui-border>
+
+<style>
+#habbicon_selector_window {
+  width: 245px;
+  height: 138px;
+  --color: #24231e00;
+  opacity: 0.8;
+}
+
+#top_controls {
+  left: 6px;
+  top: 8px;
+  width: 232px;
+  height: 28px;
+}
+
+#habbicon_search_border {
+  width: 122px;
+  height: 28px;
+}
+
+#habbicon_search_input {
+  left: 6px;
+  top: 5px;
+  width: 90px;
+  height: 18px;
+  color: #333333;
+}
+
+#habbicon_search_placeholder {
+  left: 6px;
+  top: 5px;
+  width: 90px;
+  height: 18px;
+  color: #777777;
+}
+
+#habbicon_search_clear_button {
+  left: 99px;
+  top: 6px;
+  width: 17px;
+  height: 17px;
+}
+
+.static-bitmap1 {
+  width: 17px;
+  height: 17px;
+}
+
+#habbicon_open_hub_button {
+  left: 131px;
+  width: 100px;
+  height: 28px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+#habbicon_section_list {
+  left: 6px;
+  top: 43px;
+  width: 233px;
+  height: 88px;
+}
+
+#habbicon_section_template {
+  width: 217px;
+  height: 62px;
+}
+
+#section_title {
+  width: 217px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 10px;
+  color: #ffffff;
+}
+
+#habbicon_grid {
+  top: 20px;
+  width: 217px;
+  height: 42px;
+}
+
+#habbicon_item_template {
+  width: 42px;
+  height: 42px;
+}
+
+#habbicon_item_bg {
+  width: 42px;
+  height: 42px;
+  --color: #1f1f1f00;
+}
+
+#habbicon_icon {
+  left: 1px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+}
+
+#empty_view {
+  top: 40px;
+  width: 245px;
+  height: 96px;
+}
+
+#empty_text {
+  left: 22px;
+  top: 40px;
+  width: 200px;
+  height: 16px;
+  opacity: 0.83;
+  font-size: 11px;
+  color: #ffffff;
+}
+</style>

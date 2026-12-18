@@ -1,0 +1,76 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${navigator.embed.title}">
+  <div id="thumbnail_edges" class="skin-3" params="use_parent_graphic_context">
+    <img id="thumbnail_image" src="newnavigator_default_room" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <div id="embed_info" class="fill" params="use_parent_graphic_context">
+    <span id="embed_info_hdln" class="u-bold wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.embed.headline}</span>
+    <span id="embed_info_txt" class="u-small wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.embed.info}</span>
+    <span id="embed_src_txt" class="u-small underline wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" selectable="true" spacing="0">${url.prefix}/room/%roomId%</span>
+    <span id="embed_info_direct_txt" class="u-small wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.embed.direct.info}</span>
+    <input id="embed_src_direct_txt" class="fill u-regular text" value="${url.prefix}/room/%roomId%" always_show_selection="true" border="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-size: 14px;
+}
+
+.frame1 {
+  width: 457px;
+  height: 250px;
+  --color: #418db0ff;
+}
+
+#thumbnail_edges {
+  left: 18px;
+  top: 19px;
+  width: 112px;
+  height: 112px;
+  background-color: #000000ff;
+}
+
+#thumbnail_image {
+  left: 1px;
+  top: 1px;
+  width: 110px;
+  height: 110px;
+}
+
+#embed_info {
+  left: 150px;
+  top: 10px;
+  width: 285px;
+  height: 240px;
+}
+
+#embed_info_hdln {
+  width: 281px;
+  height: 26px;
+  font-size: 18px;
+}
+
+#embed_info_txt {
+  top: 28px;
+  width: 286px;
+  height: 75px;
+}
+
+#embed_src_txt {
+  top: 83px;
+  width: 286px;
+  height: 75px;
+}
+
+#embed_info_direct_txt {
+  top: 107px;
+  width: 286px;
+  height: 75px;
+}
+
+#embed_src_direct_txt {
+  top: 162px;
+  width: 290px;
+  height: 24px;
+}
+</style>

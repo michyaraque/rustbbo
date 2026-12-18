@@ -1,0 +1,31 @@
+<ui-window theme="classic" id="event_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="title">
+  <span id="message" class="wrap" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" mouse_wheel_enabled="false">message</span>
+  <ui-button-thick id="ok" class="skin-5" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${generic.ok}</ui-button-thick>
+</ui-window>
+
+<style>
+#event_window {
+  width: 215px;
+  height: 203px;
+  --color: #418db0ff;
+}
+
+#message {
+  left: 10px;
+  top: 7px;
+  width: 190px;
+  height: 122px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#ok {
+  left: 5px;
+  top: 129px;
+  width: 199px;
+  height: 29px;
+  min-width: 199px;
+  max-width: 199px;
+  --color: #bb220000;
+}
+</style>

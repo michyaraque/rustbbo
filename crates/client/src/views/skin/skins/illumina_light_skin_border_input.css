@@ -1,0 +1,192 @@
+state.default {
+  --layout: illumina_light_border_input;
+  --template: illumina_light_border_input_template;
+}
+
+layout.illumina_light_border_input {
+}
+
+layout.illumina_light_border_input .background_top_left {
+  width: 5px;
+  height: 8px;
+}
+
+layout.illumina_light_border_input .background_top_center {
+  left: 5px;
+  width: 19px;
+  height: 8px;
+  --horizontal: stretch;
+}
+
+layout.illumina_light_border_input .background_top_right {
+  left: 24px;
+  width: 5px;
+  height: 8px;
+  --horizontal: move;
+}
+
+layout.illumina_light_border_input .background_center {
+  left: 1px;
+  top: 8px;
+  width: 27px;
+  height: 16px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_input .background_bottom_left {
+  top: 24px;
+  width: 5px;
+  height: 4px;
+  --vertical: move;
+}
+
+layout.illumina_light_border_input .background_bottom_center {
+  left: 5px;
+  top: 24px;
+  width: 19px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.illumina_light_border_input .background_bottom_right {
+  left: 24px;
+  top: 24px;
+  width: 5px;
+  height: 4px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.illumina_light_border_input .border_top_left {
+  width: 4px;
+  height: 4px;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_top_center {
+  left: 4px;
+  width: 21px;
+  height: 1px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_top_right {
+  left: 25px;
+  width: 4px;
+  height: 4px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_center_left {
+  top: 4px;
+  width: 1px;
+  height: 20px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_center_right {
+  left: 28px;
+  top: 4px;
+  width: 1px;
+  height: 20px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_bottom_left {
+  top: 24px;
+  width: 4px;
+  height: 5px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_bottom_center {
+  left: 4px;
+  top: 27px;
+  width: 21px;
+  height: 2px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_input .border_bottom_right {
+  left: 25px;
+  top: 24px;
+  width: 4px;
+  height: 5px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_light_border_input_template {
+  --image: illumina_light_input_chat_png;
+}
+
+template.illumina_light_border_input_template .border_top_left {
+  --source: 0 0 4px 4px;
+}
+
+template.illumina_light_border_input_template .border_top_center {
+  --source: 4px 0 21px 1px;
+}
+
+template.illumina_light_border_input_template .border_top_right {
+  --source: 25px 0 4px 4px;
+}
+
+template.illumina_light_border_input_template .border_center_left {
+  --source: 0 4px 1px 20px;
+}
+
+template.illumina_light_border_input_template .border_center_right {
+  --source: 28px 4px 1px 20px;
+}
+
+template.illumina_light_border_input_template .border_bottom_left {
+  --source: 0 24px 4px 5px;
+}
+
+template.illumina_light_border_input_template .border_bottom_center {
+  --source: 4px 27px 21px 2px;
+}
+
+template.illumina_light_border_input_template .border_bottom_right {
+  --source: 25px 24px 4px 5px;
+}
+
+template.illumina_light_border_input_template .background_top_left {
+  --source: 30px 0 5px 8px;
+}
+
+template.illumina_light_border_input_template .background_top_center {
+  --source: 35px 0 19px 8px;
+}
+
+template.illumina_light_border_input_template .background_top_right {
+  --source: 54px 0 5px 8px;
+}
+
+template.illumina_light_border_input_template .background_center {
+  --source: 31px 8px 27px 16px;
+}
+
+template.illumina_light_border_input_template .background_bottom_left {
+  --source: 30px 24px 5px 4px;
+}
+
+template.illumina_light_border_input_template .background_bottom_center {
+  --source: 35px 24px 19px 4px;
+}
+
+template.illumina_light_border_input_template .background_bottom_right {
+  --source: 54px 24px 5px 4px;
+}

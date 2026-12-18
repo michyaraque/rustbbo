@@ -1,0 +1,132 @@
+state.default {
+  --layout: frame_3;
+  --template: default_frame_3;
+}
+
+layout.null {
+}
+
+layout.null .null {
+  width: 10px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.frame_3 {
+}
+
+layout.frame_3 .top_left {
+  width: 10px;
+  height: 33px;
+}
+
+layout.frame_3 .top_center {
+  left: 10px;
+  width: 44px;
+  height: 33px;
+  --horizontal: stretch;
+}
+
+layout.frame_3 .top_right {
+  left: 54px;
+  width: 10px;
+  height: 33px;
+  --horizontal: move;
+}
+
+layout.frame_3 .center_left {
+  top: 33px;
+  width: 10px;
+  height: 21px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_3 .center_center {
+  left: 10px;
+  top: 33px;
+  width: 44px;
+  height: 21px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_3 .center_right {
+  left: 54px;
+  top: 33px;
+  width: 10px;
+  height: 21px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_3 .bottom_left {
+  top: 54px;
+  width: 10px;
+  height: 10px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_3 .bottom_center {
+  left: 10px;
+  top: 54px;
+  width: 44px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_3 .bottom_right {
+  left: 54px;
+  top: 54px;
+  width: 10px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.default_frame_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_frame_3 .top_left {
+  --source: 10px 10px 10px 33px;
+}
+
+template.default_frame_3 .top_center {
+  --source: 20px 10px 6px 33px;
+}
+
+template.default_frame_3 .top_right {
+  --source: 26px 10px 10px 33px;
+}
+
+template.default_frame_3 .center_left {
+  --source: 10px 43px 10px 12px;
+}
+
+template.default_frame_3 .center_center {
+  --source: 20px 43px 6px 12px;
+}
+
+template.default_frame_3 .center_right {
+  --source: 26px 43px 10px 12px;
+}
+
+template.default_frame_3 .bottom_left {
+  --source: 10px 55px 10px 10px;
+}
+
+template.default_frame_3 .bottom_center {
+  --source: 20px 55px 6px 10px;
+}
+
+template.default_frame_3 .bottom_right {
+  --source: 26px 55px 10px 10px;
+}

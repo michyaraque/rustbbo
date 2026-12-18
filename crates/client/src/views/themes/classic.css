@@ -17,7 +17,7 @@ ui-border {
   --skin-style: var(--border);
 }
 
-ui-button {
+button {
   --skin-style: var(--button);
 }
 
@@ -25,15 +25,15 @@ ui-container-button {
   --skin-style: var(--container-button);
 }
 
-ui-checkbox {
+input[type=checkbox] {
   --skin-style: var(--checkbox);
 }
 
-ui-radiobutton {
+input[type=radio] {
   --skin-style: var(--radiobutton);
 }
 
-ui-dropmenu {
+select {
   --skin-style: var(--dropmenu);
 }
 

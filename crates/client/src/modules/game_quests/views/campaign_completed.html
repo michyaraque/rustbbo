@@ -1,0 +1,28 @@
+<ui-border theme="classic" id="campaign_completed_container" class="absolute" params="use_parent_graphic_context">
+  <span id="completed_txt" class="wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${quests.list.completed}</span>
+  <img id="completed_pic_bitmap" src="${image.library.questing.url}category_completed.png" params="use_parent_graphic_context"/>
+</ui-border>
+
+<style>
+#campaign_completed_container {
+  width: 362px;
+  height: 114px;
+  --color: #c9c9c900;
+}
+
+#completed_txt {
+  left: 40px;
+  top: 41px;
+  width: 230px;
+  height: 33px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#completed_pic_bitmap {
+  left: 278px;
+  top: 25px;
+  width: 53px;
+  height: 57px;
+}
+</style>

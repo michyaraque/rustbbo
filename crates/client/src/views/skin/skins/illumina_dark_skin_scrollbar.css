@@ -1,0 +1,190 @@
+state.default {
+  --layout: illumina_dark_scrollbar_vertical;
+  --template: null;
+}
+
+state.default {
+  --layout: illumina_dark_scrollbar_lift_vertical;
+  --template: lift_vertical_default;
+}
+
+state.default {
+  --layout: illumina_dark_scrollbar_track_vertical;
+  --template: track_vertical_default;
+}
+
+state.default {
+  --layout: illumina_dark_scrollbar_horizontal;
+  --template: null;
+}
+
+state.default {
+  --layout: illumina_dark_scrollbar_lift_horizontal;
+  --template: lift_horizontal_default;
+}
+
+state.default {
+  --layout: illumina_dark_scrollbar_track_horizontal;
+  --template: track_horizontal_default;
+}
+
+layout.illumina_dark_scrollbar_vertical {
+}
+
+layout.illumina_dark_scrollbar_track_vertical {
+}
+
+layout.illumina_dark_scrollbar_track_vertical .trtop {
+  width: 9px;
+  height: 2px;
+}
+
+layout.illumina_dark_scrollbar_track_vertical .trmid {
+  top: 2px;
+  width: 9px;
+  height: 5px;
+  --vertical: stretch;
+}
+
+layout.illumina_dark_scrollbar_track_vertical .trbtm {
+  top: 7px;
+  width: 9px;
+  height: 2px;
+  --vertical: move;
+}
+
+layout.illumina_dark_scrollbar_lift_vertical {
+}
+
+layout.illumina_dark_scrollbar_lift_vertical .top {
+  width: 9px;
+  height: 4px;
+}
+
+layout.illumina_dark_scrollbar_lift_vertical .mid {
+  top: 4px;
+  width: 9px;
+  height: 1px;
+  --vertical: stretch;
+}
+
+layout.illumina_dark_scrollbar_lift_vertical .btm {
+  top: 5px;
+  width: 9px;
+  height: 4px;
+  --vertical: move;
+}
+
+layout.illumina_dark_scrollbar_horizontal {
+}
+
+layout.illumina_dark_scrollbar_track_horizontal {
+}
+
+layout.illumina_dark_scrollbar_track_horizontal .trlft {
+  width: 2px;
+  height: 9px;
+}
+
+layout.illumina_dark_scrollbar_track_horizontal .trmid {
+  left: 2px;
+  width: 5px;
+  height: 9px;
+  --horizontal: stretch;
+}
+
+layout.illumina_dark_scrollbar_track_horizontal .trrgt {
+  left: 7px;
+  width: 2px;
+  height: 9px;
+  --horizontal: move;
+}
+
+layout.illumina_dark_scrollbar_lift_horizontal {
+}
+
+layout.illumina_dark_scrollbar_lift_horizontal .lft {
+  width: 4px;
+  height: 9px;
+}
+
+layout.illumina_dark_scrollbar_lift_horizontal .mid {
+  left: 4px;
+  width: 1px;
+  height: 9px;
+  --horizontal: stretch;
+}
+
+layout.illumina_dark_scrollbar_lift_horizontal .rgt {
+  left: 5px;
+  width: 4px;
+  height: 9px;
+  --horizontal: move;
+}
+
+template.null {
+}
+
+template.lift_vertical_default {
+  --image: illumina_dark_scrollbar_vertical_png;
+}
+
+template.lift_vertical_default .top {
+  --source: 0 0 9px 4px;
+}
+
+template.lift_vertical_default .mid {
+  --source: 0 4px 9px 1px;
+}
+
+template.lift_vertical_default .btm {
+  --source: 0 5px 9px 4px;
+}
+
+template.track_vertical_default {
+  --image: illumina_dark_scrollbar_vertical_png;
+}
+
+template.track_vertical_default .trtop {
+  --source: 10px 0 9px 3px;
+}
+
+template.track_vertical_default .trmid {
+  --source: 10px 3px 9px 3px;
+}
+
+template.track_vertical_default .trbtm {
+  --source: 10px 6px 9px 3px;
+}
+
+template.lift_horizontal_default {
+  --image: illumina_dark_scrollbar_horizontal_png;
+}
+
+template.lift_horizontal_default .lft {
+  --source: 0 0 4px 9px;
+}
+
+template.lift_horizontal_default .mid {
+  --source: 4px 0 1px 9px;
+}
+
+template.lift_horizontal_default .rgt {
+  --source: 5px 0 4px 9px;
+}
+
+template.track_horizontal_default {
+  --image: illumina_dark_scrollbar_horizontal_png;
+}
+
+template.track_horizontal_default .trlft {
+  --source: 10px 0 2px 9px;
+}
+
+template.track_horizontal_default .trmid {
+  --source: 12px 0 5px 9px;
+}
+
+template.track_horizontal_default .trrgt {
+  --source: 17px 0 2px 9px;
+}

@@ -22,6 +22,7 @@ mod table;
 mod variables;
 mod varpick;
 mod view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
@@ -185,7 +186,7 @@ impl Default for WiredMenu {
 
 impl ModuleDef<Client> for WiredMenu {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Wired creator tools window").deps(&["game_wired"]).autoload(46).layer(151).packets(&[
+        Manifest::new(NAME).views(views::VIEWS).describe("Wired creator tools window").deps(&["game_wired"]).autoload(46).layer(151).packets(&[
             "WiredPermissions",
             "AccountPreferences",
             "YouAreController",

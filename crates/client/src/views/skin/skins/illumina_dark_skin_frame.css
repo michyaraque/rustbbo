@@ -1,0 +1,125 @@
+state.default {
+  --layout: illumina_dark_frame;
+  --template: illumina_dark_frame_template;
+}
+
+layout.illumina_dark_frame {
+}
+
+layout.illumina_dark_frame .top_left {
+  width: 4px;
+  height: 4px;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .top_center {
+  left: 4px;
+  width: 20px;
+  height: 4px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .top_right {
+  left: 24px;
+  width: 4px;
+  height: 4px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .center_left {
+  top: 4px;
+  width: 4px;
+  height: 21px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .center_center {
+  left: 4px;
+  top: 4px;
+  width: 20px;
+  height: 21px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .center_right {
+  left: 24px;
+  top: 4px;
+  width: 4px;
+  height: 21px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .bottom_left {
+  top: 25px;
+  width: 4px;
+  height: 5px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .bottom_center {
+  left: 4px;
+  top: 25px;
+  width: 20px;
+  height: 5px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_frame .bottom_right {
+  left: 24px;
+  top: 25px;
+  width: 4px;
+  height: 5px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_dark_frame_template {
+  --image: habbo_skin_illumina_dark_png;
+}
+
+template.illumina_dark_frame_template .top_left {
+  --source: 0 0 4px 4px;
+}
+
+template.illumina_dark_frame_template .top_center {
+  --source: 4px 0 20px 4px;
+}
+
+template.illumina_dark_frame_template .top_right {
+  --source: 24px 0 4px 4px;
+}
+
+template.illumina_dark_frame_template .center_left {
+  --source: 0 4px 4px 21px;
+}
+
+template.illumina_dark_frame_template .center_center {
+  --source: 4px 4px 20px 21px;
+}
+
+template.illumina_dark_frame_template .center_right {
+  --source: 24px 4px 4px 21px;
+}
+
+template.illumina_dark_frame_template .bottom_left {
+  --source: 0 25px 4px 5px;
+}
+
+template.illumina_dark_frame_template .bottom_center {
+  --source: 4px 25px 20px 5px;
+}
+
+template.illumina_dark_frame_template .bottom_right {
+  --source: 24px 25px 4px 5px;
+}

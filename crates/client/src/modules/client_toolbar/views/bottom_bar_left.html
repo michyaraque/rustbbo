@@ -1,0 +1,298 @@
+<div theme="classic" id="main_toolbar" class="absolute skin-9" tags="FIT:toolbar" params="">
+  <img src="common_beta_sign" class="skin-3 static-bitmap1" params="use_parent_graphic_context" hidden/>
+  <div id="arrow_container_left" class="skin-3" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL,VISIBLE_GAME_CENTER,FIT:toolbarCollapseLeft" params="use_parent_graphic_context">
+    <ui-region id="collapse_left" class="fill">
+      <img id="icons_toolbar_collapse_left" src="roomtools_minimizebutton" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </div>
+  <div id="arrow_container_right" class="skin-3" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL,VISIBLE_GAME_CENTER,VISIBLE_COLLAPSED,FIT:toolbarCollapseRight" params="use_parent_graphic_context">
+    <ui-region id="collapse_right" class="fill">
+      <img id="icons_toolbar_collapse_right" src="roomtools_minimizebutton" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+    </ui-region>
+  </div>
+  <ui-boxsizer id="toolbar_items" params="use_parent_graphic_context" padding_horizontal="0" padding_vertical="1" spacing="8">
+    <ui-region id="RECEPTION" title="${toolbar.icon.tooltip.exitroom.hotelview}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_GAME_CENTER,FIT:toolbarReception,RECEPTION">
+      <img id="icons_toolbar_reception" src="bottom_bar_logo" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="HOME" title="${toolbar.icon.tooltip.exitroom.home}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_HOTEL,FIT:toolbarHome,HOME,VISIBLE_NOOB">
+      <img id="icons_toolbar_home" src="bottom_bar_home" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="NAVIGATOR" title="${toolbar.icon.label.navigator}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_HOTEL,VISIBLE_ROOM,VISIBLE_GAME_CENTER,FIT:toolbarNavigator,VISIBLE_NOOB">
+      <img id="icons_toolbar_navigator" src="bottom_bar_navigator" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="PROGRESSION" title="${toolbar.icon.label.progression}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,FIT,toolbarProgression">
+      <img id="icons_toolbar_progression" src="bottom_bar_progression" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="GAMES" title="${toolbar.icon.label.games}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL,FIT:toolbarGames">
+      <img id="icons_toolbar_games" src="bottom_bar_games" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="STORIES" title="${toolbar.icon.label.stories}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_HOTEL,FIT:toolbarStories">
+      <img id="icons_toolbar_stories" src="bottom_bar_stories" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="CATALOGUE" title="${toolbar.icon.label.catalogue}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL,VISIBLE_GAME_CENTER,VISIBLE_COLLAPSED,FIT:toolbarCatalogue,VISIBLE_NOOB">
+      <img id="icons_toolbar_catalogue" src="bottom_bar_shop" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="BUILDER" title="${toolbar.icon.label.builder}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL,VISIBLE_COLLAPSED,FIT:toolbarCatalogue,VISIBLE_NOOB">
+      <img id="icons_toolbar_builder" src="bottom_bar_buildersclub" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="INVENTORY" title="${toolbar.icon.label.inventory}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_COLLAPSED,FIT:toolbarInventory,VISIBLE_NOOB">
+      <img id="icons_toolbar_inventory" src="bottom_bar_inventory" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="MEMENU" title="${toolbar.icon.label.memenu}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_HOTEL,VISIBLE_GAME_CENTER,VISIBLE_COLLAPSED,FIT:toolbarMeMenu,VISIBLE_NOOB">
+      <img src="bottom_bar_memenu_bg" class="skin-3 static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <canvas id="icon_me_menu" class="fill" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" handle_bitmap_disposing="false" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <img src="bottom_bar_memenu_circle" class="skin-3 static-bitmap3" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="WIRED_MENU" title="${toolbar.icon.label.wired_menu}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_COLLAPSED,VISIBLE_NOOB">
+      <img id="icons_toolbar_wired_menu" src="bottom_bar_wired_menu" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="CAMERA" title="${camera.interface.title}" class="fill dynamic-lifted-hover" tags="TOGGLE,VISIBLE_ROOM,VISIBLE_COLLAPSED,VISIBLE_NOOB">
+      <img id="icons_toolbar_camera" src="bottom_bar_camera" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <img id="line" src="bottom_bar_divider_1px" class="skin-3 fill" params="use_parent_graphic_context"/>
+  </ui-boxsizer>
+  <ui-border class="skin-2 border1" params="use_parent_graphic_context"/>
+</div>
+
+<style>
+#main_toolbar {
+  width: 623px;
+  height: 46px;
+  --color: #55534e00;
+}
+
+.static-bitmap1 {
+  left: 60px;
+  top: 25px;
+  width: 35px;
+  height: 16px;
+}
+
+#arrow_container_left {
+  top: 1px;
+  width: 15px;
+  height: 46px;
+}
+
+#collapse_left {
+  top: -2px;
+  width: 15px;
+  height: 45px;
+}
+
+#icons_toolbar_collapse_left {
+  left: 1px;
+  width: 13px;
+  height: 45px;
+}
+
+#arrow_container_right {
+  top: 1px;
+  width: 15px;
+  height: 46px;
+}
+
+#collapse_right {
+  top: -2px;
+  width: 15px;
+  height: 46px;
+}
+
+#icons_toolbar_collapse_right {
+  left: 1px;
+  width: 13px;
+  height: 45px;
+}
+
+#toolbar_items {
+  left: 19px;
+  width: 607px;
+  height: 46px;
+}
+
+#RECEPTION {
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_reception {
+  left: 8px;
+  top: 5px;
+  width: 28px;
+  height: 28px;
+}
+
+#HOME {
+  left: 53px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_home {
+  left: 6px;
+  top: 5px;
+  width: 32px;
+  height: 30px;
+}
+
+#NAVIGATOR {
+  left: 106px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_navigator {
+  top: 5px;
+  width: 44px;
+  height: 30px;
+}
+
+#PROGRESSION {
+  left: 159px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_progression {
+  width: 44px;
+  height: 37px;
+}
+
+#GAMES {
+  left: 212px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_games {
+  left: 6px;
+  width: 33px;
+  height: 43px;
+}
+
+#STORIES {
+  left: 265px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_stories {
+  left: 5px;
+  top: 1px;
+  width: 35px;
+  height: 37px;
+}
+
+#CATALOGUE {
+  left: 318px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_catalogue {
+  left: 4px;
+  top: 1px;
+  width: 37px;
+  height: 37px;
+}
+
+#BUILDER {
+  left: 371px;
+  top: 1px;
+  width: 45px;
+  height: 41px;
+}
+
+#icons_toolbar_builder {
+  left: 5px;
+  top: 1px;
+  width: 35px;
+  height: 37px;
+}
+
+#INVENTORY {
+  left: 424px;
+  top: 1px;
+  width: 45px;
+  height: 43px;
+}
+
+#icons_toolbar_inventory {
+  width: 44px;
+  height: 41px;
+}
+
+#MEMENU {
+  left: 477px;
+  top: 1px;
+  width: 45px;
+  height: 45px;
+}
+
+.static-bitmap2 {
+  top: -1px;
+  width: 45px;
+  height: 45px;
+  opacity: 0.9;
+}
+
+#icon_me_menu {
+  left: 1px;
+  top: -1px;
+  width: 44px;
+  height: 41px;
+}
+
+.static-bitmap3 {
+  top: -1px;
+  width: 45px;
+  height: 45px;
+}
+
+#WIRED_MENU {
+  left: 530px;
+  top: 1px;
+  width: 45px;
+  height: 45px;
+}
+
+#icons_toolbar_wired_menu {
+  left: 3px;
+  width: 38px;
+  height: 45px;
+}
+
+#CAMERA {
+  left: 583px;
+  top: 1px;
+  width: 45px;
+  height: 45px;
+}
+
+#icons_toolbar_camera {
+  left: 3px;
+  width: 38px;
+  height: 45px;
+}
+
+#line {
+  left: 636px;
+  top: 1px;
+  width: 1px;
+  height: 40px;
+}
+
+.border1 {
+  left: -6px;
+  width: 20px;
+  height: 43px;
+  --color: #3b393300;
+}
+</style>

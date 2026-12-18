@@ -1,0 +1,118 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context relative_horizontal_scale_move">
+  <img id="bg_expanded" src="${image.library.url}guilds/group_bg.png" params=""/>
+  <img id="bg_contracted" src="${image.library.url}Events/event_bg_contracted.png" params=""/>
+  <ui-region id="title_region" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <ui-region id="info_region" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <div id="content_cont" params="">
+    <span id="header_txt" class="weight-bold" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="-0.4" thickness="0">${group.homeroominfo.title}</span>
+    <span id="group_name_txt" class="u-bold wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Search around hotel and locate this very valuable dino egg jhg jhg jhg jh gjhg jhg jhg jhg jh gjhg jhg jhg jhg jhg jhgjhgjh gjhg jh gjhg jh gjhg jhg jhg jhg jhg jhg</span>
+    <img id="group_base_icon" src="${image.library.url}guilds/group_base_icon.png" params="use_parent_graphic_context"/>
+    <ui-widget id="group_logo" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+    <ui-button-thick id="join_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.join}</ui-button-thick>
+    <ui-button-thick id="request_membership_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.requestmembership}</ui-button-thick>
+    <ui-button-thick id="manage_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.manage}</ui-button-thick>
+    <canvas id="group_icon" params="use_parent_graphic_context"/>
+  </div>
+</div>
+
+<style>
+.container1 {
+  width: 195px;
+  height: 119px;
+  --color: #00000000;
+}
+
+#bg_expanded {
+  width: 195px;
+  height: 119px;
+}
+
+#bg_contracted {
+  width: 195px;
+  height: 25px;
+}
+
+#title_region {
+  width: 195px;
+  height: 25px;
+}
+
+#info_region {
+  top: 28px;
+  width: 195px;
+  height: 47px;
+}
+
+#content_cont {
+  width: 195px;
+  height: 119px;
+  background-color: #00000000;
+}
+
+#header_txt {
+  left: 15px;
+  top: 2px;
+  width: 156px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#group_name_txt {
+  left: 59px;
+  top: 27px;
+  width: 125px;
+  height: 50px;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#group_base_icon {
+  left: 5px;
+  top: 3px;
+  width: 21px;
+  height: 16px;
+}
+
+#group_logo {
+  left: 12px;
+  top: 32px;
+  width: 39px;
+  height: 39px;
+}
+
+#join_button {
+  left: 10px;
+  top: 79px;
+  width: 175px;
+  height: 29px;
+  min-width: 175px;
+  max-width: 175px;
+}
+
+#request_membership_button {
+  left: 10px;
+  top: 79px;
+  width: 175px;
+  height: 29px;
+  min-width: 175px;
+  max-width: 175px;
+}
+
+#manage_button {
+  left: 10px;
+  top: 79px;
+  width: 175px;
+  height: 29px;
+  min-width: 175px;
+  max-width: 175px;
+}
+
+#group_icon {
+  left: 5px;
+  top: 2px;
+  width: 16px;
+  height: 19px;
+}
+</style>

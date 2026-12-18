@@ -1,0 +1,96 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor mouse_dragging_target" title="${widget.furniture_label.settings.title}">
+  <span class="skin-100 weight-bold u-small text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.furniture_label.settings.color}</span>
+  <select id="color_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <ui-bubble id="color_preview" class="skin-5"/>
+  <span class="skin-100 weight-bold u-small text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.furniture_label.settings.visibility}</span>
+  <select id="visibility_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <div id="always_open_section" class="skin-100" params="use_parent_graphic_context">
+    <input type="checkbox" id="always_open_checkbox" class="skin-102" params="input_event_processor use_parent_graphic_context"/>
+    <span class="skin-100 u-small text3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.furniture_label.settings.always_open}</span>
+  </div>
+  <ui-button-thick id="cancel_button" class="skin-3 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.cancel}</ui-button-thick>
+  <ui-button-thick id="save_button" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${wiredfurni.ready}</ui-button-thick>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 320px;
+  height: 220px;
+  min-width: 320px;
+  max-width: 320px;
+  min-height: 220px;
+  max-height: 220px;
+}
+
+.text1 {
+  left: 12px;
+  top: 8px;
+  width: 290px;
+  height: 16px;
+}
+
+#color_dropdown {
+  left: 12px;
+  top: 28px;
+  width: 226px;
+  height: 25px;
+}
+
+#color_preview {
+  left: 250px;
+  top: 21px;
+  width: 52px;
+  height: 35px;
+  --color: #414a8000;
+}
+
+.text2 {
+  left: 12px;
+  top: 68px;
+  width: 290px;
+  height: 16px;
+}
+
+#visibility_dropdown {
+  left: 12px;
+  top: 88px;
+  width: 290px;
+  height: 25px;
+}
+
+#always_open_section {
+  left: 12px;
+  top: 123px;
+  width: 290px;
+  height: 22px;
+}
+
+#always_open_checkbox {
+  top: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+.text3 {
+  left: 22px;
+  top: 2px;
+  width: 268px;
+  height: 18px;
+  font-size: 11px;
+}
+
+#cancel_button {
+  left: 12px;
+  top: 151px;
+  width: 61px;
+  height: 28px;
+}
+
+#save_button {
+  left: 186px;
+  top: 151px;
+  width: 119px;
+  height: 28px;
+  --color: #3f9f3f00;
+}
+</style>

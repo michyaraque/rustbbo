@@ -1,0 +1,207 @@
+state.default {
+  --layout: illumina_light_button_multi_left;
+  --template: illumina_light_button_multi_left_template;
+}
+
+state.hovering {
+  --layout: illumina_light_button_multi_left;
+  --template: illumina_light_button_multi_left_hovering_template;
+}
+
+state.pressed {
+  --layout: illumina_light_button_multi_left;
+  --template: illumina_light_button_multi_left_pressed_template;
+}
+
+layout.illumina_light_button_multi_left {
+}
+
+layout.illumina_light_button_multi_left .button_top_left {
+  width: 4px;
+  height: 4px;
+}
+
+layout.illumina_light_button_multi_left .button_top_center {
+  left: 4px;
+  width: 11px;
+  height: 4px;
+  --horizontal: stretch;
+}
+
+layout.illumina_light_button_multi_left .button_center_left {
+  top: 4px;
+  width: 4px;
+  height: 10px;
+  --vertical: stretch;
+}
+
+layout.illumina_light_button_multi_left .button_center_center {
+  left: 4px;
+  top: 4px;
+  width: 11px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.illumina_light_button_multi_left .button_bottom_left {
+  top: 14px;
+  width: 4px;
+  height: 4px;
+  --vertical: move;
+}
+
+layout.illumina_light_button_multi_left .button_bottom_center {
+  left: 4px;
+  top: 14px;
+  width: 11px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.illumina_light_button_multi_left .button_center_left_curve {
+  left: 1px;
+  top: 13px;
+  width: 3px;
+  height: 5px;
+  --vertical: center;
+}
+
+layout.illumina_light_button_multi_left .button_etch_left {
+  top: 14px;
+  width: 4px;
+  height: 4px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_button_multi_left .button_etch_center {
+  left: 4px;
+  top: 18px;
+  width: 11px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_light_button_multi_left_template {
+  --image: illumina_light_button_multi_png;
+}
+
+template.illumina_light_button_multi_left_template .button_top_left {
+  --source: 3px 5px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_template .button_top_center {
+  --source: 10px 5px 1px 4px;
+}
+
+template.illumina_light_button_multi_left_template .button_center_left {
+  --source: 3px 9px 4px 10px;
+}
+
+template.illumina_light_button_multi_left_template .button_center_center {
+  --source: 10px 9px 1px 10px;
+}
+
+template.illumina_light_button_multi_left_template .button_bottom_left {
+  --source: 3px 19px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_template .button_bottom_center {
+  --source: 10px 19px 1px 4px;
+}
+
+template.illumina_light_button_multi_left_template .button_center_left_curve {
+  --source: 27px 6px 3px 5px;
+}
+
+template.illumina_light_button_multi_left_template .button_etch_left {
+  --source: 3px 52px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_template .button_etch_center {
+  --source: 10px 56px 1px 1px;
+}
+
+template.illumina_light_button_multi_left_hovering_template {
+  --image: illumina_light_button_multi_png;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_top_left {
+  --source: 3px 25px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_top_center {
+  --source: 10px 25px 1px 4px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_center_left {
+  --source: 3px 29px 4px 10px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_center_center {
+  --source: 10px 29px 1px 10px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_bottom_left {
+  --source: 3px 39px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_bottom_center {
+  --source: 10px 39px 1px 4px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_center_left_curve {
+  --source: 27px 14px 3px 5px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_etch_left {
+  --source: 3px 52px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_hovering_template .button_etch_center {
+  --source: 10px 56px 1px 1px;
+}
+
+template.illumina_light_button_multi_left_pressed_template {
+  --image: illumina_light_button_multi_png;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_top_left {
+  --source: 27px 25px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_top_center {
+  --source: 34px 25px 1px 4px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_center_left {
+  --source: 27px 29px 4px 10px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_center_center {
+  --source: 34px 29px 1px 10px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_bottom_left {
+  --source: 27px 39px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_bottom_center {
+  --source: 34px 39px 1px 4px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_center_left_curve {
+  --source: 30px 34px 1px 1px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_etch_left {
+  --source: 3px 52px 4px 4px;
+}
+
+template.illumina_light_button_multi_left_pressed_template .button_etch_center {
+  --source: 10px 56px 1px 1px;
+}

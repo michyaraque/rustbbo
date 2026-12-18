@@ -1,4 +1,5 @@
 mod strip;
+mod views;
 
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
@@ -30,7 +31,7 @@ pub struct FriendBarModule {
 }
 
 impl ModuleDef<Client> for FriendBarModule {
-    const MANIFEST: Manifest = Manifest::new("game_friend_bar")
+    const MANIFEST: Manifest = Manifest::new("game_friend_bar").views(views::VIEWS)
         .describe("Online friends along the bottom bar")
         .deps(&["client_toolbar"])
         .autoload(35)

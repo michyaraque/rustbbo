@@ -3,6 +3,7 @@ mod config;
 mod dialogs;
 mod incoming;
 mod stack;
+mod views;
 
 use std::collections::VecDeque;
 
@@ -38,7 +39,7 @@ pub struct Notifications {
 }
 
 impl ModuleDef<Client> for Notifications {
-    const MANIFEST: Manifest = Manifest::new("game_notifications")
+    const MANIFEST: Manifest = Manifest::new("game_notifications").views(views::VIEWS)
         .describe("Notification bubbles, message of the day and hotel alerts")
         .autoload(37)
         .packets(&PACKETS)

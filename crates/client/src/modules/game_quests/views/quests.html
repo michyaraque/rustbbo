@@ -1,0 +1,52 @@
+<ui-window theme="classic" id="quest_main_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${quests.list.caption}">
+  <ui-itemlist id="quest_list" class="fill" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <ui-scrollbar-vertical id="scroller" params="input_event_processor relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="quest_list">${navigator.title}</ui-scrollbar-vertical>
+  <div id="hc_info_cont" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move">
+    <span id="hc_info_text" class="skin-3 wrap" params="on_resize_align_middle use_parent_graphic_context" auto_size="left" etching_position="right" leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" spacing="0">You get double duckets as you are an HC member!</span>
+    <ui-button-thick id="get_hc_btn" class="skin-5" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${generic.get_hc}</ui-button-thick>
+  </div>
+</ui-window>
+
+<style>
+#quest_main_window {
+  width: 512px;
+  height: 448px;
+  --color: #418db0ff;
+}
+
+#quest_list {
+  left: 10px;
+  top: 7px;
+  width: 473px;
+  height: 362px;
+}
+
+#scroller {
+  left: 484px;
+  top: 7px;
+  width: 17px;
+  height: 362px;
+}
+
+#hc_info_cont {
+  left: 7px;
+  top: 370px;
+  width: 493px;
+  height: 36px;
+}
+
+#hc_info_text {
+  left: 7px;
+  top: 13px;
+  width: 349px;
+  height: 17px;
+}
+
+#get_hc_btn {
+  left: 368px;
+  top: 5px;
+  width: 107px;
+  height: 30px;
+  --color: #01a10100;
+}
+</style>

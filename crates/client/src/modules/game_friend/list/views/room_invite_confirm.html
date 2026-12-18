@@ -1,0 +1,64 @@
+<ui-window theme="classic" name="alert_%202" class="absolute frame1" params="input_event_processor mouse_dragging_target" title="${friendlist.invite.title}">
+  <ui-border id="border" params="input_event_processor mouse_dragging_target mouse_scaling_target">
+    <span id="invite_summary" class="text" embed_fonts="true" text_color="0">${friendlist.invite.summary}</span>
+    <input id="message_input" class="wrap text" always_show_selection="true" background="true" border="true" embed_fonts="true" mouse_wheel_enabled="true" text_color="0"/>
+    <span id="invite_note" class="text" embed_fonts="true" text_color="0">${friendlist.invite.note}</span>
+  </ui-border>
+  <button id="cancel" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.cancel}</button>
+  <ui-button-thick id="ok" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${friendlist.invite.send}</ui-button-thick>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter;
+  font-size: 9px;
+}
+
+.frame1 {
+  width: 211px;
+  height: 175px;
+}
+
+#border {
+  width: 199px;
+  height: 118px;
+}
+
+#invite_summary {
+  left: 10px;
+  top: 5px;
+  width: 180px;
+  height: 20px;
+}
+
+#message_input {
+  left: 10px;
+  top: 24px;
+  width: 180px;
+  height: 70px;
+}
+
+#invite_note {
+  left: 10px;
+  top: 98px;
+  width: 180px;
+  height: 20px;
+}
+
+#cancel {
+  left: 139px;
+  top: 122px;
+  width: 60px;
+  height: 21px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#ok {
+  top: 122px;
+  width: 60px;
+  height: 21px;
+  min-width: 60px;
+  max-width: 60px;
+}
+</style>

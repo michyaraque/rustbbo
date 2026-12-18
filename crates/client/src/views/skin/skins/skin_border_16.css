@@ -1,0 +1,331 @@
+state.default {
+  --layout: border_16;
+  --template: border_16;
+}
+
+state.active {
+  --layout: border_16;
+  --template: border_16;
+}
+
+layout.border_16 {
+}
+
+layout.border_16 .dark_top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.border_16 .dark_top_center {
+  left: 6px;
+  width: 4px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.border_16 .dark_top_right {
+  left: 10px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.border_16 .dark_mid_left {
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  --vertical: stretch;
+}
+
+layout.border_16 .dark_mid_center {
+  left: 6px;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_16 .dark_mid_right {
+  left: 10px;
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_16 .dark_btm_left {
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.border_16 .dark_btm_center {
+  left: 6px;
+  top: 10px;
+  width: 4px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_16 .dark_btm_right {
+  left: 10px;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.border_16 .mid_top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.border_16 .mid_top_center {
+  left: 6px;
+  width: 4px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.border_16 .mid_top_right {
+  left: 10px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.border_16 .mid_mid_left {
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  --vertical: stretch;
+}
+
+layout.border_16 .mid_mid_center {
+  left: 6px;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_16 .mid_mid_right {
+  left: 10px;
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_16 .mid_btm_left {
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.border_16 .mid_btm_center {
+  left: 6px;
+  top: 10px;
+  width: 4px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_16 .mid_btm_right {
+  left: 10px;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.border_16 .light_top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.border_16 .light_top_center {
+  left: 6px;
+  width: 4px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.border_16 .light_top_right {
+  left: 10px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.border_16 .light_mid_left {
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  --vertical: stretch;
+}
+
+layout.border_16 .light_mid_center {
+  left: 6px;
+  top: 6px;
+  width: 4px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_16 .light_mid_right {
+  left: 10px;
+  top: 6px;
+  width: 6px;
+  height: 4px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_16 .light_btm_left {
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.border_16 .light_btm_center {
+  left: 6px;
+  top: 10px;
+  width: 4px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_16 .light_btm_right {
+  left: 10px;
+  top: 10px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_16 {
+  --image: habbo_border_hsv_layers2_png;
+}
+
+template.border_16 .dark_top_left {
+  --source: 2px 2px 6px 6px;
+}
+
+template.border_16 .dark_top_center {
+  --source: 8px 2px 4px 6px;
+}
+
+template.border_16 .dark_top_right {
+  --source: 12px 2px 6px 6px;
+}
+
+template.border_16 .dark_mid_left {
+  --source: 2px 8px 6px 4px;
+}
+
+template.border_16 .dark_mid_center {
+  --source: 8px 8px 4px 4px;
+}
+
+template.border_16 .dark_mid_right {
+  --source: 12px 8px 6px 4px;
+}
+
+template.border_16 .dark_btm_left {
+  --source: 2px 12px 6px 6px;
+}
+
+template.border_16 .dark_btm_center {
+  --source: 8px 12px 4px 6px;
+}
+
+template.border_16 .dark_btm_right {
+  --source: 12px 12px 6px 6px;
+}
+
+template.border_16 .mid_top_left {
+  --source: 2px 22px 6px 6px;
+}
+
+template.border_16 .mid_top_center {
+  --source: 8px 22px 4px 6px;
+}
+
+template.border_16 .mid_top_right {
+  --source: 12px 22px 6px 6px;
+}
+
+template.border_16 .mid_mid_left {
+  --source: 2px 28px 6px 4px;
+}
+
+template.border_16 .mid_mid_center {
+  --source: 8px 28px 4px 4px;
+}
+
+template.border_16 .mid_mid_right {
+  --source: 12px 28px 6px 4px;
+}
+
+template.border_16 .mid_btm_left {
+  --source: 2px 32px 6px 6px;
+}
+
+template.border_16 .mid_btm_center {
+  --source: 8px 32px 4px 6px;
+}
+
+template.border_16 .mid_btm_right {
+  --source: 12px 32px 6px 6px;
+}
+
+template.border_16 .light_top_left {
+  --source: 22px 2px 6px 6px;
+}
+
+template.border_16 .light_top_center {
+  --source: 28px 2px 4px 6px;
+}
+
+template.border_16 .light_top_right {
+  --source: 32px 2px 6px 6px;
+}
+
+template.border_16 .light_mid_left {
+  --source: 22px 8px 6px 4px;
+}
+
+template.border_16 .light_mid_center {
+  --source: 28px 8px 4px 4px;
+}
+
+template.border_16 .light_mid_right {
+  --source: 32px 8px 6px 4px;
+}
+
+template.border_16 .light_btm_left {
+  --source: 22px 12px 6px 6px;
+}
+
+template.border_16 .light_btm_center {
+  --source: 28px 12px 4px 6px;
+}
+
+template.border_16 .light_btm_right {
+  --source: 32px 12px 6px 6px;
+}

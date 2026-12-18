@@ -1,0 +1,232 @@
+state.default {
+  --layout: frame;
+  --template: default_frame;
+}
+
+layout.null {
+}
+
+layout.null .null {
+  width: 10px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.frame {
+}
+
+layout.frame .top_left {
+  width: 13px;
+  height: 13px;
+}
+
+layout.frame .top_center {
+  left: 13px;
+  width: 1px;
+  height: 13px;
+  --horizontal: stretch;
+}
+
+layout.frame .top_right {
+  left: 14px;
+  width: 13px;
+  height: 13px;
+  --horizontal: move;
+}
+
+layout.frame .center_left {
+  top: 13px;
+  width: 13px;
+  height: 20px;
+  --vertical: stretch;
+}
+
+layout.frame .center_center {
+  left: 13px;
+  top: 13px;
+  width: 1px;
+  height: 20px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.frame .center_right {
+  left: 14px;
+  top: 13px;
+  width: 13px;
+  height: 20px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.frame .bottom_left {
+  top: 33px;
+  width: 13px;
+  height: 13px;
+  --vertical: move;
+}
+
+layout.frame .bottom_center {
+  left: 13px;
+  top: 33px;
+  width: 1px;
+  height: 13px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.frame .bottom_right {
+  left: 14px;
+  top: 33px;
+  width: 13px;
+  height: 13px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.frame .shine_top_left {
+  left: 1px;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+  --colorize: false;
+}
+
+layout.frame .shine_top_center {
+  left: 8px;
+  top: 2px;
+  width: 11px;
+  height: 1px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.frame .shine_top_right {
+  left: 19px;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.frame .shine_center_left {
+  left: 2px;
+  top: 8px;
+  width: 1px;
+  height: 30px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame .shine_center_right {
+  left: 24px;
+  top: 8px;
+  width: 1px;
+  height: 31px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame .shine_bottom_left {
+  left: 1px;
+  top: 38px;
+  width: 7px;
+  height: 7px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame .shine_bottom_center {
+  left: 8px;
+  top: 43px;
+  width: 12px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame .shine_bottom_right {
+  left: 20px;
+  top: 39px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.default_frame {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_frame .top_left {
+  --source: 0 0 13px 13px;
+}
+
+template.default_frame .top_center {
+  --source: 13px 0 1px 13px;
+}
+
+template.default_frame .top_right {
+  --source: 14px 0 13px 13px;
+}
+
+template.default_frame .center_left {
+  --source: 0 13px 13px 1px;
+}
+
+template.default_frame .center_center {
+  --source: 13px 13px 1px 1px;
+}
+
+template.default_frame .center_right {
+  --source: 14px 13px 13px 1px;
+}
+
+template.default_frame .bottom_left {
+  --source: 0 14px 13px 13px;
+}
+
+template.default_frame .bottom_center {
+  --source: 13px 14px 1px 13px;
+}
+
+template.default_frame .bottom_right {
+  --source: 14px 14px 13px 13px;
+}
+
+template.default_frame .shine_top_left {
+  --source: 59px 1px 7px 7px;
+}
+
+template.default_frame .shine_top_center {
+  --source: 66px 2px 1px 1px;
+}
+
+template.default_frame .shine_top_right {
+  --source: 77px 1px 7px 7px;
+}
+
+template.default_frame .shine_center_left {
+  --source: 60px 8px 1px 1px;
+}
+
+template.default_frame .shine_center_right {
+  --source: 82px 8px 1px 1px;
+}
+
+template.default_frame .shine_bottom_left {
+  --source: 59px 19px 7px 7px;
+}
+
+template.default_frame .shine_bottom_center {
+  --source: 66px 24px 1px 1px;
+}
+
+template.default_frame .shine_bottom_right {
+  --source: 78px 20px 6px 6px;
+}

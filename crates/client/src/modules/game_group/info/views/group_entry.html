@@ -1,0 +1,66 @@
+<div theme="classic" id="group_entry_container" class="absolute" params="use_parent_graphic_context">
+  <img id="bg_selected_bitmap" src="${image.library.questing.url}achievement_active.png" params="use_parent_graphic_context"/>
+  <img id="bg_unselected_bitmap" src="${image.library.questing.url}achievement_inactive.png" params="input_event_processor use_parent_graphic_context"/>
+  <ui-widget id="group_pic_bitmap" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+  <ui-region id="bg_region" params="input_event_processor use_parent_graphic_context"/>
+  <ui-region id="clear_favourite" title="${group.clearfavourite}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+    <img name="icon" src="extended_profile_clear_favourite" class="static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="make_favourite" title="${group.makefavourite}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+    <img name="icon" src="extended_profile_make_favourite" class="static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+</div>
+
+<style>
+#group_entry_container {
+  width: 62px;
+  height: 60px;
+  --color: #c9c9c900;
+}
+
+#bg_selected_bitmap {
+  width: 62px;
+  height: 60px;
+}
+
+#bg_unselected_bitmap {
+  width: 62px;
+  height: 60px;
+}
+
+#group_pic_bitmap {
+  left: 11px;
+  top: 10px;
+  width: 40px;
+  height: 40px;
+}
+
+#bg_region {
+  width: 62px;
+  height: 60px;
+}
+
+#clear_favourite {
+  left: 1px;
+  top: 1px;
+  width: 18px;
+  height: 16px;
+}
+
+.static-bitmap1 {
+  width: 18px;
+  height: 16px;
+}
+
+#make_favourite {
+  left: 1px;
+  top: 1px;
+  width: 18px;
+  height: 16px;
+}
+
+.static-bitmap2 {
+  width: 18px;
+  height: 16px;
+}
+</style>

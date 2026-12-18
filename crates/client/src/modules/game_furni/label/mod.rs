@@ -1,5 +1,6 @@
 mod settings;
 mod view;
+mod views;
 
 use ahash::AHashMap;
 use framework::{Manifest, Module, ModuleDef};
@@ -33,7 +34,7 @@ fn save(ctx: &mut Ctx, id: i32, text: Option<String>) {
 }
 
 impl ModuleDef<Client> for FurniLabelWidget {
-    const MANIFEST: Manifest = Manifest::new(NAME).describe("Wired label bubbles over furni").deps(&["game_furni"]).layer(85);
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Wired label bubbles over furni").deps(&["game_furni"]).layer(85);
 }
 
 fn can_view(state: &State, label: Option<&FurnitureLabel>) -> bool {

@@ -50,16 +50,37 @@ impl HistoryList {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ui::layout::Layout;
 
-    const FRAME: &str = r#"<layout><window><border x="0" y="0" width="152" height="97" params="0" style="2"/></window></layout>"#;
-    const ITEM_XML: &str = r#"<layout><window><region x="0" y="0" width="169" height="24" params="1" style="3"><children>
-        <label x="3" y="3" width="145" height="17" params="16" style="3" name="room_name" caption="x"/></children></region></window></layout>"#;
+    const FRAME_HTML: &str = r#"<ui-border theme="classic" class="absolute skin-2 border1"/>
+
+        <style>
+        .border1 {
+          width: 152px;
+          height: 97px;
+        }
+        </style>"#;
+    const ITEM_HTML: &str = r#"<ui-region theme="classic" class="absolute skin-3 region1" params="input_event_processor">
+          <label id="room_name" class="skin-3" params="use_parent_graphic_context">x</label>
+        </ui-region>
+
+        <style>
+        .region1 {
+          width: 169px;
+          height: 24px;
+        }
+
+        #room_name {
+          left: 3px;
+          top: 3px;
+          width: 145px;
+          height: 17px;
+        }
+        </style>"#;
 
     #[test]
     fn items_stack_with_padding_and_map_back_to_flats() {
-        let frame = Layout::parse(FRAME, |_| None).unwrap().root;
-        let item = Layout::parse(ITEM_XML, |_| None).unwrap().root;
+        let frame = crate::views::fixture(FRAME_HTML);
+        let item = crate::views::fixture(ITEM_HTML);
         let mut list = HistoryList::new(&frame);
         list.populate(&item, &[]);
         assert_eq!(list.window.root.rect.h, 10);

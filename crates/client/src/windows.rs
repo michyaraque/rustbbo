@@ -13,19 +13,14 @@ use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{self, Antialias, FontFace, Style, TextCache};
 
-struct StoreSkins<'a> {
-    assets: &'a AssetStore,
-    missing: std::cell::RefCell<Vec<String>>,
-}
+struct ThemeSkins<'a>(&'a UiContent);
 
-impl Skins for StoreSkins<'_> {
+impl Skins for ThemeSkins<'_> {
     fn skin(&self, asset: &str) -> Option<&Skin> {
-        self.assets.skin(asset)
+        self.0.skins.get(asset)
     }
 
-    fn request(&self, asset: &str) {
-        self.missing.borrow_mut().push(asset.to_string());
-    }
+    fn request(&self, _: &str) {}
 }
 
 pub struct WindowPainter<'a> {
@@ -450,8 +445,8 @@ impl<'a> WindowPainter<'a> {
 
     fn draw(&mut self, root: &Node, origin: (i32, i32)) -> bool {
         let mut wanted_images = Vec::new();
-        let missing_skins = {
-            let skins = StoreSkins { assets: self.assets, missing: Default::default() };
+        {
+            let skins = ThemeSkins(self.ui);
             let mut commands = Vec::new();
             Painter::new(&self.ui.theme, &skins).with_skeletons(self.holes.enabled).paint(root, origin, &mut commands);
             let mut clip = None;
@@ -533,16 +528,12 @@ impl<'a> WindowPainter<'a> {
                     }
                 }
             }
-            skins.missing.into_inner()
-        };
+        }
         let assets = &*self.assets;
-        let complete = wanted_images.iter().chain(&missing_skins).all(|asset| assets.is_failed(asset));
+        let complete = wanted_images.iter().all(|asset| assets.is_failed(asset));
         let ui = self.ui;
         for asset in wanted_images {
             self.assets.request_image(&asset, || ui.url(&asset));
-        }
-        for asset in missing_skins {
-            self.assets.request_skin(&asset, || ui.url(&asset));
         }
         complete
     }

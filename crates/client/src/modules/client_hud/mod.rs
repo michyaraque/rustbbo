@@ -1,5 +1,6 @@
 mod habbicons;
 mod styles;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
@@ -79,7 +80,7 @@ impl HelpButton {
 }
 
 impl ModuleDef<Client> for Hud {
-    const MANIFEST: Manifest = Manifest::new(NAME).describe("Status line and the room chat input window").autoload(20).layer(100);
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Status line and the room chat input window").autoload(20).layer(100);
 }
 
 impl Hud {

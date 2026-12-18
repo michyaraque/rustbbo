@@ -4,6 +4,7 @@ mod lists;
 mod registry;
 mod report;
 mod view;
+mod views;
 
 use std::time::Duration;
 
@@ -64,7 +65,7 @@ pub struct Help {
 }
 
 impl ModuleDef<Client> for Help {
-    const MANIFEST: Manifest = Manifest::new("game_help")
+    const MANIFEST: Manifest = Manifest::new("game_help").views(views::VIEWS)
         .describe("Help window and call for help reports")
         .autoload(39)
         .packets(&[

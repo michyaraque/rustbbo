@@ -1,0 +1,21 @@
+state.default {
+  --layout: header_3;
+  --template: default_header_mode;
+}
+
+layout.header_3 {
+}
+
+layout.header_3 .header_center {
+  width: 6px;
+  height: 20px;
+  --horizontal: stretch;
+}
+
+template.default_header_mode {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_header_mode .header_center {
+  --source: 20px 15px 6px 5px;
+}

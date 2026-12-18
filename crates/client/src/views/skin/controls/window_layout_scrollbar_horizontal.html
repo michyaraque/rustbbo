@@ -1,0 +1,37 @@
+<div theme="classic" class="absolute container1">
+  <ui-scrollbar-slider-button-left id="decrement" class="skin-inherit" tags="_EXCLUDE,_INTERNAL,decrement" params="input_event_processor use_parent_graphic_context"/>
+  <ui-scrollbar-slider-track-horizontal id="slider_track" class="skin-inherit" tags="_EXCLUDE,_INTERNAL,slider_track" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-scrollbar-slider-bar-horizontal id="slider_bar" class="skin-inherit" tags="_EXCLUDE,_INTERNAL,slider_bar" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target"/>
+  </ui-scrollbar-slider-track-horizontal>
+  <ui-scrollbar-slider-button-right id="increment" class="skin-inherit" tags="_EXCLUDE,_INTERNAL,increment" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move"/>
+</div>
+
+<style>
+.container1 {
+  width: 56px;
+  height: 17px;
+}
+
+#decrement {
+  width: 16px;
+  height: 17px;
+}
+
+#slider_track {
+  left: 16px;
+  width: 24px;
+  height: 17px;
+}
+
+#slider_bar {
+  width: 24px;
+  height: 17px;
+  min-width: 12px;
+}
+
+#increment {
+  left: 40px;
+  width: 16px;
+  height: 17px;
+}
+</style>

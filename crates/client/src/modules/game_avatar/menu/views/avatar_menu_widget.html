@@ -1,0 +1,1642 @@
+<ui-bubble theme="classic" class="absolute bubble bubble1" params="mouse_dragging_trigger bound_to_parent_rect on_resize_align_bottom" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">
+  <div id="border" class="bubble" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <ui-region id="profile_link" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+      <span id="name" class="u-bold text" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">my_name_here</span>
+      <img id="relationship_status" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-itemlist-vertical id="buttons" params="use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+      <div id="open_profile" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button1" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text1" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.open_profile}</span>
+        </ui-container-button>
+      </div>
+      <div id="friend" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button2" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text2" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.friend}</span>
+        </ui-container-button>
+      </div>
+      <div id="invite_to_group" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button3" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text3" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.invite_to_group}</span>
+        </ui-container-button>
+      </div>
+      <div id="trade" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button4" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text4" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.trade}</span>
+        </ui-container-button>
+      </div>
+      <div id="whisper" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button5" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text5" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.whisper}</span>
+        </ui-container-button>
+      </div>
+      <div id="respect" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button6" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text6" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.respect}</span>
+        </ui-container-button>
+      </div>
+      <div id="replenish_respect" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button7" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text7" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.replenish_respect}</span>
+          <img src="pursearea_duckets_icon" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+      </div>
+      <div id="blow" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button8" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text8" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">infostand.button.blow</span>
+        </ui-container-button>
+      </div>
+      <div id="perform" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button9" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text9" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.link.perform}</span>
+          <ui-icon name="icon" class="skin-5 icon1" tags="arrow_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+        </ui-container-button>
+      </div>
+      <div id="relationship" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button10" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text10" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.link.relationship}</span>
+          <ui-icon name="icon" class="skin-5 icon2" tags="arrow_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+        </ui-container-button>
+      </div>
+      <div id="kick" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button11" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text11" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.kick}</span>
+        </ui-container-button>
+      </div>
+      <div id="mute" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button12" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text12" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute}</span>
+          <ui-icon name="icon" class="skin-5 icon3" tags="arrow_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+        </ui-container-button>
+      </div>
+      <div id="mute_2min" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button13" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text13" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_2min}</span>
+        </ui-container-button>
+      </div>
+      <div id="mute_5min" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button14" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text14" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_5min}</span>
+        </ui-container-button>
+      </div>
+      <div id="mute_10min" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button15" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text15" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_10min}</span>
+        </ui-container-button>
+      </div>
+      <div id="ban_with_duration" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button16" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text16" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.ban}</span>
+          <ui-icon name="icon" class="skin-5 icon4" tags="arrow_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+        </ui-container-button>
+      </div>
+      <div id="ban_hour" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button17" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text17" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.ban_hour}</span>
+        </ui-container-button>
+      </div>
+      <div id="ban_day" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button18" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text18" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.ban_day}</span>
+        </ui-container-button>
+      </div>
+      <div id="perm_ban" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button19" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text19" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.perm_ban}</span>
+        </ui-container-button>
+      </div>
+      <div id="give_rights" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button20" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text20" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.giverights}</span>
+        </ui-container-button>
+      </div>
+      <div id="remove_rights" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button21" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text21" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.removerights}</span>
+        </ui-container-button>
+      </div>
+      <div id="unignore" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button22" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text22" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.unignore}</span>
+        </ui-container-button>
+      </div>
+      <div id="ignore" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button23" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text23" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.ignore}</span>
+        </ui-container-button>
+      </div>
+      <div id="report" class="skin-3 container" tags="moderate" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button24" tags="moderate" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text24" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.report}</span>
+        </ui-container-button>
+      </div>
+      <div id="moderate" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button25" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text25" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.link.moderate}</span>
+          <ui-icon name="icon" class="skin-5 icon5" tags="arrow_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+        </ui-container-button>
+      </div>
+      <ui-itemgrid-vertical id="relationship_grid" tags="grid" params="use_parent_graphic_context relative_horizontal_scale_strech" scale_to_fit_items="true" spacing="1">
+        <div id="relationship_heart" params="use_parent_graphic_context">
+          <ui-container-button name="button" class="container-button container-button26" params="input_event_processor use_parent_graphic_context">
+            <img src="relationship_status_heart" class="skin-3 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false">1</img>
+          </ui-container-button>
+        </div>
+        <div id="relationship_smile" params="use_parent_graphic_context">
+          <ui-container-button name="button" class="container-button container-button27" params="input_event_processor use_parent_graphic_context">
+            <img src="relationship_status_smile" class="skin-3 static-bitmap3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false">2</img>
+          </ui-container-button>
+        </div>
+        <div id="relationship_bobba" params="use_parent_graphic_context">
+          <ui-container-button name="button" class="container-button container-button28" params="input_event_processor use_parent_graphic_context">
+            <img src="relationship_status_bobba" class="skin-3 static-bitmap4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false">3</img>
+          </ui-container-button>
+        </div>
+      </ui-itemgrid-vertical>
+      <div id="no_relationship" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button29" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text26" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.clear_relationship}</span>
+        </ui-container-button>
+      </div>
+      <div id="actions" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button30" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text27" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.link.actions}</span>
+          <ui-icon name="icon" class="skin-4 icon6" tags="arrow_left" params="use_parent_graphic_context"/>
+        </ui-container-button>
+      </div>
+      <div id="pass_handitem" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button31" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text28" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.pass_hand_item}</span>
+        </ui-container-button>
+      </div>
+      <div id="change_bot_name" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button32" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular underline text text29" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.change_bot_name}</span>
+        </ui-container-button>
+      </div>
+      <div id="dress_up" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button33" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text30" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.dress_up}</span>
+        </ui-container-button>
+      </div>
+      <div id="setup_chat" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button34" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text31" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.setup_chat}</span>
+        </ui-container-button>
+      </div>
+      <div id="random_walk" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button35" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text32" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.random_walk}</span>
+        </ui-container-button>
+      </div>
+      <div id="dance" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button36" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text33" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.dance}</span>
+        </ui-container-button>
+      </div>
+      <div id="pick" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button37" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text34" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.pick_up}</span>
+        </ui-container-button>
+      </div>
+      <div id="nux_proceed_1" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+        <ui-container-button name="button" class="skin-3 container-button container-button38" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text35" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.nux.proceed}</span>
+        </ui-container-button>
+      </div>
+      <div id="nux_take_tour" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button39" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text36" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.nux.take.tour}</span>
+        </ui-container-button>
+      </div>
+      <div id="nux_again" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button40" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text37" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.nux.again}</span>
+        </ui-container-button>
+      </div>
+      <div id="nux_restart" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button41" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text38" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">NUX RESTART</span>
+        </ui-container-button>
+      </div>
+      <div id="nux_next_day" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button42" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text39" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">NUX NEXT DAY</span>
+        </ui-container-button>
+      </div>
+      <div id="link_template" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+        <ui-container-button name="button" class="skin-3 container-button container-button43" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text40" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">PH</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button44" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text41" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.link.ambassador}</span>
+          <ui-icon name="icon" class="skin-5 icon7" tags="arrow_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_alert" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button45" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text42" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.ambassador.alert}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_kick" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button46" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text43" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.kick}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_2min" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button47" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text44" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_2min}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_10min" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button48" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text45" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_10min}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_15min" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button49" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text46" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_15min}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_60min" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button50" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text47" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_60min}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_18hour" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button51" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text48" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_18hour}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_36hour" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button52" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text49" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_36hour}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_mute_72hour" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button53" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text50" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mute_72hour}</span>
+        </ui-container-button>
+      </div>
+      <div id="ambassador_unmute" class="skin-3 container" tags="ambassador" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button54" tags="ambassador" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text-2 text51" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.unmute}</span>
+        </ui-container-button>
+      </div>
+      <div id="donate_to_all" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button55" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular underline text text52" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.dta}</span>
+        </ui-container-button>
+      </div>
+      <div id="donate_to_user" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button56" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular underline text text53" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.widget.dtu}</span>
+        </ui-container-button>
+      </div>
+      <div id="wired_inspect" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button57" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text54" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.wired_inspect}</span>
+        </ui-container-button>
+      </div>
+    </ui-itemlist-vertical>
+    <ui-region id="minimize" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+      <ui-icon name="icon" class="skin-7 icon8" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+</ui-bubble>
+
+<style>
+.bubble {
+  --color: #6e6b6700;
+}
+
+.text {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.container {
+  --color: #00000000;
+}
+
+.container-button {
+  --color: #2d2a2700;
+}
+
+.text-2 {
+  font-size: 11px;
+  color: #ff8133;
+}
+
+.bubble1 {
+  top: -705px;
+  width: 151px;
+  height: 1489px;
+}
+
+#border {
+  width: 143px;
+  height: 1485px;
+}
+
+#profile_link {
+  top: 7px;
+  width: 143px;
+  height: 16px;
+}
+
+#name {
+  left: 31px;
+  width: 80px;
+  height: 16px;
+}
+
+#relationship_status {
+  left: 5px;
+  top: 1px;
+  width: 16px;
+  height: 14px;
+}
+
+.background1 {
+  left: 2px;
+  top: 27px;
+  width: 139px;
+  height: 1px;
+  background-color: #000000ff;
+}
+
+#buttons {
+  left: 2px;
+  top: 28px;
+  width: 139px;
+  height: 1429px;
+}
+
+#open_profile {
+  left: 1px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button1 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text1 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#friend {
+  left: 1px;
+  top: 27px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button2 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text2 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#invite_to_group {
+  left: 1px;
+  top: 54px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button3 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text3 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#trade {
+  left: 1px;
+  top: 81px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button4 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text4 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#whisper {
+  left: 1px;
+  top: 108px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button5 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text5 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#respect {
+  left: 1px;
+  top: 135px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button6 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text6 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#replenish_respect {
+  left: 1px;
+  top: 162px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button7 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text7 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.static-bitmap1 {
+  left: 110px;
+  top: 10px;
+  width: 15px;
+  height: 15px;
+}
+
+#blow {
+  left: 1px;
+  top: 189px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button8 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text8 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#perform {
+  left: 1px;
+  top: 216px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button9 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text9 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon1 {
+  left: 128px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#relationship {
+  left: 1px;
+  top: 243px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button10 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text10 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon2 {
+  left: 128px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#kick {
+  left: 1px;
+  top: 270px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button11 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text11 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#mute {
+  left: 1px;
+  top: 297px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button12 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text12 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon3 {
+  left: 128px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#mute_2min {
+  left: 1px;
+  top: 324px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button13 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text13 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#mute_5min {
+  left: 1px;
+  top: 351px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button14 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text14 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#mute_10min {
+  left: 1px;
+  top: 378px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button15 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text15 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ban_with_duration {
+  left: 1px;
+  top: 405px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button16 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text16 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon4 {
+  left: 128px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#ban_hour {
+  left: 1px;
+  top: 432px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button17 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text17 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ban_day {
+  left: 1px;
+  top: 459px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button18 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text18 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#perm_ban {
+  left: 1px;
+  top: 486px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button19 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text19 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#give_rights {
+  left: 1px;
+  top: 513px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button20 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text20 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#remove_rights {
+  left: 1px;
+  top: 540px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button21 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text21 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#unignore {
+  left: 1px;
+  top: 567px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button22 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text22 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ignore {
+  left: 1px;
+  top: 594px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button23 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text23 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#report {
+  left: 1px;
+  top: 621px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button24 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text24 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#moderate {
+  left: 1px;
+  top: 648px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button25 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text25 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon5 {
+  left: 128px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#relationship_grid {
+  left: 1px;
+  top: 675px;
+  width: 137px;
+  height: 25px;
+}
+
+#relationship_heart {
+  width: 45px;
+  height: 25px;
+}
+
+.container-button26 {
+  left: -3px;
+  top: -3px;
+  width: 49px;
+  height: 29px;
+}
+
+.static-bitmap2 {
+  top: 7px;
+  width: 49px;
+  height: 17px;
+}
+
+#relationship_smile {
+  width: 45px;
+  height: 25px;
+}
+
+.container-button27 {
+  left: -3px;
+  top: -3px;
+  width: 49px;
+  height: 29px;
+}
+
+.static-bitmap3 {
+  top: 7px;
+  width: 49px;
+  height: 17px;
+}
+
+#relationship_bobba {
+  width: 45px;
+  height: 25px;
+}
+
+.container-button28 {
+  left: -3px;
+  top: -3px;
+  width: 49px;
+  height: 29px;
+}
+
+.static-bitmap4 {
+  top: 7px;
+  width: 49px;
+  height: 17px;
+}
+
+#no_relationship {
+  left: 1px;
+  top: 701px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button29 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text26 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#actions {
+  left: 1px;
+  top: 728px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button30 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text27 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon6 {
+  left: 10px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#pass_handitem {
+  left: 1px;
+  top: 755px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button31 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text28 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#change_bot_name {
+  left: 1px;
+  top: 782px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button32 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text29 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#dress_up {
+  left: 1px;
+  top: 809px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button33 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text30 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#setup_chat {
+  left: 1px;
+  top: 836px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button34 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text31 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#random_walk {
+  left: 1px;
+  top: 863px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button35 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text32 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#dance {
+  left: 1px;
+  top: 890px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button36 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text33 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#pick {
+  left: 1px;
+  top: 917px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button37 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text34 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#nux_proceed_1 {
+  left: 1px;
+  top: 971px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button38 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text35 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#nux_take_tour {
+  left: 1px;
+  top: 944px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button39 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text36 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#nux_again {
+  left: 1px;
+  top: 971px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button40 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text37 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#nux_restart {
+  left: 1px;
+  top: 998px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button41 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text38 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#nux_next_day {
+  left: 1px;
+  top: 1025px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button42 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text39 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#link_template {
+  left: 1px;
+  top: 971px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button43 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text40 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador {
+  left: 1px;
+  top: 1052px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button44 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text41 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+.icon7 {
+  left: 128px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#ambassador_alert {
+  left: 1px;
+  top: 1079px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button45 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text42 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_kick {
+  left: 1px;
+  top: 1106px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button46 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text43 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_2min {
+  left: 1px;
+  top: 1133px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button47 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text44 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_10min {
+  left: 1px;
+  top: 1160px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button48 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text45 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_15min {
+  left: 1px;
+  top: 1187px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button49 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text46 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_60min {
+  left: 1px;
+  top: 1214px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button50 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text47 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_18hour {
+  left: 1px;
+  top: 1241px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button51 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text48 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_36hour {
+  left: 1px;
+  top: 1268px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button52 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text49 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_mute_72hour {
+  left: 1px;
+  top: 1295px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button53 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text50 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#ambassador_unmute {
+  left: 1px;
+  top: 1322px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button54 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text51 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#donate_to_all {
+  left: 1px;
+  top: 1349px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button55 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text52 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#donate_to_user {
+  left: 1px;
+  top: 1376px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button56 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text53 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#wired_inspect {
+  left: 1px;
+  top: 1403px;
+  width: 137px;
+  height: 26px;
+}
+
+.container-button57 {
+  left: -3px;
+  top: -4px;
+  width: 143px;
+  height: 35px;
+}
+
+.text54 {
+  left: 3px;
+  top: 9px;
+  width: 137px;
+  height: 16px;
+}
+
+#minimize {
+  left: 3px;
+  top: 1458px;
+  width: 136px;
+  height: 18px;
+}
+
+.icon8 {
+  left: 62px;
+  top: 7px;
+  width: 12px;
+  height: 11px;
+}
+</style>

@@ -1,0 +1,300 @@
+<ui-bubble theme="classic" class="absolute bubble bubble1" params="mouse_dragging_trigger bound_to_parent_rect on_resize_align_bottom" margin_bottom="4" margin_left="4" margin_right="4" margin_top="8">
+  <div id="border" class="bubble" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <ui-region id="profile_link">
+      <span id="name" class="u-bold wrap text" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Incarnatus Hairbullis</span>
+    </ui-region>
+    <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-itemlist-vertical id="buttons" params="relative_horizontal_scale_center use_parent_graphic_context expand_to_accommodate_children reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+      <div id="mount" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button1" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text1" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.mount}</span>
+        </ui-container-button>
+      </div>
+      <div id="dismount" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button2" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text2" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.dismount}</span>
+        </ui-container-button>
+      </div>
+      <div id="respect" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button3" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text3" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.petrespect}</span>
+        </ui-container-button>
+      </div>
+      <div id="treat" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button4" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text4" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.pettreat}</span>
+        </ui-container-button>
+      </div>
+      <div id="pass_handitem" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button5" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text5" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.give_handitem_to_pet}</span>
+        </ui-container-button>
+      </div>
+      <div id="pick_up" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button6" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text6" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.pickup}</span>
+        </ui-container-button>
+      </div>
+      <div id="more" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button7" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text7" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.link.more}</span>
+          <ui-icon name="icon" class="skin-5 icon1" tags="arrow_right" params="use_parent_graphic_context"/>
+        </ui-container-button>
+      </div>
+      <div id="wired_inspect" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button8" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text8" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${infostand.button.wired_inspect}</span>
+        </ui-container-button>
+      </div>
+    </ui-itemlist-vertical>
+    <ui-region id="minimize" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <ui-icon name="icon" class="skin-7 icon2" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+</ui-bubble>
+
+<style>
+.bubble {
+  --color: #6e6b6700;
+}
+
+.text {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.container {
+  --color: #00000000;
+}
+
+.container-button {
+  --color: #2d2a2700;
+}
+
+.bubble1 {
+  top: 28px;
+  width: 115px;
+  height: 275px;
+}
+
+#border {
+  width: 107px;
+  height: 265px;
+}
+
+#profile_link {
+  top: -1px;
+  width: 107px;
+  height: 28px;
+  max-height: 28px;
+}
+
+#name {
+  width: 107px;
+  height: 28px;
+  max-height: 28px;
+}
+
+.background1 {
+  left: 2px;
+  top: 27px;
+  width: 103px;
+  height: 1px;
+  background-color: #000000ff;
+}
+
+#buttons {
+  left: 2px;
+  top: 28px;
+  width: 103px;
+  height: 215px;
+}
+
+#mount {
+  left: 1px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button1 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text1 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#dismount {
+  left: 1px;
+  top: 27px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button2 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text2 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#respect {
+  left: 1px;
+  top: 54px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button3 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text3 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#treat {
+  left: 1px;
+  top: 81px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button4 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text4 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#pass_handitem {
+  left: 1px;
+  top: 108px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button5 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text5 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#pick_up {
+  left: 1px;
+  top: 135px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button6 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text6 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#more {
+  left: 1px;
+  top: 162px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button7 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text7 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+.icon1 {
+  left: 92px;
+  top: 12px;
+  width: 5px;
+  height: 10px;
+}
+
+#wired_inspect {
+  left: 1px;
+  top: 189px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button8 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text8 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#minimize {
+  left: 4px;
+  top: 241px;
+  width: 100px;
+  height: 18px;
+}
+
+.icon2 {
+  left: 45px;
+  top: 7px;
+  width: 13px;
+  height: 10px;
+}
+</style>

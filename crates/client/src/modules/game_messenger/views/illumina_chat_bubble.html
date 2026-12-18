@@ -1,0 +1,140 @@
+<div theme="classic" class="absolute container1" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech">
+  <div class="container2" params="use_parent_graphic_context">
+    <ui-widget id="user_avatar" params="use_parent_graphic_context" widget_type="avatar_image"/>
+  </div>
+  <img id="arrow_point" src="illumina_light_bubble_chat_arrow_png" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+  <ui-itemlist-vertical id="bubble_wrapper" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+    <ui-region id="user_name_region" class="skin-100" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+      <label id="user_name" class="skin-100 il-border" params="use_parent_graphic_context">USER:</label>
+    </ui-region>
+    <ui-border class="skin-106 border1" params="resize_to_accommodate_children use_parent_graphic_context">
+      <ui-region id="message_region" class="skin-100" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        <ui-itemlist-vertical id="spaced_message_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+          <div name="spacing" class="skin-3 container3" params="use_parent_graphic_context"/>
+          <ui-itemlist-vertical id="message_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+            <span id="message_template" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" margin_left="10" margin_right="10" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+            <div id="habbicon_template" class="skin-100" params="use_parent_graphic_context" hidden>
+              <canvas id="habbicon_bitmap" params="use_parent_graphic_context"/>
+            </div>
+          </ui-itemlist-vertical>
+          <div name="spacing" class="skin-3 container4" params="use_parent_graphic_context"/>
+        </ui-itemlist-vertical>
+      </ui-region>
+    </ui-border>
+    <ui-widget id="post_time" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" widget_type="updating_timestamp">Just now</ui-widget>
+    <ui-region id="offline_placeholder" class="skin-100" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+      <label id="offline" class="skin-100" params="use_parent_graphic_context 0x4000">${messenger.notification.persisted_message_sent}</label>
+    </ui-region>
+  </ui-itemlist-vertical>
+</div>
+
+<style>
+.container1 {
+  width: 259px;
+  height: 80px;
+}
+
+.container2 {
+  width: 52px;
+  height: 56px;
+}
+
+#user_avatar {
+  left: -19px;
+  top: -21px;
+  width: 90px;
+  height: 130px;
+}
+
+#arrow_point {
+  left: 47px;
+  top: 39px;
+  width: 5px;
+  height: 10px;
+}
+
+#bubble_wrapper {
+  left: 52px;
+  top: 15px;
+  width: 207px;
+  height: 65px;
+}
+
+#user_name_region {
+  width: 31px;
+  height: 15px;
+}
+
+#user_name {
+  width: 31px;
+  height: 15px;
+  color: #555555;
+}
+
+.border1 {
+  top: 15px;
+  width: 207px;
+  height: 18px;
+}
+
+#message_region {
+  width: 207px;
+  height: 18px;
+}
+
+#spaced_message_container {
+  width: 207px;
+  height: 18px;
+}
+
+.container3 {
+  width: 0;
+  height: 7px;
+}
+
+#message_container {
+  top: 7px;
+  width: 0;
+  height: 4px;
+}
+
+#message_template {
+  width: 207px;
+  height: 4px;
+}
+
+#habbicon_template {
+  left: 10px;
+  width: 80px;
+  height: 80px;
+}
+
+#habbicon_bitmap {
+  width: 80px;
+  height: 80px;
+}
+
+.container4 {
+  top: 11px;
+  width: 0;
+  height: 7px;
+}
+
+#post_time {
+  top: 33px;
+  width: 131px;
+  height: 16px;
+}
+
+#offline_placeholder {
+  left: -1px;
+  top: 49px;
+  width: 250px;
+  height: 16px;
+}
+
+#offline {
+  width: 250px;
+  height: 16px;
+}
+</style>

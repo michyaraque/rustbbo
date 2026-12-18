@@ -1,0 +1,121 @@
+state.default {
+  --layout: border_colorless_dropshadow;
+  --template: border_colorless_dropshadow;
+}
+
+state.active {
+  --layout: border_colorless_dropshadow;
+  --template: border_colorless_dropshadow;
+}
+
+layout.border_colorless_dropshadow {
+}
+
+layout.border_colorless_dropshadow .top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.border_colorless_dropshadow .top_center {
+  left: 6px;
+  width: 20px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.border_colorless_dropshadow .top_right {
+  left: 26px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.border_colorless_dropshadow .mid_left {
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  --vertical: stretch;
+}
+
+layout.border_colorless_dropshadow .mid_center {
+  left: 6px;
+  top: 6px;
+  width: 20px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_colorless_dropshadow .mid_right {
+  left: 26px;
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_colorless_dropshadow .btm_left {
+  top: 16px;
+  width: 6px;
+  height: 8px;
+  --vertical: move;
+}
+
+layout.border_colorless_dropshadow .btm_center {
+  left: 6px;
+  top: 16px;
+  width: 20px;
+  height: 8px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_colorless_dropshadow .btm_right {
+  left: 26px;
+  top: 16px;
+  width: 6px;
+  height: 8px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_colorless_dropshadow {
+  --image: habbo_blue_skin_png;
+}
+
+template.border_colorless_dropshadow .top_left {
+  --source: 20px 229px 6px 6px;
+}
+
+template.border_colorless_dropshadow .top_center {
+  --source: 26px 229px 1px 6px;
+}
+
+template.border_colorless_dropshadow .top_right {
+  --source: 32px 229px 6px 6px;
+}
+
+template.border_colorless_dropshadow .mid_left {
+  --source: 20px 235px 6px 1px;
+}
+
+template.border_colorless_dropshadow .mid_center {
+  --source: 26px 235px 1px 1px;
+}
+
+template.border_colorless_dropshadow .mid_right {
+  --source: 32px 235px 6px 1px;
+}
+
+template.border_colorless_dropshadow .btm_left {
+  --source: 20px 241px 6px 8px;
+}
+
+template.border_colorless_dropshadow .btm_center {
+  --source: 26px 241px 1px 8px;
+}
+
+template.border_colorless_dropshadow .btm_right {
+  --source: 32px 241px 6px 8px;
+}

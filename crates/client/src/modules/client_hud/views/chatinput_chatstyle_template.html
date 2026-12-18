@@ -1,0 +1,22 @@
+<ui-region theme="classic" id="chatstyle_region" class="absolute" params="input_event_processor use_parent_graphic_context">
+  <ui-border id="background_color" class="skin-2" params="use_parent_graphic_context"/>
+  <canvas id="bubble_preview" params="relative_vertical_scale_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" handle_bitmap_disposing="false" stretched_x="false" stretched_y="false"/>
+</ui-region>
+
+<style>
+#chatstyle_region {
+  width: 55px;
+  height: 34px;
+}
+
+#background_color {
+  width: 55px;
+  height: 34px;
+}
+
+#bubble_preview {
+  top: 5px;
+  width: 55px;
+  height: 24px;
+}
+</style>

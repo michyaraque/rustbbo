@@ -1,0 +1,130 @@
+state.default {
+  --layout: frame_dialog;
+  --template: frame_dialog;
+}
+
+state.default {
+  --layout: header_dialog;
+  --template: frame_dialog;
+}
+
+layout.header_dialog {
+}
+
+layout.header_dialog .top_left {
+  width: 64px;
+  height: 47px;
+}
+
+layout.header_dialog .top_center {
+  left: 64px;
+  width: 86px;
+  height: 47px;
+  --horizontal: stretch;
+}
+
+layout.header_dialog .top_right {
+  left: 150px;
+  width: 10px;
+  height: 47px;
+  --horizontal: move;
+}
+
+layout.frame_dialog {
+}
+
+layout.frame_dialog .center_left {
+  top: 47px;
+  width: 64px;
+  height: 39px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_dialog .center_center {
+  left: 64px;
+  top: 47px;
+  width: 86px;
+  height: 39px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_dialog .center_right {
+  left: 150px;
+  top: 47px;
+  width: 10px;
+  height: 39px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_dialog .bottom_left {
+  top: 86px;
+  width: 64px;
+  height: 10px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_dialog .bottom_center {
+  left: 64px;
+  top: 86px;
+  width: 86px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_dialog .bottom_right {
+  left: 150px;
+  top: 86px;
+  width: 10px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.frame_dialog {
+  --image: ubuntu_frame_dialog_png;
+}
+
+template.frame_dialog .top_left {
+  --source: 0 0 64px 47px;
+}
+
+template.frame_dialog .top_center {
+  --source: 64px 0 6px 47px;
+}
+
+template.frame_dialog .top_right {
+  --source: 70px 0 10px 47px;
+}
+
+template.frame_dialog .center_left {
+  --source: 0 47px 64px 21px;
+}
+
+template.frame_dialog .center_center {
+  --source: 64px 47px 6px 21px;
+}
+
+template.frame_dialog .center_right {
+  --source: 70px 47px 10px 21px;
+}
+
+template.frame_dialog .bottom_left {
+  --source: 0 68px 64px 10px;
+}
+
+template.frame_dialog .bottom_center {
+  --source: 64px 68px 6px 10px;
+}
+
+template.frame_dialog .bottom_right {
+  --source: 70px 68px 10px 10px;
+}

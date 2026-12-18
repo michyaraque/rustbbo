@@ -1,0 +1,57 @@
+<div theme="classic" class="absolute container1">
+  <div id="titlebar" class="skin-10" tags="_EXCLUDE,_INTERNAL,_COLORIZE" params="mouse_dragging_trigger use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <img id="header_icon" src="dialog_icons_confirmation" class="skin-inherit" tags="_EXCLUDE,_INTERNAL" params="use_parent_graphic_context" fit_size_to_contents="false" stretched_x="false" stretched_y="false"/>
+  <label id="header_title_text" class="skin-inherit u-frame-title" tags="_TITLE,_EXCLUDE,_INTERNAL" params="use_parent_graphic_context inherit_caption" grid_fit_type="subpixel"/>
+  <ui-closebutton id="header_button_close" class="skin-3" tags="_EXCLUDE,_INTERNAL,close" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move"/>
+  <div id="content_area" class="skin-inherit" tags="_CONTENT,_INTERNAL,_EXCLUDE" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent"/>
+  <ui-scaler id="_FRAME_SCALER" class="skin-3" tags="_SCALER,_EXCLUDE,_INTERNAL,_COLORIZE" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_move relative_vertical_scale_move"/>
+</div>
+
+<style>
+.container1 {
+  width: 160px;
+  height: 96px;
+}
+
+#titlebar {
+  width: 160px;
+  height: 47px;
+}
+
+#header_icon {
+  left: 23px;
+  top: 9px;
+  width: 30px;
+  height: 30px;
+  --color: #ffffffff;
+}
+
+#header_title_text {
+  left: 72px;
+  top: 22px;
+  width: 54px;
+  height: 20px;
+  color: #ffffff;
+}
+
+#header_button_close {
+  left: 132px;
+  top: 22px;
+  width: 19px;
+  height: 20px;
+}
+
+#content_area {
+  left: 3px;
+  top: 50px;
+  width: 154px;
+  height: 43px;
+}
+
+#_FRAME_SCALER {
+  left: 137px;
+  top: 73px;
+  width: 20px;
+  height: 20px;
+}
+</style>

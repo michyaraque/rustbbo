@@ -118,14 +118,12 @@ impl InventoryView {
 mod tests {
     use super::*;
     use ui::bitmap::BitmapFit;
-    use ui::layout::Layout;
     use ui::skin::Rect;
 
     #[test]
     fn badge_images_keep_their_size_and_centre_like_the_badge_widget() {
-        let xml = r#"<layout name="t" width="44" height="44"><window><region x="0" y="0" width="44" height="44" params="0" style="0" name="badge"/></window></layout>"#;
-        let mut layout = Layout::parse(xml, |_| None).unwrap();
-        let node = layout.root.find_mut("badge").unwrap();
+        let mut root = crate::views::fixture(r#"<ui-region theme="classic" id="badge" class="absolute" params=""/><style>#badge { width: 44px; height: 44px }</style>"#);
+        let node = root.find_mut("badge").unwrap();
         badge_image(node, "TST01");
         let p = BitmapFit::from_node(node).place((39, 41), Rect::new(0, 0, 44, 44)).unwrap();
         assert_eq!((p.x, p.y, p.w, p.h), (2.0, 1.0, 39.0, 41.0));

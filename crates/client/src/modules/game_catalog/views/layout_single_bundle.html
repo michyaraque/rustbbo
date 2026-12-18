@@ -1,0 +1,106 @@
+<div theme="classic" id="ctlg_single_bundle" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <ui-html id="ctlg_description" class="skin-3 wrap" editable="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0">${lorem.html}</ui-html>
+  <ui-html id="ctlg_special_txt" class="skin-3 wrap" editable="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0">${lorem.html}</ui-html>
+  <ui-border id="bundleGridScrollWidget" class="skin-6" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemgrid-vertical id="bundleGrid" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true"/>
+  </ui-border>
+  <img id="ctlg_teaserimg_1" src="${image.library.url}catalogue/small_movie_roomteaser.gif" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <ui-border class="skin-3 border1" params="use_parent_graphic_context relative_vertical_scale_move">
+    <img id="ctlg_special_img" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-html id="ctlg_text_1" class="skin-3 weight-bold" editable="false" leading="0" mouse_wheel_enabled="false" selectable="false" spacing="0">${lorem.html}</ui-html>
+  </ui-border>
+  <div id="addOnBadgeViewWidget" params=""/>
+  <div id="simplePriceWidget" class="skin-100" params="">
+    <div id="fake_productimage" class="skin-100" params="use_parent_graphic_context"/>
+  </div>
+  <div id="purchaseWidget" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+#ctlg_single_bundle {
+  width: 360px;
+  height: 460px;
+}
+
+#ctlg_description {
+  left: 15px;
+  top: 13px;
+  width: 329px;
+  height: 62px;
+}
+
+#ctlg_special_txt {
+  left: 159px;
+  top: 92px;
+  width: 173px;
+  height: 25px;
+}
+
+#bundleGridScrollWidget {
+  left: 164px;
+  top: 117px;
+  width: 186px;
+  height: 247px;
+}
+
+#bundleGrid {
+  left: 4px;
+  top: 3px;
+  width: 178px;
+  height: 238px;
+}
+
+#ctlg_teaserimg_1 {
+  left: 6px;
+  top: 119px;
+  width: 157px;
+  height: 238px;
+}
+
+.border1 {
+  left: 17px;
+  top: 385px;
+  width: 324px;
+  height: 40px;
+  --color: #e0e0e000;
+}
+
+#ctlg_special_img {
+  left: 10px;
+  top: 5px;
+  width: 32px;
+  height: 30px;
+}
+
+#ctlg_text_1 {
+  left: 51px;
+  top: 10px;
+  width: 256px;
+  height: 22px;
+}
+
+#addOnBadgeViewWidget {
+  left: 12px;
+  top: 125px;
+  width: 40px;
+  height: 40px;
+}
+
+#simplePriceWidget {
+  left: 74px;
+  top: 125px;
+  width: 83px;
+  height: 30px;
+}
+
+#fake_productimage {
+  width: 83px;
+  height: 30px;
+}
+
+#purchaseWidget {
+  top: 430px;
+  width: 360px;
+  height: 30px;
+}
+</style>

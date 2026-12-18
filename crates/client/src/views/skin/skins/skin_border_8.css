@@ -1,0 +1,116 @@
+state.default {
+  --layout: border_8;
+  --template: border_8;
+}
+
+layout.border_8 {
+}
+
+layout.border_8 .top_left {
+  width: 10px;
+  height: 10px;
+}
+
+layout.border_8 .top_center {
+  left: 10px;
+  width: 14px;
+  height: 10px;
+  --horizontal: stretch;
+}
+
+layout.border_8 .top_right {
+  left: 24px;
+  width: 10px;
+  height: 10px;
+  --horizontal: move;
+}
+
+layout.border_8 .mid_left {
+  top: 10px;
+  width: 10px;
+  height: 14px;
+  --vertical: stretch;
+}
+
+layout.border_8 .mid_center {
+  left: 10px;
+  top: 10px;
+  width: 14px;
+  height: 14px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_8 .mid_right {
+  left: 24px;
+  top: 10px;
+  width: 10px;
+  height: 14px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_8 .btm_left {
+  top: 24px;
+  width: 10px;
+  height: 10px;
+  --vertical: move;
+}
+
+layout.border_8 .btm_center {
+  left: 10px;
+  top: 24px;
+  width: 14px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_8 .btm_right {
+  left: 24px;
+  top: 24px;
+  width: 10px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_8 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.border_8 .top_left {
+  --source: 10px 140px 10px 10px;
+}
+
+template.border_8 .top_center {
+  --source: 20px 140px 14px 10px;
+}
+
+template.border_8 .top_right {
+  --source: 34px 140px 10px 10px;
+}
+
+template.border_8 .mid_left {
+  --source: 10px 150px 10px 14px;
+}
+
+template.border_8 .mid_center {
+  --source: 20px 150px 14px 14px;
+}
+
+template.border_8 .mid_right {
+  --source: 34px 150px 10px 14px;
+}
+
+template.border_8 .btm_left {
+  --source: 10px 164px 10px 10px;
+}
+
+template.border_8 .btm_center {
+  --source: 20px 164px 14px 10px;
+}
+
+template.border_8 .btm_right {
+  --source: 34px 164px 10px 10px;
+}

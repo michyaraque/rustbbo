@@ -1,0 +1,640 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" title="${help.button.cfh}" margin_bottom="3" margin_left="1" margin_right="1" margin_top="33">
+  <div id="start_container" class="skin-3" params="use_parent_graphic_context" hidden>
+    <img src="help_help_duck" class="skin-3 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <span class="skin-3 u-headline-big text text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${help.main.frame.title}</span>
+    <ui-html class="skin-3 wrap html1" params="input_event_processor" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${help.main.frame.description}</ui-html>
+    <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="5">
+      <ui-container-button id="button_habbo_help" class="skin-6 container-button" params="input_event_processor use_parent_graphic_context" hidden>
+        <span class="skin-3 u-headline-medium text-2 text2" params="use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${help.main.help.title}</span>
+      </ui-container-button>
+      <ui-container-button id="button_user_report" class="skin-6 container-button" params="input_event_processor use_parent_graphic_context">
+        <span class="skin-3 u-headline-medium text-2 text3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${help.main.bully.subtitle}</span>
+      </ui-container-button>
+      <ui-container-button id="button_account" class="skin-6 container-button" params="input_event_processor use_parent_graphic_context">
+        <span class="skin-3 u-headline-medium text-2 text4" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${help.main.self.tips.title}</span>
+      </ui-container-button>
+    </ui-itemlist-vertical>
+    <img src="icons_link_icon" class="skin-3 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <a id="faq_link" class="skin-3 u-bold underline link" leading="0" mouse_wheel_enabled="false" spacing="0">${help.main.faq.link.text}</a>
+    <img src="icons_link_icon" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <a id="sanction_info_link" class="skin-3 u-bold underline link" leading="0" mouse_wheel_enabled="false" spacing="0">${help.main.my.sanction.status}</a>
+    <img id="reports_status_bitmap" src="icons_link_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <a id="reports_status" class="skin-3 u-bold underline link" leading="0" mouse_wheel_enabled="false" spacing="0">${help.main.my.reports.status}</a>
+    <img id="third_party_licenses_icon" src="icons_link_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <a id="third_party_licenses_link" class="skin-3 u-bold underline link" leading="0" mouse_wheel_enabled="false" spacing="0">Third-party licenses</a>
+  </div>
+  <div id="help_container" class="skin-3" params="use_parent_graphic_context">
+    <img src="help_help_duck" class="skin-3 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-html class="skin-3 wrap html2" params="input_event_processor" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${help.main.self.description}</ui-html>
+    <span class="skin-3 u-headline-big text text5" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${help.main.frame.title}</span>
+    <ui-itemlist-vertical class="skin-3 itemlist-vertical2" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="5">
+      <ui-container-button id="instructions_button" class="skin-6 container-button" params="input_event_processor use_parent_graphic_context">
+        <span class="skin-3 u-headline-medium wrap text-2 text6" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${help.main2.tour.subtitle}</span>
+      </ui-container-button>
+      <ui-container-button id="safetybooklet_link" class="skin-6 container-button" params="input_event_processor use_parent_graphic_context">
+        <span class="skin-3 u-headline-medium wrap text-2 text7" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${help.main.button.self_help}</span>
+      </ui-container-button>
+      <ui-container-button id="habboway_link" class="skin-6 container-button" params="input_event_processor use_parent_graphic_context">
+        <span class="skin-3 u-headline-medium wrap text-2 text8" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${help.main2.habboway.button}</span>
+      </ui-container-button>
+    </ui-itemlist-vertical>
+  </div>
+  <ui-container-button name="continue_button" class="skin-5 container-button container-button1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+    <span name="continue_button" class="skin-5 u-headline-medium text-2 text9" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${help.emergency.main.submit.button}</span>
+  </ui-container-button>
+  <div id="users_container" class="skin-3" params="use_parent_graphic_context" hidden>
+    <label class="skin-3 u-headline-medium label1" params="use_parent_graphic_context">${help.emergency.main.step.two.title}</label>
+    <span class="skin-3 wrap text10" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.emergency.main.step.two.description}</span>
+    <ui-scrollable-itemlist-vertical id="user_list" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true">
+      <div id="user_prototype" class="skin-2" params="input_event_processor use_parent_graphic_context">
+        <ui-border id="user_bg" class="skin-2" tags="BACKGROUND" params="use_parent_graphic_context"/>
+        <label id="user_name" class="skin-100 il-border" params="use_parent_graphic_context">user123</label>
+        <label id="room_name" class="skin-100" params="use_parent_graphic_context">${help.emergency.main.step.two.room.name}</label>
+        <ui-widget id="user_avatar" class="skin-100" params="use_parent_graphic_context" avatar_image:only_head="true" widget_type="avatar_image"/>
+      </div>
+    </ui-scrollable-itemlist-vertical>
+  </div>
+  <div id="user" class="skin-3" params="use_parent_graphic_context" hidden>
+    <ui-background class="skin-3 background1" params="use_parent_graphic_context"/>
+    <ui-background class="skin-3 background2" params="use_parent_graphic_context"/>
+    <ui-widget id="reported_user_avatar" class="skin-3" params="use_parent_graphic_context" avatar_image:cropped="true" avatar_image:only_head="true" widget_type="avatar_image"/>
+    <label id="user_info_title" class="skin-3 u-bold label" params="use_parent_graphic_context">${help.cfh.selected_user.title}</label>
+    <label id="reported_user_name" class="skin-3 u-headline-big text-2" params="use_parent_graphic_context">UserName</label>
+    <a id="change_user" class="skin-3 id-link-strong label" leading="0" mouse_wheel_enabled="false" spacing="0">${help.cfh.selected_user.change}</a>
+  </div>
+  <div id="reason_container" class="skin-3" params="use_parent_graphic_context" hidden>
+    <span class="skin-3 wrap text11" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.cfh.pick.topic}</span>
+    <ui-scrollable-itemlist-vertical id="reason_list" class="skin-3" params="use_parent_graphic_context" spacing="5">
+      <ui-container-button id="reason_prototype" class="skin-5 container-button-2" params="input_event_processor use_parent_graphic_context">
+        <span id="name" class="skin-3 u-headline-medium wrap text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">Category Name</span>
+      </ui-container-button>
+    </ui-scrollable-itemlist-vertical>
+  </div>
+  <div id="message_container" class="skin-3" params="use_parent_graphic_context" hidden>
+    <label id="message_phase_title" class="skin-3 u-headline-medium" params="use_parent_graphic_context">${help.emergency.main.step.one.title}</label>
+    <span id="message_container_description" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.emergency.main.step.one.description}</span>
+    <ui-widget id="help_message" class="skin-105" params="use_parent_graphic_context" illumina_input:button_caption="" illumina_input:empty_message="${help.emergency.main.step.one.entry.instruction}" illumina_input:multiline="true" widget_type="illumina_input"/>
+    <div id="unlawful_message_content" class="skin-3" params="use_parent_graphic_context">
+      <ui-widget id="help_message_name" class="skin-105" params="use_parent_graphic_context" illumina_input:button_caption="" illumina_input:empty_message="${connection.login.name}" widget_type="illumina_input"/>
+      <ui-widget id="help_message_email" class="skin-105" params="use_parent_graphic_context" illumina_input:button_caption="" illumina_input:empty_message="${connection.login.email}" widget_type="illumina_input"/>
+      <input type="checkbox" id="unlawful_message_confirm" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+      <span id="unlawful_message_confirm_label" class="skin-3 wrap" params="use_parent_graphic_context relative_vertical_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${help.cfh.unlawful_activity.confirm_label}</span>
+    </div>
+  </div>
+  <div id="chat_container" class="skin-3" params="use_parent_graphic_context" hidden>
+    <label class="skin-3 u-headline-medium label2" params="use_parent_graphic_context">${help.emergency.chat_report.subtitle}</label>
+    <span class="skin-3 wrap text12" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.emergency.chat_report.description}</span>
+    <ui-border class="skin-105 border1" params="use_parent_graphic_context">
+      <ui-scrollable-itemlist-vertical id="chat_list" class="skin-3" params="use_parent_graphic_context" spacing="2">
+        <div id="chat_prototype" class="skin-3" params="use_parent_graphic_context">
+          <input type="checkbox" id="chat_check" class="skin-3" params="input_event_processor use_parent_graphic_context" value="This is a chatline"/>
+          <a id="chat_text" class="skin-3 wrap" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">This is a chat line</a>
+        </div>
+      </ui-scrollable-itemlist-vertical>
+    </ui-border>
+  </div>
+  <ui-container-button id="back_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>
+    <span id="button_text" class="skin-3 u-headline-medium text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${generic.back}</span>
+  </ui-container-button>
+  <div id="summary_container" class="skin-3" params="use_parent_graphic_context" hidden>
+    <label class="skin-3 u-headline-medium label3" params="use_parent_graphic_context">${help.cfh.button.send}</label>
+    <span class="skin-3 wrap text13" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.main.summary}</span>
+    <ui-container-button id="submit_button" class="skin-5 container-button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+      <span class="skin-3 u-headline-medium text-2 text14" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${help.emergency.chat_report.submit.button}</span>
+    </ui-container-button>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-size: 24px;
+}
+
+.container-button {
+  --color: #00aa0000;
+}
+
+.text-2 {
+  color: #ffffff;
+}
+
+.link {
+  font-size: 14px;
+}
+
+.label {
+  color: #efefef;
+}
+
+.container-button-2 {
+  --color: #aa000000;
+}
+
+.frame1 {
+  width: 448px;
+  height: 522px;
+  --color: #418db0ff;
+}
+
+#start_container {
+  width: 446px;
+  height: 480px;
+}
+
+.static-bitmap1 {
+  left: 32px;
+  top: 59px;
+  width: 124px;
+  height: 126px;
+}
+
+.text1 {
+  left: 32px;
+  top: 22px;
+  width: 382px;
+  height: 33px;
+}
+
+.html1 {
+  left: 170px;
+  top: 61px;
+  width: 250px;
+  height: 117px;
+}
+
+.itemlist-vertical1 {
+  left: 32px;
+  top: 230px;
+  width: 380px;
+  height: 150px;
+}
+
+#button_habbo_help {
+  width: 380px;
+  height: 40px;
+}
+
+.text2 {
+  top: 7px;
+  width: 365px;
+  height: 21px;
+}
+
+#button_user_report {
+  width: 380px;
+  height: 40px;
+}
+
+.text3 {
+  top: 7px;
+  width: 365px;
+  height: 21px;
+}
+
+#button_account {
+  top: 45px;
+  width: 380px;
+  height: 40px;
+}
+
+.text4 {
+  top: 7px;
+  width: 365px;
+  height: 21px;
+}
+
+.static-bitmap2 {
+  left: 32px;
+  top: 378px;
+  width: 18px;
+  height: 19px;
+}
+
+#faq_link {
+  left: 54px;
+  top: 377px;
+  width: 354px;
+  height: 20px;
+}
+
+.static-bitmap3 {
+  left: 32px;
+  top: 406px;
+  width: 18px;
+  height: 19px;
+}
+
+#sanction_info_link {
+  left: 54px;
+  top: 404px;
+  width: 354px;
+  height: 20px;
+}
+
+#reports_status_bitmap {
+  left: 32px;
+  top: 434px;
+  width: 18px;
+  height: 19px;
+}
+
+#reports_status {
+  left: 54px;
+  top: 432px;
+  width: 354px;
+  height: 20px;
+}
+
+#third_party_licenses_icon {
+  left: 32px;
+  top: 460px;
+  width: 18px;
+  height: 19px;
+}
+
+#third_party_licenses_link {
+  left: 54px;
+  top: 458px;
+  width: 354px;
+  height: 20px;
+}
+
+#help_container {
+  width: 446px;
+  height: 480px;
+}
+
+.static-bitmap4 {
+  left: 32px;
+  top: 59px;
+  width: 124px;
+  height: 126px;
+}
+
+.html2 {
+  left: 170px;
+  top: 61px;
+  width: 250px;
+  height: 117px;
+}
+
+.text5 {
+  left: 32px;
+  top: 22px;
+  width: 382px;
+  height: 33px;
+}
+
+.itemlist-vertical2 {
+  left: 32px;
+  top: 230px;
+  width: 380px;
+  height: 150px;
+}
+
+#instructions_button {
+  width: 380px;
+  height: 40px;
+}
+
+.text6 {
+  top: 7px;
+  width: 380px;
+  height: 21px;
+}
+
+#safetybooklet_link {
+  top: 45px;
+  width: 380px;
+  height: 40px;
+}
+
+.text7 {
+  top: 7px;
+  width: 380px;
+  height: 21px;
+}
+
+#habboway_link {
+  top: 90px;
+  width: 380px;
+  height: 40px;
+}
+
+.text8 {
+  top: 7px;
+  width: 380px;
+  height: 21px;
+}
+
+.container-button1 {
+  left: 229px;
+  top: 435px;
+  width: 189px;
+  height: 41px;
+}
+
+.text9 {
+  left: 10px;
+  top: 9px;
+  width: 169px;
+  height: 21px;
+}
+
+#users_container {
+  width: 446px;
+  height: 430px;
+}
+
+.label1 {
+  left: 30px;
+  top: 30px;
+  width: 278px;
+  height: 21px;
+}
+
+.text10 {
+  left: 30px;
+  top: 60px;
+  width: 380px;
+  height: 37px;
+}
+
+#user_list {
+  left: 30px;
+  top: 100px;
+  width: 400px;
+  height: 330px;
+}
+
+#user_prototype {
+  left: 3px;
+  width: 367px;
+  height: 57px;
+}
+
+#user_bg {
+  width: 367px;
+  height: 52px;
+}
+
+#user_name {
+  left: 61px;
+  top: 11px;
+  width: 42px;
+  height: 15px;
+}
+
+#room_name {
+  left: 61px;
+  top: 24px;
+  width: 218px;
+  height: 16px;
+  color: #444444;
+}
+
+#user_avatar {
+  left: -11px;
+  top: -29px;
+  width: 90px;
+  height: 130px;
+}
+
+#user {
+  width: 446px;
+  height: 90px;
+}
+
+.background1 {
+  width: 446px;
+  height: 90px;
+  background-color: #8899a2ff;
+}
+
+.background2 {
+  top: 89px;
+  width: 446px;
+  height: 1px;
+  background-color: #000000ff;
+}
+
+#reported_user_avatar {
+  left: 50px;
+  top: 23px;
+  width: 33px;
+  height: 34px;
+}
+
+#user_info_title {
+  left: 110px;
+  top: 10px;
+  width: 160px;
+  height: 17px;
+}
+
+#reported_user_name {
+  left: 110px;
+  top: 30px;
+  width: 93px;
+  height: 24px;
+}
+
+#change_user {
+  left: 110px;
+  top: 60px;
+  width: 256px;
+  height: 16px;
+}
+
+#reason_container {
+  top: 90px;
+  width: 445px;
+  height: 340px;
+}
+
+.text11 {
+  left: 30px;
+  top: 12px;
+  width: 405px;
+  height: 59px;
+}
+
+#reason_list {
+  left: 30px;
+  top: 70px;
+  width: 385px;
+  height: 270px;
+}
+
+#reason_prototype {
+  width: 355px;
+  height: 40px;
+}
+
+#name {
+  left: 10px;
+  top: 8px;
+  width: 335px;
+  height: 21px;
+}
+
+#message_container {
+  top: 100px;
+  width: 445px;
+  height: 330px;
+}
+
+#message_phase_title {
+  left: 30px;
+  top: 20px;
+  width: 278px;
+  height: 21px;
+}
+
+#message_container_description {
+  left: 30px;
+  top: 50px;
+  width: 380px;
+  height: 57px;
+}
+
+#help_message {
+  left: 30px;
+  top: 100px;
+  width: 390px;
+  height: 120px;
+}
+
+#unlawful_message_content {
+  left: 30px;
+  top: 230px;
+  width: 390px;
+  height: 100px;
+}
+
+#help_message_name {
+  width: 188px;
+  height: 29px;
+}
+
+#help_message_email {
+  left: 200px;
+  width: 188px;
+  height: 29px;
+}
+
+#unlawful_message_confirm {
+  top: 40px;
+  width: 30px;
+  height: 30px;
+}
+
+#unlawful_message_confirm_label {
+  left: 20px;
+  top: 40px;
+  width: 370px;
+  height: 60px;
+}
+
+#chat_container {
+  top: 100px;
+  width: 444px;
+  height: 330px;
+}
+
+.label2 {
+  left: 30px;
+  top: 20px;
+  width: 287px;
+  height: 21px;
+}
+
+.text12 {
+  left: 30px;
+  top: 40px;
+  width: 380px;
+  height: 57px;
+}
+
+.border1 {
+  left: 30px;
+  top: 100px;
+  width: 390px;
+  height: 220px;
+}
+
+#chat_list {
+  left: 5px;
+  top: 5px;
+  width: 380px;
+  height: 209px;
+}
+
+#chat_prototype {
+  width: 360px;
+  height: 20px;
+}
+
+#chat_check {
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+}
+
+#chat_text {
+  left: 20px;
+  top: 2px;
+  width: 336px;
+  height: 17px;
+}
+
+#back_button {
+  left: 30px;
+  top: 435px;
+  width: 189px;
+  height: 41px;
+  --color: #aaaaaa00;
+}
+
+#button_text {
+  left: 10px;
+  top: 9px;
+  width: 169px;
+  height: 21px;
+}
+
+#summary_container {
+  top: 100px;
+  width: 444px;
+  height: 380px;
+}
+
+.label3 {
+  left: 30px;
+  top: 20px;
+  width: 164px;
+  height: 21px;
+}
+
+.text13 {
+  left: 30px;
+  top: 50px;
+  width: 390px;
+  height: 107px;
+}
+
+#submit_button {
+  left: 229px;
+  top: 335px;
+  width: 189px;
+  height: 41px;
+}
+
+.text14 {
+  left: 10px;
+  top: 9px;
+  width: 169px;
+  height: 21px;
+}
+</style>

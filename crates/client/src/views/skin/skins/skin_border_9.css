@@ -1,0 +1,116 @@
+state.default {
+  --layout: border_9;
+  --template: border_9;
+}
+
+layout.border_9 {
+}
+
+layout.border_9 .top_left {
+  width: 7px;
+  height: 7px;
+}
+
+layout.border_9 .top_center {
+  left: 7px;
+  width: 1px;
+  height: 7px;
+  --horizontal: stretch;
+}
+
+layout.border_9 .top_right {
+  left: 8px;
+  width: 7px;
+  height: 7px;
+  --horizontal: move;
+}
+
+layout.border_9 .mid_left {
+  top: 7px;
+  width: 7px;
+  height: 1px;
+  --vertical: stretch;
+}
+
+layout.border_9 .mid_center {
+  left: 7px;
+  top: 7px;
+  width: 1px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_9 .mid_right {
+  left: 8px;
+  top: 7px;
+  width: 7px;
+  height: 1px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_9 .btm_left {
+  top: 8px;
+  width: 7px;
+  height: 8px;
+  --vertical: move;
+}
+
+layout.border_9 .btm_center {
+  left: 7px;
+  top: 8px;
+  width: 1px;
+  height: 8px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_9 .btm_right {
+  left: 8px;
+  top: 8px;
+  width: 7px;
+  height: 8px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_9 {
+  --image: skin_ubuntu_bg_9;
+}
+
+template.border_9 .top_left {
+  --source: 0 0 7px 7px;
+}
+
+template.border_9 .top_center {
+  --source: 7px 0 1px 7px;
+}
+
+template.border_9 .top_right {
+  --source: 6px 0 7px 7px;
+}
+
+template.border_9 .mid_left {
+  --source: 0 7px 7px 1px;
+}
+
+template.border_9 .mid_center {
+  --source: 6px 7px 1px 1px;
+}
+
+template.border_9 .mid_right {
+  --source: 6px 7px 7px 1px;
+}
+
+template.border_9 .btm_left {
+  --source: 0 6px 7px 8px;
+}
+
+template.border_9 .btm_center {
+  --source: 6px 6px 1px 8px;
+}
+
+template.border_9 .btm_right {
+  --source: 6px 6px 7px 8px;
+}

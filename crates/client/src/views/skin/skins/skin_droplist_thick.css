@@ -1,0 +1,192 @@
+state.default {
+  --layout: droplist_thick_frame;
+  --template: droplist_thick_frame_default;
+}
+
+state.default {
+  --layout: droplist_item;
+  --template: droplist_item_default;
+}
+
+state.pressed {
+  --layout: droplist_item;
+  --template: droplist_item_select;
+}
+
+state.hovering {
+  --layout: droplist_item;
+  --template: droplist_item_hover;
+}
+
+state.selected {
+  --layout: droplist_item;
+  --template: droplist_item_select;
+}
+
+layout.droplist_thick_frame {
+}
+
+layout.droplist_thick_frame .top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.droplist_thick_frame .top_center {
+  left: 6px;
+  width: 20px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.droplist_thick_frame .top_right {
+  left: 26px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.droplist_thick_frame .mid_left {
+  top: 6px;
+  width: 6px;
+  height: 20px;
+  --vertical: stretch;
+}
+
+layout.droplist_thick_frame .mid_center {
+  left: 6px;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.droplist_thick_frame .mid_right {
+  left: 26px;
+  top: 6px;
+  width: 6px;
+  height: 20px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.droplist_thick_frame .btm_left {
+  top: 26px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.droplist_thick_frame .btm_center {
+  left: 6px;
+  top: 26px;
+  width: 20px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.droplist_thick_frame .btm_right {
+  left: 26px;
+  top: 26px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.droplist_thick_frame .arrow {
+  left: 12px;
+  top: 10px;
+  width: 16px;
+  height: 16px;
+  --horizontal: move;
+}
+
+layout.droplist_button {
+}
+
+layout.droplist_button .button {
+  left: 11px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+}
+
+layout.droplist_item {
+}
+
+layout.droplist_item .white {
+  width: 5px;
+  height: 19px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+template.droplist_thick_frame_default {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.droplist_thick_frame_default .top_left {
+  --source: 260px 10px 6px 6px;
+}
+
+template.droplist_thick_frame_default .top_center {
+  --source: 266px 10px 1px 6px;
+}
+
+template.droplist_thick_frame_default .top_right {
+  --source: 287px 10px 6px 6px;
+}
+
+template.droplist_thick_frame_default .mid_left {
+  --source: 260px 16px 6px 1px;
+}
+
+template.droplist_thick_frame_default .mid_center {
+  --source: 266px 16px 1px 1px;
+}
+
+template.droplist_thick_frame_default .mid_right {
+  --source: 287px 16px 6px 1px;
+}
+
+template.droplist_thick_frame_default .btm_left {
+  --source: 260px 42px 6px 6px;
+}
+
+template.droplist_thick_frame_default .btm_center {
+  --source: 266px 42px 1px 6px;
+}
+
+template.droplist_thick_frame_default .btm_right {
+  --source: 287px 42px 6px 6px;
+}
+
+template.droplist_thick_frame_default .arrow {
+  --source: 272px 21px 16px 16px;
+}
+
+template.droplist_item_default {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.droplist_item_default .white {
+  --source: 190px 0 1px 1px;
+}
+
+template.droplist_item_hover {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.droplist_item_hover .white {
+  --source: 190px 20px 1px 1px;
+}
+
+template.droplist_item_select {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.droplist_item_select .white {
+  --source: 190px 40px 1px 1px;
+}

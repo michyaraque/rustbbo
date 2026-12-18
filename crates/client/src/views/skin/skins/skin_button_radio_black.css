@@ -1,0 +1,33 @@
+state.default {
+  --layout: button_radio_black;
+  --template: black_default_btn_mode;
+}
+
+state.selected {
+  --layout: button_radio_black;
+  --template: black_pressed_btn_mode;
+}
+
+layout.button_radio_black {
+}
+
+layout.button_radio_black .radio_btn {
+  width: 16px;
+  height: 16px;
+}
+
+template.black_default_btn_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.black_default_btn_mode .radio_btn {
+  --source: 428px 100px 16px 16px;
+}
+
+template.black_pressed_btn_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.black_pressed_btn_mode .radio_btn {
+  --source: 428px 116px 16px 16px;
+}
