@@ -28,6 +28,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 15. The port is 1:1 with the original in behaviour, layout and look, but not in its internals: performance and the architecture around it must beat the original (no per-frame allocations, cached and batched drawing, work only on change, data structures chosen for speed), as long as what the user sees and the server receives stays identical.
 16. Before starting a large batch of work, ask the user whether it should run with agents or only in the main session. With agents: at most 4 at a time, each in its own worktree on one area with no file overlap; the main session orchestrates, reviews, merges, runs the checks and keeps the blueprint current.
 17. When the user explicitly asks for a look or behaviour the reference does not have, that request is the approval: implement it as a deliberate deviation, record it in the blueprint's approved deviations line, and never make the user ask twice. Rule 13 still applies to everything the user has not asked for.
+18. Windows of our own (not ported from a reference layout) are written as views: an `.html` and a `.css` beside the module, declared in its `Manifest` with `.views(&[View { … }])` and created through `state.views.window(name, …)`; never as new XML. Shared components live in `crates/client/src/views/components.html`; themes in `crates/client/src/views/themes/` (`illumina` by default, `classic` for windows that keep the reference's original style), picked per view with `theme="…"` on its root.
 
 ## Layout
 
@@ -39,6 +40,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 - `crates/text`: Flash/AIR 51 native text from the `*_air51` font bundles: layout, metrics and the retained advanced/normal rasterizers, byte-exact against the legacy renderer (`tools/parity/text.mjs`).
 - `crates/sound`: MP3 decoding, audio output with a headless fallback, pitched samples and the trax engine (song data, sample packing, sequencing, mixing).
 - `crates/render`: wgpu instanced quad renderer with atlas pages.
+- `crates/markup`: our own windows as HTML + CSS views (strict subset: flexbox via Taffy, integer `px`, `ui-*` tags from the theme's element descriptions, `<template>`/`<slot>` components, `:root` variables) built into the same `ui::Node` tree as the reference layouts.
 - `crates/core` (package `framework`): module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
 - `crates/client`: the `rustbbo` executable, engine and modules.
 
