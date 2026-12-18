@@ -132,7 +132,7 @@ Phase C, interface
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
 - [x] Builders Club warehouse catalog, borrowed furni placement, placement warning and furni infostand purchase buttons (place more, buy, rent, extend, buyout, owner row)
-- [x] deviations approved by the user: the catalog windows open centred instead of HabboCatalog.DEFAULT_VIEW_LOCATION_LARGE (100, 5); the sticky note editor opens beside the clicked note instead of StickieFurniWidget's (100, 100)
+- [x] deviations approved by the user: the catalog windows open centred instead of HabboCatalog.DEFAULT_VIEW_LOCATION_LARGE (100, 5); the sticky note editor opens beside the clicked note instead of StickieFurniWidget's (100, 100); the disconnection alert always names the localized reason (the reference shows the server's raw reason name when it has 6 or more characters)
 - [ ] group and event panels: room event info panel done (RoomEventInfoCtrl in game_room::event: RoomEvent, RoomEventCancel, rights, collapse, room_ad page); pending: event settings window (RoomEventViewCtrl, iro_event_settings, RoomAdError) and the room ad extend page
 - [x] furni recolor updates (FurniRecolorUpdate into the furni map data)
 - [ ] ui: autosize does not propagate reflect_horizontal_resize_to_parent to the parent (about 47 reference layouts; compensated locally in the navigator popup)

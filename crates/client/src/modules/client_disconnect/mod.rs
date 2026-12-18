@@ -1,13 +1,11 @@
 use assets::gamedata::Variables;
 use framework::{Manifest, Module, ModuleDef};
-use proto::session::disconnect_reason;
 
 use crate::host::{Alert, AlertKind, Client, Ctx, Event};
 use crate::localization::fill;
 
 const DISCONNECTED: i32 = -3;
 const MAINTENANCE_BREAK: i32 = -2;
-const SHORT_NAME: usize = 6;
 const SUMMARY: &str = "connection.login.logged_out";
 
 #[derive(Default)]
@@ -35,15 +33,15 @@ pub fn title_key(reason: i32) -> &'static str {
     }
 }
 
-pub fn summary(texts: &Variables, reason: i32, name: &str) -> String {
-    let name = if name.chars().count() < SHORT_NAME { "" } else { name };
+pub fn summary(texts: &Variables, reason: i32) -> String {
+    let name = texts.expand(title_key(reason));
     let raw = texts.get(SUMMARY).unwrap_or_default();
-    fill(&fill(&raw, "reason", &reason.to_string()), "reasonName", name)
+    fill(&fill(&raw, "reason", &reason.to_string()), "reasonName", &name)
 }
 
-fn show(ctx: &mut Ctx, reason: i32, name: &str) {
+fn show(ctx: &mut Ctx, reason: i32) {
     let Some(texts) = ctx.state.boot.as_ref().map(|b| &b.gamedata.texts) else { return };
-    let summary = summary(texts, reason, name);
+    let summary = summary(texts, reason);
     ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: title_key(reason).to_string(), summary }));
 }
 
@@ -53,9 +51,9 @@ impl Module<Client> for Disconnect {
             Event::Connected => self.logging_out = false,
             Event::ServerDisconnect { reason } => {
                 self.logging_out = true;
-                show(ctx, reason, disconnect_reason(reason).unwrap_or_default());
+                show(ctx, reason);
             }
-            Event::Disconnected { .. } if !self.logging_out => show(ctx, DISCONNECTED, ""),
+            Event::Disconnected { .. } if !self.logging_out => show(ctx, DISCONNECTED),
             _ => {}
         }
     }
@@ -73,11 +71,14 @@ mod tests {
     }
 
     #[test]
-    fn summary_names_the_reason_and_drops_short_names() {
+    fn summary_always_names_the_localized_reason() {
         let mut texts = Variables::default();
         texts.set(SUMMARY, "Logged out ( %reasonName% / %reason% )");
-        assert_eq!(summary(&texts, 2, "CONCURRENT_LOGIN"), "Logged out ( CONCURRENT_LOGIN / 2 )");
-        assert_eq!(summary(&texts, DISCONNECTED, ""), "Logged out (  / -3 )");
-        assert_eq!(summary(&texts, 9, "ABC"), "Logged out (  / 9 )");
+        texts.set("disconnected.generic", "Disconnected");
+        texts.set("disconnected.idle", "Idle too long");
+        texts.set("disconnected.concurrent_login", "Logged in elsewhere");
+        assert_eq!(summary(&texts, 2), "Logged out ( Logged in elsewhere / 2 )");
+        assert_eq!(summary(&texts, DISCONNECTED), "Logged out ( Disconnected / -3 )");
+        assert_eq!(summary(&texts, 112), "Logged out ( Idle too long / 112 )");
     }
 }
