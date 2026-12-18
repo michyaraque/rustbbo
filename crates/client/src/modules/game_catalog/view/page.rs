@@ -15,6 +15,7 @@ const DUCKETS: i32 = 0;
 const FEATURED_ITEMS: usize = 4;
 const COLOUR_GRID_INSET: i32 = 6;
 pub const TROPHY_WIDGET: &str = "trophyWidget";
+const PALETTE: &str = "palette";
 const HIDDEN_PAGE_PARTS: [&str; 8] = [
     "activityPointDisplayWidget",
     "specialInfoWidget",
@@ -68,6 +69,15 @@ pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node, builder: b
     if let Some(widget) = page.find_mut("colourGridWidget") {
         let (w, h) = (widget.rect.w, widget.rect.h);
         if let Some(grid) = widget.find_mut("colourGrid") {
+            grid.resize(w - COLOUR_GRID_INSET, h - COLOUR_GRID_INSET);
+        }
+    }
+    if let Some(palette) = page.find_mut(PALETTE) {
+        let (w, h) = (palette.rect.w, palette.rect.h);
+        if let Some(first) = palette.children.first_mut() {
+            first.resize(w, h);
+        }
+        if let Some(grid) = palette.find_mut("colourGrid") {
             grid.resize(w - COLOUR_GRID_INSET, h - COLOUR_GRID_INSET);
         }
     }

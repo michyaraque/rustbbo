@@ -11,6 +11,7 @@ mod market;
 mod mode;
 pub(crate) mod price;
 mod product;
+mod recolor;
 mod search;
 mod tree;
 mod trophy;
@@ -99,6 +100,7 @@ pub struct Catalog {
     composer: Composer,
     figure: (String, Vec<FigureEntry>),
     trophies: Option<TrophyPicker>,
+    recolor: Option<recolor::Recolor>,
     trophy_image: Vec<Quad>,
     market: market::Market,
     mode: CatalogType,
@@ -173,7 +175,8 @@ impl Catalog {
         {
             let placement = if is_wall(offer) { Placement::Wall } else { Placement::Floor };
             let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
-            let subject = Subject { look, direction: self.direction, placement };
+            let values = self.recolor.as_ref().and_then(|r| r.preview.as_ref());
+            let subject = Subject { look, values, direction: self.direction, placement };
             let white = ctx.state.screen.white;
             self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.canvas);
             if self.rotatable.is_none() && placement == Placement::Floor {

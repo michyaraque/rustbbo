@@ -28,8 +28,8 @@ and update this section at every milestone.
 | incoming messages handled | 297 | 637 | 46.6 |
 | outgoing messages sent | 284 | 618 | 46.0 |
 | protocol (overall) | 581 | 1255 | 46.3 |
-| interfaces (window layouts the reference uses, ported as views) | 209 | 605 | 34.5 |
-| roadmap items checked (only what has been planned so far) | 103 | 150 | 68.7 |
+| interfaces (window layouts the reference uses, ported as views) | 210 | 606 | 34.7 |
+| roadmap items checked (only what has been planned so far) | 104 | 151 | 68.9 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -37,7 +37,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | Bundle | Done | Total | % |
 |---|---|---|---|
 | avatar-editor-com | 6 | 7 | 85.7 |
-| catalog-com | 45 | 93 | 48.4 |
+| catalog-com | 46 | 94 | 48.9 |
 | communication-demo-com | 0 | 3 | 0.0 |
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
@@ -139,7 +139,7 @@ Phase C, interface
 - [ ] chat bubbles already shown and history entries are not re-laid out when the font size mode changes (refreshSettings)
 - [x] own addition, not in the reference (approved by the user): client_loading_skeleton draws a pulsing placeholder (5 stepped alpha levels of 0x808080 over 1.44 s, after 150 ms, fading in over 200 ms) where a window image or a module bitmap is still loading (ui::placeholder in the ui Frame, holes dug by WindowPainter); nodes marked with Node::set_loading paint their texts as bars and their images as blocks (buttons excluded): catalog pages, navigator results, user infostand badges and relationships, extended profile badges, relationships and group panel, group member pages, marketplace offers; `client.loading_skeleton.enabled=false` turns it off; the inventory keeps the reference's own loading view (the download icon), as the user asked
 - [x] own UI views (crates/markup + client views registry): HTML + CSS strict subset with flexbox (Taffy), `ui-*` tags generated from the theme's element descriptions, template/slot components, `:root` variables, classic and illumina themes; modules declare views in their manifest; first window migrated: friend list remove confirmation (theme classic, 200 px wide so its title fits)
-- [x] reference windows as views: the 208 window layouts the port loads are single-file components (markup then `<style>`) in their module's `views/` folder (`framework::views!` in the manifest), converted by `layout_views`: names as `id` and `#id` rules, geometry and the component's own look in its `<style>`, system values as global classes in `views/classes.css`, widget variables as attributes, `<option>` items; the theme is migrated the same way (`views/skin/elements.css` element table, 132 sprite-sheet skins in `views/skin/skins/*.css` with their states, 63 composite controls in `views/skin/controls/*.html`), and the converter verifies views node for node, skins and the element table field for field against the bundle XML; `UiContent` gets layouts and skinning through the view library's `LayoutSource`; `--update` regenerates everything for a new reference release, `--fragment <xml>` converts one layout; standard HTML elements where one does the same job (`img`, `canvas`, `button`, `a`, `label`, `select`, `input` with its `type`), the theme as a base cascade layer, and the guide in `docs/views.md`
+- [x] reference windows as views: the 209 window layouts the port loads are single-file components (markup then `<style>`) in their module's `views/` folder (`framework::views!` in the manifest), converted by `layout_views`: names as `id` and `#id` rules, geometry and the component's own look in its `<style>`, system values as global classes in `views/classes.css`, widget variables as attributes, `<option>` items; the theme is migrated the same way (`views/skin/elements.css` element table, 132 sprite-sheet skins in `views/skin/skins/*.css` with their states, 63 composite controls in `views/skin/controls/*.html`), and the converter verifies views node for node, skins and the element table field for field against the bundle XML; `UiContent` gets layouts and skinning through the view library's `LayoutSource`; `--update` regenerates everything for a new reference release, `--fragment <xml>` converts one layout; standard HTML elements where one does the same job (`img`, `canvas`, `button`, `a`, `label`, `select`, `input` with its `type`), the theme as a base cascade layer, and the guide in `docs/views.md`
 - [ ] views: `--watch` hot reload, relayout when a caption changes after creation, native components (`ui-avatar`, `ui-badge`, `ui-furni-icon`, `ui-item-grid`)
 - [ ] ui: frame titles are not centred in frames narrower than their template (the title label keeps the template's offset; seen in the XML friend dialogs too)
 - [ ] group and event panels: room event info panel done (RoomEventInfoCtrl in game_room::event: RoomEvent, RoomEventCancel, rights, collapse, room_ad page); pending: event settings window (RoomEventViewCtrl, iro_event_settings, RoomAdError) and the room ad extend page
@@ -229,6 +229,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] wired avatar transparency and highlight: the avatar is one composited sprite in the reference, so alpha and filters apply to the composite (needs offscreen composition) and its float alpha
 - [x] wired movements: furni, wall item and user moves with overshoot and curve, slides keep the posture, direction updates; avatars now move with `MovingObjectLogic` and take their posture from the status like the reference (`fixedUserLocation` is applied to roller slides only so far)
 - [x] rollers (SlideObjectBundle, RoomMessageHandler.onSlideUpdate): the roller takes states 1 then 2 to replay its animation, furni slide from source to target with MovingObjectLogic's default interval, the avatar slides through fixedUserLocation (getFloorAltitude), loses canStandUp and takes the move or slide posture
+- [x] recolorable furni page (RecolorableFurnitureCatalogWidget, layout `recolorable_furniture`): palette per class from `recolorable_bc.palette_to_furni` and `recolorable_bc.palette.<name>` (RecolorableFurniturePalette), 27x22 colour cells with the chosen mark, the colour kept across offers that have it, `r,g,b` as the purchase extra parameter and the room previewer recoloured through the furni's map data
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [x] room colouring furni: background toner and dimmer / mood light, plus bottle, wheel, val randomizer, queue tile, recolorable, chest, stickie, room background and billboard visualizations
 - [x] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state

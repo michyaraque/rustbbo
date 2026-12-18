@@ -10,6 +10,7 @@ use crate::furni_image::FurniLook;
 use crate::host::Boot;
 use crate::modules::game_room::{PlanePainter, RoomView};
 use crate::view::Painter;
+use proto::messages::StuffValues;
 
 const MODEL: &str = "xxxxxxxxx\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rxxxxxxxxx";
 const FLOOR: &str = "110";
@@ -27,6 +28,7 @@ pub enum Placement {
 #[derive(Debug, Clone, Copy)]
 pub struct Subject<'a> {
     pub look: FurniLook<'a>,
+    pub values: Option<&'a StuffValues>,
     pub direction: i32,
     pub placement: Placement,
 }
@@ -96,11 +98,12 @@ impl RoomPreview {
             && let Some(sheet) = content.loaded.sheet
         {
             self.layers.clear();
-            self.visualizer.layers(
+            self.visualizer.layers_with(
                 content.kind,
                 &content.loaded.library,
                 SCALE,
                 &FurniState::new(subject.direction, state, color),
+                subject.values,
                 &mut self.layers,
             );
             let at = [sx.round() as f32, sy.round() as f32];

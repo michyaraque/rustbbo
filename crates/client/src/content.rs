@@ -255,7 +255,7 @@ pub struct GroupLayouts {
     pub no_groups: Layout,
 }
 
-pub const CATALOG_PAGE_LAYOUTS: [&str; 16] = [
+pub const CATALOG_PAGE_LAYOUTS: [&str; 17] = [
     "info_duckets",
     "info_loyalty",
     "info_rentables",
@@ -272,6 +272,7 @@ pub const CATALOG_PAGE_LAYOUTS: [&str; 16] = [
     "builders_club_frontpage",
     "builders_club_addons",
     "builders_club_loyalty",
+    "recolorable_furniture",
 ];
 
 pub struct FriendListLayouts {

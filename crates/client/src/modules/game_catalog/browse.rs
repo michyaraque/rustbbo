@@ -138,7 +138,10 @@ impl Catalog {
         self.extra.clear();
         let single_bundle = view.has(super::BUNDLE_GRID) && page.offers.len() == 1;
         self.trophies = view.has(TROPHY_WIDGET).then(|| TrophyPicker::new(page.offers.iter().map(|o| o.localization.as_str())));
-        if let Some(picker) = self.trophies.as_ref() {
+        self.recolor = view.has(super::recolor::WIDGET).then(super::recolor::Recolor::default);
+        if self.recolor.is_some() && !page.offers.is_empty() {
+            self.select(ctx, Some(0));
+        } else if let Some(picker) = self.trophies.as_ref() {
             view.set_models(page.offers.len() > 1);
             view.set_colours(&COLOURS, picker.grade());
             view.set_inscription("", false);
@@ -190,9 +193,40 @@ impl Catalog {
             let counts: Vec<i32> = offer.iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)).map(|p| p.count)).collect();
             view.set_bundle_products(&counts);
         }
+        self.recolor_offer(ctx);
         self.refresh_bundle(ctx);
         self.refresh_builder_widget(ctx);
     }
+
+    fn recolor_offer(&mut self, ctx: &Ctx) {
+        let (Some(recolor), Some(page), Some(boot)) = (self.recolor.as_mut(), self.page.as_ref(), ctx.state.boot.as_ref()) else { return };
+        let gamedata = &boot.gamedata;
+        let offer = self.selected.and_then(|i| page.offers.get(i));
+        let class = offer.and_then(|o| furni_of(gamedata, o)).map(|f| f.classname.clone());
+        let colours = class.map_or_else(Vec::new, |c| super::recolor::palette(&gamedata.variables, &c));
+        if recolor.offer(colours).is_some() {
+            self.extra = recolor.extra_for(&recolor.colours).unwrap_or_default();
+        } else if !offer.is_some_and(is_wall) {
+            self.extra.clear();
+        }
+        self.show_palette();
+    }
+
+    pub(super) fn pick_colour(&mut self, index: usize) {
+        let Some(recolor) = self.recolor.as_mut() else { return };
+        if recolor.pick(index).is_some() {
+            self.extra = recolor.extra_for(&recolor.colours).unwrap_or_default();
+        }
+        self.show_palette();
+        self.dirty = true;
+    }
+
+    fn show_palette(&mut self) {
+        let (Some(recolor), Some(view)) = (self.recolor.as_ref(), self.view.as_mut()) else { return };
+        let cells = super::view::Cells { assets: super::recolor::CELL_ASSETS, size: Some(super::recolor::CELL_SIZE) };
+        view.set_colour_cells(&recolor.colours, recolor.chosen(), cells);
+    }
+
     pub(super) fn press_offer(&mut self, ctx: &mut Ctx, index: usize) {
         let Some(page) = self.page.as_ref() else { return };
         let Some(offer_id) = page.offers.get(index).map(|o| o.id) else { return };

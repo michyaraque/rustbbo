@@ -8,7 +8,7 @@ pub use self::builder::{BuilderError, BuilderWidget, ListEntry, SubscriptionButt
 pub use self::bundle::{BundleView, QUANTITY_INPUT};
 pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
 pub use self::page::TROPHY_WIDGET;
-pub use self::trophy::{INSCRIPTION, TEASER};
+pub use self::trophy::{Cells, INSCRIPTION, TEASER};
 
 use self::page::assemble_page;
 
