@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 284 | 618 | 46.0 |
 | protocol (overall) | 580 | 1255 | 46.2 |
 | interfaces (window layouts the reference uses, loaded by the port) | 192 | 589 | 32.6 |
-| roadmap items checked (only what has been planned so far) | 99 | 144 | 68.8 |
+| roadmap items checked (only what has been planned so far) | 100 | 147 | 68.0 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -138,6 +138,9 @@ Phase C, interface
 - [x] chat font size preference (chatSizePreference modes 0-4, chatFontSizeScale 1/1.15/1.3/1.5/1.75): bubble text size rounded like FlashTextFormat.size and the bubble max height, in the flow and the history
 - [ ] chat bubbles already shown and history entries are not re-laid out when the font size mode changes (refreshSettings)
 - [x] own addition, not in the reference (approved by the user): client_loading_skeleton draws a pulsing placeholder (5 stepped alpha levels of 0x808080 over 1.44 s, after 150 ms, fading in over 200 ms) where a window image or a module bitmap is still loading (ui::placeholder in the ui Frame, holes dug by WindowPainter); nodes marked with Node::set_loading paint their texts as bars and their images as blocks (buttons excluded): catalog pages, navigator results, inventory (placeholder thumb grid instead of the download icon), user infostand badges and relationships, extended profile badges, relationships and group panel, group member pages, marketplace offers; `client.loading_skeleton.enabled=false` turns it off
+- [x] own UI views (crates/markup + client views registry): HTML + CSS strict subset with flexbox (Taffy), `ui-*` tags generated from the theme's element descriptions, template/slot components, `:root` variables, classic and illumina themes; modules declare views in their manifest; first window migrated: friend list remove confirmation (theme classic, 200 px wide so its title fits)
+- [ ] views: `--watch` hot reload, relayout when a caption changes after creation, native components (`ui-avatar`, `ui-badge`, `ui-furni-icon`, `ui-item-grid`)
+- [ ] ui: frame titles are not centred in frames narrower than their template (the title label keeps the template's offset; seen in the XML friend dialogs too)
 - [ ] group and event panels: room event info panel done (RoomEventInfoCtrl in game_room::event: RoomEvent, RoomEventCancel, rights, collapse, room_ad page); pending: event settings window (RoomEventViewCtrl, iro_event_settings, RoomAdError) and the room ad extend page
 - [x] furni recolor updates (FurniRecolorUpdate into the furni map data)
 - [ ] ui: autosize does not propagate reflect_horizontal_resize_to_parent to the parent (about 47 reference layouts; compensated locally in the navigator popup)
