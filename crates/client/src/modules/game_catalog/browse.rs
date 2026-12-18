@@ -8,9 +8,11 @@ use super::trophy::{COLOURS, TrophyPicker};
 use super::view::{
     Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Product, RowView, TROPHY_WIDGET, image_field, text_field,
 };
-use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, MODE, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
+use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
 use crate::host::Ctx;
 use crate::room_preview::RoomPreview;
+
+const BUILDER_ICON: &str = "icon_193.png";
 
 impl Catalog {
     pub(super) fn load_page(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
@@ -24,13 +26,14 @@ impl Catalog {
         }
         if super::market::pages::private_page(page_id).is_some() {
             self.loading = None;
-            self.page = Some(super::market::pages::private_catalog_page(page_id, MODE));
+            self.page = Some(super::market::pages::private_catalog_page(page_id, self.mode.wire()));
             self.show_page(ctx);
             return;
         }
         self.loading = Some(page_id);
+        let mode = self.mode.wire();
         ctx.send("GetCatalogPage", |w| {
-            w.int(page_id).int(offer_id).str(MODE);
+            w.int(page_id).int(offer_id).str(mode);
         });
     }
     pub(super) fn navigate(&mut self, ctx: &mut Ctx, page: Option<i32>) {
@@ -105,7 +108,10 @@ impl Catalog {
             None if searching => local(SEARCH_HEADER),
             None => String::new(),
         };
-        let icon = node.filter(|n| n.icon > 0).map(|n| format!("{base}icon_{}.png", n.icon));
+        let icon = match self.mode {
+            super::mode::CatalogType::Builder => node.map(|_| format!("{base}{BUILDER_ICON}")),
+            super::mode::CatalogType::Normal => node.filter(|n| n.icon > 0).map(|n| format!("{base}icon_{}.png", n.icon)),
+        };
         let front = FRONT_LAYOUTS.contains(&page.layout.as_str());
         let code = page.layout.as_str();
         let header_text = text_field(code, 0) == Some(HEADER_DESCRIPTION);
@@ -147,6 +153,7 @@ impl Catalog {
         if let Some(view) = self.view.as_mut() {
             self.market.open(ctx, &layout, page_id, &mut view.window);
         }
+        self.builder_page_shown(ctx);
         self.market.changed = false;
         self.dirty = true;
     }
@@ -184,6 +191,7 @@ impl Catalog {
             view.set_bundle_products(&counts);
         }
         self.refresh_bundle(ctx);
+        self.refresh_builder_widget(ctx);
     }
     pub(super) fn press_offer(&mut self, ctx: &mut Ctx, index: usize) {
         let Some(page) = self.page.as_ref() else { return };
@@ -205,14 +213,15 @@ impl Catalog {
     pub(super) fn run_search(&mut self, ctx: &mut Ctx, typed: &str) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(nav) = self.navigation.as_mut() else { return };
-        let results = search(&boot.gamedata.furnidata, nav, typed);
-        nav.filter(&typed.to_lowercase(), &results.pages);
+        let builder = self.mode == super::mode::CatalogType::Builder;
+        let results = search(&boot.gamedata.furnidata, nav, typed, builder);
+        nav.filter(&typed.to_lowercase(), &results.lines, &results.pages);
         if let Some(current) = self.page.as_ref().map(|p| p.page_id).filter(|&id| super::market::has_layout(id) && id != 0) {
             self.search.previous_page = Some(current);
         }
         self.search.found(results.hits.len(), typed);
         self.loading = None;
-        self.page = Some(results_page(&results.hits));
+        self.page = Some(results_page(&results.hits, self.mode.wire()));
         self.show_page(ctx);
         self.refresh_tree(ctx);
     }

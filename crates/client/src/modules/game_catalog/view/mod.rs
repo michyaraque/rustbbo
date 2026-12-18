@@ -1,8 +1,10 @@
+mod builder;
 mod bundle;
 mod localization;
 mod page;
 mod trophy;
 
+pub use self::builder::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons};
 pub use self::bundle::{BundleView, QUANTITY_INPUT};
 pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
 pub use self::page::TROPHY_WIDGET;
@@ -21,6 +23,10 @@ use crate::content::CatalogLayouts;
 const NORMAL_FRAME: u32 = 0x418DB0;
 const NORMAL_HEADER_BORDER: u32 = 0x376275;
 const NORMAL_HEADER_BODY: u32 = 0x0E3F52;
+const BUILDER_FRAME: u32 = 0xFFB63C;
+const BUILDER_HEADER_BORDER: u32 = 0x4E4844;
+const BUILDER_HEADER_BODY: u32 = 0x2D2724;
+const BUILDER_EXTRA_HEIGHT: i32 = 15;
 const PAGE_MARGIN: i32 = 8;
 const LEFT_PANE_MIN_X: i32 = 130;
 const SELECTED_TEXT: &str = "0xffffff";
@@ -53,6 +59,10 @@ pub enum Click {
     Model(bool),
     Inscription,
     StartGuildPurchase,
+    PlaceOne,
+    PlaceMany,
+    TryBuilder,
+    BuilderBuy(usize),
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -68,6 +78,14 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if path.iter().any(|p| p == "gift_button") {
         return Some(Click::Gift);
+    }
+    for (name, click) in [("place_one", Click::PlaceOne), ("place_many", Click::PlaceMany), ("try_button", Click::TryBuilder)] {
+        if path.iter().any(|p| p == name) {
+            return Some(click);
+        }
+    }
+    if let Some(i) = index_in(path, builder::BUY_PREFIX) {
+        return Some(Click::BuilderBuy(i));
     }
     if path.iter().any(|p| p == "start_guild_purchase") {
         return Some(Click::StartGuildPurchase);
@@ -106,6 +124,10 @@ pub fn classify(path: &[String]) -> Option<Click> {
 
 pub fn bundle_slot(index: usize) -> String {
     format!("bundle_icon_{index}")
+}
+
+pub fn offer_slot_cell(index: usize) -> String {
+    format!("offer_{index}")
 }
 
 pub fn offer_slot(index: usize) -> String {
@@ -149,7 +171,7 @@ pub struct Header<'a> {
 struct Templates {
     top: Node,
     sub: Node,
-    tab: Node,
+    tab: Option<Node>,
     page: Node,
     front: Node,
     featured: Node,
@@ -168,6 +190,7 @@ pub struct CatalogView {
     teaser: Option<String>,
     page_description: String,
     pub currency: CurrencyIcons,
+    pub builder: bool,
 }
 
 fn set_var(node: &mut Node, key: &str, value: &str) {
@@ -175,37 +198,47 @@ fn set_var(node: &mut Node, key: &str, value: &str) {
 }
 
 impl CatalogView {
-    pub fn new(layouts: &CatalogLayouts) -> Option<Self> {
-        let mut root = layouts.window.root.clone();
-        let mut take = |name: &str| root.take(name);
-        let top = take("normal_topitem_template")?;
-        let sub = take("normal_subitem_template")?;
-        for name in
-            ["normal_list_template", "builders_club_list_template", "builders_club_topitem_template", "builders_club_subitem_template"]
-        {
-            take(name);
+    pub fn new(layouts: &CatalogLayouts, builder: bool) -> Option<Self> {
+        let mut root = if builder { layouts.builder_window.root.clone() } else { layouts.window.root.clone() };
+        let (kept, dropped) = if builder { ("builders_club", "normal") } else { ("normal", "builders_club") };
+        let top = root.take(&format!("{kept}_topitem_template"))?;
+        let sub = root.take(&format!("{kept}_subitem_template"))?;
+        for name in [
+            format!("{kept}_list_template"),
+            format!("{dropped}_list_template"),
+            format!("{dropped}_topitem_template"),
+            format!("{dropped}_subitem_template"),
+        ] {
+            root.take(&name);
         }
-        let tab = root.find_tag_mut("_SELECTOR").and_then(|s| (!s.children.is_empty()).then(|| s.children.remove(0)))?;
-        root.color = Some(NORMAL_FRAME);
-        for (name, color) in
-            [("catalog.header.background.border", NORMAL_HEADER_BORDER), ("catalog.header.background.body", NORMAL_HEADER_BODY)]
-        {
+        let tab = root.find_tag_mut("_SELECTOR").and_then(|s| (!s.children.is_empty()).then(|| s.children.remove(0)));
+        let (frame, border, body) = if builder {
+            (BUILDER_FRAME, BUILDER_HEADER_BORDER, BUILDER_HEADER_BODY)
+        } else {
+            (NORMAL_FRAME, NORMAL_HEADER_BORDER, NORMAL_HEADER_BODY)
+        };
+        root.color = Some(frame);
+        for (name, color) in [("catalog.header.background.border", border), ("catalog.header.background.body", body)] {
             if let Some(n) = root.find_mut(name) {
                 n.color = Some(color);
             }
         }
+        if builder {
+            let (w, h) = (root.rect.w, root.rect.h + BUILDER_EXTRA_HEIGHT);
+            root.resize(w, h);
+        }
         let mut window = Window::new(root);
-        window.show("catalog.mode.header", true);
-        window.show("builder.mode.header", false);
+        window.show("catalog.mode.header", !builder);
+        window.show("builder.mode.header", builder);
         let mut front = layouts.front_page.root.clone();
         let featured = front.take("featured_item_template")?;
         let templates = Templates {
             top,
             sub,
             tab,
-            page: assemble_page(layouts, layouts.page.root.clone()),
+            page: assemble_page(layouts, layouts.page.root.clone(), builder),
             colour_cell: layouts.colour_cell.root.clone(),
-            pages: layouts.pages.iter().map(|(code, l)| (*code, assemble_page(layouts, l.root.clone()))).collect(),
+            pages: layouts.pages.iter().map(|(code, l)| (*code, assemble_page(layouts, l.root.clone(), builder))).collect(),
             front,
             featured,
             grid_single: layouts.grid_item_single.root.clone(),
@@ -215,17 +248,17 @@ impl CatalogView {
             badge: layouts.price_badge.root.clone(),
         };
         window.arrange();
-        Some(Self { window, templates, teaser: None, page_description: String::new(), currency: CurrencyIcons::default() })
+        Some(Self { window, templates, teaser: None, page_description: String::new(), currency: CurrencyIcons::default(), builder })
     }
 
     pub fn set_tabs(&mut self, titles: &[String]) {
-        let Some(selector) = self.window.root.find_tag_mut("_SELECTOR") else { return };
+        let (Some(selector), Some(template)) = (self.window.root.find_tag_mut("_SELECTOR"), self.templates.tab.as_ref()) else { return };
         let width = selector.rect.w / titles.len().max(1) as i32;
         selector.children = titles
             .iter()
             .enumerate()
             .map(|(i, title)| {
-                let mut tab = self.templates.tab.clone();
+                let mut tab = template.clone();
                 tab.name = format!("tab_{i}").into();
                 tab.set_caption(title);
                 let height = tab.rect.h;

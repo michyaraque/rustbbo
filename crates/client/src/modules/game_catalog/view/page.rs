@@ -60,7 +60,7 @@ fn attach(page: &mut Node, name: &str, widget: &Node, stretch: bool) {
     }
 }
 
-pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node) -> Node {
+pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node, builder: bool) -> Node {
     attach(&mut page, "productViewWidget", &layouts.product_view.root, true);
     attach(&mut page, "itemGridWidget", &layouts.item_grid.root, true);
     attach(&mut page, "purchaseWidget", &layouts.purchase.root, false);
@@ -75,6 +75,9 @@ pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node) -> Node {
         if let Some(n) = page.find_mut(name) {
             n.visible = false;
         }
+    }
+    if builder {
+        super::builder::attach_builder(&mut page, layouts);
     }
     if let Some(view) = page.find_mut("productViewWidget") {
         for name in HIDDEN_PRODUCT_PARTS {
@@ -166,6 +169,7 @@ impl CatalogView {
     pub(super) fn grid_item(&self, index: usize, card: &OfferCard) -> Node {
         let price = &card.price;
         let mut node = match (price.credits > 0, price.points > 0) {
+            _ if self.builder => self.templates.grid_plain.clone(),
             (true, true) => self.templates.grid_multi.clone(),
             (false, false) => self.templates.grid_plain.clone(),
             _ => self.templates.grid_single.clone(),
@@ -230,7 +234,7 @@ impl CatalogView {
         self.anchor_badge(product, TROPHY_WIDGET, PREVIEW, false);
     }
     fn anchor_badge(&mut self, product: Option<&Product>, widget: &str, anchor: &str, top: bool) {
-        let badge = product.map(|p| self.price_badge(&p.price));
+        let badge = product.filter(|_| !self.builder).map(|p| self.price_badge(&p.price));
         let Some(widget) = self.window.root.find_mut(widget) else { return };
         widget.children.retain(|c| &*c.name != "price_badge");
         let (Some(mut badge), Some(anchor)) = (badge, widget.find(anchor).map(|n| n.rect)) else { return };
@@ -239,7 +243,7 @@ impl CatalogView {
         widget.children.push(badge);
     }
     fn set_product_view(&mut self, product: Option<&Product>) {
-        let badge = product.filter(|p| p.price_on_product).map(|p| self.price_badge(&p.price));
+        let badge = product.filter(|p| p.price_on_product && !self.builder).map(|p| self.price_badge(&p.price));
         let Some(view) = self.window.root.find_mut("productViewWidget") else { return };
         let teaser = self.teaser.clone();
         if let Some(preview) = view.find_mut(PREVIEW) {
