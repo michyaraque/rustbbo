@@ -373,6 +373,7 @@ pub struct UiContent {
     pub floor_plan: crate::layouts::FloorPlanLayouts,
     pub badge_leaderboard: Layout,
     pub name_change: crate::layouts::NameChangeLayouts,
+    pub group_manage: crate::layouts::GroupManageLayouts,
 }
 
 impl UiContent {
@@ -498,6 +499,7 @@ impl UiContent {
             group_entry: parse(groups_bundle, "group_entry")?,
             no_groups: parse(groups_bundle, "no_groups")?,
         };
+        let group_manage = crate::layouts::GroupManageLayouts::load(|name| parse(group_info_bundle, name))?;
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
         let unseen_counter = parse(0, "unseen_item_counter_xml")?;
@@ -623,6 +625,7 @@ impl UiContent {
             floor_plan,
             badge_leaderboard,
             name_change,
+            group_manage,
         })
     }
 
