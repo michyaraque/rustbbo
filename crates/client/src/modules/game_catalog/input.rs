@@ -16,6 +16,8 @@ const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
 use crate::host::{AlertKind, Ctx, Focus};
 
+const LAYOUT_CONTAINER: &str = "layoutContainer";
+
 impl Catalog {
     pub(super) fn buy(&mut self, ctx: &Ctx, gift: bool) {
         let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.as_ref()) else { return };
@@ -76,6 +78,9 @@ impl Catalog {
             }
             return;
         }
+        if self.market.press(ctx, x, y) {
+            return;
+        }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
         if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
@@ -107,10 +112,24 @@ impl Catalog {
             }
             return;
         }
-        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
+        if let Some(view) = self.view.as_mut() {
+            let handled = self.market.click_overlay(ctx, x, y, &mut view.window);
+            self.dirty |= std::mem::take(&mut self.market.changed);
+            if handled {
+                return;
+            }
+        }
+        let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if !view.window.accepts(&ctx.state.ui, x, y) {
             return;
         }
+        if let Some(path) = view.window.hit(x, y).filter(|p| p.iter().any(|n| n == LAYOUT_CONTAINER))
+            && self.market.click(ctx, &mut view.window, &path)
+        {
+            self.dirty |= std::mem::take(&mut self.market.changed);
+            return;
+        }
+        let Some(view) = self.view.as_ref() else { return };
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.visible = false,
             Some(Click::Tab(i)) => {
@@ -149,6 +168,7 @@ impl Catalog {
         if let Some(c) = self.confirmation.as_mut() {
             c.window.hover(x, y, false);
         }
+        self.market.hover(x, y);
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if let Some((dx, dy)) = self.drag {
             view.window.origin = (x - dx, y - dy);

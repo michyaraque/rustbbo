@@ -22,6 +22,12 @@ impl Catalog {
             }
             return;
         }
+        if super::market::pages::private_page(page_id).is_some() {
+            self.loading = None;
+            self.page = Some(super::market::pages::private_catalog_page(page_id, MODE));
+            self.show_page(ctx);
+            return;
+        }
         self.loading = Some(page_id);
         ctx.send("GetCatalogPage", |w| {
             w.int(page_id).int(offer_id).str(MODE);
@@ -84,8 +90,9 @@ impl Catalog {
     pub(super) fn tab_index(&self, visible_index: usize) -> Option<usize> {
         self.navigation.as_ref()?.tabs().nth(visible_index).map(|(i, _)| i)
     }
-    pub(super) fn show_page(&mut self, ctx: &Ctx) {
+    pub(super) fn show_page(&mut self, ctx: &mut Ctx) {
         let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let (layout, page_id) = (page.layout.clone(), page.page_id);
         let base = catalogue_url(&boot.gamedata);
         let image = |i: usize| page.images.get(i).filter(|n| !n.is_empty()).map(|n| format!("{base}{n}.gif"));
         let text = |i: usize| page.texts.get(i).map(|t| t.replace("\r\n", "\n")).unwrap_or_default();
@@ -137,6 +144,10 @@ impl Catalog {
         } else if single_bundle {
             self.select(ctx, Some(0));
         }
+        if let Some(view) = self.view.as_mut() {
+            self.market.open(ctx, &layout, page_id, &mut view.window);
+        }
+        self.market.changed = false;
         self.dirty = true;
     }
     pub(super) fn select(&mut self, ctx: &Ctx, index: Option<usize>) {
@@ -196,7 +207,7 @@ impl Catalog {
         let Some(nav) = self.navigation.as_mut() else { return };
         let results = search(&boot.gamedata.furnidata, nav, typed);
         nav.filter(&typed.to_lowercase(), &results.pages);
-        if let Some(current) = self.page.as_ref().map(|p| p.page_id).filter(|&id| id > 0) {
+        if let Some(current) = self.page.as_ref().map(|p| p.page_id).filter(|&id| super::market::has_layout(id) && id != 0) {
             self.search.previous_page = Some(current);
         }
         self.search.found(results.hits.len(), typed);

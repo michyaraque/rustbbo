@@ -5,6 +5,7 @@ mod confirm;
 mod gift;
 mod gifting;
 mod input;
+mod market;
 pub(crate) mod price;
 mod product;
 mod search;
@@ -95,6 +96,7 @@ pub struct Catalog {
     figure: (String, Vec<FigureEntry>),
     trophies: Option<TrophyPicker>,
     trophy_image: Vec<Quad>,
+    market: market::Market,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -112,6 +114,20 @@ impl ModuleDef<Client> for Catalog {
             "BundleDiscountRuleset",
             "GiftWrappingConfiguration",
             "GiftReceiverNotFound",
+            "MarketplaceConfiguration",
+            "MarketPlaceOffers",
+            "MarketPlaceOwnOffers",
+            "MarketplaceBuyOfferResult",
+            "MarketplaceCancelOfferResult",
+            "MarketplaceCancelAllOffersResult",
+            "MarketplaceClearOwnHistoryResult",
+            "MarketplaceItemStats",
+            "NftMarketplaceItemStats",
+            "NftMarketplaceBuyOfferResult",
+            "PrivateMarketplaceOffersReceived",
+            "PrivateMarketplaceOffersSent",
+            "PrivateMarketplaceBuyOfferResult",
+            "PrivateMarketplaceCancelOffersResult",
         ]);
 }
 
@@ -203,6 +219,10 @@ impl Module<Client> for Catalog {
         self.observe_quantity(ctx);
         self.observe_inscription(ctx);
         self.observe_gift(ctx);
+        if let Some(view) = self.view.as_mut() {
+            self.market.observe(ctx, &mut view.window);
+        }
+        self.dirty |= std::mem::take(&mut self.market.changed);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -210,7 +230,11 @@ impl Module<Client> for Catalog {
             "CatalogIndex" => {
                 let Ok(index) = parse_catalog_index(r) else { return };
                 let deep = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(DEEP_HIERARCHY)).is_none_or(|v| v != "false");
-                self.navigation = Some(Navigation::new(index.root, deep));
+                let mut root = index.root;
+                if let Some(boot) = ctx.state.boot.as_ref() {
+                    market::insert_private_pages(&mut root, |k| boot.gamedata.texts.get(k));
+                }
+                self.navigation = Some(Navigation::new(root, deep));
                 self.page = None;
                 self.loading = None;
                 self.rebuild_tabs(ctx);
@@ -295,6 +319,12 @@ impl Module<Client> for Catalog {
             "BundleDiscountRuleset" => self.ruleset = BundleDiscountRuleset::parse(r).ok(),
             "GiftWrappingConfiguration" => self.wrapping = GiftWrappingConfiguration::parse(r).ok(),
             "GiftReceiverNotFound" => self.gift_receiver_not_found(ctx),
+            name if market::packets().contains(&name) => {
+                if let Some(view) = self.view.as_mut() {
+                    self.market.packet(ctx, name, r, &mut view.window);
+                }
+                self.dirty |= std::mem::take(&mut self.market.changed);
+            }
             "CatalogPublished" => {
                 self.requested = false;
                 self.navigation = None;
@@ -332,6 +362,18 @@ impl Module<Client> for Catalog {
                 self.redeem(ctx, &focus.text.clone());
             }
             Event::Submit { ref focus } if focus.is(NAME, gift::NAME_FIELD) => self.submit_gift_name(ctx),
+            Event::Submit { ref focus } if focus.owner == NAME && focus.field.starts_with(market::FIELD_PREFIX) => {
+                if let Some(view) = self.view.as_mut() {
+                    self.market.submit(ctx, &mut view.window, focus);
+                }
+                self.dirty |= std::mem::take(&mut self.market.changed);
+            }
+            Event::Confirmed(action) => {
+                if let Some(view) = self.view.as_mut() {
+                    self.market.confirmed(ctx, action, &mut view.window);
+                }
+                self.dirty |= std::mem::take(&mut self.market.changed);
+            }
             Event::Submit { ref focus } if focus.is(NAME, SEARCH_FIELD) => {
                 if let SearchStep::Search(text) = self.search.submit(&focus.text) {
                     self.run_search(ctx, &text);
@@ -351,7 +393,7 @@ impl Module<Client> for Catalog {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.visible && self.confirmation.is_none() && self.gift.is_none() {
+        if !self.visible && self.confirmation.is_none() && self.gift.is_none() && !self.market.has_overlays() {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -378,6 +420,9 @@ impl Module<Client> for Catalog {
         }
         self.draw_images(ctx);
         self.draw_gift_images(ctx);
+        if let Some(view) = self.view.as_ref() {
+            self.market.prepare(ctx, &view.window);
+        }
         let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
         if let Some(view) = self.view.as_mut() {
             if let Some(rotatable) = self.rotatable {
@@ -397,10 +442,13 @@ impl Module<Client> for Catalog {
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
             slots.push((CANVAS, &self.canvas));
             slots.push((TEASER, &self.trophy_image));
+            slots.extend(self.market.slots());
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&mut view.window, &mut state.ui);
         }
+        self.market.draw_overlays(ctx, frame);
+        let state = &mut *ctx.state;
         if let Some(c) = self.confirmation.as_mut() {
             crate::windows::autosize(&mut c.window, ui, &mut state.text);
             let slots: [(&str, &[Quad]); 1] = [(IMAGE_SLOT, &self.product_image)];
