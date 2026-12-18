@@ -2,9 +2,9 @@ use std::fmt::Write;
 
 use assets::furni::Ink;
 use assets::gamedata::Gamedata;
-use proto::messages::PetFigure;
+use proto::messages::{PetCustomPart, PetFigure};
 use render::{Blend, Quad, TexRect};
-use room::pet::{PetObject, PetSprite, PetVisualization, parse_int};
+use room::pet::{PetFigureData, PetObject, PetSprite, PetVisualization, parse_int};
 
 use crate::engine::assets::AssetStore;
 
@@ -96,6 +96,21 @@ fn sheet(assets: &mut AssetStore, key: &str, palette_key: &mut String, base: Opt
             let _ = write!(palette_key, "{key}@{p}");
             assets.palette_sheet(palette_key, key, p)
         }
+    }
+}
+
+pub fn pet_figure(figure: &str) -> PetFigure {
+    let d = PetFigureData::parse(&figure.replace("NaN", ""));
+    PetFigure {
+        type_id: d.type_id.unwrap_or(0),
+        palette_id: d.palette_id.unwrap_or(0),
+        color: format!("{:06X}", d.color.unwrap_or(room::pet::DEFAULT_COLOR)),
+        breed_id: 0,
+        custom_parts: d
+            .custom_parts
+            .iter()
+            .map(|p| PetCustomPart { layer_id: p.layer_id, part_id: p.part_id, palette_id: p.palette_id })
+            .collect(),
     }
 }
 
