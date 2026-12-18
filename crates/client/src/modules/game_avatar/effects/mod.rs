@@ -21,7 +21,7 @@ pub struct Effects {
 }
 
 impl ModuleDef<Client> for Effects {
-    const MANIFEST: Manifest = Manifest::new("game_effects")
+    const MANIFEST: Manifest = Manifest::new("game_avatar_effects")
         .describe("Avatar effects inventory and the effects widget")
         .deps(&["game_room"])
         .packets(&["AvatarEffects", "AvatarEffectAdded", "AvatarEffectActivated", "AvatarEffectExpired", "RoomEntryInfo"])

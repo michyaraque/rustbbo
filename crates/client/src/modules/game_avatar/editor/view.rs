@@ -3,7 +3,7 @@ use ui::param::PARENT_CONTEXT;
 use ui::window::Window;
 
 use super::category::{CategoryData, ItemKind};
-use super::editor::{Editor, GridContent, Side};
+use super::model::{Editor, GridContent, Side};
 use super::parts::{PartsTab, TAB_BOY, TAB_GIRL, Tab, TabImage};
 use super::wardrobe::{collection_colors, collection_text_color};
 use crate::layouts::AvatarEditorLayouts;

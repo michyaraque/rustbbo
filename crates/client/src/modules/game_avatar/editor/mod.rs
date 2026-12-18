@@ -1,5 +1,5 @@
 mod category;
-mod editor;
+mod model;
 mod effects;
 use crate::figure_container as figure;
 mod images;
@@ -16,7 +16,7 @@ use proto::wire::Reader;
 use render::Quad;
 
 use self::category::ItemKind;
-use self::editor::{Config, Editor, GridContent, Request, Session};
+use self::model::{Config, Editor, GridContent, Request, Session};
 use self::images::{GET_MORE_ICON, Images, Paint, REMOVE_ICON, Size, Source};
 use self::parts::{PartsTab, TAB_BOY, TAB_GIRL, Tab};
 use self::view::{
@@ -340,7 +340,7 @@ impl AvatarEditor {
             }
             _ => {}
         }
-        if editor.side == editor::Side::Wardrobe {
+        if editor.side == model::Side::Wardrobe {
             for slot in editor.wardrobe.slots.iter().filter(|s| s.shows_figure()) {
                 let figure = slot.figure.clone().unwrap_or_default();
                 self.sources.push((format!("{SLOT_IMAGE_PREFIX}{}", slot.id), Source::Slot { figure }, SLOT));

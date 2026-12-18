@@ -12,11 +12,8 @@ pub mod client_toolbar;
 pub mod game_achievements;
 pub mod game_area_hide;
 pub mod game_avatar;
-pub mod game_avatar_editor;
-pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
-pub mod game_effects;
 pub mod game_floor_plan;
 pub mod game_friend;
 pub mod game_furni;
@@ -70,7 +67,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_purse::Purse>()
         .register::<game_settings::Settings>()
         .register::<game_room::event::RoomEvent>()
-        .register::<game_effects::Effects>()
+        .register::<game_avatar::effects::Effects>()
         .register::<game_room::color::RoomColor>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni::context_menu::FurniContextMenu>()
@@ -85,8 +82,8 @@ pub fn register(modules: &mut Modules) {
         .register::<game_achievements::Achievements>()
         .register::<game_quests::Quests>()
         .register::<game_avatar::Avatars>()
-        .register::<game_avatar_menu::AvatarMenu>()
-        .register::<game_avatar_editor::AvatarEditor>()
+        .register::<game_avatar::menu::AvatarMenu>()
+        .register::<game_avatar::editor::AvatarEditor>()
         .register::<game_session::Session>()
         .register::<game_sound::SoundManager>()
         .register::<game_walk::Walk>()

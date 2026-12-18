@@ -24,7 +24,7 @@ fn engine() -> Engine {
     let mut engine = Engine::new(Settings::default(), |m| {
         m.register::<Room>().register::<Effects>();
     });
-    engine.modules.load(&mut engine.state, "game_effects").unwrap();
+    engine.modules.load(&mut engine.state, "game_avatar_effects").unwrap();
     feed(&mut engine, "AvatarEffects", |w| {
         w.int(2);
         w.int(12).int(0).int(3600).int(1).int(-1).bool(false);

@@ -1,7 +1,10 @@
 mod actions;
 mod additions;
+pub mod editor;
+pub mod effects;
 mod experience;
 mod habbicon;
+pub mod menu;
 mod overhead;
 mod pet;
 mod placing;
