@@ -288,3 +288,39 @@ impl FurnitureAliases {
         Ok(Self { aliases })
     }
 }
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RecolorUpdate {
+    pub furni_ids: Vec<i32>,
+    pub red: i16,
+    pub green: i16,
+    pub blue: i16,
+}
+
+impl RecolorUpdate {
+    fn parse(r: &mut Reader) -> WireResult<Self> {
+        let furni_ids = (0..r.int()?.max(0)).map(|_| r.int()).collect::<WireResult<_>>()?;
+        Ok(Self { furni_ids, red: r.short()?, green: r.short()?, blue: r.short()? })
+    }
+}
+
+pub fn parse_furni_recolor_update(r: &mut Reader) -> WireResult<Vec<RecolorUpdate>> {
+    (0..r.int()?.max(0)).map(|_| RecolorUpdate::parse(r)).collect()
+}
+
+#[cfg(test)]
+mod recolor_tests {
+    use super::*;
+    use crate::wire::Writer;
+
+    #[test]
+    fn recolor_updates_carry_their_furni_and_signed_channels() {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.int(2).int(2).int(10).int(11).short(255).short(128).short(0).int(0).short(-1).short(300).short(7);
+        w.finish();
+        let updates = parse_furni_recolor_update(&mut Reader::new(&out[6..])).unwrap();
+        assert_eq!(updates[0], RecolorUpdate { furni_ids: vec![10, 11], red: 255, green: 128, blue: 0 });
+        assert_eq!(updates[1], RecolorUpdate { furni_ids: vec![], red: -1, green: 300, blue: 7 });
+    }
+}
