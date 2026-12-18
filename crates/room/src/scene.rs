@@ -197,7 +197,7 @@ mod tests {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct WallSpot {
     pub wall_x: i32,
     pub wall_y: i32,
@@ -206,18 +206,117 @@ pub struct WallSpot {
     pub right: bool,
 }
 
+fn js_int(text: &str) -> Option<i32> {
+    let t = text.trim_start();
+    let digits_from = usize::from(t.starts_with(['-', '+']));
+    let end = t[digits_from..].find(|c: char| !c.is_ascii_digit()).map_or(t.len(), |i| i + digits_from);
+    (end > digits_from).then(|| t[..end].parse().ok()).flatten()
+}
+
+fn js_float(text: &str) -> Option<f64> {
+    let t = text.trim_start();
+    (1..=t.len()).rev().filter(|&n| t.is_char_boundary(n)).find_map(|n| t[..n].parse::<f64>().ok().filter(|v| v.is_finite()))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WallLocation {
+    Spot(WallSpot),
+    Old { y: f64, z: f64, right: bool },
+}
+
+impl WallLocation {
+    pub fn parse(location: &str) -> Option<Self> {
+        let parts: Vec<&str> = location.split(' ').collect();
+        if location.starts_with(':') {
+            let [wall, local, direction, ..] = parts.as_slice() else { return None };
+            let (wall, local) = (wall.get(3..)?, local.get(2..)?);
+            let (wall, local): (Vec<&str>, Vec<&str>) = (wall.split(',').collect(), local.split(',').collect());
+            let ([wall_x, wall_y, ..], [local_x, local_y, ..]) = (wall.as_slice(), local.as_slice()) else { return None };
+            let spot = WallSpot {
+                wall_x: js_int(wall_x)?,
+                wall_y: js_int(wall_y)?,
+                local_x: js_int(local_x)?,
+                local_y: js_int(local_y)?,
+                right: *direction == "r",
+            };
+            return Some(Self::Spot(spot));
+        }
+        let [side, position, ..] = parts.as_slice() else { return None };
+        let values: Vec<&str> = position.split(',').collect();
+        let [y, z, _, ..] = values.as_slice() else { return None };
+        Some(Self::Old { y: js_float(y)?, z: js_float(z)?, right: matches!(*side, "rightwall" | "frontwall") })
+    }
+
+    pub fn direction(&self) -> i32 {
+        match self {
+            Self::Spot(spot) => spot.direction(),
+            Self::Old { right: true, .. } => RIGHT_WALL,
+            Self::Old { right: false, .. } => LEFT_WALL,
+        }
+    }
+
+    pub fn location(&self, walls: &LegacyWalls<impl Fn(i32, i32) -> f64>) -> DVec3 {
+        match *self {
+            Self::Spot(spot) => spot.location(walls.scale, &walls.tile_height),
+            Self::Old { y, z, right } => walls.old_location(y, z, right),
+        }
+    }
+}
+
+pub struct LegacyWalls<F> {
+    pub scale: f64,
+    pub floor_height: f64,
+    pub width: i32,
+    pub height: i32,
+    pub tile_height: F,
+}
+
+fn legacy_location(scale: f64, wall: (f64, f64), local: (f64, f64), right: bool, height: f64) -> DVec3 {
+    let half = scale / 2.0;
+    let ((mut x, mut y), (lx, ly), mut z) = (wall, local, height);
+    if right {
+        x += lx / half - 0.5;
+        y += 0.5;
+        z -= (ly - lx / 2.0) / half;
+    } else {
+        y += (half - lx) / half - 0.5;
+        x += 0.5;
+        z -= (ly - (half - lx) / 2.0) / half;
+    }
+    DVec3::new(x, y, z)
+}
+
+impl<F: Fn(i32, i32) -> f64> LegacyWalls<F> {
+    pub fn old_location(&self, y: f64, z: f64, right: bool) -> DVec3 {
+        let first = y.ceil() as i32;
+        let fraction = first as f64 - y;
+        let (mut wall_x, mut wall_y, mut depth, mut right) = (0, 0, 0.0, right);
+        for (row, column) in (first..).zip(0..self.width) {
+            if row >= 0 && row < self.height {
+                if (self.tile_height)(column, row) <= self.floor_height {
+                    (wall_x, wall_y, depth, right) = (column - 1, row, column as f64, false);
+                    break;
+                }
+                if (self.tile_height)(column, row + 1) <= self.floor_height {
+                    (wall_x, wall_y, depth, right) = (column, row, row as f64 - y, true);
+                    break;
+                }
+            }
+        }
+        let local_x = self.scale / 2.0 * fraction;
+        let lift = -depth * self.scale / 2.0 + -z * 18.0 / 32.0 * self.scale / 2.0;
+        let mut local_y = (self.tile_height)(wall_x, wall_y) * self.scale / 2.0 + lift;
+        local_y += if right { fraction * self.scale / 4.0 } else { (1.0 - fraction) * self.scale / 4.0 };
+        legacy_location(self.scale, (wall_x as f64, wall_y as f64), (local_x, local_y), right, (self.tile_height)(wall_x, wall_y))
+    }
+}
+
 impl WallSpot {
     pub fn parse(location: &str) -> Option<Self> {
-        let rest = location.trim().strip_prefix(':')?;
-        let mut parts = rest.split_whitespace();
-        let pair = |p: Option<&str>, key: &str| -> Option<(i32, i32)> {
-            let (a, b) = p?.strip_prefix(key)?.split_once(',')?;
-            Some((a.trim().parse().ok()?, b.trim().parse().ok()?))
-        };
-        let (wall_x, wall_y) = pair(parts.next(), "w=")?;
-        let (local_x, local_y) = pair(parts.next(), "l=")?;
-        let right = parts.next()? == "r";
-        Some(Self { wall_x, wall_y, local_x, local_y, right })
+        match WallLocation::parse(location)? {
+            WallLocation::Spot(spot) => Some(spot),
+            WallLocation::Old { .. } => None,
+        }
     }
 
     pub fn direction(&self) -> i32 {
@@ -248,21 +347,9 @@ impl WallSpot {
     }
 
     pub fn location(&self, scale: f64, tile_height: impl Fn(i32, i32) -> f64) -> DVec3 {
-        let half = scale / 2.0;
-        let (lx, ly) = (self.local_x as f64, self.local_y as f64);
-        let mut x = self.wall_x as f64;
-        let mut y = self.wall_y as f64;
-        let mut z = tile_height(self.wall_x, self.wall_y);
-        if self.right {
-            x += lx / half - 0.5;
-            y += 0.5;
-            z -= (ly - lx / 2.0) / half;
-        } else {
-            y += (half - lx) / half - 0.5;
-            x += 0.5;
-            z -= (ly - (half - lx) / 2.0) / half;
-        }
-        DVec3::new(x, y, z)
+        let height = tile_height(self.wall_x, self.wall_y);
+        let (wall, local) = ((self.wall_x as f64, self.wall_y as f64), (self.local_x as f64, self.local_y as f64));
+        legacy_location(scale, wall, local, self.right, height)
     }
 }
 
@@ -279,11 +366,56 @@ mod wall_tests {
         assert!((at.x - (3.0 + 12.0 / 32.0 - 0.5)).abs() < 1e-9 && (at.y - 1.5).abs() < 1e-9);
         assert!((at.z - (3.6 - (40.0 - 6.0) / 32.0)).abs() < 1e-9);
         assert!(WallSpot::parse("frontwall 1.2").is_none());
+        let lenient = WallLocation::parse(":w=3,1 l=12.5,40px r").unwrap();
+        assert_eq!(lenient, WallLocation::Spot(WallSpot { wall_x: 3, wall_y: 1, local_x: 12, local_y: 40, right: true }));
+        assert_eq!(WallLocation::parse(":w=3,1 l=x,40 r"), None);
         for text in [":w=3,1 l=12,40 r", ":w=0,4 l=20,30 l"] {
             let spot = WallSpot::parse(text).unwrap();
             let point = spot.location(64.0, |_, _| 3.6);
             let back = WallSpot::from_point(point, spot.direction(), 64.0, |_, _| 3.6).unwrap();
             assert_eq!(back.to_location_string(), text);
         }
+    }
+}
+
+#[cfg(test)]
+mod legacy_tests {
+    use super::*;
+
+    fn walls(scale: f64) -> LegacyWalls<impl Fn(i32, i32) -> f64> {
+        let map = ["xxxx", "x000", "x000", "x000"];
+        LegacyWalls {
+            scale,
+            floor_height: 0.0,
+            width: 4,
+            height: 4,
+            tile_height: move |x: i32, y: i32| match map.get(y as usize).and_then(|r| r.as_bytes().get(x as usize)) {
+                Some(b'0') => 0.0,
+                Some(_) => 3.6,
+                None => 0.0,
+            },
+        }
+    }
+
+    #[test]
+    fn small_rooms_read_offsets_at_their_own_scale() {
+        let spot = WallSpot { wall_x: 2, wall_y: 0, local_x: 8, local_y: 20, right: true };
+        let small = WallLocation::Spot(spot).location(&walls(32.0));
+        assert!((small.x - (2.0 + 8.0 / 16.0 - 0.5)).abs() < 1e-9);
+        assert!((small.z - (3.6 - (20.0 - 4.0) / 16.0)).abs() < 1e-9);
+        let large = WallLocation::Spot(spot).location(&walls(64.0));
+        assert!((large.x - small.x).abs() > 0.2);
+    }
+
+    #[test]
+    fn old_format_locations_find_their_wall_like_the_reference() {
+        let old = WallLocation::parse("leftwall 2.5,1.0,0").unwrap();
+        assert_eq!(old, WallLocation::Old { y: 2.5, z: 1.0, right: false });
+        assert_eq!(old.direction(), LEFT_WALL);
+        let near = |a: DVec3, b: DVec3| (a - b).length() < 1e-9;
+        assert!(near(old.location(&walls(64.0)), DVec3::new(0.0, 3.5, 1.0625)));
+        let left = WallLocation::parse("leftwall 0.5,1.0,0").unwrap();
+        assert!(near(left.location(&walls(64.0)), DVec3::new(0.5, 2.0, 1.5625)));
+        assert_eq!(WallLocation::parse("rightwall 1.5,2").map(|_| ()), None);
     }
 }
