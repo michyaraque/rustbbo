@@ -1,10 +1,10 @@
-use proto::messages::NavigatorSetSearchCodeViewMode;
+use proto::messages::{GuestRoom, NavigatorSetSearchCodeViewMode};
 
 use super::popup::RoomInfoPopup;
 use super::thumbnails::ThumbnailSource;
 use super::tracking::{search_extra, track};
 use super::view::{self, Click};
-use super::{DEFAULT_CODE, NAME, Navigator, RANDOM_ROOM, ROOM_AD_PAGE, ROOM_REPORT_ENABLED, SEARCH_FIELD};
+use super::{NAME, Navigator, RANDOM_ROOM, ROOM_AD_PAGE, ROOM_REPORT_ENABLED, SEARCH_FIELD};
 use crate::host::{Ctx, Event, Focus};
 use crate::notification::HelpRequest;
 use crate::windows::drop_list;
@@ -12,12 +12,19 @@ use crate::windows::drop_list;
 const INFO_REGION: &str = "info_popup_click_region";
 
 impl Navigator {
+    fn room(&self, id: i32) -> Option<&GuestRoom> {
+        self.results.as_ref().and_then(|r| r.blocks.iter().flat_map(|b| &b.rooms).find(|r| r.id == id))
+    }
+
     pub(super) fn set_collapsed(&mut self, ctx: &mut Ctx, index: usize, collapse: bool) {
         let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(index)).map(|b| b.code.clone()) else { return };
         let composer = if collapse { "NavigatorAddCollapsedCategory" } else { "NavigatorRemoveCollapsedCategory" };
         ctx.send(composer, |w| {
             w.str(&code);
         });
+        let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
+        let action = if collapse { "browse.collapsecategory" } else { "browse.uncollapsecategory" };
+        track(ctx, action, "Results", &search_extra(&code, &filter), 0);
         self.collapsed.retain(|c| *c != code);
         if collapse {
             self.collapsed.push(code);
@@ -30,6 +37,7 @@ impl Navigator {
         block.view = block.view.toggled();
         let message = NavigatorSetSearchCodeViewMode { code: block.code.clone(), mode: block.view };
         ctx.post(&message);
+        track(ctx, "browse.toggleviewmode", "ViewMode", "", message.mode.to_wire());
         self.replace_block(ctx, index, true);
     }
 
@@ -55,12 +63,10 @@ impl Navigator {
     }
 
     pub(super) fn toggle_info(&mut self, ctx: &mut Ctx, id: i32) {
-        if self.room_popup.take().is_some_and(|p| p.room_id == id) {
+        if self.room_popup.take().is_some() {
             return;
         }
-        let Some(room) = self.results.as_ref().and_then(|r| r.blocks.iter().flat_map(|b| &b.rooms).find(|r| r.id == id)).cloned() else {
-            return;
-        };
+        let Some(room) = self.room(id).cloned() else { return };
         let (Some(boot), Some(view)) = (ctx.state.boot.clone(), self.view.as_ref()) else { return };
         let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
         let texts = boot.gamedata.clone();
@@ -70,7 +76,13 @@ impl Navigator {
             RoomInfoPopup::new(&boot.content.ui, &room, &own, report, thumbnail, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
         let anchor = view.window.rect_at(&[&format!("room_{id}"), INFO_REGION]).map(|r| (r.x + r.w, r.y + r.h / 2));
         popup.show(anchor, &boot.content.ui, ctx.state);
+        let position = anchor.map(|(x, y)| (x, y - popup.window.root.rect.h / 2));
+        if position != self.popup_position {
+            track(ctx, "browse.openroominfo", "Results", &room.name, room.id);
+        }
+        self.popup_position = position;
         self.room_popup = Some(popup);
+        track(ctx, "browse.openroominfo", "Results", &room.name, room.id);
     }
 
     pub(super) fn press(&mut self, x: i32, y: i32) {
@@ -102,7 +114,6 @@ impl Navigator {
             return;
         }
         let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };
-        let current = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
         match click {
             Click::Close => {
                 self.visible = false;
@@ -118,11 +129,15 @@ impl Navigator {
                     w.int(id).int(0).int(1);
                 });
                 self.visible = false;
+                self.room_popup = None;
+                let name = self.room(id).map(|r| r.name.clone()).unwrap_or_default();
+                track(ctx, "go", "mainview", &name, id);
             }
             Click::Info(id) => self.toggle_info(ctx, id),
             Click::TogglePane => {
                 let visible = !view.left_pane_visible();
                 view.set_left_pane(visible);
+                self.room_popup = None;
             }
             Click::QuickLink(i) => {
                 if let Some(saved) = self.saved.get(i).cloned() {
@@ -155,15 +170,16 @@ impl Navigator {
                 if let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(i)).map(|b| b.code.clone()) {
                     let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
                     self.search(ctx, &code, &filter);
+                    track(ctx, "browse.expandsearch", "Results", &search_extra(&code, &filter), 0);
                 }
             }
-            Click::Back => self.search(ctx, &current.0, ""),
+            Click::Back => self.go_back(ctx),
             Click::SearchField => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.typed.clone())),
             Click::ClearSearch => {
                 self.typed.clear();
                 ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));
             }
-            Click::Refresh => self.search(ctx, &current.0, &current.1),
+            Click::Refresh => self.search_last(ctx),
             Click::Filter => self.open_filter(ctx),
             Click::CreateRoom => {
                 self.room_popup = None;

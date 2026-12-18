@@ -5,6 +5,7 @@ mod home;
 mod popup;
 mod prefs;
 mod results;
+mod search;
 mod thumbnails;
 mod tracking;
 mod view;
@@ -12,8 +13,9 @@ mod window;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults, parse_collapsed_categories,
-    parse_flat_categories, parse_guest_room_result, parse_lifted_rooms, parse_navigator_metadata, parse_saved_searches, parse_search_results,
+    FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults,
+    parse_collapsed_categories, parse_flat_categories, parse_guest_room_result, parse_lifted_rooms, parse_navigator_metadata,
+    parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
@@ -21,7 +23,9 @@ use self::create::CreateRoomView;
 use self::popup::RoomInfoPopup;
 use self::prefs::WindowPrefs;
 use self::results::{Rendering, apply_hotel_view_defaults, is_open};
+use self::search::{SearchCache, SearchHistory};
 use self::thumbnails::{CAMERA_PERK, ThumbnailSource};
+use self::tracking::{search_extra, track};
 use self::view::NavigatorView;
 use crate::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
@@ -35,6 +39,8 @@ const DEFAULT_CODE: &str = "official_view";
 const WHEEL_STEP: i32 = 20;
 const RANDOM_ROOM: &str = "random_friending_room";
 const ROOM_AD_PAGE: &str = "room_ad";
+const SEARCH_RETRY: f64 = 5.0;
+const BUSY_MASK: &str = "search_waiting_for_results_mask";
 const CLUB_BUY_DISABLED: &str = "habbo_club_buy_disabled";
 
 #[derive(Default)]
@@ -61,6 +67,13 @@ pub struct Navigator {
     create_typing: Option<&'static str>,
     room_thumbnails: bool,
     prefs: WindowPrefs,
+    cache: SearchCache,
+    history: SearchHistory,
+    from_history: bool,
+    searched_at: Option<f64>,
+    busy: bool,
+    rendered: bool,
+    popup_position: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -103,10 +116,65 @@ fn text(ctx: &Ctx, key: &str, fallback: &str) -> String {
 
 impl Navigator {
     fn search(&mut self, ctx: &mut Ctx, code: &str, filter: &str) {
-        ctx.send("NewNavigatorSearch", |w| {
-            w.str(code).str(filter);
-        });
-        self.last = Some((code.to_string(), filter.to_string()));
+        self.visible = true;
+        self.searched_at = Some(ctx.time());
+        self.set_busy(ctx, true);
+        match self.cache.get(&search::key(code, filter), ctx.time()) {
+            Some(cached) => self.show_results(ctx, cached),
+            None => {
+                ctx.send("NewNavigatorSearch", |w| {
+                    w.str(code).str(filter);
+                });
+                self.last = Some((code.to_string(), filter.to_string()));
+                track(ctx, "search", "Search", &search_extra(code, filter), 0);
+            }
+        }
+    }
+
+    fn search_last(&mut self, ctx: &mut Ctx) {
+        let (code, filter) = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
+        self.cache.remove(&search::key(&code, &filter));
+        self.search(ctx, &code, &filter);
+    }
+
+    fn go_back(&mut self, ctx: &mut Ctx) {
+        if let Some((code, filter)) = self.history.back() {
+            self.from_history = true;
+            self.search(ctx, &code, &filter);
+        }
+        track(ctx, "browse.back", "Results", "", 0);
+    }
+
+    fn show_results(&mut self, ctx: &mut Ctx, results: SearchResults) {
+        self.searched_at = None;
+        if !self.from_history {
+            self.history.push(&results.code, &results.filter);
+        }
+        self.from_history = false;
+        self.cache.put(search::key(&results.code, &results.filter), results.clone(), ctx.time());
+        self.last = Some((results.code.clone(), results.filter.clone()));
+        self.typed = NavigatorView::parse_filter(&results.filter).1.to_string();
+        self.results = Some(results);
+        self.rendered = false;
+        if self.visible {
+            self.present(ctx);
+        }
+    }
+
+    fn present(&mut self, ctx: &mut Ctx) {
+        self.ensure_view(ctx);
+        self.render(ctx);
+        self.rendered = self.view.is_some();
+        self.set_busy(ctx, false);
+        self.room_popup = None;
+    }
+
+    fn set_busy(&mut self, ctx: &Ctx, busy: bool) {
+        self.busy = busy;
+        let Some(view) = self.view.as_mut() else { return };
+        let title = if busy { text(ctx, "navigator.title.is.busy", "") } else { text(ctx, "navigator.title", "") };
+        view.window.root.set_caption(&title);
+        view.window.show(BUSY_MASK, busy);
     }
 
     fn toggle(&mut self, ctx: &mut Ctx) {
@@ -116,9 +184,24 @@ impl Navigator {
             return ctx.state.ui.activate(id);
         }
         self.visible = !self.visible;
-        if self.visible {
-            let (code, filter) = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
-            self.search(ctx, &code, &filter);
+        if !self.visible {
+            self.room_popup = None;
+            return;
+        }
+        self.reveal(ctx);
+        if self.searched_at.is_none_or(|at| ctx.time() - at >= SEARCH_RETRY) {
+            self.search_last(ctx);
+        }
+    }
+
+    fn reveal(&mut self, ctx: &mut Ctx) {
+        self.ensure_view(ctx);
+        if self.results.is_some() {
+            if !self.rendered {
+                self.present(ctx);
+            }
+        } else if !self.busy {
+            self.search(ctx, DEFAULT_CODE, "");
         }
     }
 
@@ -150,6 +233,7 @@ impl Navigator {
         self.view = Some(view);
         self.refresh_tabs(ctx);
         self.refresh_links(ctx);
+        self.set_busy(ctx, self.busy);
     }
 
     fn refresh_tabs(&mut self, ctx: &mut Ctx) {
@@ -271,12 +355,7 @@ impl Module<Client> for Navigator {
             }
             "NavigatorSearchResultBlocks" => {
                 if let Ok(results) = parse_search_results(r) {
-                    self.last = Some((results.code.clone(), results.filter.clone()));
-                    self.typed = NavigatorView::parse_filter(&results.filter).1.to_string();
-                    self.results = Some(results);
-                    self.ensure_view(ctx);
-                    self.render(ctx);
-                    self.visible = true;
+                    self.show_results(ctx, results);
                 }
             }
             _ => {}
