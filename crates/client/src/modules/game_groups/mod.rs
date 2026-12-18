@@ -26,7 +26,7 @@ use self::members::{AVATAR_PREFIX, PAGE_RATE_LIMIT, SEARCH_DELAY};
 use self::profile::Profile;
 use self::room_info::RoomGroupInfo;
 use self::view::Texts;
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame};
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::portrait::Faces;
 use crate::windows::{WindowPainter, drop_list};
 
@@ -815,6 +815,11 @@ impl Module<Client> for Groups {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            &Event::FocusNext { owner, field, backward } if owner == NAME && self.members.window.is_some() => {
+                let Some(next) = tab_next(&[FILTER_FIELD, PAGE_FIELD], field, backward) else { return };
+                let text = if next == FILTER_FIELD { &self.search.filter } else { &self.search.page_text };
+                ctx.state.focus = Some(Focus::tabbed(NAME, next, text.clone()));
+            }
             Event::GroupBadgeImage { code } => {
                 if let Some(asset) = self.images.asset(ctx, code) {
                     ctx.state.social.group_badge_assets.insert(code.clone(), asset);

@@ -6,7 +6,7 @@ use super::gift::{BOX_IMAGE, GiftClick, GiftDialog, MESSAGE_FIELD, MESSAGE_MAX, 
 use super::product::alert;
 use super::{Catalog, NAME};
 use crate::furni_image::{FurniLook, Wrapped};
-use crate::host::{AlertKind, Ctx, Focus};
+use crate::host::{AlertKind, Ctx, Focus, tab_next};
 use crate::portrait::Faces;
 
 const MODERATOR: i32 = 5;
@@ -34,6 +34,13 @@ impl Catalog {
             ctx.state.focus = None;
         }
         self.gift.take().is_some()
+    }
+
+    pub(super) fn gift_tab(&mut self, ctx: &mut Ctx, field: &str, backward: bool) {
+        let Some(dialog) = self.gift.as_ref() else { return };
+        let Some(next) = tab_next(&[NAME_FIELD, MESSAGE_FIELD], field, backward) else { return };
+        let text = if next == NAME_FIELD { &dialog.name } else { &dialog.message };
+        ctx.state.focus = Some(Focus::tabbed(NAME, next, text.clone()));
     }
 
     pub(super) fn gift_click(&mut self, ctx: &mut Ctx, click: GiftClick) {

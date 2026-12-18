@@ -22,7 +22,7 @@ use self::flow::{BackStep, Container, ReportKind};
 use self::registry::{ChatRegistry, MessageRegistry, UserRegistry};
 use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Submission, Unlawful, topic_named};
 use self::view::{Click, Templates, UserData};
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame};
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::notification::HelpRequest;
 use crate::windows::{self, WindowPainter};
 
@@ -518,6 +518,13 @@ impl Module<Client> for Help {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
+            &Event::FocusNext { owner, field, backward } if owner == NAME && self.dialog.is_some() => {
+                let Some(next) = tab_next(&FIELDS, field, backward) else { return };
+                let Some(i) = FIELDS.iter().position(|f| *f == next) else { return };
+                ctx.state.focus = Some(Focus::tabbed(NAME, next, self.inputs[i].clone()));
+                self.focused = Some(i);
+                self.refresh_inputs();
+            }
             Event::Help(HelpRequest::Toggle) => self.toggle(ctx),
             Event::Help(HelpRequest::ReportUser { user_id }) => self.report_user(ctx, *user_id),
             Event::Help(HelpRequest::ReportInstantMessages { user_id }) => self.report_instant_messages(ctx, *user_id),

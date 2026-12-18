@@ -310,6 +310,7 @@ impl Module<Client> for Catalog {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::FocusNext { owner, field, backward } if owner == NAME => self.gift_tab(ctx, field, backward),
             Event::Authenticated { .. } => {
                 ctx.send("GetGiftWrappingConfiguration", |_| {});
                 ctx.send("GetBundleDiscountRuleset", |_| {});
