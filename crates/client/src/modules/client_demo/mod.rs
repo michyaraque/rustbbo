@@ -21,6 +21,7 @@ mod path;
 mod pets;
 mod profiles;
 mod quests;
+mod rollers;
 mod room;
 mod room_settings;
 mod server;
