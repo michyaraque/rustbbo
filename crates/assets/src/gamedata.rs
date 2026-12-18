@@ -180,6 +180,10 @@ pub struct FurniType {
     pub tradeable: bool,
     #[serde(default, rename = "partcolors", deserialize_with = "part_colors")]
     pub colors: Box<[u32]>,
+    #[serde(default, rename = "specialtype")]
+    pub special_type: i32,
+    #[serde(default, rename = "customparams", deserialize_with = "text")]
+    pub custom_params: Box<str>,
 }
 
 pub const NO_OFFER: i32 = -1;

@@ -97,6 +97,7 @@ pub enum Event {
     OpenAvatarEditor,
     OpenFloorPlanEditor,
     StartNameChange,
+    ClothingFurniUsed { furni_id: i32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

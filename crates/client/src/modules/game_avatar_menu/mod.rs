@@ -1,4 +1,4 @@
-mod anchor;
+use crate::context_anchor as anchor;
 mod bot;
 mod info;
 mod name;

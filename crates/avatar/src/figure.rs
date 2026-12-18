@@ -186,6 +186,10 @@ impl FigureData {
         Some((t, t.sets.get(&id)?))
     }
 
+    pub fn find_set(&self, id: u32) -> Option<(PartKind, &FigureSet)> {
+        self.types.iter().find_map(|(kind, t)| t.sets.get(&id).map(|s| (*kind, s)))
+    }
+
     pub fn set_type(&self, kind: PartKind) -> Option<&SetType> {
         self.types.get(&kind)
     }
