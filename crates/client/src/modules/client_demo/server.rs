@@ -241,6 +241,10 @@ fn serve(
                 "GetPetInfo" => super::pets::pet_info(&mut out, r.int().unwrap_or(0))?,
                 "GetPetCommands" => super::pets::pet_commands(&mut out, r.int().unwrap_or(0))?,
                 "RespectPet" => super::pets::respect(&mut out, r.int().unwrap_or(0))?,
+                "MountPet" => {
+                    let (id, mount) = (r.int().unwrap_or(0), r.bool().unwrap_or(false));
+                    super::pets::mount(&mut out, id, mount)?;
+                }
                 "MoveWallItem" => {
                     let (id, location) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
                     room.move_wall_item(&mut out, id, &location)?;
