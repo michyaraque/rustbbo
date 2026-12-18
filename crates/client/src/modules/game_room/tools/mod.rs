@@ -18,7 +18,9 @@ use crate::windows::WindowPainter;
 const LEFT: i32 = -5;
 const FROM_BOTTOM: i32 = 55;
 const RIGHT_INSET: i32 = 5;
-const HIDDEN: [&str; 4] = ["button_zoom", "button_achievements", "button_like", "button_camera"];
+const HIDDEN: [&str; 4] = ["button_zoom", "button_achievements", LIKE, "button_camera"];
+const LIKE: &str = "button_like";
+const LIKE_RATING: i32 = 1;
 const STRETCHED: [&str; 6] = ["side_bar_collapse", "button_collapse", "side_bar_expand", "button_expand", "itemlist_buttons", "window_bg"];
 const ARROWS: [&str; 2] = ["arrow_collapse", "arrow_expand"];
 const BACK: &str = "button_history_back";
@@ -49,6 +51,9 @@ pub struct RoomTools {
     share: Option<ShareWindow>,
     entered: Option<EnteredRoom>,
     achievements: bool,
+    can_rate: bool,
+    like: bool,
+    liked: bool,
 }
 
 impl ModuleDef<Client> for RoomTools {
@@ -56,7 +61,7 @@ impl ModuleDef<Client> for RoomTools {
         .describe("Zoom, settings and history at the bottom left of a room")
         .deps(&["game_room"])
         .autoload(37)
-        .packets(&["GetGuestRoomResult"])
+        .packets(&["GetGuestRoomResult", "RoomRating"])
         .layer(94);
 }
 
@@ -171,6 +176,13 @@ impl RoomTools {
                 self.go_to(ctx, flat);
             }
             LIST if self.buttons.list => self.toggle_history(ctx),
+            LIKE if !self.liked => {
+                ctx.send("RateFlat", |w| {
+                    w.int(LIKE_RATING);
+                });
+                self.liked = true;
+            }
+            LIKE => {}
             "button_share" => self.toggle_share(ctx),
             "button_chat_history" => ctx.emit(Event::ToggleChatHistory),
             "button_settings" => ctx.emit(Event::ToggleRoomInfo),
@@ -188,11 +200,19 @@ impl RoomTools {
 }
 
 impl Module<Client> for RoomTools {
-    fn packet(&mut self, ctx: &mut Ctx, _name: &str, r: &mut Reader) {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if name == "RoomRating" {
+            if let (Ok(_), Ok(can_rate)) = (r.int(), r.bool()) {
+                self.can_rate = can_rate;
+            }
+            return;
+        }
         let Ok(result) = parse_guest_room_result(r) else { return };
         let room = &result.room;
         self.visits.update_room_name(room.id, &room.name);
         if result.enter_room {
+            self.like = self.can_rate;
+            self.liked = false;
             self.entered = Some(EnteredRoom { flat_id: room.id, official_pic: room.thumbnail.clone() });
             self.visits.on_room_entered(room.id, &room.name);
             self.disable_history_buttons();
@@ -278,6 +298,8 @@ impl Module<Client> for RoomTools {
             window.enable(FORWARD, self.buttons.forward);
             window.enable(LIST, self.buttons.list);
             window.show(ACHIEVEMENTS, self.achievements);
+            window.show(LIKE, self.like);
+            window.enable(LIKE, !self.liked);
         }
         self.layout(ctx.state.screen.height as i32);
         ctx.state.hud.room_tools_right = self.right();
