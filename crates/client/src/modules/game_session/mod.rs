@@ -27,6 +27,7 @@ impl ModuleDef<Client> for Session {
         "BlockList",
         "BlockUserUpdate",
         "UserNameChanged",
+        "PetRespectFailed",
         "ChangeUserNameResult",
     ]);
 }
@@ -68,7 +69,13 @@ impl Module<Client> for Session {
                         max_respect_per_day: u.max_respect_per_day,
                         name_change_allowed: u.name_change_allowed,
                         account_safety_locked: u.account_safety_locked,
+                        pet_respect_left: u.pet_respect_left,
                     });
+                }
+            }
+            "PetRespectFailed" => {
+                if let Some(me) = ctx.state.me.as_mut() {
+                    me.pet_respect_left += 1;
                 }
             }
             "UserRights" => {

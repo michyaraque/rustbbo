@@ -1,4 +1,5 @@
 mod furni;
+mod pet_request;
 mod user;
 mod user_view;
 
@@ -62,6 +63,9 @@ impl Module<Client> for Infostand {
             }
             Event::Selected(Some(Target::Unit(index))) => {
                 self.furni.close();
+                if let Some(pet_id) = pet_request::pet_id(ctx, *index) {
+                    pet_request::selected(ctx, pet_id);
+                }
                 if !self.user.open(ctx, *index) {
                     self.user.close(ctx);
                 }

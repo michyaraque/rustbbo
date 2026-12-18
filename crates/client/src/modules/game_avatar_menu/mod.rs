@@ -4,7 +4,10 @@ mod info;
 mod name;
 mod own;
 mod peer;
+mod pet;
+mod pet_menu;
 mod replenish;
+mod tag;
 mod view;
 
 use ahash::AHashMap;
@@ -37,6 +40,8 @@ enum Kind {
     User,
     Bot,
     RentableBot,
+    Pet,
+    OwnPet,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,13 +71,15 @@ pub struct AvatarMenu {
     sign_icons: [Option<render::Quad>; SIGN_ICONS.len()],
     name_tag: Option<name::NameTag>,
     hovered: Option<i32>,
+    pet: Option<pet_menu::PetMenu>,
+    pet_armed: bool,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
     const MANIFEST: Manifest = Manifest::new("game_avatar_menu")
         .describe("Avatar context menus for the own user and other users")
         .deps(&["game_avatar"])
-        .packets(&["GetGuestRoomResult", "BotSkillListUpdate", "BotForceOpenContextMenu"])
+        .packets(&["GetGuestRoomResult", "BotSkillListUpdate", "BotForceOpenContextMenu", "PetInfo", "PetStatusUpdate", "PetLevelUpdate"])
         .layer(90);
 }
 
@@ -185,6 +192,9 @@ impl AvatarMenu {
     fn open(&mut self, ctx: &mut Ctx, index: i32) {
         let own = ctx.state.me.as_ref().map(|m| m.id);
         let Some(unit) = ctx.state.units.get(index) else { return };
+        if unit.info.kind == UnitKind::Pet {
+            return;
+        }
         self.kind = match unit.info.kind {
             _ if Some(unit.info.web_id) == own => Kind::Own,
             UnitKind::User => Kind::User,
@@ -213,6 +223,7 @@ impl AvatarMenu {
     fn configure(&mut self, ctx: &Ctx) {
         let flags = self.flags(ctx);
         let own_buttons = (self.kind == Kind::Own).then(|| own::buttons(self.own_mode, &self.own_viewer(ctx)));
+        let pet_buttons = self.pet_buttons(ctx).filter(|_| matches!(self.kind, Kind::Pet | Kind::OwnPet));
         let Some(window) = self.window.as_mut() else { return };
         let unit = self.unit.and_then(|i| ctx.state.units.get(i));
         let name = unit.map(|u| u.info.name.clone()).unwrap_or_default();
@@ -228,11 +239,17 @@ impl AvatarMenu {
                 };
                 bot::buttons(skills, viewer)
             }
-            Kind::Own => Vec::new(),
+            Kind::Own | Kind::Pet | Kind::OwnPet => Vec::new(),
         };
-        match &own_buttons {
-            Some(own) => view::apply_buttons(window, own),
-            None => view::show_buttons(window, &shown, self.kind == Kind::User),
+        match (&own_buttons, &pet_buttons) {
+            (Some(own), _) => view::apply_buttons(window, own),
+            (None, Some(pet)) => {
+                view::apply_buttons(window, &pet.buttons);
+                for &(checkbox, selected) in &pet.checkboxes {
+                    window.select(checkbox, selected);
+                }
+            }
+            (None, None) => view::show_buttons(window, &shown, self.kind == Kind::User),
         }
         if self.kind == Kind::RentableBot
             && let Some(commands) = unit.and_then(|u| self.bot_commands.get(&u.info.web_id))
@@ -243,7 +260,11 @@ impl AvatarMenu {
             let relationship = unit.and_then(|u| ctx.state.friends.get(&u.info.web_id)).map_or(0, |f| f.relationship_status as i32);
             view::relationship_icon(window, relationship);
         }
-        let respect = if self.kind == Kind::User { self.info.respect_left } else { ctx.state.me.as_ref().map_or(0, |m| m.respect_left) };
+        let respect = match self.kind {
+            Kind::User => self.info.respect_left,
+            Kind::Pet | Kind::OwnPet => self.pet.as_ref().map_or(0, |p| p.respect_left),
+            _ => ctx.state.me.as_ref().map_or(0, |m| m.respect_left),
+        };
         if let Some(label) = window.node_mut("respect").and_then(|n| n.find_mut("label")) {
             label.caption = self.respect_caption.replace("%count%", &respect.to_string());
         }
@@ -380,6 +401,11 @@ impl AvatarMenu {
             self.close(ctx);
             return;
         }
+        if matches!(self.kind, Kind::Pet | Kind::OwnPet) && path.iter().any(|p| p == "profile_link") {
+            self.pet_profile(ctx);
+            self.close(ctx);
+            return;
+        }
         let Some(button) = view::clicked_button(&path) else { return };
         match self.kind {
             Kind::Own => self.act_own(ctx, &button),
@@ -393,50 +419,14 @@ impl AvatarMenu {
                     self.act_bot(ctx, action);
                 }
             }
+            Kind::Pet | Kind::OwnPet => {
+                let disabled = self.window.as_ref().is_some_and(|w| view::is_disabled(w, &button));
+                if let Some(action) = pet::action(&button).filter(|_| !disabled) {
+                    self.act_pet(ctx, action);
+                }
+            }
             _ => {}
         }
-    }
-
-    fn hover_unit(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
-        let picked = match ctx.state.over_ui(x, y) {
-            true => None,
-            false => match crate::modules::game_room::picked_at(ctx.state, x, y) {
-                Some(Target::Unit(index)) => Some(index),
-                _ => None,
-            },
-        };
-        if picked == self.hovered {
-            return;
-        }
-        if self.window.is_none() && self.name_tag.as_ref().is_some_and(|t| Some(t.index) == self.hovered) {
-            self.name_tag = None;
-        }
-        self.hovered = picked;
-        if let Some(index) = picked.filter(|_| self.window.is_none()) {
-            self.show_name(ctx, index);
-        }
-    }
-
-    fn show_name(&mut self, ctx: &mut Ctx, index: i32) {
-        if self.name_tag.as_ref().is_some_and(|t| t.index == index) {
-            return;
-        }
-        self.name_tag = None;
-        let now = ctx.time() * 1000.0;
-        let state = &mut *ctx.state;
-        let (Some(unit), Some(boot)) = (state.units.get(index), state.boot.as_ref()) else { return };
-        let own = unit.info.kind == UnitKind::User && state.me.as_ref().is_some_and(|m| m.id == unit.info.web_id);
-        let relationship = match unit.info.kind {
-            UnitKind::User => state.friends.get(&unit.info.web_id).map_or(0, |f| i32::from(f.relationship_status)),
-            _ => 0,
-        };
-        let shown = name::Shown { index, name: &unit.info.name, kind: unit.info.kind, own, relationship };
-        let mut tag = name::NameTag::new(&boot.content.ui.avatar_info.root, shown, now);
-        let before = name::name_width(&tag.window);
-        crate::windows::autosize(&mut tag.window, &boot.content.ui, &mut state.text);
-        name::fit(&mut tag.window, before);
-        tag.window.arrange();
-        self.name_tag = Some(tag);
     }
 
     fn close(&mut self, ctx: &mut Ctx) {
@@ -464,31 +454,6 @@ impl AvatarMenu {
     }
 }
 
-impl AvatarMenu {
-    fn draw_name(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let now = ctx.time() * 1000.0;
-        let state = &mut *ctx.state;
-        let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
-            self.name_tag = None;
-            return;
-        };
-        let Some(tag) = self.name_tag.as_mut() else { return };
-        let blend = tag.blend(now);
-        let Some((rect, location)) = locate(state, view, tag.index).filter(|_| blend > 0.0 && self.window.is_none()) else {
-            self.name_tag = None;
-            return;
-        };
-        let b = tag.window.root.rect;
-        let (x, y) = tag.anchor.place(rect, location, (b.w, b.h), tag.clearance);
-        tag.window.origin = (x - b.x, y - b.y);
-        let start = frame.overlay.quads.len();
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).passive(&tag.window, &mut state.ui);
-        for q in &mut frame.overlay.quads[start..] {
-            q.opacity *= blend as f32;
-        }
-    }
-}
-
 impl Module<Client> for AvatarMenu {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
@@ -498,6 +463,7 @@ impl Module<Client> for AvatarMenu {
                     self.skills(ctx, update);
                 }
             }
+            "PetInfo" | "PetStatusUpdate" | "PetLevelUpdate" => self.pet_packet(ctx, name, r),
             "BotForceOpenContextMenu" => {
                 if let Ok(bot_id) = r.int() {
                     self.force_open(ctx, bot_id);
@@ -510,6 +476,7 @@ impl Module<Client> for AvatarMenu {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Selected(Some(Target::Unit(index))) => {
+                self.pet_armed = true;
                 self.name_tag = None;
                 self.select(ctx, index);
             }
@@ -533,6 +500,8 @@ impl Module<Client> for AvatarMenu {
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Confirmed(ConfirmAction::ReplenishRespect) => replenish::confirmed(ctx),
+            Event::Confirmed(ConfirmAction::CompostPlant(pet_id)) => pet_menu::compost(ctx, pet_id),
+            Event::PetUpdateRequested { .. } => self.pet_armed = false,
             _ => {}
         }
     }
@@ -557,7 +526,8 @@ impl Module<Client> for AvatarMenu {
         {
             let b = window.root.rect;
             let anchor = &mut self.anchors[usize::from(self.kind != Kind::Own)];
-            let (x, y) = anchor.place(rect, location, (b.w, b.h), AVATAR_OFFSET);
+            let clearance = if matches!(self.kind, Kind::Pet | Kind::OwnPet) { name::PET_OFFSET } else { AVATAR_OFFSET };
+            let (x, y) = anchor.place(rect, location, (b.w, b.h), clearance);
             window.origin = (x - b.x, y - b.y);
         }
         let signs = self.kind == Kind::Own && self.own_mode == own::Mode::Signs;

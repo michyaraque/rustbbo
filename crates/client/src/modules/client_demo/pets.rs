@@ -1,4 +1,4 @@
-use proto::messages::{BotData, PetData, PetFigure, PetInventoryFragment, PetRoom, write_bot_inventory};
+use proto::messages::{BotData, PetData, PetFigure, PetInfo, PetInventoryFragment, PetRoom, write_bot_inventory};
 
 use super::room::Sink;
 
@@ -24,19 +24,45 @@ struct RoomPetSpec {
     at: (i32, i32),
     dir: i32,
     status: &'static str,
+    owner: (i32, &'static str),
+    level: i32,
 }
 
 const ROOM_PETS: [RoomPetSpec; 2] = [
-    RoomPetSpec { id: 311, name: "Nugget", figure: "0 3 F2C779", index: 3, at: (6, 7), dir: 2, status: "/sit 0.0/" },
-    RoomPetSpec { id: 312, name: "Mochi", figure: "1 1 8C8C8C", index: 4, at: (11, 8), dir: 2, status: "/" },
+    RoomPetSpec { id: 311, name: "Nugget", figure: "0 3 F2C779", index: 3, at: (6, 7), dir: 2, status: "/sit 0.0/", owner: (1, "Demo"), level: 5 },
+    RoomPetSpec { id: 312, name: "Mochi", figure: "1 1 8C8C8C", index: 4, at: (11, 8), dir: 2, status: "/", owner: (2, "Juniper"), level: 3 },
 ];
+
+pub fn pet_info(out: &mut impl Sink, id: i32) -> Result<(), String> {
+    let Some(p) = ROOM_PETS.iter().find(|p| p.id == id) else { return Ok(()) };
+    let info = PetInfo {
+        pet_id: p.id,
+        name: p.name.into(),
+        level: p.level,
+        max_level: 20,
+        experience: 120,
+        experience_required: 300,
+        energy: 64,
+        max_energy: 100,
+        nutrition: 80,
+        max_nutrition: 100,
+        respect: 4,
+        owner_id: p.owner.0,
+        age: 12,
+        owner_name: p.owner.1.into(),
+        skill_thresholds: vec![1, 2, 5, 8, 12],
+        rarity_level: -1,
+        ..Default::default()
+    };
+    out.send("PetInfo", |w| info.write(w))
+}
 
 pub fn enter_room(out: &mut impl Sink) -> Result<(), String> {
     out.send("Users", |w| {
         w.int(ROOM_PETS.len() as i32);
         for p in &ROOM_PETS {
             w.int(p.id).str(p.name).str("").str(p.figure).int(p.index).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(2);
-            w.int(0).int(1).str("Demo").int(0).bool(false).bool(false).bool(false).bool(false).bool(false).bool(false).int(5).str("");
+            w.int(0).int(p.owner.0).str(p.owner.1).int(0).bool(false).bool(false).bool(false).bool(false).bool(false).bool(false).int(p.level).str("");
         }
     })?;
     out.send("UserUpdate", |w| {
