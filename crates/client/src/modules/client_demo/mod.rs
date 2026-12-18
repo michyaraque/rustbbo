@@ -4,6 +4,7 @@ mod badges;
 mod builders_club;
 mod catalog;
 mod clothing;
+mod earnings;
 mod effects;
 mod floor_plan;
 mod group_manage;

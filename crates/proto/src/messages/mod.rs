@@ -35,6 +35,7 @@ mod stickies;
 mod trading;
 mod units;
 mod users;
+mod vault;
 mod wired;
 
 pub use achievements::*;
@@ -74,6 +75,7 @@ pub use stickies::*;
 pub use trading::*;
 pub use units::*;
 pub use users::*;
+pub use vault::*;
 pub use wired::*;
 
 pub(crate) fn float(s: &str) -> f64 {

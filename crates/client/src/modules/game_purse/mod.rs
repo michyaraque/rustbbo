@@ -16,6 +16,8 @@ use crate::windows::WindowPainter;
 const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
 const DUCKETS_INFO: &str = "ducket_info";
 const LOYALTY_POINTS_INFO: &str = "loyalty_info";
+const VAULT_LINK: &str = "habboUI/open/vault";
+const EARNINGS_UNSEEN: &str = "earnings_unseen_indicator";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum PurseClick {
@@ -24,6 +26,7 @@ enum PurseClick {
     Logout,
     Duckets,
     Diamonds,
+    Earnings,
     Unported,
 }
 
@@ -34,7 +37,8 @@ fn classify(path: &[String]) -> Option<PurseClick> {
         "logout_button" => Some(PurseClick::Logout),
         "ducket_count_button" => Some(PurseClick::Duckets),
         "diamond_count_button" => Some(PurseClick::Diamonds),
-        "earnings_button" | "hc_join_button" | "credit_count_button" => Some(PurseClick::Unported),
+        "earnings_button" => Some(PurseClick::Earnings),
+        "hc_join_button" | "credit_count_button" => Some(PurseClick::Unported),
         _ => None,
     })
 }
@@ -44,6 +48,7 @@ pub struct Purse {
     window: Option<Window>,
     dirty: bool,
     seasonal: Vec<SeasonalIndicator>,
+    earnings_unseen: bool,
 }
 
 impl ModuleDef<Client> for Purse {
@@ -70,6 +75,7 @@ impl Purse {
         {
             list.children.retain(|c| &*c.name != "diamond_count_button");
         }
+        window.show(EARNINGS_UNSEEN, self.earnings_unseen);
         window.arrange();
         self.window = Some(window);
         self.dirty = true;
@@ -146,6 +152,13 @@ impl Module<Client> for Purse {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::EarningsIndicator(showing) = *event {
+            self.earnings_unseen = showing;
+            if let Some(window) = self.window.as_mut() {
+                window.show(EARNINGS_UNSEEN, showing);
+            }
+            return;
+        }
         if let Event::Hover { x, y } = *event {
             for indicator in &mut self.seasonal {
                 indicator.hover(x as i32, y as i32);
@@ -169,6 +182,7 @@ impl Module<Client> for Purse {
                 Some(PurseClick::Help) => ctx.emit(Event::Help(HelpRequest::Toggle)),
                 Some(PurseClick::Duckets) => ctx.emit(Event::OpenCatalogPage(DUCKETS_INFO.into())),
                 Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
+                Some(PurseClick::Earnings) => ctx.emit(Event::ClientLink(VAULT_LINK.into())),
                 Some(other) => log::info!("purse: {other:?} is not ported yet"),
                 None => {}
             },

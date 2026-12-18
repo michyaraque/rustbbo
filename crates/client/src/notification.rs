@@ -10,6 +10,7 @@ pub enum NotificationStyle {
     SoundMachine,
     Wired,
     HabbiconReceived,
+    Earning,
 }
 
 impl NotificationStyle {
@@ -25,6 +26,7 @@ impl NotificationStyle {
             Self::SoundMachine => "soundmachine",
             Self::Wired => "wired",
             Self::HabbiconReceived => "habbicon_received",
+            Self::Earning => "earning",
         }
     }
 }

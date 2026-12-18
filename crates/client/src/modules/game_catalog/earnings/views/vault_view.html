@@ -1,0 +1,1046 @@
+<ui-window theme="classic" id="VaultBase" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${earnings.title}" margin_bottom="6" margin_left="6" margin_right="6" margin_top="35">
+  <div id="earningsContentArea" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech reflect_vertical_resize_to_parent">
+    <ui-itemlist-vertical id="scrolling_earnings_list" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="3">
+      <div id="dailygift_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="dailygift_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon1" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          <span id="dailygiftDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon2" params="use_parent_graphic_context" hidden/>
+          <span id="dailygiftCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="dailygift_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="dailygift_bitmap" src="vault_earnings_icon_dailygift" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="dailygift_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.dailygift.label}</span>
+        </ui-border>
+        <button id="dailygift_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="games_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="games_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon3" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="gamesDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon4" params="use_parent_graphic_context"/>
+          <span id="gamesCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="games_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="games_bitmap" src="vault_earnings_icon_games" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="games_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.games.label}</span>
+        </ui-border>
+        <button id="games_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="wiredchest_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="wiredchest_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon5" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="wiredchestDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon6" params="use_parent_graphic_context"/>
+          <span id="wiredchestCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="wiredchest_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="wiredchest_bitmap" src="vault_earnings_icon_chests" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="wiredchest_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.wiredchest.label}</span>
+        </ui-border>
+        <button id="wiredchest_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="achievements_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="achievements_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon7" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          <span id="achievementsDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon8" params="use_parent_graphic_context"/>
+          <span id="achievementsCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="achievements_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="achievements_bitmap" src="vault_earnings_icon_achievements" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="achievements_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.achievements.label}</span>
+        </ui-border>
+        <button id="achievements_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="marketplace_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="marketplace_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon9" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="marketplaceDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon10" params="use_parent_graphic_context"/>
+          <span id="marketplaceCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="marketplace_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="marketplace_bitmap" src="vault_earnings_icon_marketplace" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="marketplace_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.marketplace.label}</span>
+        </ui-border>
+        <button id="marketplace_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="habboclub_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="habboclub_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon11" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="habboclubDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon12" params="use_parent_graphic_context"/>
+          <span id="habboclubCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="habboclub_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="habboclub_bitmap" src="vault_earnings_icon_hcpayday" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="habboclub_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.hc.label}</span>
+        </ui-border>
+        <button id="habboclub_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="levelprogression_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="levelprogression_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon13" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          <span id="levelprogressionDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon14" params="use_parent_graphic_context"/>
+          <span id="levelprogressionCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="levelprogression_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="levelprogression_bitmap" src="vault_earnings_icon_levelprogression" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="levelprogression_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.levelprogression.label}</span>
+        </ui-border>
+        <button id="levelprogression_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="donation_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="donation_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon15" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="donationDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon16" params="use_parent_graphic_context"/>
+          <span id="donationCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="donation_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="donation_bitmap" src="vault_earnings_icon_donations" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="donation_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.donations.label}</span>
+        </ui-border>
+        <button id="donation_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="bonusbag_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="bonusbag_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon17" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="bonusbagDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon18" params="use_parent_graphic_context" hidden/>
+          <span id="bonusbagCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <span id="bonusbagProductValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <img name="productIcon" src="vault_icon_present" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        </ui-border>
+        <ui-border id="bonusbag_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="bonusbag_bitmap" src="vault_earnings_icon_bonusbag" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="bonusbag_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.bonusbag.label}</span>
+        </ui-border>
+        <button id="bonusbag_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="surprise_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="surprise_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon19" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          <span id="surpriseDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon20" params="use_parent_graphic_context"/>
+          <span id="surpriseCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="surprise_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="surprise_bitmap" src="vault_earnings_icon_surprise" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="surprise_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.surpriseboxes.label}</span>
+        </ui-border>
+        <button id="surprise_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="snowstorm_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="snowstorm_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon21" params="resize_to_accommodate_children use_parent_graphic_context"/>
+          <span id="snowstormDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon22" params="use_parent_graphic_context" hidden/>
+          <span id="snowstormCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <img name="productIcon" src="vault_icon_present" class="skin-3 static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <span id="snowstormProductValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="snowstorm_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="snowstorm_bitmap" src="vault_earnings_icon_snowstorm" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="snowstorm_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.snowstorm.label}</span>
+        </ui-border>
+        <button id="snowstorm_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+      <div id="agency_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-border id="agency_extended_border" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-icon name="ducketIcon" class="skin-32 icon23" params="resize_to_accommodate_children use_parent_graphic_context" hidden/>
+          <span id="agencyDucketValue" class="skin-3 u-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+          <ui-icon name="creditIcon" class="skin-34 icon24" params="use_parent_graphic_context"/>
+          <span id="agencyCreditValue" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        </ui-border>
+        <ui-border id="agency_border" class="skin-5" params="use_parent_graphic_context">
+          <img id="agency_bitmap" src="vault_earnings_icon_rpgs" class="skin-3" tags="#icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="agency_label" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${earnings.agency.label}</span>
+        </ui-border>
+        <button id="agency_claim_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${earnings.claim.button}</button>
+      </div>
+    </ui-itemlist-vertical>
+    <ui-button-thick id="claim_all_btn" class="skin-3" params="on_resize_align_center input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${earning.claim_all}</ui-button-thick>
+  </div>
+</ui-window>
+
+<style>
+.border {
+  --color: #bec3c100;
+}
+
+.text {
+  font-size: 14px;
+}
+
+#VaultBase {
+  width: 422px;
+  height: 536px;
+  --color: #418db0ff;
+}
+
+#earningsContentArea {
+  left: 1px;
+  width: 404px;
+  height: 491px;
+}
+
+#scrolling_earnings_list {
+  left: 2px;
+  top: 5px;
+  width: 404px;
+  height: 441px;
+}
+
+#dailygift_container {
+  width: 404px;
+  height: 34px;
+}
+
+#dailygift_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon1 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#dailygiftDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon2 {
+  left: 85px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#dailygiftCreditValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#dailygift_border {
+  width: 185px;
+  height: 34px;
+}
+
+#dailygift_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#dailygift_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#dailygift_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#games_container {
+  top: 37px;
+  width: 404px;
+  height: 34px;
+}
+
+#games_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon3 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#gamesDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon4 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#gamesCreditValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#games_border {
+  width: 185px;
+  height: 34px;
+}
+
+#games_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#games_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#games_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#wiredchest_container {
+  top: 74px;
+  width: 404px;
+  height: 34px;
+}
+
+#wiredchest_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon5 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#wiredchestDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon6 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#wiredchestCreditValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#wiredchest_border {
+  width: 185px;
+  height: 34px;
+}
+
+#wiredchest_bitmap {
+  left: 1px;
+  top: 2px;
+  width: 32px;
+  height: 32px;
+}
+
+#wiredchest_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#wiredchest_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#achievements_container {
+  top: 111px;
+  width: 404px;
+  height: 34px;
+}
+
+#achievements_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon7 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#achievementsDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon8 {
+  left: 85px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#achievementsCreditValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#achievements_border {
+  width: 185px;
+  height: 34px;
+}
+
+#achievements_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#achievements_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#achievements_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#marketplace_container {
+  top: 148px;
+  width: 404px;
+  height: 34px;
+}
+
+#marketplace_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon9 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#marketplaceDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon10 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#marketplaceCreditValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#marketplace_border {
+  width: 185px;
+  height: 34px;
+}
+
+#marketplace_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#marketplace_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#marketplace_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#habboclub_container {
+  top: 185px;
+  width: 404px;
+  height: 34px;
+}
+
+#habboclub_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon11 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#habboclubDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon12 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#habboclubCreditValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#habboclub_border {
+  width: 185px;
+  height: 34px;
+}
+
+#habboclub_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#habboclub_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#habboclub_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#levelprogression_container {
+  top: 222px;
+  width: 404px;
+  height: 34px;
+}
+
+#levelprogression_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon13 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#levelprogressionDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon14 {
+  left: 85px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#levelprogressionCreditValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#levelprogression_border {
+  width: 185px;
+  height: 34px;
+}
+
+#levelprogression_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#levelprogression_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#levelprogression_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#donation_container {
+  top: 259px;
+  width: 404px;
+  height: 34px;
+}
+
+#donation_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon15 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#donationDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon16 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#donationCreditValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#donation_border {
+  width: 185px;
+  height: 34px;
+}
+
+#donation_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#donation_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#donation_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#bonusbag_container {
+  top: 296px;
+  width: 404px;
+  height: 34px;
+}
+
+#bonusbag_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon17 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#bonusbagDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon18 {
+  left: 85px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#bonusbagCreditValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#bonusbagProductValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.static-bitmap1 {
+  left: 15px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+}
+
+#bonusbag_border {
+  width: 185px;
+  height: 34px;
+}
+
+#bonusbag_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#bonusbag_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#bonusbag_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#surprise_container {
+  top: 333px;
+  width: 404px;
+  height: 34px;
+}
+
+#surprise_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon19 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#surpriseDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon20 {
+  left: 85px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#surpriseCreditValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#surprise_border {
+  width: 185px;
+  height: 34px;
+}
+
+#surprise_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#surprise_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#surprise_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#snowstorm_container {
+  top: 370px;
+  width: 404px;
+  height: 34px;
+}
+
+#snowstorm_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon21 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#snowstormDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon22 {
+  left: 85px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#snowstormCreditValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.static-bitmap2 {
+  left: 85px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+}
+
+#snowstormProductValue {
+  left: 110px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#snowstorm_border {
+  width: 185px;
+  height: 34px;
+}
+
+#snowstorm_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 32px;
+  height: 32px;
+}
+
+#snowstorm_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#snowstorm_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#agency_container {
+  top: 407px;
+  width: 404px;
+  height: 34px;
+}
+
+#agency_extended_border {
+  left: 179px;
+  width: 223px;
+  height: 34px;
+}
+
+.icon23 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#agencyDucketValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+.icon24 {
+  left: 15px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#agencyCreditValue {
+  left: 40px;
+  top: 7px;
+  width: 40px;
+  height: 30px;
+}
+
+#agency_border {
+  width: 185px;
+  height: 34px;
+}
+
+#agency_bitmap {
+  left: 1px;
+  top: 3px;
+  width: 32px;
+  height: 32px;
+}
+
+#agency_label {
+  left: 34px;
+  top: 8px;
+  width: 160px;
+  height: 30px;
+}
+
+#agency_claim_button {
+  left: 339px;
+  top: 4px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#claim_all_btn {
+  left: 156px;
+  top: 457px;
+  width: 73px;
+  height: 30px;
+}
+</style>

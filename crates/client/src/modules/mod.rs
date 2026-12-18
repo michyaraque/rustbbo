@@ -79,6 +79,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()
         .register::<game_catalog::builders_club::BuildersClubModule>()
+        .register::<game_catalog::earnings::Earnings>()
         .register::<game_offers::Offers>()
         .register::<game_inventory::Inventory>()
         .register::<game_achievements::Achievements>()
