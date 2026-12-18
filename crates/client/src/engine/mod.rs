@@ -144,13 +144,23 @@ impl Engine {
         if let Some((x, y)) = aimed {
             self.state.ui.aim(x, y);
         }
+        let clicked = matches!(event, Event::Click { .. });
+        let kept = self.state.focus.as_ref().filter(|_| clicked).map(|f| (f.owner, f.field, f.text.clone(), f.selection));
         self.modules.emit(&mut self.state, event);
         if aimed.is_some() {
             self.state.ui.unaim();
         }
+        if let Some((owner, field, text, selection)) = kept
+            && let Some(focus) = self.state.focus.as_mut().filter(|f| f.is(owner, field) && f.text == text)
+        {
+            focus.selection = selection;
+        }
     }
 
-    pub fn blur(&mut self) {
+    pub fn blur(&mut self, x: f32, y: f32) {
+        if self.state.focus.is_some() && self.state.text.field.holds(self.state.editing_field(), x, y) {
+            return;
+        }
         self.blurred |= self.state.focus.take().is_some();
     }
 

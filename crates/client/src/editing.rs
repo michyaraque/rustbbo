@@ -129,6 +129,10 @@ impl FieldState {
         self.resolved = false;
     }
 
+    pub fn holds(&self, owner: FieldId, x: f32, y: f32) -> bool {
+        self.owner == Some(owner) && self.layout.contains(x, y)
+    }
+
     pub fn restore(&mut self, remembered: &Remembered) {
         self.layout.scroll = remembered.scroll;
         self.layout.scroll_v = remembered.scroll_v;
