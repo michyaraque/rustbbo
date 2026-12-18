@@ -29,6 +29,8 @@ pub struct NavigatorView {
     pub thumbnails: Thumbnails,
     pub tabs: Vec<String>,
     pub filter_index: usize,
+    links: usize,
+    hovered_link: Option<usize>,
 }
 
 pub enum Click {
@@ -117,6 +119,8 @@ impl NavigatorView {
             thumbnails: Thumbnails::default(),
             tabs: Vec::new(),
             filter_index: 0,
+            links: 0,
+            hovered_link: None,
         };
         view.window.show("_DROPLIST_ITEMLIST", false);
         view.set_left_pane(false);
@@ -166,6 +170,8 @@ impl NavigatorView {
                 link
             })
             .collect();
+        self.links = links.len();
+        self.hovered_link = None;
         if let Some(list) = self.window.root.find_mut("quicklinks_list") {
             match list.find_tag_mut("_ITEMLIST") {
                 Some(items) => items.children = links,
@@ -173,6 +179,19 @@ impl NavigatorView {
             }
         }
         self.window.arrange();
+    }
+
+    pub fn hover_quick_links(&mut self, path: Option<&[String]>) {
+        let hovered = path.and_then(|p| index_in(p, "link_")).filter(|&i| i < self.links);
+        if hovered == self.hovered_link {
+            return;
+        }
+        for (index, visible) in [(self.hovered_link, false), (hovered, true)] {
+            if let Some(button) = index.and_then(|i| self.window.node_at_mut(&[&format!("link_{i}"), "remove_quick_link"])) {
+                button.visible = visible;
+            }
+        }
+        self.hovered_link = hovered;
     }
 
     pub fn tab_widths(&self, captions: &[String], mut measure: impl FnMut(&Node) -> i32) -> Vec<i32> {
