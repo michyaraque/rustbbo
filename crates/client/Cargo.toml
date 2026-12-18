@@ -1,6 +1,6 @@
 [package]
 name = "client"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 
 [[bin]]
@@ -14,21 +14,21 @@ crossbeam-channel = "0.5.17"
 env_logger = "0.11.13"
 glam = "0.34.3"
 log = "0.4.35"
-assets = { version = "0.1.0", path = "../assets" }
-framework = { version = "0.1.0", path = "../core" }
-proto = { version = "0.1.0", path = "../proto" }
-render = { version = "0.1.0", path = "../render" }
-room = { version = "0.1.0", path = "../room" }
-sound = { version = "0.1.0", path = "../sound" }
+assets = { path = "../assets" }
+framework = { path = "../core" }
+proto = { path = "../proto" }
+render = { path = "../render" }
+room = { path = "../room" }
+sound = { path = "../sound" }
 png = "0.18.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 wgpu = "31.0.1"
 winit = "0.30"
-avatar = { version = "0.1.0", path = "../avatar" }
-ui = { version = "0.1.0", path = "../ui" }
-text = { version = "0.1.0", path = "../text" }
+avatar = { path = "../avatar" }
+ui = { path = "../ui" }
+text = { path = "../text" }
 jiff = "1.1.1"
 sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
 arboard = { version = "3.7.0", default-features = false }
