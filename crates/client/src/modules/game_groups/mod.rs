@@ -826,6 +826,8 @@ impl Module<Client> for Groups {
                 }
             }
             Event::Confirmed(action) => self.profile.on_confirmed(ctx, *action),
+            &Event::GroupCreated { group_id } => self.room.expected = group_id,
+            &Event::OpenGroupMembers { group_id } => self.open_members(ctx, group_id, LEVEL_ALL),
             Event::Selected(Some(crate::engine::pick::Target::Unit(index))) => {
                 let user = ctx.state.units.get(*index).filter(|u| u.info.kind == proto::messages::UnitKind::User).map(|u| u.info.web_id);
                 if let Some(user) = user {

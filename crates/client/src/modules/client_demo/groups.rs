@@ -1,14 +1,14 @@
 use proto::messages::{
-    BadgePart, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers, GroupType, MemberRank,
-    MembershipStatus, RoomGroup, write_group_badges,
+    BadgePart, BadgeSetting, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers,
+    GroupType, MemberRank, MembershipStatus, RoomGroup, write_group_badges,
 };
 use proto::wire::Reader;
 
 use super::room::Sink;
 
-const USER_ID: i32 = 1;
-const USER_NAME: &str = "Demo";
-const USER_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
+pub(super) const USER_ID: i32 = 1;
+pub(super) const USER_NAME: &str = "Demo";
+pub(super) const USER_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
 const PAGE_SIZE: usize = 14;
 const LEVEL_ADMINS: i32 = 1;
 const LEVEL_PENDING: i32 = 2;
@@ -39,20 +39,23 @@ pub const HANDLED: [&str; 13] = [
     "DeactivateGuild",
 ];
 
-struct DemoGroup {
-    details: GroupDetails,
-    members: Vec<GroupMember>,
+pub(super) struct DemoGroup {
+    pub(super) details: GroupDetails,
+    pub(super) members: Vec<GroupMember>,
+    pub(super) badge: Vec<BadgeSetting>,
+    pub(super) colors: (i32, i32),
+    pub(super) rights_level: i32,
 }
 
 pub struct DemoGroups {
-    groups: Vec<DemoGroup>,
+    pub(super) groups: Vec<DemoGroup>,
 }
 
-fn member(rank: MemberRank, user_id: i32, name: &str, figure: &str) -> GroupMember {
+pub(super) fn member(rank: MemberRank, user_id: i32, name: &str, figure: &str) -> GroupMember {
     GroupMember { rank, user_id, name: name.into(), figure: figure.into(), member_since: "03-04-2021".into() }
 }
 
-fn details(id: i32, name: &str, kind: GroupType, badge: &str, room: (i32, &str), owner: &str) -> GroupDetails {
+pub(super) fn details(id: i32, name: &str, kind: GroupType, badge: &str, room: (i32, &str), owner: &str) -> GroupDetails {
     GroupDetails {
         group_id: id,
         is_guild: true,
@@ -94,10 +97,16 @@ impl Default for DemoGroups {
                 DemoGroup {
                     details: details(7, "Pixel Builders", GroupType::Regular, "b01014s01024", (1, "Demo room"), USER_NAME),
                     members: builders,
+                    badge: settings(&[(1, 1, 4), (21, 2, 4)]),
+                    colors: (1, 1),
+                    rights_level: 0,
                 },
                 DemoGroup {
                     details: details(8, "Night Owls", GroupType::Exclusive, "b02034s02044", (3, "Pixel cafe"), "Nico"),
                     members: owls,
+                    badge: settings(&[(2, 3, 4), (22, 4, 4)]),
+                    colors: (2, 2),
+                    rights_level: 1,
                 },
             ],
         }
@@ -112,20 +121,35 @@ pub fn room_group(room_id: i32) -> Option<RoomGroup> {
     })
 }
 
+pub(super) fn settings(list: &[(i32, i32, i32)]) -> Vec<BadgeSetting> {
+    list.iter().map(|&(part_id, color_id, position)| BadgeSetting { part_id, color_id, position }).collect()
+}
+
 fn editor_data() -> GroupEditorData {
     let part = |id: i32, file: &str| BadgePart { id, file_name: file.into(), mask_file_name: String::new() };
     let colors = |list: &[(i32, u32)]| list.iter().map(|&(id, color)| GroupColor { id, color }).collect::<Vec<_>>();
     GroupEditorData {
         base_parts: vec![part(1, "base_basic_1.gif"), part(2, "base_basic_5.gif"), part(3, "base_advanced_1.gif")],
         layer_parts: vec![part(21, "symbol_alligator.gif"), part(22, "symbol_star_1.gif")],
-        badge_colors: colors(&[(1, 0xFFD601), (2, 0xEC7600), (3, 0x84DE00), (4, 0x1F8BD8), (5, 0xE8E8E8)]),
-        primary_colors: colors(&[(1, 0xFFD601), (2, 0x1F8BD8)]),
-        secondary_colors: colors(&[(1, 0xE8E8E8), (2, 0x84DE00)]),
+        badge_colors: colors(&[
+            (1, 0xFFD601),
+            (2, 0xEC7600),
+            (3, 0x84DE00),
+            (4, 0x1F8BD8),
+            (5, 0xE8E8E8),
+            (6, 0xD02020),
+            (7, 0x7A3FB0),
+            (8, 0x2E2E2E),
+            (9, 0x58C7C2),
+            (10, 0xF38BC1),
+        ]),
+        primary_colors: colors(&[(1, 0xFFD601), (2, 0x1F8BD8), (3, 0xD02020), (4, 0x84DE00), (5, 0x7A3FB0), (6, 0x2E2E2E)]),
+        secondary_colors: colors(&[(1, 0xE8E8E8), (2, 0x84DE00), (3, 0x2E2E2E), (4, 0xEC7600), (5, 0x58C7C2), (6, 0xF38BC1)]),
     }
 }
 
 impl DemoGroup {
-    fn view(&self) -> GroupDetails {
+    pub(super) fn view(&self) -> GroupDetails {
         let mine = self.members.iter().find(|m| m.user_id == USER_ID);
         let status = match mine.map(|m| m.rank) {
             Some(MemberRank::Pending) => MembershipStatus::Pending,
@@ -174,7 +198,7 @@ impl DemoGroup {
     }
 }
 
-fn int(r: &mut Reader) -> i32 {
+pub(super) fn int(r: &mut Reader) -> i32 {
     r.int().unwrap_or(0)
 }
 
@@ -194,7 +218,7 @@ impl DemoGroups {
             .collect()
     }
 
-    fn find(&mut self, id: i32) -> Option<&mut DemoGroup> {
+    pub(super) fn find(&mut self, id: i32) -> Option<&mut DemoGroup> {
         self.groups.iter_mut().find(|g| g.details.group_id == id)
     }
 

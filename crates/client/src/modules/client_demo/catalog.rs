@@ -189,6 +189,15 @@ const TABS: &[TabDef] = &[
 
 const EXTRAS: &[PageDef] = &[
     PageDef {
+        id: 35,
+        name: "groups_info",
+        title: "Groups",
+        icon: 69,
+        layout: "guild_frontpage",
+        texts: &["Start your own group", "Pick a name, design a badge and invite your friends to your group's home room."],
+        ..PLAIN
+    },
+    PageDef {
         id: 30,
         name: "duckets_info",
         title: "Duckets",
