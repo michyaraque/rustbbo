@@ -5,9 +5,6 @@ use room::heightmap::FloorMap;
 use super::room::{DOOR, DemoRoom, MODEL, Sink};
 
 pub const HANDLED: [&str; 3] = ["GetRoomEntryTile", "GetOccupiedTiles", "UpdateFloorProperties"];
-const BUILDERS_CLUB_SECONDS: i32 = 30 * 24 * 60 * 60;
-const BUILDERS_CLUB_FURNI: i32 = 0;
-const BUILDERS_CLUB_MAX_FURNI: i32 = 100;
 const DOOR_DIRECTION: i32 = 2;
 
 pub struct DemoFloorPlan {
@@ -25,12 +22,6 @@ impl Default for DemoFloorPlan {
 }
 
 impl DemoFloorPlan {
-    pub fn send_login(out: &mut impl Sink) -> Result<(), String> {
-        out.send("BuildersClubSubscriptionStatus", |w| {
-            w.int(BUILDERS_CLUB_SECONDS).int(BUILDERS_CLUB_FURNI).int(BUILDERS_CLUB_MAX_FURNI).int(BUILDERS_CLUB_SECONDS);
-        })
-    }
-
     pub fn enter_room(&self, out: &mut impl Sink) -> Result<(), String> {
         out.send("RoomVisualizationSettings", |w| {
             w.bool(false).int(self.wall_thickness).int(self.floor_thickness);

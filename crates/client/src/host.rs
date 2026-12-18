@@ -89,6 +89,8 @@ pub enum Event {
     FurnitureLabelSettings { furni_id: i32 },
     AreaHideRequested { furni_id: i32 },
     OpenCatalogOffer { offer_id: i32 },
+    OpenBuilderCatalogOffer { offer_id: i32 },
+    ToggleBuilderCatalog,
     ClientLink(String),
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
@@ -158,6 +160,7 @@ pub enum ConfirmAction {
     MarketplaceRelease,
     CompostPlant(i32),
     GroupManageAlertClosed,
+    BuildersClubPlacement,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -322,6 +325,7 @@ pub struct State {
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub exit: bool,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
+    pub builders_club: crate::builders_club::BuildersClub,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -369,6 +373,24 @@ pub enum Placement {
     Inventory { item: i32, type_id: i32, wall: bool },
     Pet(i32),
     Bot(i32),
+    Builder { offer_id: i32, type_id: i32, wall: bool },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Insert {
+    pub id: i32,
+    pub type_id: i32,
+    pub wall: bool,
+}
+
+impl Placement {
+    pub fn insert(self) -> Option<Insert> {
+        match self {
+            Self::Inventory { item, type_id, wall } => Some(Insert { id: item, type_id, wall }),
+            Self::Builder { offer_id, type_id, wall } => Some(Insert { id: -offer_id, type_id, wall }),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -8,7 +8,6 @@ pub const MIN_TYPED: usize = 3;
 const MAX_RESULTS: usize = 400;
 const EXCLUDED_PREFIX: &str = "bc_";
 const LAYOUT: &str = "default_3x3";
-const CATALOG_TYPE: &str = "NORMAL";
 const IMAGES: [&str; 2] = ["catalog_header_roombuilder", "credits_v3_teaser"];
 const RESULTS_TEXT: &str = "${catalog.search.results}";
 
@@ -103,19 +102,30 @@ impl SearchBox {
 pub struct Results {
     pub hits: Vec<Hit>,
     pub pages: Vec<i32>,
+    pub lines: Vec<String>,
 }
 
-pub fn search(furnidata: &Furnidata, navigation: &Navigation, typed: &str) -> Results {
+pub fn search(furnidata: &Furnidata, navigation: &Navigation, typed: &str, builder: bool) -> Results {
     let needle = typed.to_lowercase();
-    let mut types: Vec<_> = furnidata.types().filter(|(f, _)| !f.excluded_dynamic && f.name.to_lowercase().contains(&needle)).collect();
+    let listed = |f: &assets::gamedata::FurniType| if builder { f.builders_club } else { !f.excluded_dynamic };
+    let mut types: Vec<_> = furnidata.types().filter(|(f, _)| listed(f) && f.name.to_lowercase().contains(&needle)).collect();
     types.sort_by_key(|(f, wall)| (*wall, f.id));
-    let mut results = Results { hits: Vec::new(), pages: Vec::new() };
+    let mut results = Results { hits: Vec::new(), pages: Vec::new(), lines: Vec::new() };
     for (furni, wall) in types {
-        let (offer_id, rent) = if furni.offer_id != NO_OFFER && navigation.has_visible_offer(furni.offer_id) {
-            (furni.offer_id, false)
+        let found = if builder {
+            (furni.bc_offer_id != NO_OFFER && navigation.has_visible_offer(furni.bc_offer_id)).then_some((furni.bc_offer_id, false))
+        } else if furni.offer_id != NO_OFFER && navigation.has_visible_offer(furni.offer_id) {
+            Some((furni.offer_id, false))
         } else if furni.rent_offer_id != NO_OFFER && navigation.has_visible_offer(furni.rent_offer_id) {
-            (furni.rent_offer_id, true)
+            Some((furni.rent_offer_id, true))
         } else {
+            None
+        };
+        let Some((offer_id, rent)) = found else {
+            let line = furni.furniline.to_lowercase();
+            if builder && !line.is_empty() && !results.lines.contains(&line) {
+                results.lines.push(line);
+            }
             continue;
         };
         navigation.pages_with_offer(offer_id, &mut results.pages);
@@ -130,7 +140,7 @@ pub fn search(furnidata: &Furnidata, navigation: &Navigation, typed: &str) -> Re
     results
 }
 
-pub fn results_page(hits: &[Hit]) -> CatalogPage {
+pub fn results_page(hits: &[Hit], catalog_type: &str) -> CatalogPage {
     let offers = hits
         .iter()
         .map(|h| CatalogOffer {
@@ -156,7 +166,7 @@ pub fn results_page(hits: &[Hit]) -> CatalogPage {
         .collect();
     CatalogPage {
         page_id: SEARCH_PAGE,
-        catalog_type: CATALOG_TYPE.into(),
+        catalog_type: catalog_type.into(),
         layout: LAYOUT.into(),
         images: IMAGES.iter().map(|s| s.to_string()).collect(),
         texts: vec![RESULTS_TEXT.into()],
@@ -205,11 +215,11 @@ mod tests {
         .unwrap();
         let root = node(-1, "root", vec![], vec![node(-1, "furni", vec![], vec![node(10, "norja", vec![7, 9], vec![])])]);
         let nav = Navigation::new(root, true);
-        let results = search(&furnidata, &nav, "CHAIR");
+        let results = search(&furnidata, &nav, "CHAIR", false);
         let ids: Vec<(i32, bool)> = results.hits.iter().map(|h| (h.class_id, h.rent)).collect();
         assert_eq!(ids, vec![(30, false), (33, true)]);
         assert_eq!(results.pages, vec![10]);
-        let page = results_page(&results.hits);
+        let page = results_page(&results.hits, "NORMAL");
         assert_eq!((page.page_id, page.offers.len()), (SEARCH_PAGE, 2));
     }
 }
