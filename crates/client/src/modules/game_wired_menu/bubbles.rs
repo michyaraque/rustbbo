@@ -131,7 +131,7 @@ impl Bubbles {
         }
         for b in self.bubbles.iter_mut().filter(|b| b.window.visible) {
             crate::windows::autosize(&mut b.window, ui, &mut state.text);
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).paint(&b.window.root, b.window.origin);
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).passive(&b.window, &mut state.ui);
         }
     }
 }

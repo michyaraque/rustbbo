@@ -119,6 +119,6 @@ impl Module<Client> for LoginFlow {
         let (w, h) = (state.screen.width, state.screen.height);
         let white = state.screen.white;
         screen.background.draw(&mut frame.overlay, &mut state.assets, white, (w as f32, h as f32), now);
-        screen.view.draw(&mut frame.overlay, &mut state.text, &state.assets, white, w, focused);
+        screen.view.draw(&mut frame.overlay, &mut state.text, &state.assets, w, focused);
     }
 }

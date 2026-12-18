@@ -93,6 +93,11 @@ impl Navigator {
     }
 
     fn toggle(&mut self, ctx: &mut Ctx) {
+        if let Some(id) = self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id())
+            && ctx.state.ui.hidden_by_others(id)
+        {
+            return ctx.state.ui.activate(id);
+        }
         self.visible = !self.visible;
         if self.visible {
             let (code, filter) = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
