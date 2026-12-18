@@ -1,5 +1,6 @@
 mod bot_view;
 mod furni;
+mod furni_purchase;
 mod pet;
 mod pet_request;
 mod pet_view;
