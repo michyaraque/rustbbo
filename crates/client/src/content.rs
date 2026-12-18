@@ -373,6 +373,7 @@ pub struct UiContent {
     pub floor_plan: crate::layouts::FloorPlanLayouts,
     pub badge_leaderboard: Layout,
     pub name_change: crate::layouts::NameChangeLayouts,
+    pub effects: crate::layouts::EffectsLayouts,
 }
 
 impl UiContent {
@@ -551,6 +552,7 @@ impl UiContent {
         let badge_leaderboard = parse(leaderboard, "badge_leaderboard_view")?;
         let welcome = bundles.iter().position(|b| b.url("welcome_name_change_xml").is_some()).unwrap_or_default();
         let name_change = crate::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
+        let effects = crate::layouts::EffectsLayouts::load(|name| parse(1, name))?;
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -623,6 +625,7 @@ impl UiContent {
             floor_plan,
             badge_leaderboard,
             name_change,
+            effects,
         })
     }
 

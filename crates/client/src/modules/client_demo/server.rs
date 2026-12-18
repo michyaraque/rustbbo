@@ -13,6 +13,7 @@ use super::avatar_actions::DemoAvatarActions;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
+use super::effects::{self, DemoEffects};
 use super::floor_plan::{self, DemoFloorPlan};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
@@ -148,6 +149,7 @@ fn serve(
                         w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
                     })?;
                     DemoClothing::send_owned_sets(&mut out)?;
+                    DemoEffects::send_login(&mut out)?;
                     habbicons.send_login(&mut out)?;
                     DemoFloorPlan::send_login(&mut out)?;
                     names.send_login(&mut out)?;
@@ -155,6 +157,7 @@ fn serve(
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
+                name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,

@@ -97,6 +97,7 @@ impl Engine {
             stacked_additions: Default::default(),
             preferences: Default::default(),
             exit: false,
+            avatar_effects: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);
