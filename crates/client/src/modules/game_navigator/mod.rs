@@ -108,7 +108,11 @@ fn start_session(ctx: &mut Ctx, room_id: i32) {
 }
 
 fn block_title(ctx: &Ctx, block: &ResultBlock) -> String {
-    if block.text.is_empty() { text(ctx, &format!("navigator.searchcode.title.{}", block.code), &block.code) } else { block.text.clone() }
+    if block.text.is_empty() { text(ctx, &format!("navigator.searchcode.title.{}", block.code), &block.code) } else { expand(ctx, &block.text) }
+}
+
+fn expand(ctx: &Ctx, value: &str) -> String {
+    ctx.state.boot.as_ref().map_or_else(|| value.to_string(), |b| b.gamedata.texts.expand(value))
 }
 
 fn text(ctx: &Ctx, key: &str, fallback: &str) -> String {
