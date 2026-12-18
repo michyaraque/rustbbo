@@ -40,6 +40,7 @@ pub struct Navigator {
     contexts: Vec<String>,
     collapsed: Vec<String>,
     last: Option<(String, String)>,
+    typed: String,
     results: Option<SearchResults>,
     drag: Option<(i32, i32)>,
     filter_popup: Option<Window>,
@@ -183,8 +184,7 @@ impl Navigator {
         let Some(popup) = self.filter_popup.take() else { return false };
         let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
         if let (Some(index), Some(view)) = (picked, self.view.as_mut()) {
-            let text = NavigatorView::parse_filter(&self.last.as_ref().map(|l| l.1.clone()).unwrap_or_default()).1.to_string();
-            view.set_filter(index, &text);
+            view.set_filter(index, &self.typed);
         }
         popup.contains(x, y)
     }
@@ -316,11 +316,11 @@ impl Navigator {
                 }
             }
             Click::Back => self.search(ctx, &current.0, ""),
-            Click::SearchField => {
-                let text = NavigatorView::parse_filter(&current.1).1.to_string();
-                ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, text));
+            Click::SearchField => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.typed.clone())),
+            Click::ClearSearch => {
+                self.typed.clear();
+                ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));
             }
-            Click::ClearSearch => view.set_search_text("", false),
             Click::Refresh => self.search(ctx, &current.0, &current.1),
             Click::Filter => self.open_filter(ctx),
             Click::CreateRoom => {
@@ -393,6 +393,7 @@ impl Module<Client> for Navigator {
             "NavigatorSearchResultBlocks" => {
                 if let Ok(results) = parse_search_results(r) {
                     self.last = Some((results.code.clone(), results.filter.clone()));
+                    self.typed = NavigatorView::parse_filter(&results.filter).1.to_string();
                     self.results = Some(results);
                     self.ensure_view(ctx);
                     self.render(ctx);
@@ -489,11 +490,11 @@ impl Navigator {
             self.placed = true;
         }
         match state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)) {
-            Some(focus) => view.set_search_text(&focus.text, true),
-            None => {
-                let typed = self.last.as_ref().map(|l| NavigatorView::parse_filter(&l.1).1.to_string()).unwrap_or_default();
-                view.set_search_text(&typed, false);
+            Some(focus) => {
+                self.typed.clone_from(&focus.text);
+                view.set_search_text(&focus.text, true);
             }
+            None => view.set_search_text(&self.typed, false),
         }
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         painter.window(&mut view.window, &mut state.ui);

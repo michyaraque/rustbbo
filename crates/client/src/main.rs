@@ -222,7 +222,7 @@ fn snapshot(o: Options) {
             next_click = simulated + CLICK_INTERVAL;
             match steps.next() {
                 Some(Step::Click(x, y)) => {
-                    engine.blur();
+                    engine.blur(x, y);
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
@@ -230,7 +230,7 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Release { x, y });
                 }
                 Some(Step::DoubleClick(x, y)) => {
-                    engine.blur();
+                    engine.blur(x, y);
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
@@ -239,7 +239,7 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Release { x, y });
                 }
                 Some(Step::Press(x, y)) => {
-                    engine.blur();
+                    engine.blur(x, y);
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
                     engine.emit(Event::Press { x, y });
@@ -557,7 +557,7 @@ impl ApplicationHandler for App {
             WindowEvent::MouseInput { state, button, .. } => match (button, state) {
                 (MouseButton::Left, ElementState::Pressed) => {
                     let (x, y) = self.cursor;
-                    self.engine.blur();
+                    self.engine.blur(x, y);
                     self.engine.state.pointer_captured = false;
                     let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
                     self.pointer.press(self.cursor, !room);
