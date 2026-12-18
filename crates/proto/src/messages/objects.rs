@@ -308,6 +308,72 @@ pub fn parse_furni_recolor_update(r: &mut Reader) -> WireResult<Vec<RecolorUpdat
     (0..r.int()?.max(0)).map(|_| RecolorUpdate::parse(r)).collect()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Slide {
+    pub id: i32,
+    pub source: (i32, i32, f64),
+    pub target: (i32, i32, f64),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlideObjectBundle {
+    pub roller_id: i32,
+    pub objects: Vec<Slide>,
+    pub avatar: Option<(Slide, super::MoveType)>,
+}
+
+impl SlideObjectBundle {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (x, y, target_x, target_y) = (r.int()?, r.int()?, r.int()?, r.int()?);
+        let slide = |r: &mut Reader, id: i32| -> WireResult<Slide> {
+            Ok(Slide { id, source: (x, y, float(&r.str()?)), target: (target_x, target_y, float(&r.str()?)) })
+        };
+        let count = r.int()?.max(0);
+        let mut objects = Vec::with_capacity(count as usize);
+        for _ in 0..count {
+            let id = r.int()?;
+            objects.push(slide(r, id)?);
+        }
+        let roller_id = r.int()?;
+        if r.remaining() == 0 {
+            return Ok(Self { roller_id, objects, avatar: None });
+        }
+        let avatar = match r.int()? {
+            kind @ (1 | 2) => {
+                let id = r.int()?;
+                let move_type = if kind == 1 { super::MoveType::Move } else { super::MoveType::Slide };
+                Some((slide(r, id)?, move_type))
+            }
+            _ => None,
+        };
+        Ok(Self { roller_id, objects, avatar })
+    }
+}
+
+#[cfg(test)]
+mod slide_tests {
+    use super::*;
+    use crate::wire::Writer;
+
+    #[test]
+    fn slides_carry_their_objects_roller_and_avatar() {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.int(3).int(4).int(3).int(5).int(1).int(70).str("0.5").str("1.0").int(9).int(2).int(12).str("1.0").str("1.5");
+        w.finish();
+        let bundle = SlideObjectBundle::parse(&mut Reader::new(&out[6..])).unwrap();
+        assert_eq!(bundle.roller_id, 9);
+        assert_eq!(bundle.objects, vec![Slide { id: 70, source: (3, 4, 0.5), target: (3, 5, 1.0) }]);
+        let (avatar, kind) = bundle.avatar.unwrap();
+        assert_eq!((avatar, kind), (Slide { id: 12, source: (3, 4, 1.0), target: (3, 5, 1.5) }, crate::messages::MoveType::Slide));
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.int(0).int(0).int(1).int(0).int(0).int(9);
+        w.finish();
+        assert_eq!(SlideObjectBundle::parse(&mut Reader::new(&out[6..])).unwrap().avatar, None);
+    }
+}
+
 #[cfg(test)]
 mod recolor_tests {
     use super::*;

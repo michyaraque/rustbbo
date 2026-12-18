@@ -236,6 +236,15 @@ fn wired_movements(units: &mut Units, view: &RoomView, m: &WiredMovements, now: 
     }
 }
 
+fn roller_slide(units: &mut Units, view: &RoomView, m: &proto::messages::SlideObjectBundle, now: i64) {
+    let Some((slide, kind)) = m.avatar else { return };
+    let Some(u) = units.map.get_mut(&slide.id) else { return };
+    let point = |(x, y, z): (i32, i32, f64)| view.fixed_user_location(DVec3::new(x as f64, y as f64, z));
+    u.motion.move_to(point(slide.source), Move::to(Some(point(slide.target))), now);
+    u.can_stand_up = false;
+    set_move_posture(u, kind);
+}
+
 fn own_unit(state: &crate::host::State) -> Option<i32> {
     let me = state.me.as_ref()?.id;
     state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == UnitKind::User).map(|(&i, _)| i)
@@ -280,6 +289,7 @@ impl ModuleDef<Client> for Avatars {
             "PetFigureUpdate",
             "PetExperience",
             "WiredMovements",
+            "SlideObjectBundle",
             "GuideSessionStarted",
             "GuideSessionEnded",
             "GuideSessionError",
@@ -443,6 +453,12 @@ impl Module<Client> for Avatars {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
+        if name == "SlideObjectBundle" {
+            if let (Ok(m), Some(view)) = (proto::messages::SlideObjectBundle::parse(r), state.room.as_ref()) {
+                roller_slide(&mut state.units, view, &m, now_ms as i64);
+            }
+            return;
+        }
         if name == "WiredMovements" {
             if let (Ok(m), Some(view)) = (parse_wired_movements(r), state.room.as_ref()) {
                 wired_movements(&mut state.units, view, &m, now_ms as i64);

@@ -7,6 +7,8 @@ use room::scene::{LegacyWalls, WallLocation, WallSpot};
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
 const LEGACY_SCALE: f64 = 64.0;
+const FLOOR_TOLERANCE: f64 = 0.02;
+const NEIGHBOURS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 const LEGACY_SMALL_SCALE: f64 = 32.0;
 const STACKING_BLOCKED: i16 = 0x4000;
 const TILE_HEIGHT_MASK: i16 = STACKING_BLOCKED - 1;
@@ -333,6 +335,24 @@ impl RoomView {
         })
     }
 
+    pub fn floor_altitude(&self, x: i32, y: i32) -> f64 {
+        let Some(height) = self.wall_tile_height() else { return 0.0 };
+        let level = height(x, y).trunc();
+        let above = level + 1.0;
+        let raised = NEIGHBOURS.iter().any(|(dx, dy)| height(x + dx, y + dy).trunc() == above);
+        level + if raised { 0.5 } else { 0.0 }
+    }
+
+    pub fn fixed_user_location(&self, location: DVec3) -> DVec3 {
+        let (x, y) = (location.x as i32, location.y as i32);
+        let Some(height) = self.wall_tile_height() else { return location };
+        let (stacking, legacy) = (self.tile_height(x, y), height(x, y));
+        if (location.z - stacking).abs() < FLOOR_TOLERANCE && (stacking - legacy).abs() < FLOOR_TOLERANCE {
+            return DVec3::new(location.x, location.y, self.floor_altitude(x, y));
+        }
+        location
+    }
+
     pub fn wall_location(&self, location: &WallLocation) -> Option<DVec3> {
         Some(location.location(&self.legacy_walls()?))
     }
@@ -376,6 +396,18 @@ mod tests {
         let hide = AreaHide { furni_id: 9, on: true, root_x: 1, root_y: 1, width: 1, length: 1, invert: false };
         view.set_area_hides(&[hide]);
         assert_eq!(view.wall_location(&item).unwrap(), before);
+    }
+
+    #[test]
+    fn users_on_the_floor_take_the_floor_altitude_next_to_a_step() {
+        let mut view = RoomView::new(1, "model_test".into());
+        view.set_floor(FloorMap::parse("xxxx\rx010\rx000\r", false, -1));
+        view.set_stack(proto::messages::HeightMap { width: 4, heights: vec![-1, -1, -1, -1, -1, 0, 256, 0, -1, 0, 0, 0] });
+        assert_eq!(view.floor_altitude(1, 1), 0.5);
+        assert_eq!(view.floor_altitude(1, 2), 0.5);
+        assert_eq!(view.fixed_user_location(glam::DVec3::new(1.0, 1.0, 0.0)).z, 0.5);
+        assert_eq!(view.fixed_user_location(glam::DVec3::new(1.0, 1.0, 0.4)).z, 0.4);
+        assert_eq!(view.fixed_user_location(glam::DVec3::new(2.0, 1.0, 1.0)).z, 1.0);
     }
 
     #[test]
