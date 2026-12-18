@@ -192,7 +192,7 @@ fn draw_selection_and_caret(cache: &mut TextCache, out: &mut DrawList, selection
     cache.field.layout.selection_rects(selection.begin(), selection.end(), |r| {
         out.push(Quad::sprite(white, r.x, r.y, false).scaled(r.width, r.height.round().max(1.0)).tint(SELECTION_COLOR, alpha));
     });
-    if cache.caret_visible {
+    if cache.caret_visible && cache.field.layout.shows(selection.caret) {
         let caret = cache.field.layout.caret_rect(selection.caret);
         out.push(Quad::sprite(white, caret.x, caret.y, false).scaled(1.0, caret.height.round().max(1.0)).tint(color, 255));
     }
@@ -225,8 +225,9 @@ fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str,
     let selection = cache.field.selection.clamp(text.chars().count());
     cache.field.layout.scroll_to(selection.caret);
     let scroll = cache.field.layout.scroll;
+    let first = cache.field.layout.first_visible_line();
     let mut y = rect.y as f32 + GUTTER;
-    for (_, x, line) in &lines {
+    for (_, x, line) in lines.iter().skip(first) {
         if y >= (rect.y + rect.h) as f32 {
             break;
         }

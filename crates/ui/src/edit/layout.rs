@@ -3,6 +3,7 @@ use std::ops::Range;
 const GUTTER_LEFT: f32 = 2.0;
 const GUTTER_RIGHT: f32 = 2.0;
 const GUTTER_TOP: f32 = 2.0;
+const GUTTER_BOTTOM: f32 = 2.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct LineBox {
@@ -38,6 +39,7 @@ pub struct FieldLayout {
     field_width: f32,
     field_height: f32,
     pub scroll: f32,
+    pub scroll_v: usize,
 }
 
 impl FieldLayout {
@@ -130,11 +132,11 @@ impl FieldLayout {
     }
 
     pub fn caret_index_at(&self, x: f32, y: f32) -> usize {
-        self.line_at_or_nearest(y).map_or(0, |line| self.caret_in_line(line, x + self.scroll))
+        self.line_at_or_nearest(y + self.offset_y()).map_or(0, |line| self.caret_in_line(line, x + self.scroll))
     }
 
     pub fn char_index_at(&self, x: f32, y: f32) -> Option<usize> {
-        let line = self.line_at(y)?;
+        let line = self.line_at(y + self.offset_y())?;
         let x = x + self.scroll;
         for f in 0..line.len {
             let left = line.left + self.stop(line, f);
@@ -147,7 +149,7 @@ impl FieldLayout {
     }
 
     pub fn line_range_at(&self, y: f32) -> Range<usize> {
-        self.line_at_or_nearest(y).map_or(0..0, |l| l.start..l.start + l.len)
+        self.line_at_or_nearest(y + self.offset_y()).map_or(0..0, |l| l.start..l.start + l.len)
     }
 
     fn caret_layout_x(&self, index: usize) -> Option<(f32, &LineBox)> {
@@ -158,7 +160,7 @@ impl FieldLayout {
 
     pub fn caret_rect(&self, index: usize) -> CaretRect {
         match self.caret_layout_x(index) {
-            Some((x, line)) => CaretRect { x: (x - self.scroll).round(), y: line.top.round(), height: line.height },
+            Some((x, line)) => CaretRect { x: (x - self.scroll).round(), y: (line.top - self.offset_y()).round(), height: line.height },
             None => CaretRect { x: self.field_left + GUTTER_LEFT, y: self.field_top + GUTTER_TOP, height: 1.0 },
         }
     }
@@ -185,14 +187,15 @@ impl FieldLayout {
         if begin >= end {
             return;
         }
-        for line in &self.lines {
+        let offset = self.offset_y();
+        for line in &self.lines[self.visible_lines()] {
             let (from, to) = (begin.max(line.start), end.min(line.start + line.len));
             if from >= to {
                 continue;
             }
             let u = line.left + self.stop(line, from - line.start) - self.scroll;
             let p = line.left + self.stop(line, to - line.start) - self.scroll;
-            out(SelectionRect { x: u.round(), y: line.top.round(), width: (p - u).round().max(1.0), height: line.height });
+            out(SelectionRect { x: u.round(), y: (line.top - offset).round(), width: (p - u).round().max(1.0), height: line.height });
         }
     }
 
@@ -215,5 +218,62 @@ impl FieldLayout {
         }
         let max = (self.text_width() - visible).max(0.0).ceil();
         self.scroll = scroll.clamp(0.0, max).trunc();
+        self.scroll_v_to(index);
+    }
+
+    fn viewport_height(&self) -> f32 {
+        (self.field_height - (GUTTER_TOP + GUTTER_BOTTOM)).max(1.0)
+    }
+
+    fn line_y(&self, line: &LineBox) -> f32 {
+        line.top - self.lines.first().map_or(line.top, |first| first.top)
+    }
+
+    fn line_visible(&self, line: &LineBox, offset: f32) -> bool {
+        let height = self.viewport_height();
+        let y = self.line_y(line);
+        let shown = ((y + line.height).min(offset + height) - y.max(offset)).max(0.0);
+        shown >= (line.height.min(height) - 0.5).max(1.0)
+    }
+
+    fn max_scroll_v(&self) -> usize {
+        let fitting = self.lines.iter().take_while(|l| self.line_visible(l, 0.0)).count().max(1);
+        self.lines.len().saturating_sub(fitting)
+    }
+
+    fn first_line(&self) -> usize {
+        self.scroll_v.min(self.max_scroll_v())
+    }
+
+    fn offset_y(&self) -> f32 {
+        self.lines.get(self.first_line()).map_or(0.0, |l| self.line_y(l))
+    }
+
+    fn visible_lines(&self) -> Range<usize> {
+        let first = self.first_line();
+        let offset = self.offset_y();
+        let end = first + self.lines[first.min(self.lines.len())..].iter().take_while(|l| self.line_visible(l, offset)).count();
+        first..end.max((first + 1).min(self.lines.len()))
+    }
+
+    pub fn shows(&self, index: usize) -> bool {
+        self.lines.is_empty() || self.visible_lines().contains(&self.line_number(index))
+    }
+
+    pub fn first_visible_line(&self) -> usize {
+        self.visible_lines().start
+    }
+
+    fn scroll_v_to(&mut self, index: usize) {
+        if self.lines.is_empty() {
+            self.scroll_v = 0;
+            return;
+        }
+        let max = self.max_scroll_v();
+        self.scroll_v = self.scroll_v.min(max);
+        let number = self.line_number(index);
+        if number < self.scroll_v || !self.line_visible(&self.lines[number], self.offset_y()) {
+            self.scroll_v = number.min(max);
+        }
     }
 }
