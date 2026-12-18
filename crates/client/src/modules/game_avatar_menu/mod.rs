@@ -1,6 +1,7 @@
 mod anchor;
 mod bot;
 mod info;
+mod name;
 mod own;
 mod peer;
 mod replenish;
@@ -63,6 +64,8 @@ pub struct AvatarMenu {
     bot_commands: AHashMap<i32, Vec<BotSkill>>,
     minimized_own_menu: bool,
     sign_icons: [Option<render::Quad>; SIGN_ICONS.len()],
+    name_tag: Option<name::NameTag>,
+    hovered: Option<i32>,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
@@ -71,6 +74,16 @@ impl ModuleDef<Client> for AvatarMenu {
         .deps(&["game_avatar"])
         .packets(&["GetGuestRoomResult", "BotSkillListUpdate", "BotForceOpenContextMenu"])
         .layer(90);
+}
+
+fn locate(state: &crate::host::State, view: &crate::modules::game_room::RoomView, index: i32) -> Option<(ObjectRect, (f64, f64))> {
+    let unit = state.units.get(index)?;
+    let (sx, sy, _) = view.screen(unit.motion.position())?;
+    let bounds = unit.bounds?;
+    let center = state.screen.center();
+    let zoom = state.screen.room_scale as f64;
+    let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
+    Some((ObjectRect { top: location.1 + bounds.top as f64 * zoom, height: bounds.height() as f64 * zoom }, location))
 }
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -384,6 +397,48 @@ impl AvatarMenu {
         }
     }
 
+    fn hover_unit(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
+        let picked = match ctx.state.over_ui(x, y) {
+            true => None,
+            false => match crate::modules::game_room::picked_at(ctx.state, x, y) {
+                Some(Target::Unit(index)) => Some(index),
+                _ => None,
+            },
+        };
+        if picked == self.hovered {
+            return;
+        }
+        if self.window.is_none() && self.name_tag.as_ref().is_some_and(|t| Some(t.index) == self.hovered) {
+            self.name_tag = None;
+        }
+        self.hovered = picked;
+        if let Some(index) = picked.filter(|_| self.window.is_none()) {
+            self.show_name(ctx, index);
+        }
+    }
+
+    fn show_name(&mut self, ctx: &mut Ctx, index: i32) {
+        if self.name_tag.as_ref().is_some_and(|t| t.index == index) {
+            return;
+        }
+        self.name_tag = None;
+        let now = ctx.time() * 1000.0;
+        let state = &mut *ctx.state;
+        let (Some(unit), Some(boot)) = (state.units.get(index), state.boot.as_ref()) else { return };
+        let own = unit.info.kind == UnitKind::User && state.me.as_ref().is_some_and(|m| m.id == unit.info.web_id);
+        let relationship = match unit.info.kind {
+            UnitKind::User => state.friends.get(&unit.info.web_id).map_or(0, |f| i32::from(f.relationship_status)),
+            _ => 0,
+        };
+        let shown = name::Shown { index, name: &unit.info.name, kind: unit.info.kind, own, relationship };
+        let mut tag = name::NameTag::new(&boot.content.ui.avatar_info.root, shown, now);
+        let before = name::name_width(&tag.window);
+        crate::windows::autosize(&mut tag.window, &boot.content.ui, &mut state.text);
+        name::fit(&mut tag.window, before);
+        tag.window.arrange();
+        self.name_tag = Some(tag);
+    }
+
     fn close(&mut self, ctx: &mut Ctx) {
         self.window = None;
         self.unit = None;
@@ -409,6 +464,31 @@ impl AvatarMenu {
     }
 }
 
+impl AvatarMenu {
+    fn draw_name(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let now = ctx.time() * 1000.0;
+        let state = &mut *ctx.state;
+        let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
+            self.name_tag = None;
+            return;
+        };
+        let Some(tag) = self.name_tag.as_mut() else { return };
+        let blend = tag.blend(now);
+        let Some((rect, location)) = locate(state, view, tag.index).filter(|_| blend > 0.0 && self.window.is_none()) else {
+            self.name_tag = None;
+            return;
+        };
+        let b = tag.window.root.rect;
+        let (x, y) = tag.anchor.place(rect, location, (b.w, b.h), tag.clearance);
+        tag.window.origin = (x - b.x, y - b.y);
+        let start = frame.overlay.quads.len();
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).passive(&tag.window, &mut state.ui);
+        for q in &mut frame.overlay.quads[start..] {
+            q.opacity *= blend as f32;
+        }
+    }
+}
+
 impl Module<Client> for AvatarMenu {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
@@ -429,16 +509,22 @@ impl Module<Client> for AvatarMenu {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Selected(Some(Target::Unit(index))) => self.select(ctx, index),
+            Event::Selected(Some(Target::Unit(index))) => {
+                self.name_tag = None;
+                self.select(ctx, index);
+            }
             Event::WiredUserClickHandled { index, open_menu: true } if self.deferred == Some(index) => {
                 self.deferred = None;
                 self.open(ctx, index);
             }
             Event::Selected(_) | Event::RoomEntered { .. } => {
                 self.deferred = None;
+                self.name_tag = None;
+                self.hovered = None;
                 self.close(ctx);
             }
             Event::Hover { x, y } => {
+                self.hover_unit(ctx, x, y);
                 if let Some(w) = self.window.as_mut() {
                     self.mouse_over = w.contains(x as i32, y as i32);
                     w.hover(x as i32, y as i32, false);
@@ -452,6 +538,7 @@ impl Module<Client> for AvatarMenu {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_name(ctx, frame);
         if self.unit.is_some_and(|i| ctx.state.units.get(i).is_none()) {
             self.close(ctx);
             return;
@@ -462,14 +549,12 @@ impl Module<Client> for AvatarMenu {
         else {
             return;
         };
-        let Some(unit) = state.units.get(index) else { return };
+        if state.units.get(index).is_none() {
+            return;
+        }
         if !self.mouse_over
-            && let (Some((sx, sy, _)), Some(bounds)) = (view.screen(unit.motion.position()), unit.bounds)
+            && let Some((rect, location)) = locate(state, view, index)
         {
-            let center = state.screen.center();
-            let zoom = state.screen.room_scale as f64;
-            let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
-            let rect = ObjectRect { top: location.1 + bounds.top as f64 * zoom, height: bounds.height() as f64 * zoom };
             let b = window.root.rect;
             let anchor = &mut self.anchors[usize::from(self.kind != Kind::Own)];
             let (x, y) = anchor.place(rect, location, (b.w, b.h), AVATAR_OFFSET);
