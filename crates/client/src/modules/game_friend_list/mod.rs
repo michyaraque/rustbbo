@@ -182,6 +182,11 @@ impl FriendList {
     fn toggle(&mut self, ctx: &mut Ctx, action: FriendListAction) {
         match action {
             FriendListAction::Toggle => {
+                if let Some(id) = self.window.as_ref().filter(|_| self.visible).map(Window::id)
+                    && ctx.state.ui.hidden_by_others(id)
+                {
+                    return ctx.state.ui.activate(id);
+                }
                 if self.visible {
                     self.visible = false;
                 } else {
