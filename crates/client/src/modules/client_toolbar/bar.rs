@@ -10,6 +10,7 @@ const BORDER_OVERHANG: i32 = 10;
 const BORDER_SINK: i32 = 3;
 const COUNTER: &str = "unseen_counter";
 const COUNTER_MARGIN: i32 = 0;
+const COUNTER_TEXT: &str = "count";
 const ME_MENU: &str = "MEMENU";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +58,20 @@ fn count_visible_toggles(node: &Node) -> i32 {
     node.children.iter().map(|c| i32::from(c.visible && c.has_tag("TOGGLE")) + if c.visible { count_visible_toggles(c) } else { 0 }).sum()
 }
 
+fn fit_counters(node: &mut Node, padding: i32) {
+    let width = node.rect.w;
+    for child in &mut node.children {
+        if &*child.name == COUNTER {
+            if let Some(text) = child.find(COUNTER_TEXT) {
+                child.rect.w = text.rect.x + text.rect.w + padding;
+                child.rect.x = width - child.rect.w - COUNTER_MARGIN;
+            }
+        } else {
+            fit_counters(child, padding);
+        }
+    }
+}
+
 impl BottomBar {
     pub fn new(border: Node, bar: Node, features: Features) -> Self {
         Self { border: Window::new(border), bar: Window::new(bar), collapsed: false, wired_menu: false, features }
@@ -97,9 +112,15 @@ impl BottomBar {
         }
         let Some(counter) = icon.children.iter_mut().find(|c| &*c.name == COUNTER) else { return };
         counter.visible = count != 0;
-        if let Some(text) = counter.find_mut("count") {
+        if let Some(text) = counter.find_mut(COUNTER_TEXT) {
             text.caption = if count < 0 { " ".to_string() } else { count.to_string() };
         }
+    }
+
+    pub fn fit_counters(&mut self, template: &Node) {
+        let Some(text) = template.find(COUNTER_TEXT) else { return };
+        let padding = template.rect.w - text.rect.x - text.rect.w;
+        fit_counters(&mut self.bar.root, padding);
     }
 
     pub fn width(&self) -> i32 {
@@ -154,5 +175,21 @@ mod tests {
         assert!(!b.bar.root.find("HOME").unwrap().visible);
         assert_eq!(b.area(), 19 + 106);
         assert_eq!(b.width(), 45 * 4 + 160);
+    }
+
+    #[test]
+    fn counters_hug_their_number_and_keep_the_right_edge() {
+        const COUNTER_XML: &str = r#"<layout><window><border x="3" y="0" width="29" height="18" params="262160" style="7" name="unseen_item_container"><children>
+            <text x="4" y="0" width="21" height="16" params="4194320" style="100" name="count" caption="999"/>
+          </children></border></window></layout>"#;
+        let bar = Layout::parse(XML, |_| None).unwrap().root;
+        let template = Layout::parse(COUNTER_XML, |_| None).unwrap().root;
+        let features = Features { builders_club: true, games: false, stories: false, camera: false };
+        let mut b = BottomBar::new(bar.clone(), bar, features);
+        b.set_unseen("CATALOGUE", 3, &template);
+        b.bar.node_mut("count").unwrap().rect.w = 9;
+        b.fit_counters(&template);
+        let counter = b.bar.node_mut(COUNTER).unwrap().rect;
+        assert_eq!((counter.x, counter.w), (45 - 17, 17));
     }
 }
