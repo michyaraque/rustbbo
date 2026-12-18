@@ -3,6 +3,7 @@ mod avatar_actions;
 mod badges;
 mod catalog;
 mod clothing;
+mod effects;
 mod floor_plan;
 mod groups;
 mod habbicons;

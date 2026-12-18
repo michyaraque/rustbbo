@@ -258,3 +258,21 @@ impl NameChangeLayouts {
         })
     }
 }
+
+pub struct EffectsLayouts {
+    pub widget: Layout,
+    pub selected: Layout,
+    pub unselected: Layout,
+    pub inactive: Layout,
+}
+
+impl EffectsLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            widget: parse("effects_widget")?,
+            selected: parse("memenu_effect_selected")?,
+            unselected: parse("memenu_effect_unselected")?,
+            inactive: parse("memenu_effect_inactive")?,
+        })
+    }
+}

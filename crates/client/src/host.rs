@@ -98,6 +98,7 @@ pub enum Event {
     OpenFloorPlanEditor,
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
+    RequestEffects,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -310,6 +311,7 @@ pub struct State {
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub exit: bool,
+    pub avatar_effects: crate::avatar_effects::AvatarEffects,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
