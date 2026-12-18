@@ -246,7 +246,7 @@ impl Inventory {
         let thumbs: Vec<view::Thumb> = self
             .shown
             .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: self.unlocked_count(i), selected: i == self.selected })
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected })
             .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
