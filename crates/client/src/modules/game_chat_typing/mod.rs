@@ -2,12 +2,13 @@ mod typing;
 
 use framework::{Manifest, Module, ModuleDef};
 
-use self::typing::{Status, TypingStatus};
+use self::typing::{PasteGuard, Status, TypingStatus};
 use crate::host::{Client, Ctx, Event};
 
 #[derive(Default)]
 pub struct ChatTyping {
     status: TypingStatus,
+    paste: PasteGuard,
     last: String,
     resync: bool,
 }
@@ -51,6 +52,10 @@ impl Module<Client> for ChatTyping {
         if std::mem::take(&mut self.resync) {
             self.last.clone_from(&ctx.state.input);
         } else if ctx.state.input != self.last {
+            if !ctx.state.input.is_empty() && !self.paste.accepts(self.last.chars().count(), ctx.state.input.chars().count(), now) {
+                ctx.state.input.clear();
+                ctx.state.input_selection = Default::default();
+            }
             self.last.clone_from(&ctx.state.input);
             self.status.input_changed(self.last.is_empty(), now);
         }
