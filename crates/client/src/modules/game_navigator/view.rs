@@ -1,7 +1,10 @@
-use proto::messages::{BlockAction, DoorMode, GuestRoom, ResultBlock, SearchResults};
+use proto::messages::{ResultBlock, SearchResults};
 use ui::layout::Node;
 use ui::param::H_STRETCH;
 use ui::window::Window;
+
+use super::results::{Rendering, ResultTemplates, is_open};
+use super::thumbnails::Thumbnails;
 
 const RIGHT_PANE_EXPANDED_X: i32 = 159;
 const RIGHT_PANE_COLLAPSED_X: i32 = 7;
@@ -9,31 +12,25 @@ const LEFT_PANE_MARGIN: i32 = 6;
 const LEFT_PANE_HIDE_MARGIN: i32 = 7;
 const TAB_START: i32 = 115;
 const TAB_PADDING: i32 = 20;
-const ROW_HEIGHT: i32 = 20;
-const CATEGORY_CHROME: i32 = 16;
-const BACKGROUND_CHROME: i32 = 12;
 const LIST_INSET: i32 = 13;
 const PLACEHOLDER_COLOR: &str = "0x9f9f9f";
 const TEXT_COLOR: &str = "0x000000";
 const FILTERS: [&str; 5] = ["", "roomname:", "owner:", "tag:", "group:"];
-const ODD_ROW_TINT: u32 = 0x8F9FFF;
-const DEFAULT_FILL: u32 = 0xFFFFFF;
 
 pub struct Templates {
     quick_link: Node,
-    category: Node,
-    collapsed: Node,
-    row: Node,
-    no_results: Node,
     tab: Node,
 }
 
 pub struct NavigatorView {
     pub window: Window,
     templates: Templates,
+    results: ResultTemplates,
+    pub thumbnails: Thumbnails,
     pub tabs: Vec<String>,
     pub filter_index: usize,
-    list_width: i32,
+    links: usize,
+    hovered_link: Option<usize>,
 }
 
 pub enum Click {
@@ -53,6 +50,7 @@ pub enum Click {
     QuickLink(usize),
     RemoveQuickLink(usize),
     AddQuickLink(usize),
+    ToggleView(usize),
     CreateRoom,
     RandomRoom,
     PromoteRoom,
@@ -80,6 +78,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
         "category_expand" => Click::Expand(block?),
         "category_show_more" => Click::ShowMore(block?),
         "category_add_quick_link" => Click::AddQuickLink(block?),
+        "category_toggle_tiles" | "category_toggle_rows" => Click::ToggleView(block?),
         "temp_back" => Click::TogglePane,
         "remove_quick_link" => Click::RemoveQuickLink(index_in(path, "link_")?),
         "category_back" => Click::Back,
@@ -94,34 +93,6 @@ pub fn classify(path: &[String]) -> Option<Click> {
     })
 }
 
-fn usercount_color(users: i32, max: i32) -> u32 {
-    let pct = if max > 0 { 100 * users / max } else { 0 };
-    match (pct, users) {
-        (92.., _) => 0xC2332C,
-        (50.., _) => 0xFFB11B,
-        (_, 1..) => 0x63B162,
-        _ => 0xCBCAC1,
-    }
-}
-
-fn modulated_background(tint: u32, base: u32) -> u32 {
-    let channel = |shift: u32| {
-        let b = ((base >> shift) & 0xFF) as f64 / 255.0;
-        let t = ((tint >> shift) & 0xFF) as f64 / 255.0;
-        b * (t * 1.5).min(1.0) * 255.0
-    };
-    ((channel(16) as u32) << 16) + ((channel(8) as u32) << 8) + channel(0) as u32
-}
-
-fn door_icon(door: DoorMode) -> &'static str {
-    match door {
-        DoorMode::Doorbell => "newnavigator_doormode_doorbell_small",
-        DoorMode::Password => "newnavigator_doormode_password_small",
-        DoorMode::Invisible => "newnavigator_doormode_invisible_small",
-        _ => "",
-    }
-}
-
 impl NavigatorView {
     pub fn new(mut root: Node) -> Option<Self> {
         let mut take = |name: &str| root.take(name);
@@ -134,14 +105,22 @@ impl NavigatorView {
         }
         let mut category = category;
         let row = category.take("navigator_entry_row_container")?;
-        category.take("navigator_entry_tile_container");
+        let mut tile_container = category.take("navigator_entry_tile_container")?;
+        let tile = tile_container.take("navigator_entry_tile")?;
+        tile_container.children.clear();
+        if let Some(content) = category.find_mut("category_content") {
+            content.children.clear();
+        }
         let list_width = root.find("block_results").map_or(407, |b| b.rect.w) - LIST_INSET;
         let mut view = Self {
             window: Window::new(root),
-            templates: Templates { quick_link, category, collapsed, row, no_results, tab },
+            templates: Templates { quick_link, tab },
+            results: ResultTemplates { category, collapsed, row, tile_container, tile, no_results, width: list_width },
+            thumbnails: Thumbnails::default(),
             tabs: Vec::new(),
             filter_index: 0,
-            list_width,
+            links: 0,
+            hovered_link: None,
         };
         view.window.show("_DROPLIST_ITEMLIST", false);
         view.set_left_pane(false);
@@ -191,6 +170,8 @@ impl NavigatorView {
                 link
             })
             .collect();
+        self.links = links.len();
+        self.hovered_link = None;
         if let Some(list) = self.window.root.find_mut("quicklinks_list") {
             match list.find_tag_mut("_ITEMLIST") {
                 Some(items) => items.children = links,
@@ -198,6 +179,19 @@ impl NavigatorView {
             }
         }
         self.window.arrange();
+    }
+
+    pub fn hover_quick_links(&mut self, path: Option<&[String]>) {
+        let hovered = path.and_then(|p| index_in(p, "link_")).filter(|&i| i < self.links);
+        if hovered == self.hovered_link {
+            return;
+        }
+        for (index, visible) in [(self.hovered_link, false), (hovered, true)] {
+            if let Some(button) = index.and_then(|i| self.window.node_at_mut(&[&format!("link_{i}"), "remove_quick_link"])) {
+                button.visible = visible;
+            }
+        }
+        self.hovered_link = hovered;
     }
 
     pub fn tab_widths(&self, captions: &[String], mut measure: impl FnMut(&Node) -> i32) -> Vec<i32> {
@@ -278,80 +272,24 @@ impl NavigatorView {
         }
     }
 
-    fn row(&self, room: &GuestRoom, index: usize) -> Node {
-        let mut row = self.templates.row.clone();
-        row.name = format!("room_{}", room.id).into();
-        if index.is_multiple_of(2) {
-            row.color = Some(modulated_background(ODD_ROW_TINT, row.color.unwrap_or(DEFAULT_FILL)));
-        }
-        if let Some(n) = row.find_mut("room_name") {
-            n.caption = room.name.clone();
-        }
-        if let Some(n) = row.find_mut("room_usercount") {
-            n.caption = room.users.to_string();
-        }
-        if let Some(n) = row.find_mut("room_info_usercount_border") {
-            n.color = Some(usercount_color(room.users, room.max_users));
-        }
-        if let Some(n) = row.find_mut("doormode_icon") {
-            let icon = door_icon(room.door);
-            n.visible = !icon.is_empty();
-            n.vars.insert("asset_uri".into(), icon.into());
-        }
-        if let Some(n) = row.find_mut("grouphome_icon") {
-            n.visible = room.group.as_ref().is_some_and(|g| !g.badge.is_empty());
-        }
-        row
-    }
-
-    fn block(&self, index: usize, block: &ResultBlock, open: bool, title: String) -> Node {
-        let mut node = if open { self.templates.category.clone() } else { self.templates.collapsed.clone() };
-        node.name = format!("block_{index}").into();
-        if let Some(n) = node.find_mut("category_name") {
-            n.caption = title;
-        }
-        for (name, visible) in [
-            ("category_back", block.action == BlockAction::Back),
-            ("category_collapse", block.action != BlockAction::Back),
-            ("category_show_more", block.action == BlockAction::ShowMore),
-            ("category_add_quick_link", !block.code.contains("official_view")),
-            ("category_toggle_tiles", false),
-            ("category_toggle_rows", false),
-        ] {
-            if let Some(n) = node.find_mut(name) {
-                n.visible = visible;
-            }
-        }
-        if !open {
-            return node;
-        }
-        let rows: Vec<Node> = block.rooms.iter().enumerate().map(|(i, r)| self.row(r, i)).collect();
-        let slots = rows.len() as i32 + 1;
-        if let Some(content) = node.find_mut("category_content") {
-            content.children = rows;
-            content.vars.insert("spacing".into(), "0".into());
-        }
-        let width = self.list_width;
-        node.resize(width, CATEGORY_CHROME + ROW_HEIGHT * slots);
-        if let Some(background) = node.find_mut("category_content_background") {
-            let w = background.rect.w;
-            background.resize(w, BACKGROUND_CHROME + ROW_HEIGHT * slots);
-        }
-        node
-    }
-
-    pub fn show_results(&mut self, results: &SearchResults, collapsed: &[String], title: impl Fn(&ResultBlock) -> String) {
+    pub fn show_results(
+        &mut self,
+        results: &SearchResults,
+        collapsed: &[String],
+        rendering: &Rendering,
+        title: impl Fn(&ResultBlock) -> String,
+    ) {
+        self.thumbnails.clear();
         let blocks: Vec<Node> = if results.blocks.is_empty() {
-            vec![self.templates.no_results.clone()]
+            vec![self.results.no_results.clone()]
         } else {
-            let single = results.blocks.len() == 1;
             results
                 .blocks
                 .iter()
                 .enumerate()
                 .map(|(i, b)| {
-                    let open = (!collapsed.contains(&b.code) || single) && !b.force_closed;
-                    self.block(i, b, open, title(b))
+                    let open = is_open(results, b, collapsed);
+                    self.results.block(i, b, open, title(b), rendering, &mut self.thumbnails)
                 })
                 .collect()
         };
@@ -368,6 +306,15 @@ impl NavigatorView {
         self.set_filter(index, text);
         self.window.arrange();
     }
+
+    pub fn replace_block(&mut self, index: usize, block: &ResultBlock, open: bool, rendering: &Rendering, title: String) {
+        let node = self.results.block(index, block, open, title, rendering, &mut self.thumbnails);
+        let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut("_ITEMLIST")) else { return };
+        if let Some(slot) = list.children.get_mut(index) {
+            *slot = node;
+        }
+        self.window.arrange();
+    }
 }
 
 #[cfg(test)]
@@ -375,14 +322,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn filters_and_usercount_colors_follow_the_reference() {
+    fn filters_and_clicks_follow_the_reference() {
         assert_eq!(NavigatorView::parse_filter("owner:bob"), (2, "bob"));
         assert_eq!(NavigatorView::parse_filter("lobby"), (0, "lobby"));
-        assert_eq!(usercount_color(24, 25), 0xC2332C);
-        assert_eq!(usercount_color(13, 25), 0xFFB11B);
-        assert_eq!(usercount_color(1, 25), 0x63B162);
-        assert_eq!(usercount_color(0, 25), 0xCBCAC1);
-        assert_eq!(modulated_background(ODD_ROW_TINT, DEFAULT_FILL), 0xD6EEFF);
         let path: Vec<String> = ["root", "block_results", "block_2", "room_7", "go_to_room_region"].iter().map(|s| s.to_string()).collect();
         assert!(matches!(classify(&path), Some(Click::Room(7))));
     }
