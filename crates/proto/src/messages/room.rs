@@ -42,6 +42,7 @@ pub struct FloorHeightMap {
     pub fixed_walls_height: i32,
     pub map: String,
     pub area_hides: Vec<AreaHide>,
+    pub camera_init: Option<(i32, i32, f64)>,
 }
 
 impl FloorHeightMap {
@@ -53,7 +54,8 @@ impl FloorHeightMap {
                 area_hides.push(AreaHide::parse(r)?);
             }
         }
-        Ok(Self { small, fixed_walls_height, map, area_hides })
+        let camera_init = if r.remaining() > 0 { Some((r.int()?, r.int()?, f64::from(r.float()?))) } else { None };
+        Ok(Self { small, fixed_walls_height, map, area_hides, camera_init })
     }
 }
 

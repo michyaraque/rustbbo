@@ -7,6 +7,8 @@ use room::scene::{LegacyWalls, WallLocation, WallSpot};
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
 const LEGACY_SCALE: f64 = 64.0;
+const CAMERA_MARGIN_X: f32 = 0.25;
+const CAMERA_MARGIN_Y: f32 = 0.5;
 const FLOOR_TOLERANCE: f64 = 0.02;
 const NEIGHBOURS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 const LEGACY_SMALL_SCALE: f64 = 32.0;
@@ -42,6 +44,14 @@ impl RoomRights {
     }
 }
 
+fn frame_axis(target: Option<f32>, (low, high): (f32, f32), margin: f32, visible: f32) -> f32 {
+    let (low, high) = (low - margin, high + margin);
+    match target {
+        Some(t) if high - low >= visible => t.clamp(low + visible / 2.0, high - visible / 2.0),
+        _ => (low + high) / 2.0,
+    }
+}
+
 fn bounds(shapes: &[PlaneShape]) -> [f32; 4] {
     let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
     for s in shapes {
@@ -74,6 +84,7 @@ pub struct RoomView {
     bounds: [f32; 4],
     holes: Vec<FloorHole>,
     furni_holes: Vec<FloorHole>,
+    pub camera_init: Option<DVec3>,
 }
 
 impl RoomView {
@@ -100,6 +111,7 @@ impl RoomView {
             legacy: None,
             holes: Vec::new(),
             furni_holes: Vec::new(),
+            camera_init: None,
         }
     }
 
@@ -256,26 +268,37 @@ impl RoomView {
             }
         };
         let mut legacy = map.planes_with_holes(wall, floor, &[]);
-        let mut whole = std::mem::take(&mut legacy.planes);
-        visible(&mut whole);
+        let whole = std::mem::take(&mut legacy.planes);
         let holes: Vec<FloorHole> = self.holes.iter().chain(&self.furni_holes).copied().collect();
         if holes.is_empty() {
             self.planes = whole;
-            self.shapes = plane_shapes(&self.geometry, &self.planes);
-            self.bounds = bounds(&self.shapes);
+            visible(&mut self.planes);
             (self.parser, self.legacy) = (Some(legacy), None);
         } else {
-            self.bounds = bounds(&plane_shapes(&self.geometry, &whole));
             let mut parser = map.planes_with_holes(wall, floor, &holes);
             self.planes = std::mem::take(&mut parser.planes);
             visible(&mut self.planes);
-            self.shapes = plane_shapes(&self.geometry, &self.planes);
             (self.parser, self.legacy) = (Some(parser), Some(legacy));
         }
+        self.shapes = plane_shapes(&self.geometry, &self.planes);
+        self.bounds = bounds(&self.shapes);
     }
 
     fn whole(&self) -> Option<&RoomPlanes> {
         self.legacy.as_ref().or(self.parser.as_ref())
+    }
+
+    pub fn framing(&self, visible: (f32, f32)) -> [f32; 2] {
+        let [left, top, right, bottom] = self.bounds;
+        if left > right {
+            return [0.0, 0.0];
+        }
+        let on_floor = |t: &DVec3| self.map.as_ref().is_some_and(|m| m.get(t.x as i32, t.y as i32) >= 0);
+        let target = self.camera_init.filter(on_floor).map(|t| self.geometry.screen_point(t)).map(|p| [p.x as f32, p.y as f32]);
+        let unit = self.geometry.scale() as f32;
+        let x = frame_axis(target.map(|t| t[0]), (left, right), unit * CAMERA_MARGIN_X, visible.0);
+        let y = frame_axis(target.map(|t| t[1]), (top, bottom), unit * CAMERA_MARGIN_Y, visible.1);
+        [x, y]
     }
 
     pub fn center_offset(&self) -> [f32; 2] {
@@ -411,14 +434,12 @@ mod tests {
     }
 
     #[test]
-    fn hiding_an_area_keeps_the_camera() {
-        let mut view = RoomView::new(1, "model_test".into());
-        view.set_floor(FloorMap::parse("xxxxx\rx0000\rx0000\rx0000\r", false, -1));
-        let before = view.center_offset();
-        let hide = AreaHide { furni_id: 9, on: true, root_x: 1, root_y: 1, width: 4, length: 2, invert: false };
-        view.set_area_hides(&[hide]);
-        assert_eq!(view.center_offset(), before);
-        view.set_settings(true, 0, 0);
-        assert_ne!(view.center_offset(), before);
+    fn rooms_that_fit_are_centred_and_larger_ones_focus_their_camera_point() {
+        assert_eq!(super::frame_axis(Some(900.0), (0.0, 100.0), 16.0, 800.0), 50.0);
+        assert_eq!(super::frame_axis(None, (0.0, 2000.0), 16.0, 800.0), 1000.0);
+        assert_eq!(super::frame_axis(Some(900.0), (0.0, 2000.0), 16.0, 800.0), 900.0);
+        assert_eq!(super::frame_axis(Some(-500.0), (0.0, 2000.0), 16.0, 800.0), 384.0);
+        assert_eq!(super::frame_axis(Some(5000.0), (0.0, 2000.0), 16.0, 800.0), 1616.0);
     }
+
 }
