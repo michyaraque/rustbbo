@@ -9,7 +9,6 @@ mod model;
 mod pets;
 mod pets_ui;
 mod selling;
-mod skeleton;
 mod trading;
 mod view;
 mod views;
@@ -904,9 +903,6 @@ impl Module<Client> for Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         self.ensure_view(ctx);
-        if let Some(view) = self.view.as_mut() {
-            view.set_skeleton(ctx.state.ui.placeholder.pulse.is_some());
-        }
         self.sync_filter_inputs(ctx);
         self.sync_trading(ctx);
         if self.current() == Category::Furni {
