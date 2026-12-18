@@ -9,6 +9,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
 use crate::modules::game_chat::bubble::ChatKind;
+use crate::modules::game_chat::system;
 use proto::wire::Reader;
 use render::DrawList;
 use ui::skin::Rect;
@@ -53,7 +54,7 @@ impl ModuleDef<Client> for ChatHistory {
         .describe("Chat history tray at the left of the room")
         .deps(&["game_chat"])
         .autoload(41)
-        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult"])
+        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET])
         .layer(89);
 }
 
@@ -121,7 +122,7 @@ impl ChatHistory {
         let me = ctx.state.me.as_ref().map_or(0, |m| m.id);
         let notification = ctx.state.boot.as_ref().is_some_and(|b| b.content.chat.is_notification(message.style));
         let ignore = unit
-            .filter(|u| u.info.kind == UnitKind::User && u.info.web_id > 0 && u.info.web_id != me && !notification)
+            .filter(|u| u.info.kind == UnitKind::User && u.info.web_id > 0 && u.info.web_id != me && !notification && kind != ChatKind::Respect)
             .map(|u| u.info.web_id);
         let line = ChatLine {
             room_id,
@@ -149,7 +150,8 @@ impl Module<Client> for ChatHistory {
             }
             return;
         }
-        if let Ok(message) = ChatMessage::parse(r) {
+        let message = if name == system::RESPECT_PACKET { system::respect(ctx.state, r) } else { ChatMessage::parse(r).ok() };
+        if let Some(message) = message {
             self.insert_chat(ctx, message, ChatKind::of(name));
         }
     }
