@@ -55,3 +55,12 @@ pub fn product_furni<'a>(gamedata: &'a Gamedata, product: &CatalogProduct) -> Op
 pub fn product_name(furni: Option<&FurniType>, offer: &CatalogOffer) -> String {
     furni.map(|f| f.name.to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| offer.localization.clone())
 }
+
+pub fn bundle_or_multi(offer: &CatalogOffer) -> bool {
+    let mut products = offer.products.iter().filter(|p| !is_badge(p));
+    match (products.next(), products.next()) {
+        (Some(_), Some(_)) => true,
+        (Some(p), None) => p.count != 1,
+        _ => false,
+    }
+}

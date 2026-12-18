@@ -151,7 +151,7 @@ fn serve(
                     DemoClothing::send_owned_sets(&mut out)?;
                     DemoEffects::send_login(&mut out)?;
                     habbicons.send_login(&mut out)?;
-                    DemoFloorPlan::send_login(&mut out)?;
+                    catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
@@ -210,11 +210,18 @@ fn serve(
                 "GetRelationshipStatusInfo" => badges.send_relationships(&mut out, r.int().unwrap_or(0))?,
                 "GetAchievements" => achievements::send_all(&mut out)?,
                 "SetActivatedBadges" => badges.wear(&mut out, parse_activated_badges(&mut r).unwrap_or_default())?,
-                "GetCatalogIndex" => catalog.send_index(&mut out)?,
+                "GetCatalogIndex" => match r.string().unwrap_or_default().as_str() {
+                    super::builders_club::CATALOG_TYPE => catalog.builders.send_index(&mut out)?,
+                    _ => catalog.send_index(&mut out)?,
+                },
                 "GetCatalogPage" => {
                     let (page, offer) = (r.int().unwrap_or(-1), r.int().unwrap_or(-1));
-                    catalog.send_page(&mut out, page, offer)?;
+                    match r.string().unwrap_or_default().as_str() {
+                        super::builders_club::CATALOG_TYPE => catalog.builders.send_page(&mut out, page, offer)?,
+                        _ => catalog.send_page(&mut out, page, offer)?,
+                    }
                 }
+                name if super::builders_club::HANDLED.contains(&name) => catalog.builders.handle(&mut out, name, &mut r)?,
                 "GetGiftWrappingConfiguration" => catalog.send_wrapping(&mut out)?,
                 "GetBundleDiscountRuleset" => catalog.send_ruleset(&mut out)?,
                 "PurchaseFromCatalogAsGift" => {

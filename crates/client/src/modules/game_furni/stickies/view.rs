@@ -14,7 +14,7 @@ const DELETE_IMAGE: &str = "stickie_remove";
 const ASSET_VAR: &str = "asset_uri";
 const CARET_VAR: &str = "caret";
 const IMAGE_SUFFIX: &str = ".png";
-const WINDOW_DEFAULT: (i32, i32) = (100, 100);
+const POINTER_GAP: i32 = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -32,14 +32,21 @@ pub struct StickieWindow {
     pub drag: Option<(i32, i32)>,
 }
 
+pub fn beside(pointer: (i32, i32), size: (i32, i32), screen: (i32, i32)) -> (i32, i32) {
+    let right = pointer.0 + POINTER_GAP;
+    let x = if right + size.0 <= screen.0 { right } else { pointer.0 - POINTER_GAP - size.0 };
+    let y = pointer.1 - size.1 / 2;
+    (x.clamp(0, (screen.0 - size.0).max(0)), y.clamp(0, (screen.1 - size.1).max(0)))
+}
+
 fn is_image(ui: &UiContent, asset: &str) -> bool {
     ui.url(asset).is_some_and(|url| url.ends_with(IMAGE_SUFFIX))
 }
 
 impl StickieWindow {
-    pub fn open(ui: &UiContent, layout: &Layout, note: Note, origin: Option<(i32, i32)>) -> Self {
+    pub fn open(ui: &UiContent, layout: &Layout, note: Note, pointer: (i32, i32), screen: (i32, i32)) -> Self {
         let mut window = Window::new(layout.root.clone());
-        window.origin = origin.unwrap_or(WINDOW_DEFAULT);
+        window.origin = beside(pointer, (window.root.rect.w, window.root.rect.h), screen);
         let field = note.text.clone();
         let mut view = Self { window, note, field, drag: None };
         view.show(ui);

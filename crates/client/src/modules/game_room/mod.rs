@@ -105,7 +105,7 @@ impl Room {
         self.tile_cursor = surface.or_else(|| {
             floor.map(|(tx, ty, tz)| TileCursor { location: DVec3::new(tx as f64, ty as f64, (tz + 0.499).trunc()), height: 0.0 })
         });
-        let placing_wall = matches!(ctx.state.placing, Some(Placement::Inventory { wall: true, .. } | Placement::MoveWall(_)));
+        let placing_wall = matches!(ctx.state.placing, Some(Placement::MoveWall(_))) || ctx.state.placing.and_then(Placement::insert).is_some_and(|i| i.wall);
         ctx.state.hover_wall = if placing_wall { ctx.state.room.as_ref().and_then(|v| v.wall_spot(local)) } else { None };
     }
 

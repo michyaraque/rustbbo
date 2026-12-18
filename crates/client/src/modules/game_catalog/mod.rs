@@ -1,11 +1,14 @@
 mod amount;
 mod browse;
+mod builder;
+pub mod builders_club;
 mod bundle;
 mod confirm;
 mod gift;
 mod gifting;
 mod input;
 mod market;
+mod mode;
 pub(crate) mod price;
 mod product;
 mod search;
@@ -27,6 +30,7 @@ use render::Quad;
 use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
 use self::gift::GiftDialog;
+use self::mode::{CatalogType, Requested};
 use self::product::{alert, furni_of, is_badge, is_wall, not_enough, product_furni};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
@@ -48,8 +52,7 @@ const TROPHY_DIRECTION: i32 = 2;
 const MULTIPLE_PURCHASE: &str = "catalog.multiple.purchase.enabled";
 const BONUS_ITEMS: &str = "shop.bonus.items.count";
 const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
-const START: (i32, i32) = (100, 5);
-const MODE: &str = "NORMAL";
+const BUILDER_TITLE: &str = "builder.catalog.title";
 const DEEP_HIERARCHY: &str = "catalog.deep.hierarchy";
 const WHEEL_STEP: i32 = 21;
 const PREVIEW_DIRECTION: i32 = 90;
@@ -83,7 +86,7 @@ pub struct Catalog {
     product_image: Vec<Quad>,
     drag: Option<(i32, i32)>,
     dirty: bool,
-    requested_page: Option<String>,
+    requested_page: Option<Requested>,
     quantity: Quantity,
     quantity_text: String,
     bundle: bool,
@@ -97,6 +100,12 @@ pub struct Catalog {
     trophies: Option<TrophyPicker>,
     trophy_image: Vec<Quad>,
     market: market::Market,
+    mode: CatalogType,
+    parked: Box<mode::Pane>,
+    placing_hidden: bool,
+    grabbed: Option<usize>,
+    builder_seen: Option<(u32, i64)>,
+    position: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -132,19 +141,6 @@ impl ModuleDef<Client> for Catalog {
 }
 
 impl Catalog {
-    fn toggle(&mut self, ctx: &mut Ctx) {
-        self.visible = !self.visible;
-        if !self.visible {
-            return;
-        }
-        if !self.requested {
-            self.requested = true;
-            ctx.send("GetCatalogIndex", |w| {
-                w.str(MODE);
-            });
-        }
-    }
-
     fn draw_images(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
@@ -216,6 +212,7 @@ impl Module<Client> for Catalog {
             SearchStep::Clear => self.clear_search(ctx),
             SearchStep::Idle => {}
         }
+        self.builder_tick(ctx);
         self.observe_quantity(ctx);
         self.observe_inscription(ctx);
         self.observe_gift(ctx);
@@ -229,34 +226,13 @@ impl Module<Client> for Catalog {
         match name {
             "CatalogIndex" => {
                 let Ok(index) = parse_catalog_index(r) else { return };
-                let deep = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(DEEP_HIERARCHY)).is_none_or(|v| v != "false");
-                let mut root = index.root;
-                if let Some(boot) = ctx.state.boot.as_ref() {
-                    market::insert_private_pages(&mut root, |k| boot.gamedata.texts.get(k));
-                }
-                self.navigation = Some(Navigation::new(root, deep));
-                self.page = None;
-                self.loading = None;
-                self.rebuild_tabs(ctx);
-                match self.requested_page.take() {
-                    Some(name) => self.open_page(ctx, &name),
-                    None => {
-                        let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
-                        self.navigate(ctx, page);
-                    }
-                }
+                let Some(mode) = CatalogType::parse(&index.catalog_type) else { return };
+                self.in_mode(ctx, mode, |c, ctx| c.receive_index(ctx, index));
             }
             "CatalogPage" => {
                 let Ok(page) = parse_catalog_page(r) else { return };
-                if page.catalog_type != MODE {
-                    return;
-                }
-                self.loading = None;
-                if !page.front_page.is_empty() {
-                    self.front_items = page.front_page.clone();
-                }
-                self.page = Some(page);
-                self.show_page(ctx);
+                let Some(mode) = CatalogType::parse(&page.catalog_type) else { return };
+                self.in_mode(ctx, mode, |c, ctx| c.receive_page(ctx, page));
             }
             "ProductOffer" => {
                 let Ok(offer) = CatalogOffer::parse(r) else { return };
@@ -326,12 +302,18 @@ impl Module<Client> for Catalog {
                 self.dirty |= std::mem::take(&mut self.market.changed);
             }
             "CatalogPublished" => {
-                self.requested = false;
-                self.navigation = None;
-                self.page = None;
-                if self.visible {
+                let visible = self.visible;
+                for mode in [CatalogType::Normal, CatalogType::Builder] {
+                    self.in_mode(ctx, mode, |c, _| {
+                        c.requested = false;
+                        c.navigation = None;
+                        c.page = None;
+                    });
+                }
+                if visible {
                     self.visible = false;
-                    self.toggle(ctx);
+                    let mode = self.mode;
+                    self.toggle_catalog(ctx, mode, true, true);
                 }
             }
             _ => {}
@@ -345,17 +327,13 @@ impl Module<Client> for Catalog {
                 ctx.send("GetGiftWrappingConfiguration", |_| {});
                 ctx.send("GetBundleDiscountRuleset", |_| {});
             }
-            Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle(ctx),
-            Event::OpenCatalogPage(ref name) => {
-                if !self.visible {
-                    self.toggle(ctx);
-                }
-                if self.navigation.is_some() {
-                    self.open_page(ctx, name);
-                } else {
-                    self.requested_page = Some(name.clone());
-                }
-            }
+            Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle_catalog(ctx, CatalogType::Normal, false, true),
+            Event::Toolbar(ToolbarIcon::Builder) => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
+            Event::OpenCatalogPage(ref name) => self.open_catalog_page(ctx, name, CatalogType::Normal),
+            Event::OpenCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Normal),
+            Event::OpenBuilderCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Builder),
+            Event::ToggleBuilderCatalog => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
+            Event::ClientLink(ref link) => self.link(ctx, link),
             Event::Submit { ref focus } if focus.is(NAME, VOUCHER_FIELD) => {
                 ctx.state.focus = None;
                 self.voucher.clear();
@@ -381,7 +359,10 @@ impl Module<Client> for Catalog {
             }
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
-            Event::Release { .. } => self.drag = None,
+            Event::Release { .. } => {
+                self.drag = None;
+                self.grabbed = None;
+            }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Wheel { steps, x, y } => {
                 if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
@@ -399,12 +380,23 @@ impl Module<Client> for Catalog {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         if self.view.is_none() {
-            let Some(mut view) = CatalogView::new(&ui.catalog) else {
+            let builder = self.mode == CatalogType::Builder;
+            let Some(mut view) = CatalogView::new(&ui.catalog, builder) else {
                 log::warn!("catalogue window layout is incomplete");
                 self.visible = false;
                 return;
             };
-            view.window.origin = START;
+            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+            let size = (view.window.root.rect.w, view.window.root.rect.h);
+            view.window.origin = self.position.unwrap_or(((screen.0 - size.0) / 2, (screen.1 - size.1) / 2));
+            if builder {
+                let title = boot.gamedata.texts.get(BUILDER_TITLE).unwrap_or_default();
+                if let Some(label) = view.window.root.find_tag_mut("_TITLE") {
+                    label.caption = title.clone();
+                }
+                view.window.root.caption = title;
+            }
+            self.builder_seen = None;
             view.currency = CurrencyIcons::new(boot.gamedata.clone());
             self.view = Some(view);
             self.rebuild_tabs(ctx);
@@ -439,6 +431,7 @@ impl Module<Client> for Catalog {
         if self.visible
             && let Some(view) = self.view.as_mut()
         {
+            self.position = Some(view.window.origin);
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
             slots.push((CANVAS, &self.canvas));
             slots.push((TEASER, &self.trophy_image));

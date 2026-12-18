@@ -3,6 +3,7 @@ pub(crate) mod badges_view;
 mod bots;
 mod bots_ui;
 mod filter;
+mod furni_info;
 mod furni_ui;
 mod model;
 mod pets;
@@ -88,6 +89,7 @@ pub struct Inventory {
     pet_images: crate::pet_image::PetImages,
     trading: trading::Trading,
     selling: selling::Selling,
+    info: furni_info::FurniInfo,
 }
 
 impl ModuleDef<Client> for Inventory {
@@ -213,6 +215,7 @@ impl Inventory {
 
     fn refresh(&mut self, ctx: &Ctx) {
         self.groups = group(&self.items);
+        self.info.invalidate(&self.items);
         if let Some(boot) = ctx.state.boot.clone() {
             let lookup = |k: &str| boot.gamedata.texts.get(k);
             for g in &mut self.groups {
@@ -246,7 +249,7 @@ impl Inventory {
         let thumbs: Vec<view::Thumb> = self
             .shown
             .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: self.unlocked_count(i), selected: i == self.selected })
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected })
             .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
@@ -353,7 +356,7 @@ impl Inventory {
 
     fn draw_mover(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.mover.clear();
-        let Some(Placement::Inventory { type_id, wall, .. }) = ctx.state.placing else { return };
+        let Some(crate::host::Insert { type_id, wall, .. }) = ctx.state.placing.and_then(Placement::insert) else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let valid =
@@ -692,6 +695,7 @@ impl Module<Client> for Inventory {
             "UnseenItems" => ctx.state.unseen.parse(r),
             "FurniList" => {
                 let Ok(fragment) = parse_furni_list(r) else { return };
+                self.info.stamp(&fragment.items);
                 let total = fragment.total.max(1) as usize;
                 if self.fragments.len() != total {
                     self.fragments = vec![None; total];
@@ -707,7 +711,9 @@ impl Module<Client> for Inventory {
                 }
             }
             "FurniListAddOrUpdate" if self.loaded => {
-                for item in parse_inventory_items(r).unwrap_or_default() {
+                let items = parse_inventory_items(r).unwrap_or_default();
+                self.info.stamp(&items);
+                for item in items {
                     match self.items.iter_mut().find(|i| i.id == item.id) {
                         Some(existing) => *existing = item,
                         None => self.items.push(item),
@@ -907,6 +913,7 @@ impl Module<Client> for Inventory {
         {
             view.set_preview(name, description);
         }
+        self.sync_furni_info(ctx);
         if let Some(view) = self.view.as_mut() {
             crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
         }

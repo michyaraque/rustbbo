@@ -7,18 +7,19 @@ use crate::modules::game_furni::actions;
 use crate::windows::WindowPainter;
 use crate::wired_access::inspect_furni_link;
 
+use super::furni_purchase::{MAX_CLUB_FURNI_ID, MAX_TEMP_FURNI_ID, MIN_CLUB_FURNI_ID, MIN_TEMP_FURNI_ID, Offers, Owner, PurchaseButtons, open_owner, place_more};
 use super::place;
 
 const TEXT_SPACER: i32 = 5;
+const OWNER_REGION: &str = "owner_region";
+const OWNER_LINK: &str = "owner_link";
+const OWNER_LINK_OUT: i32 = 21;
+const OWNER_LINK_OVER: i32 = 22;
 const BORDER_PADDING: i32 = 20;
 const BORDER_COLOR: (u32, u32) = (4013373, 4281545523);
 const BUILDER_CLUB_COLOR: (u32, u32) = (3349504, 4283710744);
 const TEMP_COLOR: (u32, u32) = (1321796, 4281289835);
 const SPACERS: [&str; 4] = ["images_spacer", "owner_spacer", "group_details_spacer", "furni_details_spacer"];
-const MAX_CLUB_FURNI_ID: i32 = i32::MAX;
-const MIN_CLUB_FURNI_ID: i32 = MAX_CLUB_FURNI_ID - 65535;
-const MAX_TEMP_FURNI_ID: i32 = MIN_CLUB_FURNI_ID - 1;
-const MIN_TEMP_FURNI_ID: i32 = MAX_TEMP_FURNI_ID - 16383;
 const ROOM_CONTROLLER: i32 = 1;
 const GUILD_ADMIN: i32 = 3;
 const MODERATOR: i32 = 5;
@@ -57,6 +58,7 @@ pub struct FurniStand {
     quads: Vec<render::Quad>,
     pickup: Pickup,
     offers: Option<(Offers, Owner)>,
+    kind: Option<(i32, bool)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -76,6 +78,7 @@ struct Rights {
 
 struct FurniData {
     id: i32,
+    type_id: i32,
     name: String,
     wall: bool,
     stickie: bool,
@@ -87,65 +90,6 @@ struct FurniData {
     label_settings: bool,
     offers: Offers,
     expiration: f64,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Offers {
-    purchase: i32,
-    rent: i32,
-    builders_club: i32,
-    buyout: bool,
-    rent_buyout: bool,
-    available_for_builders_club: bool,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct PurchaseButtons {
-    place_more: bool,
-    catalog: bool,
-    rent: bool,
-    extend: bool,
-    buyout: bool,
-}
-
-impl PurchaseButtons {
-    fn of(is_owner: bool, rented: bool, offers: Offers, can_place_with_bc: bool, place_more_enabled: bool) -> Self {
-        let renting = is_owner && rented;
-        Self {
-            place_more: offers.builders_club >= 0 && offers.available_for_builders_club && can_place_with_bc && place_more_enabled,
-            catalog: !renting && offers.purchase >= 0,
-            rent: !renting && offers.rent >= 0,
-            extend: renting && offers.rent_buyout,
-            buyout: renting && offers.buyout,
-        }
-    }
-
-    fn visible(self) -> [bool; 5] {
-        [self.place_more, self.catalog, self.rent, self.extend, self.buyout]
-    }
-
-    fn any(self) -> bool {
-        self.visible().contains(&true)
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Owner {
-    None,
-    BuildersClub,
-    Temporary,
-    User(i32),
-}
-
-impl Owner {
-    fn of(furni_id: i32, owner_id: i32) -> Self {
-        match furni_id {
-            MIN_CLUB_FURNI_ID..=MAX_CLUB_FURNI_ID => Self::BuildersClub,
-            MIN_TEMP_FURNI_ID..=MAX_TEMP_FURNI_ID => Self::Temporary,
-            _ if owner_id == 0 => Self::None,
-            _ => Self::User(owner_id),
-        }
-    }
 }
 
 impl FurniData {
@@ -195,6 +139,7 @@ impl FurniData {
             offers,
             expiration,
             id,
+            type_id: info.id,
             name,
             wall,
             stickie: class.contains("post_it"),
@@ -275,7 +220,8 @@ impl FurniStand {
             window.show("expiration_text", true);
         }
         let flag = |key: &str| boot.gamedata.variables.get(key).is_some_and(|v| matches!(v.as_str(), "1" | "true"));
-        let purchase = PurchaseButtons::of(data.is_owner, rented, data.offers, false, flag(PLACE_MORE));
+        let can_place = ctx.state.builders_club.can_place(crate::builders_club::room_facts(ctx.state), ctx.time());
+        let purchase = PurchaseButtons::of(data.is_owner, rented, data.offers, can_place, flag(PLACE_MORE));
         for (name, visible) in PURCHASE.into_iter().zip(purchase.visible()) {
             window.show(name, visible);
         }
@@ -324,6 +270,7 @@ impl FurniStand {
         window.arrange();
         self.pickup = pickup;
         self.offers = Some((data.offers, owner));
+        self.kind = Some((data.type_id, data.wall));
         self.window = Some(window);
         self.target = Some(target);
     }
@@ -355,6 +302,7 @@ impl FurniStand {
         self.window = None;
         self.target = None;
         self.offers = None;
+        self.kind = None;
     }
 
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
@@ -378,6 +326,7 @@ impl FurniStand {
             }
             ("extend_button", Target::Furni(id) | Target::WallItem(id)) => ctx.emit(Event::RentConfirmation { furni_id: id, buyout: false }),
             ("buyout_button", Target::Furni(id) | Target::WallItem(id)) => ctx.emit(Event::RentConfirmation { furni_id: id, buyout: true }),
+            ("bc_place_button", _) => place_more(ctx, self.offers, self.kind),
             ("pickup", t) => {
                 if self.pickup != Pickup::None {
                     actions::pickup(ctx, t);
@@ -395,10 +344,18 @@ impl FurniStand {
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
                     w.hover(x as i32, y as i32, false);
+                    let over = w.hit(x as i32, y as i32).is_some_and(|p| p.iter().any(|n| n == OWNER_REGION));
+                    if let Some(link) = w.node_mut(OWNER_LINK) {
+                        link.style = if over { OWNER_LINK_OVER } else { OWNER_LINK_OUT };
+                    }
                 }
             }
             Event::Click { x, y } => {
                 let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
+                if path.iter().any(|p| p == OWNER_REGION) {
+                    open_owner(ctx, self.offers);
+                    return;
+                }
                 let purchase = path.iter().rev().find(|p| PURCHASE.contains(&p.as_str()));
                 match purchase.or(path.last()).map(String::as_str) {
                     Some("") if path.iter().any(|p| p == "info_border") => self.close(),
@@ -465,31 +422,4 @@ fn fit_image(window: &mut Window, height: i32) -> bool {
         }
     }
     true
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    const OFFERS: Offers = Offers { purchase: 10, rent: 11, builders_club: 12, buyout: true, rent_buyout: true, available_for_builders_club: true };
-
-    #[test]
-    fn purchase_buttons_follow_the_rent_state() {
-        let bought = PurchaseButtons::of(false, false, OFFERS, false, true);
-        assert_eq!(bought, PurchaseButtons { place_more: false, catalog: true, rent: true, extend: false, buyout: false });
-        let renting = PurchaseButtons::of(true, true, OFFERS, false, true);
-        assert_eq!(renting, PurchaseButtons { place_more: false, catalog: false, rent: false, extend: true, buyout: true });
-        let none = Offers { purchase: -1, rent: -1, builders_club: -1, buyout: false, rent_buyout: false, available_for_builders_club: false };
-        assert!(!PurchaseButtons::of(false, false, none, true, true).any());
-        assert!(PurchaseButtons::of(false, false, OFFERS, true, true).place_more);
-        assert!(!PurchaseButtons::of(false, false, OFFERS, true, false).place_more);
-    }
-
-    #[test]
-    fn builders_club_and_temporary_ids_have_their_own_owner() {
-        assert_eq!(Owner::of(MAX_CLUB_FURNI_ID, 7), Owner::BuildersClub);
-        assert_eq!(Owner::of(MIN_TEMP_FURNI_ID, 7), Owner::Temporary);
-        assert_eq!(Owner::of(40, 0), Owner::None);
-        assert_eq!(Owner::of(40, 7), Owner::User(7));
-    }
 }

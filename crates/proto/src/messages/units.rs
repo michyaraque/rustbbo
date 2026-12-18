@@ -93,6 +93,7 @@ pub struct RoomUnit {
     pub group_id: i32,
     pub group_name: String,
     pub achievement_score: i32,
+    pub moderator: bool,
     pub pet: Option<RoomPet>,
     pub rentable: Option<RentableBot>,
 }
@@ -109,7 +110,7 @@ impl RoomUnit {
         let direction = r.int()?;
         let kind = r.int()?;
         let mut sex = String::new();
-        let (mut group_id, mut group_name, mut achievement_score) = (0, String::new(), 0);
+        let (mut group_id, mut group_name, mut achievement_score, mut moderator) = (0, String::new(), 0, false);
         let mut pet = None;
         let mut rentable = None;
         let kind = match kind {
@@ -120,7 +121,7 @@ impl RoomUnit {
                 group_name = r.string()?;
                 r.str()?;
                 achievement_score = r.int()?;
-                r.bool()?;
+                moderator = r.bool()?;
                 r.int()?;
                 r.int()?;
                 UnitKind::User
@@ -159,6 +160,7 @@ impl RoomUnit {
             group_id,
             group_name,
             achievement_score,
+            moderator,
             pet,
             rentable,
         })

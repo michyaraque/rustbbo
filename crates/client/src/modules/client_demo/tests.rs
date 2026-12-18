@@ -39,7 +39,7 @@ fn purchase_charges_credits_and_fills_the_inventory() {
         Furnidata::parse(br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja"}]},"wallitemtypes":{"furnitype":[]}}"#)
             .unwrap();
     let mut room = DemoRoom::new(&furnidata);
-    let mut catalog = DemoCatalog::new(&furnidata);
+    let mut catalog = DemoCatalog::new(&furnidata, "");
     let stock = room.stock.len();
     let mut out = Recorder::default();
     catalog.purchase(&mut out, &mut room, 10, 1000, 2).unwrap();
@@ -61,7 +61,7 @@ fn marketplace_buys_lists_and_recalls_offers() {
     )
     .unwrap();
     let mut room = DemoRoom::new(&furnidata);
-    let mut catalog = DemoCatalog::new(&furnidata);
+    let mut catalog = DemoCatalog::new(&furnidata, "");
     let mut market = DemoMarketplace::new(&furnidata);
     let mut out = Recorder::default();
     let body = |f: &dyn Fn(&mut Writer)| {

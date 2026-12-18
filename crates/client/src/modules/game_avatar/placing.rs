@@ -45,6 +45,7 @@ fn build(placing: &PlacingUnit) -> Unit {
         group_id: 0,
         group_name: String::new(),
         achievement_score: 0,
+        moderator: false,
         pet,
         rentable: None,
     };
