@@ -1,4 +1,4 @@
-use proto::messages::{BotData, PetData, PetFigure, PetInventoryFragment, PetRoom, write_bot_inventory};
+use proto::messages::{BotData, PetCommands, PetData, PetFigure, PetInfo, PetInventoryFragment, PetRoom, write_bot_inventory};
 
 use super::room::Sink;
 
@@ -24,19 +24,69 @@ struct RoomPetSpec {
     at: (i32, i32),
     dir: i32,
     status: &'static str,
+    owner: (i32, &'static str),
+    level: i32,
+    saddle: bool,
 }
 
-const ROOM_PETS: [RoomPetSpec; 2] = [
-    RoomPetSpec { id: 311, name: "Nugget", figure: "0 3 F2C779", index: 3, at: (6, 7), dir: 2, status: "/sit 0.0/" },
-    RoomPetSpec { id: 312, name: "Mochi", figure: "1 1 8C8C8C", index: 4, at: (11, 8), dir: 2, status: "/" },
+const OWN_INDEX: i32 = 0;
+const RIDING_EFFECT: i32 = 77;
+
+const ROOM_PETS: [RoomPetSpec; 3] = [
+    RoomPetSpec { id: 311, name: "Nugget", figure: "0 3 F2C779", index: 3, at: (6, 7), dir: 2, status: "/sit 0.0/", owner: (1, "Demo"), level: 5, saddle: false },
+    RoomPetSpec { id: 312, name: "Mochi", figure: "1 1 8C8C8C", index: 4, at: (11, 8), dir: 2, status: "/", owner: (2, "Juniper"), level: 3, saddle: false },
+    RoomPetSpec { id: 313, name: "Blaze", figure: "15 5 C49A6C", index: 7, at: (10, 9), dir: 2, status: "/", owner: (1, "Demo"), level: 8, saddle: true },
 ];
+
+pub fn mount(out: &mut impl Sink, id: i32, mount: bool) -> Result<(), String> {
+    let Some(p) = ROOM_PETS.iter().find(|p| p.id == id && p.saddle) else { return Ok(()) };
+    if mount {
+        out.send("UserUpdate", |w| {
+            w.int(1).int(OWN_INDEX).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(p.dir).int(0).str("/").int(0);
+        })?;
+    }
+    out.send("AvatarEffect", |w| {
+        w.int(OWN_INDEX).int(if mount { RIDING_EFFECT } else { 0 }).int(0);
+    })?;
+    let mut parts = p.figure.split(' ');
+    let (type_id, palette, color) = (parts.next().unwrap_or("0"), parts.next().unwrap_or("0"), parts.next().unwrap_or(""));
+    out.send("PetFigureUpdate", |w| {
+        w.int(p.index).int(p.id).int(type_id.parse().unwrap_or(0)).int(palette.parse().unwrap_or(0)).str(color).int(0).int(0);
+        w.bool(true).bool(mount);
+    })
+}
+
+pub fn pet_info(out: &mut impl Sink, id: i32) -> Result<(), String> {
+    let Some(p) = ROOM_PETS.iter().find(|p| p.id == id) else { return Ok(()) };
+    let info = PetInfo {
+        pet_id: p.id,
+        name: p.name.into(),
+        level: p.level,
+        max_level: 20,
+        experience: 120,
+        experience_required: 300,
+        energy: 64,
+        max_energy: 100,
+        nutrition: 80,
+        max_nutrition: 100,
+        respect: 4,
+        owner_id: p.owner.0,
+        age: 12,
+        owner_name: p.owner.1.into(),
+        skill_thresholds: vec![1, 2, 5, 8, 12],
+        rarity_level: -1,
+        has_free_saddle: p.saddle,
+        ..Default::default()
+    };
+    out.send("PetInfo", |w| info.write(w))
+}
 
 pub fn enter_room(out: &mut impl Sink) -> Result<(), String> {
     out.send("Users", |w| {
         w.int(ROOM_PETS.len() as i32);
         for p in &ROOM_PETS {
             w.int(p.id).str(p.name).str("").str(p.figure).int(p.index).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(2);
-            w.int(0).int(1).str("Demo").int(0).bool(false).bool(false).bool(false).bool(false).bool(false).bool(false).int(5).str("");
+            w.int(0).int(p.owner.0).str(p.owner.1).int(0).bool(p.saddle).bool(false).bool(false).bool(false).bool(false).bool(false).int(p.level).str("");
         }
     })?;
     out.send("UserUpdate", |w| {
@@ -45,6 +95,18 @@ pub fn enter_room(out: &mut impl Sink) -> Result<(), String> {
             w.int(p.index).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(p.dir).int(0).str(p.status).int(0);
         }
     })
+}
+
+pub fn respect(out: &mut impl Sink, id: i32) -> Result<(), String> {
+    let Some(p) = ROOM_PETS.iter().find(|p| p.id == id) else { return Ok(()) };
+    out.send("PetExperience", |w| {
+        w.int(p.id).int(p.index).int(10);
+    })
+}
+
+pub fn pet_commands(out: &mut impl Sink, id: i32) -> Result<(), String> {
+    let commands = PetCommands { pet_id: id, all: vec![0, 1, 2, 3, 4, 5, 6, 7, 46], enabled: vec![0, 1, 2, 3, 46] };
+    out.send("PetCommands", |w| commands.write(w))
 }
 
 #[derive(Clone)]

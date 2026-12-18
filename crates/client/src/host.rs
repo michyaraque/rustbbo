@@ -98,6 +98,9 @@ pub enum Event {
     OpenFloorPlanEditor,
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
+    PetUpdateRequested { pet_id: i32 },
+    PetTraining { open: bool },
+    SendChat(String),
     StartRoomCreation,
     GroupCreated { group_id: i32 },
     OpenGroupMembers { group_id: i32 },
@@ -153,6 +156,7 @@ pub enum ConfirmAction {
     PrivateMarketplaceRecall(Option<i32>),
     MarketplaceOffer,
     MarketplaceRelease,
+    CompostPlant(i32),
     GroupManageAlertClosed,
 }
 
@@ -542,6 +546,7 @@ pub struct Me {
     pub max_respect_per_day: i32,
     pub name_change_allowed: bool,
     pub account_safety_locked: bool,
+    pub pet_respect_left: i32,
 }
 
 const CLUB: i32 = 1;

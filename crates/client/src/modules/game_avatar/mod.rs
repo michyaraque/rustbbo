@@ -1,5 +1,6 @@
 mod actions;
 mod additions;
+mod experience;
 mod habbicon;
 mod overhead;
 mod pet;
@@ -146,6 +147,7 @@ pub struct Avatars {
     preview: placing::Preview,
     icon: crate::view::Painter,
     guides: overhead::Guides,
+    scratch: ::render::DrawList,
 }
 
 fn load_effect(
@@ -586,6 +588,16 @@ impl Module<Client> for Avatars {
             painter: &mut frame.painter,
         };
         overhead::paint(&state.units, view, center, &mut additions);
+        let mut bubble = experience::Bubble {
+            painter: &mut frame.painter,
+            text: &mut state.text,
+            assets: &mut state.assets,
+            compositions: &mut state.compositions,
+            ui: &boot.content.ui,
+            white: state.screen.white,
+            scratch: &mut self.scratch,
+        };
+        experience::paint_all(&mut state.units, view, center, time_ms, &mut bubble);
         let mut painter = render::AvatarPainter {
             effects,
             content: &boot.content.avatar,

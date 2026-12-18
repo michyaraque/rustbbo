@@ -1,9 +1,14 @@
+mod bot_view;
 mod furni;
+mod pet;
+mod pet_request;
+mod pet_view;
+mod training;
 mod user;
 mod user_view;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{RelationshipStatusInfo, parse_user_badges};
+use proto::messages::{PetCommands, PetInfo, RelationshipStatusInfo, parse_user_badges};
 use proto::wire::Reader;
 use ui::window::Window;
 
@@ -27,19 +32,33 @@ fn place(window: &mut Window, screen: &Screen) {
 pub struct Infostand {
     furni: FurniStand,
     user: UserStand,
+    pet: pet::PetStand,
 }
 
 impl ModuleDef<Client> for Infostand {
     const MANIFEST: Manifest = Manifest::new("game_infostand")
         .describe("Furniture and user info stands")
         .deps(&["game_furni"])
-        .packets(&["UserBadges", "RelationshipStatusInfo"])
+        .packets(&["UserBadges", "RelationshipStatusInfo", "PetInfo", "PetCommands"])
         .layer(91);
 }
 
 impl Module<Client> for Infostand {
-    fn packet(&mut self, _ctx: &mut Ctx, name: &str, r: &mut Reader) {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
+            "PetCommands" => {
+                if let Ok(commands) = PetCommands::parse(r) {
+                    self.pet.commands(ctx, commands);
+                }
+            }
+            "PetInfo" => {
+                if let Ok(info) = PetInfo::parse(r)
+                    && self.pet.info(ctx, info)
+                {
+                    self.furni.close();
+                    self.user.close(ctx);
+                }
+            }
             "UserBadges" => {
                 if let Ok(badges) = parse_user_badges(r) {
                     self.user.badges(&badges);
@@ -58,21 +77,37 @@ impl Module<Client> for Infostand {
         match event {
             Event::Selected(Some(t @ (Target::Furni(_) | Target::WallItem(_)))) => {
                 self.user.close(ctx);
+                self.pet.close();
                 self.furni.open(ctx, *t);
             }
             Event::Selected(Some(Target::Unit(index))) => {
                 self.furni.close();
+                match pet_request::pet_id(ctx, *index) {
+                    Some(pet_id) => pet_request::selected(ctx, pet_id),
+                    None => self.pet.close(),
+                }
                 if !self.user.open(ctx, *index) {
                     self.user.close(ctx);
                 }
             }
             Event::Selected(None) | Event::RoomEntered { .. } => {
                 self.furni.close();
+                self.pet.close();
                 self.user.close(ctx);
             }
             Event::Submit { focus } if focus.owner == "game_infostand" => self.user.submit(ctx),
-            &Event::Hover { x, y } => self.user.hover(x as i32, y as i32),
+            &Event::Hover { x, y } => {
+                self.user.hover(x as i32, y as i32);
+                self.pet.hover(x as i32, y as i32);
+            }
+            &Event::Click { x, y } if self.pet.training_click(ctx, x as i32, y as i32) => {}
+            &Event::Press { x, y } => {
+                self.pet.press(ctx, x as i32, y as i32);
+            }
+            Event::Release { .. } => self.pet.release(),
+            &Event::PetTraining { open } => self.pet.training(ctx, open),
             &Event::Click { x, y } if self.user.is_open() => self.user.click(ctx, x as i32, y as i32),
+            &Event::Click { x, y } if self.pet.is_open() => self.pet.click(ctx, x as i32, y as i32),
             _ => {}
         }
         self.furni.event(ctx, event);
@@ -81,5 +116,6 @@ impl Module<Client> for Infostand {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.furni.draw(ctx, frame);
         self.user.draw(ctx, frame);
+        self.pet.draw(ctx, frame);
     }
 }
