@@ -21,6 +21,33 @@ fn furniture_aliases_reach_the_content_store() {
     assert_eq!(engine.state.assets.aliases.original("chair_b"), "chair_a");
 }
 
+#[test]
+fn floor_hole_furni_open_a_hole_of_their_size_only_in_the_hole_state() {
+    use proto::messages::{FloorObject, StuffData};
+    use room::planes::FloorHole;
+
+    let object = |state: &str| FloorObject {
+        id: 7,
+        type_id: 1,
+        x: 3,
+        y: 4,
+        direction: 2,
+        z: 0.0,
+        size_z: 0.0,
+        extra: 0,
+        data: StuffData { state: state.into(), ..StuffData::default() },
+        expiry: -1,
+        usage_policy: 0,
+        owner_id: 1,
+        owner_name: String::new(),
+        static_class: None,
+    };
+    let hole = FloorHole { id: 7, x: 3, y: 4, width: 2, height: 1, invert: false };
+    assert_eq!(super::floor_hole(7, &object("0"), Some((2, 1))), Some(hole));
+    assert_eq!(super::floor_hole(7, &object("1"), Some((2, 1))), None);
+    assert_eq!(super::floor_hole(7, &object("0"), None), None);
+}
+
 mod moves {
     use assets::furni::{FurniModel, Visualization};
     use glam::DVec3;
