@@ -161,7 +161,7 @@ impl Catalog {
         let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
         let offer = index.and_then(|i| page.offers.get(i));
         self.selected = offer.and(index);
-        let multiple = super::amount::flag(&boot.gamedata, super::MULTIPLE_PURCHASE);
+        let multiple = super::amount::flag(&boot.gamedata, super::MULTIPLE_PURCHASE) && self.mode != super::mode::CatalogType::Builder;
         self.bundle = multiple && offer.is_some_and(|o| o.bundle_allowed) && view.window.root.find("totalPriceWidget").is_some();
         self.quantity.reset(self.ruleset.as_ref());
         view.select_offer(self.selected);
