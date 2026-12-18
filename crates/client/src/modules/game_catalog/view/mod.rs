@@ -217,7 +217,7 @@ impl CatalogView {
         } else {
             (NORMAL_FRAME, NORMAL_HEADER_BORDER, NORMAL_HEADER_BODY)
         };
-        root.color = Some(frame);
+        root.colorize(frame);
         for (name, color) in [("catalog.header.background.border", border), ("catalog.header.background.body", body)] {
             if let Some(n) = root.find_mut(name) {
                 n.color = Some(color);
