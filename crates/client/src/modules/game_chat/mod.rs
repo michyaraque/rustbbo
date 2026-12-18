@@ -289,7 +289,9 @@ impl Module<Client> for Chat {
             assets: &mut state.assets,
             text: &mut state.text,
             out: &mut frame.overlay,
+            font_scale: bubble::font_scale(state.chat_style.font_mode),
         };
+        let max_height = (MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
         let max_width = bubble::max_width(state.preferences.chat.bubble_width);
         while let Some(line) = self.incoming.front() {
             let unit = state.units.get(line.index);
@@ -303,7 +305,7 @@ impl Module<Client> for Chat {
                 kind: bubble::ChatKind::of(line.kind),
             };
             let system = skins.is_system(line.style);
-            let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(MAX_HEIGHT)) else { break };
+            let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) else { break };
             let [x0, y0, x1, y1] = layout.bounds;
             let height = (y1 - y0) as f64;
             let ov = layout.overlap().map(|v| v as f64);
@@ -311,7 +313,7 @@ impl Module<Client> for Chat {
             let pan_x = state.screen.camera[0] as f64;
             let insert = flow::Insert {
                 width: (x1 - x0) as f64,
-                displayed_height: if system { height } else { height.min(MAX_HEIGHT as f64) },
+                displayed_height: if system { height } else { height.min(max_height as f64) },
                 min_height: None,
                 overlap: ov,
                 user_screen_x,

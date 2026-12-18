@@ -52,6 +52,20 @@ fn js_round(v: f32) -> f32 {
     (v + 0.5).floor()
 }
 
+pub fn font_scale(mode: i32) -> f64 {
+    match mode {
+        1 => 1.15,
+        2 => 1.3,
+        3 => 1.5,
+        4 => 1.75,
+        _ => 1.0,
+    }
+}
+
+pub fn scaled_size(size: u16, scale: f64) -> u16 {
+    (size as f64 * scale).max(1.0).round_ties_even() as u16
+}
+
 pub fn max_width(width: BubbleWidth) -> f32 {
     match width {
         BubbleWidth::Normal => 350.0,
@@ -91,6 +105,7 @@ pub struct BubblePainter<'a> {
     pub assets: &'a mut AssetStore,
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
+    pub font_scale: f64,
 }
 
 struct Run {
@@ -216,7 +231,7 @@ impl BubblePainter<'_> {
         let shout = bubble.kind == ChatKind::Shout;
         let face = if whisper { italic(skin.font_face) } else { skin.font_face };
         let alpha = if whisper { WHISPER_ALPHA } else { 255 };
-        let plain = Style { alpha, ..Style::new(face, skin.font_size, skin.text_color).with_antialias(BUBBLE_ANTIALIAS) };
+        let plain = Style { alpha, ..Style::new(face, scaled_size(skin.font_size, self.font_scale), skin.text_color).with_antialias(BUBBLE_ANTIALIAS) };
         let bold = Style { face: face.bold(), ..plain };
         let body = if shout { bold } else { plain };
         let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
@@ -350,5 +365,19 @@ impl BubblePainter<'_> {
         let mut faces = Faces { avatar: self.avatar, gamedata: self.gamedata, assets: self.assets };
         let portrait = Portrait { scale, dir: FACE_DIRECTION, head_only: true };
         faces.avatar_image(composer, self.compositions, figure, portrait, zoom, Some(crop))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn font_size_modes_scale_and_round_like_the_reference() {
+        let sizes: Vec<u16> = (0..5).map(|m| scaled_size(12, font_scale(m))).collect();
+        assert_eq!(sizes, [12, 14, 16, 18, 21]);
+        let heights: Vec<i32> = (0..5).map(|m| (108.0 * font_scale(m)).trunc() as i32).collect();
+        assert_eq!(heights, [108, 124, 140, 162, 189]);
+        assert_eq!(font_scale(9), 1.0);
     }
 }
