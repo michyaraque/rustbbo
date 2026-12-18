@@ -65,12 +65,14 @@ impl Module<Client> for Motions {
         });
     }
 
-    fn draw(&mut self, _ctx: &mut Ctx, frame: &mut Frame) {
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let start = frame.overlay.quads.len();
         for f in &self.flights {
             let t = if f.duration > 0.0 { (f.elapsed / f.duration).min(1.0) } else { 1.0 };
             let (dx, dy) = jump(f.delta, JUMP_HEIGHT, 1.0, t);
             let (x, y) = ((f.from.0 + dx).round(), (f.from.1 + dy).round());
             frame.overlay.quads.extend(f.image.iter().map(|q| q.translated(x, y)));
         }
+        ctx.state.ui.float(start..frame.overlay.quads.len());
     }
 }

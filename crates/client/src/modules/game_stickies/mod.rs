@@ -163,7 +163,7 @@ impl Module<Client> for Stickies {
             }
             Event::Submit { focus } if focus.owner == NAME => {
                 if let Some(f) = ctx.state.focus.as_mut() {
-                    f.text.push('\r');
+                    f.insert("\r");
                 }
             }
             &Event::Press { x, y } => {

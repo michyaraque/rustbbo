@@ -14,7 +14,9 @@ use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer};
 
 use self::assets::AssetStore;
-use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
+use crate::editing::FieldId;
+use crate::host::{Event, Focus, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
+use ui::edit::Selection;
 use net::{NetEvent, Transport};
 
 const GPU_BUDGET: u64 = 192 << 20;
@@ -34,7 +36,8 @@ pub struct Engine {
     stacking: Vec<render::Quad>,
     pub list: DrawList,
     gpu_memory_clock: f32,
-    caret_key: (Option<&'static str>, usize),
+    caret_key: (FieldId, usize, Selection),
+    refocus: Option<Focus>,
 }
 
 enum Pumped {
@@ -58,6 +61,7 @@ impl Engine {
             units: Default::default(),
             text: Default::default(),
             input: String::new(),
+            input_selection: Default::default(),
             stats: Default::default(),
             hits: Vec::new(),
             selected: None,
@@ -104,7 +108,8 @@ impl Engine {
             stacking: Vec::new(),
             list: DrawList::default(),
             gpu_memory_clock: 0.0,
-            caret_key: (None, 0),
+            caret_key: (FieldId::Chat, 0, Selection::default()),
+            refocus: None,
         }
     }
 
@@ -114,11 +119,45 @@ impl Engine {
 
     pub fn emit(&mut self, event: Event) {
         match event {
-            Event::Press { x, y } => self.state.ui.press(x as i32, y as i32),
-            Event::Release { .. } => self.state.ui.release(),
+            Event::Press { x, y } => {
+                self.state.ui.press(x as i32, y as i32);
+                self.state.text.field.press(x, y, self.modules.bus.time, self.state.modifiers.shift);
+            }
+            Event::Hover { x, y } => self.state.text.field.hover(x, y, self.state.ui.down),
+            Event::Release { .. } => {
+                self.state.ui.release();
+                self.state.text.field.release();
+            }
             _ => {}
         }
         self.modules.emit(&mut self.state, event);
+    }
+
+    pub fn blur(&mut self) {
+        if let Some(focus) = self.state.focus.take() {
+            self.refocus = Some(focus);
+        }
+    }
+
+    fn begin_editing(&mut self) {
+        if let Some(previous) = self.refocus.take()
+            && let Some(focus) = self.state.focus.as_mut()
+            && focus.is(previous.owner, previous.field)
+            && focus.text == previous.text
+        {
+            focus.selection = previous.selection;
+        }
+        let field = self.state.editing_field();
+        let (text, selection) = self.state.editing();
+        let clamped = selection.clamp(text.chars().count());
+        *selection = clamped;
+        self.state.text.field.begin(field, clamped);
+    }
+
+    fn end_editing(&mut self) {
+        if let Some(resolved) = self.state.text.field.end() {
+            *self.state.editing().1 = resolved;
+        }
     }
 
     fn commands(&mut self) {
@@ -259,9 +298,11 @@ impl Engine {
         self.state.ui.time = self.modules.bus.time;
         self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
         self.state.ui.begin();
+        self.begin_editing();
         self.blink_caret();
         let start = Instant::now();
         self.modules.draw(&mut self.state, &mut self.frame);
+        self.end_editing();
         self.state.stats.record(Phase::Draw, start);
         let start = Instant::now();
         self.state.ui.end();
@@ -293,10 +334,11 @@ impl Engine {
 
     fn blink_caret(&mut self) {
         let now = self.modules.bus.time;
-        let field = self.state.focus.as_ref().map(|f| f.field);
+        let field = self.state.editing_field();
         let len = self.state.focus.as_ref().map_or(self.state.input.len(), |f| f.text.len());
-        if self.caret_key != (field, len) {
-            self.caret_key = (field, len);
+        let key = (field, len, self.state.text.field.selection);
+        if self.caret_key != key {
+            self.caret_key = key;
             self.state.text.reset_caret(now);
         } else {
             self.state.text.blink(now);

@@ -353,7 +353,9 @@ impl Inventory {
         let (mx, my) = ctx.state.ui.mouse;
         let color = assets::gamedata::color_index(&kind.classname);
         self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [mx as f32, my as f32], &mut self.mover);
+        let start = frame.overlay.quads.len();
         frame.overlay.quads.extend_from_slice(&self.mover);
+        ctx.state.ui.float(start..frame.overlay.quads.len());
     }
 
     fn pick_popup(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
@@ -811,7 +813,10 @@ impl Module<Client> for Inventory {
         match event {
             Event::ClientLink(link) => self.link(ctx, link),
             Event::Toolbar(ToolbarIcon::Inventory) => {
-                self.toggle(ctx);
+                match self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id()) {
+                    Some(id) if ctx.state.ui.hidden_by_others(id) => ctx.state.ui.activate(id),
+                    _ => self.toggle(ctx),
+                }
                 self.popup = None;
             }
             &Event::Click { x, y } => {
@@ -902,15 +907,12 @@ impl Module<Client> for Inventory {
             Category::Badges => Vec::new(),
         };
         slots.extend(self.trading.slot_bitmaps());
+        let preview: &[Quad] = if category == Category::Furni { &self.preview } else { &[] };
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
+            .with_content(preview)
             .window(&mut view.window, &mut state.ui);
         self.view = Some(view);
-        if category == Category::Furni {
-            for q in &self.preview {
-                frame.overlay.push(*q);
-            }
-        }
         if let Some((_, popup)) = self.popup.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
         }
