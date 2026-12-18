@@ -227,3 +227,24 @@ fn selections_clamp_after_outside_edits() {
     f.key(Key::Left, false, false);
     assert_eq!(f.selection, Selection::at(2));
 }
+
+#[test]
+fn multiline_fields_scroll_the_caret_line_into_view() {
+    let mut layout = FieldLayout::default();
+    layout.begin((0.0, 0.0, 200.0, 40.0));
+    for row in 0..6 {
+        let stops: Vec<f32> = (0..=4).map(|i| i as f32 * ADVANCE).collect();
+        layout.push_line(row * 5, 2.0, 2.0 + row as f32 * 12.0, 12.0, &stops);
+    }
+    layout.scroll_to(0);
+    assert_eq!((layout.first_visible_line(), layout.shows(0), layout.shows(20)), (0, true, false));
+    layout.scroll_to(20);
+    assert_eq!(layout.first_visible_line(), 3);
+    assert!(layout.shows(20) && !layout.shows(0));
+    assert_eq!(layout.caret_rect(20).y, 14.0);
+    assert_eq!(layout.caret_index_at(2.0, 14.0), 20);
+    layout.scroll_to(27);
+    assert_eq!(layout.first_visible_line(), 3);
+    layout.scroll_to(6);
+    assert_eq!(layout.first_visible_line(), 1);
+}
