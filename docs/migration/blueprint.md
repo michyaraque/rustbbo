@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 580 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 114 516 |
-| largest file | | 963 lines; 18 files over the 600 hard limit, see phase E |
+| files | 6254 | 586 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 115 850 |
+| largest file | | 963 lines; 20 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 229 | 618 | 37.1 |
 | protocol (overall) | 487 | 1255 | 38.8 |
 | interfaces (window layouts the reference uses, loaded by the port) | 161 | 589 | 27.3 |
-| roadmap items checked (only what has been planned so far) | 80 | 129 | 62.0 |
+| roadmap items checked (only what has been planned so far) | 82 | 131 | 62.6 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -165,7 +165,7 @@ Phase D, the rest of the hotel
 - [x] notifications, help (call for help); moderation tool still missing
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_inventory, game_friend_list (mod, view)
+- [ ] split the files over 600 lines: game_groups, game_wired_menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend_list (mod, view), game_avatar_editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
@@ -190,6 +190,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: inventory spent 62 ms per frame looking up every thumb by name in the whole window tree (O(n²)); visible thumbs now come from one tree pass and pet and bot images are cached
 - [ ] performance: atlas occupancy and VRAM (84 pages at 14 % use on the live hotel before the guillotine allocator); verify with the overlay
 - [x] performance: retained window painting (render::retained, Node and Quad fingerprints, text and asset epochs), present only changed frames and pace idle frames by the display refresh, allocation-free hover and tool tips; draw phase ~965 → ~105 allocations per frame in the demo. Left: plane layer asset clones (room::materials), group badge re-requests, faces recomposed every frame in friend list, groups, infostand and hotel view
+- [x] text fields: TextField editing model (caret, selection, word and line jumps, Ctrl/Cmd+A/C/X/V, full clipboard paste, max_chars, restrict, multiline, click, drag, double and triple click, selection 0x0A84FF at 0.35, horizontal scroll to the caret) in ui::edit and client::editing; no Tab focus cycling, vertical caret scroll, per-field kept selection, allowPaste
+- [x] window stacking: chronological activation in one block per context (WindowController.activate, ActivatorController), previews drawn inside their window, drag icons and motion on top, toolbar toggles raise hidden windows (WindowToggle)
 - [ ] unhandled packets seen on the live hotel, to port: VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurniRecolorUpdate, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
