@@ -5,7 +5,7 @@ mod view;
 use ahash::AHashMap;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
-use framework::{Manifest, Module, ModuleDef};
+use framework::{Manifest, Module, ModuleDef, View};
 use proto::messages::{
     AvatarSearchResults, FriendRequest, FriendRequestQuestComplete, MessengerInit, RequestFriend, parse_accept_failures,
     parse_friend_fragment, parse_friend_requests, parse_friend_update, parse_room_invite_error, write_decline, write_id_list,
@@ -27,6 +27,11 @@ use crate::portrait::{FaceIcon, Faces, LIST_FACE_SIZE};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_friend_list";
+const VIEWS: &[View] = &[View {
+    name: dialogs::REMOVE_VIEW,
+    html: include_str!("remove_confirm.html"),
+    css: include_str!("remove_confirm.css"),
+}];
 const FILTER_FIELD: &str = "filter";
 const QUERY_FIELD: &str = "query";
 const INVITE_FIELD: &str = "invite";
@@ -68,7 +73,7 @@ pub struct FriendList {
 
 impl ModuleDef<Client> for FriendList {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Friend list window with requests and avatar search").autoload(36).layer(112).packets(&[
+        Manifest::new(NAME).describe("Friend list window with requests and avatar search").autoload(36).layer(112).views(VIEWS).packets(&[
             "MessengerInit",
             "FriendListFragment",
             "FriendListUpdate",
@@ -375,8 +380,10 @@ impl FriendList {
         let ids: Vec<i32> = selected.iter().map(|f| f.friend.id).collect();
         let names = selected.iter().map(|f| f.friend.name.as_str()).collect::<Vec<_>>().join(", ");
         let texts = &boot.gamedata.texts;
-        let dialog = dialogs::remove(&boot.content.ui.friend_list, ids, &names, |k| texts.get(k).unwrap_or_default());
-        self.replace_dialog(dialog);
+        let info = dialogs::remove_info(&names, |k| texts.get(k).unwrap_or_default());
+        let state = &mut *ctx.state;
+        let Some(window) = state.views.window(dialogs::REMOVE_VIEW, &boot.content.ui, &mut state.text, &[("remove_info", info)]) else { return };
+        self.replace_dialog(dialogs::remove(window, ids));
     }
 
     fn replace_dialog(&mut self, dialog: Dialog) {

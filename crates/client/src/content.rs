@@ -289,7 +289,6 @@ pub struct FriendListLayouts {
     pub search_footer: Layout,
     pub request_entry: Layout,
     pub search_entry: Layout,
-    pub remove_confirm: Layout,
     pub invite_confirm: Layout,
     pub pagelink: Layout,
 }
@@ -534,7 +533,6 @@ impl UiContent {
             search_footer: parse(11, "search_footer_xml")?,
             request_entry: parse(11, "friend_request_entry_xml")?,
             search_entry: parse(11, "search_entry_xml")?,
-            remove_confirm: parse(11, "friend_remove_confirm_xml")?,
             invite_confirm: parse(11, "room_invite_confirm_xml")?,
             pagelink: parse(11, "pagelink_xml")?,
         };
