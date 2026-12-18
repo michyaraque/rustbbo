@@ -8,7 +8,7 @@
 
 # Rustbbo
 
-Our native port of the Habbo client, in Rust with a wgpu renderer. It talks to the real hotels with your own login
+Native port of the Habbo client, in Rust with a wgpu renderer. It talks to the real hotels with your own login
 ticket and reads all game data and assets at runtime from the hotel and its CDN.
 
 ## Run
