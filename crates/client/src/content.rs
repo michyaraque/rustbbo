@@ -229,6 +229,7 @@ pub struct CatalogLayouts {
     pub colour_grid: Layout,
     pub colour_cell: Layout,
     pub pages: Vec<(&'static str, Layout)>,
+    pub market: crate::layouts::MarketplaceLayouts,
 }
 
 pub struct QuestLayouts {
@@ -258,7 +259,7 @@ pub struct GroupLayouts {
     pub no_groups: Layout,
 }
 
-pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
+pub const CATALOG_PAGE_LAYOUTS: [&str; 13] = [
     "info_duckets",
     "info_loyalty",
     "info_rentables",
@@ -269,6 +270,9 @@ pub const CATALOG_PAGE_LAYOUTS: [&str; 10] = [
     "guild_frontpage",
     "single_bundle",
     "trophies",
+    "marketplace",
+    "marketplace_own_items",
+    "marketplace_private",
 ];
 
 pub struct FriendListLayouts {
@@ -453,6 +457,7 @@ impl UiContent {
                     parse(7, &format!("layout_{code}")).map_err(|e| log::warn!("catalog layout {code}: {e}")).ok().map(|l| (code, l))
                 })
                 .collect(),
+            market: crate::layouts::MarketplaceLayouts::load(|name| parse(7, name))?,
         };
         let quests = QuestLayouts {
             list: parse(8, "Quests")?,

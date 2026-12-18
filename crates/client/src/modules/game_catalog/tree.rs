@@ -33,7 +33,7 @@ pub fn node_at<'a>(root: &'a CatalogNode, path: &[usize]) -> Option<&'a CatalogN
 }
 
 fn has_page(node: &CatalogNode) -> bool {
-    node.page_id >= 0
+    super::market::has_layout(node.page_id)
 }
 
 fn path_to_layout(node: &CatalogNode, base: &Path) -> Vec<Path> {
@@ -163,7 +163,7 @@ impl Navigation {
 
     pub fn filter(&mut self, needle: &str, pages: &[i32]) {
         fn navigable(node: &CatalogNode) -> bool {
-            node.visible && node.page_id > 0
+            super::market::is_navigable(node)
         }
         fn matches(node: &CatalogNode, needle: &str, pages: &[i32]) -> bool {
             if pages.contains(&node.page_id) {
