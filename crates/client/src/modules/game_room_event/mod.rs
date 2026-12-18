@@ -1,67 +1,209 @@
+mod panel;
+
 use framework::{Manifest, Module, ModuleDef};
+use proto::messages::{RoomEntryInfo, RoomEventData, parse_guest_room_result};
+use proto::wire::Reader;
 use ui::window::Window;
 
+use self::panel::{AdLimits, Inputs, Panel};
 use crate::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
-const CONTRACTED: i32 = 25;
-const HIDDEN: [&str; 9] = [
-    "event_bg_owner",
-    "event_bg_visitor",
-    "modify_link_region",
-    "extend_event_region",
-    "create_link",
-    "in_progress_txt",
-    "desc_txt",
-    "header_txt",
-    "bg_region",
-];
+const ROOM_AD_PAGE: &str = "room_ad";
+const ROOM_CONTROLLER: i32 = 1;
+const MODERATOR: i32 = 5;
+const DEFAULT_DURATION_MINUTES: i32 = 120;
+const DEFAULT_MAXIMUM_TOTAL_MINUTES: i32 = 10080;
 
-#[derive(Default)]
+struct ActiveEvent {
+    data: RoomEventData,
+    expires_ms: f64,
+}
+
 pub struct RoomEvent {
     window: Option<Window>,
+    event: Option<ActiveEvent>,
+    owner: bool,
+    expanded: bool,
+    attached: bool,
+}
+
+impl Default for RoomEvent {
+    fn default() -> Self {
+        Self { window: None, event: None, owner: false, expanded: true, attached: false }
+    }
 }
 
 impl ModuleDef<Client> for RoomEvent {
-    const MANIFEST: Manifest =
-        Manifest::new("game_room_event").describe("Room event panel under the purse").deps(&["game_room"]).autoload(38).layer(96);
+    const MANIFEST: Manifest = Manifest::new("game_room_event")
+        .describe("Room event panel under the purse")
+        .deps(&["game_room"])
+        .packets(&["RoomEvent", "RoomEventCancel", "RoomEntryInfo", "GetGuestRoomResult"])
+        .autoload(38)
+        .layer(96);
+}
+
+fn variable(ctx: &Ctx, key: &str) -> Option<String> {
+    ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key))
+}
+
+fn boolean(ctx: &Ctx, key: &str) -> bool {
+    variable(ctx, key).is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
+}
+
+fn integer(ctx: &Ctx, key: &str, default: i32) -> i32 {
+    variable(ctx, key).and_then(|v| v.trim().parse().ok()).unwrap_or(default)
+}
+
+impl RoomEvent {
+    fn enabled(ctx: &Ctx) -> bool {
+        let identity = integer(ctx, "new.identity", 0) == 0 || !boolean(ctx, "new.identity.hide.ui");
+        boolean(ctx, "eventinfo.enabled") && identity
+    }
+
+    fn can_extend(&self, ctx: &Ctx) -> bool {
+        let Some(event) = &self.event else { return false };
+        let limits = AdLimits {
+            limit_total_time: boolean(ctx, "roomad.limit_total_time"),
+            duration_minutes: integer(ctx, "room_ad.duration.minutes", DEFAULT_DURATION_MINUTES),
+            maximum_total_minutes: integer(ctx, "room_ad.maximum_total_time.minutes", DEFAULT_MAXIMUM_TOTAL_MINUTES),
+        };
+        limits.can_extend(ctx.time() * 1000.0, event.expires_ms)
+    }
+
+    fn refresh(&mut self, ctx: &mut Ctx) {
+        if !Self::enabled(ctx) {
+            return;
+        }
+        let Some(room) = ctx.state.room.as_ref() else { return };
+        let moderator = ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR);
+        let inputs = Inputs {
+            has_event: self.event.is_some(),
+            owner: self.owner,
+            modifier: self.owner || moderator || room.rights.controller == ROOM_CONTROLLER,
+            expanded: self.expanded,
+            can_extend: self.can_extend(ctx),
+        };
+        let Some(panel) = Panel::of(inputs) else {
+            self.detach(ctx);
+            return;
+        };
+        let event = self.event.as_ref().map(|e| (e.data.event_name.clone(), e.data.event_description.clone()));
+        let Some(window) = self.prepare(ctx) else { return };
+        window.show("event_bg_owner", panel.owner_background);
+        window.show("event_bg_visitor", panel.visitor_background);
+        window.show("event_bg_contracted", panel.contracted_background);
+        window.show("modify_link_region", panel.modify);
+        window.show("extend_event_region", panel.extend);
+        window.show("get_event", panel.get_event);
+        window.show("create_link", false);
+        window.show("in_progress_txt", panel.in_progress);
+        window.show("desc_txt", panel.description);
+        window.show("header_txt", panel.header);
+        window.visible = panel.visible;
+        if let Some((name, description)) = event {
+            window.caption("header_txt", name);
+            window.caption("desc_txt", description);
+        }
+        let background = if panel.tall { "event_bg_visitor" } else { "event_bg_contracted" };
+        window.root.rect.h = window.rect_of(background).map_or(window.root.rect.h, |r| r.h);
+        let height = window.root.rect.h;
+        ctx.state.extensions.attach_before(Extension::RoomEvent, height, |e| matches!(e, Extension::QuestTracker(_)));
+        self.attached = true;
+    }
+
+    fn prepare(&mut self, ctx: &Ctx) -> Option<&mut Window> {
+        if self.window.is_none() {
+            let layout = &ctx.state.boot.as_ref()?.content.ui.event_info;
+            self.window = Some(Window::new(layout.root.clone()));
+        }
+        self.window.as_mut()
+    }
+
+    fn detach(&mut self, ctx: &mut Ctx) {
+        ctx.state.extensions.detach(Extension::RoomEvent);
+        self.attached = false;
+    }
+
+    fn close(&mut self, ctx: &mut Ctx) {
+        if let Some(window) = self.window.as_mut().filter(|w| w.visible) {
+            window.visible = false;
+            self.detach(ctx);
+        }
+    }
+
+    fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        match name {
+            "RoomEvent" => {
+                let Ok(data) = RoomEventData::parse(r) else { return };
+                let expires_ms = ctx.time() * 1000.0 + f64::from(data.minutes_until_expiration) * 60_000.0;
+                self.event = (data.owner_avatar_id > 0).then_some(ActiveEvent { data, expires_ms });
+            }
+            "RoomEventCancel" => self.event = None,
+            "RoomEntryInfo" => {
+                let Ok(info) = RoomEntryInfo::parse(r) else { return };
+                self.owner = info.owner;
+            }
+            "GetGuestRoomResult" => {
+                let Ok(result) = parse_guest_room_result(r) else { return };
+                if !result.enter_room || result.room.group.as_ref().is_none_or(|g| g.id <= 0) {
+                    return;
+                }
+                self.expanded = false;
+            }
+            _ => return,
+        }
+        self.refresh(ctx);
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
+        let on = |name: &str| path.iter().any(|p| p == name);
+        if on("modify_link_region") {
+            log::info!("room event: the event settings window is not ported yet");
+        } else if on("extend_event_region") {
+            log::info!("room event: the room ad extend page is not ported yet");
+        } else if on("bg_region") {
+            if self.event.is_some() {
+                self.expanded = !self.expanded;
+                self.refresh(ctx);
+            } else {
+                ctx.emit(Event::OpenCatalogPage(ROOM_AD_PAGE.into()));
+            }
+        }
+    }
 }
 
 impl Module<Client> for RoomEvent {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        self.handle(ctx, name, r);
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        let Some(window) = self.window.as_mut().filter(|w| w.visible) else { return };
+        if let Event::RoomLeft = event {
+            self.event = None;
+            self.owner = false;
+            self.close(ctx);
+            return;
+        }
+        let Some(window) = self.window.as_mut().filter(|w| w.visible && self.attached) else { return };
         match *event {
             Event::Hover { x, y } => window.hover(x as i32, y as i32, false),
-            Event::Click { x, y } if window.contains(x as i32, y as i32) => log::info!("room event: promotion is not ported yet"),
+            Event::Click { x, y } => {
+                if let Some(path) = window.hit(x as i32, y as i32) {
+                    self.click(ctx, &path);
+                }
+            }
             _ => {}
         }
-        let _ = ctx;
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let Some(boot) = ctx.state.boot.clone() else { return };
-        let can_control = ctx.state.room.as_ref().is_some_and(|r| r.rights.can_control());
-        let ui = &boot.content.ui;
-        let window = self.window.get_or_insert_with(|| {
-            let mut w = Window::new(ui.event_info.root.clone());
-            for name in HIDDEN {
-                w.show(name, false);
-            }
-            w.root.rect.h = CONTRACTED;
-            w
-        });
+        let Some(window) = self.window.as_mut().filter(|w| w.visible && self.attached) else { return };
         let state = &mut *ctx.state;
-        if !can_control {
-            state.extensions.detach(Extension::RoomEvent);
-        }
-        window.visible = can_control;
-        if !window.visible {
-            return;
-        }
-        state.extensions.attach_before(Extension::RoomEvent, window.root.rect.h, |e| matches!(e, Extension::QuestTracker(_)));
+        let Some(boot) = state.boot.as_ref() else { return };
         let Some(top) = state.extensions.top(Extension::RoomEvent) else { return };
         window.origin = (Extensions::left(state.screen.width), top);
-        WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }
