@@ -106,6 +106,7 @@ pub struct DemoRoom {
     path: VecDeque<(i32, i32)>,
     arriving: bool,
     sign: Option<i32>,
+    rollers: super::rollers::DemoRollers,
 }
 
 impl Grid for DemoRoom {
@@ -129,6 +130,7 @@ impl DemoRoom {
             .chain(super::music::FURNI)
             .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
             .chain(super::special::floor(furnidata))
+            .chain(super::rollers::furni(furnidata))
             .collect();
         let wired = super::wired::DemoWired::place(furnidata, &mut furni);
         let wall = WALL
@@ -157,6 +159,7 @@ impl DemoRoom {
             path: VecDeque::new(),
             arriving: false,
             sign: None,
+            rollers: Default::default(),
         }
     }
 
@@ -218,7 +221,7 @@ impl DemoRoom {
             }
         })?;
         out.send("Users", |w| {
-            w.int(5);
+            w.int(6);
             let figure = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
             unit(w, UnitSpec { id: 1, name: "Demo", motto: "Rust", figure, index: 0, at: self.me, dir: 2, kind: 1 });
             w.str("M").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
@@ -230,6 +233,8 @@ impl DemoRoom {
             let figure = "hr-515-33.hd-600-1.ch-635-70.lg-716-66.sh-735-68.cc-6573-73-90.ha-1003-88";
             unit(w, UnitSpec { id: 3, name: "Ruth", motto: "robe", figure, index: 5, at: (12, 4), dir: 2, kind: 1 });
             w.str("F").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
+            let figure = "hr-100-61.hd-190-1.ch-215-66.lg-275-82.sh-290-80";
+            unit(w, UnitSpec { id: -3, name: "Rolly", motto: "rolling", figure, index: super::rollers::RIDER_INDEX, at: super::rollers::RIDER_START, dir: 2, kind: 3 });
             let figure = "hr-831-45.hd-180-1.ch-210-66.lg-270-82.sh-290-80";
             unit(w, UnitSpec { id: 7, name: "Helper", motto: "bip", figure, index: 6, at: (8, 9), dir: 4, kind: 4 });
             w.str("M").int(1).str("Demo").int(5);
@@ -360,6 +365,7 @@ impl DemoRoom {
     }
 
     pub fn tick(&mut self, out: &mut impl Sink) -> Result<(), String> {
+        self.rollers.tick(out, &mut self.furni)?;
         let Some(next) = self.path.pop_front() else {
             if std::mem::take(&mut self.arriving) {
                 self.arrive();
