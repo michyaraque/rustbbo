@@ -54,6 +54,7 @@ enum Step {
     Release(f32, f32),
     Type(String),
     Key(EditKey, EditModifiers),
+    Tab { backward: bool },
     Enter,
 }
 
@@ -80,6 +81,9 @@ fn script_key(arg: &str) -> Option<Step> {
     let name = parts.pop()?;
     if name == "enter" {
         return Some(Step::Enter);
+    }
+    if name == "tab" {
+        return Some(Step::Tab { backward: parts.contains(&"shift") });
     }
     let mods = EditModifiers { shift: parts.contains(&"shift"), ctrl: parts.contains(&"ctrl") };
     named_edit_key(name).map(|key| Step::Key(key, mods))
@@ -260,6 +264,12 @@ fn snapshot(o: Options) {
                         engine.emit(Event::Text(line));
                     }
                 },
+                Some(Step::Tab { backward }) => {
+                    if let Some(focus) = engine.state.focus.as_ref() {
+                        let (owner, field) = (focus.owner, focus.field);
+                        engine.emit(Event::FocusNext { owner, field, backward });
+                    }
+                }
                 Some(Step::Key(key, mods)) => {
                     if let Some(copied) = engine.state.edit(key, mods).clipboard {
                         log::info!("copied {} chars", copied.chars().count());
