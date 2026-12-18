@@ -233,6 +233,7 @@ impl Module<Client> for ChatHistory {
             composer: &mut self.composer,
             gamedata: &boot.gamedata,
             compositions: &mut state.compositions,
+            font_scale: crate::modules::game_chat::bubble::font_scale(state.chat_style.font_mode),
         };
         painter.measure(&mut self.buffer, &mut self.scratch);
         let bh = self.buffer.total_height();
