@@ -99,6 +99,7 @@ pub enum Event {
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
     RequestEffects,
+    SelectAvatarEffect(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
