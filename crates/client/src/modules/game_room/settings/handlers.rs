@@ -1,6 +1,6 @@
 use proto::messages::{RoomSettingsData, RoomSettingsSaveError};
 
-use super::control::{center, text};
+use super::control::text;
 use super::form::SettingsForm;
 use super::save::{Field, Tab};
 use super::editor::{self, Editor, UserLists};
@@ -35,14 +35,14 @@ impl RoomSettings {
         self.refresh_settings(ctx);
         let texts = &boot.gamedata.texts;
         let localize = |raw: &str| ui::layout::localize(raw, |k| texts.get(k));
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let Some(editor) = self.editor.as_mut() else { return };
         editor.form.populate(&self.nav, vip, employee, &localize);
         editor.clear_errors();
         crate::windows::autosize(&mut editor.form.window, &boot.content.ui, &mut ctx.state.text);
         editor.form.place_remove_icon();
         if created {
-            center(&mut editor.form.window, screen);
+            editor.form.window.center(screen);
         }
     }
 

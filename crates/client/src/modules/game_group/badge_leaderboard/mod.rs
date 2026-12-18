@@ -288,11 +288,10 @@ impl Module<Client> for BadgeLeaderboard {
         }
         self.draw_faces(ctx);
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let Some(view) = self.view.as_mut() else { return };
         if !self.placed {
-            let b = view.window.root.rect;
-            view.window.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+            view.window.center(screen);
             self.placed = true;
         }
         let state = &mut *ctx.state;

@@ -132,7 +132,7 @@ impl RoomTools {
             return;
         }
         let Some(boot) = ctx.state.boot.as_ref() else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         self.share = Some(ShareWindow::new(&boot.content.ui.room_tools.share.root, &boot.gamedata, self.entered.as_ref(), screen));
     }
 

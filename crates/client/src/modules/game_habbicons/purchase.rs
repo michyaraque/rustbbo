@@ -185,8 +185,7 @@ impl PurchaseView {
 
     pub fn draw(&mut self, boot: &Boot, state: &mut State, frame: &mut Frame) {
         if !self.placed {
-            let b = self.window.root.rect;
-            self.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
+            self.window.center(state.screen.size());
             state.ui.activate(self.window.id());
             self.placed = true;
         }

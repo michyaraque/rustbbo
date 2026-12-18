@@ -112,7 +112,7 @@ impl Module<Client> for Alerts {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         for dialog in &mut self.open {
             if !dialog.placed {
                 crate::windows::autosize(&mut dialog.window, ui, &mut state.text);
@@ -122,8 +122,7 @@ impl Module<Client> for Alerts {
                 if dialog.modal {
                     crate::modal::fit(&mut dialog.window, screen);
                 } else {
-                    let rect = dialog.window.root.rect;
-                    dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+                    dialog.window.center(screen);
                 }
                 dialog.placed = true;
             }

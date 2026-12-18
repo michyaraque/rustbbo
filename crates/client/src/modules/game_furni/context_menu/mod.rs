@@ -99,7 +99,7 @@ impl FurniContextMenu {
         }
         let ui = &boot.content.ui;
         let title = boot.gamedata.texts.get(dialog::title_key()).unwrap_or_default();
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         let window = dialog::window(
             &ui.use_product_frame.root,
             &ui.clothing_confirmation.root,

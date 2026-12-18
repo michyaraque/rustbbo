@@ -72,8 +72,7 @@ impl LabelSettings {
         let selection = if data.visibility == LABEL_VISIBILITY_EVERYONE { 0 } else { 1 };
         dropdown::populate(&mut window, VISIBILITY_MENU, visibility, selection);
         window.arrange();
-        let r = window.root.rect;
-        window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+        window.center(screen);
         let mut settings = Self { window, popup: None, drag: None, furni_id, always_open: data.always_open };
         settings.update_color_preview();
         settings.update_always_open_availability();

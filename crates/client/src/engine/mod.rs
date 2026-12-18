@@ -340,7 +340,7 @@ impl Engine {
     pub fn draw(&mut self, renderer: &mut Renderer, dt: f32) {
         self.frame.clear();
         self.state.ui.time = self.modules.bus.time;
-        self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
+        self.state.ui.desktop = self.state.screen.size();
         self.state.ui.begin();
         self.begin_editing();
         self.blink_caret();

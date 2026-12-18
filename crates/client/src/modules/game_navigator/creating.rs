@@ -42,9 +42,7 @@ impl Navigator {
         let security = ctx.state.me.as_ref().map_or(0, |m| m.security_level);
         let mut view = CreateRoomView::new(&layouts.window.root, input_text(NAME_INFO, ctx), input_text(DESC_INFO, ctx), localize(ctx));
         view.set_categories(&self.categories, security, localize(ctx));
-        let b = view.window.root.rect;
-        let (w, h) = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
-        view.window.origin = ((w - b.w) / 2 - b.x, (h - b.h) / 2 - b.y);
+        view.window.center(ctx.state.screen.size());
         self.create = Some(view);
     }
 

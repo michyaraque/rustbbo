@@ -110,8 +110,7 @@ impl Dialog {
             return;
         }
         if let Some(w) = self.window.as_mut() {
-            let b = w.root.rect;
-            w.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+            w.center(screen);
             self.placed = true;
         }
     }
@@ -914,7 +913,7 @@ impl Module<Client> for Groups {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let attach = Texts(boot.gamedata.clone()).flag(ROOM_INFO_ATTACH);
         if attach && self.room.visible() {
             ctx.state.extensions.attach_before(Extension::RoomGroupInfo, self.room.height(), |e| {
@@ -963,8 +962,7 @@ impl Module<Client> for Groups {
         for dialog in &mut self.confirms {
             if !dialog.placed {
                 crate::windows::autosize(&mut dialog.window, ui, painter.text);
-                let rect = dialog.window.root.rect;
-                dialog.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+                dialog.window.center(screen);
                 dialog.placed = true;
             }
             painter.window(&mut dialog.window, &mut state.ui);

@@ -417,8 +417,7 @@ impl Help {
             f.layout(caption);
         }
         if !f.placed {
-            let r = f.window.root.rect;
-            f.window.origin = ((state.screen.width as i32 - r.w) / 2 - r.x, (state.screen.height as i32 - r.h) / 2 - r.y);
+            f.window.center(state.screen.size());
             f.placed = true;
         }
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut f.window, &mut state.ui);
@@ -576,7 +575,7 @@ impl Module<Client> for Help {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         let Some(dialog) = self.dialog.as_mut() else { return };
         if !dialog.placed || dialog.window.root.rect.w != screen.0 || dialog.window.root.rect.h != screen.1 {
             windows::autosize(&mut dialog.window, ui, &mut state.text);

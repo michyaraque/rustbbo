@@ -168,7 +168,7 @@ impl Module<Client> for Achievements {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         if self.view.is_none() {
-            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+            let screen = ctx.state.screen.size();
             self.view = Some(AchievementsView::new(&ui.achievements, screen));
             self.dirty = true;
         }

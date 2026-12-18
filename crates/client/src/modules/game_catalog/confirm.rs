@@ -84,8 +84,7 @@ impl Confirmation {
         }
         let mut window = Window::new(root);
         window.arrange();
-        let rect = window.root.rect;
-        window.origin = ((screen.0 - rect.w) / 2 - rect.x, (screen.1 - rect.h) / 2 - rect.y);
+        window.center(screen);
         Self { window, purchase, pending: false, gift: false }
     }
 

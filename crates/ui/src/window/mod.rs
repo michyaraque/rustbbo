@@ -363,6 +363,11 @@ impl Window {
         Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h)
     }
 
+    pub fn center(&mut self, desktop: (i32, i32)) {
+        let r = self.root.rect;
+        self.origin = ((desktop.0 - r.w) / 2 - r.x, (desktop.1 - r.h) / 2 - r.y);
+    }
+
     pub fn keep_inside(&mut self, desktop: (i32, i32)) {
         if self.anchored || desktop.0 <= 0 || desktop.1 <= 0 || self.root.params & DRAG_TARGET != DRAG_TARGET {
             return;

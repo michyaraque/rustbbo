@@ -90,7 +90,7 @@ impl FurniLabelWidget {
             return;
         }
         let (Some(boot), Some(data)) = (ctx.state.boot.clone(), ctx.state.furni_labels.label(id).cloned()) else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         self.settings = Some(LabelSettings::open(&boot.content.ui, &boot.gamedata.texts, id, &data, screen));
     }
 

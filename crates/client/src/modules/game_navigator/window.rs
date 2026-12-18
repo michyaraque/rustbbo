@@ -17,11 +17,6 @@ fn place(view: &mut NavigatorView, x: i32, y: i32) {
     view.window.origin = (x - r.x, y - r.y);
 }
 
-fn center(view: &mut NavigatorView, screen: (i32, i32)) {
-    let b = view.window.root.rect;
-    place(view, (screen.0 - b.w) / 2, (screen.1 - b.h) / 2);
-}
-
 fn restore(view: &mut NavigatorView, restore: Restore) {
     if restore.show_left_pane {
         view.set_left_pane(true);
@@ -48,7 +43,7 @@ impl Navigator {
         if !self.prefs.advance(dt) {
             return;
         }
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let g = geometry(view);
         let (x, y) = keep_inside(g.x, g.y, g.width, g.height, screen);
         place(view, x, y);
@@ -65,11 +60,11 @@ impl Navigator {
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.as_ref()) else { return };
         if !self.placed {
-            let screen = (state.screen.width as i32, state.screen.height as i32);
-            center(view, screen);
+            let screen = state.screen.size();
+            view.window.center(screen);
             if let Some(saved) = self.prefs.created(geometry(view)) {
                 restore(view, saved);
-                center(view, screen);
+                view.window.center(screen);
             }
             self.placed = true;
         }
