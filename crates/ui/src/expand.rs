@@ -4,7 +4,7 @@ use crate::layout::{INHERIT_STYLE, Layout, Node};
 use crate::param::INHERIT_CAPTION;
 use crate::skin::{Descriptions, Rect};
 
-const CONTENT: &str = "_CONTENT";
+pub const CONTENT: &str = "_CONTENT";
 pub const COLORIZE: &str = "_COLORIZE";
 const ITEMLIST: &str = "_ITEMLIST";
 const SELECTOR: &str = "_SELECTOR";
