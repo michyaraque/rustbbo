@@ -8,7 +8,6 @@ use super::parts::{PartsTab, TAB_BOY, TAB_GIRL, Tab, TabImage};
 use super::wardrobe::{collection_colors, collection_text_color};
 use crate::layouts::AvatarEditorLayouts;
 
-pub const DEFAULT_LOCATION: (i32, i32) = (100, 30);
 const MAIN_CONTENT: &str = "maincontent";
 const CONTENT_AREA: &str = "contentArea";
 const SIDE: &str = "sideContainer";
@@ -136,8 +135,7 @@ impl EditorView {
         let mut frame = layouts.frame.root.clone();
         let main = frame.find_mut(MAIN_CONTENT)?;
         main.children = vec![content];
-        let mut window = Window::new(frame);
-        window.origin = DEFAULT_LOCATION;
+        let window = Window::new(frame);
         let mut view = Self {
             window,
             thumb,

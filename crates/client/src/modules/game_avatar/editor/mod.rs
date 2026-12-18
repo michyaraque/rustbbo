@@ -56,6 +56,7 @@ pub struct AvatarEditor {
     owned_sets: Vec<i32>,
     sources: Vec<(String, Source, Size)>,
     drag: Option<(i32, i32)>,
+    placed: bool,
 }
 
 impl ModuleDef<Client> for AvatarEditor {
@@ -168,6 +169,7 @@ impl AvatarEditor {
                 .map(|(tab, _)| tab)
                 .collect();
             self.view = EditorView::new(&boot.content.ui.avatar_editor, &name, &hidden);
+            self.placed = false;
         }
         let session = Self::session(ctx, &boot, &self.owned_sets);
         if let Some(editor) = self.editor.as_mut() {
@@ -438,6 +440,10 @@ impl Module<Client> for AvatarEditor {
             view.window.arrange();
             editor.images.clear();
             editor.changed = false;
+        }
+        if !self.placed {
+            view.window.center(ctx.state.screen.size());
+            self.placed = true;
         }
         editor.preview_changed = false;
         if editor.current == Some(Tab::Effects)
