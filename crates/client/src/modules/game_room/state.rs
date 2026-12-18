@@ -40,6 +40,16 @@ impl RoomRights {
     }
 }
 
+fn bounds(shapes: &[PlaneShape]) -> [f32; 4] {
+    let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
+    for s in shapes {
+        for p in [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]] {
+            b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
+        }
+    }
+    b
+}
+
 pub struct RoomView {
     pub room_id: i32,
     pub rights: RoomRights,
@@ -100,9 +110,6 @@ impl RoomView {
     }
 
     pub fn set_floor(&mut self, map: FloorMap) {
-        let mut legacy = map.planes_with_holes(thickness(self.wall_thickness), thickness(self.floor_thickness), &[]);
-        legacy.planes = Vec::new();
-        self.legacy = Some(legacy);
         self.map = Some(map);
         self.rebuild();
     }
@@ -234,32 +241,43 @@ impl RoomView {
     fn rebuild(&mut self) {
         let Some(map) = &self.map else { return };
         self.door = map.door(self.entry);
-        let holes: Vec<FloorHole> = self.holes.iter().chain(&self.furni_holes).copied().collect();
-        let mut parser = map.planes_with_holes(thickness(self.wall_thickness), thickness(self.floor_thickness), &holes);
-        self.planes = std::mem::take(&mut parser.planes);
-        self.parser = Some(parser);
-        if self.walls_hidden {
-            self.planes.retain(|p| p.kind == room::planes::PlaneKind::Floor);
-        }
         if let Some(d) = self.door {
             let offset = if d.direction == 90 { DVec3::new(-2000.0, 0.0, 0.0) } else { DVec3::new(0.0, -2000.0, 0.0) };
             let tile = if d.direction == 90 { DVec3::new(d.x - 0.5, d.y, d.z) } else { DVec3::new(d.x, d.y - 0.5, d.z) };
             self.geometry.set_displacement(tile, offset);
         }
-        self.shapes = plane_shapes(&self.geometry, &self.planes);
-        let mut b = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
-        for s in &self.shapes {
-            for p in
-                [s.origin, [s.origin[0] + s.axis_u[0], s.origin[1] + s.axis_u[1]], [s.origin[0] + s.axis_v[0], s.origin[1] + s.axis_v[1]]]
-            {
-                b = [b[0].min(p[0]), b[1].min(p[1]), b[2].max(p[0]), b[3].max(p[1])];
+        let (wall, floor) = (thickness(self.wall_thickness), thickness(self.floor_thickness));
+        let walls_hidden = self.walls_hidden;
+        let visible = |planes: &mut Vec<PlaneData>| {
+            if walls_hidden {
+                planes.retain(|p| p.kind == room::planes::PlaneKind::Floor);
             }
+        };
+        let mut legacy = map.planes_with_holes(wall, floor, &[]);
+        let mut whole = std::mem::take(&mut legacy.planes);
+        visible(&mut whole);
+        let holes: Vec<FloorHole> = self.holes.iter().chain(&self.furni_holes).copied().collect();
+        if holes.is_empty() {
+            self.planes = whole;
+            self.shapes = plane_shapes(&self.geometry, &self.planes);
+            self.bounds = bounds(&self.shapes);
+            (self.parser, self.legacy) = (Some(legacy), None);
+        } else {
+            self.bounds = bounds(&plane_shapes(&self.geometry, &whole));
+            let mut parser = map.planes_with_holes(wall, floor, &holes);
+            self.planes = std::mem::take(&mut parser.planes);
+            visible(&mut self.planes);
+            self.shapes = plane_shapes(&self.geometry, &self.planes);
+            (self.parser, self.legacy) = (Some(parser), Some(legacy));
         }
-        self.bounds = b;
+    }
+
+    fn whole(&self) -> Option<&RoomPlanes> {
+        self.legacy.as_ref().or(self.parser.as_ref())
     }
 
     pub fn center_offset(&self) -> [f32; 2] {
-        if self.shapes.is_empty() {
+        if self.bounds[0] > self.bounds[2] {
             return [0.0, 0.0];
         }
         [-(self.bounds[0] + self.bounds[2]) / 2.0, -(self.bounds[1] + self.bounds[3]) / 2.0]
@@ -289,7 +307,7 @@ impl RoomView {
     }
 
     fn wall_tile_height(&self) -> Option<impl Fn(i32, i32) -> f64 + '_> {
-        let parser = self.legacy.as_ref()?;
+        let parser = self.whole()?;
         let door = self.door.map(|d| {
             let tile = if d.direction == 90 { ((d.x - 0.5) as i32, d.y as i32) } else { (d.x as i32, (d.y - 0.5) as i32) };
             (tile, d.z + parser.wall_height())
@@ -305,7 +323,7 @@ impl RoomView {
     }
 
     fn legacy_walls(&self) -> Option<LegacyWalls<impl Fn(i32, i32) -> f64 + '_>> {
-        let parser = self.legacy.as_ref()?;
+        let parser = self.whole()?;
         Some(LegacyWalls {
             scale: self.legacy_scale(),
             floor_height: parser.floor_height(),
@@ -358,5 +376,17 @@ mod tests {
         let hide = AreaHide { furni_id: 9, on: true, root_x: 1, root_y: 1, width: 1, length: 1, invert: false };
         view.set_area_hides(&[hide]);
         assert_eq!(view.wall_location(&item).unwrap(), before);
+    }
+
+    #[test]
+    fn hiding_an_area_keeps_the_camera() {
+        let mut view = RoomView::new(1, "model_test".into());
+        view.set_floor(FloorMap::parse("xxxxx\rx0000\rx0000\rx0000\r", false, -1));
+        let before = view.center_offset();
+        let hide = AreaHide { furni_id: 9, on: true, root_x: 1, root_y: 1, width: 4, length: 2, invert: false };
+        view.set_area_hides(&[hide]);
+        assert_eq!(view.center_offset(), before);
+        view.set_settings(true, 0, 0);
+        assert_ne!(view.center_offset(), before);
     }
 }
