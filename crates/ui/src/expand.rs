@@ -5,7 +5,7 @@ use crate::param::INHERIT_CAPTION;
 use crate::skin::{Descriptions, Rect};
 
 const CONTENT: &str = "_CONTENT";
-const COLORIZE: &str = "_COLORIZE";
+pub const COLORIZE: &str = "_COLORIZE";
 const ITEMLIST: &str = "_ITEMLIST";
 const SELECTOR: &str = "_SELECTOR";
 pub const INTERNAL: &str = "_INTERNAL";

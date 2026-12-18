@@ -245,6 +245,19 @@ impl Node {
         self.tags.iter().any(|t| &**t == tag)
     }
 
+    pub fn colorize(&mut self, color: u32) {
+        self.color = Some(color);
+        fn skin(node: &mut Node, color: u32) {
+            for child in node.children.iter_mut().filter(|c| c.has_tag(crate::expand::INTERNAL)) {
+                if child.has_tag(crate::expand::COLORIZE) {
+                    child.color = Some(color);
+                }
+                skin(child, color);
+            }
+        }
+        skin(self, color);
+    }
+
     pub fn find(&self, name: &str) -> Option<&Node> {
         if &*self.name == name {
             return Some(self);
@@ -368,6 +381,20 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn colorize_recolours_internal_colorize_parts_only() {
+        let tagged = |tags: &[&str], children: Vec<Node>| Node { tags: tags.iter().map(|t| (*t).into()).collect(), children, color: Some(1), ..Node::default() };
+        let skin = tagged(&["_INTERNAL"], vec![tagged(&["_INTERNAL", "_COLORIZE"], Vec::new())]);
+        let content = tagged(&["_COLORIZE"], Vec::new());
+        let mut frame = Node { children: vec![tagged(&["_INTERNAL", "_COLORIZE"], Vec::new()), skin, content], ..Node::default() };
+        frame.colorize(7);
+        assert_eq!(frame.color, Some(7));
+        assert_eq!(frame.children[0].color, Some(7));
+        assert_eq!(frame.children[1].color, Some(1));
+        assert_eq!(frame.children[1].children[0].color, Some(7));
+        assert_eq!(frame.children[2].color, Some(1));
+    }
 
     #[test]
     fn tool_tips_missing_their_closing_brace_drop_the_last_character_of_the_key() {
