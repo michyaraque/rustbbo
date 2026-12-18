@@ -1,6 +1,6 @@
 # Rustbbo
 
-Native Rust + wgpu port of the Habbo HTML5 client. The original JS client lives in `reference/html5` (gitignored). Specs extracted from it are in `docs/specs/`.
+Native Rust + wgpu port from HTML5 client. The original JS client lives in `reference/html5` (gitignored). Specs extracted from it are in `docs/specs/`.
 
 ## Standing rules
 
