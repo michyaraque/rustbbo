@@ -17,6 +17,7 @@ use proto::messages::{ChatMode, ScrollSpeed};
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
+use proto::messages::FloodControl;
 use proto::wire::Reader;
 
 use crate::engine::pick::Target;
@@ -24,6 +25,7 @@ use crate::host::{Client, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
 
 const HISTORY: usize = 64;
+const FLOOD_CONTROL: &str = "FloodControl";
 const GUILD_ADMIN: i32 = 3;
 const MAX_HEIGHT: f32 = 108.0;
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
@@ -76,7 +78,10 @@ fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -
 }
 
 impl ModuleDef<Client> for Chat {
-    const MANIFEST: Manifest = Manifest::new("game_chat").describe("Room chat log and sending").layer(86).packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET]);
+    const MANIFEST: Manifest = Manifest::new("game_chat")
+        .describe("Room chat log and sending")
+        .layer(86)
+        .packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET, system::MUTE_PACKET, FLOOD_CONTROL]);
 }
 
 impl Chat {
@@ -173,9 +178,16 @@ pub fn start_whisper(ctx: &mut Ctx, name: &str) {
 
 impl Module<Client> for Chat {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if name == FLOOD_CONTROL {
+            if let Ok(flood) = FloodControl::parse(r) {
+                let now = ctx.time() * 1000.0;
+                ctx.state.chat_block.flood(flood.seconds, now);
+            }
+            return;
+        }
         let (m, kind) = match name {
-            system::RESPECT_PACKET => match system::respect(ctx.state, r) {
-                Some(m) => (m, system::RESPECT_KIND),
+            system::RESPECT_PACKET | system::MUTE_PACKET => match system::parse(ctx.state, name, r) {
+                Some(m) => (m, if name == system::MUTE_PACKET { system::MUTE_KIND } else { system::RESPECT_KIND }),
                 None => return,
             },
             _ => match ChatMessage::parse(r) {
@@ -203,6 +215,8 @@ impl Module<Client> for Chat {
     }
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        let now = ctx.time() * 1000.0;
+        ctx.state.chat_block.tick(now);
         let prefs = ctx.state.preferences.chat;
         if self.settings != Some((prefs.mode, prefs.scroll_speed)) {
             self.settings = Some((prefs.mode, prefs.scroll_speed));
@@ -230,7 +244,9 @@ impl Module<Client> for Chat {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
+            Event::RoomLeft => ctx.state.chat_block.clear(),
             Event::RoomEntered { .. } => {
+                ctx.state.chat_block.clear();
                 self.tracking = 0;
                 self.lines.clear();
                 self.targets.clear();

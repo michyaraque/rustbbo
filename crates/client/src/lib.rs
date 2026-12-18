@@ -37,6 +37,7 @@ pub mod portrait;
 pub mod room_preview;
 pub mod social;
 pub mod stacked_additions;
+pub mod chat_block;
 pub mod unseen;
 pub mod view;
 pub mod views;
