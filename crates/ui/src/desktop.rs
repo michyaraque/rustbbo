@@ -61,6 +61,7 @@ pub struct Frame {
     press_stamp: u64,
     raised: Vec<(u64, WindowId)>,
     floats: Vec<Range<usize>>,
+    drawing: bool,
     segments: Vec<Range<usize>>,
     tail: usize,
     slots: Vec<usize>,
@@ -73,10 +74,12 @@ impl Frame {
         std::mem::swap(&mut self.last, &mut self.claims);
         self.claims.clear();
         self.floats.clear();
+        self.drawing = true;
         self.pointer = Pointer::Arrow;
     }
 
     pub fn end(&mut self) {
+        self.drawing = false;
         self.pressed = None;
         self.tips.settle(self.time);
         self.stack();
@@ -118,6 +121,17 @@ impl Frame {
 
     pub fn topmost(&self, id: WindowId, x: i32, y: i32) -> bool {
         self.claims.iter().rev().find(|c| c.rect.contains(x, y)).is_none_or(|c| c.window.as_ref().is_some_and(|w| w.id == id))
+    }
+
+    pub fn hidden_by_others(&self, id: WindowId) -> bool {
+        let stacked = if self.drawing { &self.last } else { &self.claims };
+        let window = |c: &Claim| c.window.as_ref().map(|w| (w.id, w.context, c.rect));
+        let Some(at) = stacked.iter().position(|c| c.window.as_ref().is_some_and(|w| w.id == id)) else { return false };
+        let Some((_, context, rect)) = window(&stacked[at]) else { return false };
+        stacked[at + 1..].iter().filter_map(window).any(|(_, other, r)| {
+            let overlap = r.intersect(rect);
+            other == context && overlap.w > 0 && overlap.h > 0
+        })
     }
 
     pub fn claim_rect(&mut self, rect: Rect, pointer: Pointer) {
@@ -346,5 +360,24 @@ mod tests {
         frame.end();
         frame.restack(&mut quads, &mut Vec::new());
         assert_eq!(quads, vec![0, 8, 1, 1, 2, 2, 7, 6]);
+    }
+
+    #[test]
+    fn a_window_is_hidden_only_by_overlapping_windows_above_it_in_its_context() {
+        let mut frame = Frame::default();
+        let (a, b, c, popup) = (WindowId::next(), WindowId::next(), WindowId::next(), WindowId::next());
+        let windows = [
+            (a, Context::Desktop, Rect::new(0, 0, 100, 100), 1),
+            (b, Context::Desktop, Rect::new(200, 0, 50, 50), 2),
+            (popup, Context::Popups, Rect::new(0, 0, 50, 50), 4),
+        ];
+        draw(&mut frame, &windows);
+        assert!(!frame.hidden_by_others(a) && !frame.hidden_by_others(b) && !frame.hidden_by_others(c));
+        let windows = [windows[0], windows[1], windows[2], (c, Context::Desktop, Rect::new(90, 90, 20, 20), 3)];
+        draw(&mut frame, &windows);
+        assert!(frame.hidden_by_others(a) && !frame.hidden_by_others(c));
+        frame.activate(a);
+        draw(&mut frame, &windows);
+        assert!(!frame.hidden_by_others(a) && frame.hidden_by_others(c));
     }
 }
