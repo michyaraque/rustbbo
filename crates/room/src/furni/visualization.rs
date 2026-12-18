@@ -404,6 +404,7 @@ impl FurniVisualization {
             ink: data.ink,
             ignore_mouse,
             external: branded.is_some(),
+            shadow: false,
             tag: SpriteTag::of(tag),
         })
     }
@@ -424,6 +425,7 @@ impl FurniVisualization {
             ink: Ink::Normal,
             ignore_mouse: true,
             external: false,
+            shadow: true,
             tag: SpriteTag::Plain,
         })
     }

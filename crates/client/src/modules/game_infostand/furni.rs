@@ -1,3 +1,4 @@
+use assets::gamedata::color_index;
 use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
@@ -27,7 +28,9 @@ const POLICY_CONTROLLER: i32 = 1;
 const POLICY_EVERYBODY: i32 = 2;
 const IMAGE: &str = "image";
 const IMAGE_CONTAINER: &str = "image_container";
+const MAX_IMAGE_WIDTH: i32 = 140;
 const MAX_IMAGE_HEIGHT: i32 = 200;
+const IMAGE_DIRECTION: i32 = 180;
 const BLANK_IMAGE_HEIGHT: i32 = 40;
 const USE_BUTTON: &str = "infostand.use.button.enabled";
 const PLACE_MORE: &str = "infostand.place_more.enabled";
@@ -374,11 +377,26 @@ impl FurniStand {
         let state = &mut *ctx.state;
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
         self.quads.clear();
-        if let Some(Target::Furni(id)) = self.target
-            && let Some(f) = state.furni.floor.get(&id)
-        {
-            let look = FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id };
-            self.images.preview(&mut state.assets, &boot.gamedata, look, [0.0, 0.0], &mut self.quads);
+        let look = match self.target {
+            Some(Target::Furni(id)) => state.furni.floor.get(&id).map(|f| FurniLook {
+                class: &f.class,
+                state: f.visual.look().state,
+                color: f.visual.look().color_id,
+            }),
+            Some(Target::WallItem(id)) => state.furni.wall.get(&id).map(|f| FurniLook {
+                class: &f.class,
+                state: f.data.trim().parse().unwrap_or(0),
+                color: color_index(&f.class),
+            }),
+            _ => None,
+        };
+        if let Some(look) = look {
+            self.images.oriented(&mut state.assets, &boot.gamedata, look, IMAGE_DIRECTION, [0.0, 0.0], &mut self.quads);
+            let oversized = self.images.preview_size().is_some_and(|(w, h)| w > MAX_IMAGE_WIDTH || h > MAX_IMAGE_HEIGHT);
+            if self.quads.is_empty() || oversized {
+                self.quads.clear();
+                self.images.icon(&mut state.assets, &boot.gamedata, look.class, look.color, [0.0, 0.0], &mut self.quads);
+            }
             let height = if self.quads.is_empty() { BLANK_IMAGE_HEIGHT } else { self.images.preview_size().map_or(BLANK_IMAGE_HEIGHT, |s| s.1) };
             if fit_image(window, height) {
                 window.arrange();
