@@ -41,3 +41,12 @@ fn item_data_is_kept_apart_from_the_note_colour() {
     assert_eq!((note.data.as_str(), note.item_data.as_str()), ("9CFF9C", "9CFF9C water the plants"));
     assert!(engine.modules.is_loaded("game_furni_stickies"));
 }
+
+#[test]
+fn editor_opens_beside_the_pointer_and_stays_on_screen() {
+    use super::view::beside;
+    assert_eq!(beside((300, 200), (180, 200), (1100, 720)), (316, 100));
+    assert_eq!(beside((1000, 200), (180, 200), (1100, 720)), (804, 100));
+    assert_eq!(beside((10, 20), (180, 200), (1100, 720)), (26, 0));
+    assert_eq!(beside((500, 700), (180, 200), (1100, 720)), (516, 520));
+}

@@ -19,6 +19,7 @@ const LINE_PROBE: &str = "x";
 pub struct Stickies {
     furni: Option<StickieWindow>,
     spam_wall: Option<StickieWindow>,
+    pointer: (i32, i32),
 }
 
 impl ModuleDef<Client> for Stickies {
@@ -84,7 +85,9 @@ impl Stickies {
     fn open(&mut self, ctx: &mut Ctx, note: Note) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let kind = note.kind;
-        *self.slot(kind) = Some(StickieWindow::open(&boot.content.ui, &boot.content.ui.stickie, note, None));
+        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let view = StickieWindow::open(&boot.content.ui, &boot.content.ui.stickie, note, self.pointer, screen);
+        *self.slot(kind) = Some(view);
     }
 
     fn click(&mut self, ctx: &mut Ctx, kind: Kind, x: i32, y: i32) -> bool {
@@ -150,6 +153,9 @@ impl Stickies {
 
 impl Module<Client> for Stickies {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let &Event::Hover { x, y } | &Event::Click { x, y } | &Event::DoubleClick { x, y } = event {
+            self.pointer = (x as i32, y as i32);
+        }
         match event {
             &Event::StickieDataReceived { id } => self.stickie_data(ctx, id),
             Event::SpamWallPostItRequested { item_id, location, object_type } => {
