@@ -293,6 +293,7 @@ pub struct UserObject {
     pub account_safety_locked: bool,
     pub respect_replenishes_left: i32,
     pub max_respect_per_day: i32,
+    pub pet_respect_left: i32,
 }
 
 impl UserObject {
@@ -302,7 +303,7 @@ impl UserObject {
         r.bool()?;
         r.int()?;
         let respect_left = r.int()?;
-        r.int()?;
+        let pet_respect_left = r.int()?;
         r.bool()?;
         r.str()?;
         let (name_change_allowed, account_safety_locked) = (r.bool()?, r.bool()?);
@@ -326,6 +327,7 @@ impl UserObject {
             account_safety_locked,
             respect_replenishes_left,
             max_respect_per_day,
+            pet_respect_left,
         })
     }
 }
