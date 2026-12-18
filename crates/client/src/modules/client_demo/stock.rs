@@ -44,7 +44,7 @@ fn item(id: i32, f: &FurniType, wall: bool) -> InventoryItem {
         recyclable: false,
         tradeable: true,
         groupable: true,
-        sellable: false,
+        sellable: true,
         expires_in: -1,
         rent_started: false,
         flat_id: -1,

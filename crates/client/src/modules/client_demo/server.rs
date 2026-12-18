@@ -17,6 +17,7 @@ use super::floor_plan::{self, DemoFloorPlan};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
 use super::landing::{self, DemoLanding};
+use super::marketplace::DemoMarketplace;
 use super::messenger::{DemoMessenger, FRIENDS};
 use super::music::DemoMusic;
 use super::navigator;
@@ -38,15 +39,17 @@ pub fn spawn(
     room: DemoRoom,
     catalog: DemoCatalog,
     trading: DemoTrading,
+    marketplace: DemoMarketplace,
     landing: DemoLanding,
 ) -> std::io::Result<String> {
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let url = format!("ws://{}/websocket", listener.local_addr()?);
     std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
-            let (protocol, room, catalog, trading) = (protocol.clone(), room.clone(), catalog.clone(), trading.clone());
+            let (protocol, room, catalog, trading, marketplace) =
+                (protocol.clone(), room.clone(), catalog.clone(), trading.clone(), marketplace.clone());
             std::thread::spawn(move || {
-                if let Err(e) = serve(stream, &protocol, room, catalog, trading, landing) {
+                if let Err(e) = serve(stream, &protocol, room, catalog, trading, marketplace, landing) {
                     log::info!("demo hotel: {e}");
                 }
             });
@@ -80,6 +83,7 @@ fn serve(
     mut room: DemoRoom,
     mut catalog: DemoCatalog,
     mut trading: DemoTrading,
+    mut marketplace: DemoMarketplace,
     landing: DemoLanding,
 ) -> Result<(), String> {
     let subprotocol = protocol.subprotocol.clone();
@@ -157,6 +161,7 @@ fn serve(
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
+                name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
