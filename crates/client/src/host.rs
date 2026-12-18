@@ -91,6 +91,7 @@ pub enum Event {
     OpenCatalogOffer { offer_id: i32 },
     OpenBuilderCatalogOffer { offer_id: i32 },
     ToggleBuilderCatalog,
+    EarningsIndicator(bool),
     ClientLink(String),
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
@@ -161,6 +162,7 @@ pub enum ConfirmAction {
     CompostPlant(i32),
     GroupManageAlertClosed,
     BuildersClubPlacement,
+    ClaimIncomeReward(i8),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -224,6 +224,7 @@ pub struct CatalogLayouts {
     pub gift_palette_item: Layout,
     pub colour_grid: Layout,
     pub colour_cell: Layout,
+    pub earnings: Layout,
     pub pages: Vec<(&'static str, Layout)>,
     pub market: crate::layouts::MarketplaceLayouts,
 }
@@ -462,6 +463,7 @@ impl UiContent {
             gift_palette_item: parse(7, "gift_palette_item")?,
             colour_grid: parse(7, "colourGridWidget")?,
             colour_cell: parse(7, "color_chooser_cell")?,
+            earnings: parse(7, "vault_view_xml")?,
             pages: CATALOG_PAGE_LAYOUTS
                 .iter()
                 .filter_map(|&code| {

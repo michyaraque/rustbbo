@@ -13,6 +13,7 @@ use super::avatar_actions::DemoAvatarActions;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
+use super::earnings::{self, DemoEarnings};
 use super::effects::{self, DemoEffects};
 use super::floor_plan::{self, DemoFloorPlan};
 use super::groups::{self, DemoGroups};
@@ -114,6 +115,7 @@ fn serve(
     let mut floor_plan = DemoFloorPlan::default();
     let mut stickies = DemoStickies::new(&room);
     let mut names = super::names::DemoNames::default();
+    let mut earnings = DemoEarnings::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -156,6 +158,7 @@ fn serve(
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
+                name if earnings::HANDLED.contains(&name) => earnings.handle(&mut out, name, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,

@@ -4,6 +4,7 @@ mod builder;
 pub mod builders_club;
 mod bundle;
 mod confirm;
+pub mod earnings;
 mod gift;
 mod gifting;
 mod input;
