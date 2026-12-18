@@ -54,7 +54,7 @@ impl ModuleDef<Client> for ChatHistory {
         .describe("Chat history tray at the left of the room")
         .deps(&["game_chat"])
         .autoload(41)
-        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET])
+        .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET])
         .layer(89);
 }
 
@@ -122,7 +122,7 @@ impl ChatHistory {
         let me = ctx.state.me.as_ref().map_or(0, |m| m.id);
         let notification = ctx.state.boot.as_ref().is_some_and(|b| b.content.chat.is_notification(message.style));
         let ignore = unit
-            .filter(|u| u.info.kind == UnitKind::User && u.info.web_id > 0 && u.info.web_id != me && !notification && kind != ChatKind::Respect)
+            .filter(|u| u.info.kind == UnitKind::User && u.info.web_id > 0 && u.info.web_id != me && !notification && kind != ChatKind::Notification)
             .map(|u| u.info.web_id);
         let line = ChatLine {
             room_id,
@@ -150,7 +150,7 @@ impl Module<Client> for ChatHistory {
             }
             return;
         }
-        let message = if name == system::RESPECT_PACKET { system::respect(ctx.state, r) } else { ChatMessage::parse(r).ok() };
+        let message = if system::is_notification(name) { system::parse(ctx.state, name, r) } else { ChatMessage::parse(r).ok() };
         if let Some(message) = message {
             self.insert_chat(ctx, message, ChatKind::of(name));
         }

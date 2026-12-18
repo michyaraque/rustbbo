@@ -19,7 +19,8 @@ const INPUT_TOP: i32 = 60;
 const HIDDEN: [&str; 3] = ["chatstyles_menu", "habbicon_menu", HELP_BUTTON];
 const HELP_BUTTON: &str = "helpbutton";
 const INPUT: &str = "chat_input";
-const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
+const BLOCK_TEXT: &str = "block_text";
+const BLOCK_TIME: &str = "%time%";const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
 const HELP_HOVER_REGION: &str = "helpbutton_show_hover_region";
 const HELP_HIDE_MS: f64 = 400.0;
 const GAP: i32 = 12;
@@ -44,6 +45,7 @@ fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
 pub struct Hud {
     chat_input: Option<Window>,
     placeholder: String,
+    block_template: String,
     selector: Option<StyleSelector>,
     styles_enabled: bool,
     focused: bool,
@@ -289,7 +291,21 @@ impl Module<Client> for Hud {
         if let Some(help) = window.node_mut(HELP_BUTTON) {
             help.visible = self.help.visible;
         }
+        let blocked = state.chat_block.remaining();
+        if let Some(text) = window.node_mut(BLOCK_TEXT) {
+            if self.block_template.is_empty() {
+                self.block_template = text.caption.clone();
+            }
+            text.visible = blocked.is_some();
+            if let Some(seconds) = blocked {
+                let caption = self.block_template.replace(BLOCK_TIME, &seconds.to_string());
+                if text.caption != caption {
+                    text.caption = caption;
+                }
+            }
+        }
         if let Some(input) = window.node_mut(INPUT) {
+            input.visible = blocked.is_none();
             if self.placeholder.is_empty() {
                 self.placeholder = input.caption.clone();
             }
