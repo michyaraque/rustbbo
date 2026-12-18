@@ -242,7 +242,8 @@ impl Engine {
                     crate::identity::remember_machine_id(self.state.settings.cache_dir.as_deref(), &id)
                 }
                 Pumped::Notice(Notice::Disconnected { reason }) => {
-                    log::warn!("server disconnect reason {reason}: {}", proto::session::disconnect_reason(reason))
+                    log::warn!("server disconnect reason {reason}: {}", proto::session::disconnect_reason(reason).unwrap_or_default());
+                    self.emit(Event::ServerDisconnect { reason });
                 }
                 Pumped::Message(m) => {
                     self.state.loading.say(format!("Received {}", m.name));
