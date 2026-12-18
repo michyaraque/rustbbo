@@ -42,7 +42,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 - `crates/core` (package `framework`): module system (`Host`, `Manifest`, `Module`, `Modules`, `Ctx`).
 - `crates/client`: the `rustbbo` executable, engine and modules.
 
-Verify visual work with `cargo run --release -p client -- --demo --snapshot <png>` and look at the image.
+Verify visual work with `cargo run -p client -- --demo --snapshot <png>` and look at the image: the dev profile builds incrementally in seconds (dependencies stay optimized), so iterate there; build `--release` only for releases or when the user wants to run it.
 
 ## Checks
 
