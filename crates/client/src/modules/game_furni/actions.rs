@@ -8,6 +8,9 @@ const MODERATOR: i32 = 5;
 
 const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
 pub const STICKIE_LOGIC: &str = "furniture_stickie";
+const ONE_WAY_DOOR_LOGIC: &str = "furniture_one_way_door";
+const RANDOM_STATE_LOGIC: &str = "furniture_randomstate";
+const WHEEL_LOGIC: &str = "furniture_habbowheel";
 
 fn logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
     let f = state.furni.floor.get(&id)?;
@@ -32,7 +35,16 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
                 ctx.emit(Event::AreaHideRequested { furni_id: id });
             }
         }
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(ONE_WAY_DOOR_LOGIC) => ctx.send("EnterOneWayDoor", |w| {
+            w.int(id);
+        }),
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(RANDOM_STATE_LOGIC) => ctx.send("SetRandomState", |w| {
+            w.int(id).int(0);
+        }),
         Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
+            w.int(id);
+        }),
+        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(WHEEL_LOGIC) => ctx.send("SpinWheelOfFortune", |w| {
             w.int(id);
         }),
         _ => use_object(ctx, target),
