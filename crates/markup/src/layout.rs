@@ -87,6 +87,10 @@ fn write(tree: &TaffyTree<Leaf>, built: &Built, item: &Item, parent: (i32, i32))
         layout.size.width.round() as i32,
         layout.size.height.round() as i32,
     );
+    let at = &item.style.placement;
+    if at.absolute {
+        node.rect = Rect::new(at.left.unwrap_or(0), at.top.unwrap_or(0), at.width.unwrap_or(node.rect.w), at.height.unwrap_or(node.rect.h));
+    }
     node.children = built.children.iter().zip(&item.children).map(|(b, i)| write(tree, b, i, built.inset)).collect::<Result<_, _>>()?;
     Ok(node)
 }
@@ -99,27 +103,39 @@ fn definite(space: AvailableSpace) -> Option<f32> {
 }
 
 impl Document {
-    pub fn instantiate(&self, theme: Theme, mut measure: impl FnMut(&Node, Option<f32>) -> (f32, f32)) -> Result<Node, Error> {
+    pub fn instantiate(&self, theme: Theme, measure: impl FnMut(&Node, Option<f32>) -> (f32, f32)) -> Result<Node, Error> {
+        let mut root = self.layout(theme, measure)?;
+        expand(&mut root, theme.descriptions, theme.templates);
+        Ok(root)
+    }
+
+    pub fn layout(&self, theme: Theme, mut measure: impl FnMut(&Node, Option<f32>) -> (f32, f32)) -> Result<Node, Error> {
         let mut tree: TaffyTree<Leaf> = TaffyTree::new();
         let built = build(&mut tree, &self.root, theme)?;
         tree.compute_layout_with_measure(built.id, Size::MAX_CONTENT, |inputs, _, leaf, style| {
-            taffy::compute_leaf_layout(inputs, style, |_, _| 0.0, |known, available| {
-                if let Size { width: Some(width), height: Some(height) } = known {
-                    return Size { width, height };
-                }
-                let (w, h) = match leaf {
-                    Some(Leaf::Text(node)) => measure(node, known.width.or_else(|| definite(available.width))),
-                    Some(Leaf::Fixed(w, h)) => (*w, *h),
-                    None => (0.0, 0.0),
-                };
-                Size { width: known.width.unwrap_or(w), height: known.height.unwrap_or(h) }
-            })
+            taffy::compute_leaf_layout(
+                inputs,
+                style,
+                |_, _| 0.0,
+                |known, available| {
+                    if let Size { width: Some(width), height: Some(height) } = known {
+                        return Size { width, height };
+                    }
+                    let (w, h) = match leaf {
+                        Some(Leaf::Text(node)) => measure(node, known.width.or_else(|| definite(available.width))),
+                        Some(Leaf::Fixed(w, h)) => (*w, *h),
+                        None => (0.0, 0.0),
+                    };
+                    Size { width: known.width.unwrap_or(w), height: known.height.unwrap_or(h) }
+                },
+            )
         })
         .map_err(|e| Error::Layout(e.to_string()))?;
         let mut root = write(&tree, &built, &self.root, (0, 0))?;
-        root.rect.x = 0;
-        root.rect.y = 0;
-        expand(&mut root, theme.descriptions, theme.templates);
+        if !self.root.style.placement.absolute {
+            root.rect.x = 0;
+            root.rect.y = 0;
+        }
         Ok(root)
     }
 }

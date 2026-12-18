@@ -46,7 +46,7 @@ pub enum Scale {
 }
 
 impl Scale {
-    fn parse(v: Option<&str>) -> Self {
+    pub fn parse(v: Option<&str>) -> Self {
         match v {
             Some("move") => Scale::Move,
             Some("strech" | "stretch") => Scale::Stretch,
@@ -55,9 +55,19 @@ impl Scale {
             _ => Scale::Fixed,
         }
     }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Scale::Fixed => "fixed",
+            Scale::Move => "move",
+            Scale::Stretch => "stretch",
+            Scale::Tiled => "tiled",
+            Scale::Center => "center",
+        }
+    }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SkinEntity {
     pub name: Box<str>,
     pub colorize: bool,
@@ -66,20 +76,27 @@ pub struct SkinEntity {
     pub vertical: Scale,
 }
 
-#[derive(Debug, Clone)]
-struct SkinLayout {
-    entities: Vec<SkinEntity>,
-    size: (i32, i32),
+#[derive(Debug, Clone, PartialEq)]
+pub struct SkinLayout {
+    pub entities: Vec<SkinEntity>,
+    pub size: (i32, i32),
 }
 
-#[derive(Debug, Clone)]
-struct Template {
-    asset: Box<str>,
-    sources: AHashMap<Box<str>, Rect>,
+impl SkinLayout {
+    pub fn new(entities: Vec<SkinEntity>) -> Self {
+        let size = entities.iter().fold((0, 0), |(w, h), e| (w.max(e.region.x + e.region.w), h.max(e.region.y + e.region.h)));
+        Self { entities, size }
+    }
 }
 
-type StateMap = AHashMap<Box<str>, (Box<str>, Box<str>)>;
-type StateList = Vec<(Box<str>, Box<str>, Box<str>)>;
+#[derive(Debug, Clone, PartialEq)]
+pub struct Template {
+    pub asset: Box<str>,
+    pub sources: AHashMap<Box<str>, Rect>,
+}
+
+pub type StateMap = AHashMap<Box<str>, (Box<str>, Box<str>)>;
+pub type StateList = Vec<(Box<str>, Box<str>, Box<str>)>;
 
 fn state_list(e: &Element) -> StateList {
     e.child("states")
@@ -93,21 +110,21 @@ fn state_map(e: &Element) -> StateMap {
     state_list(e).into_iter().map(|(name, layout, template)| (name, (layout, template))).collect()
 }
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Description {
     pub asset: Box<str>,
     pub window_layout: Option<Box<str>>,
     pub color: Option<u32>,
     pub layout: Option<Box<str>>,
-    states: StateMap,
+    pub states: StateMap,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Skin {
     pub asset: Box<str>,
-    states: StateList,
-    templates: AHashMap<Box<str>, Template>,
-    layouts: AHashMap<Box<str>, SkinLayout>,
+    pub states: StateList,
+    pub templates: AHashMap<Box<str>, Template>,
+    pub layouts: AHashMap<Box<str>, SkinLayout>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -151,7 +168,7 @@ impl Skin {
             .collect();
         let resolve = |a: &str| a.strip_prefix('$').map_or(a, |k| variables.get(k).copied().unwrap_or(a)).to_string();
         let states = state_list(&root);
-        let templates: AHashMap<Box<str>, Template> = root
+        let templates: Vec<(Box<str>, Template)> = root
             .child("templates")
             .into_iter()
             .flat_map(|t| t.children_named("template"))
@@ -170,29 +187,30 @@ impl Skin {
             .into_iter()
             .flat_map(|l| l.children_named("layout"))
             .filter_map(|l| {
-                let mut size = (0, 0);
                 let entities = l
                     .child("entities")
                     .into_iter()
                     .flat_map(|e| e.children_named("entity"))
                     .filter_map(|e| {
-                        let region = Rect::from_element(e, &variables)?;
-                        size = (size.0.max(region.x + region.w), size.1.max(region.y + region.h));
                         let scale = e.child("scale");
                         Some(SkinEntity {
                             name: e.attr("name")?.into(),
                             colorize: e.attr("colorize") != Some("false"),
-                            region,
+                            region: Rect::from_element(e, &variables)?,
                             horizontal: Scale::parse(scale.and_then(|s| s.attr("horizontal"))),
                             vertical: Scale::parse(scale.and_then(|s| s.attr("vertical"))),
                         })
                     })
                     .collect();
-                Some((l.attr("name")?.into(), SkinLayout { entities, size }))
+                Some((l.attr("name")?.into(), SkinLayout::new(entities)))
             })
             .collect();
-        let asset = templates.values().next().map(|t| t.asset.clone()).unwrap_or_default();
-        Ok(Self { asset, states, templates, layouts })
+        Ok(Self::new(states, templates, layouts))
+    }
+
+    pub fn new(states: StateList, templates: Vec<(Box<str>, Template)>, layouts: AHashMap<Box<str>, SkinLayout>) -> Self {
+        let asset = templates.iter().map(|(_, t)| t.asset.clone()).find(|a| !a.is_empty()).unwrap_or_default();
+        Self { asset, states, templates: templates.into_iter().collect(), layouts }
     }
 
     fn resolve(&self, description: Option<&Description>, state: State) -> Option<(&Template, &SkinLayout)> {
@@ -255,7 +273,7 @@ impl Skin {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Descriptions {
     skins: AHashMap<(Box<str>, i32), Description>,
 }
@@ -283,8 +301,20 @@ impl Descriptions {
         Ok(Self { skins })
     }
 
+    pub fn insert(&mut self, kind: &str, style: i32, description: Description) {
+        self.skins.insert((kind.into(), style), description);
+    }
+
+    pub fn entries(&self) -> impl Iterator<Item = (&str, i32, &Description)> {
+        self.skins.iter().map(|((kind, style), d)| (&**kind, *style, d))
+    }
+
     pub fn get(&self, kind: &str, style: i32) -> Option<&Description> {
         self.skins.get(&(Box::from(kind), style)).or_else(|| self.skins.get(&(Box::from(kind), 0)))
+    }
+
+    pub fn has_kind(&self, kind: &str) -> bool {
+        self.skins.keys().any(|(k, _)| &**k == kind)
     }
 
     pub fn skin_asset(&self, kind: &str, style: i32) -> Option<&str> {

@@ -66,13 +66,32 @@ fn element(start: &BytesStart) -> Result<Element, Error> {
     Ok(Element { tag: tag.into(), attrs, children: Vec::new() })
 }
 
+fn flush(pending: &mut String, stack: &mut [Element]) {
+    let text = collapse(pending);
+    pending.clear();
+    if let (Some(parent), false) = (stack.last_mut(), text.is_empty()) {
+        parent.children.push(Content::Text(text));
+    }
+}
+
+fn reference(name: &str, char_ref: Option<char>) -> Result<String, Error> {
+    if let Some(c) = char_ref {
+        return Ok(c.to_string());
+    }
+    quick_xml::escape::resolve_predefined_entity(name).map(str::to_string).ok_or_else(|| Error::Html(format!("unknown entity &{name};")))
+}
+
 pub fn parse(source: &str) -> Result<Vec<Element>, Error> {
     let mut reader = Reader::from_str(source);
-    reader.config_mut().trim_text(true);
     let mut stack: Vec<Element> = Vec::new();
     let mut roots = Vec::new();
+    let mut pending = String::new();
     loop {
-        match reader.read_event().map_err(|e| Error::Html(e.to_string()))? {
+        let event = reader.read_event().map_err(|e| Error::Html(e.to_string()))?;
+        if !matches!(event, Event::Text(_) | Event::GeneralRef(_)) {
+            flush(&mut pending, &mut stack);
+        }
+        match event {
             Event::Start(start) => stack.push(element(&start)?),
             Event::Empty(start) => {
                 let done = element(&start)?;
@@ -91,12 +110,9 @@ pub fn parse(source: &str) -> Result<Vec<Element>, Error> {
                     None => roots.push(done),
                 }
             }
-            Event::Text(text) => {
-                let text = text.xml_content(quick_xml::XmlVersion::Implicit1_0);
-                let text = collapse(&text);
-                if let (Some(parent), false) = (stack.last_mut(), text.is_empty()) {
-                    parent.children.push(Content::Text(text));
-                }
+            Event::Text(text) => pending.push_str(&text.xml_content(quick_xml::XmlVersion::Implicit1_0)),
+            Event::GeneralRef(r) => {
+                pending.push_str(&reference(r.as_ref(), r.resolve_char_ref().map_err(|e| Error::Html(e.to_string()))?)?)
             }
             Event::Eof => break,
             _ => {}
@@ -122,6 +138,12 @@ mod tests {
         let p = window.elements().next().unwrap();
         assert_eq!((p.attr("name"), p.text().as_str()), (Some("info"), "two words"));
         assert_eq!(window.elements().count(), 2);
+    }
+
+    #[test]
+    fn resolves_entities_inside_text() {
+        let roots = parse("<p>&lt;b&gt; &amp; &#65;</p>").unwrap();
+        assert_eq!(roots[0].text(), "<b> & A");
     }
 
     #[test]

@@ -10,16 +10,18 @@ pub struct Declaration {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Compound {
     pub tag: Option<Box<str>>,
+    pub ids: Vec<Box<str>>,
     pub classes: Vec<Box<str>>,
-    pub names: Vec<Box<str>>,
+    pub attributes: Vec<(Box<str>, Box<str>)>,
     pub state: Option<Box<str>>,
     pub root: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
+    pub base: bool,
     pub selector: Vec<Compound>,
-    pub specificity: (u16, u16),
+    pub specificity: (u16, u16, u16),
     pub order: usize,
     pub declarations: Vec<Declaration>,
 }
@@ -49,7 +51,7 @@ fn compound(text: &str) -> Result<Compound, Error> {
     }
     let mut c = Compound::default();
     let mut rest = text;
-    let tag_end = rest.find(['.', '[', ':']).unwrap_or(rest.len());
+    let tag_end = rest.find(['.', '[', ':', '#']).unwrap_or(rest.len());
     if tag_end > 0 && &rest[..tag_end] != "*" {
         if !rest[..tag_end].chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-' || ch == '_') {
             return Err(invalid());
@@ -58,13 +60,15 @@ fn compound(text: &str) -> Result<Compound, Error> {
     }
     rest = &rest[tag_end..];
     while !rest.is_empty() {
-        let end = rest[1..].find(['.', '[', ':']).map_or(rest.len(), |i| i + 1);
+        let end = rest[1..].find(['.', '[', ':', '#']).map_or(rest.len(), |i| i + 1);
         let (part, tail) = rest.split_at(end);
         match part.as_bytes()[0] {
             b'.' => c.classes.push(part[1..].into()),
+            b'#' => c.ids.push(part[1..].into()),
             b'[' => {
-                let inner = part.strip_prefix("[name=").and_then(|p| p.strip_suffix(']')).ok_or_else(invalid)?;
-                c.names.push(inner.trim_matches(['"', '\'']).into());
+                let inner = part.strip_prefix('[').and_then(|p| p.strip_suffix(']')).ok_or_else(invalid)?;
+                let (key, value) = inner.split_once('=').ok_or_else(invalid)?;
+                c.attributes.push((key.trim().into(), value.trim().trim_matches(['"', '\'']).into()));
             }
             b':' if STATES.contains(&&part[1..]) => c.state = Some(part[1..].into()),
             _ => return Err(invalid()),
@@ -74,7 +78,7 @@ fn compound(text: &str) -> Result<Compound, Error> {
     Ok(c)
 }
 
-fn declarations(block: &str) -> Result<Vec<Declaration>, Error> {
+pub fn declarations(block: &str) -> Result<Vec<Declaration>, Error> {
     block
         .split(';')
         .map(str::trim)
@@ -95,10 +99,11 @@ pub fn parse(source: &str) -> Result<Sheet, Error> {
         let decls = declarations(&rest[open + 1..close])?;
         for selector in rest[..open].split(',').map(str::trim).filter(|s| !s.is_empty()) {
             let parts = selector.split_whitespace().map(compound).collect::<Result<Vec<_>, _>>()?;
-            let ids = parts.iter().map(|c| c.classes.len() + c.names.len() + usize::from(c.state.is_some())).sum::<usize>();
+            let ids = parts.iter().map(|c| c.ids.len()).sum::<usize>();
+            let classes = parts.iter().map(|c| c.classes.len() + c.attributes.len() + usize::from(c.state.is_some())).sum::<usize>();
             let tags = parts.iter().filter(|c| c.tag.is_some()).count();
             let order = sheet.rules.len();
-            sheet.rules.push(Rule { selector: parts, specificity: (ids as u16, tags as u16), order, declarations: decls.clone() });
+            sheet.rules.push(Rule { base: false, selector: parts, specificity: (ids as u16, classes as u16, tags as u16), order, declarations: decls.clone() });
         }
         rest = &rest[close + 1..];
     }
@@ -109,6 +114,11 @@ pub fn parse(source: &str) -> Result<Sheet, Error> {
 }
 
 impl Sheet {
+    pub fn layered(base: Sheet, author: Sheet) -> Sheet {
+        let rules = base.rules.into_iter().map(|r| Rule { base: true, ..r }).chain(author.rules);
+        Sheet { rules: rules.enumerate().map(|(order, r)| Rule { order, ..r }).collect() }
+    }
+
     pub fn variables(&self) -> impl Iterator<Item = &Declaration> {
         self.rules.iter().filter(|r| r.selector.iter().any(|c| c.root)).flat_map(|r| &r.declarations)
     }
@@ -133,8 +143,9 @@ impl Compound {
     fn matches(&self, element: &Element) -> bool {
         !self.root
             && self.tag.as_deref().is_none_or(|t| t == &*element.tag)
+            && self.ids.iter().all(|i| element.attr("id") == Some(i))
             && self.classes.iter().all(|c| element.classes().any(|e| e == &**c))
-            && self.names.iter().all(|n| element.attr("name") == Some(n))
+            && self.attributes.iter().all(|(k, v)| element.attr(k) == Some(v))
     }
 }
 
@@ -162,8 +173,8 @@ mod tests {
     fn parses_rules_selector_lists_and_specificity() {
         let sheet = parse("/* c */ footer button, .x[name=ok]:hover { width: 60px; height: 21px }").unwrap();
         assert_eq!(sheet.rules.len(), 2);
-        assert_eq!(sheet.rules[0].specificity, (0, 2));
-        assert_eq!(sheet.rules[1].specificity, (3, 0));
+        assert_eq!(sheet.rules[0].specificity, (0, 0, 2));
+        assert_eq!(sheet.rules[1].specificity, (0, 3, 0));
         assert_eq!(sheet.rules[1].state(), Some("hover"));
         assert_eq!(&*sheet.rules[0].declarations[1].value, "21px");
     }
@@ -177,6 +188,12 @@ mod tests {
         assert!(rule("footer ui-button").matches(button, &[footer]));
         assert!(rule(".thick[name=ok]").matches(button, &[footer]));
         assert!(!rule("section ui-button").matches(button, &[footer]));
+        let roots = html::parse("<ui-label id=\"_BTN_TEXT\"/>").unwrap();
+        assert!(rule("#_BTN_TEXT").matches(&roots[0], &[]));
+        let roots = html::parse("<input type=\"checkbox\"/>").unwrap();
+        assert!(rule("input[type=checkbox]").matches(&roots[0], &[]));
+        assert!(!rule("input[type=radio]").matches(&roots[0], &[]));
+        assert_eq!(rule("#_BTN_TEXT").specificity, (1, 0, 0));
     }
 
     #[test]

@@ -7,6 +7,7 @@ pub mod html;
 pub mod layout;
 pub mod style;
 pub mod tags;
+pub mod theme;
 
 pub use components::Templates;
 pub use document::Document;
