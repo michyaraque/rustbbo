@@ -1,4 +1,4 @@
-use super::color::WHITE;
+use super::hsl::WHITE;
 
 const BACKGROUND_ONLY_EFFECT: i32 = 2;
 const MIN_PARTS: usize = 5;

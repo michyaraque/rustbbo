@@ -46,7 +46,7 @@ impl ModuleDef<Client> for Notifications {
 }
 
 fn link_event(link: &str) -> Option<Event> {
-    if let Some(menu) = crate::modules::game_wired_menu::MenuLink::parse(link) {
+    if let Some(menu) = crate::modules::game_wired::menu::MenuLink::parse(link) {
         return Some(Event::WiredMenu(menu));
     }
     let rest = link.strip_prefix(ACHIEVEMENTS_LINK)?;

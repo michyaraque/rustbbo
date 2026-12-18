@@ -91,7 +91,7 @@ pub enum Event {
     OpenCatalogOffer { offer_id: i32 },
     ClientLink(String),
     RentConfirmation { furni_id: i32, buyout: bool },
-    WiredMenu(crate::modules::game_wired_menu::MenuLink),
+    WiredMenu(crate::modules::game_wired::menu::MenuLink),
     UseHabbicon { room_index: i32, habbicon_id: i32 },
     WiredMenuButtonChanged,
     OpenAvatarEditor,

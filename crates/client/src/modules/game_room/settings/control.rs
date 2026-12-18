@@ -5,7 +5,7 @@ use ui::window::Window;
 use super::confirm::{Confirm, ConfirmAction, ConfirmClick};
 use super::info::{self, Flags, InfoClick, InfoView};
 use super::save::{Field, Tab};
-use super::settings::{self, RowTemplates, SettingsClick};
+use super::editor::{self, RowTemplates, SettingsClick};
 use super::users::UserList;
 use super::{Focused, NAME, RoomSettings};
 use crate::content::UiContent;
@@ -232,7 +232,7 @@ impl RoomSettings {
             return;
         }
         if let Some(path) = self.editor.as_ref().filter(|e| e.form.window.accepts(frame, x, y)).and_then(|e| e.form.window.hit(x, y)) {
-            let click = self.editor.as_ref().and_then(|e| settings::classify(&e.form, &path));
+            let click = self.editor.as_ref().and_then(|e| editor::classify(&e.form, &path));
             if let Some(click) = click {
                 self.click_settings(ctx, click);
             }

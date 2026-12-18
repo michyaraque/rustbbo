@@ -11,7 +11,7 @@ use self::view::{Click, StickieWindow, TEXT_FIELD};
 use crate::host::{Client, Ctx, Event, Focus, Frame, State};
 use crate::windows::WindowPainter;
 
-pub const NAME: &str = "game_stickies";
+pub const NAME: &str = "game_furni_stickies";
 const MODERATOR: i32 = 5;
 const LINE_PROBE: &str = "x";
 
@@ -23,7 +23,7 @@ pub struct Stickies {
 
 impl ModuleDef<Client> for Stickies {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Sticky note widget for post-its and spam walls").deps(&["game_room", "game_wall_items"]).layer(89);
+        Manifest::new(NAME).describe("Sticky note widget for post-its and spam walls").deps(&["game_room", "game_furni_wall_items"]).layer(89);
 }
 
 fn controller(state: &State) -> bool {
