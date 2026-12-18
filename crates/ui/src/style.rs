@@ -7,14 +7,19 @@ pub enum DynamicStyle {
     Button,
 }
 
+const NAMES: [(DynamicStyle, &str); 3] = [
+    (DynamicStyle::LiftedHover, "lifted_hover"),
+    (DynamicStyle::BrightnessAndShadowUnder, "brightness_and_shadow_under"),
+    (DynamicStyle::Button, "button"),
+];
+
 impl DynamicStyle {
     pub fn parse(name: &str) -> Option<Self> {
-        match name {
-            "lifted_hover" => Some(Self::LiftedHover),
-            "brightness_and_shadow_under" => Some(Self::BrightnessAndShadowUnder),
-            "button" => Some(Self::Button),
-            _ => None,
-        }
+        NAMES.iter().find(|(_, n)| *n == name).map(|(style, _)| *style)
+    }
+
+    pub fn name(self) -> &'static str {
+        NAMES.iter().find(|(style, _)| *style == self).map_or("", |(_, n)| n)
     }
 }
 

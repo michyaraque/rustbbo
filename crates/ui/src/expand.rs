@@ -30,6 +30,18 @@ impl Templates {
         Ok(())
     }
 
+    pub fn insert_nodes(&mut self, name: &str, size: Rect, nodes: Vec<Node>) {
+        self.templates.insert(name.into(), WindowTemplate { size, nodes });
+    }
+
+    pub fn get(&self, name: &str) -> Option<(Rect, &[Node])> {
+        self.templates.get(name).map(|t| (t.size, t.nodes.as_slice()))
+    }
+
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.templates.keys().map(|k| &**k)
+    }
+
     pub fn layout_size(&self, descriptions: &Descriptions, kind: &str, style: i32) -> Option<Rect> {
         let name = descriptions.get(kind, style)?.window_layout.as_deref()?;
         self.templates.get(name).map(|t| t.size)

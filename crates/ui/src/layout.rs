@@ -103,7 +103,7 @@ pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
     }
 }
 
-fn localize_tool_tip(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
+pub fn localize_tool_tip(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
     let decoded = percent_decode(text);
     match decoded.strip_prefix("${") {
         Some(rest) if !rest.contains('}') => {
@@ -400,7 +400,12 @@ mod tests {
 
     #[test]
     fn colorize_recolours_internal_colorize_parts_only() {
-        let tagged = |tags: &[&str], children: Vec<Node>| Node { tags: tags.iter().map(|t| (*t).into()).collect(), children, color: Some(1), ..Node::default() };
+        let tagged = |tags: &[&str], children: Vec<Node>| Node {
+            tags: tags.iter().map(|t| (*t).into()).collect(),
+            children,
+            color: Some(1),
+            ..Node::default()
+        };
         let skin = tagged(&["_INTERNAL"], vec![tagged(&["_INTERNAL", "_COLORIZE"], Vec::new())]);
         let content = tagged(&["_COLORIZE"], Vec::new());
         let mut frame = Node { children: vec![tagged(&["_INTERNAL", "_COLORIZE"], Vec::new()), skin, content], ..Node::default() };
