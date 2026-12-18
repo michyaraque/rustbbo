@@ -284,7 +284,8 @@ impl Module<Client> for RoomTools {
         let state = &mut *ctx.state;
         let Some(window) = self.window.as_ref() else { return };
         if let Some(bg) = window.rect_of(if self.collapsed { "side_bar_expand" } else { "window_bg" }) {
-            state.ui.claim_rect(bg, ui::window::Pointer::Arrow);
+            let (mx, my) = state.ui.mouse;
+            state.ui.claim_rect(bg, window.pointer_at(mx, my).unwrap_or(ui::window::Pointer::Arrow));
         }
         let toolbar_top = window.origin.1 + window.root.rect.y;
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
