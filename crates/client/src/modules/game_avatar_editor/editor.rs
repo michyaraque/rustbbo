@@ -3,7 +3,8 @@ use avatar::kind::PartKind;
 use proto::messages::{HotLook, NftWardrobeItem, NftWardrobeSelection, OutfitData};
 
 use super::category::{CategoryData, ItemKind, Rules};
-use super::figure::{EditorFigure, Gender, NO_EFFECT, PREVIEW_DIRECTION};
+use super::effects::EditorEffects;
+use super::figure::{EditorFigure, Gender, PREVIEW_DIRECTION};
 use super::parts::{Generation, PartsModel, PartsTab, Tab, TabImage};
 use super::wardrobe::{HotLooks, Membership, Nfts, Wardrobe};
 
@@ -20,6 +21,7 @@ pub enum Request {
     SaveWardrobe { slot: i32, figure: String, gender: Gender },
     ClubCenter,
     CatalogPage(String),
+    SelectEffect(i32),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -104,6 +106,7 @@ pub struct Editor {
     pub changed: bool,
     pub preview_changed: bool,
     hot_looks_viewed: bool,
+    pub effects: EditorEffects,
 }
 
 impl Editor {
@@ -140,6 +143,7 @@ impl Editor {
             changed: true,
             preview_changed: true,
             hot_looks_viewed: false,
+            effects: EditorEffects::default(),
         }
     }
 
@@ -202,7 +206,7 @@ impl Editor {
     }
 
     pub fn close(&mut self) {
-        self.figures[self.gender as usize].effect = NO_EFFECT;
+        self.figures[self.gender as usize].effect = self.effects.last_activated();
         self.preview_changed = true;
         self.open = false;
     }
@@ -241,7 +245,29 @@ impl Editor {
         for model in &mut self.parts {
             model.reset();
         }
+        self.reset_effects();
         self.changed = true;
+    }
+
+    pub fn reset_effects(&mut self) {
+        let gender = self.gender as usize;
+        if self.effects.reset(&mut self.figures[gender].effect) {
+            self.preview_changed = true;
+        }
+        self.changed = true;
+    }
+
+    pub fn select_effect(&mut self, index: usize) {
+        let gender = self.gender as usize;
+        if self.effects.choose(Some(index), &mut self.figures[gender].effect) {
+            self.preview_changed = true;
+        }
+        self.changed = true;
+    }
+
+    pub fn set_figure_effect(&mut self, kind: i32) {
+        self.figure_mut().effect = kind;
+        self.preview_changed = true;
     }
 
     pub fn update(&mut self, session: &Session) {
@@ -382,7 +408,7 @@ impl Editor {
     fn show_effects(&mut self) {
         self.grid.visible = true;
         self.grid.content = Some(GridContent::Effects);
-        self.grid.empty = true;
+        self.grid.empty = self.effects.show();
         self.grid.palettes = [false, false];
     }
 
@@ -538,6 +564,9 @@ impl Editor {
         }
         if self.has_nft_outfit() {
             self.nfts.current_token = None;
+        }
+        if self.effects.take_change() {
+            self.requests.push(Request::SelectEffect(self.figure().effect));
         }
     }
 

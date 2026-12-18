@@ -1,4 +1,6 @@
 mod row;
+#[cfg(test)]
+mod tests;
 mod widget;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -11,6 +13,7 @@ use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
 const WHEEL_STEP: i32 = 20;
+const NO_EFFECT: i32 = -1;
 
 #[derive(Default)]
 pub struct Effects {
@@ -85,6 +88,17 @@ impl Effects {
         self.open(ctx);
     }
 
+    fn choose(&mut self, ctx: &mut Ctx, kind: i32) {
+        let mut out = Vec::new();
+        if kind == NO_EFFECT {
+            ctx.state.avatar_effects.stop_using_all(true, true, &mut out);
+        } else {
+            ctx.state.avatar_effects.use_effect(kind, &mut out);
+        }
+        send(ctx, out);
+        self.open(ctx);
+    }
+
     fn create(&mut self, ctx: &Ctx) {
         if flag(ctx, "memenu.effects.widget.disabled") {
             return;
@@ -112,6 +126,7 @@ impl Module<Client> for Effects {
                 send(ctx, out);
             }
             Event::RequestEffects => self.open(ctx),
+            Event::SelectAvatarEffect(kind) => self.choose(ctx, kind),
             _ => {}
         }
         let Some(widget) = self.widget.as_mut().filter(|w| w.window.visible) else { return };
