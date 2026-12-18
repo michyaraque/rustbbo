@@ -813,7 +813,10 @@ impl Module<Client> for Inventory {
         match event {
             Event::ClientLink(link) => self.link(ctx, link),
             Event::Toolbar(ToolbarIcon::Inventory) => {
-                self.toggle(ctx);
+                match self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id()) {
+                    Some(id) if ctx.state.ui.hidden_by_others(id) => ctx.state.ui.activate(id),
+                    _ => self.toggle(ctx),
+                }
                 self.popup = None;
             }
             &Event::Click { x, y } => {
