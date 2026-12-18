@@ -318,7 +318,7 @@ impl RoomSettings {
             }
             SettingsClick::Menu(menu) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
-                self.popup = DropPopup::open(&boot.content.ui, &editor.form.window, menu);
+                self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &editor.form.window, menu, ctx.state.ui.desktop);
             }
             SettingsClick::Delete => self.delete(ctx),
             SettingsClick::RemoveAllRights => {

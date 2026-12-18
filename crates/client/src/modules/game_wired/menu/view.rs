@@ -648,7 +648,7 @@ impl View {
                     )),
                     Some(SettingsAction::OpenMenu(menu)) => {
                         if let Some(boot) = env.ctx.state.boot.clone() {
-                            self.popup = DropPopup::open(&boot.content.ui, &self.window, menu);
+                            self.popup = DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &self.window, menu, env.ctx.state.ui.desktop);
                         }
                         None
                     }

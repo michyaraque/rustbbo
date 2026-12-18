@@ -262,7 +262,7 @@ impl WiredMenu {
                 match self.logs.click(&mut env, &path) {
                     Some(LogsAction::OpenMenu(menu)) => {
                         if let Some(w) = self.logs.view.as_ref() {
-                            self.menu = DropPopup::open(&boot.content.ui, &w.window, menu).map(|p| (Win::Logs, p));
+                            self.menu = DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &w.window, menu, env.ctx.state.ui.desktop).map(|p| (Win::Logs, p));
                         }
                     }
                     Some(LogsAction::FocusInput(PAGE_INPUT, text)) => {
@@ -281,7 +281,7 @@ impl WiredMenu {
                 match self.owners.click(&mut env, &path) {
                     Some(OwnersAction::OpenMenu(menu)) => {
                         if let Some(w) = self.owners.view.as_ref() {
-                            self.menu = DropPopup::open(&boot.content.ui, &w.window, menu).map(|p| (Win::Owners, p));
+                            self.menu = DropPopup::open(&boot.content.ui, &mut env.ctx.state.text, &w.window, menu, env.ctx.state.ui.desktop).map(|p| (Win::Owners, p));
                         }
                     }
                     Some(OwnersAction::FocusInput(text)) => {

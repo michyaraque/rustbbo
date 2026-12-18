@@ -45,22 +45,19 @@ impl Navigator {
 
     pub(super) fn pick_filter(&mut self, x: i32, y: i32) -> bool {
         let Some(popup) = self.filter_popup.take() else { return false };
-        let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
-        if let (Some(index), Some(view)) = (picked, self.view.as_mut()) {
+        if let (Some(index), Some(view)) = (crate::dropdown::picked(&popup, x, y), self.view.as_mut()) {
             view.set_filter(index, &self.typed);
         }
         popup.contains(x, y)
     }
 
-    pub(super) fn open_filter(&mut self, ctx: &Ctx) {
-        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.as_ref()) else { return };
+    pub(super) fn open_filter(&mut self, ctx: &mut Ctx) {
+        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.clone()) else { return };
         let (Some(menu), Some(rect)) = (view.window.root.find("filter_type_drop_menu"), view.window.rect_of("filter_type_drop_menu"))
         else {
             return;
         };
-        let mut popup = drop_list(&boot.content.ui, menu, view.filter_index);
-        popup.origin = (rect.x, rect.y + rect.h);
-        popup.arrange();
+        let popup = drop_list(&boot.content.ui, &mut ctx.state.text, menu, rect, Some(view.filter_index), ctx.state.ui.desktop);
         self.filter_popup = Some(popup);
     }
 

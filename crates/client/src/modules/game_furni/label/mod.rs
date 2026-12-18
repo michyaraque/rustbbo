@@ -120,7 +120,7 @@ impl FurniLabelWidget {
             }
             Click::Menu(menu) => {
                 if let Some(boot) = ctx.state.boot.clone() {
-                    settings.popup = DropPopup::open(&boot.content.ui, &settings.window, menu);
+                    settings.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &settings.window, menu, ctx.state.ui.desktop);
                 }
             }
             Click::Nothing => {}

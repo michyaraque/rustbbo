@@ -258,41 +258,54 @@ fn draw_html(cache: &mut TextCache, out: &mut DrawList, rect: Rect, html: &str, 
     }
 }
 
-const DROP_ITEM_HEIGHT: i32 = 18;
-const DROP_BACKGROUND: u32 = 0xFFFFFF;
+const DROP_ITEM: &str = "dropmenu_item";
 
-pub fn drop_list(ui: &UiContent, menu: &Node, selected: usize) -> ui::window::Window {
-    let width = menu.rect.w;
-    let items: Vec<Node> = menu
+pub fn drop_list(
+    ui: &UiContent,
+    text: &mut TextCache,
+    menu: &Node,
+    at: Rect,
+    selected: Option<usize>,
+    desktop: (i32, i32),
+) -> ui::window::Window {
+    let size = ui.templates.layout_size(&ui.theme.descriptions, DROP_ITEM, menu.style).unwrap_or_default();
+    let items = menu
         .items
         .iter()
         .enumerate()
         .map(|(i, caption)| {
             let mut item = Node {
-                kind: "dropmenu_item".into(),
-                name: format!("item_{i}").into(),
-                rect: ui::skin::Rect::new(0, i as i32 * DROP_ITEM_HEIGHT, width, DROP_ITEM_HEIGHT),
-                params: ui::param::INPUT_PROCESSOR,
+                kind: DROP_ITEM.into(),
+                name: ui::dropmenu::item_name(i).into(),
+                rect: Rect::new(0, 0, size.w, size.h),
+                params: ui::param::INPUT_PROCESSOR | ui::param::EXPAND_TO_CHILDREN,
                 style: menu.style,
-                caption: caption.clone(),
+                caption: ui::dropmenu::item_text(caption),
                 ..Node::default()
             };
             ui::expand::expand(&mut item, &ui.theme.descriptions, &ui.templates);
-            if i == selected {
-                item.state = ui::skin::State::Selected;
-            }
-            item
+            let mut window = ui::window::Window::new(item);
+            autosize(&mut window, ui, text);
+            window.root
         })
         .collect();
-    let height = items.len() as i32 * DROP_ITEM_HEIGHT;
-    let root = Node {
-        rect: ui::skin::Rect::new(0, 0, width, height),
-        background: true,
-        color: Some(DROP_BACKGROUND),
-        children: items,
+    let mut view = Node {
+        kind: menu.kind.clone(),
+        rect: at,
+        params: ui::param::EXPAND_TO_CHILDREN,
+        style: menu.style,
+        color: menu.color,
         ..Node::default()
     };
-    ui::window::Window::new(root)
+    ui::expand::expand(&mut view, &ui.theme.descriptions, &ui.templates);
+    ui::dropmenu::expand_view(&mut view, items, selected, Rect::new(0, 0, desktop.0, desktop.1));
+    let origin = (view.rect.x, view.rect.y);
+    view.rect.x = 0;
+    view.rect.y = 0;
+    let mut window = ui::window::Window::new(view).in_context(ui::window::Context::Popups);
+    window.origin = origin;
+    window.arrange();
+    window
 }
 
 pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {

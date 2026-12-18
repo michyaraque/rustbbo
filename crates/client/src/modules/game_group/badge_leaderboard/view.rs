@@ -184,19 +184,6 @@ fn restyle(node: &mut Node, from: i32, to: i32, root: bool) {
     }
 }
 
-pub fn widen_menu(popup: &mut Window, widths: &[i32]) {
-    let widest = widths.iter().copied().max().unwrap_or(0);
-    if widest <= popup.root.rect.w {
-        return;
-    }
-    let grow = widest - popup.root.rect.w;
-    popup.root.rect.w = widest;
-    for item in &mut popup.root.children {
-        item.resize(item.rect.w + grow, item.rect.h);
-    }
-    popup.arrange();
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

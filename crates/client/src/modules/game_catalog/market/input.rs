@@ -87,9 +87,10 @@ impl Market {
         self.changed = true;
     }
 
-    fn open_menu(&mut self, ctx: &Ctx, window: &Window, menu: &'static str) {
-        let Some(boot) = ctx.state.boot.as_ref() else { return };
-        self.popup = DropPopup::open(&boot.content.ui, window, menu);
+    fn open_menu(&mut self, ctx: &mut Ctx, window: &Window, menu: &'static str) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let desktop = ctx.state.ui.desktop;
+        self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, window, menu, desktop);
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, window: &mut Window, path: &[String]) -> bool {

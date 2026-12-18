@@ -191,7 +191,7 @@ impl FloorPlanEditor {
             Click::Menu(menu) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 if let Some(view) = self.view.as_ref() {
-                    self.popup = DropPopup::open(&boot.content.ui, &view.window, menu);
+                    self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &view.window, menu, ctx.state.ui.desktop);
                 }
             }
         }

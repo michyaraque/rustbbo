@@ -510,19 +510,16 @@ impl Groups {
         }
     }
 
-    fn open_type_menu(&mut self, ctx: &Ctx) {
-        let (Some(window), Some(boot)) = (self.members.window.as_ref(), ctx.state.boot.as_ref()) else { return };
+    fn open_type_menu(&mut self, ctx: &mut Ctx) {
+        let (Some(window), Some(boot)) = (self.members.window.as_ref(), ctx.state.boot.clone()) else { return };
         let (Some(menu), Some(rect)) = (window.root.find("type_drop_menu"), window.rect_of("type_drop_menu")) else { return };
-        let mut popup = drop_list(&boot.content.ui, menu, self.search.selection);
-        popup.origin = (rect.x, rect.y + rect.h);
-        popup.arrange();
-        self.search.menu = Some(popup);
+        let desktop = ctx.state.ui.desktop;
+        self.search.menu = Some(drop_list(&boot.content.ui, &mut ctx.state.text, menu, rect, Some(self.search.selection), desktop));
     }
 
     fn pick_type(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(popup) = self.search.menu.take() else { return false };
-        let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
-        if let Some(index) = picked {
+        if let Some(index) = crate::dropdown::picked(&popup, x, y) {
             self.search.selection = index;
             let caption = self
                 .members

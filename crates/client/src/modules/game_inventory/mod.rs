@@ -374,7 +374,7 @@ impl Inventory {
 
     fn pick_popup(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some((menu, popup)) = self.popup.take() else { return false };
-        let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
+        let picked = crate::dropdown::picked(&popup, x, y);
         if let Some(index) = picked
             && self.view.as_mut().is_some_and(|v| v.select(menu, index))
         {
@@ -383,15 +383,13 @@ impl Inventory {
         popup.contains(x, y)
     }
 
-    fn open_menu(&mut self, ctx: &Ctx, menu: Menu) {
-        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.as_ref()) else { return };
+    fn open_menu(&mut self, ctx: &mut Ctx, menu: Menu) {
+        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.clone()) else { return };
         if !view.menu_enabled(menu) {
             return;
         }
         let (Some(node), Some(rect)) = (view.menu(menu), view.menu_rect(menu)) else { return };
-        let mut popup = drop_list(&boot.content.ui, node, ui::dropmenu::selection(node).unwrap_or(usize::MAX));
-        popup.origin = (rect.x, rect.y + rect.h);
-        popup.arrange();
+        let popup = drop_list(&boot.content.ui, &mut ctx.state.text, node, rect, ui::dropmenu::selection(node), ctx.state.ui.desktop);
         self.popup = Some((menu, popup));
     }
 

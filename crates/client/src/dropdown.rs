@@ -1,9 +1,8 @@
-use ui::window::{Context, Window, WindowId};
+use ui::window::{Window, WindowId};
 
 use crate::content::UiContent;
+use crate::engine::text::TextCache;
 use crate::windows::drop_list;
-
-const ITEM_PREFIX: &str = "item_";
 
 pub trait Menus {
     const MENUS: &'static [&'static str];
@@ -40,16 +39,18 @@ pub struct DropPopup {
 }
 
 impl DropPopup {
-    pub fn open(ui: &UiContent, owner: &Window, menu: &'static str) -> Option<Self> {
+    pub fn open(ui: &UiContent, text: &mut TextCache, owner: &Window, menu: &'static str, desktop: (i32, i32)) -> Option<Self> {
         let node = owner.root.find(menu)?;
         let rect = owner.rect_of(menu)?;
-        let mut window = drop_list(ui, node, ui::dropmenu::selection(node).unwrap_or(usize::MAX)).in_context(Context::Popups);
-        window.origin = (rect.x, rect.y + rect.h);
-        window.arrange();
+        let window = drop_list(ui, text, node, rect, ui::dropmenu::selection(node), desktop);
         Some(Self { owner: owner.id(), menu, window })
     }
 
     pub fn picked(&self, x: i32, y: i32) -> Option<usize> {
-        self.window.hit(x, y)?.last()?.strip_prefix(ITEM_PREFIX)?.parse().ok()
+        picked(&self.window, x, y)
     }
+}
+
+pub fn picked(window: &Window, x: i32, y: i32) -> Option<usize> {
+    ui::dropmenu::item_index(window.hit(x, y)?.last()?)
 }

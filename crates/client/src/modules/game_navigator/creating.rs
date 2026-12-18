@@ -98,7 +98,7 @@ impl Navigator {
             CreateClick::Menu(menu) => {
                 let Some(boot) = ctx.state.boot.clone() else { return true };
                 if let Some(view) = self.create.as_ref() {
-                    self.create_popup = DropPopup::open(&boot.content.ui, &view.window, menu);
+                    self.create_popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &view.window, menu, ctx.state.ui.desktop);
                 }
             }
             CreateClick::Input(input) => {
