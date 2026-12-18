@@ -8,6 +8,8 @@ pub enum WireError {
     Eof { at: usize, wanted: usize, left: usize },
     #[error("invalid message length {0}")]
     BadLength(i64),
+    #[error("unsupported value {0}")]
+    Unsupported(i32),
 }
 
 pub type WireResult<T> = Result<T, WireError>;
