@@ -182,6 +182,7 @@ impl Module<Client> for ChatHistory {
             Event::ToggleChatHistory if ctx.state.room.is_some() => self.toggle(),
             Event::Confirmed(ConfirmAction::IgnoreUser(id)) => ctx.post(&IgnoreUser(id)),
             _ if !self.view.active || self.tray.width <= 0 => {}
+            Event::Press { x, y } | Event::Click { x, y } | Event::Wheel { x, y, .. } if ctx.state.ui.under_window(x as i32, y as i32) => {}
             Event::Press { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if self.thumb.contains(x, y) {

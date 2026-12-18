@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::ops::Range;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -12,6 +13,20 @@ impl WindowId {
         static NEXT: AtomicU64 = AtomicU64::new(1);
         Self(NEXT.fetch_add(1, Ordering::Relaxed))
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Aim {
+    at: (i32, i32),
+    window: Option<WindowId>,
+}
+
+thread_local! {
+    static AIM: Cell<Option<Aim>> = const { Cell::new(None) };
+}
+
+pub(crate) fn reaches(id: WindowId, x: i32, y: i32) -> bool {
+    AIM.get().is_none_or(|aim| aim.at != (x, y) || aim.window.is_none_or(|w| w == id))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
@@ -70,7 +85,17 @@ pub struct Frame {
 }
 
 impl Frame {
+    pub fn aim(&self, x: i32, y: i32) {
+        let window = self.claims.iter().rev().filter(|c| c.rect.contains(x, y)).find_map(|c| c.window.as_ref().map(|w| w.id));
+        AIM.set(Some(Aim { at: (x, y), window }));
+    }
+
+    pub fn unaim(&self) {
+        AIM.set(None);
+    }
+
     pub fn begin(&mut self) {
+        AIM.set(None);
         std::mem::swap(&mut self.last, &mut self.claims);
         self.claims.clear();
         self.floats.clear();
@@ -117,6 +142,10 @@ impl Frame {
 
     pub fn covers(&self, x: i32, y: i32) -> bool {
         self.claims.iter().any(|c| c.rect.contains(x, y))
+    }
+
+    pub fn under_window(&self, x: i32, y: i32) -> bool {
+        self.claims.iter().any(|c| c.window.is_some() && c.rect.contains(x, y))
     }
 
     pub fn topmost(&self, id: WindowId, x: i32, y: i32) -> bool {
@@ -297,6 +326,21 @@ mod tests {
         assert!(frame.receives(a, 60, 60));
         frame.activate(menu);
         assert_eq!(draw(&mut frame, &windows), vec![0, 9, 3, 3, 2, 2, 1, 1]);
+    }
+
+    #[test]
+    fn an_aimed_point_reaches_only_the_topmost_window_under_it() {
+        let mut frame = Frame::default();
+        let (a, b) = (WindowId::next(), WindowId::next());
+        draw(&mut frame, &[(a, Context::Desktop, Rect::new(0, 0, 100, 100), 1), (b, Context::Desktop, Rect::new(50, 50, 100, 100), 2)]);
+        frame.aim(60, 60);
+        assert!(reaches(b, 60, 60) && !reaches(a, 60, 60) && reaches(a, 10, 10));
+        frame.aim(10, 10);
+        assert!(reaches(a, 10, 10) && !reaches(b, 10, 10));
+        frame.aim(400, 400);
+        assert!(reaches(a, 400, 400) && reaches(b, 400, 400));
+        frame.unaim();
+        assert!(reaches(a, 60, 60));
     }
 
     #[test]

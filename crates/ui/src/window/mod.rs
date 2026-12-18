@@ -259,6 +259,9 @@ impl Window {
     }
 
     pub fn scroll_at(&mut self, x: i32, y: i32, delta: i32) -> bool {
+        if !self.reached(x, y) {
+            return false;
+        }
         if self.visible
             && let Some(Hit { target, .. }) = self.scrollbar_under(x, y)
         {
@@ -275,7 +278,7 @@ impl Window {
     }
 
     pub fn drag_handle(&self, x: i32, y: i32) -> bool {
-        if !self.visible {
+        if !self.visible || !self.reached(x, y) {
             return false;
         }
         let Some(drag) = target::under(&self.root, self.origin, (x, y)).and_then(|t| target::drag_target(&self.root, &t)) else {
@@ -347,7 +350,11 @@ impl Window {
     }
 
     pub fn contains(&self, x: i32, y: i32) -> bool {
-        self.visible && self.bounds().contains(x, y)
+        self.visible && self.bounds().contains(x, y) && self.reached(x, y)
+    }
+
+    fn reached(&self, x: i32, y: i32) -> bool {
+        crate::desktop::reaches(self.id, x, y)
     }
 
     pub fn claim(&self, frame: &mut Frame, quads: std::ops::Range<usize>) {
@@ -362,7 +369,7 @@ impl Window {
     }
 
     pub fn hit(&self, x: i32, y: i32) -> Option<Vec<String>> {
-        if !self.visible {
+        if !self.visible || !self.reached(x, y) {
             return None;
         }
         let mut path = Vec::new();

@@ -132,7 +132,22 @@ impl Engine {
             }
             _ => {}
         }
+        let aimed = match event {
+            Event::Press { x, y }
+            | Event::Click { x, y }
+            | Event::DoubleClick { x, y }
+            | Event::Release { x, y }
+            | Event::Hover { x, y }
+            | Event::Wheel { x, y, .. } => Some((x as i32, y as i32)),
+            _ => None,
+        };
+        if let Some((x, y)) = aimed {
+            self.state.ui.aim(x, y);
+        }
         self.modules.emit(&mut self.state, event);
+        if aimed.is_some() {
+            self.state.ui.unaim();
+        }
     }
 
     pub fn blur(&mut self) {
