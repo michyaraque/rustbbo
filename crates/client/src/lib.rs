@@ -39,4 +39,5 @@ pub mod unseen;
 pub mod view;
 pub mod wallet;
 pub mod windows;
+pub mod wired_access;
 pub mod wired_effects;
