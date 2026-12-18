@@ -654,6 +654,10 @@ impl Module<Client> for Avatars {
                     painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms)
                 }
             };
+            if let Some(stack) = state.stacked_additions.variable_fx_bounds(u.info.index) {
+                let stack = render::SpriteBounds { left: stack.left, top: stack.top, right: stack.right, bottom: stack.bottom };
+                u.bounds = Some(u.bounds.map_or(stack, |b| b.union(stack)));
+            }
         }
         let placing = state.placing_unit.as_ref().filter(|_| placing_unit(state.placing));
         let Some(unit) = self.preview.sync(placing) else { return };
