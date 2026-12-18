@@ -28,6 +28,7 @@ pub struct Content {
     pub motto_caret: bool,
     pub editable: bool,
     pub badges: [Option<String>; BADGE_SLOTS],
+    pub badges_loading: bool,
     pub group_badge: Option<String>,
     pub score: Option<String>,
     pub hand_item: Option<String>,
@@ -81,11 +82,16 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
     window.show(AVATAR_SLOT, !croco);
     for (i, badge) in content.badges.iter().enumerate() {
         if let Some(node) = window.node_mut(&format!("badge_{i}")) {
-            node.vars.insert(
-                "asset_uri".into(),
-                badge.as_deref().map(crate::modules::game_inventory::badges_view::badge_url).unwrap_or_default().into(),
-            );
-            node.visible = badge.is_some();
+            match badge.as_deref() {
+                Some(code) => {
+                    node.vars.insert("asset_uri".into(), crate::modules::game_inventory::badges_view::badge_url(code).into());
+                }
+                None => {
+                    node.vars.remove("asset_uri");
+                }
+            }
+            node.visible = badge.is_some() || content.badges_loading;
+            node.set_loading(content.badges_loading);
         }
     }
     if let Some(node) = window.node_mut("badge_group") {
@@ -109,9 +115,12 @@ pub fn apply(window: &mut Window, content: &Content, ui: &UiContent, text: &mut 
 }
 
 pub fn relationships(window: &mut Window, info: Option<&RelationshipStatusInfo>, gamedata: &Gamedata) {
+    if let Some(container) = window.node_mut("relationship_status_container") {
+        container.set_loading(info.is_none());
+    }
     for (status, name) in RELATIONSHIPS {
         let entry = info.and_then(|i| i.get(status));
-        window.show(&format!("relationship_{name}"), entry.is_some_and(|e| e.friend_count > 0));
+        window.show(&format!("relationship_{name}"), info.is_none() || entry.is_some_and(|e| e.friend_count > 0));
         let Some(entry) = entry else { continue };
         window.caption(&format!("{name}_randomusername"), entry.random_friend_name.clone());
         window.show(&format!("{name}_others"), entry.friend_count > 1);

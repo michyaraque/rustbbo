@@ -49,6 +49,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_stats::PerfOverlay>()
         .register::<game_tracking::Tracking>()
         .register::<client_loading::LoadingScreen>()
+        .register::<client_loading::skeleton::LoadingSkeleton>()
         .register::<client_login::Login>()
         .register::<client_login_flow::LoginFlow>()
         .register::<client_toolbar::Toolbar>()

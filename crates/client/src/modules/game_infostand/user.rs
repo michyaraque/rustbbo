@@ -30,6 +30,7 @@ pub struct UserStand {
     user_id: i32,
     own: bool,
     badges: [Option<String>; BADGE_SLOTS],
+    badges_loaded: bool,
     relationships: Option<RelationshipStatusInfo>,
     pending_motto: Option<String>,
     last_motto_change: Option<f64>,
@@ -84,6 +85,7 @@ impl UserStand {
         let user_id = unit.info.web_id;
         if !self.shows(index) || self.user_id != user_id || self.kind != kind {
             self.badges = Default::default();
+            self.badges_loaded = kind != Kind::User;
             self.relationships = None;
         }
         let ui = &boot.content.ui;
@@ -126,6 +128,7 @@ impl UserStand {
     pub fn badges(&mut self, badges: &UserBadges) {
         if self.kind == Kind::User && badges.user_id == self.user_id {
             self.badges = slots(badges);
+            self.badges_loaded = true;
         }
     }
 
@@ -211,6 +214,7 @@ impl UserStand {
             motto_caret: motto.2,
             editable: self.own,
             badges: self.badges.clone(),
+            badges_loading: !self.badges_loaded,
             group_badge,
             score,
             hand_item,

@@ -354,6 +354,14 @@ impl CatalogView {
         self.window.arrange();
     }
 
+    pub fn set_loading(&mut self, loading: bool) {
+        if let Some(container) = self.window.node_mut("layoutContainer")
+            && container.is_loading() != loading
+        {
+            container.set_loading(loading);
+        }
+    }
+
     pub fn localize(&mut self, code: &str, texts: &[String], images: &[String], image_url: impl Fn(&str) -> String) {
         if let Some(container) = self.window.node_mut("layoutContainer") {
             localize_page(container, code, texts, images, image_url);

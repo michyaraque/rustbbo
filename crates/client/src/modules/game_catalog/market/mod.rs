@@ -82,6 +82,7 @@ pub struct Market {
     configured: bool,
     average_period: i32,
     offers: Option<Vec<MarketOffer>>,
+    awaiting: bool,
     total: i32,
     own: Option<Vec<MarketOffer>>,
     own_category: i32,
@@ -106,6 +107,7 @@ impl Default for Market {
             configured: false,
             average_period: -1,
             offers: None,
+            awaiting: false,
             total: 0,
             own: None,
             own_category: OPEN,
@@ -195,12 +197,19 @@ impl Market {
 
     fn request_offers(&mut self, ctx: &mut Ctx, request: GetMarketplaceOffers) {
         ctx.post(&request);
+        self.awaiting = true;
         self.search = request;
     }
 
     fn refresh_offers(&mut self, ctx: &mut Ctx) {
         let request = self.search.clone();
         self.request_offers(ctx, request);
+    }
+
+    pub fn mark_loading(&self, window: &mut Window) {
+        if let Some(list) = window.node_mut(public::LIST).filter(|n| n.is_loading() != self.awaiting) {
+            list.set_loading(self.awaiting);
+        }
     }
 
     fn request_own(&mut self, ctx: &mut Ctx, category: i32) {
@@ -272,6 +281,7 @@ impl Market {
             "MarketPlaceOffers" => {
                 let Ok(list) = MarketplaceOffers::parse(r) else { return };
                 self.offers = Some(list.offers.iter().map(MarketOffer::from).collect());
+                self.awaiting = false;
                 self.total = list.total;
                 self.notify(ctx, window);
             }

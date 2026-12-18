@@ -69,6 +69,7 @@ pub struct Frame {
     pub time: f64,
     pub desktop: (i32, i32),
     pub tips: ToolTips,
+    pub placeholder: crate::placeholder::Placeholders,
     claims: Vec<Claim>,
     last: Vec<Claim>,
     order: Vec<WindowId>,

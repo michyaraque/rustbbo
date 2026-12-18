@@ -457,6 +457,10 @@ impl Profile {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
         self.dialog.center(screen);
+        let group_pending = self.selected > 0 && self.group.as_ref().is_none_or(|g| g.group_id != self.selected);
+        if let Some(w) = self.dialog.window.as_mut() {
+            view::set_loading(w, self.badge_update_expected, self.relationship_update_expected, group_pending);
+        }
         let badge_rect = self.hovered.as_ref().and_then(|h| self.dialog.window.as_ref()?.rect_of(&format!("badge_{}", h.slot)));
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;

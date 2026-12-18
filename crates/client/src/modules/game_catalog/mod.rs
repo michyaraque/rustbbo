@@ -417,6 +417,8 @@ impl Module<Client> for Catalog {
         }
         let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
         if let Some(view) = self.view.as_mut() {
+            view.set_loading(self.loading.is_some());
+            self.market.mark_loading(&mut view.window);
             if let Some(rotatable) = self.rotatable {
                 view.set_rotatable(rotatable);
             }

@@ -35,6 +35,8 @@ pub struct WindowPainter<'a> {
     pub out: &'a mut DrawList,
     pub bitmaps: &'a [(&'a str, &'a [Quad])],
     pub content: &'a [Quad],
+    holes: crate::placeholders::Holes,
+    placeholders: bool,
 }
 
 fn channel(value: u32, shift: u32, mul: f32) -> u32 {
@@ -343,11 +345,16 @@ pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut Text
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], content: &[] }
+        Self { ui, assets, text, out, bitmaps: &[], content: &[], holes: Default::default(), placeholders: true }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
         self.bitmaps = bitmaps;
+        self
+    }
+
+    pub fn without_placeholders(mut self) -> Self {
+        self.placeholders = false;
         self
     }
 
@@ -360,7 +367,10 @@ impl<'a> WindowPainter<'a> {
         window.pointer(frame);
         if window.visible {
             let start = self.out.quads.len();
+            self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
             self.retained(Slot::Window(window.id()), &window.root, window.origin);
+            let now = frame.time;
+            self.holes.reveal(self.out, &mut frame.placeholder, now);
             self.out.quads.extend_from_slice(self.content);
             window.claim(frame, start..self.out.quads.len());
             if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
@@ -393,7 +403,10 @@ impl<'a> WindowPainter<'a> {
     pub fn passive(&mut self, window: &ui::window::Window, frame: &mut ui::window::Frame) {
         if window.visible {
             let start = self.out.quads.len();
+            self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
             self.retained(Slot::Window(window.id()), &window.root, window.origin);
+            let now = frame.time;
+            self.holes.reveal(self.out, &mut frame.placeholder, now);
             frame.claim_window(window.id(), window.context, Rect::default(), None, start..self.out.quads.len());
         }
     }
@@ -428,7 +441,7 @@ impl<'a> WindowPainter<'a> {
         let start = self.out.quads.len();
         let complete = self.draw(root, origin);
         let painted = &self.out.quads[start..];
-        if complete && painted.iter().all(settled) {
+        if complete && self.holes.is_empty() && painted.iter().all(settled) {
             self.out.retained.store(slot, key, painted);
         } else {
             self.out.retained.forget(slot);
@@ -440,7 +453,7 @@ impl<'a> WindowPainter<'a> {
         let missing_skins = {
             let skins = StoreSkins { assets: self.assets, missing: Default::default() };
             let mut commands = Vec::new();
-            Painter::new(&self.ui.theme, &skins).paint(root, origin, &mut commands);
+            Painter::new(&self.ui.theme, &skins).with_skeletons(self.holes.enabled).paint(root, origin, &mut commands);
             let mut clip = None;
             for c in commands {
                 let start = self.out.quads.len();
@@ -448,6 +461,9 @@ impl<'a> WindowPainter<'a> {
                     Command::Clip(rect) => clip = rect,
                     Command::Bitmap { name, dest, effect } => {
                         if let Some(&(_, quads)) = self.bitmaps.iter().find(|(n, _)| *n == name) {
+                            if quads.iter().any(|q| q.tex.page == crate::engine::compose::PENDING_PAGE) {
+                                self.holes.dig(self.out, self.text.white, dest, crate::placeholders::key(name));
+                            }
                             for q in quads {
                                 let color = u32::from_be_bytes([0, q.color[0], q.color[1], q.color[2]]);
                                 push_with_alpha(
@@ -462,6 +478,9 @@ impl<'a> WindowPainter<'a> {
                     }
                     Command::Image { asset, source, dest, tiled, fit, greyscale, color, effect } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
+                            if !self.assets.is_failed(asset) {
+                                self.holes.dig(self.out, self.text.white, dest, crate::placeholders::key(asset));
+                            }
                             wanted_images.push(asset.to_string());
                             continue;
                         };
@@ -483,6 +502,7 @@ impl<'a> WindowPainter<'a> {
                             }
                         }
                     }
+                    Command::Skeleton { rect, line } => self.holes.lines(self.out, self.text.white, rect, line),
                     Command::Fill { rect, color, effect } => {
                         let quad = Quad::sprite(self.text.white, rect.x as f32, rect.y as f32, false).scaled(rect.w as f32, rect.h as f32);
                         push(self.out, quad, color, &effect);

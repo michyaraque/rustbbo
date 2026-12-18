@@ -31,6 +31,7 @@ pub mod motion;
 pub mod notification;
 pub mod pet_image;
 pub mod pet_layouts;
+pub mod placeholders;
 pub mod placement;
 pub mod portrait;
 pub mod room_preview;

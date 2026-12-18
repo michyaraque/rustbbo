@@ -11,6 +11,7 @@ pub mod html;
 pub mod layout;
 pub mod paint;
 pub mod param;
+pub mod placeholder;
 pub mod rich;
 pub mod scrollbar;
 pub mod shape;
