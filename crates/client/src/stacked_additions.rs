@@ -4,9 +4,33 @@ use crate::animated_scalar::AnimatedScalar;
 
 pub const STACK_SPACING: i32 = 4;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StackBounds {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+impl StackBounds {
+    pub fn sprite(x: i32, y: i32, w: i32, h: i32) -> Self {
+        Self { left: x, top: y, right: x + w, bottom: y + h }
+    }
+
+    pub fn union(self, other: StackBounds) -> StackBounds {
+        StackBounds {
+            left: self.left.min(other.left),
+            top: self.top.min(other.top),
+            right: self.right.max(other.right),
+            bottom: self.bottom.max(other.bottom),
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct StackedAdditions {
     variable_fx_tops: AHashMap<i32, f64>,
+    variable_fx_bounds: AHashMap<i32, StackBounds>,
 }
 
 impl StackedAdditions {
@@ -20,6 +44,18 @@ impl StackedAdditions {
 
     pub fn above_variable_fx(&self, unit: i32) -> f64 {
         self.variable_fx_tops.get(&unit).copied().unwrap_or(0.0)
+    }
+
+    pub fn clear_variable_fx_bounds(&mut self) {
+        self.variable_fx_bounds.clear();
+    }
+
+    pub fn set_variable_fx_bounds(&mut self, unit: i32, bounds: StackBounds) {
+        self.variable_fx_bounds.insert(unit, bounds);
+    }
+
+    pub fn variable_fx_bounds(&self, unit: i32) -> Option<StackBounds> {
+        self.variable_fx_bounds.get(&unit).copied()
     }
 }
 
@@ -72,5 +108,15 @@ mod tests {
         assert_eq!((s.above_variable_fx(3), s.above_variable_fx(4)), (-24.0, 0.0));
         s.clear_variable_fx();
         assert_eq!(s.above_variable_fx(3), 0.0);
+    }
+
+    #[test]
+    fn variable_fx_bounds_cover_every_entry_of_the_stack() {
+        let mut s = StackedAdditions::default();
+        let stack = StackBounds::sprite(-30, -100, 60, 12).union(StackBounds::sprite(-24, -116, 48, 12));
+        s.set_variable_fx_bounds(3, stack);
+        assert_eq!(s.variable_fx_bounds(3), Some(StackBounds { left: -30, top: -116, right: 30, bottom: -88 }));
+        s.clear_variable_fx_bounds();
+        assert_eq!(s.variable_fx_bounds(3), None);
     }
 }

@@ -5,6 +5,7 @@ use room::furni::Layer;
 
 use super::holder::{Entity, Holder, Texture};
 use crate::engine::assets::{AssetStore, Decoded};
+use crate::stacked_additions::StackBounds;
 use crate::view::Painter;
 
 const FURNI_STACK_GAP: i32 = 4;
@@ -100,7 +101,7 @@ pub fn paint(
     depth: f64,
     uploader: &mut Uploader,
     painter: &mut Painter,
-) {
+) -> Option<StackBounds> {
     let Holder { stack, textures, .. } = holder;
     textures.retain(|id, texture| {
         let alive = stack.visible_entries().any(|e| e.addition.id == *id);
@@ -110,16 +111,19 @@ pub fn paint(
         alive
     });
     let sort = depth + RELATIVE_DEPTH;
+    let mut bounds: Option<StackBounds> = None;
     for (i, entry) in holder.stack.visible_entries().enumerate() {
         let texture = holder.textures.entry(entry.addition.id).or_default();
         uploader.sync(entity, entry.addition.id, texture, entry.addition.frame());
         let Some((_, tex)) = texture.current else { continue };
         let s = entry.sprite;
-        let x = at[0] + (anchor.x - tex.w as i32 / 2) as f32;
-        let y = at[1] + (anchor.y + entry.y() - tex.h as i32) as f32;
-        let quad = Quad::sprite(tex, x, y, false).tint(0xFFFFFF, s.alpha.clamp(0, 255) as u8);
+        let (dx, dy) = (anchor.x - tex.w as i32 / 2, anchor.y + entry.y() - tex.h as i32);
+        let own = StackBounds::sprite(dx, dy, tex.w as i32, tex.h as i32);
+        bounds = Some(bounds.map_or(own, |b| b.union(own)));
+        let quad = Quad::sprite(tex, at[0] + dx as f32, at[1] + dy as f32, false).tint(0xFFFFFF, s.alpha.clamp(0, 255) as u8);
         painter.push(sort - i as f64 * ENTRY_DEPTH, quad);
     }
+    bounds
 }
 
 #[cfg(test)]
