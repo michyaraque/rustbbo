@@ -326,6 +326,7 @@ pub struct State {
     pub unseen: crate::unseen::UnseenItems,
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
+    pub chat_block: crate::chat_block::ChatBlock,
     pub exit: bool,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,

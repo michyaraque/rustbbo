@@ -96,6 +96,7 @@ impl Engine {
             unseen: Default::default(),
             habbicons: Default::default(),
             stacked_additions: Default::default(),
+            chat_block: Default::default(),
             preferences: Default::default(),
             exit: false,
             avatar_effects: Default::default(),
