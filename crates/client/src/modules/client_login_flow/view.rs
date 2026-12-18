@@ -1,4 +1,4 @@
-use render::{Clip, DrawList, Quad, TexRect};
+use render::{Clip, DrawList};
 
 use super::button::{self, Button};
 use super::localization::Localization;
@@ -146,7 +146,7 @@ impl SsoTokenView {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn draw(&mut self, out: &mut DrawList, text: &mut TextCache, assets: &AssetStore, white: TexRect, screen_width: u32, focused: bool) {
+    pub fn draw(&mut self, out: &mut DrawList, text: &mut TextCache, assets: &AssetStore, screen_width: u32, focused: bool) {
         if !text.is_ready(FontFace::Ubuntu) || !text.is_ready(FontFace::UbuntuBold) {
             return;
         }
@@ -159,7 +159,7 @@ impl SsoTokenView {
         if let Some(tex) = assets.peek_image(INPUT_FIELD.key) {
             INPUT_SLICES.draw(out, tex, ox, frame_y, AREA_WIDTH, INPUT_HEIGHT);
         }
-        self.draw_field(out, text, white, (ox + INPUT_INSET, frame_y), focused);
+        self.draw_field(out, text, (ox + INPUT_INSET, frame_y), focused);
         let top = oy + BUTTON_Y;
         for (b, skins, key) in [(&self.cancel, &RED, CANCEL), (&self.save, &GREEN, PLAY)] {
             if let Some(tex) = assets.peek_image(b.skin(skins)) {
@@ -174,7 +174,7 @@ impl SsoTokenView {
         }
     }
 
-    fn draw_field(&self, out: &mut DrawList, text: &mut TextCache, white: TexRect, (x, frame_y): (f32, f32), focused: bool) {
+    fn draw_field(&self, out: &mut DrawList, text: &mut TextCache, (x, frame_y): (f32, f32), focused: bool) {
         let th = text.line_height(FIELD_STYLE);
         let field_h = th + 2.0 * GUTTER;
         let y = frame_y + ((INPUT_HEIGHT - field_h) / 2.0).trunc();
@@ -184,13 +184,14 @@ impl SsoTokenView {
             text.draw(out, prompt, x + GUTTER, y + GUTTER, &self.localization.text(PROMPT));
         }
         let shown: String = std::iter::repeat_n(PASSWORD, self.text.chars().count()).collect();
-        let tw = text.width(FIELD_STYLE, &shown);
-        let scroll = (tw - (width - 2.0 * GUTTER)).max(0.0).ceil();
         let clip = Clip::Rect { x, y, w: width, h: field_h };
         let start = out.quads.len();
-        text.draw(out, FIELD_STYLE, x + GUTTER - scroll, y + GUTTER, &shown);
-        if focused && text.caret_visible {
-            out.push(Quad::sprite(white, snap(x + GUTTER + tw - scroll), y + GUTTER, false).scaled(1.0, th).tint(FIELD_STYLE.color, 255));
+        if !focused {
+            let tw = text.width(FIELD_STYLE, &shown);
+            let scroll = (tw - (width - 2.0 * GUTTER)).max(0.0).ceil();
+            text.draw(out, FIELD_STYLE, x + GUTTER - scroll, y + GUTTER, &shown);
+        } else {
+            crate::windows::draw_edited_line(text, out, FIELD_STYLE, (x, y, width, field_h), &shown);
         }
         for quad in &mut out.quads[start..] {
             quad.clip = clip;

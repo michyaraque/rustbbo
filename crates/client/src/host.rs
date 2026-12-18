@@ -7,7 +7,10 @@ use proto::protocol::Protocol;
 use proto::session::Credentials;
 use render::{DrawList, TexRect};
 
+use ui::edit::{Editor, FieldLayout, Key, Modifiers as EditModifiers, Outcome, Rules, Selection};
+
 use crate::content::ClientContent;
+use crate::editing::FieldId;
 use crate::engine::assets::AssetStore;
 use crate::engine::net::Endpoint;
 use crate::engine::pick::{Hit, Target};
@@ -263,6 +266,7 @@ pub struct State {
     pub units: Units,
     pub text: TextCache,
     pub input: String,
+    pub input_selection: Selection,
     pub stats: Stats,
     pub hits: Vec<Hit>,
     pub selected: Option<Target>,
@@ -429,15 +433,23 @@ pub struct Focus {
     pub owner: &'static str,
     pub field: &'static str,
     pub text: String,
+    pub selection: Selection,
 }
 
 impl Focus {
     pub fn new(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
-        Self { owner, field, text: text.into() }
+        let text = text.into();
+        let selection = Selection::at(text.chars().count());
+        Self { owner, field, text, selection }
     }
 
     pub fn is(&self, owner: &str, field: &str) -> bool {
         self.owner == owner && self.field == field
+    }
+
+    pub fn insert(&mut self, text: &str) {
+        let rules = Rules { multiline: true, ..Rules::default() };
+        Editor { text: &mut self.text, selection: &mut self.selection, rules: &rules, layout: &FieldLayout::default() }.insert(text);
     }
 }
 
@@ -555,11 +567,33 @@ impl State {
         self.room_owner_or_staff() || self.wired_permissions.can_modify
     }
 
-    pub fn typing(&mut self) -> &mut String {
+    pub fn editing(&mut self) -> (&mut String, &mut Selection) {
         match self.focus.as_mut() {
-            Some(focus) => &mut focus.text,
-            None => &mut self.input,
+            Some(focus) => (&mut focus.text, &mut focus.selection),
+            None => (&mut self.input, &mut self.input_selection),
         }
+    }
+
+    pub fn editing_field(&self) -> FieldId {
+        self.focus.as_ref().map_or(FieldId::Chat, |f| FieldId::Focus(f.owner, f.field))
+    }
+
+    pub fn type_text(&mut self, typed: &str) -> bool {
+        let field = &self.text.field;
+        let (text, selection) = match self.focus.as_mut() {
+            Some(focus) => (&mut focus.text, &mut focus.selection),
+            None => (&mut self.input, &mut self.input_selection),
+        };
+        Editor { text, selection, rules: &field.rules, layout: &field.layout }.insert(typed)
+    }
+
+    pub fn edit(&mut self, key: Key, modifiers: EditModifiers) -> Outcome {
+        let field = &self.text.field;
+        let (text, selection) = match self.focus.as_mut() {
+            Some(focus) => (&mut focus.text, &mut focus.selection),
+            None => (&mut self.input, &mut self.input_selection),
+        };
+        Editor { text, selection, rules: &field.rules, layout: &field.layout }.key(key, modifiers)
     }
 
     pub fn over_ui(&self, x: f32, y: f32) -> bool {

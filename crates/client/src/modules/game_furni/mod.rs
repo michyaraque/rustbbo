@@ -433,7 +433,9 @@ impl Module<Client> for FurniLayer {
         {
             let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
             self.images.icon(&mut state.assets, &boot.gamedata, &f.class, color_index(&f.class), mouse, &mut self.mover);
+            let start = frame.overlay.quads.len();
             frame.overlay.quads.extend_from_slice(&self.mover);
+            state.ui.float(start..frame.overlay.quads.len());
         }
         if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
             && let Some(ghost) = state.furni.placing.as_ref().filter(|p| p.valid)
