@@ -394,6 +394,12 @@ impl FurniStand {
             }
             Event::Click { x, y } => {
                 let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
+                if path.iter().any(|p| p == "owner_region") {
+                    if let Some((_, Owner::User(user_id))) = self.offers {
+                        ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
+                    }
+                    return;
+                }
                 let purchase = path.iter().rev().find(|p| PURCHASE.contains(&p.as_str()));
                 match purchase.or(path.last()).map(String::as_str) {
                     Some("") if path.iter().any(|p| p == "info_border") => self.close(),
