@@ -5,6 +5,8 @@ pub mod prog_menu;
 use avatar::compose::Composer;
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
+use proto::messages::parse_guest_room_result;
+use proto::wire::Reader;
 use render::Quad;
 
 use self::bar::{BarState, BottomBar, Features};
@@ -32,7 +34,8 @@ pub struct Toolbar {
 }
 
 impl ModuleDef<Client> for Toolbar {
-    const MANIFEST: Manifest = Manifest::new("client_toolbar").describe("Bottom bar with the main icons").autoload(30).layer(95);
+    const MANIFEST: Manifest =
+        Manifest::new("client_toolbar").describe("Bottom bar with the main icons").autoload(30).layer(95).packets(&["GetGuestRoomResult"]);
 }
 
 impl Toolbar {
@@ -41,12 +44,6 @@ impl Toolbar {
         let mut bar = BottomBar::new(ui.bottom_border.root.clone(), ui.bottom_bar.root.clone(), FEATURES);
         bar.set_state(BarState::Room);
         Some(bar)
-    }
-
-    fn wired_menu_button(ctx: &Ctx) -> bool {
-        let enabled =
-            ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get("wired.menu.enabled")).is_some_and(|v| v == "true" || v == "1");
-        enabled && ctx.state.wired_read() && ctx.state.preferences.wired.menu_button
     }
 
     fn state(ctx: &Ctx) -> BarState {
@@ -58,7 +55,7 @@ impl Toolbar {
         let Some(item) = path.last() else { return };
         if item == "collapse_left" || item == "collapse_right" {
             bar.collapsed = item == "collapse_left";
-            bar.wired_menu = Self::wired_menu_button(ctx);
+            bar.wired_menu = ctx.state.wired_menu_button();
             bar.set_state(Self::state(ctx));
             return;
         }
@@ -97,6 +94,7 @@ impl Toolbar {
         bar.set_unseen(ToolbarIcon::Inventory.region(), unseen.inventory_count() as i32, template);
         bar.set_unseen(ToolbarIcon::Games.region(), unseen.count(UnseenCategory::Games) as i32, template);
         crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
+        bar.fit_counters(template);
     }
 
     fn me_head(&mut self, ctx: &mut Ctx) {
@@ -119,6 +117,14 @@ impl Toolbar {
 }
 
 impl Module<Client> for Toolbar {
+    fn packet(&mut self, ctx: &mut Ctx, _name: &str, r: &mut Reader) {
+        let Some(bar) = self.bar.as_mut() else { return };
+        if parse_guest_room_result(r).is_ok_and(|result| !result.forward) && ctx.state.room.is_some() {
+            bar.wired_menu = ctx.state.wired_menu_button();
+            bar.set_state(BarState::Room);
+        }
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some(bar) = self.bar.as_mut() else { return };
         match *event {
@@ -129,11 +135,11 @@ impl Module<Client> for Toolbar {
                 }
             }
             Event::RoomEntered { .. } => {
-                bar.wired_menu = Self::wired_menu_button(ctx);
+                bar.wired_menu = ctx.state.wired_menu_button();
                 bar.set_state(BarState::Room);
             }
             Event::WiredMenuButtonChanged => {
-                bar.wired_menu = Self::wired_menu_button(ctx);
+                bar.wired_menu = ctx.state.wired_menu_button();
                 bar.set_state(Self::state(ctx));
             }
             _ => {}

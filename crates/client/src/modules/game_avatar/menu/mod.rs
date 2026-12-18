@@ -27,11 +27,13 @@ use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::notification::HelpRequest;
 use crate::windows::WindowPainter;
+use crate::wired_access::inspect_unit_link;
 
 const MAX_HAND_ITEM: u32 = 999_999;
 const SIGN_ICONS: [&str; 7] =
     ["sign_icon_heart", "sign_icon_skull", "sign_icon_13", "sign_icon_14", "sign_icon_15", "sign_icon_16", "sign_icon_17"];
 const MODERATOR: i32 = 5;
+const WIRED_INSPECT: &str = "wired_inspect";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum Kind {
@@ -144,7 +146,7 @@ impl AvatarMenu {
             pass_hand_item: flag(ctx, "handitem.give.enabled") && own_carry,
             relationships: flag(ctx, "relationship.status.enabled"),
             ambassador: me.is_some_and(|m| m.ambassador),
-            wired_inspect: false,
+            wired_inspect: ctx.state.wired_inspect_button(),
         }
     }
 
@@ -166,6 +168,7 @@ impl AvatarMenu {
             controller: room.map_or(0, |r| r.rights.controller),
             owner: room.is_some_and(|r| r.rights.owner),
             carry: unit.and_then(|u| u.carry).map_or(0, |(item, _)| item),
+            wired_inspect: ctx.state.wired_inspect_button(),
             settings: own::Settings {
                 expressions_menu: flag(ctx, "avatar.expressions_menu.enabled"),
                 signs: flag(ctx, "avatar.signs.enabled"),
@@ -236,6 +239,7 @@ impl AvatarMenu {
                 let viewer = bot::Viewer {
                     room_owner: ctx.state.room.as_ref().is_some_and(|r| r.rights.owner),
                     any_room_controller: ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
+                    wired_inspect: ctx.state.wired_inspect_button(),
                 };
                 bot::buttons(skills, viewer)
             }
@@ -282,6 +286,12 @@ impl AvatarMenu {
         if view::shows_vip_icon(window, button) && !vip {
             ctx.emit(Event::ClientLink(own::CLUB_CENTER_LINK.into()));
             return;
+        }
+        if button == WIRED_INSPECT {
+            if let Some(index) = self.unit {
+                ctx.emit(Event::ClientLink(inspect_unit_link(index)));
+            }
+            return self.close(ctx);
         }
         match own::act(ctx, button, flag(ctx, "avatar.expression.67.enabled")) {
             own::Outcome::Switch(mode) => {
@@ -343,7 +353,7 @@ impl AvatarMenu {
             Action::Relationship(status) => ctx.post(&SetRelationshipStatus { friend_id: id, status }),
             Action::ReplenishRespect => replenish::request(ctx),
             Action::Report => ctx.emit(Event::Help(HelpRequest::ReportUser { user_id: id })),
-            Action::WiredInspect => {}
+            Action::WiredInspect => ctx.emit(Event::ClientLink(inspect_unit_link(index))),
         }
         if action.closes(self.info.respect_left) {
             self.close(ctx);
@@ -372,6 +382,11 @@ impl AvatarMenu {
                 command(ctx, bot::NUX_TAKE_TOUR, "");
             }
             bot::Action::Link(link) => ctx.emit(Event::ClientLink(link)),
+            bot::Action::WiredInspect => {
+                if let Some(index) = self.unit {
+                    ctx.emit(Event::ClientLink(inspect_unit_link(index)));
+                }
+            }
         }
         self.close(ctx);
     }

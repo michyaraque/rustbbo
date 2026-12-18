@@ -43,6 +43,7 @@ pub struct Viewer {
     pub controller: i32,
     pub owner: bool,
     pub carry: u32,
+    pub wired_inspect: bool,
     pub settings: Settings,
 }
 
@@ -95,7 +96,7 @@ pub fn buttons(mode: Mode, v: &Viewer) -> Vec<Button> {
             show("handitem", v.carry > 0 && v.carry < MAX_HAND_ITEM && v.settings.hand_item_drop, true, false);
             show(if v.settings.expressions_menu { "expressions" } else { "wave" }, true, true, false);
             show("signs", v.settings.signs, true, false);
-            show("wired_inspect", false, true, false);
+            show("wired_inspect", v.wired_inspect, true, false);
         }
         Mode::ClubDances => {
             show("dance_stop", true, v.dancing, false);
@@ -174,7 +175,7 @@ pub fn act(ctx: &mut Ctx, button: &str, expression_67: bool) -> Outcome {
         "jump" | "67" => {}
         "change_name" => ctx.emit(Event::StartNameChange),
         "effects" => ctx.emit(Event::RequestEffects),
-        "decorate" | "wired_inspect" => {
+        "decorate" => {
             log::info!("own avatar menu: {button} opens a view that is not ported yet");
         }
         _ => return Outcome::Kept,

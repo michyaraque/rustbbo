@@ -26,6 +26,7 @@ const SEARCH_LINK: &str = "navigator/search/";
 pub struct Viewer {
     pub room_owner: bool,
     pub any_room_controller: bool,
+    pub wired_inspect: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,6 +36,7 @@ pub enum Action {
     Configure(i32),
     Tour,
     Link(String),
+    WiredInspect,
 }
 
 pub fn buttons(skills: &[i32], viewer: Viewer) -> Vec<&'static str> {
@@ -43,24 +45,24 @@ pub fn buttons(skills: &[i32], viewer: Viewer) -> Vec<&'static str> {
     if (skills.is_empty() || !has(NO_PICK_UP)) && (viewer.room_owner || viewer.any_room_controller) {
         shown.push("pick");
     }
-    if skills.is_empty() {
-        return shown;
-    }
     let mut show = |name: &'static str, visible: bool| {
         if visible {
             shown.push(name);
         }
     };
-    show("donate_to_all", has(DONATE_FURNITURE_TO_ALL));
-    show("donate_to_user", has(DONATE_FURNITURE_TO_USER));
-    if viewer.room_owner {
-        show("change_bot_name", has(CHANGE_NAME));
-        show("dress_up", has(FIGURE_STRING));
-        show("random_walk", has(RANDOM_WALK));
-        show("setup_chat", has(CHATTER_MARKOV));
-        show("dance", has(DANCE));
+    if !skills.is_empty() {
+        show("donate_to_all", has(DONATE_FURNITURE_TO_ALL));
+        show("donate_to_user", has(DONATE_FURNITURE_TO_USER));
+        if viewer.room_owner {
+            show("change_bot_name", has(CHANGE_NAME));
+            show("dress_up", has(FIGURE_STRING));
+            show("random_walk", has(RANDOM_WALK));
+            show("setup_chat", has(CHATTER_MARKOV));
+            show("dance", has(DANCE));
+        }
+        show("nux_take_tour", has(NUX_TAKE_TOUR));
     }
-    show("nux_take_tour", has(NUX_TAKE_TOUR));
+    show("wired_inspect", viewer.wired_inspect);
     shown
 }
 
@@ -122,6 +124,7 @@ pub fn action(button: &str) -> Option<Action> {
         "donate_to_all" => command(DONATE_FURNITURE_TO_ALL),
         "donate_to_user" => command(DONATE_FURNITURE_TO_USER),
         "nux_take_tour" => Some(Action::Tour),
+        "wired_inspect" => Some(Action::WiredInspect),
         other => match (other.strip_prefix(LINK_PREFIX), other.strip_prefix(NUX_PREFIX)) {
             (Some(link), _) => Some(Action::Link(link.to_string())),
             (None, Some(step)) => Some(Action::Command { skill: NUX_PROCEED, data: step.to_string() }),
@@ -138,8 +141,8 @@ pub fn tour_link() -> &'static str {
 mod tests {
     use super::*;
 
-    const OWNER: Viewer = Viewer { room_owner: true, any_room_controller: false };
-    const GUEST: Viewer = Viewer { room_owner: false, any_room_controller: false };
+    const OWNER: Viewer = Viewer { room_owner: true, any_room_controller: false, wired_inspect: false };
+    const GUEST: Viewer = Viewer { room_owner: false, any_room_controller: false, wired_inspect: false };
 
     #[test]
     fn owners_see_the_skills_of_the_bot() {
@@ -147,6 +150,8 @@ mod tests {
         assert_eq!(buttons(&[NO_PICK_UP], OWNER), Vec::<&str>::new());
         assert_eq!(buttons(&[DANCE, RANDOM_WALK, NUX_TAKE_TOUR], OWNER), vec!["pick", "random_walk", "dance", "nux_take_tour"]);
         assert_eq!(buttons(&[DANCE, DONATE_FURNITURE_TO_ALL], GUEST), vec!["donate_to_all"]);
+        let inspector = Viewer { wired_inspect: true, ..GUEST };
+        assert_eq!(buttons(&[], inspector), vec!["wired_inspect"]);
     }
 
     #[test]
