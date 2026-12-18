@@ -40,6 +40,7 @@ pub enum Click {
     Info(i32),
     Collapse(usize),
     Expand(usize),
+    Toggle(usize),
     ShowMore(usize),
     Back,
     SearchField,
@@ -68,13 +69,14 @@ pub fn classify(path: &[String]) -> Option<Click> {
         }
     }
     let block = index_in(path, "block_");
+    if path.iter().any(|p| p == "category_name_region") {
+        return Some(Click::Toggle(block?));
+    }
     Some(match last {
         "header_button_close" => Click::Close,
         "go_to_room_region" => Click::Room(index_in(path, "room_")? as i32),
         "info_popup_click_region" => Click::Info(index_in(path, "room_")? as i32),
-        "category_collapse" | "category_name_region" if path.iter().any(|p| p.starts_with("block_")) => {
-            if path.iter().any(|p| p == "category_expand") { Click::Expand(block?) } else { Click::Collapse(block?) }
-        }
+        "category_collapse" => Click::Collapse(block?),
         "category_expand" => Click::Expand(block?),
         "category_show_more" => Click::ShowMore(block?),
         "category_add_quick_link" => Click::AddQuickLink(block?),

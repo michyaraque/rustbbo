@@ -198,6 +198,12 @@ impl Navigator {
             Click::ToggleView(i) => self.toggle_view(ctx, i),
             Click::Collapse(i) => self.set_collapsed(ctx, i, true),
             Click::Expand(i) => self.set_collapsed(ctx, i, false),
+            Click::Toggle(i) => {
+                let open = self.results.as_ref().and_then(|r| r.blocks.get(i).map(|b| super::results::is_open(r, b, &self.collapsed)));
+                if let Some(open) = open {
+                    self.set_collapsed(ctx, i, open);
+                }
+            }
             Click::ShowMore(i) => {
                 if let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(i)).map(|b| b.code.clone()) {
                     let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
