@@ -4,7 +4,7 @@ mod words;
 
 use std::ops::Range;
 
-pub use layout::{CaretRect, FieldLayout, SelectionRect};
+pub use layout::{CaretRect, FieldLayout, SelectionRect, line_fits};
 pub use rules::{Restrict, Rules};
 use words::{Direction, Words};
 
