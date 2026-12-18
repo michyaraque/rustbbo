@@ -76,6 +76,10 @@ impl BuildersClubSubscriptionStatus {
         let seconds_left_with_grace = if r.remaining() > 0 { r.int()? } else { seconds_left };
         Ok(Self { seconds_left, furni_limit, max_furni_limit, seconds_left_with_grace })
     }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.seconds_left).int(self.furni_limit).int(self.max_furni_limit).int(self.seconds_left_with_grace);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -213,6 +213,8 @@ pub struct AchievementLayouts {
 
 pub struct CatalogLayouts {
     pub window: Layout,
+    pub builder_window: Layout,
+    pub builder_widget: Layout,
     pub page: Layout,
     pub front_page: Layout,
     pub product_view: Layout,
@@ -259,7 +261,7 @@ pub struct GroupLayouts {
     pub no_groups: Layout,
 }
 
-pub const CATALOG_PAGE_LAYOUTS: [&str; 13] = [
+pub const CATALOG_PAGE_LAYOUTS: [&str; 16] = [
     "info_duckets",
     "info_loyalty",
     "info_rentables",
@@ -273,6 +275,9 @@ pub const CATALOG_PAGE_LAYOUTS: [&str; 13] = [
     "marketplace",
     "marketplace_own_items",
     "marketplace_private",
+    "builders_club_frontpage",
+    "builders_club_addons",
+    "builders_club_loyalty",
 ];
 
 pub struct FriendListLayouts {
@@ -451,6 +456,8 @@ impl UiContent {
             (parse(5, "room_info_popup_bubble_xml")?, parse(5, "tag_xml")?, parse(5, "property_xml")?);
         let catalog = CatalogLayouts {
             window: parse(7, "catalog_ubuntu_with_tabs")?,
+            builder_window: parse(7, "catalog_ubuntu")?,
+            builder_widget: parse(7, "builderWidget")?,
             page: parse(7, "layout_default_3x3")?,
             front_page: parse(7, "layout_frontpage_featured")?,
             product_view: parse(7, "productViewWidget")?,

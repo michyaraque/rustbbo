@@ -98,6 +98,7 @@ impl Engine {
             preferences: Default::default(),
             exit: false,
             avatar_effects: Default::default(),
+            builders_club: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);

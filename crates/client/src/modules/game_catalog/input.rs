@@ -90,7 +90,10 @@ impl Catalog {
             return;
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
-            Some(Click::Offer(i)) => self.press_offer(ctx, i),
+            Some(Click::Offer(i)) => {
+                self.press_offer(ctx, i);
+                self.grabbed = Some(i);
+            }
             Some(Click::Featured(i)) => self.follow(ctx, i),
             _ => {}
         }
@@ -162,10 +165,15 @@ impl Catalog {
                 ctx.post(&proto::messages::GetGuildCreationInfo);
                 self.visible = false;
             }
+            Some(Click::PlaceOne) => self.request_mover(ctx, false),
+            Some(Click::PlaceMany) => self.request_mover(ctx, true),
+            Some(Click::TryBuilder) => self.try_builder(ctx),
+            Some(Click::BuilderBuy(i)) => self.builder_buy(ctx, i),
             Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }
-    pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
+    pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        self.drag_offer_out(ctx, x, y);
         if let Some(g) = self.gift.as_mut() {
             g.window.hover(x, y, false);
         }

@@ -335,6 +335,7 @@ pub struct DemoCatalog {
     offers: Arc<Vec<Offer>>,
     wrapping: Arc<GiftWrappingConfiguration>,
     pub credits: i32,
+    pub builders: super::builders_club::DemoBuildersClub,
 }
 
 fn furni<'a>(furnidata: &'a Furnidata, class: &str) -> Option<(&'a FurniType, bool)> {
@@ -346,7 +347,7 @@ fn node(visible: bool, icon: i32, page_id: i32, name: &str, title: &str, offer_i
 }
 
 impl DemoCatalog {
-    pub fn new(furnidata: &Furnidata) -> Self {
+    pub fn new(furnidata: &Furnidata, try_page: &str) -> Self {
         let mut offers = Vec::new();
         let (front, front_page) = front_page();
         let mut pages = vec![(FRONT_PAGE_ID, front_page)];
@@ -420,7 +421,10 @@ impl DemoCatalog {
             ribbon_types: RIBBONS.to_vec(),
             default_stuff_types: ids(&DEFAULT_WRAPPINGS),
         };
-        Self { index: index.into(), pages: pages.into(), offers: offers.into(), wrapping: wrapping.into(), credits: 1337 }
+        Self { index: index.into(), pages: pages.into(), offers: offers.into(), wrapping: wrapping.into(),
+            credits: 1337,
+            builders: super::builders_club::DemoBuildersClub::new(furnidata, try_page),
+        }
     }
 
     pub fn send_wrapping(&self, out: &mut impl Sink) -> Result<(), String> {
