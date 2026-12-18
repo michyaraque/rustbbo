@@ -346,6 +346,7 @@ impl Module<Client> for GroupManage {
             return;
         }
         self.commit_focus(ctx);
+        self.manage.track_subscription(ctx.state.me.as_ref().is_some_and(|m| m.has_vip()));
         if let Some(data) = self.manage.data.as_ref().filter(|d| d.exists && !d.badge_code.is_empty()) {
             let code = data.badge_code.clone();
             if !ctx.state.social.group_badge_assets.contains_key(&code) {
