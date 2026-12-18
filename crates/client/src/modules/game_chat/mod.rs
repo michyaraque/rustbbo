@@ -74,7 +74,7 @@ fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -
 }
 
 impl ModuleDef<Client> for Chat {
-    const MANIFEST: Manifest = Manifest::new("game_chat").describe("Room chat log and sending").packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET]);
+    const MANIFEST: Manifest = Manifest::new("game_chat").describe("Room chat log and sending").layer(86).packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET]);
 }
 
 impl Chat {
