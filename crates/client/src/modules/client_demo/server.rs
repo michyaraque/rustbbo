@@ -200,6 +200,7 @@ fn serve(
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
                 name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
+                name if super::group_manage::HANDLED.contains(&name) => groups.manage(&mut out, name, &mut r)?,
                 name if profiles::HANDLED.contains(&name) => profiles.handle(&mut out, name, &mut r, &groups)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "GetSelectedBadges" => badges.send_selected(&mut out, r.int().unwrap_or(0))?,

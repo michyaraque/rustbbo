@@ -4,6 +4,7 @@ mod badges;
 mod catalog;
 mod clothing;
 mod floor_plan;
+mod group_manage;
 mod groups;
 mod habbicons;
 mod landing;

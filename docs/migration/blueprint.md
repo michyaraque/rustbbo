@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 586 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 115 850 |
-| largest file | | 963 lines; 20 files over the 600 hard limit, see phase E |
+| files | 6254 | 625 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 124 984 |
+| largest file | | 970 lines; 22 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **42.2%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **43.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 276 | 637 | 43.3 |
-| outgoing messages sent | 254 | 618 | 41.1 |
-| protocol (overall) | 530 | 1255 | 42.2 |
-| interfaces (window layouts the reference uses, loaded by the port) | 174 | 589 | 29.5 |
-| roadmap items checked (only what has been planned so far) | 84 | 133 | 63.2 |
+| incoming messages handled | 280 | 637 | 44.0 |
+| outgoing messages sent | 264 | 618 | 42.7 |
+| protocol (overall) | 544 | 1255 | 43.3 |
+| interfaces (window layouts the reference uses, loaded by the port) | 180 | 589 | 30.6 |
+| roadmap items checked (only what has been planned so far) | 86 | 134 | 64.2 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -42,7 +42,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
 | games-com | 0 | 14 | 0.0 |
-| groups-com | 11 | 17 | 64.7 |
+| groups-com | 17 | 17 | 100.0 |
 | help-com | 6 | 45 | 13.3 |
 | inventory-com | 6 | 15 | 40.0 |
 | messenger-com | 2 | 2 | 100.0 |
@@ -95,7 +95,7 @@ Status: done, partial, missing.
 | game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count), marketplace selling (sell button, offer dialog with price stats, final price after commission, amount, public or private recipient, ad token purchase, result alerts, locks); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
 | game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats |
-| game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members, extended profile (new_extended_profile: figures sized to their cropped images, change looks and badges links, badges with details popup, relationships, groups list with favourite and details, add friend, rooms, block and unblock with the block list; every reference entry point); no guild creation and management |
+| game/groups | client::game_groups, client::game_group_manage, proto::messages::groups, group_manage, group_forums | partial: badge composition, info window, room group panel, members, extended profile (new_extended_profile: figures sized to their cropped images, change looks and badges links, badges with details popup, relationships, groups list with favourite and details, add friend, rooms, block and unblock with the block list; every reference entry point); guild management window (identity, badge editor, colours, settings, edit failures with HC required) and the four step creation wizard from the catalog (game_group_manage); no forums UI (protocol only) |
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; sound settings window; no playlist UI |
@@ -160,7 +160,7 @@ Phase C, interface
 Phase D, the rest of the hotel
 - [x] friend list and messenger (core)
 - [x] groups: info, badges, members, room panel
-- [ ] groups: creation and management, badge editor
+- [x] groups: creation and management, badge editor
 - [x] achievements window, progression menu, quests
 - [x] sound manager and trax
 - [x] wired configuration window (core element types)
@@ -227,8 +227,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] habbicons in the messenger (picker, message bubbles, SendHabbicon) and catalog habbicon products
 - [ ] avatar editor and wardrobe (`avatar-editor-com`)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
-- [ ] group management: the Manage buttons open nothing (GuildManagementWindowCtrl, badge editor, colours, settings; see phase D)
-- [ ] group forums (forum list, threads, posts, moderation)
+- [x] group management: the Manage buttons open the management window (GuildManagementWindowCtrl, badge editor, colours, settings) and the catalog starts group creation (game_group_manage)
+- [ ] game_navigator does not listen to `Event::StartRoomCreation` (create room link of the group creation wizard)
+- [ ] group forums (forum list, threads, posts, moderation); protocol done in proto::messages::group_forums, UI pending (GroupForumController/View, friend-bar-com layouts)
 - [x] group info window: the CDN bundles (140) serve a new 430x308 `group_info_window` the reference (134) does not have, so `group_info_window` and `group` load from the reference release (134) groups bundle
 - [x] paid name change window (PaidNameChangeView, requirements, reserved names; `avatareditor/namechange`), free name change dialog (NameChangeController, own avatar menu) and badge leaderboard (`badge_leaderboard` link, chunked data server); game_name_change, game_badge_leaderboard. No NameChangePreview room and bubble preview, no modal backdrop on its confirms
 - [ ] help pages: images inside pages, smooth wheel scroll on the scrollbar, external links

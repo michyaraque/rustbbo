@@ -98,6 +98,9 @@ pub enum Event {
     OpenFloorPlanEditor,
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
+    StartRoomCreation,
+    GroupCreated { group_id: i32 },
+    OpenGroupMembers { group_id: i32 },
     EditRoomSettings { flat_id: i32, group_id: i32 },
 }
 
@@ -148,6 +151,7 @@ pub enum ConfirmAction {
     PrivateMarketplaceRecall(Option<i32>),
     MarketplaceOffer,
     MarketplaceRelease,
+    GroupManageAlertClosed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
