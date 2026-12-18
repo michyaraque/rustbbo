@@ -35,8 +35,7 @@ impl ImportExportDialog {
         let mut window = Window::new(layout.clone()).in_context(Context::Desktop);
         window.visible = false;
         window.arrange();
-        let r = window.root.rect;
-        window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+        window.center(screen);
         Self { window, drag: None, text: String::new(), raise: false, caret: false }
     }
 

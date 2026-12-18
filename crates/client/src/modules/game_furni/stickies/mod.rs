@@ -86,7 +86,7 @@ impl Stickies {
     fn open(&mut self, ctx: &mut Ctx, note: Note) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let kind = note.kind;
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let view = StickieWindow::open(&boot.content.ui, &boot.content.ui.stickie, note, self.pointer, screen);
         *self.slot(kind) = Some(view);
     }

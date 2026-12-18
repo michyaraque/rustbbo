@@ -241,7 +241,7 @@ impl Module<Client> for FriendBarModule {
                 facebook: ui.friend_facebook.root.clone(),
             })
         });
-        let (screen_w, screen_h) = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let (screen_w, screen_h) = ctx.state.screen.size();
         let width = screen_w - ctx.state.hud.toolbar_right;
         if self.dirty || width != self.width {
             bar.rebuild(&self.friends, width);

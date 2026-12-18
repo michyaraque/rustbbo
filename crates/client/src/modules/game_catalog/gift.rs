@@ -191,11 +191,6 @@ impl GiftDialog {
         dialog
     }
 
-    pub fn center(&mut self, screen: (i32, i32)) {
-        let rect = self.window.root.rect;
-        self.window.origin = ((screen.0 - rect.w) / 2 - rect.x, (screen.1 - rect.h) / 2 - rect.y);
-    }
-
     fn is_default_box(&self) -> bool {
         self.box_types.get(self.box_index as usize) == Some(&self.default_stuff)
     }

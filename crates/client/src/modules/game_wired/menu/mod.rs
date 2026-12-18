@@ -71,7 +71,7 @@ impl<'a, 'b> Env<'a, 'b> {
     }
 
     pub fn screen(&self) -> (i32, i32) {
-        (self.ctx.state.screen.width as i32, self.ctx.state.screen.height as i32)
+        self.ctx.state.screen.size()
     }
 
     pub fn send(&mut self, name: &'static str, body: impl FnOnce(&mut Writer)) {

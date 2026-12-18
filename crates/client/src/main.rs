@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use client::engine::Engine;
 use client::host::{Event, Settings};
+use client::keybinds;
 use client::modules;
 use render::Renderer;
 use winit::application::ApplicationHandler;
@@ -56,6 +57,7 @@ enum Step {
     Key(EditKey, EditModifiers),
     Tab { backward: bool },
     Enter,
+    Escape,
 }
 
 fn named_edit_key(name: &str) -> Option<EditKey> {
@@ -82,11 +84,28 @@ fn script_key(arg: &str) -> Option<Step> {
     if name == "enter" {
         return Some(Step::Enter);
     }
+    if name == "esc" || name == "escape" {
+        return Some(Step::Escape);
+    }
     if name == "tab" {
         return Some(Step::Tab { backward: parts.contains(&"shift") });
     }
     let mods = EditModifiers { shift: parts.contains(&"shift"), ctrl: parts.contains(&"ctrl") };
     named_edit_key(name).map(|key| Step::Key(key, mods))
+}
+
+fn bound_key(key: &Key) -> Option<keybinds::Key> {
+    match key {
+        Key::Named(NamedKey::Escape) => Some(keybinds::Key::Escape),
+        Key::Named(NamedKey::Enter) => Some(keybinds::Key::Enter),
+        Key::Named(NamedKey::Tab) => Some(keybinds::Key::Tab),
+        Key::Named(NamedKey::F11) => Some(keybinds::Key::F11),
+        Key::Character(c) => {
+            let mut chars = c.chars();
+            chars.next().filter(|_| chars.next().is_none()).map(keybinds::Key::Char)
+        }
+        _ => None,
+    }
 }
 
 fn edit_key(key: &Key, shortcut: bool) -> Option<EditKey> {
@@ -257,14 +276,8 @@ fn snapshot(o: Options) {
                 Some(Step::Type(text)) => {
                     engine.state.type_text(&text);
                 }
-                Some(Step::Enter) => match engine.state.focus.clone() {
-                    Some(focus) => engine.emit(Event::Submit { focus }),
-                    None if engine.state.chat_block.blocked() => {}
-                    None => {
-                        let line = std::mem::take(&mut engine.state.input);
-                        engine.emit(Event::Text(line));
-                    }
-                },
+                Some(Step::Enter) => engine.perform(keybinds::Action::Submit),
+                Some(Step::Escape) => engine.perform(keybinds::Action::Cancel),
                 Some(Step::Tab { backward }) => {
                     if let Some(focus) = engine.state.focus.as_ref() {
                         let (owner, field) = (focus.owner, focus.field);
@@ -366,6 +379,9 @@ struct App {
     ctrl: bool,
     shortcut: bool,
     cursor_icon: winit::window::CursorIcon,
+    minimized: bool,
+    occluded: bool,
+    keybinds: keybinds::Keybinds,
 }
 
 impl App {
@@ -408,6 +424,11 @@ impl App {
         let size = (gpu.config.width, gpu.config.height);
         self.engine.tick(&mut gpu.renderer, size, dt);
         dt
+    }
+
+    fn background(&mut self) -> Shown {
+        self.tick();
+        Shown::Occluded
     }
 
     fn redraw(&mut self) -> Shown {
@@ -468,7 +489,7 @@ impl ApplicationHandler for App {
         }
         let now = Instant::now();
         if now >= self.due {
-            let shown = self.redraw();
+            let shown = if self.minimized || self.occluded { self.background() } else { self.redraw() };
             if self.engine.state.exit {
                 self.engine.shutdown();
                 event_loop.exit();
@@ -502,8 +523,15 @@ impl ApplicationHandler for App {
                 self.engine.shutdown();
                 event_loop.exit();
             }
+            WindowEvent::Occluded(occluded) => {
+                self.occluded = occluded;
+                if let Some(gpu) = self.gpu.as_mut().filter(|_| !occluded) {
+                    gpu.renderer.invalidate();
+                }
+            }
             WindowEvent::Resized(size) => {
-                if let Some(gpu) = self.gpu.as_mut() {
+                self.minimized = size.width == 0 || size.height == 0;
+                if let Some(gpu) = self.gpu.as_mut().filter(|_| !self.minimized) {
                     gpu.config.width = size.width.max(1);
                     gpu.config.height = size.height.max(1);
                     gpu.surface.configure(&gpu.renderer.device, &gpu.config);
@@ -516,6 +544,7 @@ impl ApplicationHandler for App {
                     gpu.interval = refresh_interval(&gpu.window);
                 }
             }
+            WindowEvent::RedrawRequested if self.minimized || self.occluded => {}
             WindowEvent::RedrawRequested => {
                 if let Some(gpu) = self.gpu.as_mut() {
                     gpu.renderer.invalidate();
@@ -576,58 +605,32 @@ impl ApplicationHandler for App {
                 }
                 _ => {}
             },
-            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => match logical_key
-            {
-                Key::Character(ref c) if self.ctrl && (c == "+" || c == "=") => {
-                    self.engine.state.screen.zoom = (self.engine.state.screen.zoom + 1).min(4);
-                }
-                Key::Character(ref c) if self.ctrl && c == "-" => {
-                    self.engine.state.screen.zoom = self.engine.state.screen.zoom.saturating_sub(1).max(1);
-                }
-                Key::Character(ref c) if self.shortcut && c.eq_ignore_ascii_case("v") => {
-                    if let Ok(pasted) = arboard::Clipboard::new().and_then(|mut c| c.get_text())
-                        && !pasted.is_empty()
-                    {
-                        self.engine.state.type_text(&pasted);
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => {
+                let mods = keybinds::Mods { ctrl: self.ctrl, shortcut: self.shortcut };
+                match bound_key(&logical_key).and_then(|key| self.keybinds.action(key, mods)) {
+                    Some(keybinds::Action::Paste) => {
+                        if let Ok(pasted) = arboard::Clipboard::new().and_then(|mut c| c.get_text())
+                            && !pasted.is_empty()
+                        {
+                            self.engine.state.type_text(&pasted);
+                        }
                     }
+                    Some(action) => self.engine.perform(action),
+                    None => match edit_key(&logical_key, self.shortcut) {
+                        Some(edit) => {
+                            let mods = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
+                            if let Some(copied) = self.engine.state.edit(edit, mods).clipboard {
+                                let _ = arboard::Clipboard::new().and_then(|mut c| c.set_text(copied));
+                            }
+                        }
+                        None => {
+                            if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
+                                self.engine.state.type_text(&t);
+                            }
+                        }
+                    },
                 }
-                ref key if let Some(edit) = edit_key(key, self.shortcut) => {
-                    let mods = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
-                    if let Some(copied) = self.engine.state.edit(edit, mods).clipboard {
-                        let _ = arboard::Clipboard::new().and_then(|mut c| c.set_text(copied));
-                    }
-                }
-                Key::Named(NamedKey::F11) => {
-                    let screen = &mut self.engine.state.screen;
-                    screen.fullscreen = !screen.fullscreen;
-                }
-                Key::Named(NamedKey::Enter) => match self.engine.state.focus.clone() {
-                    Some(focus) => self.engine.emit(Event::Submit { focus }),
-                    None if self.engine.state.chat_block.blocked() => {}
-                    None => {
-                        let line = std::mem::take(&mut self.engine.state.input);
-                        self.engine.emit(Event::Text(line));
-                    }
-                },
-                Key::Named(NamedKey::Tab) => {
-                    if let Some(focus) = self.engine.state.focus.as_ref() {
-                        let (owner, field) = (focus.owner, focus.field);
-                        let backward = self.engine.state.modifiers.shift;
-                        self.engine.emit(Event::FocusNext { owner, field, backward });
-                    }
-                }
-                Key::Named(NamedKey::Escape) => {
-                    if let Some(focus) = self.engine.state.focus.take() {
-                        self.engine.emit(Event::Cancel { focus });
-                    }
-                    self.engine.state.placing = None;
-                }
-                _ => {
-                    if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
-                        self.engine.state.type_text(&t);
-                    }
-                }
-            },
+            }
             _ => {}
         }
     }
@@ -656,6 +659,9 @@ fn main() {
         ctrl: false,
         shortcut: false,
         cursor_icon: winit::window::CursorIcon::Default,
+        minimized: false,
+        occluded: false,
+        keybinds: Default::default(),
     };
     event_loop.run_app(&mut app).expect("run app");
 }

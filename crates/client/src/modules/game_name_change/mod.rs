@@ -69,8 +69,7 @@ fn center(window: &mut Window, placed: &mut bool, screen: (i32, i32)) {
     if *placed {
         return;
     }
-    let b = window.root.rect;
-    window.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+    window.center(screen);
     *placed = true;
 }
 
@@ -155,7 +154,7 @@ impl Module<Client> for NameChange {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         if let Some(window) = self.welcome.window.as_mut() {
             if !self.welcome.placed {
                 crate::windows::autosize(window, ui, &mut state.text);

@@ -252,6 +252,10 @@ impl Screen {
         self.room_zoom = (scale as u32).max(1);
     }
 
+    pub fn size(&self) -> (i32, i32) {
+        (self.width as i32, self.height as i32)
+    }
+
     pub fn center(&self) -> [f32; 2] {
         [((self.width / 2) as f32 + self.camera[0]).round(), ((self.height / 2) as f32 + self.camera[1]).round()]
     }

@@ -24,7 +24,7 @@ impl Catalog {
         let target = Target { page_id: p.page_id, offer_id: p.offer_id, extra: p.extra };
         let sender = Sender { name: &name, moderator };
         let mut dialog = GiftDialog::new(&boot.content.ui.catalog, config, &boot.gamedata, sender, target, random_pick());
-        dialog.center((ctx.state.screen.width as i32, ctx.state.screen.height as i32));
+        dialog.window.center(ctx.state.screen.size());
         self.gift = Some(dialog);
         ctx.state.focus = Some(Focus::new(NAME, NAME_FIELD, ""));
     }

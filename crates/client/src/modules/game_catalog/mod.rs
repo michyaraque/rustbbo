@@ -220,7 +220,7 @@ impl Catalog {
                 self.visible = false;
                 return;
             };
-            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+            let screen = ctx.state.screen.size();
             let size = (view.window.root.rect.w, view.window.root.rect.h);
             view.window.origin = self.position.unwrap_or(((screen.0 - size.0) / 2, (screen.1 - size.1) / 2));
             if builder {

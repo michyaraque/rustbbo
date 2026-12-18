@@ -195,7 +195,7 @@ impl RoomInfoPopup {
 
     pub fn show(&mut self, anchor: Option<(i32, i32)>, ui: &UiContent, state: &mut crate::host::State) {
         if let Some(anchor) = anchor {
-            self.place(anchor, (state.screen.width as i32, state.screen.height as i32));
+            self.place(anchor, state.screen.size());
         }
         crate::windows::autosize(&mut self.window, ui, &mut state.text);
         self.fit_tags();

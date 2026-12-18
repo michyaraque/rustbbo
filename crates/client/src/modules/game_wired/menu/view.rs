@@ -139,9 +139,8 @@ impl View {
             settings: SettingsTab::default(),
         };
         view.window.visible = false;
-        let screen = (env.ctx.state.screen.width as i32, env.ctx.state.screen.height as i32);
-        let r = view.window.root.rect;
-        view.window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+        let screen = env.ctx.state.screen.size();
+        view.window.center(screen);
         with_tab!(view, TabId::Inspection, |node| view.inspection.create(env, node));
         with_tab!(view, TabId::Settings, |node| view.settings.create(env, node));
         for tab in TabId::ALL {

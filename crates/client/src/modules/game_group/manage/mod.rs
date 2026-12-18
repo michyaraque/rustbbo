@@ -360,7 +360,7 @@ impl Module<Client> for GroupManage {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         if self.manage.visible() {
             if let Some(data) = self.manage.data.as_ref() {
                 let asset = ctx.state.social.group_badge_assets.get(&data.badge_code).map(String::as_str);
@@ -370,8 +370,7 @@ impl Module<Client> for GroupManage {
             }
             self.manage.sync(ctx, self.editor_data.as_ref());
             if let Some(w) = self.manage.window.as_mut().filter(|_| !self.manage.placed) {
-                let b = w.root.rect;
-                w.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+                w.center(screen);
                 self.manage.placed = true;
             }
         }

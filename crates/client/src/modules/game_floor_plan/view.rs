@@ -128,8 +128,7 @@ impl EditorView {
             bitmap_slot(ghost);
         }
         window.arrange();
-        let r = window.root.rect;
-        window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+        window.center(screen);
         Self { window, drag: None, lift: None, h_scroll: [0; 2] }
     }
 
