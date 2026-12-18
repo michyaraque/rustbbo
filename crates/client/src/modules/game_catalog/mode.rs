@@ -3,6 +3,7 @@ use proto::messages::{BuildersClubQueryFurniCount, CatalogIndex, CatalogPage};
 use super::bundle::Quantity;
 use super::search::SearchBox;
 use super::tree::{Navigation, Row};
+use super::recolor::Recolor;
 use super::trophy::TrophyPicker;
 use super::view::CatalogView;
 use super::{Catalog, DEEP_HIERARCHY};
@@ -65,6 +66,8 @@ pub(super) struct Pane {
     quantity_text: String,
     bundle: bool,
     trophies: Option<TrophyPicker>,
+    recolor: Option<Recolor>,
+    visible: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -108,18 +111,31 @@ impl Catalog {
         std::mem::swap(&mut self.quantity_text, &mut p.quantity_text);
         std::mem::swap(&mut self.bundle, &mut p.bundle);
         std::mem::swap(&mut self.trophies, &mut p.trophies);
+        std::mem::swap(&mut self.recolor, &mut p.recolor);
+        std::mem::swap(&mut self.visible, &mut p.visible);
+    }
+
+    pub(super) fn other(&self) -> CatalogType {
+        match self.mode {
+            CatalogType::Normal => CatalogType::Builder,
+            CatalogType::Builder => CatalogType::Normal,
+        }
+    }
+
+    pub(super) fn other_visible(&self) -> bool {
+        self.parked.visible
+    }
+
+    pub(super) fn other_window_at(&self, ui: &ui::window::Frame, x: i32, y: i32) -> bool {
+        self.parked.visible && self.parked.view.as_ref().is_some_and(|v| v.window.accepts(ui, x, y))
     }
 
     pub(super) fn activate(&mut self, mode: CatalogType) {
         if mode == self.mode {
             return;
         }
-        let origin = self.view.as_ref().map(|v| v.window.origin);
         self.swap_pane();
         self.mode = mode;
-        if let (Some(origin), Some(view)) = (origin, self.view.as_mut()) {
-            view.window.origin = origin;
-        }
     }
 
     pub(super) fn in_mode(&mut self, ctx: &mut Ctx, mode: CatalogType, f: impl FnOnce(&mut Self, &mut Ctx)) {
@@ -128,21 +144,18 @@ impl Catalog {
             f(self, ctx);
             return;
         }
-        let visible = std::mem::replace(&mut self.visible, false);
         self.swap_pane();
         self.mode = mode;
         f(self, ctx);
         self.swap_pane();
         self.mode = active;
-        self.visible = visible;
     }
 
     pub(super) fn toggle_catalog(&mut self, ctx: &mut Ctx, mode: CatalogType, force: bool, front: bool) {
         let mode = if crate::builders_club::enabled(ctx.state) { mode } else { CatalogType::Normal };
         self.cancel_builder_insert(ctx);
-        let switched = mode != self.mode;
-        let shown = !switched && self.visible;
         self.activate(mode);
+        let shown = self.visible;
         if mode == CatalogType::Builder {
             ctx.post(&BuildersClubQueryFurniCount);
         }
@@ -152,11 +165,14 @@ impl Catalog {
                 w.str(mode.wire());
             });
         }
-        if !switched && shown && !force {
+        if shown && !force {
             self.visible = false;
             return;
         }
         self.visible = true;
+        if let Some(view) = self.view.as_ref() {
+            ctx.state.ui.activate(view.window.id());
+        }
         if front && self.page.is_none() && self.navigation.is_some() {
             let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
             self.navigate(ctx, page);

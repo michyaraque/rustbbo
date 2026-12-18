@@ -208,6 +208,76 @@ impl Catalog {
     }
 }
 
+impl Catalog {
+    fn draw_window(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let ui = &boot.content.ui;
+        if self.view.is_none() {
+            let builder = self.mode == CatalogType::Builder;
+            let Some(mut view) = CatalogView::new(&ui.catalog, builder) else {
+                log::warn!("catalogue window layout is incomplete");
+                self.visible = false;
+                return;
+            };
+            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+            let size = (view.window.root.rect.w, view.window.root.rect.h);
+            view.window.origin = self.position.unwrap_or(((screen.0 - size.0) / 2, (screen.1 - size.1) / 2));
+            if builder {
+                let title = boot.gamedata.texts.get(BUILDER_TITLE).unwrap_or_default();
+                if let Some(label) = view.window.root.find_tag_mut("_TITLE") {
+                    label.caption = title.clone();
+                }
+                view.window.root.caption = title;
+            }
+            self.builder_seen = None;
+            view.currency = CurrencyIcons::new(boot.gamedata.clone());
+            self.view = Some(view);
+            self.rebuild_tabs(ctx);
+            if self.page.is_some() {
+                self.show_page(ctx);
+            }
+        }
+        if self.dirty {
+            self.dirty = false;
+            if let Some(view) = self.view.as_mut() {
+                crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
+            }
+        }
+        self.draw_images(ctx);
+        self.draw_gift_images(ctx);
+        if let Some(view) = self.view.as_ref().filter(|_| self.mode == CatalogType::Normal) {
+            self.market.prepare(ctx, &view.window);
+        }
+        let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
+        if let Some(view) = self.view.as_mut() {
+            view.set_loading(self.loading.is_some());
+            self.market.mark_loading(&mut view.window);
+            if let Some(rotatable) = self.rotatable {
+                view.set_rotatable(rotatable);
+            }
+            view.set_search(focused.as_deref().unwrap_or(&self.search.query), focused.is_some());
+            let voucher = ctx.state.focus.as_ref().filter(|f| f.is(NAME, VOUCHER_FIELD)).map(|f| f.text.as_str());
+            if let Some(text) = voucher {
+                self.voucher = text.to_string();
+            }
+            view.set_voucher(&self.voucher, voucher.is_some());
+        }
+        let state = &mut *ctx.state;
+        if self.visible
+            && let Some(view) = self.view.as_mut()
+        {
+            self.position = Some(view.window.origin);
+            let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+            slots.push((CANVAS, &self.canvas));
+            slots.push((TEASER, &self.trophy_image));
+            slots.extend(self.market.slots());
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                .with_bitmaps(&slots)
+                .window(&mut view.window, &mut state.ui);
+        }
+    }
+}
+
 impl Module<Client> for Catalog {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
@@ -306,18 +376,17 @@ impl Module<Client> for Catalog {
                 self.dirty |= std::mem::take(&mut self.market.changed);
             }
             "CatalogPublished" => {
-                let visible = self.visible;
                 for mode in [CatalogType::Normal, CatalogType::Builder] {
+                    let mut reopen = false;
                     self.in_mode(ctx, mode, |c, _| {
                         c.requested = false;
                         c.navigation = None;
                         c.page = None;
+                        reopen = std::mem::take(&mut c.visible);
                     });
-                }
-                if visible {
-                    self.visible = false;
-                    let mode = self.mode;
-                    self.toggle_catalog(ctx, mode, true, true);
+                    if reopen {
+                        self.toggle_catalog(ctx, mode, true, true);
+                    }
                 }
             }
             _ => {}
@@ -361,91 +430,52 @@ impl Module<Client> for Catalog {
                     self.run_search(ctx, &text);
                 }
             }
-            Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
+            Event::Press { x, y } => {
+                if self.other_window_at(&ctx.state.ui, x as i32, y as i32) {
+                    let other = self.other();
+                    self.activate(other);
+                    if ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
+                        ctx.state.focus = None;
+                    }
+                }
+                self.press(ctx, x as i32, y as i32);
+            }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => {
                 self.drag = None;
                 self.grabbed = None;
             }
-            Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
-            Event::Wheel { steps, x, y } => {
-                if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
-                    view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
+            Event::Hover { x, y } => {
+                self.hover(ctx, x as i32, y as i32);
+                if self.other_visible() && self.drag.is_none() && self.grabbed.is_none() {
+                    let other = self.other();
+                    self.in_mode(ctx, other, |c, ctx| c.hover(ctx, x as i32, y as i32));
                 }
+            }
+            Event::Wheel { steps, x, y } => {
+                let mode = if self.other_window_at(&ctx.state.ui, x as i32, y as i32) { self.other() } else { self.mode };
+                self.in_mode(ctx, mode, |c, _| {
+                    if let Some(view) = c.view.as_mut().filter(|_| c.visible) {
+                        view.window.scroll_at(x as i32, y as i32, -steps * WHEEL_STEP);
+                    }
+                });
             }
             _ => {}
         }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.visible && self.confirmation.is_none() && self.gift.is_none() && !self.market.has_overlays() {
+        let open = self.visible || self.other_visible();
+        if !open && self.confirmation.is_none() && self.gift.is_none() && !self.market.has_overlays() {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
-        if self.view.is_none() {
-            let builder = self.mode == CatalogType::Builder;
-            let Some(mut view) = CatalogView::new(&ui.catalog, builder) else {
-                log::warn!("catalogue window layout is incomplete");
-                self.visible = false;
-                return;
-            };
-            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
-            let size = (view.window.root.rect.w, view.window.root.rect.h);
-            view.window.origin = self.position.unwrap_or(((screen.0 - size.0) / 2, (screen.1 - size.1) / 2));
-            if builder {
-                let title = boot.gamedata.texts.get(BUILDER_TITLE).unwrap_or_default();
-                if let Some(label) = view.window.root.find_tag_mut("_TITLE") {
-                    label.caption = title.clone();
-                }
-                view.window.root.caption = title;
-            }
-            self.builder_seen = None;
-            view.currency = CurrencyIcons::new(boot.gamedata.clone());
-            self.view = Some(view);
-            self.rebuild_tabs(ctx);
-            if self.page.is_some() {
-                self.show_page(ctx);
-            }
+        if self.other_visible() {
+            let other = self.other();
+            self.in_mode(ctx, other, |c, ctx| c.draw_window(ctx, frame));
         }
-        if self.dirty {
-            self.dirty = false;
-            if let Some(view) = self.view.as_mut() {
-                crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
-            }
-        }
-        self.draw_images(ctx);
-        self.draw_gift_images(ctx);
-        if let Some(view) = self.view.as_ref() {
-            self.market.prepare(ctx, &view.window);
-        }
-        let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
-        if let Some(view) = self.view.as_mut() {
-            view.set_loading(self.loading.is_some());
-            self.market.mark_loading(&mut view.window);
-            if let Some(rotatable) = self.rotatable {
-                view.set_rotatable(rotatable);
-            }
-            view.set_search(focused.as_deref().unwrap_or(&self.search.query), focused.is_some());
-            let voucher = ctx.state.focus.as_ref().filter(|f| f.is(NAME, VOUCHER_FIELD)).map(|f| f.text.as_str());
-            if let Some(text) = voucher {
-                self.voucher = text.to_string();
-            }
-            view.set_voucher(&self.voucher, voucher.is_some());
-        }
-        let state = &mut *ctx.state;
-        if self.visible
-            && let Some(view) = self.view.as_mut()
-        {
-            self.position = Some(view.window.origin);
-            let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
-            slots.push((CANVAS, &self.canvas));
-            slots.push((TEASER, &self.trophy_image));
-            slots.extend(self.market.slots());
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-                .with_bitmaps(&slots)
-                .window(&mut view.window, &mut state.ui);
-        }
+        self.draw_window(ctx, frame);
         self.market.draw_overlays(ctx, frame);
         let state = &mut *ctx.state;
         if let Some(c) = self.confirmation.as_mut() {
