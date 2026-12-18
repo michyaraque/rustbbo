@@ -27,6 +27,7 @@ pub const VIEWS: &[View] = framework::views![
     "layout_monkey",
     "layout_pets2",
     "layout_pets3",
+    "layout_recolorable_furniture",
     "layout_recycler_info",
     "layout_single_bundle",
     "layout_trophies",

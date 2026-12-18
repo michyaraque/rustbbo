@@ -182,7 +182,9 @@ impl Catalog {
             WALL => true,
             _ => return,
         };
-        let (offer_id, type_id, extra) = (offer.id, product.class_id, product.extra.clone());
+        let recoloured = self.recolor.as_ref().is_some_and(|r| !r.colours.is_empty());
+        let extra = if recoloured { self.extra.clone() } else { product.extra.clone() };
+        let (offer_id, type_id) = (offer.id, product.class_id);
         let mut page_id = self.page.as_ref().map_or(-1, |p| p.page_id);
         if page_id == SEARCH_PAGE
             && let Some(nav) = self.navigation.as_ref()

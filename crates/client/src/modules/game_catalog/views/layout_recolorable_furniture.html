@@ -1,0 +1,66 @@
+<div theme="classic" id="recolorable_furniture" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="productViewWidget" class="skin-2" params="use_parent_graphic_context"/>
+  <div id="itemGridWidget" class="skin-6" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+  <div id="recolorableFurnitureWidget" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_move">
+    <span class="skin-3 u-small text1" params="use_parent_graphic_context">${catalog.recolorable.palette}</span>
+    <div id="palette" class="skin-6" tags="EMBEDDED" params="use_parent_graphic_context">
+      <ui-border class="skin-6 border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-itemgrid-vertical id="colourGrid" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+    </div>
+  </div>
+  <div id="builderWidget" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+#recolorable_furniture {
+  width: 360px;
+  height: 515px;
+}
+
+#productViewWidget {
+  width: 360px;
+  height: 150px;
+}
+
+#itemGridWidget {
+  top: 155px;
+  width: 360px;
+  height: 116px;
+}
+
+#recolorableFurnitureWidget {
+  top: 275px;
+  width: 360px;
+  height: 174px;
+}
+
+.text1 {
+  width: 182px;
+  height: 17px;
+}
+
+#palette {
+  top: 22px;
+  width: 360px;
+  height: 152px;
+}
+
+.border1 {
+  width: 360px;
+  height: 152px;
+  opacity: 0.5;
+}
+
+#colourGrid {
+  left: 3px;
+  top: 3px;
+  width: 354px;
+  height: 146px;
+}
+
+#builderWidget {
+  top: 455px;
+  width: 360px;
+  height: 60px;
+}
+</style>

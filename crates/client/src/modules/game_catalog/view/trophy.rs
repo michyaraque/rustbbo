@@ -3,10 +3,25 @@ use super::{CatalogView, set_var};
 pub const INSCRIPTION: &str = "input_text";
 pub const TEASER: &str = "ctlg_teaserimg_1";
 const CELL_BACKGROUND: u32 = 0xFFFFFF;
-const CELL_ASSETS: [(&str, &str); 3] = [("border", "ctlg_clr_40x32_1"), ("color", "ctlg_clr_40x32_2"), ("chosen", "ctlg_clr_40x32_3")];
+const COLOUR_GRID: &str = "colourGrid";
+const ITEM_GRID: &str = "_ITEMGRID";
+pub const TROPHY_CELLS: Cells = Cells {
+    assets: [("border", "ctlg_clr_40x32_1"), ("color", "ctlg_clr_40x32_2"), ("chosen", "ctlg_clr_40x32_3")],
+    size: None,
+};
+
+#[derive(Debug, Clone, Copy)]
+pub struct Cells {
+    pub assets: [(&'static str, &'static str); 3],
+    pub size: Option<(i32, i32)>,
+}
 
 impl CatalogView {
     pub fn set_colours(&mut self, colours: &[u32], selected: usize) {
+        self.set_colour_cells(colours, Some(selected), TROPHY_CELLS);
+    }
+
+    pub fn set_colour_cells(&mut self, colours: &[u32], selected: Option<usize>, cells: Cells) {
         let cells = colours
             .iter()
             .enumerate()
@@ -15,7 +30,10 @@ impl CatalogView {
                 cell.name = format!("colour_{i}").into();
                 cell.background = true;
                 cell.color = Some(CELL_BACKGROUND);
-                for (name, asset) in CELL_ASSETS {
+                if let Some((w, h)) = cells.size {
+                    cell.resize(w, h);
+                }
+                for (name, asset) in cells.assets {
                     if let Some(n) = cell.find_mut(name) {
                         set_var(n, "asset_uri", asset);
                     }
@@ -24,13 +42,16 @@ impl CatalogView {
                     n.color = Some(colour);
                 }
                 if let Some(n) = cell.find_mut("chosen") {
-                    n.visible = i == selected;
+                    n.visible = Some(i) == selected;
                 }
                 cell
             })
             .collect();
-        if let Some(grid) = self.window.root.find_mut("colourGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
-            grid.children = cells;
+        if let Some(grid) = self.window.root.find_mut(COLOUR_GRID) {
+            let target = if grid.find_tag(ITEM_GRID).is_some() { grid.find_tag_mut(ITEM_GRID) } else { Some(grid) };
+            if let Some(target) = target {
+                target.children = cells;
+            }
         }
         self.window.arrange();
     }

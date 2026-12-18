@@ -154,6 +154,7 @@ impl Catalog {
             Some(Click::Quantity) => self.focus_quantity(ctx),
             Some(Click::Inscription) => self.focus_inscription(ctx),
             Some(Click::Model(next)) => self.trophy_step(ctx, TrophyStep::Model(next)),
+            Some(Click::Colour(i)) if self.recolor.is_some() => self.pick_colour(i),
             Some(Click::Colour(i)) => self.trophy_step(ctx, TrophyStep::Grade(i)),
             Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
             Some(Click::ClearSearch) => {

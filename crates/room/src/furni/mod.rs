@@ -10,6 +10,7 @@ use std::fmt::Write;
 
 use assets::furni::Ink;
 use assets::library::{AssetFrame, Library};
+use proto::messages::StuffValues;
 
 pub use visualization::FurniVisualization;
 
@@ -112,7 +113,22 @@ impl Visualizer {
     }
 
     pub fn layers(&mut self, kind: &str, library: &Library, scale: u16, look: &FurniState, out: &mut Vec<Layer>) {
+        self.layers_with(kind, library, scale, look, None, out);
+    }
+
+    pub fn layers_with(
+        &mut self,
+        kind: &str,
+        library: &Library,
+        scale: u16,
+        look: &FurniState,
+        values: Option<&StuffValues>,
+        out: &mut Vec<Layer>,
+    ) {
         self.still.reset(look.clone(), STILL_SEED);
+        if let Some(values) = values {
+            self.still.receive(look.state, values.clone());
+        }
         self.still.update(kind, library, scale as i32, 0.0);
         out.extend_from_slice(self.still.layers());
     }
