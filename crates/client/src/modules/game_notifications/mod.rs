@@ -223,7 +223,7 @@ impl Module<Client> for Notifications {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         for b in &mut self.stack.items {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut b.window, &mut state.ui);
         }
@@ -231,8 +231,7 @@ impl Module<Client> for Notifications {
             if !motd.placed {
                 let text = &mut state.text;
                 motd.fill(&ui.notifications, |node| windows::text_height(ui, text, node));
-                let r = motd.window.root.rect;
-                motd.window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+                motd.window.center(screen);
                 motd.placed = true;
             }
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut motd.window, &mut state.ui);

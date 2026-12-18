@@ -45,8 +45,7 @@ pub fn window(frame: &Node, controller: &Node, texts: Texts, screen: (i32, i32))
     }
     let mut window = Window::new(root);
     window.arrange();
-    let rect = window.root.rect;
-    window.origin = ((screen.0 - rect.w) / 2 - rect.x, (screen.1 - rect.h) / 2 - rect.y);
+    window.center(screen);
     window
 }
 

@@ -33,7 +33,7 @@ impl Catalog {
             color: color_index(&class),
             class,
         };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let bonus = (self.discount() > 0).then(|| self.bonus_text(ctx));
         let mut confirmation = Confirmation::new(
             &boot.content.ui.catalog,

@@ -249,7 +249,7 @@ impl Market {
 
     fn show_confirmation(&mut self, ctx: &mut Ctx, kind: ConfirmKind, offer: MarketOffer, purpose: Purpose) {
         let Some(env) = env(ctx) else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         self.confirm = Some(MarketConfirm::new(&env, kind, offer, purpose, self.average_period, screen));
     }
 

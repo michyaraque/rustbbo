@@ -423,7 +423,7 @@ impl Paid {
 
     fn toggle_rules(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let mut measure = Measurer { ui: &boot.content.ui, text: &mut ctx.state.text };
         if let Some(view) = self.view.as_mut() {
             view.toggle_tip(screen, &mut measure);

@@ -34,8 +34,7 @@ impl Dialog {
             return;
         }
         if let Some(w) = self.window.as_mut() {
-            let b = w.root.rect;
-            w.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+            w.center(screen);
             self.placed = true;
         }
     }

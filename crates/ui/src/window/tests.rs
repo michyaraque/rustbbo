@@ -191,3 +191,11 @@ fn draggable_windows_stay_inside_the_desktop() {
     anchored.keep_inside((1000, 600));
     assert_eq!(anchored.root.rect.x, 1100);
 }
+
+#[test]
+fn centring_places_the_bounds_in_the_middle_of_the_desktop() {
+    let mut w = Window::new(Node { rect: Rect::new(22, 40, 420, 400), ..Node::default() });
+    w.center((1100, 720));
+    let b = w.bounds();
+    assert_eq!((b.x, b.y, b.w, b.h), (340, 160, 420, 400));
+}

@@ -26,8 +26,7 @@ impl Confirm {
         }
         window.caption("message", message);
         window.arrange();
-        let b = window.root.rect;
-        window.origin = ((desktop.0 - b.w) / 2 - b.x, (desktop.1 - b.h) / 2 - b.y);
+        window.center(desktop);
         Self { window, action }
     }
 

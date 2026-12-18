@@ -1,6 +1,5 @@
 use proto::messages::RoomUser;
 use ui::layout::Node;
-use ui::window::Window;
 
 use super::confirm::{Confirm, ConfirmAction, ConfirmClick};
 use super::info::{self, Flags, InfoClick, InfoView};
@@ -25,15 +24,6 @@ pub fn flag(ctx: &Ctx, key: &str) -> bool {
 pub fn text(ctx: &Ctx, raw: &str) -> String {
     let Some(boot) = ctx.state.boot.as_ref() else { return raw.to_string() };
     ui::layout::localize(raw, |k| boot.gamedata.texts.get(k))
-}
-
-pub fn center(window: &mut Window, desktop: (i32, i32)) {
-    let b = window.root.rect;
-    window.origin = ((desktop.0 - b.w) / 2 - b.x, (desktop.1 - b.h) / 2 - b.y);
-}
-
-fn desktop(ctx: &Ctx) -> (i32, i32) {
-    (ctx.state.screen.width as i32, ctx.state.screen.height as i32)
 }
 
 fn measure(ui: &UiContent, cache: &mut TextCache) -> impl FnMut(&Node) -> (i32, i32) {
@@ -81,9 +71,9 @@ impl RoomSettings {
         let Some(boot) = ctx.state.boot.clone() else { return };
         self.info = Some(InfoView::new(&boot.content.ui.room_settings.info.root));
         self.reload_info(ctx);
-        let screen = desktop(ctx);
+        let screen = ctx.state.screen.size();
         if let Some(view) = self.info.as_mut() {
-            center(&mut view.window, screen);
+            view.window.center(screen);
         }
     }
 
@@ -273,7 +263,7 @@ impl RoomSettings {
     fn open_confirm(&mut self, ctx: &mut Ctx, action: ConfirmAction, title: &str, message: String) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let title = text(ctx, title);
-        self.confirm = Some(Confirm::new(&boot.content.ui.room_settings.confirm.root, action, title, message, desktop(ctx)));
+        self.confirm = Some(Confirm::new(&boot.content.ui.room_settings.confirm.root, action, title, message, ctx.state.screen.size()));
     }
 
     fn focus(&mut self, ctx: &mut Ctx, focused: Focused) {

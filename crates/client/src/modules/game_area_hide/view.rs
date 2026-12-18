@@ -75,8 +75,7 @@ impl AreaHideWindow {
         let mut window = Window::new(ui.area_hide.root.clone()).in_context(Context::Widgets);
         window.show(APPLY, !AUTO_SAVE);
         window.arrange();
-        let r = window.root.rect;
-        window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+        window.center(screen);
         Self {
             window,
             drag: None,

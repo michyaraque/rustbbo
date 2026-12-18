@@ -41,7 +41,7 @@ impl AreaHide {
             return;
         }
         let (Some(boot), Some(data)) = (ctx.state.boot.clone(), furni_data(ctx.state, id)) else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let reopened = self.view.as_ref().map(|v| v.window.origin);
         let mut view = AreaHideWindow::open(&boot.content.ui, &boot.gamedata.texts, id, data, screen);
         if let Some(origin) = reopened {
