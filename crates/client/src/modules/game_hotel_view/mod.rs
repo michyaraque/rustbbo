@@ -147,6 +147,7 @@ impl Module<Client> for HotelView {
         let slots = [(AVATAR_IMAGE, self.avatar.as_slice())];
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
+            .without_placeholders()
             .window(window, &mut state.ui);
     }
 }

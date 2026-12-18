@@ -8,6 +8,7 @@ use crate::host::Ctx;
 
 const SEARCH_RETRY: f64 = 5.0;
 const BUSY_MASK: &str = "search_waiting_for_results_mask";
+const RESULTS: &str = "block_results";
 
 impl Navigator {
     pub(super) fn search(&mut self, ctx: &mut Ctx, code: &str, filter: &str) {
@@ -70,6 +71,9 @@ impl Navigator {
         let title = if busy { text(ctx, "navigator.title.is.busy", "") } else { text(ctx, "navigator.title", "") };
         view.window.root.set_caption(&title);
         view.window.show(BUSY_MASK, busy);
+        if let Some(results) = view.window.node_mut(RESULTS) {
+            results.set_loading(busy);
+        }
     }
 
     pub(super) fn toggle(&mut self, ctx: &mut Ctx) {

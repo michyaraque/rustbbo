@@ -7,6 +7,12 @@ use super::view::{Texts, badge_widget, bitmap_slot};
 use crate::content::GroupLayouts;
 
 pub const ENTRY_PREFIX: &str = "member_";
+
+pub fn set_loading(window: &mut ui::window::Window, on: bool) {
+    if let Some(list) = window.node_mut("members_cont").filter(|n| n.is_loading() != on) {
+        list.set_loading(on);
+    }
+}
 pub const AVATAR_PREFIX: &str = "member_avatar_";
 pub const AVATAR_SLOT: &str = "avatar_image";
 const SOUTH_EAST: u8 = 2;

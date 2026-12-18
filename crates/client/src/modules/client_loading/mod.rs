@@ -1,3 +1,5 @@
+pub mod skeleton;
+
 use framework::{Manifest, Module, ModuleDef};
 use render::{DrawList, Quad, TexRect};
 

@@ -8,6 +8,7 @@ use crate::skin::{Rect, State};
 use crate::style::DynamicStyle;
 
 pub const INHERIT_STYLE: i32 = -1;
+const LOADING_TAG: &str = "_LOADING";
 pub const TOOL_TIP_CAPTION: &str = "tool_tip_caption";
 
 #[derive(Debug, Clone)]
@@ -243,6 +244,21 @@ impl Node {
 
     pub fn has_tag(&self, tag: &str) -> bool {
         self.tags.iter().any(|t| &**t == tag)
+    }
+
+    pub fn set_loading(&mut self, loading: bool) {
+        let at = self.tags.iter().position(|t| &**t == LOADING_TAG);
+        match (loading, at) {
+            (true, None) => self.tags.push(LOADING_TAG.into()),
+            (false, Some(i)) => {
+                self.tags.remove(i);
+            }
+            _ => {}
+        }
+    }
+
+    pub fn is_loading(&self) -> bool {
+        self.has_tag(LOADING_TAG)
     }
 
     pub fn colorize(&mut self, color: u32) {

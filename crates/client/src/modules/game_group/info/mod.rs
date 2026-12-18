@@ -390,7 +390,7 @@ impl Groups {
 
     fn on_members(&mut self, ctx: &mut Ctx, data: GroupMembers) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        self.members.window.get_or_insert_with(|| members::build(&boot.content.ui.groups));
+        members::set_loading(self.members.window.get_or_insert_with(|| members::build(&boot.content.ui.groups)), false);
         self.search.data = Some(data);
         self.refresh_members(ctx);
         if let Some(w) = self.members.window.as_mut() {
@@ -445,6 +445,7 @@ impl Groups {
         self.search.deadline = None;
         if let Some(w) = self.members.window.as_mut() {
             w.show("searching_icon", true);
+            members::set_loading(w, true);
         }
         let (filter, level) = (self.search.filter.clone(), members::search_type(self.search.selection).to_wire());
         ctx.send("GetGuildMembers", |w| {

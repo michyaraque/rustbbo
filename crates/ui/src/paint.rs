@@ -47,6 +47,10 @@ pub enum Command<'a> {
         color: u32,
         effect: Effect,
     },
+    Skeleton {
+        rect: Rect,
+        line: i32,
+    },
     Clip(Option<Rect>),
     Html {
         rect: Rect,
@@ -71,6 +75,7 @@ pub struct Painter<'a, S: Skins> {
     pieces: Vec<Piece>,
     spans: Vec<crate::shape::Span>,
     clip: Option<Rect>,
+    skeletons: bool,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -79,9 +84,11 @@ struct Inherited {
     forced: Option<Rect>,
     effect: Effect,
     style: Option<(DynamicStyle, State)>,
+    loading: bool,
 }
 
 const OPEN_EXTENT: i32 = i32::MAX / 4;
+const SKELETON_LEADING: i32 = 4;
 
 fn narrow(clip: Option<Rect>, rect: Rect) -> Option<Rect> {
     Some(clip.map_or(rect, |c| c.intersect(rect)))
@@ -99,7 +106,12 @@ fn role(node: &Node) -> Option<Role> {
 
 impl<'a, S: Skins> Painter<'a, S> {
     pub fn new(theme: &'a Theme, skins: &'a S) -> Self {
-        Self { theme, skins, pieces: Vec::new(), spans: Vec::new(), clip: None }
+        Self { theme, skins, pieces: Vec::new(), spans: Vec::new(), clip: None, skeletons: false }
+    }
+
+    pub fn with_skeletons(mut self, on: bool) -> Self {
+        self.skeletons = on;
+        self
     }
 
     pub fn paint(&mut self, node: &'a Node, origin: (i32, i32), out: &mut Vec<Command<'a>>) {
@@ -134,6 +146,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         if let (Some((s, state)), Some(r)) = (style, role(node)) {
             effect = effect.then(Effect::of(s, r, state));
         }
+        let loading = self.skeletons && (inherited.loading || node.is_loading()) && !node.kind.starts_with("button");
         let unblended = effect;
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
@@ -163,6 +176,13 @@ impl<'a, S: Skins> Painter<'a, S> {
         }
         match &*node.kind {
             _ if culled => {}
+            "text" | "label" | "formatted_text" | "html" | "link" if loading => {
+                let spec = text_spec(node, &self.theme.text);
+                let [left, top, right, bottom] = node.margins;
+                let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
+                out.push(Command::Skeleton { rect: inner, line: spec.size as i32 + SKELETON_LEADING });
+            }
+            "static_bitmap" | "bitmap" | "display_object_wrapper" if loading => out.push(Command::Skeleton { rect, line: 0 }),
             "text" | "input" | "password" | "label" | "formatted_text" | "html" | "link" => {
                 if node.background {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND) & 0xFF_FFFF, effect: local });
@@ -242,7 +262,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "display_object_wrapper"
             );
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
-        let passed = Inherited { clip, forced, effect: Effect { etching: None, ..inherited_effect }, style };
+        let passed = Inherited { clip, forced, effect: Effect { etching: None, ..inherited_effect }, style, loading };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);

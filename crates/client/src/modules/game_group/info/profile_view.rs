@@ -237,6 +237,21 @@ pub fn set_badge(window: &mut Window, slot: usize, code: Option<&str>) {
     }
 }
 
+pub fn set_loading(window: &mut Window, badges: bool, relationships: bool, group: bool) {
+    let mut mark = |name: &str, on: bool| {
+        if let Some(node) = window.node_mut(name).filter(|n| n.is_loading() != on) {
+            node.set_loading(on);
+        }
+    };
+    for slot in 0..BADGE_SLOTS {
+        mark(&format!("badge_{slot}"), badges);
+    }
+    for (_, name) in RELATIONSHIPS {
+        mark(&format!("relationship_{name}"), relationships);
+    }
+    mark(GROUP_CONTAINER, group);
+}
+
 pub fn fill_relationships(window: &mut Window, info: &RelationshipStatusInfo, texts: &Texts) {
     window.show("rel_status_label_txt", true);
     for (status, name) in RELATIONSHIPS {
