@@ -2,6 +2,10 @@ use proto::messages::{DoorMode, GuestRoom};
 
 use super::room::Sink;
 
+const THUMBNAIL_PERK: &str = "NAVIGATOR_ROOM_THUMBNAIL_CAMERA";
+const NO_THUMBNAIL: i32 = 4;
+const ROWS: i32 = 0;
+const TILES: i32 = 1;
 const TOP_LEVEL: [&str; 4] = ["official_view", "hotel_view", "roomads_view", "myworld_view"];
 const OWNER: (i32, &str) = (1, "Demo");
 
@@ -57,6 +61,14 @@ fn matches(l: &Listing, filter: &str) -> bool {
     }
 }
 
+pub fn has_thumbnail(id: i32) -> bool {
+    id != NO_THUMBNAIL && ROOMS.iter().any(|l| l.id == id)
+}
+
+fn default_view_mode(block: &str) -> i32 {
+    if block == "official-root" { TILES } else { ROWS }
+}
+
 fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
     let all = || ROOMS.iter().collect::<Vec<_>>();
     match code {
@@ -72,6 +84,9 @@ fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
 }
 
 pub fn init(out: &mut impl Sink) -> Result<(), String> {
+    out.send("PerkAllowances", |w| {
+        w.int(1).str(THUMBNAIL_PERK).str("").bool(true);
+    })?;
     out.send("NavigatorMetaData", |w| {
         w.int(TOP_LEVEL.len() as i32);
         for code in TOP_LEVEL {
@@ -83,20 +98,6 @@ pub fn init(out: &mut impl Sink) -> Result<(), String> {
     })?;
     out.send("NavigatorSavedSearches", |w| {
         w.int(0);
-    })
-}
-
-pub fn search(out: &mut impl Sink, code: &str, filter: &str) -> Result<(), String> {
-    let found: Vec<(&str, Vec<&Listing>)> =
-        blocks(code).into_iter().map(|(name, rooms)| (name, rooms.into_iter().filter(|l| matches(l, filter)).collect())).collect();
-    out.send("NavigatorSearchResultBlocks", |w| {
-        w.str(code).str(filter).int(found.len() as i32);
-        for (name, rooms) in &found {
-            w.str(name).str("").int(0).bool(false).int(0).int(rooms.len() as i32);
-            for l in rooms {
-                guest_room(l).write(w);
-            }
-        }
     })
 }
 
@@ -150,12 +151,13 @@ pub fn guest_room_result(out: &mut impl Sink, id: i32, forward: bool) -> Result<
 }
 
 #[derive(Default)]
-pub struct SavedSearches {
+pub struct DemoNavigator {
     next: i32,
     items: Vec<(i32, String, String)>,
+    view_modes: Vec<(String, i32)>,
 }
 
-impl SavedSearches {
+impl DemoNavigator {
     pub fn add(&mut self, out: &mut impl Sink, code: String, filter: String) -> Result<(), String> {
         self.next += 1;
         self.items.push((self.next, code, filter));
@@ -165,6 +167,29 @@ impl SavedSearches {
     pub fn delete(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {
         self.items.retain(|(i, _, _)| *i != id);
         self.send(out)
+    }
+
+    pub fn set_view_mode(&mut self, code: String, mode: i32) {
+        self.view_modes.retain(|(c, _)| *c != code);
+        self.view_modes.push((code, mode));
+    }
+
+    fn view_mode(&self, block: &str) -> i32 {
+        self.view_modes.iter().find(|(c, _)| c == block).map_or_else(|| default_view_mode(block), |(_, m)| *m)
+    }
+
+    pub fn search(&self, out: &mut impl Sink, code: &str, filter: &str) -> Result<(), String> {
+        let found: Vec<(&str, Vec<&Listing>)> =
+            blocks(code).into_iter().map(|(name, rooms)| (name, rooms.into_iter().filter(|l| matches(l, filter)).collect())).collect();
+        out.send("NavigatorSearchResultBlocks", |w| {
+            w.str(code).str(filter).int(found.len() as i32);
+            for (name, rooms) in &found {
+                w.str(name).str("").int(0).bool(false).int(self.view_mode(name)).int(rooms.len() as i32);
+                for l in rooms {
+                    guest_room(l).write(w);
+                }
+            }
+        })
     }
 
     fn send(&self, out: &mut impl Sink) -> Result<(), String> {

@@ -222,6 +222,7 @@ impl Module<Client> for RoomSettings {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::ToggleRoomInfo => self.toggle_info(ctx),
+            Event::EditRoomSettings { flat_id, group_id } => self.start_edit(ctx, flat_id, group_id),
             Event::RoomSessionStarted { .. } => self.on_room_change(),
             Event::RoomLeft => {
                 self.nav.leave();
