@@ -4,6 +4,7 @@
   <img src="https://img.shields.io/badge/port-46.8%25-blue" alt="Port progress 46.8%">
   <img src="https://img.shields.io/badge/protocol-587%2F1255-blue" alt="Protocol 587 of 1255 messages">
   <img src="https://img.shields.io/badge/interfaces-211%2F606-blue" alt="Interfaces 211 of 606 layouts">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
 # Rustbbo
@@ -84,3 +85,7 @@ the marketplace (public, own and private offers, selling from the inventory), tr
 sound and trax, alerts and the disconnection alert, the offline demo hotel.
 
 Not yet: landscapes and window masks, effects, the remaining windows (see the roadmap in `docs/migration/blueprint.md`).
+
+## License
+
+MIT, see [LICENSE](LICENSE).
