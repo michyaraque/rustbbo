@@ -294,6 +294,7 @@ impl Module<Client> for Navigator {
             Event::Authenticated { .. } => ctx.send("NewNavigatorInit", |_| {}),
             Event::Toolbar(ToolbarIcon::Navigator) => self.toggle(ctx),
             Event::Toolbar(ToolbarIcon::Home) => self.go_home(ctx),
+            Event::StartRoomCreation => self.show_create(ctx),
             Event::NavigatorSearch { code } => {
                 self.visible = true;
                 self.search(ctx, code, "");
