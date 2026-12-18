@@ -27,6 +27,7 @@ Everything the user asks for once becomes a rule here; never make them repeat it
 14. Keep `docs/migration/blueprint.md` current: update its census, progress (`python tools/progress.py`: protocol coverage and interfaces, the reference window layouts already ported, overall and per bundle), mapping and roadmap with every milestone or merge, never let it lag behind the code. The README's Status table and the progress badges under its banner (shields.io: port %, protocol, interfaces) carry the same numbers and are updated together with it.
 15. The port is 1:1 with the original in behaviour, layout and look, but not in its internals: performance and the architecture around it must beat the original (no per-frame allocations, cached and batched drawing, work only on change, data structures chosen for speed), as long as what the user sees and the server receives stays identical.
 16. Before starting a large batch of work, ask the user whether it should run with agents or only in the main session. With agents: at most 4 at a time, each in its own worktree on one area with no file overlap; the main session orchestrates, reviews, merges, runs the checks and keeps the blueprint current.
+17. When the user explicitly asks for a look or behaviour the reference does not have, that request is the approval: implement it as a deliberate deviation, record it in the blueprint's approved deviations line, and never make the user ask twice. Rule 13 still applies to everything the user has not asked for.
 
 ## Layout
 
