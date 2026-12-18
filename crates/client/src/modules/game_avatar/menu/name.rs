@@ -51,24 +51,6 @@ fn resize_height(window: &mut Window, height: i32) {
     }
 }
 
-pub fn fit(window: &mut Window, before: i32) {
-    let Some(name) = window.root.find(NAME) else { return };
-    let grown = name.rect.w - before;
-    if name.params & ui::param::REFLECT_H == 0 || grown == 0 {
-        return;
-    }
-    if let Some(border) = window.node_mut(BORDER) {
-        border.rect.w += grown;
-    }
-    if &*window.root.name != BORDER {
-        window.root.rect.w += grown;
-    }
-}
-
-pub fn name_width(window: &Window) -> i32 {
-    window.root.find(NAME).map_or(0, |n| n.rect.w)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
