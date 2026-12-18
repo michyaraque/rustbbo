@@ -39,6 +39,7 @@ pub struct Manage {
     pub placed: bool,
     pub drag: Option<(i32, i32)>,
     pub active: bool,
+    pub vip: bool,
 }
 
 impl Default for Manage {
@@ -62,6 +63,7 @@ impl Default for Manage {
             placed: false,
             drag: None,
             active: false,
+            vip: false,
         }
     }
 }
@@ -329,6 +331,13 @@ impl Manage {
         self.refresh(ctx, editor_data);
     }
 
+    pub fn track_subscription(&mut self, vip: bool) {
+        if self.vip != vip {
+            self.vip = vip;
+            self.dirty |= self.step == Step::Confirm && !self.exists();
+        }
+    }
+
     pub fn sync(&mut self, ctx: &mut Ctx, editor_data: Option<&GroupEditorData>) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(texts) = texts(ctx) else { return };
@@ -363,7 +372,7 @@ impl Manage {
         }
         if self.step == Step::Confirm {
             let badge = self.editor.initialized().then(|| editor_view::badge_preview(&self.editor, editor_data, &mut self.pictures));
-            let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
+            let vip = self.vip;
             let confirm = view::Confirm { badge: badge.as_deref(), vip, name: &self.name, cost: data.cost };
             view::confirm(window, &confirm, &texts);
         }
