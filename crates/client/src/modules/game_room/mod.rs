@@ -165,8 +165,22 @@ impl Room {
         match plan.room {
             RoomAction::Walk((tx, ty)) => ctx.emit(Event::TileClicked { x: tx, y: ty }),
             RoomAction::Place => {
-                if let Some((tx, ty)) = floor {
+                let wall = matches!(
+                    ctx.state.placing,
+                    Some(Placement::Inventory { wall: true, .. } | Placement::Builder { wall: true, .. })
+                );
+                let ghost = |(tx, ty): (i32, i32)| crate::placement::floor_ghost(ctx.state).is_some_and(|g| (g.x, g.y) == (tx, ty));
+                let placeable = match ctx.state.placing {
+                    _ if wall => ctx.state.hover_wall.is_some(),
+                    Some(Placement::Pet(_) | Placement::Bot(_)) => floor.is_some(),
+                    _ => floor.is_some_and(ghost),
+                };
+                if let (false, Some((tx, ty))) = (wall, floor) {
                     ctx.emit(Event::TileClicked { x: tx, y: ty });
+                }
+                if !placeable {
+                    ctx.state.placing = None;
+                    ctx.state.builders_club.insert = None;
                 }
             }
             RoomAction::MoveTo if matches!(ctx.state.placing, Some(Placement::Move(_))) => actions::confirm_move(ctx),
