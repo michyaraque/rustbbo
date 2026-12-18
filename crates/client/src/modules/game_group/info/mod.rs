@@ -929,6 +929,7 @@ impl Module<Client> for Groups {
                 Some(top) => (Extensions::left(ctx.state.screen.width), top),
                 None => (0, 0),
             };
+            window.anchored = true;
         }
         self.refresh_faces(ctx);
         self.sync_inputs(ctx);

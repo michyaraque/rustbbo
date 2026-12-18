@@ -309,6 +309,7 @@ impl Quests {
             state.extensions.attach(id, w.root.rect.h);
             let Some(top) = state.extensions.top(id) else { continue };
             w.origin = (Extensions::left(state.screen.width) + t.x, top);
+            w.anchored = true;
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(w, &mut state.ui);
         }
     }

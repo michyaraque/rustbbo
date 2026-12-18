@@ -169,3 +169,25 @@ fn wrapped_text_grows_the_parents_it_reflects_into() {
     assert_eq!(w.root.find_mut("summary").unwrap().rect.h, 40);
     assert_eq!(w.root.rect.h, 100);
 }
+
+#[test]
+fn draggable_windows_stay_inside_the_desktop() {
+    let window = |x: i32, y: i32, params: u32| {
+        let xml = format!(r#"<layout><window><container x="{x}" y="{y}" width="100" height="50" params="{params}" style="0"/></window></layout>"#);
+        Window::new(Layout::parse(&xml, |_| None).unwrap().root)
+    };
+    let mut w = window(950, -20, crate::param::DRAG_TARGET);
+    w.keep_inside((1000, 600));
+    assert_eq!((w.root.rect.x, w.root.rect.y), (900, 0));
+    w.keep_inside((0, 0));
+    assert_eq!((w.root.rect.x, w.root.rect.y), (900, 0));
+    w.keep_inside((80, 40));
+    assert_eq!((w.root.rect.x, w.root.rect.y), (0, 0));
+    let mut hud = window(950, -1, 0);
+    hud.keep_inside((1000, 600));
+    assert_eq!((hud.root.rect.x, hud.root.rect.y), (950, -1));
+    let mut anchored = window(1100, 0, crate::param::DRAG_TARGET);
+    anchored.anchored = true;
+    anchored.keep_inside((1000, 600));
+    assert_eq!(anchored.root.rect.x, 1100);
+}
