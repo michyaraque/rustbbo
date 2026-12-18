@@ -82,9 +82,7 @@ fn script_key(arg: &str) -> Option<Step> {
         return Some(Step::Enter);
     }
     let mods = EditModifiers { shift: parts.contains(&"shift"), ctrl: parts.contains(&"ctrl") };
-    let key = named_edit_key(name)?;
-    let shortcut = matches!(key, EditKey::SelectAll | EditKey::Copy | EditKey::Cut);
-    (shortcut == mods.ctrl || !shortcut).then_some(Step::Key(key, mods))
+    named_edit_key(name).map(|key| Step::Key(key, mods))
 }
 
 fn edit_key(key: &Key, shortcut: bool) -> Option<EditKey> {
