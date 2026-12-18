@@ -41,9 +41,13 @@ fn frame(template: &Node) -> Window {
     window
 }
 
-pub fn remove(layouts: &FriendListLayouts, ids: Vec<i32>, names: &str, text: impl Fn(&str) -> String) -> Dialog {
-    let mut window = frame(&layouts.remove_confirm.root);
-    window.caption("remove_info", text("friendlist.removefriendconfirm.userlist").fill_param("user_names", names));
+pub const REMOVE_VIEW: &str = "friend_remove_confirm";
+
+pub fn remove_info(names: &str, text: impl Fn(&str) -> String) -> String {
+    text("friendlist.removefriendconfirm.userlist").fill_param("user_names", names)
+}
+
+pub fn remove(window: Window, ids: Vec<i32>) -> Dialog {
     Dialog { kind: DialogKind::Remove { ids }, window, placed: false, drag: None }
 }
 

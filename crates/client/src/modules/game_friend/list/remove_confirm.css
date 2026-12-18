@@ -1,0 +1,26 @@
+ui-window {
+  width: 200px;
+  gap: 4px;
+}
+
+ui-border {
+  padding: 10px;
+}
+
+p {
+  font: 9px Volter;
+  color: #000000;
+  white-space: normal;
+  min-height: 120px;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+footer ui-button,
+footer ui-button-thick {
+  width: 60px;
+  height: 21px;
+}
