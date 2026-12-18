@@ -11,7 +11,7 @@ pub struct WiredEffectsModule;
 impl ModuleDef<Client> for WiredEffectsModule {
     const MANIFEST: Manifest = Manifest::new("game_wired_effects")
         .describe("Wired transparency and highlight effects on furni and users")
-        .deps(&["game_furni", "game_wall_items", "game_avatar"])
+        .deps(&["game_furni", "game_furni_wall_items", "game_avatar"])
         .packets(&[
             "WiredFurniTransparency",
             "WiredFurniHighlight",

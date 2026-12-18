@@ -1,4 +1,6 @@
 mod bar;
+pub mod me_menu;
+pub mod prog_menu;
 
 use avatar::compose::Composer;
 use avatar::figure::{FigureEntry, parse_figure};
