@@ -2,6 +2,7 @@ use proto::messages::NavigatorSetSearchCodeViewMode;
 
 use super::popup::RoomInfoPopup;
 use super::thumbnails::ThumbnailSource;
+use super::tracking::{search_extra, track};
 use super::view::{self, Click};
 use super::{DEFAULT_CODE, NAME, Navigator, RANDOM_ROOM, ROOM_AD_PAGE, ROOM_REPORT_ENABLED, SEARCH_FIELD};
 use crate::host::{Ctx, Event, Focus};
@@ -126,6 +127,7 @@ impl Navigator {
             Click::QuickLink(i) => {
                 if let Some(saved) = self.saved.get(i).cloned() {
                     self.search(ctx, &saved.code, &saved.filter);
+                    track(ctx, "savedsearch.execute", "SavedSearch", &search_extra(&saved.code, &saved.filter), 0);
                 }
             }
             Click::RemoveQuickLink(i) => {
@@ -133,6 +135,7 @@ impl Navigator {
                     ctx.send("NavigatorDeleteSavedSearch", |w| {
                         w.int(id);
                     });
+                    track(ctx, "savedsearch.delete", "SavedSearch", "", 0);
                 }
             }
             Click::AddQuickLink(i) => {
@@ -141,6 +144,7 @@ impl Navigator {
                     ctx.send("NavigatorAddSavedSearch", |w| {
                         w.str(&code).str(&filter);
                     });
+                    track(ctx, "savedsearch.add", "SavedSearch", &search_extra(&code, &filter), 0);
                     view.set_left_pane(true);
                 }
             }

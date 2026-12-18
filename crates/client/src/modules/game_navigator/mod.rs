@@ -3,25 +3,28 @@ mod create;
 mod creating;
 mod home;
 mod popup;
+mod prefs;
 mod results;
 mod thumbnails;
+mod tracking;
 mod view;
+mod window;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FlatCategory, NavigatorSettings, PerkAllowances, ResultBlock, SavedSearch, SearchResults, parse_collapsed_categories,
-    parse_flat_categories, parse_guest_room_result, parse_navigator_metadata, parse_saved_searches, parse_search_results,
+    FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults, parse_collapsed_categories,
+    parse_flat_categories, parse_guest_room_result, parse_lifted_rooms, parse_navigator_metadata, parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
 use self::create::CreateRoomView;
 use self::popup::RoomInfoPopup;
+use self::prefs::WindowPrefs;
 use self::results::{Rendering, apply_hotel_view_defaults, is_open};
 use self::thumbnails::{CAMERA_PERK, ThumbnailSource};
 use self::view::NavigatorView;
 use crate::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
-use crate::windows::WindowPainter;
 use ui::window::Window;
 
 const ROOM_REPORT_ENABLED: &str = "room.report.enabled";
@@ -57,6 +60,7 @@ pub struct Navigator {
     create_drag: Option<(i32, i32)>,
     create_typing: Option<&'static str>,
     room_thumbnails: bool,
+    prefs: WindowPrefs,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -72,6 +76,8 @@ impl ModuleDef<Client> for Navigator {
         "UserFlatCats",
         "FlatCreated",
         "PerkAllowances",
+        "NewNavigatorPreferences",
+        "NavigatorLiftedRooms",
     ]);
 }
 
@@ -235,6 +241,16 @@ impl Module<Client> for Navigator {
                     self.room_thumbnails = perks.is_allowed(CAMERA_PERK);
                 }
             }
+            "NewNavigatorPreferences" => {
+                if let Ok(prefs) = NavigatorWindowPreferences::parse(r) {
+                    self.receive_preferences(&prefs);
+                }
+            }
+            "NavigatorLiftedRooms" => {
+                if let Ok(rooms) = parse_lifted_rooms(r) {
+                    log::debug!("navigator lifted rooms: {}", rooms.len());
+                }
+            }
             "UserFlatCats" => self.categories = parse_flat_categories(r).unwrap_or_default(),
             "FlatCreated" => {
                 if let Ok(id) = r.int() {
@@ -302,6 +318,8 @@ impl Module<Client> for Navigator {
                     view.window.origin = (x as i32 - dx, y as i32 - dy);
                 }
                 view.window.hover(x as i32, y as i32, false);
+                let path = view.window.hit(x as i32, y as i32);
+                view.hover_quick_links(path.as_deref());
                 if let Some(popup) = self.filter_popup.as_mut() {
                     popup.hover(x as i32, y as i32, false);
                 }
@@ -337,6 +355,7 @@ impl Module<Client> for Navigator {
                 popup.resolve_thumbnail(&mut state.assets, &boot.content.ui);
             }
         }
+        self.update_preferences(ctx, dt);
         if let Some(create) = self.create.as_mut().filter(|_| self.create_visible) {
             create.animate(dt);
         }
@@ -345,36 +364,5 @@ impl Module<Client> for Navigator {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_navigator(ctx, frame);
         self.draw_create(ctx, frame);
-    }
-}
-
-impl Navigator {
-    fn draw_navigator(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.visible {
-            return;
-        }
-        self.ensure_view(ctx);
-        let state = &mut *ctx.state;
-        let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.as_ref()) else { return };
-        if !self.placed {
-            let b = view.window.root.rect;
-            view.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
-            self.placed = true;
-        }
-        match state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)) {
-            Some(focus) => {
-                self.typed.clone_from(&focus.text);
-                view.set_search_text(&focus.text, true);
-            }
-            None => view.set_search_text(&self.typed, false),
-        }
-        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.window(&mut view.window, &mut state.ui);
-        if let Some(popup) = self.filter_popup.as_mut() {
-            painter.window(popup, &mut state.ui);
-        }
-        if let Some(popup) = self.room_popup.as_mut() {
-            painter.window(&mut popup.window, &mut state.ui);
-        }
     }
 }
