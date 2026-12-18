@@ -1,5 +1,24 @@
 const TYPING_DELAY_MS: f64 = 1000.0;
 const IDLE_DELAY_MS: f64 = 10000.0;
+const MIN_PASTE_INTERVAL_MS: f64 = 0.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct PasteGuard {
+    last_paste: f64,
+}
+
+impl PasteGuard {
+    pub fn accepts(&mut self, previous_len: usize, len: usize, now: f64) -> bool {
+        if len <= previous_len + 1 {
+            return true;
+        }
+        let allowed = now - self.last_paste > MIN_PASTE_INTERVAL_MS;
+        if allowed {
+            self.last_paste = now;
+        }
+        allowed
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
@@ -94,6 +113,15 @@ impl TypingStatus {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn pasting_is_noted_and_only_refused_twice_in_the_same_millisecond() {
+        let mut guard = PasteGuard::default();
+        assert!(guard.accepts(3, 4, 10.0));
+        assert!(guard.accepts(0, 12, 20.0));
+        assert!(!guard.accepts(0, 12, 20.0));
+        assert!(guard.accepts(0, 12, 20.5));
+    }
+
     use super::*;
 
     #[test]
