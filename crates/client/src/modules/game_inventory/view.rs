@@ -49,7 +49,7 @@ pub enum Phase {
 pub struct Thumb {
     pub name: String,
     pub slot: String,
-    pub count: i32,
+    pub count: Option<i32>,
     pub selected: bool,
 }
 
@@ -342,13 +342,13 @@ impl InventoryView {
         }
         if let Some(bitmap) = node.find_mut("bitmap") {
             bitmap.name = thumb.slot.clone().into();
-            bitmap.blend = if thumb.count <= 0 { THUMB_BLEND_NOT_AVAILABLE } else { 1.0 };
+            bitmap.blend = if thumb.count.is_some_and(|c| c <= 0) { THUMB_BLEND_NOT_AVAILABLE } else { 1.0 };
         }
         if let Some(n) = node.find_mut("number_container") {
-            n.visible = thumb.count >= 2;
+            n.visible = thumb.count.is_some_and(|c| c >= 2);
         }
         if let Some(n) = node.find_mut("number") {
-            n.caption = thumb.count.to_string();
+            n.caption = thumb.count.map(|c| c.to_string()).unwrap_or_default();
         }
         if let Some(n) = node.find_mut("outline") {
             n.visible = thumb.selected;
