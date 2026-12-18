@@ -1,5 +1,11 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/port-41.9%25-blue" alt="Port progress 41.9%">
+  <img src="https://img.shields.io/badge/protocol-526%2F1255-blue" alt="Protocol 526 of 1255 messages">
+  <img src="https://img.shields.io/badge/interfaces-169%2F589-blue" alt="Interfaces 169 of 589 layouts">
+</p>
+
 # Rustbbo
 
 Our native port of the Habbo client, in Rust with a wgpu renderer. It talks to the real hotels with your own login
@@ -59,16 +65,18 @@ load-later, autoload priority, packets, draw layer). They share a typed `State`,
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 448 | 1255 | 35.7 |
-| interfaces (window layouts of the original client) | 152 | 589 | 25.8 |
+| protocol (incoming and outgoing messages handled) | 526 | 1255 | 41.9 |
+| interfaces (window layouts of the original client) | 169 | 589 | 28.7 |
 
-Recompute with `python tools/progress.py`; details per bundle in `docs/migration/blueprint.md`.
+Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
+`docs/migration/blueprint.md`.
 
 Working: login handshake and encryption, room entry, floors and walls with their materials, stairs, floor and wall
 furniture with animation, avatars with walking, chat with the original bubble skins, the original chat input window,
 pixel-exact text, integer zoom, tile picking and walking, sitting, lying, gestures, dances, hand items, the avatar and
 furni menus, the in-room HUD (bottom bar with the me icon, friend bar, purse, room tools), the navigator, the
-furni inventory with placement, the catalogue (front page, navigation tree, search, room previewer, purchases),
-alerts, the offline demo hotel.
+furni inventory with placement, the catalogue (front page, navigation tree, search, room previewer, purchases, gifts, trophies),
+the marketplace (public, own and private offers, selling from the inventory), trading, friends and messenger,
+sound and trax, alerts and the disconnection alert, the offline demo hotel.
 
-Not yet: landscapes and window masks, effects, pets, gifts, friends and messenger, the other windows, sound.
+Not yet: landscapes and window masks, effects, the remaining windows (see the roadmap in `docs/migration/blueprint.md`).
