@@ -553,6 +553,7 @@ impl UiContent {
         let welcome = bundles.iter().position(|b| b.url("welcome_name_change_xml").is_some()).unwrap_or_default();
         let name_change = crate::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
         let pets = crate::pet_layouts::PetLayouts::load(|name| parse(1, name))?;
+        bundles.push(Bundle::load(http, root, crate::pet_layouts::OBJECT_LIBRARY)?);
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {

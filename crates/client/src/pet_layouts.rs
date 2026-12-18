@@ -1,5 +1,7 @@
 use ui::layout::Layout;
 
+pub const OBJECT_LIBRARY: &str = "room-object-visualization-lib";
+
 pub struct PetLayouts {
     pub menu: Layout,
     pub own_menu: Layout,
