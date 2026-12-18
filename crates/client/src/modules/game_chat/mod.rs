@@ -4,6 +4,7 @@ mod flow;
 mod markup;
 mod mode;
 mod motion;
+pub mod system;
 
 use std::collections::VecDeque;
 
@@ -73,10 +74,31 @@ fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -
 }
 
 impl ModuleDef<Client> for Chat {
-    const MANIFEST: Manifest = Manifest::new("game_chat").describe("Room chat log and sending").packets(&["Chat", "Shout", "Whisper"]);
+    const MANIFEST: Manifest = Manifest::new("game_chat").describe("Room chat log and sending").packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET]);
 }
 
 impl Chat {
+    fn say(&mut self, ctx: &mut Ctx, text: &str) {
+        let style = chat_style(ctx);
+        let out = with_modes(ctx, |m| m.split(text));
+        match out.kind {
+            mode::Kind::Whisper(to) => ctx.send("Whisper", |w| {
+                w.str(&format!("{to} {}", out.text)).int(style);
+            }),
+            mode::Kind::Shout => ctx.send("Shout", |w| {
+                w.str(&out.text).int(style);
+            }),
+            mode::Kind::Speak => {
+                let tracking = self.tracking;
+                self.tracking += 1;
+                ctx.send("Chat", |w| {
+                    w.str(&out.text).int(style).int(tracking);
+                });
+            }
+        }
+        ctx.state.input = out.keep;
+    }
+
     pub fn lines(&self) -> impl Iterator<Item = &Line> {
         self.lines.iter()
     }
@@ -121,11 +143,15 @@ pub fn start_whisper(ctx: &mut Ctx, name: &str) {
 
 impl Module<Client> for Chat {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
-        let Ok(m) = ChatMessage::parse(r) else { return };
-        let kind = match name {
-            "Shout" => "shout",
-            "Whisper" => "whisper",
-            _ => "chat",
+        let (m, kind) = match name {
+            system::RESPECT_PACKET => match system::respect(ctx.state, r) {
+                Some(m) => (m, system::RESPECT_KIND),
+                None => return,
+            },
+            _ => match ChatMessage::parse(r) {
+                Ok(m) => (m, if name == "Shout" { "shout" } else if name == "Whisper" { "whisper" } else { "chat" }),
+                Err(_) => return,
+            },
         };
         log::info!("[{kind}] #{}: {}", m.index, m.text);
         if self.lines.len() == HISTORY {
@@ -188,10 +214,16 @@ impl Module<Client> for Chat {
                     ctx.emit(Event::Selected(Some(Target::Unit(index))));
                 }
             }
-            Event::Text(text) if !text.trim().is_empty() => match commands::parse(text.trim()) {
+            Event::Text(text) if !text.trim().is_empty() => match commands::parse(text.trim(), ctx.state.me.as_ref().is_some_and(|m| m.has_vip())) {
                 Some(commands::Command::Expression(kind)) => ctx.send("AvatarExpression", |w| {
                     w.int(kind);
                 }),
+                Some(commands::Command::ExpressionThenChat(kind)) => {
+                    ctx.send("AvatarExpression", |w| {
+                        w.int(kind);
+                    });
+                    self.say(ctx, text.trim());
+                }
                 Some(commands::Command::Sign(sign)) => ctx.send("Sign", |w| {
                     w.int(sign);
                 }),
@@ -208,26 +240,7 @@ impl Module<Client> for Chat {
                         ctx.emit(Event::OpenFloorPlanEditor);
                     }
                 }
-                None => {
-                    let style = chat_style(ctx);
-                    let out = with_modes(ctx, |m| m.split(text.trim()));
-                    match out.kind {
-                        mode::Kind::Whisper(to) => ctx.send("Whisper", |w| {
-                            w.str(&format!("{to} {}", out.text)).int(style);
-                        }),
-                        mode::Kind::Shout => ctx.send("Shout", |w| {
-                            w.str(&out.text).int(style);
-                        }),
-                        mode::Kind::Speak => {
-                            let tracking = self.tracking;
-                            self.tracking += 1;
-                            ctx.send("Chat", |w| {
-                                w.str(&out.text).int(style).int(tracking);
-                            });
-                        }
-                    }
-                    ctx.state.input = out.keep;
-                }
+                None => self.say(ctx, text.trim()),
             },
             _ => {}
         }

@@ -1,6 +1,7 @@
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Expression(i32),
+    ExpressionThenChat(i32),
     Sign(i32),
     Zoom(i32),
     Fullscreen,
@@ -16,15 +17,15 @@ const IDLE: i32 = 5;
 const JUMP: i32 = 6;
 const RESPECT: i32 = 7;
 
-pub fn parse(text: &str) -> Option<Command> {
+pub fn parse(text: &str, vip: bool) -> Option<Command> {
     let mut words = text.split(' ');
     let first = words.next()?.to_lowercase();
     let arg = words.next().unwrap_or_default();
     match first.as_str() {
         "o/" | "_o/" => Some(Command::Expression(WAVE)),
-        ":kiss" => Some(Command::Expression(BLOW)),
-        ":d" | ";d" => Some(Command::Expression(LAUGH)),
-        ":jump" => Some(Command::Expression(JUMP)),
+        ":kiss" if vip => Some(Command::Expression(BLOW)),
+        ":d" | ";d" if vip => Some(Command::ExpressionThenChat(LAUGH)),
+        ":jump" if vip => Some(Command::Expression(JUMP)),
         ":idle" => Some(Command::Expression(IDLE)),
         "_b" => Some(Command::Expression(RESPECT)),
         ":sign" => arg.parse().ok().map(Command::Sign),
@@ -45,16 +46,20 @@ mod tests {
 
     #[test]
     fn recognises_the_legacy_commands() {
-        assert_eq!(parse("o/"), Some(Command::Expression(WAVE)));
-        assert_eq!(parse(":SIGN 7"), Some(Command::Sign(7)));
-        assert_eq!(parse(":zoom"), Some(Command::Zoom(1)));
-        assert_eq!(parse(":zoom 2"), Some(Command::Zoom(2)));
-        assert_eq!(parse(":fs"), Some(Command::Fullscreen));
-        assert_eq!(parse(":WIRED"), Some(Command::WiredMenu("wiredmenu/open")));
-        assert_eq!(parse(":var"), Some(Command::WiredMenu("wiredmenu/open/variable_overview")));
-        assert_eq!(parse(":playtest"), Some(Command::PlayTest));
-        assert_eq!(parse(":floor"), Some(Command::FloorPlanEditor));
-        assert_eq!(parse(":BCFLOOR"), Some(Command::FloorPlanEditor));
-        assert_eq!(parse("hola o/"), None);
+        assert_eq!(parse("o/", false), Some(Command::Expression(WAVE)));
+        assert_eq!(parse(":D", true), Some(Command::ExpressionThenChat(LAUGH)));
+        assert_eq!(parse(":D", false), None);
+        assert_eq!(parse(":kiss", true), Some(Command::Expression(BLOW)));
+        assert_eq!(parse(":jump", false), None);
+        assert_eq!(parse(":SIGN 7", false), Some(Command::Sign(7)));
+        assert_eq!(parse(":zoom", false), Some(Command::Zoom(1)));
+        assert_eq!(parse(":zoom 2", false), Some(Command::Zoom(2)));
+        assert_eq!(parse(":fs", false), Some(Command::Fullscreen));
+        assert_eq!(parse(":WIRED", false), Some(Command::WiredMenu("wiredmenu/open")));
+        assert_eq!(parse(":var", false), Some(Command::WiredMenu("wiredmenu/open/variable_overview")));
+        assert_eq!(parse(":playtest", false), Some(Command::PlayTest));
+        assert_eq!(parse(":floor", false), Some(Command::FloorPlanEditor));
+        assert_eq!(parse(":BCFLOOR", false), Some(Command::FloorPlanEditor));
+        assert_eq!(parse("hola o/", false), None);
     }
 }
