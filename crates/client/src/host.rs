@@ -102,6 +102,8 @@ pub enum Event {
     GroupCreated { group_id: i32 },
     OpenGroupMembers { group_id: i32 },
     EditRoomSettings { flat_id: i32, group_id: i32 },
+    RequestEffects,
+    SelectAvatarEffect(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -315,6 +317,7 @@ pub struct State {
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub exit: bool,
+    pub avatar_effects: crate::avatar_effects::AvatarEffects,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

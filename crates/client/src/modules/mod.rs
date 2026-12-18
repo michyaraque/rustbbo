@@ -20,6 +20,7 @@ pub mod game_catalog;
 pub mod game_chat;
 pub mod game_chat_history;
 pub mod game_chat_typing;
+pub mod game_effects;
 pub mod game_floor_plan;
 pub mod game_friend;
 pub mod game_furni;
@@ -85,6 +86,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_purse::Purse>()
         .register::<game_settings::Settings>()
         .register::<game_room_event::RoomEvent>()
+        .register::<game_effects::Effects>()
         .register::<game_room_color::RoomColor>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni_context_menu::FurniContextMenu>()

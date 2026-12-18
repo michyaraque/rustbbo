@@ -54,6 +54,7 @@ pub struct EditorView {
     tab: Option<PartsTab>,
     content_width: i32,
     grid_shown: Option<GridContent>,
+    effect_item: Node,
 }
 
 fn items_of(node: &mut Node) -> &mut Node {
@@ -151,6 +152,7 @@ impl EditorView {
             tab: None,
             content_width,
             grid_shown: None,
+            effect_item: layouts.effect_item.root.clone(),
         };
         view.fit_frame();
         Some(view)
@@ -327,7 +329,10 @@ impl EditorView {
             Some(GridContent::Parts(tab, kind)) => editor.parts[tab as usize].category(kind),
             _ => None,
         };
-        let parts = data.map(|d| self.part_nodes(d)).unwrap_or_default();
+        let parts = match grid.content {
+            Some(GridContent::Effects) => super::effects::grid_nodes(&self.effect_item, &editor.effects.grid),
+            _ => data.map(|d| self.part_nodes(d)).unwrap_or_default(),
+        };
         let swatches = data.map(|d| [self.swatch_nodes(d, 0), self.swatch_nodes(d, 1)]).unwrap_or_default();
         let thumbs_width = self.window.root.find(THUMBS).map_or(0, |t| t.rect.w);
         let moved = self.grid_shown != grid.content;
@@ -363,11 +368,6 @@ impl EditorView {
         }
         if let Some(params) = self.window.root.find_mut("effectParamsContainer") {
             params.visible = editor.current == Some(Tab::Effects);
-            for hidden in ["time_left_bg", "save_to_activate", "effect_name"] {
-                if let Some(n) = params.find_mut(hidden) {
-                    n.visible = false;
-                }
-            }
         }
     }
 
@@ -462,7 +462,10 @@ impl EditorView {
         };
         match hovered {
             Hovered::Part(i) => {
-                let selected = data.and_then(|d| d.parts.get(i)).is_some_and(|p| p.selected);
+                let selected = match editor.grid.content {
+                    Some(GridContent::Effects) => editor.effects.grid.selected == Some(i),
+                    _ => data.and_then(|d| d.parts.get(i)).is_some_and(|p| p.selected),
+                };
                 if let Some(hover) = self.window.root.find_mut(&format!("{PART_PREFIX}{i}")).and_then(|n| n.find_tag_mut("BG_COLOR")) {
                     if !selected {
                         hover.visible = on;
