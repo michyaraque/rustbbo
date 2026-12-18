@@ -36,18 +36,27 @@ fn layer_quad(sheet: TexRect, l: &Layer, origin: [f32; 2]) -> Option<Quad> {
 }
 
 impl FurniImages {
-    fn centered(&self, center: [f32; 2]) -> Option<[f32; 2]> {
+    fn bounds(&self) -> Option<(i32, i32, i32, i32)> {
         let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
         for l in &self.layers {
             (x0, y0) = (x0.min(l.x), y0.min(l.y));
             (x1, y1) = (x1.max(l.x + l.frame.w as i32), y1.max(l.y + l.frame.h as i32));
         }
-        (!self.layers.is_empty()).then(|| [(center[0] - ((x0 + x1) / 2) as f32).round(), (center[1] - ((y0 + y1) / 2) as f32).round()])
+        (!self.layers.is_empty()).then_some((x0, y0, x1, y1))
+    }
+
+    fn centered(&self, center: [f32; 2]) -> Option<[f32; 2]> {
+        let (x0, y0, x1, y1) = self.bounds()?;
+        Some([(center[0] - ((x0 + x1) / 2) as f32).round(), (center[1] - ((y0 + y1) / 2) as f32).round()])
     }
 
     pub fn preview(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, center: [f32; 2], out: &mut Vec<Quad>) {
         let state = FurniState::new(PREVIEW_DIRECTION, look.state, look.color);
         self.render(assets, gamedata, look.class, &state, center, out);
+    }
+
+    pub fn preview_size(&self) -> Option<(i32, i32)> {
+        self.bounds().map(|(x0, y0, x1, y1)| (x1 - x0, y1 - y0))
     }
 
     pub fn oriented(

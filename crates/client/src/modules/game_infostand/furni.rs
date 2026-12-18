@@ -23,6 +23,10 @@ const GUILD_ADMIN: i32 = 3;
 const MODERATOR: i32 = 5;
 const POLICY_CONTROLLER: i32 = 1;
 const POLICY_EVERYBODY: i32 = 2;
+const IMAGE: &str = "image";
+const IMAGE_CONTAINER: &str = "image_container";
+const MAX_IMAGE_HEIGHT: i32 = 200;
+const BLANK_IMAGE_HEIGHT: i32 = 40;
 const USE_BUTTON: &str = "infostand.use.button.enabled";
 const PLACE_MORE: &str = "infostand.place_more.enabled";
 const PURCHASE: [&str; 5] = ["bc_place_button", "catalog_button", "rent_button", "extend_button", "buyout_button"];
@@ -407,36 +411,55 @@ impl FurniStand {
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
-        place(window, &state.screen);
-        if let Some(Target::Furni(id)) = self.target {
-            let list = window
-                .root
-                .children
-                .first()
-                .map(|border| (border.rect, border.children.iter().find(|c| &*c.name == "infostand_element_list").map(|l| l.rect)));
-            let image = window.root.find_mut("image_container").map(|n| n.rect);
-            let (left, top) = window.origin;
-            if let (Some((border, Some(list))), Some(image)) = (list, image) {
-                let center =
-                    [(left + border.x + list.x + image.x + image.w / 2) as f32, (top + border.y + list.y + image.y + image.h / 2) as f32];
-                self.quads.clear();
-                if let Some(f) = state.furni.floor.get(&id) {
-                    self.images.preview(
-                        &mut state.assets,
-                        &boot.gamedata,
-                        FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id },
-                        center,
-                        &mut self.quads,
-                    );
-                }
-                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-                    .with_content(&self.quads)
-                    .window(window, &mut state.ui);
-                return;
+        self.quads.clear();
+        if let Some(Target::Furni(id)) = self.target
+            && let Some(f) = state.furni.floor.get(&id)
+        {
+            let look = FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id };
+            self.images.preview(&mut state.assets, &boot.gamedata, look, [0.0, 0.0], &mut self.quads);
+            let height = if self.quads.is_empty() { BLANK_IMAGE_HEIGHT } else { self.images.preview_size().map_or(BLANK_IMAGE_HEIGHT, |s| s.1) };
+            if fit_image(window, height) {
+                window.arrange();
+                Self::fit(window);
+                window.arrange();
             }
         }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        place(window, &state.screen);
+        if let Some(image) = window.rect_of(IMAGE).filter(|_| !self.quads.is_empty()) {
+            let (dx, dy) = ((image.x + image.w / 2) as f32, (image.y + image.h / 2) as f32);
+            let clip = render::Clip::Rect { x: image.x as f32, y: image.y as f32, w: image.w as f32, h: image.h as f32 };
+            for q in &mut self.quads {
+                q.origin[0] += dx;
+                q.origin[1] += dy;
+                q.clip = clip;
+            }
+        }
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_content(&self.quads)
+            .window(window, &mut state.ui);
     }
+}
+
+fn fit_image(window: &mut Window, height: i32) -> bool {
+    let Some(container) = window.node_mut(IMAGE_CONTAINER) else { return false };
+    let Some(at) = container.children.iter().position(|c| &*c.name == IMAGE) else { return false };
+    let image = &mut container.children[at];
+    let wanted = height.min(MAX_IMAGE_HEIGHT).max(image.height_limits.0);
+    let delta = wanted - image.rect.h;
+    if delta == 0 {
+        return false;
+    }
+    let width = image.rect.w;
+    image.resize(width, wanted);
+    if image.params & ui::param::REFLECT_V != 0 {
+        container.rect.h += delta;
+        for (i, sibling) in container.children.iter_mut().enumerate() {
+            if i != at {
+                sibling.follow_parent(0, delta);
+            }
+        }
+    }
+    true
 }
 
 #[cfg(test)]
