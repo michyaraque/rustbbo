@@ -1,5 +1,7 @@
 pub mod actions;
 pub mod branding;
+pub mod context_menu;
+pub mod label;
 pub mod moving;
 mod recolor;
 #[cfg(test)]
