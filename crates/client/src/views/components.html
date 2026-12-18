@@ -1,0 +1,11 @@
+<template id="ui-confirm">
+  <ui-window title="${title}" draggable>
+    <ui-border>
+      <slot/>
+    </ui-border>
+    <footer>
+      <ui-button name="ok">${generic.ok}</ui-button>
+      <ui-button name="cancel">${generic.cancel}</ui-button>
+    </footer>
+  </ui-window>
+</template>

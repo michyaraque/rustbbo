@@ -6,7 +6,7 @@ pub mod module;
 
 pub use ctx::{Bus, Ctx, Outbox, Request};
 pub use manager::{ModuleError, Modules};
-pub use module::{Host, Manifest, Module, ModuleDef};
+pub use module::{Host, Manifest, Module, ModuleDef, View};
 
 #[cfg(test)]
 mod tests {

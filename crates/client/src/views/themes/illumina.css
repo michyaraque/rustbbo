@@ -1,0 +1,43 @@
+:root {
+  --frame: 100;
+  --border: 100;
+  --button: 101;
+  --container-button: 101;
+  --checkbox: 101;
+  --radiobutton: 100;
+  --dropmenu: 100;
+  --dropmenu-item: 100;
+}
+
+ui-window {
+  --skin-style: var(--frame);
+  padding: 4px 8px 10px 8px;
+}
+
+ui-border {
+  --skin-style: var(--border);
+}
+
+ui-button {
+  --skin-style: var(--button);
+}
+
+ui-container-button {
+  --skin-style: var(--container-button);
+}
+
+ui-checkbox {
+  --skin-style: var(--checkbox);
+}
+
+ui-radiobutton {
+  --skin-style: var(--radiobutton);
+}
+
+ui-dropmenu {
+  --skin-style: var(--dropmenu);
+}
+
+ui-dropmenu-item {
+  --skin-style: var(--dropmenu-item);
+}

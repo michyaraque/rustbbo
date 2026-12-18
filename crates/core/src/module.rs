@@ -8,6 +8,13 @@ pub trait Host: 'static {
     type Output;
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct View {
+    pub name: &'static str,
+    pub html: &'static str,
+    pub css: &'static str,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Manifest {
     pub name: &'static str,
@@ -19,6 +26,7 @@ pub struct Manifest {
     pub reloadable: bool,
     pub packets: &'static [&'static str],
     pub layer: i32,
+    pub views: &'static [View],
 }
 
 impl Manifest {
@@ -33,6 +41,7 @@ impl Manifest {
             reloadable: true,
             packets: &[],
             layer: 0,
+            views: &[],
         }
     }
     pub const fn describe(mut self, text: &'static str) -> Self {
@@ -62,6 +71,10 @@ impl Manifest {
     }
     pub const fn layer(mut self, layer: i32) -> Self {
         self.layer = layer;
+        self
+    }
+    pub const fn views(mut self, views: &'static [View]) -> Self {
+        self.views = views;
         self
     }
 }
