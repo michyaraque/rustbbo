@@ -93,8 +93,10 @@ impl Module<Client> for Alerts {
                     return;
                 }
                 let Some(answer) = top.window.hit(x, y).and_then(|p| classify(&p)) else { return };
-                if let (Answer::Ok, Some(action)) = (answer, top.on_ok) {
-                    ctx.emit(Event::Confirmed(action));
+                match (answer, top.on_ok) {
+                    (Answer::Ok, Some(action)) => ctx.emit(Event::Confirmed(action)),
+                    (Answer::Cancel, Some(action)) => ctx.emit(Event::Dismissed(action)),
+                    _ => {}
                 }
                 self.open.pop();
             }

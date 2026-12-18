@@ -71,6 +71,7 @@ pub enum Event {
     SpamWallPostItRequested { item_id: i32, location: String, object_type: String },
     Alert(Alert),
     Confirmed(ConfirmAction),
+    Dismissed(ConfirmAction),
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
@@ -139,6 +140,11 @@ pub enum ConfirmAction {
     FindFriends,
     PurchaseNameChange,
     ReleaseNameReservation(i32),
+    MarketplaceRecallAll,
+    MarketplaceMarkAsSeen(i32),
+    PrivateMarketplaceRecall(Option<i32>),
+    MarketplaceOffer,
+    MarketplaceRelease,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

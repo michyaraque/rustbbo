@@ -62,6 +62,28 @@ impl CreateRoomLayouts {
     }
 }
 
+pub struct MarketplaceLayouts {
+    pub search_simple: Layout,
+    pub search_advanced: Layout,
+    pub offer_row: Layout,
+    pub offer_details: Layout,
+    pub confirmation: Layout,
+    pub private_offers: Layout,
+}
+
+impl MarketplaceLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            search_simple: parse("marketplace_search_simple")?,
+            search_advanced: parse("marketplace_search_advanced")?,
+            offer_row: parse("marketplace_offer_row")?,
+            offer_details: parse("marketplace_offer_details")?,
+            confirmation: parse("marketplace_purchase_confirmation")?,
+            private_offers: parse("private_marketplace_offers")?,
+        })
+    }
+}
+
 pub struct OfferLayouts {
     pub minimized: Layout,
     pub dialog: Layout,
