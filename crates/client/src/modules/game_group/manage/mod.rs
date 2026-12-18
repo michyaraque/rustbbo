@@ -5,7 +5,7 @@ mod editor;
 mod editor_view;
 mod input;
 mod layers;
-mod manage;
+mod window;
 mod parts;
 mod pictures;
 mod view;
@@ -17,7 +17,7 @@ use proto::wire::Reader;
 use self::data::{Data, RIGHTS_ADMINS, RIGHTS_MEMBERS, Step};
 use self::dialogs::{Dialog, DialogClick};
 use self::input::Click;
-use self::manage::{Manage, texts};
+use self::window::{Manage, texts};
 use crate::dropdown::DropPopup;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, tab_next};
 use crate::windows::WindowPainter;
@@ -26,7 +26,7 @@ pub const NAME: &str = "game_group_manage";
 const EDIT_FAIL_CLUB: i32 = 2;
 const WHEEL_STEP: i32 = 21;
 const PARTS_URL: &str = "image.library.badgepart.url";
-const FIELDS: [&str; 2] = [manage::NAME_FIELD, manage::DESC_FIELD];
+const FIELDS: [&str; 2] = [window::NAME_FIELD, window::DESC_FIELD];
 
 #[derive(Default)]
 pub struct GroupManage {
@@ -135,12 +135,12 @@ impl GroupManage {
                 }
             }
             Click::Input(field) => {
-                let text = if field == manage::NAME_FIELD { m.name.clone() } else { m.description.clone() };
+                let text = if field == window::NAME_FIELD { m.name.clone() } else { m.description.clone() };
                 ctx.state.focus = Some(Focus::new(NAME, field, text));
             }
             Click::BaseMenu => {
                 let (Some(boot), Some(window)) = (ctx.state.boot.clone(), m.window.as_ref()) else { return };
-                m.popup = DropPopup::open(&boot.content.ui, window, manage::BASE_MENU);
+                m.popup = DropPopup::open(&boot.content.ui, window, window::BASE_MENU);
             }
             Click::LayerPart(layer) => m.editor.show_select(layer, data),
             Click::LayerPosition(layer) => {
@@ -171,8 +171,8 @@ impl GroupManage {
     fn commit_focus(&mut self, ctx: &mut Ctx) {
         let Some(focus) = ctx.state.focus.as_ref().filter(|f| f.owner == NAME) else { return };
         let target = match focus.field {
-            manage::NAME_FIELD => &mut self.manage.name,
-            manage::DESC_FIELD => &mut self.manage.description,
+            window::NAME_FIELD => &mut self.manage.name,
+            window::DESC_FIELD => &mut self.manage.description,
             _ => return,
         };
         if *target != focus.text {
@@ -185,7 +185,7 @@ impl GroupManage {
         self.commit_focus(ctx);
         if let Some(popup) = self.manage.popup.take() {
             if let Some(index) = popup.picked(x, y)
-                && let Some(menu) = self.manage.window.as_mut().and_then(|w| w.node_mut(manage::BASE_MENU))
+                && let Some(menu) = self.manage.window.as_mut().and_then(|w| w.node_mut(window::BASE_MENU))
             {
                 ui::dropmenu::select(menu, index);
             }
@@ -326,13 +326,13 @@ impl Module<Client> for GroupManage {
             &Event::FocusNext { owner, field, backward } if owner == NAME => {
                 self.commit_focus(ctx);
                 let Some(next) = tab_next(&FIELDS, field, backward) else { return };
-                let text = if next == manage::NAME_FIELD { self.manage.name.clone() } else { self.manage.description.clone() };
+                let text = if next == window::NAME_FIELD { self.manage.name.clone() } else { self.manage.description.clone() };
                 ctx.state.focus = Some(Focus::tabbed(NAME, next, text));
             }
             Event::Submit { focus } | Event::Cancel { focus } if focus.owner == NAME => {
                 match focus.field {
-                    manage::NAME_FIELD => self.manage.name = focus.text.clone(),
-                    manage::DESC_FIELD => self.manage.description = focus.text.clone(),
+                    window::NAME_FIELD => self.manage.name = focus.text.clone(),
+                    window::DESC_FIELD => self.manage.description = focus.text.clone(),
                     _ => {}
                 }
                 ctx.state.focus = None;

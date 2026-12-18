@@ -1,4 +1,4 @@
-mod bar;
+mod strip;
 
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
@@ -7,7 +7,7 @@ use proto::messages::{Friend, FriendChange, parse_friend_fragment, parse_friend_
 use proto::wire::Reader;
 use render::Quad;
 
-use self::bar::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
+use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
 use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;

@@ -16,19 +16,16 @@ pub mod game_area_hide;
 pub mod game_avatar;
 pub mod game_avatar_editor;
 pub mod game_avatar_menu;
-pub mod game_badge_leaderboard;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_chat_history;
 pub mod game_chat_typing;
 pub mod game_floor_plan;
-pub mod game_friend_bar;
-pub mod game_friend_list;
+pub mod game_friend;
 pub mod game_furni;
 pub mod game_furni_context_menu;
 pub mod game_furni_label;
-pub mod game_group_manage;
-pub mod game_groups;
+pub mod game_group;
 pub mod game_habbicons;
 pub mod game_help;
 pub mod game_hotel_view;
@@ -77,8 +74,8 @@ pub fn register(modules: &mut Modules) {
         .register::<client_prog_menu::ProgMenu>()
         .register::<client_motion::Motions>()
         .register::<client_pages::Pages>()
-        .register::<game_friend_bar::FriendBarModule>()
-        .register::<game_friend_list::FriendList>()
+        .register::<game_friend::bar::FriendBarModule>()
+        .register::<game_friend::list::FriendList>()
         .register::<game_messenger::Messenger>()
         .register::<game_navigator::Navigator>()
         .register::<game_room::Room>()
@@ -116,9 +113,9 @@ pub fn register(modules: &mut Modules) {
         .register::<game_chat::Chat>()
         .register::<game_chat_history::ChatHistory>()
         .register::<game_chat_typing::ChatTyping>()
-        .register::<game_groups::Groups>()
-        .register::<game_group_manage::GroupManage>()
-        .register::<game_badge_leaderboard::BadgeLeaderboard>()
+        .register::<game_group::info::Groups>()
+        .register::<game_group::manage::GroupManage>()
+        .register::<game_group::badge_leaderboard::BadgeLeaderboard>()
         .register::<game_name_change::NameChange>()
         .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()

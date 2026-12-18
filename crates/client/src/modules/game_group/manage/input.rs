@@ -1,6 +1,6 @@
 use super::data::Step;
 use super::editor_view::{COLOR_PREFIX, LAYER_PREFIX, PART_PREFIX, index_after};
-use super::manage::{BASE_MENU, DESC_FIELD, NAME_FIELD, PRIMARY_GRID, SECONDARY_GRID};
+use super::window::{BASE_MENU, DESC_FIELD, NAME_FIELD, PRIMARY_GRID, SECONDARY_GRID};
 use super::view::{MEMBER_RIGHTS, TYPE_BUTTONS};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
