@@ -454,10 +454,9 @@ impl Inventory {
 }
 
 fn center(window: &mut Window, ctx: &Ctx) {
-    let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+    let screen = ctx.state.screen.size();
     window.arrange();
-    let rect = window.root.rect;
-    window.origin = ((screen.0 - rect.w) / 2 - rect.x, (screen.1 - rect.h) / 2 - rect.y);
+    window.center(screen);
 }
 
 fn backdrop(quads: &[Quad], white: render::TexRect) -> Option<Quad> {

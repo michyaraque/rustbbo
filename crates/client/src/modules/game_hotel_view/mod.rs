@@ -141,7 +141,7 @@ impl Module<Client> for HotelView {
         let (Some(boot), Some(view)) = (state.boot.clone(), self.view.as_mut()) else { return };
         let assets = &state.assets;
         view.fit_images(|uri| assets.peek_image(uri).map(|t| (t.w as i32, t.h as i32)));
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         let env = Env { ui: &boot.content.ui, variables: &boot.gamedata.variables, texts: &boot.gamedata.texts, text: &mut state.text };
         view.prepare(env, screen);
         let Some(window) = view.window.as_mut() else { return };

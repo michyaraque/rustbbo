@@ -15,6 +15,8 @@ mod lift;
 mod press;
 mod scale;
 
+const CLOSE_BUTTON: &str = "header_button_close";
+const CLOSE_TAG: &str = "close";
 const INTERACTIVE: [&str; 6] = ["button", "container_button", "closebutton", "tab_container_button", "checkbox", "radiobutton"];
 
 fn interactive(node: &Node) -> bool {
@@ -363,6 +365,11 @@ impl Window {
         Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h)
     }
 
+    pub fn center(&mut self, desktop: (i32, i32)) {
+        let r = self.root.rect;
+        self.origin = ((desktop.0 - r.w) / 2 - r.x, (desktop.1 - r.h) / 2 - r.y);
+    }
+
     pub fn keep_inside(&mut self, desktop: (i32, i32)) {
         if self.anchored || desktop.0 <= 0 || desktop.1 <= 0 || self.root.params & DRAG_TARGET != DRAG_TARGET {
             return;
@@ -386,7 +393,24 @@ impl Window {
         if self.visible {
             let pointer = self.pointer_at(frame.mouse.0, frame.mouse.1);
             frame.claim_window(self.id, self.context, self.bounds(), pointer, quads);
+            if let Some(button) = self.close_button() {
+                frame.closable(self.id, button);
+            }
         }
+    }
+
+    pub fn close_button(&self) -> Option<Rect> {
+        fn walk(node: &Node, origin: (i32, i32)) -> Option<Rect> {
+            if !node.visible {
+                return None;
+            }
+            let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
+            if &*node.name == CLOSE_BUTTON || node.has_tag(CLOSE_TAG) {
+                return Some(r);
+            }
+            node.children.iter().find_map(|c| walk(c, (r.x, r.y)))
+        }
+        walk(&self.root, self.origin)
     }
 
     pub fn accepts(&self, frame: &Frame, x: i32, y: i32) -> bool {

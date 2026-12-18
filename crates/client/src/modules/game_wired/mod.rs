@@ -194,7 +194,7 @@ impl Wired {
         let permissions = self.permissions(ctx);
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         let rebuild = self.dirty || self.window.is_none();
         let mut env = ClientEnv { ui, text: &mut state.text, assets: &mut state.assets, texts: &boot.gamedata.texts, pending: false };
         if rebuild {
@@ -227,8 +227,7 @@ impl Wired {
         if let Some(c) = self.confirm.as_mut() {
             if !c.placed {
                 crate::windows::autosize(&mut c.window, ui, painter.text);
-                let rect = c.window.root.rect;
-                c.window.origin = ((screen.0 - rect.w) / 2, (screen.1 - rect.h) / 2);
+                c.window.center(screen);
                 c.placed = true;
             }
             painter.window(&mut c.window, &mut state.ui);

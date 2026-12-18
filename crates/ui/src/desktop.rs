@@ -51,6 +51,7 @@ struct Stacked {
     id: WindowId,
     context: Context,
     quads: Range<usize>,
+    close: Option<Rect>,
 }
 
 #[derive(Debug, Clone)]
@@ -173,7 +174,19 @@ impl Frame {
             let stamp = self.tick();
             self.raised.push((stamp, id));
         }
-        self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads }) });
+        self.claims.push(Claim { rect, pointer, window: Some(Stacked { id, context, quads, close: None }) });
+    }
+
+    pub fn closable(&mut self, id: WindowId, button: Rect) {
+        let claim = self.claims.iter_mut().rev().filter_map(|c| c.window.as_mut()).find(|w| w.id == id);
+        if let Some(window) = claim {
+            window.close = Some(button);
+        }
+    }
+
+    pub fn close_target(&self) -> Option<(i32, i32)> {
+        let button = self.claims.iter().rev().filter_map(|c| c.window.as_ref()).find_map(|w| w.close)?;
+        Some((button.x + button.w / 2, button.y + button.h / 2))
     }
 
     pub fn float(&mut self, quads: Range<usize>) {
@@ -307,6 +320,27 @@ mod tests {
         let mut scratch = Vec::new();
         frame.restack(&mut quads, &mut scratch);
         quads
+    }
+
+    #[test]
+    fn escape_targets_the_close_button_of_the_highest_closable_window() {
+        let mut frame = Frame::default();
+        let (a, b, menu) = (WindowId::next(), WindowId::next(), WindowId::next());
+        frame.begin();
+        frame.claim_window(a, Context::Desktop, Rect::new(0, 0, 100, 100), None, 0..0);
+        frame.closable(a, Rect::new(80, 4, 10, 10));
+        frame.claim_window(b, Context::Desktop, Rect::new(50, 50, 100, 100), None, 0..0);
+        frame.closable(b, Rect::new(130, 54, 10, 10));
+        frame.claim_window(menu, Context::Popups, Rect::new(0, 0, 40, 40), None, 0..0);
+        frame.end();
+        assert_eq!(frame.close_target(), Some((135, 59)));
+        frame.activate(a);
+        frame.begin();
+        frame.claim_window(a, Context::Desktop, Rect::new(0, 0, 100, 100), None, 0..0);
+        frame.closable(a, Rect::new(80, 4, 10, 10));
+        frame.claim_window(b, Context::Desktop, Rect::new(50, 50, 100, 100), None, 0..0);
+        frame.end();
+        assert_eq!(frame.close_target(), Some((85, 9)));
     }
 
     #[test]

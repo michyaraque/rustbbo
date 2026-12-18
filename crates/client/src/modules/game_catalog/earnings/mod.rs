@@ -185,8 +185,7 @@ impl Module<Client> for Earnings {
         let Some(view) = self.view.as_mut() else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         if !self.placed {
-            let (screen, b) = ((ctx.state.screen.width as i32, ctx.state.screen.height as i32), view.window.root.rect);
-            view.window.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+            view.window.center(ctx.state.screen.size());
             self.placed = true;
         }
         let state = &mut *ctx.state;

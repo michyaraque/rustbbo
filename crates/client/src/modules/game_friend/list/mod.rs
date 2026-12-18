@@ -747,7 +747,7 @@ impl Module<Client> for FriendList {
             self.draw_faces(ctx);
         }
         let state = &mut *ctx.state;
-        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let screen = state.screen.size();
         let visible = self.visible;
         if let Some(window) = self.window.as_mut().filter(|_| visible) {
             let slots: Vec<(&str, &[Quad])> = self.face_quads.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();

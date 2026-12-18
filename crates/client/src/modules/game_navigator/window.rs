@@ -43,7 +43,7 @@ impl Navigator {
         if !self.prefs.advance(dt) {
             return;
         }
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         let g = geometry(view);
         let (x, y) = keep_inside(g.x, g.y, g.width, g.height, screen);
         place(view, x, y);
@@ -60,10 +60,11 @@ impl Navigator {
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.as_ref()) else { return };
         if !self.placed {
-            let b = view.window.root.rect;
-            view.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
+            let screen = state.screen.size();
+            view.window.center(screen);
             if let Some(saved) = self.prefs.created(geometry(view)) {
                 restore(view, saved);
+                view.window.center(screen);
             }
             self.placed = true;
         }

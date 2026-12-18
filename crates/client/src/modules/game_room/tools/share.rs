@@ -58,8 +58,7 @@ impl ShareWindow {
             image.vars.insert("asset_uri".into(), thumbnail_url(variables, room).into());
         }
         window.arrange();
-        let b = window.root.rect;
-        window.origin = ((screen.0 - b.w) / 2 - b.x, (screen.1 - b.h) / 2 - b.y);
+        window.center(screen);
         Self { window, drag: None }
     }
 }

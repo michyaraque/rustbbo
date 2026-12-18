@@ -145,7 +145,7 @@ impl FloorPlanEditor {
     }
 
     fn screen(ctx: &Ctx) -> (i32, i32) {
-        (ctx.state.screen.width as i32, ctx.state.screen.height as i32)
+        ctx.state.screen.size()
     }
 
     fn create_window(&mut self, ctx: &mut Ctx) -> bool {

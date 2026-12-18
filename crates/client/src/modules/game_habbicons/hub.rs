@@ -878,8 +878,7 @@ impl HubView {
             self.rebuild(state, boot, texts, animate);
         }
         if !self.placed {
-            let b = self.window.root.rect;
-            self.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
+            self.window.center(state.screen.size());
             self.placed = true;
         }
         self.fill_slots(state);

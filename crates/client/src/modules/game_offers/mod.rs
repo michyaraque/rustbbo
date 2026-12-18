@@ -257,8 +257,7 @@ impl Module<Client> for Offers {
             view.window.anchored = true;
         } else if !self.placed {
             view.window.anchored = false;
-            let b = view.window.root.rect;
-            view.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
+            view.window.center(state.screen.size());
             state.ui.activate(view.window.id());
             self.placed = true;
         }

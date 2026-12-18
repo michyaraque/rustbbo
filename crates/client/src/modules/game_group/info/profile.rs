@@ -455,7 +455,7 @@ impl Profile {
         }
         self.draw_figures(ctx);
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+        let screen = ctx.state.screen.size();
         self.dialog.center(screen);
         let group_pending = self.selected > 0 && self.group.as_ref().is_none_or(|g| g.group_id != self.selected);
         if let Some(w) = self.dialog.window.as_mut() {

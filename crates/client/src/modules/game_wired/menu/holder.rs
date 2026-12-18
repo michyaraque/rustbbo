@@ -90,8 +90,7 @@ impl HolderView {
         if !self.shown {
             self.shown = true;
             self.window.visible = true;
-            let r = self.window.root.rect;
-            self.window.origin = ((screen.0 - r.w) / 2 - r.x, (screen.1 - r.h) / 2 - r.y);
+            self.window.center(screen);
         }
         self.relayout = true;
     }

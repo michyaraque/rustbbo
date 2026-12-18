@@ -20,6 +20,7 @@ use ui::edit::Selection;
 use net::{NetEvent, Transport};
 
 const GPU_BUDGET: u64 = 192 << 20;
+const MAX_UI_ZOOM: u32 = 4;
 const GPU_MEMORY_PERIOD: f32 = 0.5;
 
 struct Connection {
@@ -160,6 +161,51 @@ impl Engine {
         {
             focus.selection = selection;
         }
+    }
+
+    pub fn perform(&mut self, action: crate::keybinds::Action) {
+        use crate::keybinds::Action;
+        match action {
+            Action::Cancel => self.cancel(),
+            Action::Submit => match self.state.focus.clone() {
+                Some(focus) => self.emit(Event::Submit { focus }),
+                None if self.state.chat_block.blocked() => {}
+                None => {
+                    let line = std::mem::take(&mut self.state.input);
+                    self.emit(Event::Text(line));
+                }
+            },
+            Action::FocusNext => {
+                if let Some(focus) = self.state.focus.as_ref() {
+                    let (owner, field, backward) = (focus.owner, focus.field, self.state.modifiers.shift);
+                    self.emit(Event::FocusNext { owner, field, backward });
+                }
+            }
+            Action::ToggleFullscreen => self.state.screen.fullscreen = !self.state.screen.fullscreen,
+            Action::ZoomIn => self.state.screen.zoom = (self.state.screen.zoom + 1).min(MAX_UI_ZOOM),
+            Action::ZoomOut => self.state.screen.zoom = self.state.screen.zoom.saturating_sub(1).max(1),
+            Action::Paste => {}
+        }
+    }
+
+    fn cancel(&mut self) {
+        if let Some(focus) = self.state.focus.take() {
+            self.emit(Event::Cancel { focus });
+            self.state.placing = None;
+        } else if self.state.placing.is_some() {
+            self.state.placing = None;
+        } else {
+            self.close_top_window();
+        }
+    }
+
+    pub fn close_top_window(&mut self) -> bool {
+        let Some((x, y)) = self.state.ui.close_target() else { return false };
+        let (x, y) = (x as f32, y as f32);
+        self.emit(Event::Press { x, y });
+        self.emit(Event::Click { x, y });
+        self.emit(Event::Release { x, y });
+        true
     }
 
     pub fn blur(&mut self, x: f32, y: f32) {
@@ -340,7 +386,7 @@ impl Engine {
     pub fn draw(&mut self, renderer: &mut Renderer, dt: f32) {
         self.frame.clear();
         self.state.ui.time = self.modules.bus.time;
-        self.state.ui.desktop = (self.state.screen.width as i32, self.state.screen.height as i32);
+        self.state.ui.desktop = self.state.screen.size();
         self.state.ui.begin();
         self.begin_editing();
         self.blink_caret();
