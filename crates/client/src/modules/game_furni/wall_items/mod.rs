@@ -253,7 +253,8 @@ impl Module<Client> for WallItems {
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);
         }
-        let (Some(Placement::Inventory { type_id, wall: true, .. }), Some(spot)) = (state.placing, state.hover_wall) else { return };
+        let wall_insert = state.placing.and_then(Placement::insert).filter(|i| i.wall).map(|i| i.type_id);
+        let (Some(type_id), Some(spot)) = (wall_insert, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };
         let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };

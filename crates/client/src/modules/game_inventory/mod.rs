@@ -356,7 +356,7 @@ impl Inventory {
 
     fn draw_mover(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.mover.clear();
-        let Some(Placement::Inventory { type_id, wall, .. }) = ctx.state.placing else { return };
+        let Some(crate::host::Insert { type_id, wall, .. }) = ctx.state.placing.and_then(Placement::insert) else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let valid =
