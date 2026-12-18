@@ -6,6 +6,7 @@ mod views;
 use assets::fetch::Fetcher;
 use bytes::Bytes;
 use framework::{Manifest, Module, ModuleDef};
+use ui::skin::Rect;
 
 use self::page::{Page, URL_VARIABLE, page_of, page_url};
 use self::scroll::WHEEL_DELTA;
@@ -14,6 +15,7 @@ use crate::host::{Client, Ctx, Event, Frame};
 
 const NAME: &str = "client_pages";
 const WORKERS: usize = 1;
+const ANCHOR_GAP: i32 = 12;
 
 fn decode(bytes: Bytes) -> Result<Page, String> {
     String::from_utf8(bytes.to_vec()).map(|text| Page::parse(&text)).map_err(|e| e.to_string())
@@ -23,6 +25,13 @@ fn decode(bytes: Bytes) -> Result<Page, String> {
 pub struct Pages {
     view: Option<PageView>,
     fetcher: Option<Fetcher<Page>>,
+    above: Option<Rect>,
+}
+
+fn place_above(window: &mut ui::window::Window, anchor: Rect) {
+    let b = window.bounds();
+    window.origin.0 += anchor.x - b.x;
+    window.origin.1 += anchor.y - ANCHOR_GAP - (b.y + b.h);
 }
 
 impl ModuleDef<Client> for Pages {
@@ -52,6 +61,9 @@ impl Pages {
             let pages = &boot.content.ui.pages;
             let view = self.view.get_or_insert_with(|| PageView::new(&pages.window.root, pages.style_sheet.clone()));
             view.show(&page);
+            if let Some(anchor) = self.above.take() {
+                place_above(&mut view.window, anchor);
+            }
             ctx.state.ui.activate(view.window.id());
         }
     }
@@ -96,6 +108,13 @@ impl Module<Client> for Pages {
         match event {
             Event::ClientLink(link) => {
                 if let Some(page) = page_of(link) {
+                    self.above = None;
+                    self.open(ctx, &page);
+                }
+            }
+            Event::ClientLinkAbove { link, anchor } => {
+                if let Some(page) = page_of(link) {
+                    self.above = Some(*anchor);
                     self.open(ctx, &page);
                 }
             }
@@ -122,5 +141,19 @@ impl Module<Client> for Pages {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
         view.draw(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay, &mut state.ui);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_page_opened_from_the_chat_sits_above_the_input_and_aligned_with_it() {
+        let node = ui::layout::Node { rect: Rect::new(22, 40, 420, 400), ..Default::default() };
+        let mut window = ui::window::Window::new(node);
+        place_above(&mut window, Rect::new(326, 676, 400, 38));
+        let b = window.bounds();
+        assert_eq!((b.x, b.y + b.h), (326, 676 - ANCHOR_GAP));
     }
 }
