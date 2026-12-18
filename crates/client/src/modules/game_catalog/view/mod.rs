@@ -52,6 +52,7 @@ pub enum Click {
     Colour(usize),
     Model(bool),
     Inscription,
+    StartGuildPurchase,
 }
 
 fn index_in(path: &[String], prefix: &str) -> Option<usize> {
@@ -67,6 +68,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if path.iter().any(|p| p == "gift_button") {
         return Some(Click::Gift);
+    }
+    if path.iter().any(|p| p == "start_guild_purchase") {
+        return Some(Click::StartGuildPurchase);
     }
     if path.iter().any(|p| p == "clear_search_button") {
         return Some(Click::ClearSearch);
