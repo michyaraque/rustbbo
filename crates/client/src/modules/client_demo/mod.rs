@@ -1,6 +1,7 @@
 mod achievements;
 mod avatar_actions;
 mod badges;
+mod builders_club;
 mod catalog;
 mod clothing;
 mod effects;
@@ -77,7 +78,9 @@ impl Module<Client> for Demo {
         let layers = boot.gamedata.variables.get(STACK_LAYERS).and_then(|v| v.parse().ok()).unwrap_or(1);
         let room = room::DemoRoom::new(furnidata).stacked(layers);
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
-        match server::spawn(boot.protocol.clone(), room, catalog::DemoCatalog::new(furnidata), trading, marketplace, landing) {
+        let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
+        let catalog = catalog::DemoCatalog::new(furnidata, &try_page);
+        match server::spawn(boot.protocol.clone(), room, catalog, trading, marketplace, landing) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });

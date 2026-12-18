@@ -4,6 +4,7 @@ pub mod activity_points;
 pub mod animated_scalar;
 pub mod area_selection;
 pub mod avatar_effects;
+pub mod builders_club;
 pub mod chat_skins;
 pub mod content;
 pub mod context_anchor;

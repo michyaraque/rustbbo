@@ -12,6 +12,8 @@ const STOCK: [(&str, usize); 6] = [
     ("chair_norja*2", 2),
 ];
 const WALL_STOCK: [(&str, usize); 3] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2)];
+const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
+const RECYCLABLE: [&str; 2] = ["chair_norja*4", "plant_big_cactus"];
 const FIRST_ID: i32 = 5000;
 const WALL_LOCATION: &str = ":w=";
 
@@ -41,8 +43,8 @@ fn item(id: i32, f: &FurniType, wall: bool) -> InventoryItem {
         type_id: f.id,
         category: 1,
         data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
-        recyclable: false,
-        tradeable: true,
+        recyclable: RECYCLABLE.contains(&&*f.classname),
+        tradeable: !NOT_TRADEABLE.contains(&&*f.classname),
         groupable: true,
         sellable: true,
         expires_in: -1,

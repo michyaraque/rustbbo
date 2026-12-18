@@ -290,10 +290,7 @@ impl FurniLayer {
     }
 
     fn sync_placing(state: &mut State) {
-        let wanted = match state.placing {
-            Some(Placement::Inventory { item, type_id, wall: false }) => Some((item, type_id)),
-            _ => None,
-        };
+        let wanted = state.placing.and_then(Placement::insert).filter(|i| !i.wall).map(|i| (i.id, i.type_id));
         let Some((item, type_id)) = wanted else {
             state.furni.placing = None;
             return;
@@ -453,7 +450,7 @@ impl Module<Client> for FurniLayer {
             frame.overlay.quads.extend_from_slice(&self.mover);
             state.ui.float(start..frame.overlay.quads.len());
         }
-        if let Some(Placement::Inventory { type_id, wall: false, .. }) = state.placing
+        if let Some(type_id) = state.placing.and_then(Placement::insert).filter(|i| !i.wall).map(|i| i.type_id)
             && let Some(ghost) = state.furni.placing.as_ref().filter(|p| p.valid)
             && let Some(kind) = boot.gamedata.furnidata.floor(type_id)
             && let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata)

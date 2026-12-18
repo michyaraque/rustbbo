@@ -161,11 +161,11 @@ impl Navigation {
         walk(&self.root, offer_id, out);
     }
 
-    pub fn filter(&mut self, needle: &str, pages: &[i32]) {
+    pub fn filter(&mut self, needle: &str, lines: &[String], pages: &[i32]) {
         fn navigable(node: &CatalogNode) -> bool {
             super::market::is_navigable(node)
         }
-        fn matches(node: &CatalogNode, needle: &str, pages: &[i32]) -> bool {
+        fn matches(node: &CatalogNode, needle: &str, lines: &[String], pages: &[i32]) -> bool {
             if pages.contains(&node.page_id) {
                 return true;
             }
@@ -174,7 +174,7 @@ impl Navigation {
                 .chars()
                 .filter(|c| !c.is_whitespace() && *c != '_' && *c != '-')
                 .collect();
-            text.contains(needle)
+            text.contains(needle) || lines.iter().any(|l| text.contains(l.as_str()))
         }
         fn subtree(node: &CatalogNode, path: &Path, out: &mut Vec<Path>) {
             if navigable(node) {
@@ -186,8 +186,8 @@ impl Navigation {
                 subtree(child, &p, out);
             }
         }
-        fn mark(node: &CatalogNode, path: &Path, needle: &str, pages: &[i32], out: &mut Vec<Path>) -> bool {
-            if navigable(node) && matches(node, needle, pages) {
+        fn mark(node: &CatalogNode, path: &Path, needle: &str, lines: &[String], pages: &[i32], out: &mut Vec<Path>) -> bool {
+            if navigable(node) && matches(node, needle, lines, pages) {
                 subtree(node, path, out);
                 return true;
             }
@@ -195,7 +195,7 @@ impl Navigation {
             for (i, child) in node.children.iter().enumerate() {
                 let mut p = path.clone();
                 p.push(i);
-                any |= mark(child, &p, needle, pages, out);
+                any |= mark(child, &p, needle, lines, pages, out);
             }
             if any && navigable(node) {
                 out.push(path.clone());
@@ -203,7 +203,7 @@ impl Navigation {
             any
         }
         let mut marked = Vec::new();
-        mark(&self.root, &Path::new(), needle, pages, &mut marked);
+        mark(&self.root, &Path::new(), needle, lines, pages, &mut marked);
         self.chain.clear();
         self.open.clear();
         self.active = None;
@@ -332,9 +332,9 @@ mod tests {
     fn search_lists_matching_pages_and_their_parents() {
         let mut nav = Navigation::new(tree(), true);
         nav.select_tab(0);
-        nav.filter("plan", &[]);
+        nav.filter("plan", &[], &[]);
         assert_eq!(names(&nav), vec![("plants".into(), RowStyle::Top, false, false)]);
-        nav.filter("", &[12]);
+        nav.filter("", &[], &[12]);
         assert!(names(&nav).iter().any(|r| r.0 == "lights"));
         assert_eq!(nav.select_tab(0), Some(10));
         assert_eq!(names(&nav).len(), 4);

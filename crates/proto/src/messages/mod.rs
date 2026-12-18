@@ -1,5 +1,6 @@
 mod achievements;
 mod badges;
+mod builders_club;
 mod catalog;
 mod chat;
 mod clothing;
@@ -38,6 +39,7 @@ mod wired;
 
 pub use achievements::*;
 pub use badges::*;
+pub use builders_club::*;
 pub use catalog::*;
 pub use chat::*;
 pub use clothing::*;
