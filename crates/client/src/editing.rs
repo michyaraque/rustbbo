@@ -6,6 +6,7 @@ use crate::input::{DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP};
 
 const PENDING_FRAMES: u8 = 2;
 const MULTI_CLICKS: u32 = 3;
+const REMEMBERED_FIELDS: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PointerEdit {
@@ -17,6 +18,51 @@ pub enum PointerEdit {
 pub enum FieldId {
     Chat,
     Focus(&'static str, &'static str),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Remembered {
+    pub field: FieldId,
+    text: u64,
+    pub selection: Selection,
+    pub scroll: f32,
+    pub scroll_v: usize,
+}
+
+pub fn text_key(text: &str) -> u64 {
+    let mut h = std::hash::DefaultHasher::new();
+    text.hash(&mut h);
+    h.finish()
+}
+
+#[derive(Debug, Default)]
+pub struct FieldMemory {
+    current: Option<Remembered>,
+    kept: Vec<Remembered>,
+}
+
+impl FieldMemory {
+    pub fn current(&self) -> Option<FieldId> {
+        self.current.map(|c| c.field)
+    }
+
+    pub fn track(&mut self, field: FieldId, text: &str, selection: Selection, layout: &FieldLayout) {
+        self.current = Some(Remembered { field, text: text_key(text), selection, scroll: layout.scroll, scroll_v: layout.scroll_v });
+    }
+
+    pub fn leave(&mut self) {
+        let Some(left) = self.current.take() else { return };
+        self.kept.retain(|k| k.field != left.field);
+        if self.kept.len() == REMEMBERED_FIELDS {
+            self.kept.remove(0);
+        }
+        self.kept.push(left);
+    }
+
+    pub fn recall(&self, field: FieldId, text: &str) -> Option<Remembered> {
+        let key = text_key(text);
+        self.kept.iter().rev().find(|k| k.field == field && k.text == key).copied()
+    }
 }
 
 #[derive(Debug, Default)]
@@ -83,6 +129,11 @@ impl FieldState {
         self.resolved = false;
     }
 
+    pub fn restore(&mut self, remembered: &Remembered) {
+        self.layout.scroll = remembered.scroll;
+        self.layout.scroll_v = remembered.scroll_v;
+    }
+
     pub fn end(&mut self) -> Option<Selection> {
         if self.pending.is_some() {
             self.pending_frames += 1;
@@ -96,6 +147,7 @@ impl FieldState {
     pub fn fingerprint(&self, h: &mut impl Hasher) {
         self.selection.hash(h);
         self.layout.scroll.to_bits().hash(h);
+        self.layout.scroll_v.hash(h);
         self.pending.map(|p| match p {
             PointerEdit::Press { x, y, clicks, shift } => (0u8, x.to_bits(), y.to_bits(), clicks, shift),
             PointerEdit::Drag { x, y } => (1u8, x.to_bits(), y.to_bits(), 0, false),
@@ -139,6 +191,26 @@ impl FieldState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn left_fields_recall_their_selection_and_scroll_while_their_text_is_unchanged() {
+        let mut memory = FieldMemory::default();
+        let mut layout = FieldLayout::default();
+        layout.scroll = 12.0;
+        layout.scroll_v = 2;
+        let field = FieldId::Focus("gift", "message");
+        memory.track(field, "hello", Selection::range(1, 3), &layout);
+        memory.leave();
+        let recalled = memory.recall(field, "hello").unwrap();
+        assert_eq!((recalled.selection, recalled.scroll, recalled.scroll_v), (Selection::range(1, 3), 12.0, 2));
+        assert!(memory.recall(field, "hello!").is_none());
+        assert!(memory.recall(FieldId::Chat, "hello").is_none());
+        for i in 0..REMEMBERED_FIELDS {
+            memory.track(FieldId::Focus("other", ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"][i]), "", Selection::at(0), &layout);
+            memory.leave();
+        }
+        assert!(memory.recall(field, "hello").is_none());
+    }
 
     #[test]
     fn presses_count_repeated_clicks_up_to_a_line_selection() {

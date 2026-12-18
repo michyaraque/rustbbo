@@ -14,8 +14,8 @@ use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer};
 
 use self::assets::AssetStore;
-use crate::editing::FieldId;
-use crate::host::{Event, Focus, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
+use crate::editing::{FieldId, FieldMemory};
+use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
 use ui::edit::Selection;
 use net::{NetEvent, Transport};
 
@@ -37,7 +37,8 @@ pub struct Engine {
     pub list: DrawList,
     gpu_memory_clock: f32,
     caret_key: (FieldId, usize, Selection),
-    refocus: Option<Focus>,
+    blurred: bool,
+    fields: FieldMemory,
 }
 
 enum Pumped {
@@ -109,7 +110,8 @@ impl Engine {
             list: DrawList::default(),
             gpu_memory_clock: 0.0,
             caret_key: (FieldId::Chat, 0, Selection::default()),
-            refocus: None,
+            blurred: false,
+            fields: FieldMemory::default(),
         }
     }
 
@@ -134,30 +136,41 @@ impl Engine {
     }
 
     pub fn blur(&mut self) {
-        if let Some(focus) = self.state.focus.take() {
-            self.refocus = Some(focus);
-        }
+        self.blurred |= self.state.focus.take().is_some();
     }
 
     fn begin_editing(&mut self) {
-        if let Some(previous) = self.refocus.take()
-            && let Some(focus) = self.state.focus.as_mut()
-            && focus.is(previous.owner, previous.field)
-            && focus.text == previous.text
-        {
-            focus.selection = previous.selection;
-        }
         let field = self.state.editing_field();
+        let switched = self.fields.current() != Some(field);
+        let refocused = std::mem::take(&mut self.blurred);
+        let tabbed = self.state.focus.as_mut().is_some_and(|f| std::mem::take(&mut f.tabbed));
+        if switched || refocused {
+            self.fields.leave();
+        }
         let (text, selection) = self.state.editing();
+        let recalled = (switched || refocused).then(|| self.fields.recall(field, text)).flatten().filter(|_| !tabbed);
+        if let Some(r) = recalled {
+            *selection = r.selection;
+        }
         let clamped = selection.clamp(text.chars().count());
         *selection = clamped;
         self.state.text.field.begin(field, clamped);
+        if let Some(r) = recalled.filter(|_| switched) {
+            self.state.text.field.restore(&r);
+        }
     }
 
     fn end_editing(&mut self) {
         if let Some(resolved) = self.state.text.field.end() {
             *self.state.editing().1 = resolved;
         }
+        let field = self.state.editing_field();
+        let state = &self.state;
+        let (text, selection) = match state.focus.as_ref() {
+            Some(focus) => (focus.text.as_str(), focus.selection),
+            None => (state.input.as_str(), state.input_selection),
+        };
+        self.fields.track(field, text, selection, &state.text.field.layout);
     }
 
     fn commands(&mut self) {
