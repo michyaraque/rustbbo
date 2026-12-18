@@ -27,6 +27,7 @@ mod stock;
 #[cfg(test)]
 mod tests;
 mod trading;
+mod thumbnails;
 mod variable_fx;
 mod wired;
 mod wired_menu;
@@ -53,6 +54,10 @@ impl Module<Client> for Demo {
         match habbicons::serve_assets(ctx.state.assets.http.clone(), ctx.state.settings.client_assets.clone()) {
             Ok(variables) => ctx.state.settings.variables.extend(variables),
             Err(e) => log::error!("demo habbicons: {e}"),
+        }
+        match thumbnails::serve() {
+            Ok(variables) => ctx.state.settings.variables.extend(variables),
+            Err(e) => log::error!("demo thumbnails: {e}"),
         }
     }
 

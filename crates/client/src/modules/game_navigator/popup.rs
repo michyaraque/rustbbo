@@ -2,8 +2,11 @@ use proto::messages::GuestRoom;
 use ui::layout::Node;
 use ui::window::Window;
 
+use super::thumbnails::Thumbnails;
 use crate::content::UiContent;
+use crate::engine::assets::AssetStore;
 
+const THUMBNAIL_NODE: &str = "room_thumbnail";
 const DEFAULT_THUMBNAIL: &str = "newnavigator_default_room";
 const FAVOURITE_NO: &str = "newnavigator_icon_fav_no";
 const HOME_NO: &str = "newnavigator_icon_home_no";
@@ -46,10 +49,18 @@ pub struct RoomInfoPopup {
     pub room_name: String,
     pub owner_id: i32,
     hide_in_ms: f32,
+    thumbnails: Thumbnails,
 }
 
 impl RoomInfoPopup {
-    pub fn new(ui: &UiContent, room: &GuestRoom, own_name: &str, report_enabled: bool, text: impl Fn(&str) -> String) -> Self {
+    pub fn new(
+        ui: &UiContent,
+        room: &GuestRoom,
+        own_name: &str,
+        report_enabled: bool,
+        thumbnail: Option<String>,
+        text: impl Fn(&str) -> String,
+    ) -> Self {
         let mut window = Window::new(ui.room_info.root.clone());
         let group = room.group.as_ref().filter(|g| !g.badge.is_empty());
         window.show("room_owner_region", room.show_owner);
@@ -65,7 +76,7 @@ impl RoomInfoPopup {
         for name in GROUP_MODE {
             window.show(name, false);
         }
-        for (name, asset) in [("room_thumbnail", DEFAULT_THUMBNAIL), ("favorite_icon", FAVOURITE_NO), ("home_icon", HOME_NO)] {
+        for (name, asset) in [(THUMBNAIL_NODE, DEFAULT_THUMBNAIL), ("favorite_icon", FAVOURITE_NO), ("home_icon", HOME_NO)] {
             if let Some(n) = window.node_mut(name) {
                 n.vars.insert("asset_uri".into(), asset.into());
             }
@@ -84,7 +95,15 @@ impl RoomInfoPopup {
             list.children = tags;
         }
         window.arrange();
-        Self { window, room_id: room.id, room_name: room.name.clone(), owner_id: room.owner_id, hide_in_ms: HIDE_DELAY_MS }
+        let mut thumbnails = Thumbnails::default();
+        if let Some(url) = thumbnail {
+            thumbnails.want(THUMBNAIL_NODE.into(), None, url);
+        }
+        Self { window, room_id: room.id, room_name: room.name.clone(), owner_id: room.owner_id, hide_in_ms: HIDE_DELAY_MS, thumbnails }
+    }
+
+    pub fn resolve_thumbnail(&mut self, assets: &mut AssetStore, ui: &UiContent) {
+        self.thumbnails.resolve(&mut self.window, assets, ui);
     }
 
     pub fn show(&mut self, anchor: Option<(i32, i32)>, ui: &UiContent, state: &mut crate::host::State) {

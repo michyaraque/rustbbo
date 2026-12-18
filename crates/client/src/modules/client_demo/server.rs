@@ -96,7 +96,7 @@ fn serve(
     let mut deframer = Deframer::default();
     let mut out = Out { socket: &mut socket, protocol, buf: Vec::new() };
     let mut last_tick = Instant::now();
-    let mut saved = navigator::SavedSearches::default();
+    let mut saved = navigator::DemoNavigator::default();
     let mut badges = DemoBadges::default();
     let mut pets = DemoPets::default();
     let mut quests = DemoQuests::default();
@@ -181,8 +181,9 @@ fn serve(
                 "NavigatorDeleteSavedSearch" => saved.delete(&mut out, r.int().unwrap_or(0))?,
                 "NewNavigatorSearch" => {
                     let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
-                    navigator::search(&mut out, &code, &filter)?;
+                    saved.search(&mut out, &code, &filter)?;
                 }
+                "NavigatorSetSearchCodeViewMode" => saved.set_view_mode(r.string().unwrap_or_default(), r.int().unwrap_or(0)),
                 "GetGuestRoom" => {
                     let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     navigator::guest_room_result(&mut out, id, forward == 1)?;
