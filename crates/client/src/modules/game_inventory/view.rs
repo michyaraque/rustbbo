@@ -6,12 +6,11 @@ const CONTENT: &str = "contentArea";
 const ALWAYS_SHOWN_TABS: [&str; 3] = ["furni", "pets", "badges"];
 const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
-const HIDDEN: [&str; 15] = [
+const HIDDEN: [&str; 14] = [
     "furni_extra",
     "goto_room_btn",
     "offertotrade_cnt",
     "offertotrade_btn",
-    "sell_btn",
     "use_btn",
     "extendrent_btn",
     "buyrenteditem_btn",
@@ -122,6 +121,7 @@ pub enum Click {
     Filter(Category),
     ClearFilter(Category),
     Place,
+    Sell,
     Select(usize),
     Preview,
     Badge(String),
@@ -166,6 +166,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
             }
             if has(path, "placeinroom_btn") {
                 return Some(Click::Place);
+            }
+            if has(path, "sell_btn") {
+                return Some(Click::Sell);
             }
             path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
         }

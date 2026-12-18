@@ -147,22 +147,19 @@ impl Inventory {
 
     pub(in crate::modules::game_inventory) fn unlocked_count(&self, index: usize) -> i32 {
         let group = &self.groups[index];
-        let locked = self.trading.locked_refs();
-        if group.category == POST_IT || locked.is_empty() {
+        if group.category == POST_IT || (self.trading.locked_refs().is_empty() && self.selling.locked.is_empty()) {
             return group.count();
         }
-        group.items.iter().filter(|i| !locked.contains(&i.ref_id)).count() as i32
+        group.items.iter().filter(|i| !self.is_locked(i.ref_id)).count() as i32
     }
 
     fn tradeable_count(&self) -> usize {
-        let locked = self.trading.locked_refs();
-        self.groups.get(self.selected).map_or(0, |g| g.items.iter().filter(|i| i.tradeable && !locked.contains(&i.ref_id)).count())
+        self.groups.get(self.selected).map_or(0, |g| g.items.iter().filter(|i| i.tradeable && !self.is_locked(i.ref_id)).count())
     }
 
     fn offer_selected(&mut self, ctx: &mut Ctx, count: usize, field: bool) {
-        let locked = self.trading.locked_refs().clone();
         let Some(group) = self.groups.get(self.selected) else { return };
-        let free = |i: &&proto::messages::InventoryItem| i.tradeable && !locked.contains(&i.ref_id);
+        let free = |i: &&proto::messages::InventoryItem| i.tradeable && !self.is_locked(i.ref_id);
         let Some(first) = group.items.iter().find(free) else { return };
         let ids: Vec<i32> = group.items.iter().filter(free).filter(|i| i.type_id == first.type_id).take(count).map(|i| i.id).collect();
         let kind = OfferedKind {
