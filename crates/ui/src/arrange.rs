@@ -32,6 +32,22 @@ fn sync_scrollbars(node: &mut Node) {
     }
 }
 
+pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
+    let child = &node.children[index];
+    let dw = if child.params & REFLECT_H != 0 { child.rect.w - before.0 } else { 0 };
+    let dh = if child.params & REFLECT_V != 0 && child.visible { child.rect.h - before.1 } else { 0 };
+    if dw == 0 && dh == 0 {
+        return;
+    }
+    node.rect.w += dw;
+    node.rect.h += dh;
+    for (j, sibling) in node.children.iter_mut().enumerate() {
+        if j != index {
+            sibling.follow_parent(dw, dh);
+        }
+    }
+}
+
 pub(crate) fn arrange(node: &mut Node) {
     let old = (node.rect.w, node.rect.h);
     let width = node.rect.w;
@@ -43,17 +59,7 @@ pub(crate) fn arrange(node: &mut Node) {
             child.rect.x = 0;
             child.rect.w = width;
         }
-        let dw = if child.params & REFLECT_H != 0 { child.rect.w - before.0 } else { 0 };
-        let dh = if child.params & REFLECT_V != 0 && child.visible { child.rect.h - before.1 } else { 0 };
-        if dw != 0 || dh != 0 {
-            node.rect.w += dw;
-            node.rect.h += dh;
-            for (j, sibling) in node.children.iter_mut().enumerate() {
-                if j != i {
-                    sibling.follow_parent(dw, dh);
-                }
-            }
-        }
+        reflect(node, i, before);
     }
     let spacing = node.var("spacing").and_then(|s| s.parse::<i32>().ok()).unwrap_or(0);
     match &*node.kind {

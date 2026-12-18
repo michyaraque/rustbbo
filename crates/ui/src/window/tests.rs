@@ -152,3 +152,20 @@ fn regions_with_the_interactive_cursor_disabled_keep_the_arrow() {
     assert_eq!(w.pointer_at(10, 10), Some(Pointer::Hand));
     assert_eq!(w.pointer_at(10, 30), Some(Pointer::Arrow));
 }
+
+#[test]
+fn wrapped_text_grows_the_parents_it_reflects_into() {
+    let xml = r#"<layout><window><container x="0" y="0" width="200" height="100" params="0" style="0" name="frame"><children>
+        <text x="10" y="10" width="180" height="40" height_min="40" params="8388624" style="0" name="summary" caption="long text"><variables>
+          <var key="auto_size" value="left"/><var key="word_wrap" value="true"/></variables></text>
+        <region x="10" y="60" width="50" height="20" params="1024" style="0" name="ok"/>
+      </children></container></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (180, 76));
+    assert_eq!(w.root.rect.h, 140);
+    assert_eq!(w.root.find_mut("ok").unwrap().rect.y, 100);
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (180, 10));
+    assert_eq!(w.root.find_mut("summary").unwrap().rect.h, 40);
+    assert_eq!(w.root.rect.h, 100);
+}
