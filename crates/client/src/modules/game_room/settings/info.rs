@@ -122,7 +122,6 @@ impl InfoView {
         w.show("favourite_region", !nav.owner && nav.is_favourite());
         w.show("make_favourite_region", !nav.owner && !nav.is_favourite());
         bitmap(w, "home", home);
-        bitmap(w, "thumb_up", true);
         bitmap(w, "icon_weblink", true);
         if let Some(name) = w.node_mut("room_name") {
             name.caption = room.name.clone();
