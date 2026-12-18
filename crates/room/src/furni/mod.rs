@@ -49,6 +49,7 @@ pub struct Layer {
     pub ink: Ink,
     pub ignore_mouse: bool,
     pub external: bool,
+    pub shadow: bool,
     pub tag: SpriteTag,
 }
 
@@ -104,6 +105,7 @@ impl Visualizer {
                 ink: data.map_or(Ink::Normal, |d| d.ink),
                 ignore_mouse: true,
                 external: false,
+                shadow: false,
                 tag: SpriteTag::Plain,
             });
         }

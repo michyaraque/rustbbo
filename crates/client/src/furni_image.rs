@@ -7,7 +7,6 @@ use crate::engine::assets::AssetStore;
 
 const PREVIEW_SIZE: u16 = 64;
 const PREVIEW_DIRECTION: i32 = 90;
-const SHADOW_DEPTH: f64 = 0.7;
 
 #[derive(Debug, Clone, Copy)]
 pub struct FurniLook<'a> {
@@ -91,7 +90,7 @@ impl FurniImages {
         let Some(sheet) = content.loaded.sheet else { return };
         self.layers.clear();
         self.visualizer.layers(content.kind, &content.loaded.library, PREVIEW_SIZE, state, &mut self.layers);
-        self.layers.retain(|l| l.relative_depth < SHADOW_DEPTH);
+        self.layers.retain(|l| !l.shadow);
         self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
         let Some(origin) = self.centered(center) else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, l, origin)));
