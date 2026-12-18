@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 287 | 618 | 46.4 |
 | protocol (overall) | 587 | 1255 | 46.8 |
 | interfaces (window layouts the reference uses, ported as views) | 211 | 606 | 34.8 |
-| roadmap items checked (only what has been planned so far) | 107 | 154 | 69.5 |
+| roadmap items checked (only what has been planned so far) | 109 | 156 | 69.9 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -220,6 +220,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] room tools: link to this room (no clipboard copy yet)
 - [x] room tools: hand pointer over the buttons; like button shown on entry when RoomRating allows rating, RateFlat(1) and disabled until the next room
 - [x] room info: report room opens the room reporting flow and closes the window; rating icon left empty as the reference
+- [x] dropdowns open as the reference expanded menu view (DropBaseController.getExpandedMenuView, DropMenuController.populateExpandedMenu): a menu of the same kind and style over the closed one with its skin frame, items sized from their text, widening, 3 px padding, fitToDesktop; scrollable lists and grids hide a disabled scrollbar as ScrollableItemListWindow
+- [x] framework key bindings (client::keybinds) and Escape closing the top window (approved deviation)
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
 - [x] floor hole furni (FurnitureFloorHoleLogic, `furniture_floor_hole`): in state 0 they open a hole the size of their model at their tile, rebuilt when they are added, moved, removed or change state; not yet the automatic state index
