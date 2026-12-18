@@ -220,8 +220,10 @@ impl Window {
 
     pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
         fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
-            for child in &mut node.children {
-                walk(child, styles, measure);
+            for i in 0..node.children.len() {
+                let before = (node.children[i].rect.w, node.children[i].rect.h);
+                walk(&mut node.children[i], styles, measure);
+                arrange::reflect(node, i, before);
             }
             fit_button(node);
             let sized = &*node.kind == "label"
@@ -234,7 +236,9 @@ impl Window {
                 let spec = text_spec(node, styles);
                 let [left, top, right, bottom] = node.margins;
                 let (_, h) = measure(&node.caption, &spec, Some(node.rect.w - left - right - TEXT_GUTTER));
-                node.rect.h = h + TEXT_GUTTER + top + bottom;
+                let (min, max) = node.height_limits;
+                let h = (h + TEXT_GUTTER + top + bottom).max(min);
+                node.rect.h = if max > 0 { h.min(max) } else { h };
                 return;
             }
             let [left, top, right, bottom] = node.margins;
