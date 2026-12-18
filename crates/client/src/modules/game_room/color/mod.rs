@@ -60,7 +60,7 @@ impl Default for RoomColor {
 impl ModuleDef<Client> for RoomColor {
     const MANIFEST: Manifest = Manifest::new("game_room_color")
         .describe("Room background toner and dimmer colouring")
-        .deps(&["game_room", "game_furni", "game_wall_items"])
+        .deps(&["game_room", "game_furni", "game_furni_wall_items"])
         .layer(-1);
 }
 

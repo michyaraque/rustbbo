@@ -5,10 +5,8 @@ pub mod client_hud;
 pub mod client_loading;
 pub mod client_login;
 pub mod client_login_flow;
-pub mod client_me_menu;
 pub mod client_motion;
 pub mod client_pages;
-pub mod client_prog_menu;
 pub mod client_stats;
 pub mod client_toolbar;
 pub mod game_achievements;
@@ -38,11 +36,9 @@ pub mod game_quests;
 pub mod game_room;
 pub mod game_session;
 pub mod game_settings;
-pub mod game_stickies;
 pub mod game_sound;
 pub mod game_tracking;
 pub mod game_walk;
-pub mod game_wall_items;
 pub mod game_wired;
 
 use crate::host::Modules;
@@ -59,8 +55,8 @@ pub fn register(modules: &mut Modules) {
         .register::<client_login::Login>()
         .register::<client_login_flow::LoginFlow>()
         .register::<client_toolbar::Toolbar>()
-        .register::<client_me_menu::MeMenu>()
-        .register::<client_prog_menu::ProgMenu>()
+        .register::<client_toolbar::me_menu::MeMenu>()
+        .register::<client_toolbar::prog_menu::ProgMenu>()
         .register::<client_motion::Motions>()
         .register::<client_pages::Pages>()
         .register::<game_friend::bar::FriendBarModule>()
@@ -80,7 +76,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_furni::context_menu::FurniContextMenu>()
         .register::<game_furni::label::FurniLabelWidget>()
         .register::<game_area_hide::AreaHide>()
-        .register::<game_stickies::Stickies>()
+        .register::<game_furni::stickies::Stickies>()
         .register::<game_hotel_view::HotelView>()
         .register::<game_infostand::Infostand>()
         .register::<game_catalog::Catalog>()
@@ -94,7 +90,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_session::Session>()
         .register::<game_sound::SoundManager>()
         .register::<game_walk::Walk>()
-        .register::<game_wall_items::WallItems>()
+        .register::<game_furni::wall_items::WallItems>()
         .register::<game_wired::Wired>()
         .register::<game_wired::effects::WiredEffectsModule>()
         .register::<game_wired::environment::WiredEnvironment>()
