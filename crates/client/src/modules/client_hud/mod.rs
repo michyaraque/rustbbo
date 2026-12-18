@@ -20,6 +20,7 @@ const HIDDEN: [&str; 3] = ["chatstyles_menu", "habbicon_menu", HELP_BUTTON];
 const HELP_BUTTON: &str = "helpbutton";
 const INPUT: &str = "chat_input";
 const BLOCK_TEXT: &str = "block_text";
+const INPUT_BORDER: &str = "input_border";
 const BLOCK_TIME: &str = "%time%";const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
 const HELP_HOVER_REGION: &str = "helpbutton_show_hover_region";
 const HELP_HIDE_MS: f64 = 400.0;
@@ -192,7 +193,11 @@ impl Hud {
         let path = self.chat_input.as_ref().filter(|w| w.contains(x, y)).and_then(|w| w.hit(x, y));
         let on = |name: &str| path.as_ref().is_some_and(|p| p.iter().any(|n| n == name));
         if on(HELP_BUTTON) {
-            ctx.emit(Event::ClientLink(CHAT_HELP_LINK.into()));
+            let anchor = self.chat_input.as_ref().and_then(|w| w.rect_of(INPUT_BORDER));
+            ctx.emit(match anchor {
+                Some(anchor) => Event::ClientLinkAbove { link: CHAT_HELP_LINK.into(), anchor },
+                None => Event::ClientLink(CHAT_HELP_LINK.into()),
+            });
             if let Some(selector) = self.selector.as_mut() {
                 selector.open = false;
             }

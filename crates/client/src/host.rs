@@ -93,6 +93,7 @@ pub enum Event {
     ToggleBuilderCatalog,
     EarningsIndicator(bool),
     ClientLink(String),
+    ClientLinkAbove { link: String, anchor: ui::skin::Rect },
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
     UseHabbicon { room_index: i32, habbicon_id: i32 },
