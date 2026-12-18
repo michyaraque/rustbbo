@@ -26,7 +26,7 @@ pub enum ChatKind {
     Speak,
     Shout,
     Whisper,
-    Respect,
+    Notification,
 }
 
 impl ChatKind {
@@ -34,7 +34,7 @@ impl ChatKind {
         match name {
             "shout" | "Shout" => ChatKind::Shout,
             "whisper" | "Whisper" => ChatKind::Whisper,
-            super::system::RESPECT_KIND | super::system::RESPECT_PACKET => ChatKind::Respect,
+            kind if super::system::is_notification(kind) => ChatKind::Notification,
             _ => ChatKind::Speak,
         }
     }

@@ -6,6 +6,7 @@ use super::room::Sink;
 const ALMA_INDEX: i32 = 2;
 const CLOSE_RESOLVED: i32 = 3;
 const TICKET_SENT: i32 = 0;
+const DEMO_MUTE_SECONDS: i32 = 30;
 const ALMA_LINES: [&str; 2] = ["this demo line can be reported", "and so can this one"];
 const STYLE_SAMPLES: [(i32, &str); 5] =
     [(130, "Red team scores"), (200, "A red notification"), (222, "Correct answer"), (253, "Wired speaker line"), (37, "Ambassador here")];
@@ -84,6 +85,14 @@ pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
                     w.int(ALMA_INDEX).str(line).int(0).int(style).int(0).int(0);
                 })?;
             }
+        }
+        ":flood" => {
+            out.send("RemainingMutePeriod", |w| {
+                w.int(DEMO_MUTE_SECONDS);
+            })?;
+            out.send("FloodControl", |w| {
+                w.int(DEMO_MUTE_SECONDS);
+            })?;
         }
         ":report" => {
             for line in ALMA_LINES {

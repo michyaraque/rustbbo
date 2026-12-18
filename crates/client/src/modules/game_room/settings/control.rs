@@ -13,6 +13,7 @@ use crate::dropdown::{DropPopup, Menus};
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
 use crate::localization::fill;
+use crate::notification::HelpRequest;
 
 pub const WHEEL_STEP: i32 = 20;
 
@@ -126,6 +127,13 @@ impl RoomSettings {
             Some(InfoClick::FloorPlanEditor) => {
                 ctx.emit(Event::OpenFloorPlanEditor);
                 self.info = None;
+            }
+            Some(InfoClick::ReportRoom) => {
+                if let Some(entered) = self.nav.entered.as_ref() {
+                    let (room_id, name) = (entered.room.id, entered.room.name.clone());
+                    ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id, name }));
+                    self.info = None;
+                }
             }
             Some(InfoClick::Unported(what)) => log::info!("room info: {what} is not ported yet"),
             None => {}

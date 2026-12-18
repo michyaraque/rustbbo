@@ -111,6 +111,28 @@ impl RoomMessagesPosted {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FloodControl {
+    pub seconds: i32,
+}
+
+impl FloodControl {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { seconds: r.int()? })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RemainingMutePeriod {
+    pub seconds_remaining: i32,
+}
+
+impl RemainingMutePeriod {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { seconds_remaining: r.int()? })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,5 +166,19 @@ mod tests {
         })))
         .unwrap();
         assert_eq!(full.duration, 30);
+    }
+
+    #[test]
+    fn mute_messages_carry_their_seconds() {
+        let flood = FloodControl::parse(&mut Reader::new(&body(|w| {
+            w.int(30);
+        })))
+        .unwrap();
+        assert_eq!(flood.seconds, 30);
+        let mute = RemainingMutePeriod::parse(&mut Reader::new(&body(|w| {
+            w.int(3725);
+        })))
+        .unwrap();
+        assert_eq!(mute.seconds_remaining, 3725);
     }
 }

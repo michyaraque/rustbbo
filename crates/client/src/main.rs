@@ -259,6 +259,7 @@ fn snapshot(o: Options) {
                 }
                 Some(Step::Enter) => match engine.state.focus.clone() {
                     Some(focus) => engine.emit(Event::Submit { focus }),
+                    None if engine.state.chat_block.blocked() => {}
                     None => {
                         let line = std::mem::take(&mut engine.state.input);
                         engine.emit(Event::Text(line));
@@ -602,6 +603,7 @@ impl ApplicationHandler for App {
                 }
                 Key::Named(NamedKey::Enter) => match self.engine.state.focus.clone() {
                     Some(focus) => self.engine.emit(Event::Submit { focus }),
+                    None if self.engine.state.chat_block.blocked() => {}
                     None => {
                         let line = std::mem::take(&mut self.engine.state.input);
                         self.engine.emit(Event::Text(line));
