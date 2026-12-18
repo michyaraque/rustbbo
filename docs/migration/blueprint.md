@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 287 | 618 | 46.4 |
 | protocol (overall) | 587 | 1255 | 46.8 |
 | interfaces (window layouts the reference uses, ported as views) | 211 | 606 | 34.8 |
-| roadmap items checked (only what has been planned so far) | 104 | 151 | 68.9 |
+| roadmap items checked (only what has been planned so far) | 107 | 154 | 69.5 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -199,6 +199,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] report user (help and moderation)
 - [x] public rooms (cafeteria and others): background image and room ads load (furniture_bg and furniture_bb mapped, map stuff data kept, ad images fetched); not verified on the live hotel
 - [x] chat input: focus on click or typing, italic 0x999999 placeholder until focused, blinking caret, hand pointer over the styles button
+- [x] chat input flood control: FloodControl hides the input behind the red chat.input.alert.flood countdown (1 s release timer, restarted with its first length), no sending or typing status while blocked; RemainingMutePeriod shows the widget.chatbubble.mutetime system bubble
 - [x] typing made the whole text blink for a frame (new runs were only drawn after their upload)
 - [ ] temporary performance overlay (client_stats: fps, frame and gpu ms, vram, ram, cpu, quads, adapter): remove when no longer needed
 - [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
@@ -217,6 +218,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] dragging a scrollbar lift drags the whole window (the window drag handle wins over the scrollbar)
 - [x] room tools: previous, next and room history navigation buttons do nothing
 - [x] room tools: link to this room (no clipboard copy yet)
+- [x] room tools: hand pointer over the buttons; like button shown on entry when RoomRating allows rating, RateFlat(1) and disabled until the next room
+- [x] room info: report room opens the room reporting flow and closes the window; rating icon left empty as the reference
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
 - [x] floor hole furni (FurnitureFloorHoleLogic, `furniture_floor_hole`): in state 0 they open a hole the size of their model at their tile, rebuilt when they are added, moved, removed or change state; not yet the automatic state index
