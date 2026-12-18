@@ -9,7 +9,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{BadgeLeaderboardKind as Kind, BadgeLeaderboardResult, GetBadgeLeaderboard, GetExtendedProfile};
 use proto::wire::Reader;
 use render::Quad;
-use ui::window::{Context, Window};
+use ui::window::Window;
 
 use self::data::{DataServer, Page};
 use self::rules::Request;
@@ -17,12 +17,11 @@ use self::view::{Action, MENU, OWN_SLOT, View};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::localization::fill;
 use crate::portrait::{Faces, face_crop};
-use crate::windows::{WindowPainter, drop_list, text_width};
+use crate::windows::{WindowPainter, drop_list};
 
 const UNCOMMON_ENABLED: &str = "badge_rarity.uncommon";
 const FACE_DIRECTION: u8 = 2;
 const FACE: Portrait = Portrait { scale: Scale::Large, dir: FACE_DIRECTION, head_only: true };
-const ITEM_PREFIX: &str = "item_";
 
 #[derive(Default)]
 struct Face {
@@ -160,27 +159,13 @@ impl BadgeLeaderboard {
     fn open_menu(&mut self, ctx: &mut Ctx) {
         let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.clone()) else { return };
         let (Some(node), Some(rect)) = (view.window.root.find(MENU), view.window.rect_of(MENU)) else { return };
-        let ui = &boot.content.ui;
-        let mut popup = drop_list(ui, node, ui::dropmenu::selection(node).unwrap_or(usize::MAX)).in_context(Context::Popups);
-        let widths: Vec<i32> = popup
-            .root
-            .children
-            .iter()
-            .filter_map(|item| {
-                let label = item.children.iter().find(|c| !c.caption.is_empty())?;
-                let right = item.rect.w - label.rect.x - label.rect.w;
-                Some(label.rect.x + text_width(ui, &mut ctx.state.text, label) + right)
-            })
-            .collect();
-        view::widen_menu(&mut popup, &widths);
-        popup.origin = (rect.x, rect.y + rect.h);
-        popup.arrange();
-        self.menu = Some(popup);
+        let desktop = ctx.state.ui.desktop;
+        self.menu = Some(drop_list(&boot.content.ui, &mut ctx.state.text, node, rect, ui::dropmenu::selection(node), desktop));
     }
 
     fn pick(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(popup) = self.menu.take() else { return false };
-        let picked = popup.hit(x, y).and_then(|p| p.last()?.strip_prefix(ITEM_PREFIX)?.parse::<usize>().ok());
+        let picked = crate::dropdown::picked(&popup, x, y);
         if let Some(index) = picked {
             let (kind, rarity) = rules::from_dropdown(index, uncommon(ctx));
             self.show(ctx, Request { kind, rarity, page: 0 });

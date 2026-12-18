@@ -141,7 +141,7 @@ impl GroupManage {
             }
             Click::BaseMenu => {
                 let (Some(boot), Some(window)) = (ctx.state.boot.clone(), m.window.as_ref()) else { return };
-                m.popup = DropPopup::open(&boot.content.ui, window, window::BASE_MENU);
+                m.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, window, window::BASE_MENU, ctx.state.ui.desktop);
             }
             Click::LayerPart(layer) => m.editor.show_select(layer, data),
             Click::LayerPosition(layer) => {

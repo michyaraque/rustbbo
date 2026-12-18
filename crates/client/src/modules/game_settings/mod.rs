@@ -143,7 +143,7 @@ impl Settings {
     fn click_panel(&mut self, ctx: &mut Ctx, index: usize, path: &[String]) {
         if let Some(menu) = self.panels[index].menu_at(path) {
             let Some(boot) = ctx.state.boot.clone() else { return };
-            self.popup = DropPopup::open(&boot.content.ui, self.panels[index].window(), menu);
+            self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, self.panels[index].window(), menu, ctx.state.ui.desktop);
             return;
         }
         match &mut self.panels[index] {

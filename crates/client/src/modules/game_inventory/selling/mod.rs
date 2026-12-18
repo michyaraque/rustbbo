@@ -369,7 +369,7 @@ impl Inventory {
                 d.window.caption(PRICE_INPUT, d.suggested.to_string());
                 d.check_price(texts, &limits);
             }
-            Some(Click::Menu) => self.selling.popup = DropPopup::open(&boot.content.ui, &d.window, RECIPIENT_MENU),
+            Some(Click::Menu) => self.selling.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &d.window, RECIPIENT_MENU, ctx.state.ui.desktop),
             Some(Click::Field(input)) => {
                 let text = d.window.root.find(input).map(|n| n.caption.clone()).unwrap_or_default();
                 ctx.state.focus = Some(Focus::new(NAME, input_field(input), text));

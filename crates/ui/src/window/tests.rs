@@ -173,7 +173,9 @@ fn wrapped_text_grows_the_parents_it_reflects_into() {
 #[test]
 fn draggable_windows_stay_inside_the_desktop() {
     let window = |x: i32, y: i32, params: u32| {
-        let xml = format!(r#"<layout><window><container x="{x}" y="{y}" width="100" height="50" params="{params}" style="0"/></window></layout>"#);
+        let xml = format!(
+            r#"<layout><window><container x="{x}" y="{y}" width="100" height="50" params="{params}" style="0"/></window></layout>"#
+        );
         Window::new(Layout::parse(&xml, |_| None).unwrap().root)
     };
     let mut w = window(950, -20, crate::param::DRAG_TARGET);
@@ -190,4 +192,22 @@ fn draggable_windows_stay_inside_the_desktop() {
     anchored.anchored = true;
     anchored.keep_inside((1000, 600));
     assert_eq!(anchored.root.rect.x, 1100);
+}
+
+#[test]
+fn scrollable_lists_hide_a_disabled_scrollbar_and_widen_the_list() {
+    let xml = r#"<layout><window><scrollable_itemlist_vertical x="0" y="0" width="40" height="30" params="0" style="0" name="scroll"><children>
+        <itemlist_vertical x="0" y="0" width="23" height="30" params="0" style="0" name="list" tags="_ITEMLIST"><children>
+          <region x="0" y="0" width="23" height="20" params="0" style="0" name="a"/>
+        </children></itemlist_vertical>
+        <scrollbar_vertical x="23" y="0" width="17" height="30" params="0" style="0" name="bar" tags="_SCROLLBAR"/>
+    </children></scrollable_itemlist_vertical></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    assert!(!w.root.find("bar").unwrap().visible);
+    assert_eq!(w.root.find("list").unwrap().rect.w, 40);
+    w.root.find_mut("a").unwrap().rect.h = 50;
+    w.arrange();
+    assert!(w.root.find("bar").unwrap().visible);
+    assert_eq!(w.root.find("list").unwrap().rect.w, 23);
 }

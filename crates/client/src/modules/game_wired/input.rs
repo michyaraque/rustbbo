@@ -170,7 +170,7 @@ impl Wired {
         if let Some(menu) = self.mode_menu.take()
             && menu.window.contains(x, y)
         {
-            let index = menu.window.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")?.parse::<usize>().ok()));
+            let index = crate::dropdown::picked(&menu.window, x, y);
             if let Some(mode) = index.and_then(|i| delay_mode_options().get(i).map(|o| o.0)) {
                 self.with_control(menu.control, |c| {
                     if let Control::Delay(d) = c {
@@ -246,8 +246,8 @@ impl Wired {
         }
     }
 
-    fn open_mode_menu(&mut self, ctx: &Ctx, id: ControlId) {
-        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.as_ref(), self.window.as_ref(), self.editor.as_ref()) else {
+    fn open_mode_menu(&mut self, ctx: &mut Ctx, id: ControlId) {
+        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window.as_ref(), self.editor.as_ref()) else {
             return;
         };
         let Some(delay) = editor.form.delay(id) else { return };
@@ -258,8 +258,8 @@ impl Wired {
         menu.rect.w = MODE_MENU_WIDTH;
         menu.items = delay_mode_options().iter().map(|(_, key)| texts.get(key).unwrap_or_else(|| key.to_string())).collect();
         let selected = delay_mode_options().iter().position(|(m, _)| *m == delay.mode).unwrap_or(0);
-        let mut list = crate::windows::drop_list(ui, &menu, selected);
-        list.origin = (button.x + button.w - MODE_MENU_WIDTH, button.y + button.h);
+        let at = ui::skin::Rect::new(button.x + button.w - MODE_MENU_WIDTH, button.y + button.h, MODE_MENU_WIDTH, menu.rect.h);
+        let list = crate::windows::drop_list(ui, &mut ctx.state.text, &menu, at, Some(selected), ctx.state.ui.desktop);
         self.mode_menu = Some(ModeMenu { control: id, window: list });
     }
 }

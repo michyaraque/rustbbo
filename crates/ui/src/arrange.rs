@@ -1,10 +1,14 @@
 use crate::layout::Node;
 use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN};
 use crate::scrollbar::{self, Range};
+use crate::skin::State;
 
 const ITEMLIST: &str = "_ITEMLIST";
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const ITEMGRID: &str = "_ITEMGRID";
+const SCROLLBAR: &str = "_SCROLLBAR";
+const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
+const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
 
 pub(crate) fn viewport(node: &Node) -> bool {
     node.has_tag(ITEMLIST) || node.has_tag(ITEMGRID) || node.scrolled
@@ -30,6 +34,26 @@ fn sync_scrollbars(node: &mut Node) {
         let range = Range::of(scrollbar::at_path(node, &path));
         scrollbar::sync(&mut node.children[i], range);
     }
+}
+
+fn auto_hide_scrollbar(node: &mut Node) {
+    let list = match &*node.kind {
+        SCROLLABLE_LIST => node.children.iter().position(|c| c.has_tag(ITEMLIST)),
+        SCROLLABLE_GRID => None,
+        _ => return,
+    };
+    let Some(bar) = node.children.iter().position(|c| c.has_tag(SCROLLBAR)) else { return };
+    let enabled = node.children[bar].state != State::Disabled;
+    if enabled == node.children[bar].visible {
+        return;
+    }
+    node.children[bar].visible = enabled;
+    let Some(list) = list else { return };
+    let width = if enabled { node.rect.w - node.children[bar].rect.w } else { node.rect.w };
+    let list = &mut node.children[list];
+    let height = list.rect.h;
+    list.resize(width, height);
+    arrange(list);
 }
 
 pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
@@ -117,6 +141,7 @@ pub(crate) fn arrange(node: &mut Node) {
         _ => {}
     }
     sync_scrollbars(node);
+    auto_hide_scrollbar(node);
     let accommodates =
         !matches!(&*node.kind, "itemlist" | "itemlist_vertical" | "itemlist_horizontal" | "tab_selector" | "itemgrid_vertical");
     if accommodates && node.params & EXPAND_TO_CHILDREN != 0 {
