@@ -43,7 +43,7 @@ impl Toolbar {
     fn build(ctx: &Ctx) -> Option<BottomBar> {
         let ui = &ctx.state.boot.as_ref()?.content.ui;
         let mut bar = BottomBar::new(ui.bottom_border.root.clone(), ui.bottom_bar.root.clone(), FEATURES);
-        bar.set_state(BarState::Room);
+        bar.set_state(Self::state(ctx));
         Some(bar)
     }
 
@@ -139,6 +139,7 @@ impl Module<Client> for Toolbar {
                 bar.wired_menu = ctx.state.wired_menu_button();
                 bar.set_state(BarState::Room);
             }
+            Event::RoomLeft => bar.set_state(BarState::Hotel),
             Event::WiredMenuButtonChanged => {
                 bar.wired_menu = ctx.state.wired_menu_button();
                 bar.set_state(Self::state(ctx));
