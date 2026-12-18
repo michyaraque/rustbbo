@@ -46,9 +46,9 @@ pub struct BadgeLeaderboard {
 }
 
 impl ModuleDef<Client> for BadgeLeaderboard {
-    const MANIFEST: Manifest = Manifest::new("game_badge_leaderboard")
+    const MANIFEST: Manifest = Manifest::new("game_group_badge_leaderboard")
         .describe("Badge leaderboard window")
-        .deps(&["game_groups"])
+        .deps(&["game_group_info"])
         .autoload(41)
         .layer(113)
         .packets(&["BadgeLeaderboardResult"]);

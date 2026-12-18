@@ -30,7 +30,7 @@ use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::portrait::Faces;
 use crate::windows::{WindowPainter, drop_list};
 
-const NAME: &str = "game_groups";
+const NAME: &str = "game_group_info";
 const FILTER_FIELD: &str = "filter";
 const PAGE_FIELD: &str = "page";
 const MODERATOR: i32 = 5;
