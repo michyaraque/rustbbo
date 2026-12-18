@@ -101,9 +101,36 @@ impl Chat {
         ctx.state.input = out.keep;
     }
 
+    fn send_plain(&mut self, ctx: &mut Ctx, text: &str) {
+        let tracking = self.tracking;
+        self.tracking += 1;
+        let text = strip_entities(text);
+        ctx.send("Chat", |w| {
+            w.str(&text).int(NORMAL_STYLE).int(tracking);
+        });
+    }
+
     pub fn lines(&self) -> impl Iterator<Item = &Line> {
         self.lines.iter()
     }
+}
+
+fn strip_entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find("&#") {
+        out.push_str(&rest[..at]);
+        let tail = &rest[at + 2..];
+        let digits = tail.bytes().take_while(u8::is_ascii_digit).count();
+        if digits > 0 && tail.as_bytes().get(digits) == Some(&b';') {
+            rest = &tail[digits + 1..];
+        } else {
+            out.push_str("&#");
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
@@ -210,6 +237,7 @@ impl Module<Client> for Chat {
                 self.incoming.clear();
                 self.stage.clear();
             }
+            Event::SendChat(text) => self.send_plain(ctx, text),
             &Event::Click { x, y } if !ctx.state.ui.under_window(x as i32, y as i32) => {
                 let hit = self.targets.iter().rev().find(|(r, _)| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
                 if let Some(&(_, index)) = hit.filter(|(_, i)| *i >= 0) {
@@ -310,5 +338,16 @@ impl Module<Client> for Chat {
                 self.targets.push((painted.rect, shown.index));
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_entities;
+
+    #[test]
+    fn numeric_entities_are_removed_from_plain_chat() {
+        assert_eq!(strip_entities("Biscuit &#9829;sit&#;"), "Biscuit sit&#;");
+        assert_eq!(strip_entities("a&#12"), "a&#12");
     }
 }

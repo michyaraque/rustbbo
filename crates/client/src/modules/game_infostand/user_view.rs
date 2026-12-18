@@ -32,6 +32,8 @@ pub struct Content {
     pub score: Option<String>,
     pub hand_item: Option<String>,
     pub relationships_enabled: bool,
+    pub owner: Option<String>,
+    pub buttons: Vec<&'static str>,
 }
 
 pub const CLOSE: &str = "close";

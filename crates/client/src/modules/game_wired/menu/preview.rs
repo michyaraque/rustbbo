@@ -1,12 +1,11 @@
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
-use proto::messages::{PetCustomPart, PetFigure};
+use proto::messages::PetFigure;
 use render::Quad;
-use room::pet::PetFigureData;
 
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::host::State;
-use crate::pet_image::{PetImages, PetLook};
+use crate::pet_image::{PetImages, PetLook, pet_figure};
 use crate::portrait::Faces;
 
 const SOUTH_EAST: u8 = 2;
@@ -17,21 +16,6 @@ const FURNI_DIRECTION: i32 = 180;
 
 pub const FULL_BODY: Portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: false };
 pub const HEAD_ONLY: Portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: true };
-
-pub fn pet_figure(figure: &str) -> PetFigure {
-    let d = PetFigureData::parse(&figure.replace("NaN", ""));
-    PetFigure {
-        type_id: d.type_id.unwrap_or(0),
-        palette_id: d.palette_id.unwrap_or(0),
-        color: format!("{:06X}", d.color.unwrap_or(room::pet::DEFAULT_COLOR)),
-        breed_id: 0,
-        custom_parts: d
-            .custom_parts
-            .iter()
-            .map(|p| PetCustomPart { layer_id: p.layer_id, part_id: p.part_id, palette_id: p.palette_id })
-            .collect(),
-    }
-}
 
 #[derive(Default)]
 pub struct Previewer {
