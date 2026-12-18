@@ -5,7 +5,7 @@ mod handlers;
 mod info;
 mod room;
 mod save;
-mod settings;
+mod editor;
 mod users;
 
 use framework::{Manifest, Module, ModuleDef};
@@ -20,7 +20,7 @@ use self::confirm::Confirm;
 use self::info::InfoView;
 use self::room::Navigation;
 use self::save::Field;
-use self::settings::{Editor, FILTER};
+use self::editor::{Editor, FILTER};
 use crate::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;

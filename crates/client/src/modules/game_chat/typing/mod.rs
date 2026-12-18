@@ -1,8 +1,8 @@
-mod typing;
+mod status;
 
 use framework::{Manifest, Module, ModuleDef};
 
-use self::typing::{PasteGuard, Status, TypingStatus};
+use self::status::{PasteGuard, Status, TypingStatus};
 use crate::host::{Client, Ctx, Event};
 
 #[derive(Default)]

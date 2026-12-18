@@ -1,8 +1,12 @@
 pub mod click;
+pub mod color;
+pub mod event;
 mod planes;
+pub mod settings;
 mod state;
 #[cfg(test)]
 mod tests;
+pub mod tools;
 mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};

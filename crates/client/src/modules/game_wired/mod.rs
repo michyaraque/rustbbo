@@ -1,14 +1,18 @@
 mod controls;
 mod editor;
+pub mod effects;
 mod elements;
+pub mod environment;
 mod form;
+mod frame_menu;
 mod highlight;
 mod hit;
 mod input;
 mod layout;
-mod menu;
+pub mod menu;
 mod session;
 mod style;
+pub mod variable_fx;
 mod widgets;
 
 use std::collections::HashMap;
@@ -24,7 +28,7 @@ use self::editor::Editor;
 use self::form::ControlId;
 use self::hit::Hit;
 use self::layout::{Env, Layouter};
-use self::menu::{FrameMenu, Permissions};
+use self::frame_menu::{FrameMenu, Permissions};
 use self::style::WiredStyle;
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
