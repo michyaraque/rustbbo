@@ -7,6 +7,7 @@ mod furni_ui;
 mod model;
 mod pets;
 mod pets_ui;
+mod selling;
 mod trading;
 mod view;
 
@@ -86,6 +87,7 @@ pub struct Inventory {
     pet_thumbs: AHashMap<i32, Vec<Quad>>,
     pet_images: crate::pet_image::PetImages,
     trading: trading::Trading,
+    selling: selling::Selling,
 }
 
 impl ModuleDef<Client> for Inventory {
@@ -120,6 +122,14 @@ impl ModuleDef<Client> for Inventory {
             "TradingOtherNotAllowed",
             "TradingYouAreNotAllowed",
             "UnseenItems",
+            "MarketplaceConfiguration",
+            "MarketplaceCanMakeOfferResult",
+            "MarketplaceMakeOfferResult",
+            "MarketplaceMakePrivateOfferResult",
+            "NftMarketplaceMakeOfferResult",
+            "MarketplaceItemStats",
+            "NotEnoughBalance",
+            "UserRights",
         ]);
 }
 
@@ -274,7 +284,7 @@ impl Inventory {
     }
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if self.popup.as_ref().is_some_and(|(_, p)| p.contains(x, y)) {
+        if self.selling_press(ctx, x, y) || self.popup.as_ref().is_some_and(|(_, p)| p.contains(x, y)) {
             return;
         }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
@@ -427,7 +437,7 @@ impl Inventory {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if self.pick_popup(ctx, x, y) || self.trade_click(ctx, x, y) {
+        if self.selling_click(ctx, x, y) || self.pick_popup(ctx, x, y) || self.trade_click(ctx, x, y) {
             return;
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
@@ -441,6 +451,11 @@ impl Inventory {
                 self.rebuild_thumbs();
             }
             Some(Click::Place) => self.place(ctx),
+            Some(Click::Sell) => {
+                if self.sell_allowed(ctx) {
+                    self.sell_selected(ctx);
+                }
+            }
             Some(Click::Tab(category)) => {
                 if category != self.current() {
                     Self::reset_unseen(ctx, self.current());
@@ -673,6 +688,7 @@ impl Module<Client> for Inventory {
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
+            name if selling::PACKETS.contains(&name) => self.selling_packet(ctx, name, r),
             "UnseenItems" => ctx.state.unseen.parse(r),
             "FurniList" => {
                 let Ok(fragment) = parse_furni_list(r) else { return };
@@ -837,6 +853,7 @@ impl Module<Client> for Inventory {
                 }
             }
             &Event::Hover { x, y } => {
+                self.selling_hover(x as i32, y as i32);
                 self.drag_out(ctx, x as i32, y as i32);
                 if let Some((_, popup)) = self.popup.as_mut() {
                     popup.hover(x as i32, y as i32, false);
@@ -854,6 +871,9 @@ impl Module<Client> for Inventory {
                 }
             }
             &Event::TileClicked { x, y } => self.place_on_tile(ctx, x, y),
+            Event::Submit { focus } if focus.owner == NAME && Self::selling_field(focus.field) => ctx.state.focus = None,
+            Event::Confirmed(action) => self.selling_confirmed(ctx, *action, true),
+            Event::Dismissed(action) => self.selling_confirmed(ctx, *action, false),
             Event::Submit { focus } if focus.owner == NAME => self.filter_key(ctx, focus, true),
             Event::Cancel { focus } if focus.owner == NAME => self.filter_key(ctx, focus, false),
             Event::RoomEntered { .. } | Event::RoomLeft => {
@@ -867,8 +887,10 @@ impl Module<Client> for Inventory {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_mover(ctx, frame);
         self.trade_close_check(ctx);
+        self.observe_selling(ctx);
         if !self.visible {
             self.popup = None;
+            self.draw_selling(ctx, frame);
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -876,6 +898,10 @@ impl Module<Client> for Inventory {
         self.ensure_view(ctx);
         self.sync_filter_inputs(ctx);
         self.sync_trading(ctx);
+        if self.current() == Category::Furni {
+            self.request_marketplace(ctx);
+        }
+        self.sync_sell_button(ctx);
         if let Some((name, description, _, _)) = self.describe(ctx)
             && let Some(view) = self.view.as_mut()
         {
@@ -916,6 +942,7 @@ impl Module<Client> for Inventory {
         if let Some((_, popup)) = self.popup.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
         }
+        self.draw_selling(ctx, frame);
     }
 }
 
