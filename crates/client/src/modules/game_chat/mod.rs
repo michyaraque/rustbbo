@@ -181,7 +181,7 @@ impl Module<Client> for Chat {
                 self.incoming.clear();
                 self.stage.clear();
             }
-            &Event::Click { x, y } => {
+            &Event::Click { x, y } if !ctx.state.ui.under_window(x as i32, y as i32) => {
                 let hit = self.targets.iter().rev().find(|(r, _)| x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3]);
                 if let Some(&(_, index)) = hit.filter(|(_, i)| *i >= 0) {
                     ctx.state.selected = Some(Target::Unit(index));
