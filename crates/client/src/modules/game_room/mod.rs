@@ -36,7 +36,8 @@ struct TileCursor {
 
 #[derive(Default)]
 pub struct Room {
-    pan: [f32; 2],
+    camera: [f32; 2],
+    manual: bool,
     layers: Vec<room::materials::PlaneLayer>,
     hover: Option<(i32, i32)>,
     tile_cursor: Option<TileCursor>,
@@ -76,11 +77,12 @@ impl Room {
         let screen = &mut ctx.state.screen;
         let current = screen.room_scale;
         if let Some(step) = self.zoom.update(current, dt * 1000.0) {
-            if let Some(o) = ctx.state.room.as_ref().filter(|v| v.is_ready()).map(|v| v.center_offset()) {
-                let center = [(screen.width / 2) as f32 + o[0] + self.pan[0], (screen.height / 2) as f32 + o[1] + self.pan[1]];
+            if ctx.state.room.as_ref().is_some_and(|v| v.is_ready()) {
+                let center = [(screen.width / 2) as f32 + self.camera[0], (screen.height / 2) as f32 + self.camera[1]];
                 let pivot = step.pivot.unwrap_or([(screen.width / 2) as f32, (screen.height / 2) as f32]);
                 let shift = zoom::pan_shift(center, pivot, current, step.scale);
-                self.pan = [self.pan[0] + shift[0], self.pan[1] + shift[1]];
+                self.camera = [self.camera[0] + shift[0], self.camera[1] + shift[1]];
+                self.manual |= step.pivot.is_some();
             }
             screen.set_room_scale(step.scale);
         }
@@ -181,7 +183,8 @@ impl Room {
             log::info!("entering room {} ({})", m.room_id, m.model);
             ctx.state.room = Some(RoomView::new(m.room_id, m.model));
             self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
-            self.pan = [0.0, 0.0];
+            self.camera = [0.0, 0.0];
+            self.manual = false;
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
             return Ok(());
         }
@@ -205,6 +208,7 @@ impl Room {
             "FloorHeightMap" => {
                 let m = FloorHeightMap::parse(r)?;
                 view.set_floor(FloorMap::parse(&m.map, m.small, m.fixed_walls_height));
+                view.camera_init = m.camera_init.map(|(x, y, z)| DVec3::new(f64::from(x), f64::from(y), z));
                 view.set_area_hides(&m.area_hides);
             }
             "AreaHide" => view.update_area_hide(AreaHide::parse(r)?),
@@ -317,8 +321,13 @@ impl Module<Client> for Room {
         ctx.state.hover_tile = self.hover;
         self.animate_zoom(ctx, dt);
         if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
-            let o = view.center_offset();
-            ctx.state.screen.camera = [(o[0] + self.pan[0]).round(), (o[1] + self.pan[1]).round()];
+            if !self.manual {
+                let screen = &ctx.state.screen;
+                let visible = (screen.width as f32 / screen.room_scale, screen.height as f32 / screen.room_scale);
+                let c = view.framing(visible);
+                self.camera = [-c[0], -c[1]];
+            }
+            ctx.state.screen.camera = [self.camera[0].round(), self.camera[1].round()];
         }
     }
 
@@ -327,8 +336,9 @@ impl Module<Client> for Room {
             Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
             Event::Drag { .. } if ctx.state.area_selection.phase() == crate::area_selection::Phase::Selecting => {}
             Event::Drag { dx, dy } => {
-                self.pan[0] += dx;
-                self.pan[1] += dy;
+                self.camera[0] += dx;
+                self.camera[1] += dy;
+                self.manual = true;
             }
             Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
             Event::Wheel { steps, x, y } if ctx.state.modifiers.only_ctrl() => {
