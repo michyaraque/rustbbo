@@ -27,6 +27,7 @@ pub mod game_friend_list;
 pub mod game_furni;
 pub mod game_furni_context_menu;
 pub mod game_furni_label;
+pub mod game_group_manage;
 pub mod game_groups;
 pub mod game_habbicons;
 pub mod game_help;
@@ -116,6 +117,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_chat_history::ChatHistory>()
         .register::<game_chat_typing::ChatTyping>()
         .register::<game_groups::Groups>()
+        .register::<game_group_manage::GroupManage>()
         .register::<game_badge_leaderboard::BadgeLeaderboard>()
         .register::<game_name_change::NameChange>()
         .register::<game_habbicons::HabbiconsModule>()
