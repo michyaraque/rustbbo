@@ -37,6 +37,8 @@ impl Module<Client> for ChatTyping {
             Event::RoomEntered { .. } | Event::RoomLeft => {
                 self.status.release();
                 self.resync = true;
+                ctx.state.input.clear();
+                ctx.state.input_selection = Default::default();
             }
             Event::Text(text) if !text.is_empty() => {
                 let out = self.status.chat_sent();

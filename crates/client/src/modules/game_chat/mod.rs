@@ -138,6 +138,7 @@ fn with_modes<T>(ctx: &Ctx, f: impl FnOnce(&mode::Modes) -> T) -> T {
 
 pub fn start_whisper(ctx: &mut Ctx, name: &str) {
     ctx.state.input = with_modes(ctx, |m| m.whisper_prefix(name));
+    ctx.state.input_selection = ui::edit::Selection::at(ctx.state.input.chars().count());
     ctx.state.focus = None;
 }
 
