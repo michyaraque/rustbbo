@@ -366,6 +366,8 @@ struct App {
     ctrl: bool,
     shortcut: bool,
     cursor_icon: winit::window::CursorIcon,
+    minimized: bool,
+    occluded: bool,
 }
 
 impl App {
@@ -408,6 +410,11 @@ impl App {
         let size = (gpu.config.width, gpu.config.height);
         self.engine.tick(&mut gpu.renderer, size, dt);
         dt
+    }
+
+    fn background(&mut self) -> Shown {
+        self.tick();
+        Shown::Occluded
     }
 
     fn redraw(&mut self) -> Shown {
@@ -468,7 +475,7 @@ impl ApplicationHandler for App {
         }
         let now = Instant::now();
         if now >= self.due {
-            let shown = self.redraw();
+            let shown = if self.minimized || self.occluded { self.background() } else { self.redraw() };
             if self.engine.state.exit {
                 self.engine.shutdown();
                 event_loop.exit();
@@ -502,8 +509,15 @@ impl ApplicationHandler for App {
                 self.engine.shutdown();
                 event_loop.exit();
             }
+            WindowEvent::Occluded(occluded) => {
+                self.occluded = occluded;
+                if let Some(gpu) = self.gpu.as_mut().filter(|_| !occluded) {
+                    gpu.renderer.invalidate();
+                }
+            }
             WindowEvent::Resized(size) => {
-                if let Some(gpu) = self.gpu.as_mut() {
+                self.minimized = size.width == 0 || size.height == 0;
+                if let Some(gpu) = self.gpu.as_mut().filter(|_| !self.minimized) {
                     gpu.config.width = size.width.max(1);
                     gpu.config.height = size.height.max(1);
                     gpu.surface.configure(&gpu.renderer.device, &gpu.config);
@@ -516,6 +530,7 @@ impl ApplicationHandler for App {
                     gpu.interval = refresh_interval(&gpu.window);
                 }
             }
+            WindowEvent::RedrawRequested if self.minimized || self.occluded => {}
             WindowEvent::RedrawRequested => {
                 if let Some(gpu) = self.gpu.as_mut() {
                     gpu.renderer.invalidate();
@@ -656,6 +671,8 @@ fn main() {
         ctrl: false,
         shortcut: false,
         cursor_icon: winit::window::CursorIcon::Default,
+        minimized: false,
+        occluded: false,
     };
     event_loop.run_app(&mut app).expect("run app");
 }
