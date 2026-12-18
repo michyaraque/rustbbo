@@ -176,11 +176,11 @@ pub fn span(start: f64, length: f64, limit: i32) -> Option<(i32, i32)> {
     (from < to).then_some((from, to - from))
 }
 
-pub fn bar(value: i32, max: i32, (content, highlight): (u32, u32), white: render::TexRect, out: &mut Vec<render::Quad>) {
+pub fn bar(value: f64, max: f64, (content, highlight): (u32, u32), white: render::TexRect, out: &mut Vec<render::Quad>) {
     out.clear();
-    let max = max.max(1);
-    let value = value.clamp(0, max);
-    let ratio = f64::from(value) / f64::from(max);
+    let max = max.max(1.0);
+    let value = value.max(0.0).min(max);
+    let ratio = value / max;
     let (w, h) = BAR_SIZE;
     let mut fill = |x: i32, y: i32, fw: i32, fh: i32, color: u32| {
         out.push(render::Quad::sprite(white, x as f32, y as f32, false).scaled(fw as f32, fh as f32).tint(color, 255));

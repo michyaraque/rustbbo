@@ -1,4 +1,4 @@
-use proto::messages::{BotData, PetData, PetFigure, PetInfo, PetInventoryFragment, PetRoom, write_bot_inventory};
+use proto::messages::{BotData, PetCommands, PetData, PetFigure, PetInfo, PetInventoryFragment, PetRoom, write_bot_inventory};
 
 use super::room::Sink;
 
@@ -71,6 +71,11 @@ pub fn enter_room(out: &mut impl Sink) -> Result<(), String> {
             w.int(p.index).int(p.at.0).int(p.at.1).str("0.0").int(p.dir).int(p.dir).int(0).str(p.status).int(0);
         }
     })
+}
+
+pub fn pet_commands(out: &mut impl Sink, id: i32) -> Result<(), String> {
+    let commands = PetCommands { pet_id: id, all: vec![0, 1, 2, 3, 4, 5, 6, 7, 46], enabled: vec![0, 1, 2, 3, 46] };
+    out.send("PetCommands", |w| commands.write(w))
 }
 
 #[derive(Clone)]
