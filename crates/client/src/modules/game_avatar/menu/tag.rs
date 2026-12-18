@@ -41,9 +41,7 @@ impl AvatarMenu {
         };
         let shown = name::Shown { index, name: &unit.info.name, kind: unit.info.kind, own, relationship };
         let mut tag = name::NameTag::new(&boot.content.ui.avatar_info.root, shown, now);
-        let before = name::name_width(&tag.window);
         crate::windows::autosize(&mut tag.window, &boot.content.ui, &mut state.text);
-        name::fit(&mut tag.window, before);
         tag.window.arrange();
         self.name_tag = Some(tag);
     }
