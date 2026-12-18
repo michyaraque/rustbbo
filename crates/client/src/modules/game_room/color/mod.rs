@@ -1,4 +1,4 @@
-mod color;
+mod hsl;
 mod dimmer;
 
 use ahash::AHashMap;
@@ -7,7 +7,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::StuffValues;
 use render::{Blend, Quad};
 
-use self::color::{Transitioner, WHITE, hsl_to_rgb, multiply_rounded};
+use self::hsl::{Transitioner, WHITE, hsl_to_rgb, multiply_rounded};
 use self::dimmer::{DimmerState, DimmerWidget};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::view::RoomColors;

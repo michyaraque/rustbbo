@@ -18,8 +18,6 @@ pub mod game_avatar_editor;
 pub mod game_avatar_menu;
 pub mod game_catalog;
 pub mod game_chat;
-pub mod game_chat_history;
-pub mod game_chat_typing;
 pub mod game_effects;
 pub mod game_floor_plan;
 pub mod game_friend;
@@ -40,22 +38,14 @@ pub mod game_offers;
 pub mod game_purse;
 pub mod game_quests;
 pub mod game_room;
-pub mod game_room_color;
-pub mod game_room_event;
-pub mod game_room_settings;
-pub mod game_room_tools;
 pub mod game_session;
 pub mod game_settings;
 pub mod game_stickies;
 pub mod game_sound;
 pub mod game_tracking;
-pub mod game_variable_fx;
 pub mod game_walk;
 pub mod game_wall_items;
 pub mod game_wired;
-pub mod game_wired_effects;
-pub mod game_wired_environment;
-pub mod game_wired_menu;
 
 use crate::host::Modules;
 
@@ -80,14 +70,14 @@ pub fn register(modules: &mut Modules) {
         .register::<game_messenger::Messenger>()
         .register::<game_navigator::Navigator>()
         .register::<game_room::Room>()
-        .register::<game_room_tools::RoomTools>()
-        .register::<game_room_settings::RoomSettings>()
+        .register::<game_room::tools::RoomTools>()
+        .register::<game_room::settings::RoomSettings>()
         .register::<game_floor_plan::FloorPlanEditor>()
         .register::<game_purse::Purse>()
         .register::<game_settings::Settings>()
-        .register::<game_room_event::RoomEvent>()
+        .register::<game_room::event::RoomEvent>()
         .register::<game_effects::Effects>()
-        .register::<game_room_color::RoomColor>()
+        .register::<game_room::color::RoomColor>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni_context_menu::FurniContextMenu>()
         .register::<game_furni_label::FurniLabelWidget>()
@@ -108,13 +98,13 @@ pub fn register(modules: &mut Modules) {
         .register::<game_walk::Walk>()
         .register::<game_wall_items::WallItems>()
         .register::<game_wired::Wired>()
-        .register::<game_wired_effects::WiredEffectsModule>()
-        .register::<game_wired_environment::WiredEnvironment>()
-        .register::<game_wired_menu::WiredMenu>()
-        .register::<game_variable_fx::VariableFx>()
+        .register::<game_wired::effects::WiredEffectsModule>()
+        .register::<game_wired::environment::WiredEnvironment>()
+        .register::<game_wired::menu::WiredMenu>()
+        .register::<game_wired::variable_fx::VariableFx>()
         .register::<game_chat::Chat>()
-        .register::<game_chat_history::ChatHistory>()
-        .register::<game_chat_typing::ChatTyping>()
+        .register::<game_chat::history::ChatHistory>()
+        .register::<game_chat::typing::ChatTyping>()
         .register::<game_group::info::Groups>()
         .register::<game_group::manage::GroupManage>()
         .register::<game_group::badge_leaderboard::BadgeLeaderboard>()
