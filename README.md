@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-42.2%25-blue" alt="Port progress 42.2%">
-  <img src="https://img.shields.io/badge/protocol-530%2F1255-blue" alt="Protocol 530 of 1255 messages">
-  <img src="https://img.shields.io/badge/interfaces-174%2F589-blue" alt="Interfaces 174 of 589 layouts">
+  <img src="https://img.shields.io/badge/port-44.5%25-blue" alt="Port progress 44.5%">
+  <img src="https://img.shields.io/badge/protocol-558%2F1255-blue" alt="Protocol 558 of 1255 messages">
+  <img src="https://img.shields.io/badge/interfaces-184%2F589-blue" alt="Interfaces 184 of 589 layouts">
 </p>
 
 # Rustbbo
@@ -65,8 +65,8 @@ load-later, autoload priority, packets, draw layer). They share a typed `State`,
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 530 | 1255 | 42.2 |
-| interfaces (window layouts of the original client) | 174 | 589 | 29.5 |
+| protocol (incoming and outgoing messages handled) | 558 | 1255 | 44.5 |
+| interfaces (window layouts of the original client) | 184 | 589 | 31.2 |
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
 `docs/migration/blueprint.md`.

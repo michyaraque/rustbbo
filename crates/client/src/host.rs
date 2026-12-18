@@ -101,6 +101,12 @@ pub enum Event {
     PetUpdateRequested { pet_id: i32 },
     PetTraining { open: bool },
     SendChat(String),
+    StartRoomCreation,
+    GroupCreated { group_id: i32 },
+    OpenGroupMembers { group_id: i32 },
+    EditRoomSettings { flat_id: i32, group_id: i32 },
+    RequestEffects,
+    SelectAvatarEffect(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -151,6 +157,7 @@ pub enum ConfirmAction {
     MarketplaceOffer,
     MarketplaceRelease,
     CompostPlant(i32),
+    GroupManageAlertClosed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -314,6 +321,7 @@ pub struct State {
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub exit: bool,
+    pub avatar_effects: crate::avatar_effects::AvatarEffects,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

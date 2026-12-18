@@ -374,6 +374,8 @@ pub struct UiContent {
     pub badge_leaderboard: Layout,
     pub name_change: crate::layouts::NameChangeLayouts,
     pub pets: crate::pet_layouts::PetLayouts,
+    pub group_manage: crate::layouts::GroupManageLayouts,
+    pub effects: crate::layouts::EffectsLayouts,
 }
 
 impl UiContent {
@@ -499,6 +501,7 @@ impl UiContent {
             group_entry: parse(groups_bundle, "group_entry")?,
             no_groups: parse(groups_bundle, "no_groups")?,
         };
+        let group_manage = crate::layouts::GroupManageLayouts::load(|name| parse(group_info_bundle, name))?;
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
         let unseen_counter = parse(0, "unseen_item_counter_xml")?;
@@ -553,6 +556,7 @@ impl UiContent {
         let welcome = bundles.iter().position(|b| b.url("welcome_name_change_xml").is_some()).unwrap_or_default();
         let name_change = crate::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
         let pets = crate::pet_layouts::PetLayouts::load(|name| parse(1, name))?;
+        let effects = crate::layouts::EffectsLayouts::load(|name| parse(1, name))?;
         bundles.push(Bundle::load(http, root, crate::pet_layouts::OBJECT_LIBRARY)?);
         let image_library = gamedata.variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = gamedata.variables.get(QUESTING_LIBRARY).unwrap_or_default();
@@ -627,6 +631,8 @@ impl UiContent {
             badge_leaderboard,
             name_change,
             pets,
+            group_manage,
+            effects,
         })
     }
 
