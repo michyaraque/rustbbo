@@ -52,7 +52,6 @@ const TROPHY_DIRECTION: i32 = 2;
 const MULTIPLE_PURCHASE: &str = "catalog.multiple.purchase.enabled";
 const BONUS_ITEMS: &str = "shop.bonus.items.count";
 const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
-const START: (i32, i32) = (100, 5);
 const BUILDER_TITLE: &str = "builder.catalog.title";
 const DEEP_HIERARCHY: &str = "catalog.deep.hierarchy";
 const WHEEL_STEP: i32 = 21;
@@ -106,6 +105,7 @@ pub struct Catalog {
     placing_hidden: bool,
     grabbed: Option<usize>,
     builder_seen: Option<(u32, i64)>,
+    position: Option<(i32, i32)>,
 }
 
 impl ModuleDef<Client> for Catalog {
@@ -386,7 +386,9 @@ impl Module<Client> for Catalog {
                 self.visible = false;
                 return;
             };
-            view.window.origin = START;
+            let screen = (ctx.state.screen.width as i32, ctx.state.screen.height as i32);
+            let size = (view.window.root.rect.w, view.window.root.rect.h);
+            view.window.origin = self.position.unwrap_or(((screen.0 - size.0) / 2, (screen.1 - size.1) / 2));
             if builder {
                 let title = boot.gamedata.texts.get(BUILDER_TITLE).unwrap_or_default();
                 if let Some(label) = view.window.root.find_tag_mut("_TITLE") {
@@ -429,6 +431,7 @@ impl Module<Client> for Catalog {
         if self.visible
             && let Some(view) = self.view.as_mut()
         {
+            self.position = Some(view.window.origin);
             let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
             slots.push((CANVAS, &self.canvas));
             slots.push((TEASER, &self.trophy_image));
