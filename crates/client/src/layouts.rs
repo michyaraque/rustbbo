@@ -258,3 +258,43 @@ impl NameChangeLayouts {
         })
     }
 }
+
+pub struct GroupManageLayouts {
+    pub window: Layout,
+    pub badge_editor: Layout,
+    pub badge_layer: Layout,
+    pub part_item: Layout,
+    pub color_item: Layout,
+    pub created: Layout,
+}
+
+impl GroupManageLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            window: parse("group_management_window")?,
+            badge_editor: parse("badge_editor")?,
+            badge_layer: parse("badge_layer")?,
+            part_item: parse("badge_part_item")?,
+            color_item: parse("badge_color_item")?,
+            created: parse("group_created_window")?,
+        })
+    }
+}
+
+pub struct EffectsLayouts {
+    pub widget: Layout,
+    pub selected: Layout,
+    pub unselected: Layout,
+    pub inactive: Layout,
+}
+
+impl EffectsLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            widget: parse("effects_widget")?,
+            selected: parse("memenu_effect_selected")?,
+            unselected: parse("memenu_effect_unselected")?,
+            inactive: parse("memenu_effect_inactive")?,
+        })
+    }
+}

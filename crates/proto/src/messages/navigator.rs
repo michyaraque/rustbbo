@@ -1,3 +1,4 @@
+use super::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 const THUMBNAIL: i32 = 1;
@@ -191,6 +192,22 @@ pub enum ViewMode {
     Tiles,
 }
 
+impl ViewMode {
+    pub fn to_wire(self) -> i32 {
+        match self {
+            Self::Rows => 0,
+            Self::Tiles => 1,
+        }
+    }
+
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Rows => Self::Tiles,
+            Self::Tiles => Self::Rows,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResultBlock {
     pub code: String,
@@ -261,4 +278,90 @@ pub fn parse_guest_room_result(r: &mut Reader) -> WireResult<GuestRoomResult> {
         flood_sensitivity: r.int()?,
         opening_connection: r.bool()?,
     })
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NavigatorSetSearchCodeViewMode {
+    pub code: String,
+    pub mode: ViewMode,
+}
+
+impl Outgoing for NavigatorSetSearchCodeViewMode {
+    const NAME: &'static str = "NavigatorSetSearchCodeViewMode";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.code).int(self.mode.to_wire());
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct NavigatorWindowPreferences {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+    pub left_pane_hidden: bool,
+    pub results_mode: i32,
+}
+
+impl NavigatorWindowPreferences {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { x: r.int()?, y: r.int()?, width: r.int()?, height: r.int()?, left_pane_hidden: r.bool()?, results_mode: r.int()? })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SetNewNavigatorWindowPreferences(pub NavigatorWindowPreferences);
+
+impl Outgoing for SetNewNavigatorWindowPreferences {
+    const NAME: &'static str = "SetNewNavigatorWindowPreferences";
+    fn write(&self, w: &mut Writer) {
+        let p = &self.0;
+        w.int(p.x).int(p.y).int(p.width).int(p.height).bool(p.left_pane_hidden).int(p.results_mode);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LiftedRoom {
+    pub flat_id: i32,
+    pub area_id: i32,
+    pub image: String,
+    pub caption: String,
+}
+
+pub fn parse_lifted_rooms(r: &mut Reader) -> WireResult<Vec<LiftedRoom>> {
+    (0..r.int()?.max(0))
+        .map(|_| Ok(LiftedRoom { flat_id: r.int()?, area_id: r.int()?, image: r.string()?, caption: r.string()? }))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        f(&mut w);
+        w.finish();
+        out[6..].to_vec()
+    }
+
+    #[test]
+    fn window_preferences_round_trip() {
+        let prefs = NavigatorWindowPreferences { x: 40, y: 50, width: 425, height: 535, left_pane_hidden: true, results_mode: 0 };
+        let data = body(|w| SetNewNavigatorWindowPreferences(prefs).write(w));
+        assert_eq!(NavigatorWindowPreferences::parse(&mut Reader::new(&data)).unwrap(), prefs);
+    }
+
+    #[test]
+    fn lifted_rooms_and_view_mode_follow_the_wire() {
+        let data = body(|w| {
+            w.int(1).int(7).int(2).str("lift.png").str("Lifted");
+        });
+        let rooms = parse_lifted_rooms(&mut Reader::new(&data)).unwrap();
+        assert_eq!(rooms, vec![LiftedRoom { flat_id: 7, area_id: 2, image: "lift.png".into(), caption: "Lifted".into() }]);
+        let data = body(|w| NavigatorSetSearchCodeViewMode { code: "popular".into(), mode: ViewMode::Rows.toggled() }.write(w));
+        let mut r = Reader::new(&data);
+        assert_eq!((r.string().unwrap(), r.int().unwrap()), ("popular".to_string(), 1));
+    }
 }

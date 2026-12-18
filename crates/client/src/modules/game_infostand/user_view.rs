@@ -53,7 +53,7 @@ pub fn prepare(template: &Node) -> Window {
     }
     for slot in (0..BADGE_SLOTS).map(|i| format!("badge_{i}")).chain(["badge_group".to_string()]) {
         if let Some(node) = window.node_mut(&slot) {
-            crate::modules::game_groups::view::badge_widget(node, None);
+            crate::modules::game_group::info::view::badge_widget(node, None);
         }
     }
     window

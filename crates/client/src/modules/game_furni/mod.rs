@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod branding;
 pub mod moving;
+mod recolor;
 #[cfg(test)]
 mod tests;
 
@@ -9,8 +10,9 @@ use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
 use proto::messages::{
-    ConfigurationItemStates, FloorObject, FurnitureAliases, MovePoint, ObjectRemove, StuffData, parse_object_data_update, parse_objects,
-    parse_furniture_labels_and_regions, parse_furniture_labels_and_regions_update, parse_wired_movements,
+    ConfigurationItemStates, FloorObject, FurnitureAliases, MovePoint, ObjectRemove, StuffData, parse_furni_recolor_update,
+    parse_furniture_labels_and_regions, parse_furniture_labels_and_regions_update, parse_object_data_update, parse_objects,
+    parse_wired_movements,
 };
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, pushable};
@@ -85,6 +87,7 @@ impl ModuleDef<Client> for FurniLayer {
             "WiredMovements",
             "FurnitureLabelsAndRegions",
             "FurnitureLabelsAndRegionsUpdate",
+            "FurniRecolorUpdate",
         ])
         .layer(10);
 }
@@ -221,6 +224,15 @@ impl FurniLayer {
                     let id = r.int()?;
                     let data = proto::messages::StuffData::parse(r)?;
                     Self::receive(ctx, id, data);
+                }
+            }
+            "FurniRecolorUpdate" => {
+                for update in parse_furni_recolor_update(r)? {
+                    for &id in &update.furni_ids {
+                        let Some(f) = ctx.state.furni.floor.get(&id) else { continue };
+                        let data = recolor::recolored(&f.object.data, &update);
+                        Self::receive(ctx, id, data);
+                    }
                 }
             }
             _ => {}

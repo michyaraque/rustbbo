@@ -1,5 +1,6 @@
 mod category;
 mod editor;
+mod effects;
 use crate::figure_container as figure;
 mod images;
 mod parts;
@@ -9,7 +10,7 @@ mod wardrobe;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     FigureSetIds, GetHotLooks, GetSelectedNftWardrobeOutfit, GetUserNftWardrobe, GetWardrobe, NftWardrobeSelection, SaveUserNftWardrobe,
-    SaveWardrobeOutfit, UpdateFigureData, Wardrobe, parse_hot_looks, parse_nft_wardrobe,
+    SaveWardrobeOutfit, UnitKind, UpdateFigureData, Wardrobe, parse_hot_looks, parse_nft_wardrobe,
 };
 use proto::wire::Reader;
 use render::Quad;
@@ -43,6 +44,8 @@ const DEFAULT_SLOTS: i32 = 10;
 const CLOTHES_PAGE: &str = "catalog.clothes.page";
 const EFFECTS_TAB: &str = "effects.in.avatar.editor";
 const MISC_TAB: &str = "clothing.misc.tab.enabled";
+const EFFECTS_PAGE: &str = "avatareditor.effects.buy.button.catalog.page.name";
+const EFFECT_PACKETS: [&str; 5] = ["AvatarEffectAdded", "AvatarEffectActivated", "AvatarEffectExpired", "AvatarEffectSelected", "AvatarEffect"];
 
 #[derive(Default)]
 pub struct AvatarEditor {
@@ -59,7 +62,19 @@ impl ModuleDef<Client> for AvatarEditor {
         .describe("Avatar editor and wardrobe (clothes window)")
         .autoload(41)
         .layer(108)
-        .packets(&["UserRights", "Wardrobe", "HotLooks", "FigureSetIds", "UserNftWardrobe", "UserNftWardrobeSelection"]);
+        .packets(&[
+            "UserRights",
+            "Wardrobe",
+            "HotLooks",
+            "FigureSetIds",
+            "UserNftWardrobe",
+            "UserNftWardrobeSelection",
+            "AvatarEffectAdded",
+            "AvatarEffectActivated",
+            "AvatarEffectExpired",
+            "AvatarEffectSelected",
+            "AvatarEffect",
+        ]);
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,6 +92,7 @@ enum Click {
     Wear(i32),
     HotLook(usize),
     Nft(usize),
+    GetMoreEffects,
 }
 
 fn index_after(name: &str, prefix: &str) -> Option<usize> {
@@ -91,6 +107,7 @@ fn classify(path: &[String]) -> Option<Click> {
         "save" => Some(Click::Save),
         "rotate_avatar" => Some(Click::Rotate),
         "wardrobe" => Some(Click::ToggleWardrobe),
+        "get_more_button" => Some(Click::GetMoreEffects),
         TAB_BOY => Some(Click::Gender(figure::Gender::Male)),
         TAB_GIRL => Some(Click::Gender(figure::Gender::Female)),
         "set_button" => slot.map(Click::Store),
@@ -153,6 +170,7 @@ impl AvatarEditor {
         }
         let session = Self::session(ctx, &boot, &self.owned_sets);
         if let Some(editor) = self.editor.as_mut() {
+            editor.effects.sync(&ctx.state.avatar_effects, ctx.time());
             editor.open(&session, &figure, &gender);
         }
         if let Some(view) = self.view.as_mut() {
@@ -173,6 +191,7 @@ impl AvatarEditor {
                 }
                 Request::ClubCenter => log::info!("avatar editor: the club center is not ported yet"),
                 Request::CatalogPage(page) => ctx.emit(Event::OpenCatalogPage(page)),
+                Request::SelectEffect(kind) => ctx.emit(Event::SelectAvatarEffect(kind)),
             }
         }
     }
@@ -184,6 +203,7 @@ impl AvatarEditor {
             return;
         }
         let Some(click) = view.window.hit(x, y).and_then(|p| classify(&p)) else { return };
+        editor.effects.sync(&ctx.state.avatar_effects, ctx.time());
         let session = Self::session(ctx, &boot, &self.owned_sets);
         match click {
             Click::Close => editor.cancel(&session),
@@ -209,8 +229,14 @@ impl AvatarEditor {
                     editor.select_sub_tab(tab, &name);
                 }
             }
+            Click::Part(index) if editor.current == Some(Tab::Effects) => editor.select_effect(index),
             Click::Part(index) => {
                 editor.select_part(index);
+            }
+            Click::GetMoreEffects => {
+                if let Some(page) = variable(&boot, EFFECTS_PAGE) {
+                    ctx.emit(Event::OpenCatalogPage(page));
+                }
             }
             Click::Color(layer, index) => editor.select_color(layer, index),
             Click::Store(slot) => editor.store_outfit(slot),
@@ -256,6 +282,17 @@ impl AvatarEditor {
             })
         });
         view.hover(hovered, editor);
+    }
+
+    fn effect_packet(&mut self, ctx: &Ctx, name: &str, r: &mut Reader) {
+        let own = ctx.state.me.as_ref().and_then(|m| {
+            ctx.state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User).map(|u| u.info.index)
+        });
+        let Some(editor) = self.editor.as_mut() else { return };
+        editor.effects.sync(&ctx.state.avatar_effects, ctx.time());
+        if let Err(e) = effects::packet(editor, own, name, r) {
+            log::warn!("{name}: {e}");
+        }
     }
 
     fn rebuild_sources(&mut self) {
@@ -341,6 +378,7 @@ impl Module<Client> for AvatarEditor {
                     editor.receive_nfts(items);
                 }
             }
+            name if EFFECT_PACKETS.contains(&name) => self.effect_packet(ctx, name, r),
             "UserNftWardrobeSelection" => {
                 let Ok(selection) = NftWardrobeSelection::parse(r) else { return };
                 let session = Self::session(ctx, &boot, &self.owned_sets);
@@ -401,6 +439,15 @@ impl Module<Client> for AvatarEditor {
             editor.changed = false;
         }
         editor.preview_changed = false;
+        if editor.current == Some(Tab::Effects)
+            && let Some(params) = view.window.root.find_mut("effectParamsContainer")
+        {
+            let texts = |key: &str| boot.gamedata.texts.get(key);
+            if effects::sync_params(params, &editor.effects.grid, ctx.time(), &texts) {
+                crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
+                view.window.arrange();
+            }
+        }
         if rebuild {
             self.rebuild_sources();
         }

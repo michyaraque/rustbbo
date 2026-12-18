@@ -158,6 +158,10 @@ impl Catalog {
                 self.search.reset();
                 self.clear_search(ctx);
             }
+            Some(Click::StartGuildPurchase) => {
+                ctx.post(&proto::messages::GetGuildCreationInfo);
+                self.visible = false;
+            }
             Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }

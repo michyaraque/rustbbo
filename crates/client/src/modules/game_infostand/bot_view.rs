@@ -21,7 +21,7 @@ pub enum Kind {
 
 pub fn prepare_rentable(window: &mut Window) {
     if let Some(node) = window.node_mut(BADGE) {
-        crate::modules::game_groups::view::badge_widget(node, None);
+        crate::modules::game_group::info::view::badge_widget(node, None);
     }
     if let Some(home) = window.node_mut("home_icon") {
         home.vars.remove("asset_uri");

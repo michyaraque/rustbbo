@@ -13,6 +13,7 @@ use super::avatar_actions::DemoAvatarActions;
 use super::badges::DemoBadges;
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
+use super::effects::{self, DemoEffects};
 use super::floor_plan::{self, DemoFloorPlan};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
@@ -96,7 +97,7 @@ fn serve(
     let mut deframer = Deframer::default();
     let mut out = Out { socket: &mut socket, protocol, buf: Vec::new() };
     let mut last_tick = Instant::now();
-    let mut saved = navigator::SavedSearches::default();
+    let mut saved = navigator::DemoNavigator::default();
     let mut badges = DemoBadges::default();
     let mut pets = DemoPets::default();
     let mut quests = DemoQuests::default();
@@ -148,6 +149,7 @@ fn serve(
                         w.int(2).int(1).int(2).int(101).int(102).int(4).int(1).int(103);
                     })?;
                     DemoClothing::send_owned_sets(&mut out)?;
+                    DemoEffects::send_login(&mut out)?;
                     habbicons.send_login(&mut out)?;
                     DemoFloorPlan::send_login(&mut out)?;
                     names.send_login(&mut out)?;
@@ -155,6 +157,7 @@ fn serve(
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
+                name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
@@ -181,8 +184,9 @@ fn serve(
                 "NavigatorDeleteSavedSearch" => saved.delete(&mut out, r.int().unwrap_or(0))?,
                 "NewNavigatorSearch" => {
                     let (code, filter) = (r.string().unwrap_or_default(), r.string().unwrap_or_default());
-                    navigator::search(&mut out, &code, &filter)?;
+                    saved.search(&mut out, &code, &filter)?;
                 }
+                "NavigatorSetSearchCodeViewMode" => saved.set_view_mode(r.string().unwrap_or_default(), r.int().unwrap_or(0)),
                 "GetGuestRoom" => {
                     let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
                     navigator::guest_room_result(&mut out, id, forward == 1)?;
@@ -199,6 +203,7 @@ fn serve(
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
                 name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
+                name if super::group_manage::HANDLED.contains(&name) => groups.manage(&mut out, name, &mut r)?,
                 name if profiles::HANDLED.contains(&name) => profiles.handle(&mut out, name, &mut r, &groups)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
                 "GetSelectedBadges" => badges.send_selected(&mut out, r.int().unwrap_or(0))?,
@@ -249,6 +254,10 @@ fn serve(
                     floor_plan.enter_room(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
                         w.int(id).bool(navigator::owns(id));
+                    })?;
+                    out.send("RoomEvent", |w| {
+                        w.int(1).int(1).str("Demo").int(id).int(1).str("Pixel party").str("Bring your best hat and dance until the lights go out.");
+                        w.int(10).int(110).int(1);
                     })?;
                 }
                 "AvatarExpression" => {

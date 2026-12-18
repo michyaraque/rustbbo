@@ -179,3 +179,24 @@ mod pushable {
         assert!(!ball.is_moving());
     }
 }
+
+#[test]
+fn recolor_updates_write_the_channels_into_the_furni_data() {
+    let mut engine = Engine::new(Settings::default(), |m| {
+        m.register::<Room>().register::<FurniLayer>();
+    });
+    engine.modules.load(&mut engine.state, "game_furni").unwrap();
+    let mut out = Vec::new();
+    let mut w = Writer::begin(&mut out, 0);
+    w.int(4).int(1).int(2).int(2).int(0).str("0").str("0").int(0).int(0).str("1").int(-1).int(2).int(1);
+    w.finish();
+    engine.modules.packet(&mut engine.state, "ObjectUpdate", &out[6..]);
+    let mut out = Vec::new();
+    let mut w = Writer::begin(&mut out, 0);
+    w.int(1).int(2).int(4).int(99).short(12).short(34).short(56);
+    w.finish();
+    engine.modules.packet(&mut engine.state, "FurniRecolorUpdate", &out[6..]);
+    let data = &engine.state.furni.floor[&4].object.data;
+    assert_eq!((data.state.as_str(), data.values.get("r"), data.values.get("g"), data.values.get("b")), ("1", Some("12"), Some("34"), Some("56")));
+    assert!(!engine.state.furni.floor.contains_key(&99));
+}

@@ -1,23 +1,34 @@
+mod actions;
 mod create;
 mod creating;
 mod home;
 mod popup;
+mod prefs;
+mod results;
+mod search;
+mod searching;
+mod thumbnails;
+mod tracking;
 mod view;
+mod window;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FlatCategory, NavigatorSettings, SavedSearch, SearchResults, parse_collapsed_categories, parse_flat_categories,
-    parse_guest_room_result, parse_navigator_metadata, parse_saved_searches, parse_search_results,
+    FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults,
+    parse_collapsed_categories, parse_flat_categories, parse_guest_room_result, parse_lifted_rooms, parse_navigator_metadata,
+    parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
 use self::create::CreateRoomView;
 use self::popup::RoomInfoPopup;
-use self::view::{Click, NavigatorView};
+use self::prefs::WindowPrefs;
+use self::results::{Rendering, apply_hotel_view_defaults, is_open};
+use self::search::{SearchCache, SearchHistory};
+use self::thumbnails::{CAMERA_PERK, ThumbnailSource};
+use self::view::NavigatorView;
 use crate::dropdown::DropPopup;
-use crate::host::{Client, Ctx, Event, Focus, Frame, ToolbarIcon};
-use crate::notification::HelpRequest;
-use crate::windows::{WindowPainter, drop_list};
+use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use ui::window::Window;
 
 const ROOM_REPORT_ENABLED: &str = "room.report.enabled";
@@ -52,6 +63,16 @@ pub struct Navigator {
     create_popup: Option<DropPopup>,
     create_drag: Option<(i32, i32)>,
     create_typing: Option<&'static str>,
+    room_thumbnails: bool,
+    prefs: WindowPrefs,
+    cache: SearchCache,
+    history: SearchHistory,
+    from_history: bool,
+    searched_at: Option<f64>,
+    busy: bool,
+    rendered: bool,
+    popup_position: Option<(i32, i32)>,
+    favourites: Vec<i32>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -66,6 +87,11 @@ impl ModuleDef<Client> for Navigator {
         "GetGuestRoomResult",
         "UserFlatCats",
         "FlatCreated",
+        "PerkAllowances",
+        "NewNavigatorPreferences",
+        "NavigatorLiftedRooms",
+        "Favourites",
+        "FavouriteChanged",
     ]);
 }
 
@@ -81,31 +107,15 @@ fn start_session(ctx: &mut Ctx, room_id: i32) {
     ctx.emit(Event::RoomSessionStarted { room_id });
 }
 
+fn block_title(ctx: &Ctx, block: &ResultBlock) -> String {
+    if block.text.is_empty() { text(ctx, &format!("navigator.searchcode.title.{}", block.code), &block.code) } else { block.text.clone() }
+}
+
 fn text(ctx: &Ctx, key: &str, fallback: &str) -> String {
     ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| fallback.to_string())
 }
 
 impl Navigator {
-    fn search(&mut self, ctx: &mut Ctx, code: &str, filter: &str) {
-        ctx.send("NewNavigatorSearch", |w| {
-            w.str(code).str(filter);
-        });
-        self.last = Some((code.to_string(), filter.to_string()));
-    }
-
-    fn toggle(&mut self, ctx: &mut Ctx) {
-        if let Some(id) = self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id())
-            && ctx.state.ui.hidden_by_others(id)
-        {
-            return ctx.state.ui.activate(id);
-        }
-        self.visible = !self.visible;
-        if self.visible {
-            let (code, filter) = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
-            self.search(ctx, &code, &filter);
-        }
-    }
-
     fn go_home(&mut self, ctx: &mut Ctx) {
         let home = self.home_room;
         if home < 1 {
@@ -134,6 +144,7 @@ impl Navigator {
         self.view = Some(view);
         self.refresh_tabs(ctx);
         self.refresh_links(ctx);
+        self.set_busy(ctx, self.busy);
     }
 
     fn refresh_tabs(&mut self, ctx: &mut Ctx) {
@@ -150,55 +161,26 @@ impl Navigator {
     }
 
     fn render(&mut self, ctx: &mut Ctx) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        if let Some(results) = self.results.as_ref() {
+            apply_hotel_view_defaults(results, &mut self.collapsed);
+        }
         let (Some(view), Some(results)) = (self.view.as_mut(), self.results.as_ref()) else { return };
-        let texts = ctx.state.boot.as_ref().map(|b| b.gamedata.clone());
-        view.show_results(results, &self.collapsed, |b| {
-            if b.text.is_empty() {
-                texts
-                    .as_ref()
-                    .and_then(|t| t.texts.get(&format!("navigator.searchcode.title.{}", b.code)))
-                    .unwrap_or_else(|| b.code.clone())
-            } else {
-                b.text.clone()
-            }
-        });
-        if let Some(boot) = ctx.state.boot.clone() {
-            crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
-        }
+        let source = ThumbnailSource::new(&boot.gamedata.variables);
+        let rendering = Rendering { search_code: &results.code, thumbnails_allowed: self.room_thumbnails, source: &source };
+        view.show_results(results, &self.collapsed, &rendering, |b| block_title(ctx, b));
+        crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
     }
 
-    fn set_collapsed(&mut self, ctx: &mut Ctx, index: usize, collapse: bool) {
-        let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(index)).map(|b| b.code.clone()) else { return };
-        let composer = if collapse { "NavigatorAddCollapsedCategory" } else { "NavigatorRemoveCollapsedCategory" };
-        ctx.send(composer, |w| {
-            w.str(&code);
-        });
-        self.collapsed.retain(|c| *c != code);
-        if collapse {
-            self.collapsed.push(code);
-        }
-        self.render(ctx);
-    }
-
-    fn pick_filter(&mut self, x: i32, y: i32) -> bool {
-        let Some(popup) = self.filter_popup.take() else { return false };
-        let picked = popup.hit(x, y).and_then(|p| p.last().and_then(|n| n.strip_prefix("item_")).and_then(|i| i.parse::<usize>().ok()));
-        if let (Some(index), Some(view)) = (picked, self.view.as_mut()) {
-            view.set_filter(index, &self.typed);
-        }
-        popup.contains(x, y)
-    }
-
-    fn open_filter(&mut self, ctx: &Ctx) {
-        let (Some(view), Some(boot)) = (self.view.as_ref(), ctx.state.boot.as_ref()) else { return };
-        let (Some(menu), Some(rect)) = (view.window.root.find("filter_type_drop_menu"), view.window.rect_of("filter_type_drop_menu"))
-        else {
-            return;
-        };
-        let mut popup = drop_list(&boot.content.ui, menu, view.filter_index);
-        popup.origin = (rect.x, rect.y + rect.h);
-        popup.arrange();
-        self.filter_popup = Some(popup);
+    fn replace_block(&mut self, ctx: &mut Ctx, index: usize, open: bool) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let (Some(view), Some(results)) = (self.view.as_mut(), self.results.as_ref()) else { return };
+        let Some(block) = results.blocks.get(index) else { return };
+        let open = open && is_open(results, block, &self.collapsed);
+        let source = ThumbnailSource::new(&boot.gamedata.variables);
+        let rendering = Rendering { search_code: &results.code, thumbnails_allowed: self.room_thumbnails, source: &source };
+        view.replace_block(index, block, open, &rendering, block_title(ctx, block));
+        crate::windows::autosize(&mut view.window, &boot.content.ui, &mut ctx.state.text);
     }
 
     fn refresh_links(&mut self, ctx: &mut Ctx) {
@@ -217,129 +199,6 @@ impl Navigator {
             view.set_quick_links(&captions);
         }
     }
-
-    fn toggle_info(&mut self, ctx: &mut Ctx, id: i32) {
-        if self.room_popup.take().is_some_and(|p| p.room_id == id) {
-            return;
-        }
-        let Some(room) = self.results.as_ref().and_then(|r| r.blocks.iter().flat_map(|b| &b.rooms).find(|r| r.id == id)).cloned() else {
-            return;
-        };
-        let (Some(boot), Some(view)) = (ctx.state.boot.clone(), self.view.as_ref()) else { return };
-        let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
-        let texts = boot.gamedata.clone();
-        let report = texts.variables.get(ROOM_REPORT_ENABLED).is_some_and(|v| v == "true" || v == "1");
-        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, &own, report, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
-        let anchor = view.window.rect_of(&format!("room_{id}")).map(|row| (row.x + row.w, row.y + row.h / 2));
-        popup.show(anchor, &boot.content.ui, ctx.state);
-        self.room_popup = Some(popup);
-    }
-
-    fn press(&mut self, x: i32, y: i32) {
-        let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
-        if view.window.drag_handle(x, y) {
-            self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
-        }
-    }
-
-    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if self.pick_filter(x, y) {
-            return;
-        }
-        if let Some(popup) = self.room_popup.as_ref().filter(|p| p.window.accepts(&ctx.state.ui, x, y)) {
-            let path = popup.window.hit(x, y).unwrap_or_default();
-            if path.iter().any(|n| n == "report_region") {
-                let (room_id, name) = (popup.room_id, popup.room_name.clone());
-                self.room_popup = None;
-                ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id, name }));
-            } else if path.iter().any(|n| n == "room_owner_region") {
-                let owner = popup.owner_id;
-                self.room_popup = None;
-                ctx.post(&proto::messages::GetExtendedProfile { user_id: owner, open: true });
-            }
-            return;
-        }
-        let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
-        if !view.window.accepts(&ctx.state.ui, x, y) {
-            return;
-        }
-        let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };
-        let current = self.last.clone().unwrap_or_else(|| (DEFAULT_CODE.into(), String::new()));
-        match click {
-            Click::Close => {
-                self.visible = false;
-                self.room_popup = None;
-            }
-            Click::Tab(i) => {
-                if let Some(code) = view.tabs.get(i).cloned() {
-                    self.search(ctx, &code, "");
-                }
-            }
-            Click::Room(id) => {
-                ctx.send("GetGuestRoom", |w| {
-                    w.int(id).int(0).int(1);
-                });
-                self.visible = false;
-            }
-            Click::Info(id) => self.toggle_info(ctx, id),
-            Click::TogglePane => {
-                let visible = !view.left_pane_visible();
-                view.set_left_pane(visible);
-            }
-            Click::QuickLink(i) => {
-                if let Some(saved) = self.saved.get(i).cloned() {
-                    self.search(ctx, &saved.code, &saved.filter);
-                }
-            }
-            Click::RemoveQuickLink(i) => {
-                if let Some(id) = self.saved.get(i).map(|s| s.id) {
-                    ctx.send("NavigatorDeleteSavedSearch", |w| {
-                        w.int(id);
-                    });
-                }
-            }
-            Click::AddQuickLink(i) => {
-                if let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(i)).map(|b| b.code.clone()) {
-                    let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
-                    ctx.send("NavigatorAddSavedSearch", |w| {
-                        w.str(&code).str(&filter);
-                    });
-                    view.set_left_pane(true);
-                }
-            }
-            Click::Collapse(i) => self.set_collapsed(ctx, i, true),
-            Click::Expand(i) => self.set_collapsed(ctx, i, false),
-            Click::ShowMore(i) => {
-                if let Some(code) = self.results.as_ref().and_then(|r| r.blocks.get(i)).map(|b| b.code.clone()) {
-                    let filter = self.results.as_ref().map(|r| r.filter.clone()).unwrap_or_default();
-                    self.search(ctx, &code, &filter);
-                }
-            }
-            Click::Back => self.search(ctx, &current.0, ""),
-            Click::SearchField => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.typed.clone())),
-            Click::ClearSearch => {
-                self.typed.clear();
-                ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));
-            }
-            Click::Refresh => self.search(ctx, &current.0, &current.1),
-            Click::Filter => self.open_filter(ctx),
-            Click::CreateRoom => {
-                self.room_popup = None;
-                self.show_create(ctx);
-            }
-            Click::RandomRoom => {
-                ctx.send("ForwardToSomeRoom", |w| {
-                    w.str(RANDOM_ROOM);
-                });
-                self.room_popup = None;
-                self.visible = false;
-            }
-            Click::PromoteRoom => {
-                ctx.emit(Event::OpenCatalogPage(ROOM_AD_PAGE.into()));
-                self.room_popup = None;
-            }
-        }
-    }
 }
 
 impl Module<Client> for Navigator {
@@ -348,6 +207,9 @@ impl Module<Client> for Navigator {
             "NavigatorSettings" => {
                 let Ok(s) = NavigatorSettings::parse(r) else { return };
                 self.home_room = s.home_room;
+                if let Some(popup) = self.room_popup.as_mut() {
+                    popup.reset_home(s.home_room);
+                }
                 if !self.entered {
                     self.entered = true;
                     if s.room_to_enter > 0 {
@@ -372,6 +234,34 @@ impl Module<Client> for Navigator {
                 Ok(result) if !result.enter_room && result.forward => open_room(ctx, result.room.id),
                 _ => {}
             },
+            "PerkAllowances" => {
+                if let Ok(perks) = PerkAllowances::parse(r) {
+                    self.room_thumbnails = perks.is_allowed(CAMERA_PERK);
+                }
+            }
+            "NewNavigatorPreferences" => {
+                if let Ok(prefs) = NavigatorWindowPreferences::parse(r) {
+                    self.receive_preferences(&prefs);
+                }
+            }
+            "NavigatorLiftedRooms" => {
+                if let Ok(rooms) = parse_lifted_rooms(r) {
+                    log::debug!("navigator lifted rooms: {}", rooms.len());
+                }
+            }
+            "Favourites" => {
+                if let (Ok(_), Ok(count)) = (r.int(), r.int()) {
+                    self.favourites = (0..count.max(0)).map_while(|_| r.int().ok()).collect();
+                }
+            }
+            "FavouriteChanged" => {
+                if let (Ok(flat), Ok(added)) = (r.int(), r.bool()) {
+                    self.favourites.retain(|f| *f != flat);
+                    if added {
+                        self.favourites.push(flat);
+                    }
+                }
+            }
             "UserFlatCats" => self.categories = parse_flat_categories(r).unwrap_or_default(),
             "FlatCreated" => {
                 if let Ok(id) = r.int() {
@@ -392,12 +282,7 @@ impl Module<Client> for Navigator {
             }
             "NavigatorSearchResultBlocks" => {
                 if let Ok(results) = parse_search_results(r) {
-                    self.last = Some((results.code.clone(), results.filter.clone()));
-                    self.typed = NavigatorView::parse_filter(&results.filter).1.to_string();
-                    self.results = Some(results);
-                    self.ensure_view(ctx);
-                    self.render(ctx);
-                    self.visible = true;
+                    self.show_results(ctx, results);
                 }
             }
             _ => {}
@@ -409,6 +294,7 @@ impl Module<Client> for Navigator {
             Event::Authenticated { .. } => ctx.send("NewNavigatorInit", |_| {}),
             Event::Toolbar(ToolbarIcon::Navigator) => self.toggle(ctx),
             Event::Toolbar(ToolbarIcon::Home) => self.go_home(ctx),
+            Event::StartRoomCreation => self.show_create(ctx),
             Event::NavigatorSearch { code } => {
                 self.visible = true;
                 self.search(ctx, code, "");
@@ -439,6 +325,8 @@ impl Module<Client> for Navigator {
                     view.window.origin = (x as i32 - dx, y as i32 - dy);
                 }
                 view.window.hover(x as i32, y as i32, false);
+                let path = view.window.hit(x as i32, y as i32);
+                view.hover_quick_links(path.as_deref());
                 if let Some(popup) = self.filter_popup.as_mut() {
                     popup.hover(x as i32, y as i32, false);
                 }
@@ -465,6 +353,16 @@ impl Module<Client> for Navigator {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.room_popup.take_if(|p| p.expired(dt, ctx.state.ui.mouse));
+        let state = &mut *ctx.state;
+        if let Some(boot) = state.boot.as_ref() {
+            if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
+                view.thumbnails.resolve(&mut view.window, &mut state.assets, &boot.content.ui);
+            }
+            if let Some(popup) = self.room_popup.as_mut() {
+                popup.resolve_thumbnail(&mut state.assets, &boot.content.ui);
+            }
+        }
+        self.update_preferences(ctx, dt);
         if let Some(create) = self.create.as_mut().filter(|_| self.create_visible) {
             create.animate(dt);
         }
@@ -473,36 +371,5 @@ impl Module<Client> for Navigator {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_navigator(ctx, frame);
         self.draw_create(ctx, frame);
-    }
-}
-
-impl Navigator {
-    fn draw_navigator(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        if !self.visible {
-            return;
-        }
-        self.ensure_view(ctx);
-        let state = &mut *ctx.state;
-        let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.as_ref()) else { return };
-        if !self.placed {
-            let b = view.window.root.rect;
-            view.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
-            self.placed = true;
-        }
-        match state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)) {
-            Some(focus) => {
-                self.typed.clone_from(&focus.text);
-                view.set_search_text(&focus.text, true);
-            }
-            None => view.set_search_text(&self.typed, false),
-        }
-        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.window(&mut view.window, &mut state.ui);
-        if let Some(popup) = self.filter_popup.as_mut() {
-            painter.window(popup, &mut state.ui);
-        }
-        if let Some(popup) = self.room_popup.as_mut() {
-            painter.window(&mut popup.window, &mut state.ui);
-        }
     }
 }

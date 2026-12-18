@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6254 | 586 |
-| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 115 850 |
-| largest file | | 963 lines; 20 files over the 600 hard limit, see phase E |
+| files | 6254 | 647 |
+| non-blank lines | 444 583 (57 679 of them PixiJS, replaced by wgpu) | 127 681 |
+| largest file | | 970 lines; 22 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **42.2%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **44.5%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 276 | 637 | 43.3 |
-| outgoing messages sent | 254 | 618 | 41.1 |
-| protocol (overall) | 530 | 1255 | 42.2 |
-| interfaces (window layouts the reference uses, loaded by the port) | 174 | 589 | 29.5 |
-| roadmap items checked (only what has been planned so far) | 84 | 133 | 63.2 |
+| incoming messages handled | 290 | 637 | 45.5 |
+| outgoing messages sent | 268 | 618 | 43.4 |
+| protocol (overall) | 558 | 1255 | 44.5 |
+| interfaces (window layouts the reference uses, loaded by the port) | 184 | 589 | 31.2 |
+| roadmap items checked (only what has been planned so far) | 90 | 137 | 65.7 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -42,7 +42,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
 | games-com | 0 | 14 | 0.0 |
-| groups-com | 11 | 17 | 64.7 |
+| groups-com | 17 | 17 | 100.0 |
 | help-com | 6 | 45 | 13.3 |
 | inventory-com | 6 | 15 | 40.0 |
 | messenger-com | 2 | 2 | 100.0 |
@@ -51,7 +51,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 5 | 8 | 62.5 |
 | quest-engine-com | 14 | 24 | 58.3 |
-| room-ui-com | 22 | 155 | 14.2 |
+| room-ui-com | 26 | 155 | 16.8 |
 | toolbar-com | 11 | 32 | 34.4 |
 | user-defined-room-events-com | 8 | 34 | 23.5 |
 | window-manager-com | 10 | 34 | 29.4 |
@@ -88,14 +88,14 @@ Status: done, partial, missing.
 | core/window (layouts, skins, element descriptions, window layouts, text styles, dynamic styles) | ui::* | partial: window layout expansion, skins per layout and state, surfaces, clipping, box sizers, item lists, scroll viewports, scrollbars (binding, buttons, paging, lift drag), drop menus, buttons fitted to captions, BitmapDataRenderer placement, text focus and caret, default text styles per element theme (Volter/Ubuntu/Misc/Illumina), Advanced antialias for every text control, style etching, kerning and italic from text styles, per graphic context clipping (own-context children escape ancestors, force_clipping, fixed-size text fields clipped like Flash), windows stacked by context layer then activation, mouse scaling (scaling triggers resize their scaling target within width/height limits, WindowMouseScaler), caret blinking like the Flash TextField (solid 500 ms after a change, then 500 ms phases), new text runs drawn in the frame they appear, word wrap, autosize, drag handles, window stacking (4 window contexts, activation on press and on show), reference press routing (deepest input processor, disabled pass-through, route to parent, drag trigger/target), press states, tooltips (tool_tip_caption, delay, pointer offset, tooltip skin), text field background and border, password mask; no horizontal scrollbars, html text, alpha hit-testing, active-state skins, dynamic tooltips, letter spacing and leading, italic field overhang, label clipping |
 | game/ui widgets (chat input, infostand, context menus, room tools) | client::client_hud, game_infostand, game_avatar_menu, game_room_tools, game_furni_context_menu | partial: name tag over hovered avatars, pets and bots (AvatarContextInfoButtonView with ContextInfoView fade), furni context menu for purchasable clothing (generic_usable_menu, minimized menu, PurchasableClothingConfirmationView with avatar preview, CustomizeAvatarWithFurni then UpdateFigureData on FigureSetIds), infostand furni image sized and cropped like setImage, chat input with whisper/shout/speak modes, element cursors and hover states, chat help button opening `habbopages/chat/commands`, furni infostand (InfoStandFurniView update, owner row, button rules, desktop layout placement), user infostand (motto container resize keeps the pen centred, Volter Bold 9 name and score; InfoStandUserView: figure, motto editing, worn and group badges, relationships, score, hand item), avatar menus (own menu as OwnAvatarMenuView with every mode: club dances, expressions, signs grid, posture, hand item, VIP gating; other-user AvatarMenuView with every mode and action, profile link in both, ContextInfoView anchoring), infostand figure sized to its cropped image (AvatarImageWidget.refresh), room tools (zoom, visit history with back/forward and history list, room link window), furni purchase, rent, extend and buyout buttons with Builders Club and temporary owner rows, rentable bot context menu (skills, commands, pick up), area hide widget (switch-only toggle, settings window, RoomAreaSelectionManager look-through and selection), room click path as RoomObjectEventHandler (object then floor plane, ClickFurni/ClickCharacter, walk onto sit/lay/walkable surfaces, tile cursor on the floor plane with the raised layer), furniture move as handleFurnitureMove/validateFurnitureLocation (preview over other furni, wheel rotation, any click confirms, rotation against allowed directions, manipulation rights; no snap back), sticky notes (StickieFurniWidget, SpamWallPostItFurniWidget, PlacePostIt; game_stickies); no wall item location clamping (validateWallItemLocation), no pet and bot shift-rotate or pickup from room clicks, no pet menus, pet and bot infostands, bot speech and name windows, bot name bubble, badge details popup, rarity and limited plaques, place more (Builders Club status), area hide selection highlight |
 | game/toolbar | client::client_toolbar, client_me_menu, client_prog_menu, game_purse, client::extensions | partial: bottom bar (home goes to the home room, reception leaves the room, click tracking), help pages viewer (HabboPagesViewer in client_pages with the reference HtmlTextParser, FlashStyleSheet and rich text layout in ui::html and ui::rich), me icon, me menu, progression menu, purse (logout exits the client as the reference reboot, duckets and diamonds pages), shared wallet balance, settings dropdown (SettingsExtension) with sound, chat and other settings views, extension stack; purse help opens the help window, seasonal currency indicators, activity point icons (diamonds), unseen item counters on toolbar icons, targeted offers (game_offers); no connected accounts, word filter, HC center, video offers |
-| game/friendbar | client::game_friend_bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator; landing view with timing code backgrounds, moving background objects, the dynamic widget grid (DynamicLayoutManager slots, pane widths, separators, row and column spacing), widget containers switched by timing codes, generic widgets (caption, subcaption, bodytext, title, spacing, catalog button, internal link button, link) with the common widget colours, and the avatar image; no bonus rare and other promo widgets, timer and badge elements, onboarding, web page opening |
-| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings, alternating row backgrounds, create room window, somewhere new, promote room; no tiles, quick links, saved searches, preferences, guild info in room info, room filter |
+| game/friendbar | client::game_friend::bar, game_hotel_view | partial: friend tabs with follow, profile, chat and find friends, messenger indicator; landing view with timing code backgrounds, moving background objects, the dynamic widget grid (DynamicLayoutManager slots, pane widths, separators, row and column spacing), widget containers switched by timing codes, generic widgets (caption, subcaption, bodytext, title, spacing, catalog button, internal link button, link) with the common widget colours, and the avatar image; no bonus rare and other promo widgets, timer and badge elements, onboarding, web page opening |
+| game/navigator (new navigator) | client::game_navigator, proto::messages::navigator | partial: window, tabs, filter drop list, search, result blocks (rows), collapse, show more, room entry, room info popup (activated on show, hidden after 4 s with the mouse away as NavigatorView.POPUP_HIDE_DELAY_MS, report room), in-room room info (RoomInfoViewCtrl) and room settings (RoomSettingsCtrl: basic, access, rights, HC and chat, moderation and bans, delete) in client::game_room_settings, alternating row backgrounds, create room window, somewhere new, promote room, room thumbnail tiles and per category list / thumbnails toggle (NavigatorSetSearchCodeViewMode, camera thumbnail perk), saved searches with hover remove, window preferences (NewNavigatorPreferences, SetNewNavigatorWindowPreferences), search cache, back history, busy state, tracking events, room info popup with thumbnail, tags, group link, favourite, home and settings; NavigatorLiftedRooms parsed (the reference never shows it); pending: group badge and details on tiles and popup, event info in the popup, room filter |
 | game/catalog | client::game_catalog, client::room_preview, proto::messages::catalog | partial: tabs, tree, front page, default_3x3, info pages, single_bundle, trophies, room previewer, price badge, search, vouchers, multiple purchase with bundle discounts, gifts with wrapping, marketplace (public market with simple and advanced search, offer details with the price and volume chart, purchase confirmation with price change, own offers with recall and mark as seen, private offers received and sent inserted in the tree as pages -2 and -3); no spaces_new, pets, club, recycler, guild purchase layouts, limited and rarity overlay widgets, NFT marketplace purchases |
 | window manager alerts (AlertDialog, ConfirmDialog) | client::client_alert | done for alert, confirm (with an OK action) and simple alert (SimpleAlertDialog without illustration and link) |
 | game/inventory | client::game_inventory | partial: furni tab with filters and sorting, pets and bots tabs, badges tab, NFT filters, trading (TradingModel state machine, TradingView sub view with offer grids, locks, countdown, accept/confirm/decline, minimized view, non-trading tabs disabled, offer button and count), marketplace selling (sell button, offer dialog with price stats, final price after commission, amount, public or private recipient, ad token purchase, result alerts, locks); no holiday, rarity overlay, unseen reset, trade item popup, name scam warning, silver fee and NFT trades |
-| game/friendlist | client::game_friend_list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
+| game/friendlist | client::game_friend::list, proto::messages::messenger | partial: tabs, categories, requests, search, invites; no relationship picker, friend online notifications |
 | game/messenger | client::game_messenger | partial: conversations, history, console messages, invites; no habbicons, group chats |
-| game/groups | client::game_groups, proto::messages::groups | partial: badge composition, info window, room group panel, members, extended profile (new_extended_profile: figures sized to their cropped images, change looks and badges links, badges with details popup, relationships, groups list with favourite and details, add friend, rooms, block and unblock with the block list; every reference entry point); no guild creation and management |
+| game/groups | client::game_group::{info, manage, badge_leaderboard}, proto::messages::groups, group_manage, group_forums | partial: badge composition, info window, room group panel, members, extended profile (new_extended_profile: figures sized to their cropped images, change looks and badges links, badges with details popup, relationships, groups list with favourite and details, add friend, rooms, block and unblock with the block list; every reference entry point); guild management window (identity, badge editor, colours, settings, edit failures with HC required) and the four step creation wizard from the catalog (game_group::manage); no forums UI (protocol only) |
 | game/quest (achievements) | client::game_achievements | partial: categories, list, details, progress; level-up notification bubble via game_notifications; no resolutions |
 | game/quest (quests) | client::game_quests | partial: list, details, tracker, completed dialog; no daily tasks, seasonal calendar, reward track |
 | game/sound | sound::*, client::game_sound | partial: sound manager, furni samples, trax engine, jukebox and sound machine; sound settings window; no playlist UI |
@@ -131,11 +131,14 @@ Phase C, interface
 - [ ] windows rebuilt by their modules lose a size set by mouse scaling
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
-- [ ] group and event panels
+- [ ] group and event panels: room event info panel done (RoomEventInfoCtrl in game_room_event: RoomEvent, RoomEventCancel, rights, collapse, room_ad page); pending: event settings window (RoomEventViewCtrl, iro_event_settings, RoomAdError) and the room ad extend page
+- [x] furni recolor updates (FurniRecolorUpdate into the furni map data)
+- [ ] own avatar menu: effects button and effect_on wait for the game_avatar_menu merge (Event::RequestEffects, avatar_effects.has_effect_on)
+- [ ] ui: autosize does not propagate reflect_horizontal_resize_to_parent to the parent (about 47 reference layouts; compensated locally in the navigator popup)
 - [x] login screen when no ticket is given (LoginFlow SsoTokenView)
 - [ ] login flow: environment, credentials and avatar screens, captcha, error balloon, remembered environment
 - [x] navigator (rows mode, search, room info)
-- [ ] navigator tiles, quick links, saved searches
+- [x] navigator tiles, quick links, saved searches
 - [x] inventory furni tab: grouping, icons, preview, floor and wall placement
 - [x] me menu
 - [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use, drag to rotate the own avatar, look at users, system cursors
@@ -160,14 +163,14 @@ Phase C, interface
 Phase D, the rest of the hotel
 - [x] friend list and messenger (core)
 - [x] groups: info, badges, members, room panel
-- [ ] groups: creation and management, badge editor
+- [x] groups: creation and management, badge editor
 - [x] achievements window, progression menu, quests
 - [x] sound manager and trax
 - [x] wired configuration window (core element types)
 - [x] notifications, help (call for help); moderation tool still missing
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_groups, game_wired_menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend_list (mod, view), game_avatar_editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow
+- [ ] split the files over 600 lines: game_group::info, game_wired_menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend::list (mod, view), game_avatar_editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow
 - [ ] LARGE_TO_SMALL avatars for zoom level 0
 
 Phase F, reported on the live hotel (2026-12-17)
@@ -194,7 +197,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: retained window painting (render::retained, Node and Quad fingerprints, text and asset epochs), present only changed frames and pace idle frames by the display refresh, allocation-free hover and tool tips; draw phase ~965 → ~105 allocations per frame in the demo. Left: plane layer asset clones (room::materials), group badge re-requests, faces recomposed every frame in friend list, groups, infostand and hotel view
 - [x] text fields: TextField editing model (caret, selection, word and line jumps, Ctrl/Cmd+A/C/X/V, full clipboard paste, max_chars, restrict, multiline, click, drag, double and triple click, selection 0x0A84FF at 0.35, horizontal and vertical scroll to the caret as ensureCaretVisible) in ui::edit and client::editing, per-field selection and scroll kept while the text is unchanged (bounded to 16 fields), Tab and Shift+Tab to the next field selecting its text (moveFocusToNextTextField) inside the gift dialog, group members and help form, the chat input paste guard (allowPaste); no Tab across windows of different modules
 - [x] window stacking: chronological activation in one block per context (WindowController.activate, ActivatorController), previews drawn inside their window, drag icons and motion on top, toolbar toggles raise hidden windows (WindowToggle)
-- [ ] unhandled packets seen on the live hotel, to port: VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, FurniRecolorUpdate, AvatarEffects, UserTyping, RoomEvent, YouArePlayingGame, RaidProtectionCapability, NavigatorLiftedRooms, NewNavigatorPreferences, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
+- [ ] unhandled packets seen on the live hotel, to port: VariableFxConfigs, VariableFxStatus, VariableLeaderboardSnapshot, YouArePlayingGame, RaidProtectionCapability, FigureSetIds, RewardTracks, UserHabbicons, HabbiconShopData, NoobnessLevel, AvailabilityStatus, IsFirstLoginOfDay, MysteryBoxKeys, PerkAllowances, ScrSendUserInfo, BuildersClubSubscriptionStatus
 - [ ] screen flickers now and then (likely cause fixed: peeked images, skins and libraries now refresh their idle clock, so visible window images are no longer evicted and refetched; not verified)
 - [x] user context menu: almost no action works (trade, report and replenish respect done)
 - [x] user context menu is placed far above the avatar instead of over its head (check the anchor against the reference context menu positioning)
@@ -227,12 +230,12 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] habbicons in the messenger (picker, message bubbles, SendHabbicon) and catalog habbicon products
 - [ ] avatar editor and wardrobe (`avatar-editor-com`)
 - [ ] NFT collectibles window (collector view, `collectible_view` and related)
-- [ ] group management: the Manage buttons open nothing (GuildManagementWindowCtrl, badge editor, colours, settings; see phase D)
-- [ ] group forums (forum list, threads, posts, moderation)
+- [x] group management: the Manage buttons open the management window (GuildManagementWindowCtrl, badge editor, colours, settings) and the catalog starts group creation (game_group::manage)
+- [ ] group forums (forum list, threads, posts, moderation); protocol done in proto::messages::group_forums, UI pending (GroupForumController/View, friend-bar-com layouts)
 - [x] group info window: the CDN bundles (140) serve a new 430x308 `group_info_window` the reference (134) does not have, so `group_info_window` and `group` load from the reference release (134) groups bundle
-- [x] paid name change window (PaidNameChangeView, requirements, reserved names; `avatareditor/namechange`), free name change dialog (NameChangeController, own avatar menu) and badge leaderboard (`badge_leaderboard` link, chunked data server); game_name_change, game_badge_leaderboard. No NameChangePreview room and bubble preview, no modal backdrop on its confirms
+- [x] paid name change window (PaidNameChangeView, requirements, reserved names; `avatareditor/namechange`), free name change dialog (NameChangeController, own avatar menu) and badge leaderboard (`badge_leaderboard` link, chunked data server); game_name_change, game_group::badge_leaderboard. No NameChangePreview room and bubble preview, no modal backdrop on its confirms
 - [ ] help pages: images inside pages, smooth wheel scroll on the scrollbar, external links
-- [ ] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
+- [x] navigator results as in the reference: per category view mode toggle (list / thumbnails), room thumbnail tiles with user count and info button, alternating highlighted rows, active scrollbar
 - [ ] change name (avatar name change flow and window)
 - [x] wired label furni: label bubble over the furni from `furniture_label_xml` in its colour (FurnitureLabelsAndRegions and its update, buffered until the furni is ready, label and region logic, open on select, preview on hover, always open, wired read permission), game_furni_label
 - [x] wired label editing: edit the text in the bubble (SetFurnitureLabelData on unfocus or close, Enter adds a line) and the label settings window from the infostand (colour, visibility, always open with `WindowUtils.disableSection`; SetFurnitureLabelSettings). Deviation: in zoomed out rooms the reference scales the bubble by 0.5; the port keeps it at 1 because of the integer zoom rule
@@ -251,7 +254,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] infostand badge details popup, rarity glow and group badge click
 
 - [x] avatar editor (clothes window): categories, palettes, club rules, wardrobe, hot looks, collectibles, save (game_avatar_editor)
-- [ ] avatar editor: effects list, HC center links, mandatory parts on hot look and wardrobe images
+- [x] avatar editor: effects tab (grid, remove item, duration bars, side panel, buy more, save selects the effect) and the my effects widget (effects_widget, memenu_effect_*) on the effects inventory (AvatarEffects, Added, Activated, Expired, Selected) in game_effects
+- [ ] avatar editor: effect drawn on the preview figure (FigureDataView.update with effect), HC center links, mandatory parts on hot look and wardrobe images
 - [x] engine ticks while the window is hidden or occluded (logic decoupled from drawing)
 
 ## 4. Verification

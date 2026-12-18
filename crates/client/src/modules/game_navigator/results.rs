@@ -1,0 +1,238 @@
+use proto::messages::{BlockAction, DoorMode, GuestRoom, ResultBlock, SearchResults, ViewMode};
+use ui::layout::Node;
+
+use super::thumbnails::{ThumbnailSource, Thumbnails};
+
+const ROW_HEIGHT: i32 = 20;
+const CATEGORY_CHROME: i32 = 16;
+const BACKGROUND_CHROME: i32 = 12;
+const ODD_ROW_TINT: u32 = 0x8F9FFF;
+const DEFAULT_FILL: u32 = 0xFFFFFF;
+const TILES_PER_CONTAINER: usize = 3;
+const OFFICIAL_VIEW: &str = "official_view";
+const HOTEL_VIEW: &str = "hotel_view";
+const HOT_ROOMS: &str = "hot";
+const POPULAR_ROOMS: &str = "popular";
+const PLACEHOLDER: &str = "room_pic_placeholder";
+
+pub struct ResultTemplates {
+    pub category: Node,
+    pub collapsed: Node,
+    pub row: Node,
+    pub tile_container: Node,
+    pub tile: Node,
+    pub no_results: Node,
+    pub width: i32,
+}
+
+pub struct Rendering<'a> {
+    pub search_code: &'a str,
+    pub thumbnails_allowed: bool,
+    pub source: &'a ThumbnailSource,
+}
+
+impl Rendering<'_> {
+    fn event_view(&self) -> bool {
+        matches!(self.search_code, "roomads_view" | "new_ads") || self.search_code.starts_with("eventcategory__")
+    }
+
+    pub fn mode(&self, block: &ResultBlock) -> ViewMode {
+        if !self.thumbnails_allowed && self.search_code != OFFICIAL_VIEW { ViewMode::Rows } else { block.view }
+    }
+}
+
+pub fn usercount_color(users: i32, max: i32) -> u32 {
+    let pct = if max > 0 { 100 * users / max } else { 0 };
+    match (pct, users) {
+        (92.., _) => 0xC2332C,
+        (50.., _) => 0xFFB11B,
+        (_, 1..) => 0x63B162,
+        _ => 0xCBCAC1,
+    }
+}
+
+fn modulated_background(tint: u32, base: u32) -> u32 {
+    let channel = |shift: u32| {
+        let b = ((base >> shift) & 0xFF) as f64 / 255.0;
+        let t = ((tint >> shift) & 0xFF) as f64 / 255.0;
+        b * (t * 1.5).min(1.0) * 255.0
+    };
+    ((channel(16) as u32) << 16) + ((channel(8) as u32) << 8) + channel(0) as u32
+}
+
+fn door_icon(door: DoorMode) -> &'static str {
+    match door {
+        DoorMode::Doorbell => "newnavigator_doormode_doorbell_small",
+        DoorMode::Password => "newnavigator_doormode_password_small",
+        DoorMode::Invisible => "newnavigator_doormode_invisible_small",
+        _ => "",
+    }
+}
+
+fn set_minimized(collapsed: &mut Vec<String>, code: &str, minimized: bool) {
+    collapsed.retain(|c| c != code);
+    if minimized {
+        collapsed.push(code.to_string());
+    }
+}
+
+pub fn apply_hotel_view_defaults(results: &SearchResults, collapsed: &mut Vec<String>) {
+    if results.code != HOTEL_VIEW {
+        return;
+    }
+    let has = |code: &str| results.blocks.iter().any(|b| b.code == code);
+    let hot = has(HOT_ROOMS);
+    set_minimized(collapsed, HOT_ROOMS, !hot);
+    if has(POPULAR_ROOMS) {
+        set_minimized(collapsed, POPULAR_ROOMS, hot);
+    }
+}
+
+pub fn is_open(results: &SearchResults, block: &ResultBlock, collapsed: &[String]) -> bool {
+    (!collapsed.contains(&block.code) || results.blocks.len() == 1) && !block.force_closed
+}
+
+impl ResultTemplates {
+    fn common(&self, entry: &mut Node, room: &GuestRoom, r: &Rendering) {
+        entry.name = format!("room_{}", room.id).into();
+        if let Some(n) = entry.find_mut("room_name") {
+            n.caption = if r.event_view() { room.ad.as_ref().map(|a| a.name.clone()).unwrap_or_default() } else { room.name.clone() };
+        }
+        if let Some(n) = entry.find_mut("room_usercount") {
+            n.caption = room.users.to_string();
+        }
+        if let Some(n) = entry.find_mut("room_info_usercount_border") {
+            n.color = Some(usercount_color(room.users, room.max_users));
+        }
+        if let Some(n) = entry.find_mut("doormode_icon") {
+            let icon = door_icon(room.door);
+            n.visible = !icon.is_empty();
+            n.vars.insert("asset_uri".into(), icon.into());
+        }
+    }
+
+    fn row(&self, room: &GuestRoom, tint: Option<u32>, r: &Rendering) -> Node {
+        let mut row = self.row.clone();
+        if let Some(tint) = tint {
+            row.color = Some(modulated_background(tint, row.color.unwrap_or(DEFAULT_FILL)));
+        }
+        self.common(&mut row, room, r);
+        if let Some(n) = row.find_mut("grouphome_icon") {
+            n.visible = room.group.as_ref().is_some_and(|g| !g.badge.is_empty());
+        }
+        row
+    }
+
+    fn tile(&self, room: &GuestRoom, r: &Rendering, thumbnails: &mut Thumbnails) -> Node {
+        let mut tile = self.tile.clone();
+        self.common(&mut tile, room, r);
+        thumbnails.want(tile.name.to_string(), Some(PLACEHOLDER), r.source.tile(room));
+        tile
+    }
+
+    fn entries(&self, block: &ResultBlock, mode: ViewMode, r: &Rendering, thumbnails: &mut Thumbnails) -> Vec<Node> {
+        match mode {
+            ViewMode::Rows => {
+                block.rooms.iter().enumerate().map(|(i, room)| self.row(room, i.is_multiple_of(2).then_some(ODD_ROW_TINT), r)).collect()
+            }
+            ViewMode::Tiles => block
+                .rooms
+                .chunks(TILES_PER_CONTAINER)
+                .map(|chunk| {
+                    let mut container = self.tile_container.clone();
+                    container.children = chunk.iter().map(|room| self.tile(room, r, thumbnails)).collect();
+                    container
+                })
+                .collect(),
+        }
+    }
+
+    pub fn block(&self, index: usize, block: &ResultBlock, open: bool, title: String, r: &Rendering, thumbnails: &mut Thumbnails) -> Node {
+        let mut node = if open { self.category.clone() } else { self.collapsed.clone() };
+        node.name = format!("block_{index}").into();
+        if let Some(n) = node.find_mut("category_name") {
+            n.caption = title;
+        }
+        let mode = r.mode(block);
+        let toggles = r.thumbnails_allowed && open;
+        for (name, visible) in [
+            ("category_back", block.action == BlockAction::Back),
+            ("category_collapse", block.action != BlockAction::Back),
+            ("category_show_more", block.action == BlockAction::ShowMore),
+            ("category_add_quick_link", !r.search_code.contains(OFFICIAL_VIEW)),
+            ("category_toggle_tiles", toggles && mode == ViewMode::Rows),
+            ("category_toggle_rows", toggles && mode == ViewMode::Tiles),
+        ] {
+            if let Some(n) = node.find_mut(name) {
+                n.visible = visible;
+            }
+        }
+        if !open {
+            node.resize(self.width, node.rect.h);
+            return node;
+        }
+        let entries = self.entries(block, mode, r, thumbnails);
+        let slots = block.rooms.len() as i32 + 1;
+        if let Some(content) = node.find_mut("category_content") {
+            content.children = entries;
+            if mode == ViewMode::Rows {
+                content.vars.insert("spacing".into(), "0".into());
+            }
+        }
+        node.resize(self.width, CATEGORY_CHROME + ROW_HEIGHT * slots);
+        if let Some(background) = node.find_mut("category_content_background") {
+            let w = background.rect.w;
+            background.resize(w, BACKGROUND_CHROME + ROW_HEIGHT * slots);
+        }
+        node
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn results(code: &str, blocks: &[&str]) -> SearchResults {
+        let block = |c: &&str| ResultBlock {
+            code: c.to_string(),
+            text: String::new(),
+            action: BlockAction::None,
+            force_closed: false,
+            view: ViewMode::Tiles,
+            rooms: Vec::new(),
+        };
+        SearchResults { code: code.into(), filter: String::new(), blocks: blocks.iter().map(block).collect() }
+    }
+
+    #[test]
+    fn usercount_colors_and_row_tint_follow_the_reference() {
+        assert_eq!(usercount_color(24, 25), 0xC2332C);
+        assert_eq!(usercount_color(13, 25), 0xFFB11B);
+        assert_eq!(usercount_color(1, 25), 0x63B162);
+        assert_eq!(usercount_color(0, 25), 0xCBCAC1);
+        assert_eq!(modulated_background(ODD_ROW_TINT, DEFAULT_FILL), 0xD6EEFF);
+    }
+
+    #[test]
+    fn hotel_view_opens_hot_rooms_before_popular_ones() {
+        let mut collapsed = vec!["hot".to_string()];
+        apply_hotel_view_defaults(&results("hotel_view", &["hot", "popular"]), &mut collapsed);
+        assert_eq!(collapsed, vec!["popular".to_string()]);
+        apply_hotel_view_defaults(&results("hotel_view", &["popular"]), &mut collapsed);
+        assert_eq!(collapsed, vec!["hot".to_string()]);
+        apply_hotel_view_defaults(&results("myworld_view", &["hot"]), &mut collapsed);
+        assert_eq!(collapsed, vec!["hot".to_string()]);
+    }
+
+    #[test]
+    fn tiles_need_the_camera_perk_outside_the_official_view() {
+        let source = ThumbnailSource::default();
+        let block = &results("hotel_view", &["popular"]).blocks[0];
+        let rendering = |code, allowed| Rendering { search_code: code, thumbnails_allowed: allowed, source: &source };
+        assert_eq!(rendering("hotel_view", false).mode(block), ViewMode::Rows);
+        assert_eq!(rendering("official_view", false).mode(block), ViewMode::Tiles);
+        assert_eq!(rendering("hotel_view", true).mode(block), ViewMode::Tiles);
+        assert!(rendering("roomads_view", true).event_view());
+        assert!(rendering("eventcategory__1", true).event_view());
+    }
+}
