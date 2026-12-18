@@ -160,6 +160,31 @@ const TABS: &[TabDef] = &[
         }],
     },
     TabDef { name: "extras", title: "Extras", icon: 69, pages: EXTRAS },
+    TabDef {
+        name: "marketplace",
+        title: "Marketplace",
+        icon: 70,
+        pages: &[
+            PageDef {
+                id: 40,
+                name: "marketplace_offers",
+                title: "Marketplace",
+                icon: 70,
+                description: "Buy and sell furni with other users.",
+                layout: "marketplace",
+                ..PLAIN
+            },
+            PageDef {
+                id: 41,
+                name: "marketplace_my_sales",
+                title: "My public offers",
+                icon: 69,
+                description: "Your offers in the marketplace.",
+                layout: "marketplace_own_items",
+                ..PLAIN
+            },
+        ],
+    },
 ];
 
 const EXTRAS: &[PageDef] = &[
