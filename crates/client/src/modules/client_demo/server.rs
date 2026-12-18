@@ -234,6 +234,7 @@ fn serve(
                 }
                 "PlaceBot" => pets.place_bot(&mut out, r.int().unwrap_or(0))?,
                 "GetPetInfo" => super::pets::pet_info(&mut out, r.int().unwrap_or(0))?,
+                "GetPetCommands" => super::pets::pet_commands(&mut out, r.int().unwrap_or(0))?,
                 "MoveWallItem" => {
                     let (id, location) = (r.int().unwrap_or(0), r.string().unwrap_or_default());
                     room.move_wall_item(&mut out, id, &location)?;

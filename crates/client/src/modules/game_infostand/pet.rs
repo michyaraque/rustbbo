@@ -1,9 +1,10 @@
-use proto::messages::{GetPetInfo, PetInfo, RemovePetFromFlat, RespectPet, UnitKind};
+use proto::messages::{GetPetInfo, PetCommands, PetInfo, RemovePetFromFlat, RespectPet, UnitKind};
 use render::Quad;
 use ui::window::Window;
 
 use super::pet_view::{self, BAR_SLOTS, BARS, Bar, CLOSE, Content, IMAGE_SLOT};
 use super::place;
+use super::training::{self, ForPet, Skill, Training};
 use crate::host::{Ctx, Event, Frame};
 use crate::pet_image::{PetImages, PetLook, pet_figure};
 use crate::windows::WindowPainter;
@@ -19,6 +20,10 @@ const IMAGE_DIRECTION: i32 = 90;
 const IMAGE_SCALE: i32 = 64;
 const PETS_ACCESSORIES: &str = "pet_accessories";
 const RENAME_DEFAULT: &str = "Rename pet";
+const BREED_COMMAND: i32 = 46;
+const DOG: i32 = 0;
+const CAT: i32 = 1;
+const PIG: i32 = 5;
 
 #[derive(Default)]
 pub struct PetStand {
@@ -35,6 +40,7 @@ pub struct PetStand {
     image_size: Option<(i32, i32)>,
     bars: [Vec<Quad>; BARS.len()],
     placed: Vec<Quad>,
+    training: Training,
 }
 
 fn texts(ctx: &Ctx, key: &str) -> String {
@@ -63,10 +69,65 @@ impl PetStand {
             self.window = Some(pet_view::prepare(&boot.content.ui.pets.view.root));
         }
         self.respect_left = ctx.state.me.as_ref().map_or(0, |m| m.pet_respect_left);
+        let own = ctx.state.me.as_ref().is_some_and(|m| m.id == info.owner_id);
         self.info = Some(info);
         self.shown = None;
         self.next_update = Some(ctx.time() + UPDATE_INTERVAL);
+        if self.training.visible() && own {
+            self.show_training(ctx);
+        }
         true
+    }
+
+    fn show_training(&mut self, ctx: &mut Ctx) {
+        let Some(info) = self.info.as_ref() else { return };
+        let lower = training::lower_threshold(info.level, &info.skill_thresholds);
+        let upper = training::upper_threshold(info.level, &info.skill_thresholds);
+        let progress = f64::from(info.level - lower) + f64::from(info.experience) / f64::from(info.experience_required);
+        let name = ctx.state.units.get(self.index).map(|u| u.info.name.clone()).unwrap_or_default();
+        let skill = Skill { pet_type: pet_type(&self.figure), progress, span: f64::from(upper - lower) };
+        self.training.show_for_pet(ctx, ForPet { id: info.pet_id, name: &name, figure: &self.figure, skill });
+    }
+
+    pub fn training(&mut self, ctx: &mut Ctx, open: bool) {
+        let Some(id) = self.info.as_ref().map(|i| i.pet_id) else { return };
+        if open {
+            self.training.show(ctx, true);
+            self.show_training(ctx);
+        } else if self.training.pet_id() == id {
+            self.training.show(ctx, false);
+        }
+    }
+
+    pub fn commands(&mut self, ctx: &Ctx, mut commands: PetCommands) {
+        let breeding = |key: &str| flag(ctx, key);
+        let blocked = match pet_type(&self.figure) {
+            DOG => !breeding("nest.breeding.dog.enabled"),
+            CAT => !breeding("nest.breeding.cat.enabled"),
+            PIG => !breeding("nest.breeding.pig.enabled"),
+            _ => false,
+        };
+        if blocked {
+            if let Some(i) = commands.all.iter().position(|&c| c == BREED_COMMAND) {
+                commands.all.remove(i);
+            }
+            if let Some(i) = commands.enabled.iter().position(|&c| c == BREED_COMMAND) {
+                commands.enabled.remove(i);
+            }
+        }
+        self.training.set_commands(ctx, commands);
+    }
+
+    pub fn press(&mut self, ctx: &Ctx, x: i32, y: i32) -> bool {
+        self.training.press(ctx, x, y)
+    }
+
+    pub fn release(&mut self) {
+        self.training.release();
+    }
+
+    pub fn training_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        self.training.click(ctx, x, y)
     }
 
     pub fn close(&mut self) {
@@ -156,6 +217,7 @@ impl PetStand {
     }
 
     pub fn hover(&mut self, x: i32, y: i32) {
+        self.training.hover(x, y);
         if let Some(w) = self.window.as_mut() {
             w.hover(x, y, false);
         }
@@ -169,9 +231,9 @@ impl PetStand {
             self.close();
         } else if has("btn_pick") || has("btn_kick") {
             ctx.post(&RemovePetFromFlat(id));
-            ctx.emit(Event::PetTraining { open: false });
+            self.training(ctx, false);
         } else if has("btn_train") {
-            ctx.emit(Event::PetTraining { open: true });
+            self.training(ctx, true);
         } else if has("btn_buy_food") {
             ctx.emit(Event::OpenCatalogPage(PETS_ACCESSORIES.into()));
         } else if has("btn_petrespect") {
@@ -202,6 +264,11 @@ impl PetStand {
     }
 
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_stand(ctx, frame);
+        self.training.draw(ctx, frame);
+    }
+
+    fn draw_stand(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         if self.window.is_none() {
             return;
         }
@@ -221,7 +288,7 @@ impl PetStand {
             let colors = [pet_view::HAPPINESS, pet_view::EXPERIENCE, pet_view::ENERGY, pet_view::WELLBEING];
             for ((out, bar), colors) in self.bars.iter_mut().zip(&content.bars).zip(colors) {
                 match bar {
-                    Some(bar) => pet_view::bar(bar.value, bar.max, colors, state.text.white, out),
+                    Some(bar) => pet_view::bar(f64::from(bar.value), f64::from(bar.max), colors, state.text.white, out),
                     None => out.clear(),
                 }
             }
