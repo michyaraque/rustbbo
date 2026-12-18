@@ -48,6 +48,7 @@ pub enum InfoClick {
     RemoveRights,
     OwnerName,
     FloorPlanEditor,
+    ReportRoom,
     Unported(&'static str),
 }
 
@@ -63,7 +64,7 @@ pub fn classify(path: &[String]) -> Option<InfoClick> {
         "owner_name_cont" => Some(InfoClick::OwnerName),
         "room_filter_button" => Some(InfoClick::Unported("room filter")),
         "floor_plan_editor_button" => Some(InfoClick::FloorPlanEditor),
-        "room_report_button" => Some(InfoClick::Unported("room report")),
+        "room_report_button" => Some(InfoClick::ReportRoom),
         "embed_info_region" => Some(InfoClick::Unported("embed info")),
         _ => None,
     })
@@ -273,6 +274,7 @@ mod tests {
         assert_eq!(classify(&path("room_settings_button")), Some(InfoClick::RoomSettings));
         assert_eq!(classify(&path("make_favourite_region")), Some(InfoClick::AddFavourite));
         assert_eq!(classify(&path("floor_plan_editor_button")), Some(InfoClick::FloorPlanEditor));
+        assert_eq!(classify(&path("room_report_button")), Some(InfoClick::ReportRoom));
         assert_eq!(classify(&path("room_name")), None);
     }
 
