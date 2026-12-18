@@ -203,8 +203,10 @@ impl<'a, E: Env> Layouter<'a, E> {
         b.name = hit.name().into();
         let caption = self.env.text(key).unwrap_or_else(|| key.to_string());
         b.set_caption(&caption);
+        b.width_limits = (width, width);
         let h = b.rect.h;
         b.resize(width, h);
+        self.env.fit(&mut b);
         b
     }
 

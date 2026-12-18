@@ -2,7 +2,7 @@ use crate::arrange::{self, viewport};
 pub use crate::desktop::{Context, Frame, Pointer, WindowId};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, INPUT_PROCESSOR};
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
@@ -32,7 +32,11 @@ fn fit_button(node: &mut Node) {
     let (min, max) = node.width_limits;
     let width = label.rect.w.max(min);
     let width = if max > 0 { width.min(max) } else { width };
-    label.rect.x = (width - label.rect.w) / 2;
+    label.rect.x =
+        if label.params & H_CENTER == H_CENTER { centred(width, label.rect.w, label.params) } else { (width - label.rect.w) / 2 };
+    if label.params & V_CENTER == V_CENTER {
+        label.rect.y = centred(node.rect.h, label.rect.h, label.params);
+    }
     let grown = width - node.rect.w;
     match node.params & ALIGN_CENTER {
         ALIGN_CENTER => node.rect.x -= grown / 2,
@@ -40,6 +44,10 @@ fn fit_button(node: &mut Node) {
         _ => {}
     }
     node.rect.w = width;
+}
+
+fn centred(parent: i32, size: i32, params: u32) -> i32 {
+    if parent < size && params & PARENT_CONTEXT != 0 { 0 } else { parent.div_euclid(2) - size.div_euclid(2) }
 }
 
 const TEXT_GUTTER: i32 = 4;
@@ -235,11 +243,11 @@ impl Window {
                 let (w, h) = measure(&node.caption, &spec, None);
                 (w + TEXT_GUTTER + left + right, h + TEXT_GUTTER + top + bottom)
             };
-            node.rect.h = node.rect.h.max(height);
             let (min, max) = node.width_limits;
             let width = width.max(min);
             let width = if max > 0 { width.min(max) } else { width };
             let old = node.rect.w;
+            node.rect.h = if &*node.name == BUTTON_TEXT && width != old { height } else { node.rect.h.max(height) };
             let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
             let anchor = match node.params & ALIGN_CENTER {
                 ALIGN_CENTER => Some("center"),

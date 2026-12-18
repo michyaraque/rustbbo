@@ -129,6 +129,19 @@ fn centred_buttons_keep_their_centre_when_fitted_to_the_caption() {
 }
 
 #[test]
+fn button_captions_shrink_to_their_text_and_centre_in_the_button() {
+    let xml = r#"<layout><window><container x="0" y="0" width="300" height="50" params="0" style="0" name="root"><children>
+        <button x="0" y="0" width="120" height="22" params="131089" style="0" name="ready"><children>
+          <label x="46" y="-3" width="28" height="28" params="3264" style="0" name="_BTN_TEXT" caption="Ready"/></children></button>
+    </children></container></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.root.find_mut("ready").unwrap().width_limits = (120, 120);
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (31, 11));
+    let label = w.root.find("_BTN_TEXT").unwrap().rect;
+    assert_eq!((label.x, label.y, label.w, label.h), (60 - 17, 11 - 7, 35, 15));
+}
+
+#[test]
 fn regions_with_the_interactive_cursor_disabled_keep_the_arrow() {
     let xml = r#"<layout><window><container x="0" y="0" width="50" height="40" params="0" style="0" name="root"><children>
         <region x="0" y="0" width="50" height="20" params="1" style="0" name="plain"/>
