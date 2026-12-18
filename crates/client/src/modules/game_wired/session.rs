@@ -4,10 +4,10 @@ use ui::layout::localize;
 use ui::window::Window;
 
 use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
-use super::menu::{FrameMenu, MenuAction};
+use super::frame_menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
 use crate::host::{Ctx, Event};
-use crate::modules::game_wired_menu::MenuLink;
+use crate::modules::game_wired::menu::MenuLink;
 
 const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;

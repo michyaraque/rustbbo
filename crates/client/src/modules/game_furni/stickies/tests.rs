@@ -4,7 +4,7 @@ use proto::wire::Writer;
 use crate::engine::Engine;
 use crate::host::Settings;
 use crate::modules::game_room::Room;
-use crate::modules::game_wall_items::WallItems;
+use crate::modules::game_furni::wall_items::WallItems;
 
 use super::Stickies;
 
@@ -39,5 +39,5 @@ fn item_data_is_kept_apart_from_the_note_colour() {
     feed(&mut engine, "ItemDataUpdate", |w| update.write(w));
     let note = &engine.state.furni.wall[&901];
     assert_eq!((note.data.as_str(), note.item_data.as_str()), ("9CFF9C", "9CFF9C water the plants"));
-    assert!(engine.modules.is_loaded("game_stickies"));
+    assert!(engine.modules.is_loaded("game_furni_stickies"));
 }

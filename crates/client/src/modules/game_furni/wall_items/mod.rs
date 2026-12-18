@@ -31,7 +31,7 @@ pub struct WallItems {
 }
 
 impl ModuleDef<Client> for WallItems {
-    const MANIFEST: Manifest = Manifest::new("game_wall_items")
+    const MANIFEST: Manifest = Manifest::new("game_furni_wall_items")
         .describe("Furniture hung on walls")
         .deps(&["game_room"])
         .packets(&["Items", "ItemAdd", "ItemUpdate", "ItemRemove", "ItemStateUpdate", "ItemDataUpdate", "ItemsStateUpdate", "WiredMovements"])

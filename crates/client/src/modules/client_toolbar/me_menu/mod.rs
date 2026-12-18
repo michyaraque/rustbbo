@@ -1,65 +1,72 @@
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::{Context, Window};
 
-use crate::host::{Client, Ctx, Event, Frame, ProgressionItem, ToolbarIcon};
+use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::windows::WindowPainter;
 
 const LEFT: i32 = 3;
 const TOOLBAR_HEIGHT: i32 = 46;
+const HIDDEN: [&str; 4] = ["guide", "minimail", "collectibles", "talents"];
+const ITEMS: [&str; 8] = ["guide", "talents", "minimail", "profile", "rooms", "clothes", "forums", "collectibles"];
 const HOVER_TEXT: &str = "0x21cff4";
 const TEXT: &str = "0xffffff";
-const HIDE_QUESTS: &str = "toolbar.hide.quests";
-const DAILY_TASKS: &str = "dailytasks.enabled";
+const OWN_ROOMS: &str = "myworld_view";
 
 #[derive(Default)]
-pub struct ProgMenu {
+pub struct MeMenu {
     window: Option<Window>,
     visible: bool,
-    hovered: Option<ProgressionItem>,
+    hovered: Option<&'static str>,
 }
 
-impl ModuleDef<Client> for ProgMenu {
-    const MANIFEST: Manifest =
-        Manifest::new("client_prog_menu").describe("Progression menu above the toolbar progression icon").autoload(31).layer(112);
+impl ModuleDef<Client> for MeMenu {
+    const MANIFEST: Manifest = Manifest::new("client_toolbar_me_menu").describe("Me menu above the toolbar head icon").autoload(31).layer(112);
 }
 
-fn item_at(window: &Window, x: i32, y: i32) -> Option<ProgressionItem> {
+fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {
     let path = window.hit(x, y)?;
-    ProgressionItem::ALL.into_iter().find(|item| path.iter().any(|p| p == item.name()))
+    ITEMS.into_iter().find(|item| path.iter().any(|p| p == item))
 }
 
-fn highlight(window: &mut Window, item: ProgressionItem, on: bool) {
-    let name = item.name();
-    window.show(&format!("{name}_icon_color"), on);
-    window.show(&format!("{name}_icon_grey"), !on);
-    if let Some(text) = window.node_mut(name).and_then(|n| n.find_mut("field_text")) {
+fn highlight(window: &mut Window, item: &str, on: bool) {
+    window.show(&format!("{item}_icon_color"), on);
+    window.show(&format!("{item}_icon_grey"), !on);
+    if let Some(text) = window.node_mut(item).and_then(|n| n.find_mut("field_text")) {
         text.vars.insert("text_color".into(), if on { HOVER_TEXT } else { TEXT }.into());
     }
 }
 
-impl ProgMenu {
+impl MeMenu {
     fn build(ctx: &Ctx) -> Option<Window> {
-        let boot = ctx.state.boot.as_ref()?;
-        let flag = |key: &str| boot.gamedata.variables.get(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"));
-        let mut window = Window::new(boot.content.ui.prog_menu.root.clone()).in_context(Context::Popups);
-        if flag(HIDE_QUESTS) {
-            window.show(ProgressionItem::Quests.name(), false);
+        let mut window = Window::new(ctx.state.boot.as_ref()?.content.ui.me_menu.root.clone()).in_context(Context::Popups);
+        for item in HIDDEN {
+            window.show(item, false);
         }
-        if !flag(DAILY_TASKS) {
-            window.show(ProgressionItem::DailyTasks.name(), false);
-        }
-        for item in ProgressionItem::ALL {
+        for item in ITEMS {
             highlight(&mut window, item, false);
         }
         window.arrange();
         Some(window)
     }
+
+    fn act(&mut self, ctx: &mut Ctx, item: &str) {
+        self.visible = false;
+        match item {
+            "rooms" => ctx.emit(Event::NavigatorSearch { code: OWN_ROOMS }),
+            "profile" => {
+                let user_id = ctx.state.me.as_ref().map_or(0, |m| m.id);
+                ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
+            }
+            "clothes" => ctx.emit(Event::OpenAvatarEditor),
+            other => log::info!("me menu: {other} is not ported yet"),
+        }
+    }
 }
 
-impl Module<Client> for ProgMenu {
+impl Module<Client> for MeMenu {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Toolbar(ToolbarIcon::Progression) => self.visible = !self.visible,
+            Event::Toolbar(ToolbarIcon::MeMenu) => self.visible = !self.visible,
             Event::Toolbar(_) => self.visible = false,
             Event::Hover { x, y } => {
                 let Some(window) = self.window.as_mut().filter(|_| self.visible) else { return };
@@ -77,8 +84,7 @@ impl Module<Client> for ProgMenu {
             Event::Click { x, y } => {
                 let Some(window) = self.window.as_ref().filter(|_| self.visible) else { return };
                 if let Some(item) = item_at(window, x as i32, y as i32) {
-                    self.visible = false;
-                    ctx.emit(Event::Progression(item));
+                    self.act(ctx, item);
                 }
             }
             _ => {}

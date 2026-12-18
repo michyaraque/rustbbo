@@ -3,7 +3,7 @@ use proto::messages::{RoomSettingsData, RoomSettingsSaveError};
 use super::control::{center, text};
 use super::form::SettingsForm;
 use super::save::{Field, Tab};
-use super::settings::{self, Editor, UserLists};
+use super::editor::{self, Editor, UserLists};
 use super::users::{self, UserList};
 use super::{Focused, NAME, RoomSettings};
 use crate::host::Ctx;
@@ -52,7 +52,7 @@ impl RoomSettings {
         editor.saved_flat = 0;
         let tags = [editor.form.texts[Field::Tag1 as usize].clone(), editor.form.texts[Field::Tag2 as usize].clone()];
         let autokick = editor.form.values().autokick_message();
-        let marks = settings::save_error_field(error.code, &error.info, [&tags[0], &tags[1]]);
+        let marks = editor::save_error_field(error.code, &error.info, [&tags[0], &tags[1]]);
         let tab = marks.first().map_or(Tab::Basic, |m| m.0);
         editor.form.switch_to(tab);
         for (_, field, message) in marks {
@@ -153,7 +153,7 @@ impl RoomSettings {
 
 fn set_filter_caption(editor: &mut Editor, focused: bool) {
     let caption = editor.lists.filter.clone();
-    if let Some(input) = editor.form.window.node_mut(settings::FILTER) {
+    if let Some(input) = editor.form.window.node_mut(editor::FILTER) {
         input.caption = caption;
         input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
     }

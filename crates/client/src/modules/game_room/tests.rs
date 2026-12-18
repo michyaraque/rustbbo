@@ -6,7 +6,7 @@ use crate::host::{Event, Settings};
 use crate::modules::game_avatar::Avatars;
 use crate::modules::game_furni::FurniLayer;
 use crate::modules::game_navigator::Navigator;
-use crate::modules::game_wall_items::WallItems;
+use crate::modules::game_furni::wall_items::WallItems;
 
 use super::Room;
 

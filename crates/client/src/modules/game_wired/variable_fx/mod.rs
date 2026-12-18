@@ -32,7 +32,7 @@ use self::model::ConfigData;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 
-const NAME: &str = "game_variable_fx";
+const NAME: &str = "game_wired_variable_fx";
 
 #[derive(Default)]
 pub struct VariableFx {

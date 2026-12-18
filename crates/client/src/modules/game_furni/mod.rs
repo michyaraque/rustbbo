@@ -1,9 +1,13 @@
 pub mod actions;
 pub mod branding;
+pub mod context_menu;
+pub mod label;
 pub mod moving;
 mod recolor;
+pub mod stickies;
 #[cfg(test)]
 mod tests;
+pub mod wall_items;
 
 use ahash::AHashMap;
 use assets::gamedata::{base_class, color_index};
