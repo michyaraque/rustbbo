@@ -73,6 +73,13 @@ pub fn enter_room(out: &mut impl Sink) -> Result<(), String> {
     })
 }
 
+pub fn respect(out: &mut impl Sink, id: i32) -> Result<(), String> {
+    let Some(p) = ROOM_PETS.iter().find(|p| p.id == id) else { return Ok(()) };
+    out.send("PetExperience", |w| {
+        w.int(p.id).int(p.index).int(10);
+    })
+}
+
 pub fn pet_commands(out: &mut impl Sink, id: i32) -> Result<(), String> {
     let commands = PetCommands { pet_id: id, all: vec![0, 1, 2, 3, 4, 5, 6, 7, 46], enabled: vec![0, 1, 2, 3, 46] };
     out.send("PetCommands", |w| commands.write(w))
