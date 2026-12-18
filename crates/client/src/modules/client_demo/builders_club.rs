@@ -113,7 +113,11 @@ impl DemoBuildersClub {
         let wall: Vec<CatalogOffer> = kinds.iter().filter(|(_, w)| *w).take(WALL_OFFERS).map(|(f, w)| furni_offer(f, *w)).collect();
         let heights = kinds.iter().map(|(f, _)| (f.id, f.height)).collect::<Vec<_>>();
         let try_offers: Vec<CatalogOffer> = floor.iter().take(3).cloned().collect();
-        let ids = |offers: &[CatalogOffer]| offers.iter().map(|o| o.id).collect::<Vec<_>>();
+        let purchase = |o: &CatalogOffer| {
+            let class = o.products.first().map(|p| p.class_id);
+            kinds.iter().find(|(f, _)| Some(f.id) == class).map(|(f, _)| f.offer_id).filter(|&id| id != NO_OFFER)
+        };
+        let ids = |offers: &[CatalogOffer]| offers.iter().flat_map(|o| std::iter::once(o.id).chain(purchase(o))).collect::<Vec<_>>();
         let addons: Vec<CatalogOffer> = ADDON_OFFERS.iter().map(priced_offer).collect();
         let loyalty: Vec<CatalogOffer> = LOYALTY_OFFERS.iter().map(priced_offer).collect();
         let tab = node(

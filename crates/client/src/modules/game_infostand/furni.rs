@@ -2,13 +2,19 @@ use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
 use crate::furni_image::{FurniImages, FurniLook};
-use crate::host::{Ctx, Event, Frame};
+use crate::builders_club::{BuilderInsert, InsertSource};
+use crate::host::{Ctx, Event, Frame, Placement};
 use crate::modules::game_furni::actions;
 use crate::windows::WindowPainter;
 
 use super::place;
 
 const TEXT_SPACER: i32 = 5;
+const PLACEMENT_PAGE_ID: i32 = -1;
+const OWNER_REGION: &str = "owner_region";
+const OWNER_LINK: &str = "owner_link";
+const OWNER_LINK_OUT: i32 = 21;
+const OWNER_LINK_OVER: i32 = 22;
 const BORDER_PADDING: i32 = 20;
 const BORDER_COLOR: (u32, u32) = (4013373, 4281545523);
 const BUILDER_CLUB_COLOR: (u32, u32) = (3349504, 4283710744);
@@ -56,6 +62,7 @@ pub struct FurniStand {
     quads: Vec<render::Quad>,
     pickup: Pickup,
     offers: Option<(Offers, Owner)>,
+    kind: Option<(i32, bool)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -75,6 +82,7 @@ struct Rights {
 
 struct FurniData {
     id: i32,
+    type_id: i32,
     name: String,
     wall: bool,
     stickie: bool,
@@ -194,6 +202,7 @@ impl FurniData {
             offers,
             expiration,
             id,
+            type_id: info.id,
             name,
             wall,
             stickie: class.contains("post_it"),
@@ -274,7 +283,8 @@ impl FurniStand {
             window.show("expiration_text", true);
         }
         let flag = |key: &str| boot.gamedata.variables.get(key).is_some_and(|v| matches!(v.as_str(), "1" | "true"));
-        let purchase = PurchaseButtons::of(data.is_owner, rented, data.offers, false, flag(PLACE_MORE));
+        let can_place = ctx.state.builders_club.can_place(crate::builders_club::room_facts(ctx.state), ctx.time());
+        let purchase = PurchaseButtons::of(data.is_owner, rented, data.offers, can_place, flag(PLACE_MORE));
         for (name, visible) in PURCHASE.into_iter().zip(purchase.visible()) {
             window.show(name, visible);
         }
@@ -321,6 +331,7 @@ impl FurniStand {
         window.arrange();
         self.pickup = pickup;
         self.offers = Some((data.offers, owner));
+        self.kind = Some((data.type_id, data.wall));
         self.window = Some(window);
         self.target = Some(target);
     }
@@ -352,6 +363,29 @@ impl FurniStand {
         self.window = None;
         self.target = None;
         self.offers = None;
+        self.kind = None;
+    }
+
+    fn place_more(&self, ctx: &mut Ctx) {
+        let (Some((offers, _)), Some((type_id, wall))) = (self.offers, self.kind) else { return };
+        if ctx.state.room.is_none() {
+            return;
+        }
+        let offer_id = offers.builders_club;
+        let insert = BuilderInsert { source: InsertSource::Infostand, page_id: PLACEMENT_PAGE_ID, offer_id, extra: String::new(), keep: true };
+        ctx.state.builders_club.insert = Some(insert);
+        ctx.state.placing = Some(Placement::Builder { offer_id, type_id, wall });
+    }
+
+    fn open_owner(&self, ctx: &mut Ctx) {
+        match self.offers {
+            Some((_, Owner::User(user_id))) => ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true }),
+            Some((offers, Owner::BuildersClub)) if offers.available_for_builders_club && offers.purchase >= 0 => {
+                ctx.emit(Event::OpenBuilderCatalogOffer { offer_id: offers.purchase })
+            }
+            Some((_, Owner::BuildersClub)) => ctx.emit(Event::ToggleBuilderCatalog),
+            _ => {}
+        }
     }
 
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
@@ -373,6 +407,7 @@ impl FurniStand {
             }
             ("extend_button", Target::Furni(id) | Target::WallItem(id)) => ctx.emit(Event::RentConfirmation { furni_id: id, buyout: false }),
             ("buyout_button", Target::Furni(id) | Target::WallItem(id)) => ctx.emit(Event::RentConfirmation { furni_id: id, buyout: true }),
+            ("bc_place_button", _) => self.place_more(ctx),
             ("pickup", t) => {
                 if self.pickup != Pickup::None {
                     actions::pickup(ctx, t);
@@ -390,14 +425,16 @@ impl FurniStand {
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
                     w.hover(x as i32, y as i32, false);
+                    let over = w.hit(x as i32, y as i32).is_some_and(|p| p.iter().any(|n| n == OWNER_REGION));
+                    if let Some(link) = w.node_mut(OWNER_LINK) {
+                        link.style = if over { OWNER_LINK_OVER } else { OWNER_LINK_OUT };
+                    }
                 }
             }
             Event::Click { x, y } => {
                 let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
-                if path.iter().any(|p| p == "owner_region") {
-                    if let Some((_, Owner::User(user_id))) = self.offers {
-                        ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
-                    }
+                if path.iter().any(|p| p == OWNER_REGION) {
+                    self.open_owner(ctx);
                     return;
                 }
                 let purchase = path.iter().rev().find(|p| PURCHASE.contains(&p.as_str()));
