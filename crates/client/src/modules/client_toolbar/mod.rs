@@ -97,6 +97,7 @@ impl Toolbar {
         bar.set_unseen(ToolbarIcon::Inventory.region(), unseen.inventory_count() as i32, template);
         bar.set_unseen(ToolbarIcon::Games.region(), unseen.count(UnseenCategory::Games) as i32, template);
         crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
+        bar.fit_counters(template);
     }
 
     fn me_head(&mut self, ctx: &mut Ctx) {
