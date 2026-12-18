@@ -14,6 +14,34 @@ const HOTEL_VIEW: &str = "hotel_view";
 const HOT_ROOMS: &str = "hot";
 const POPULAR_ROOMS: &str = "popular";
 const PLACEHOLDER: &str = "room_pic_placeholder";
+const COLLAPSED_GAP: i32 = 4;
+const OPEN_BOTTOM_PADDING: i32 = 5;
+const CORNER_RADIUS: &str = "2";
+const SPACER: &str = "category_spacer";
+
+fn reserve_bottom(node: &mut Node, bottom: i32) {
+    node.children.push(Node { name: SPACER.into(), rect: ui::skin::Rect::new(0, bottom - 1, 1, 1), ..Node::default() });
+}
+
+fn fit_collapsed(node: &mut Node, width: i32) {
+    let h = node.rect.h;
+    node.resize(width, h + COLLAPSED_GAP);
+    if let Some(header) = node.find_mut("category_header") {
+        let w = header.rect.w;
+        header.resize(w, h);
+    }
+    reserve_bottom(node, h + COLLAPSED_GAP);
+    round_background(node, "category_header");
+}
+
+fn round_background(node: &mut Node, name: &str) {
+    let Some(target) = node.find_mut(name) else { return };
+    target.kind = "shape".into();
+    target.background = false;
+    target.color = Some(DEFAULT_FILL);
+    target.vars.insert("shape".into(), "round_rectangle".into());
+    target.vars.insert("radius".into(), CORNER_RADIUS.into());
+}
 
 pub struct ResultTemplates {
     pub category: Node,
@@ -168,7 +196,7 @@ impl ResultTemplates {
             }
         }
         if !open {
-            node.resize(self.width, node.rect.h);
+            fit_collapsed(&mut node, self.width);
             return node;
         }
         let entries = self.entries(block, mode, r, thumbnails);
@@ -179,11 +207,18 @@ impl ResultTemplates {
                 content.vars.insert("spacing".into(), "0".into());
             }
         }
-        node.resize(self.width, CATEGORY_CHROME + ROW_HEIGHT * slots);
+        node.resize(self.width, CATEGORY_CHROME + OPEN_BOTTOM_PADDING + ROW_HEIGHT * slots);
+        let background_h = BACKGROUND_CHROME + OPEN_BOTTOM_PADDING + ROW_HEIGHT * slots;
         if let Some(background) = node.find_mut("category_content_background") {
             let w = background.rect.w;
-            background.resize(w, BACKGROUND_CHROME + ROW_HEIGHT * slots);
+            background.resize(w, background_h);
+            reserve_bottom(background, background_h);
         }
+        reserve_bottom(&mut node, background_h + COLLAPSED_GAP);
+        if let Some(header) = node.find_mut("category_header") {
+            header.background = false;
+        }
+        round_background(&mut node, "category_content_background");
         node
     }
 }
@@ -191,6 +226,19 @@ impl ResultTemplates {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn collapsed_categories_keep_a_gap_below_a_rounded_header() {
+        let header = Node { name: "category_header".into(), rect: ui::skin::Rect::new(0, 0, 387, 26), background: true, ..Node::default() };
+        let mut node = Node { rect: ui::skin::Rect::new(0, 0, 387, 26), children: vec![header], ..Node::default() };
+        fit_collapsed(&mut node, 390);
+        assert_eq!((node.rect.w, node.rect.h), (390, 30));
+        let header = node.find("category_header").unwrap();
+        assert_eq!(header.rect.h, 26);
+        assert_eq!((&*header.kind, header.background, header.var("shape")), ("shape", false, Some("round_rectangle")));
+        let spacer = node.find(SPACER).unwrap();
+        assert_eq!(spacer.rect.y + spacer.rect.h, 30);
+    }
 
     fn results(code: &str, blocks: &[&str]) -> SearchResults {
         let block = |c: &&str| ResultBlock {
