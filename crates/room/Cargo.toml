@@ -1,13 +1,13 @@
 [package]
 name = "room"
-version = "0.1.0"
+version.workspace = true
 edition = "2024"
 
 [dependencies]
 ahash = "0.8.17"
 glam = "0.34.3"
-assets = { version = "0.1.0", path = "../assets" }
-proto = { version = "0.1.0", path = "../proto" }
+assets = { path = "../assets" }
+proto = { path = "../proto" }
 quick-xml = "0.42.0"
 
 [dev-dependencies]
