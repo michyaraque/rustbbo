@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 250 | 618 | 40.5 |
 | protocol (overall) | 526 | 1255 | 41.9 |
 | interfaces (window layouts the reference uses, loaded by the port) | 169 | 589 | 28.7 |
-| roadmap items checked (only what has been planned so far) | 83 | 132 | 62.9 |
+| roadmap items checked (only what has been planned so far) | 84 | 133 | 63.2 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -63,7 +63,7 @@ Status: done, partial, missing.
 | Legacy | Rust | Status |
 |---|---|---|
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
-| game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session | done |
+| game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session, client::client_disconnect | done: handshake, ping/pong, disconnection alert (server reason titles, logged out summary with reason name and code, socket close after no logout) |
 | protocol.js, HabboMessages | proto::protocol | done: built-in protocol of the reference release (134) used when versions.json lists no protocol for the hotel release or it fails to load, as `extensions/start` (words/wordsFor not applied) |
 | game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots, messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close), preferences (full AccountPreferences, chat/wired/sound composers), room settings (data, save, rights, bans, flat categories, entry info), notifications (MOTD, notification dialog, moderation messages, respect, hotel closing/closed, maintenance, room messages posted), help (CfhTopicsInit, CallForHelp), typed stuff values, area hides, item state flags |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
@@ -143,6 +143,7 @@ Phase C, interface
 - [x] catalog: search, front page, vouchers, purchase flight to the toolbar
 - [x] catalog: gifts, info and bundle layouts, trophies, multiple purchase
 - [x] catalog: marketplace (public, own and private offers) and selling from the inventory
+- [x] disconnection alert with the server's reason
 - [ ] catalog: spaces_new, pets, club, recycler layouts
 - [x] inventory badges
 - [x] inventory filters, pets, bots

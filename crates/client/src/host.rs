@@ -39,6 +39,7 @@ pub enum Event {
     Connected,
     Authenticated { account_id: i32 },
     Disconnected { reason: String },
+    ServerDisconnect { reason: i32 },
     LocalServer { url: String },
     TicketRequired,
     TicketEntered { environment: String, ticket: String },
