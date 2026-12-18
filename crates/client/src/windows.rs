@@ -359,6 +359,7 @@ impl<'a> WindowPainter<'a> {
     }
 
     pub fn window(&mut self, window: &mut ui::window::Window, frame: &mut ui::window::Frame) {
+        window.keep_inside(frame.desktop);
         window.pointer(frame);
         if window.visible {
             let start = self.out.quads.len();

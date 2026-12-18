@@ -2,7 +2,7 @@ use crate::arrange::{self, viewport};
 pub use crate::desktop::{Context, Frame, Pointer, WindowId};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
@@ -123,6 +123,7 @@ fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: S
 pub struct Window {
     pub root: Node,
     pub origin: (i32, i32),
+    pub anchored: bool,
     pub visible: bool,
     pub context: Context,
     id: WindowId,
@@ -137,6 +138,7 @@ impl Window {
         Self {
             root,
             origin: (0, 0),
+            anchored: false,
             visible: true,
             context: Context::default(),
             id: WindowId::next(),
@@ -359,6 +361,17 @@ impl Window {
 
     pub fn bounds(&self) -> Rect {
         Rect::new(self.origin.0 + self.root.rect.x, self.origin.1 + self.root.rect.y, self.root.rect.w, self.root.rect.h)
+    }
+
+    pub fn keep_inside(&mut self, desktop: (i32, i32)) {
+        if self.anchored || desktop.0 <= 0 || desktop.1 <= 0 || self.root.params & DRAG_TARGET != DRAG_TARGET {
+            return;
+        }
+        let b = self.bounds();
+        let x = b.x.min(desktop.0 - b.w).max(0);
+        let y = b.y.min(desktop.1 - b.h).max(0);
+        self.root.rect.x += x - b.x;
+        self.root.rect.y += y - b.y;
     }
 
     pub fn contains(&self, x: i32, y: i32) -> bool {

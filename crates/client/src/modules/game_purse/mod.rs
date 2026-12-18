@@ -93,6 +93,7 @@ impl Purse {
             state.extensions.attach_at(id, indicator.window.root.rect.h, FIRST_SLOT + index);
             let top = state.extensions.top(id).unwrap_or_default();
             indicator.window.origin = (Extensions::left(state.screen.width), top);
+            indicator.window.anchored = true;
             painter.window(&mut indicator.window, &mut state.ui);
         }
     }
@@ -192,6 +193,7 @@ impl Module<Client> for Purse {
         state.extensions.attach(Extension::Purse, window.root.rect.h);
         let top = state.extensions.top(Extension::Purse).unwrap_or_default();
         window.origin = (Extensions::left(state.screen.width), top);
+        window.anchored = true;
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
         self.draw_seasonal(ctx, frame);
     }

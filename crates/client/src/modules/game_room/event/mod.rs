@@ -205,6 +205,7 @@ impl Module<Client> for RoomEvent {
         let Some(boot) = state.boot.as_ref() else { return };
         let Some(top) = state.extensions.top(Extension::RoomEvent) else { return };
         window.origin = (Extensions::left(state.screen.width), top);
+        window.anchored = true;
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

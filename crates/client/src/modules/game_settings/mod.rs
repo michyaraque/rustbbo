@@ -275,6 +275,7 @@ impl Module<Client> for Settings {
             state.extensions.attach_at(Extension::Settings, menu.root.rect.h, SETTINGS_SLOT);
             let top = state.extensions.top(Extension::Settings).unwrap_or_default();
             menu.origin = (Extensions::left(state.screen.width) - menu.root.rect.x, top - menu.root.rect.y);
+            menu.anchored = true;
             painter.window(menu, &mut state.ui);
         }
         for panel in &mut self.panels {

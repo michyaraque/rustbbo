@@ -254,7 +254,9 @@ impl Module<Client> for Offers {
             state.extensions.attach_at(Extension::TargetedOffer, view.window.root.rect.h, TARGETED_OFFER_SLOT);
             let Some(top) = state.extensions.top(Extension::TargetedOffer) else { return };
             view.window.origin = (Extensions::left(state.screen.width), top);
+            view.window.anchored = true;
         } else if !self.placed {
+            view.window.anchored = false;
             let b = view.window.root.rect;
             view.window.origin = ((state.screen.width as i32 - b.w) / 2 - b.x, (state.screen.height as i32 - b.h) / 2 - b.y);
             state.ui.activate(view.window.id());
