@@ -1,0 +1,30 @@
+state.default {
+  --layout: button_close_black;
+  --template: default_close_button_black;
+}
+
+state.active {
+  --layout: button_close_black;
+  --template: default_close_button_black;
+}
+
+state.pressed {
+  --layout: button_close_black;
+  --template: default_close_button_black;
+}
+
+layout.button_close_black {
+}
+
+layout.button_close_black .button_close {
+  width: 15px;
+  height: 15px;
+}
+
+template.default_close_button_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_close_button_black .button_close {
+  --source: 377px 116px 15px 15px;
+}

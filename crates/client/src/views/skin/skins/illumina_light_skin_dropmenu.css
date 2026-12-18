@@ -1,0 +1,246 @@
+state.default {
+  --layout: illumina_light_dropmenu_frame;
+  --template: dropmenu_frame_default;
+}
+
+state.hovering {
+  --layout: illumina_light_dropmenu_frame;
+  --template: dropmenu_frame_hovering;
+}
+
+state.default {
+  --layout: illumina_light_dropmenu_button;
+  --template: dropmenu_button_default;
+}
+
+state.hovering {
+  --layout: illumina_light_dropmenu_button;
+  --template: dropmenu_button_hover;
+}
+
+state.pressed {
+  --layout: illumina_light_dropmenu_button;
+  --template: dropmenu_button_pressed;
+}
+
+state.default {
+  --layout: illumina_light_dropmenu_item;
+  --template: dropmenu_item_default;
+}
+
+state.pressed {
+  --layout: illumina_light_dropmenu_item;
+  --template: dropmenu_item_select;
+}
+
+state.hovering {
+  --layout: illumina_light_dropmenu_item;
+  --template: dropmenu_item_hover;
+}
+
+state.selected {
+  --layout: illumina_light_dropmenu_item;
+  --template: dropmenu_item_select;
+}
+
+layout.illumina_light_dropmenu_frame {
+}
+
+layout.illumina_light_dropmenu_frame .top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.illumina_light_dropmenu_frame .top_center {
+  left: 6px;
+  width: 28px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.illumina_light_dropmenu_frame .top_right {
+  left: 34px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.illumina_light_dropmenu_frame .mid_left {
+  top: 6px;
+  width: 6px;
+  height: 12px;
+  --vertical: stretch;
+}
+
+layout.illumina_light_dropmenu_frame .mid_center {
+  left: 6px;
+  top: 6px;
+  width: 28px;
+  height: 12px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.illumina_light_dropmenu_frame .mid_right {
+  left: 34px;
+  top: 6px;
+  width: 6px;
+  height: 12px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.illumina_light_dropmenu_frame .btm_left {
+  top: 17px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.illumina_light_dropmenu_frame .btm_center {
+  left: 6px;
+  top: 17px;
+  width: 28px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.illumina_light_dropmenu_frame .btm_right {
+  left: 34px;
+  top: 17px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.illumina_light_dropmenu_frame .arrow {
+  left: 16px;
+  top: 2px;
+  width: 22px;
+  height: 20px;
+  --horizontal: move;
+}
+
+layout.illumina_light_dropmenu_item {
+}
+
+layout.illumina_light_dropmenu_item .dropmenu_item {
+  width: 5px;
+  height: 19px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+template.dropmenu_frame_default {
+  --image: habbo_skin_illumina_light_png;
+}
+
+template.dropmenu_frame_default .top_left {
+  --source: 5px 184px 6px 6px;
+}
+
+template.dropmenu_frame_default .mid_left {
+  --source: 5px 190px 6px 10px;
+}
+
+template.dropmenu_frame_default .btm_left {
+  --source: 5px 200px 6px 6px;
+}
+
+template.dropmenu_frame_default .top_center {
+  --source: 11px 184px 4px 6px;
+}
+
+template.dropmenu_frame_default .mid_center {
+  --source: 11px 190px 4px 11px;
+}
+
+template.dropmenu_frame_default .btm_center {
+  --source: 11px 200px 4px 6px;
+}
+
+template.dropmenu_frame_default .top_right {
+  --source: 151px 184px 6px 6px;
+}
+
+template.dropmenu_frame_default .mid_right {
+  --source: 151px 190px 6px 11px;
+}
+
+template.dropmenu_frame_default .btm_right {
+  --source: 151px 200px 6px 6px;
+}
+
+template.dropmenu_frame_default .arrow {
+  --source: 21px 187px 17px 16px;
+}
+
+template.dropmenu_frame_hovering {
+  --image: habbo_skin_illumina_light_png;
+}
+
+template.dropmenu_frame_hovering .top_left {
+  --source: 50px 184px 6px 6px;
+}
+
+template.dropmenu_frame_hovering .mid_left {
+  --source: 50px 190px 6px 10px;
+}
+
+template.dropmenu_frame_hovering .btm_left {
+  --source: 50px 200px 6px 6px;
+}
+
+template.dropmenu_frame_hovering .top_center {
+  --source: 56px 184px 4px 6px;
+}
+
+template.dropmenu_frame_hovering .mid_center {
+  --source: 56px 190px 4px 11px;
+}
+
+template.dropmenu_frame_hovering .btm_center {
+  --source: 56px 200px 4px 6px;
+}
+
+template.dropmenu_frame_hovering .top_right {
+  --source: 151px 184px 6px 6px;
+}
+
+template.dropmenu_frame_hovering .mid_right {
+  --source: 151px 190px 6px 11px;
+}
+
+template.dropmenu_frame_hovering .btm_right {
+  --source: 151px 200px 6px 6px;
+}
+
+template.dropmenu_frame_hovering .arrow {
+  --source: 66px 187px 17px 16px;
+}
+
+template.dropmenu_item_default {
+  --image: habbo_skin_illumina_light_png;
+}
+
+template.dropmenu_item_default .dropmenu_item {
+  --source: 142px 185px 1px 15px;
+}
+
+template.dropmenu_item_hover {
+  --image: habbo_skin_illumina_light_png;
+}
+
+template.dropmenu_item_hover .dropmenu_item {
+  --source: 143px 185px 1px 15px;
+}
+
+template.dropmenu_item_select {
+  --image: habbo_skin_illumina_light_png;
+}
+
+template.dropmenu_item_select .dropmenu_item {
+  --source: 144px 185px 1px 15px;
+}

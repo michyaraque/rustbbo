@@ -1,0 +1,194 @@
+<div theme="classic" id="border" class="absolute overflow-visible">
+  <div id="friendtools" class="skin-100" params="use_parent_graphic_context">
+    <img id="line" src="bottom_bar_divider_1px" class="skin-2 fill" params="use_parent_graphic_context"/>
+    <ui-region id="collapse_left" params="input_event_processor use_parent_graphic_context">
+      <ui-border class="skin-2 border border1" params="use_parent_graphic_context"/>
+      <img id="icons_toolbar_collapse_left" src="roomtools_minimizebutton" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="icon_all_friends" title="${friend.bar.friends.title}" class="skin-3 dynamic-lifted-hover">
+      <img src="friend_bar_all_friends" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000"/>
+    </ui-region>
+    <ui-region id="icon_find_friends" title="${friend.bar.search.title}" class="skin-3 dynamic-lifted-hover">
+      <img src="friend_bar_search_habbos" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000"/>
+    </ui-region>
+    <ui-region id="icon_messenger" class="skin-3 dynamic-lifted-hover">
+      <img id="icon" src="friend_bar_friendlist_messenger" class="skin-3" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000"/>
+      <img id="icon_1" src="friend_bar_friendlist_messenger_notify_0" class="skin-3" params="use_parent_graphic_context"/>
+      <img id="icon_2" src="friend_bar_friendlist_messenger_notify_1" class="skin-3" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+  <ui-region id="button_left_page" class="skin-3 dynamic-brightness-and-shadow-under" tags="arrow,left">
+    <img src="friend_bar_friends_browse_bg" class="skin-2 border static-bitmap3" tags="#bg" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+    <ui-icon class="skin-4 icon icon1" tags="#icon" params="use_parent_graphic_context"/>
+  </ui-region>
+  <ui-itemlist-horizontal id="list" class="overflow-visible" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="3"/>
+  <ui-region id="button_right_page" class="skin-3 dynamic-brightness-and-shadow-under border" tags="arrow,right">
+    <img src="friend_bar_friends_browse_bg" class="skin-2 border static-bitmap4" tags="#bg" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    <ui-icon class="skin-5 icon icon2" tags="#icon" params="use_parent_graphic_context"/>
+  </ui-region>
+  <ui-region id="collapse_right" params="input_event_processor use_parent_graphic_context">
+    <ui-border class="skin-2 border border2" params="use_parent_graphic_context"/>
+    <img id="icons_toolbar_collapse_right" src="roomtools_minimizebutton" tags="ICON_BMP,#icon" params="relative_horizontal_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+  </ui-region>
+</div>
+
+<style>
+.border {
+  --color: #3b393300;
+}
+
+.icon {
+  --color: #9c979100;
+}
+
+#border {
+  width: 300px;
+  height: 48px;
+  --color: #55534e00;
+}
+
+#friendtools {
+  left: 1px;
+  top: 2px;
+  width: 150px;
+  height: 46px;
+}
+
+#line {
+  left: 15px;
+  top: 3px;
+  width: 1px;
+  height: 40px;
+}
+
+#collapse_left {
+  left: 135px;
+  width: 15px;
+  height: 46px;
+}
+
+.border1 {
+  top: 1px;
+  width: 20px;
+  height: 43px;
+}
+
+#icons_toolbar_collapse_left {
+  left: 1px;
+  width: 13px;
+  height: 45px;
+}
+
+#icon_all_friends {
+  left: 18px;
+  top: 5px;
+  width: 45px;
+  height: 41px;
+}
+
+.static-bitmap1 {
+  width: 32px;
+  height: 33px;
+}
+
+#icon_find_friends {
+  left: 64px;
+  top: 5px;
+  width: 45px;
+  height: 41px;
+}
+
+.static-bitmap2 {
+  width: 29px;
+  height: 33px;
+}
+
+#icon_messenger {
+  left: 103px;
+  top: 5px;
+  width: 31px;
+  height: 41px;
+}
+
+#icon {
+  width: 26px;
+  height: 32px;
+}
+
+#icon_1 {
+  width: 26px;
+  height: 32px;
+}
+
+#icon_2 {
+  width: 26px;
+  height: 32px;
+}
+
+#button_left_page {
+  left: 145px;
+  top: 4px;
+  width: 28px;
+  height: 40px;
+}
+
+.static-bitmap3 {
+  top: 4px;
+  width: 29px;
+  height: 31px;
+}
+
+.icon1 {
+  left: 12px;
+  top: 15px;
+  width: 10px;
+  height: 10px;
+}
+
+#list {
+  left: 173px;
+  top: 6px;
+  width: 75px;
+  height: 38px;
+  --color: #ffff00ff;
+}
+
+#button_right_page {
+  left: 248px;
+  top: 4px;
+  width: 29px;
+  height: 40px;
+}
+
+.static-bitmap4 {
+  top: 5px;
+  width: 29px;
+  height: 31px;
+}
+
+.icon2 {
+  left: 11px;
+  top: 15px;
+  width: 10px;
+  height: 10px;
+}
+
+#collapse_right {
+  left: 282px;
+  top: 2px;
+  width: 15px;
+  height: 46px;
+}
+
+.border2 {
+  top: 1px;
+  width: 20px;
+  height: 43px;
+}
+
+#icons_toolbar_collapse_right {
+  left: 1px;
+  width: 13px;
+  height: 45px;
+}
+</style>

@@ -1,0 +1,251 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${inventory.marketplace.make_offer.title}" margin_bottom="6" margin_left="6" margin_right="6" margin_top="30">
+  <div id="main_border" params="use_parent_graphic_context reflect_vertical_resize_to_parent">
+    Marketplace offer
+    <ui-border id="image_border" class="skin-105" params="use_parent_graphic_context">
+      Marketplace offer
+      <canvas id="furni_image" class="skin-3" params="use_parent_graphic_context">Marketplace offer</canvas>
+    </ui-border>
+    <ui-widget id="unique_item_overlay_widget" class="skin-3" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_preview"/>
+    <ui-widget id="rarity_item_overlay_widget" class="skin-3" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+    <span id="furni_name" class="skin-3 u-headline-medium wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${001_lorem_ipsum_title}</span>
+    <span id="furni_desc" class="skin-3 wrap" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">${002_lorem_ipsum_content}</span>
+    <span id="expiration_info" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.marketplace.make_offer.expiration_info_days}</span>
+    <span id="price_request" class="skin-3 u-headline-small" params="use_parent_graphic_context on_resize_align_right" auto_size="right" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${inventory.marketplace.make_offer.price_request}</span>
+    <ui-border id="input_border" class="skin-105" params="use_parent_graphic_context">
+      Marketplace offer
+      <input id="price_input" class="skin-3" always_show_selection="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-border>
+    <span id="amount_request" class="skin-3 u-headline-small" params="use_parent_graphic_context on_resize_align_right" auto_size="right" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${sellinmarketplace.amount}</span>
+    <ui-border id="amount_input_border" class="skin-105" params="use_parent_graphic_context">
+      Marketplace offer
+      <input id="amount_input" class="skin-3" always_show_selection="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-border>
+    <span id="recipient_search_label" class="skin-3" params="use_parent_graphic_context">${messenger.search_friends}</span>
+    <ui-border id="recipient_search_border" class="skin-105" params="use_parent_graphic_context">
+      <input id="recipient_search" class="skin-3"/>
+    </ui-border>
+    <span id="recipient_label" class="skin-3" params="use_parent_graphic_context">${shop.marketplace.offered_to.label}</span>
+    <select id="offer_recipient" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    <ui-itemlist class="skin-3 itemlist1" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="7">
+      <span id="average_price" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.marketplace.make_offer.average_price}</span>
+      <span id="lowest_price" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.marketplace.make_offer.lowest_price}</span>
+      <span id="suggested_price" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.marketplace.make_offer.suggested_price}</span>
+      <button id="copy_suggested_price_button" class="skin-3 button-shiny-regular" params="input_event_processor expand_to_accommodate_children on_resize_align_right">${inventory.marketplace.make_offer.copy_suggested_price}</button>
+      <ui-border id="final_price_border" class="skin-105" params="use_parent_graphic_context">
+        Marketplace offer
+        <span id="final_price" class="skin-3 wrap" params="on_resize_align_middle use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.marketplace.make_offer.final_price}</span>
+      </ui-border>
+      <div id="buttons" class="skin-3" params="use_parent_graphic_context">
+        <button id="cancel_make_offer_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${inventory.marketplace.make_offer.cancel}</button>
+        <button id="make_offer_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.marketplace.make_offer.post}</button>
+      </div>
+    </ui-itemlist>
+  </div>
+</ui-window>
+
+<style>
+.frame1 {
+  left: -1px;
+  width: 300px;
+  height: 485px;
+  --color: #418db0ff;
+}
+
+#main_border {
+  width: 288px;
+  height: 449px;
+}
+
+#image_border {
+  left: 10px;
+  top: 12px;
+  width: 70px;
+  height: 70px;
+}
+
+#furni_image {
+  width: 70px;
+  height: 70px;
+}
+
+#unique_item_overlay_widget {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#rarity_item_overlay_widget {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#furni_name {
+  left: 88px;
+  top: 13px;
+  width: 190px;
+  height: 56px;
+}
+
+#furni_desc {
+  left: 88px;
+  top: 34px;
+  width: 190px;
+  height: 49px;
+}
+
+#expiration_info {
+  left: 10px;
+  top: 87px;
+  width: 268px;
+  height: 39px;
+}
+
+#price_request {
+  left: -86px;
+  top: 131px;
+  width: 295px;
+  height: 19px;
+}
+
+#input_border {
+  left: 212px;
+  top: 129px;
+  width: 66px;
+  height: 26px;
+}
+
+#price_input {
+  left: 8px;
+  top: 3px;
+  width: 50px;
+  height: 19px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+#amount_request {
+  left: -86px;
+  top: 160px;
+  width: 295px;
+  height: 19px;
+}
+
+#amount_input_border {
+  left: 212px;
+  top: 158px;
+  width: 66px;
+  height: 26px;
+}
+
+#amount_input {
+  left: 8px;
+  top: 3px;
+  width: 50px;
+  height: 19px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+#recipient_search_label {
+  left: 10px;
+  top: 194px;
+  width: 100px;
+  height: 20px;
+}
+
+#recipient_search_border {
+  left: 116px;
+  top: 190px;
+  width: 162px;
+  height: 24px;
+}
+
+#recipient_search {
+  left: 6px;
+  top: 2px;
+  width: 150px;
+  height: 20px;
+}
+
+#recipient_label {
+  left: 10px;
+  top: 222px;
+  width: 100px;
+  height: 20px;
+}
+
+#offer_recipient {
+  left: 116px;
+  top: 218px;
+  width: 162px;
+  height: 24px;
+}
+
+.itemlist1 {
+  left: 10px;
+  top: 246px;
+  width: 268px;
+  height: 197px;
+}
+
+#average_price {
+  width: 268px;
+  height: 18px;
+}
+
+#lowest_price {
+  top: 25px;
+  width: 268px;
+  height: 18px;
+}
+
+#suggested_price {
+  top: 50px;
+  width: 268px;
+  height: 18px;
+}
+
+#copy_suggested_price_button {
+  left: 130px;
+  top: 75px;
+  width: 138px;
+  height: 24px;
+  max-width: 150px;
+}
+
+#final_price_border {
+  top: 106px;
+  width: 268px;
+  height: 54px;
+}
+
+#final_price {
+  left: 6px;
+  top: 11px;
+  width: 257px;
+  height: 30px;
+  max-width: 257px;
+}
+
+#buttons {
+  top: 167px;
+  width: 270px;
+  height: 30px;
+}
+
+#cancel_make_offer_button {
+  left: 138px;
+  width: 130px;
+  height: 28px;
+  max-width: 130px;
+}
+
+#make_offer_button {
+  width: 130px;
+  height: 28px;
+  max-width: 130px;
+}
+</style>

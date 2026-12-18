@@ -1,0 +1,471 @@
+<ui-border theme="classic" id="settings_brdr" class="absolute skin-6">
+  <span id="settings_title" class="u-regular text" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.settings.title}</span>
+  <div id="line" class="container" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context"/>
+  <ui-border id="volume_grey_area" class="skin-3 border" params="use_parent_graphic_context" hidden/>
+  <span id="volume_text" class="u-regular text" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.settings.volume}</span>
+  <div id="ui_volume_container" class="skin-100" params="input_event_processor use_parent_graphic_context">
+    <span name="title" class="skin-100 text text1" params="use_parent_graphic_context" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.settings.volume.ui}</span>
+    <div name="volume_container" class="container1" params="use_parent_graphic_context">
+      <img name="slider_base" src="toolbar_memenu_settings_slider_base" class="static-bitmap1" params="use_parent_graphic_context"/>
+      <div name="slider_movement_area" class="container2" params="use_parent_graphic_context">
+        <ui-region name="slider_button" class="skin-3 region region1" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target">
+          <img name="slider_bitmap" src="toolbar_memenu_settings_slider_button" class="static-bitmap2" params="use_parent_graphic_context 0x100"/>
+        </ui-region>
+      </div>
+    </div>
+    <ui-region name="sounds_off" class="skin-3 border region2" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_off_icon" src="toolbar_memenu_settings_sounds_off_white" class="static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="sounds_on" class="skin-3 border region3" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_on_icon" src="toolbar_memenu_settings_sounds_on_white" class="static-bitmap4" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+  <div id="furni_volume_container" class="skin-100" params="use_parent_graphic_context">
+    <span name="title" class="skin-100 text text2" params="use_parent_graphic_context" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.settings.volume.furni}</span>
+    <div name="volume_container" class="container3" params="use_parent_graphic_context">
+      <img name="slider_base" src="toolbar_memenu_settings_slider_base" class="static-bitmap5" params="use_parent_graphic_context"/>
+      <div name="slider_movement_area" class="container4" params="use_parent_graphic_context">
+        <ui-region name="slider_button" class="skin-3 region region4" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target">
+          <img name="slider_bitmap" src="toolbar_memenu_settings_slider_button" class="static-bitmap6" params="use_parent_graphic_context 0x100"/>
+        </ui-region>
+      </div>
+    </div>
+    <ui-region name="sounds_off" class="skin-3 border region5" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_off_icon" src="toolbar_memenu_settings_sounds_off_white" class="static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="sounds_on" class="skin-3 border region6" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_on_icon" src="toolbar_memenu_settings_sounds_on_white" class="static-bitmap8" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </div>
+  <div id="trax_volume_container" class="skin-100" params="use_parent_graphic_context">
+    <span name="title" class="skin-100 text text3" params="use_parent_graphic_context" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.settings.volume.trax}</span>
+    <div name="volume_container" class="container5" params="use_parent_graphic_context">
+      <img name="slider_base" src="toolbar_memenu_settings_slider_base" class="static-bitmap9" params="use_parent_graphic_context"/>
+      <div name="slider_movement_area" class="container6" params="use_parent_graphic_context">
+        <ui-region name="slider_button" class="skin-3 region region7" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target">
+          <img name="slider_bitmap" src="toolbar_memenu_settings_slider_button" class="static-bitmap10" params="use_parent_graphic_context 0x100"/>
+        </ui-region>
+      </div>
+    </div>
+    <ui-region name="sounds_off" class="skin-3 border region8" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_off_icon" src="toolbar_memenu_settings_sounds_off_white" class="static-bitmap11" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="sounds_on" class="skin-3 border region9" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_on_icon" src="toolbar_memenu_settings_sounds_on_white" class="static-bitmap12" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </div>
+  <div id="wired_volume_container" class="skin-100" params="use_parent_graphic_context">
+    <span name="title" class="skin-100 text text4" params="use_parent_graphic_context" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.memenu.settings.volume.wired}</span>
+    <div name="volume_container" class="container7" params="use_parent_graphic_context">
+      <img name="slider_base" src="toolbar_memenu_settings_slider_base" class="static-bitmap13" params="use_parent_graphic_context"/>
+      <div name="slider_movement_area" class="container8" params="use_parent_graphic_context">
+        <ui-region name="slider_button" class="skin-3 region region10" params="mouse_dragging_trigger use_parent_graphic_context bound_to_parent_rect mouse_dragging_target">
+          <img name="slider_bitmap" src="toolbar_memenu_settings_slider_button" class="static-bitmap14" params="use_parent_graphic_context 0x100"/>
+        </ui-region>
+      </div>
+    </div>
+    <ui-region name="sounds_off" class="skin-3 border region11" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_off_icon" src="toolbar_memenu_settings_sounds_off_white" class="static-bitmap15" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="sounds_on" class="skin-3 border region12" params="input_event_processor use_parent_graphic_context">
+      <img name="sounds_on_icon" src="toolbar_memenu_settings_sounds_on_white" class="static-bitmap16" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </div>
+  <div id="graphics_settings" params="use_parent_graphic_context" hidden>
+    <div class="container container9" params="use_parent_graphic_context"/>
+    <span id="graphics_renderer_label" class="u-regular text" params="use_parent_graphic_context" auto_size="center"/>
+    <ui-droplist id="graphics_renderer" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech"/>
+    <div id="graphics_renderer_option" params="use_parent_graphic_context" hidden>
+      <img id="active_renderer_check" src="icons_tickmark" params="use_parent_graphic_context" hidden/>
+      <label id="graphics_renderer_option_label" class="regular" params="use_parent_graphic_context"/>
+    </div>
+    <button id="graphics_renderer_apply" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    <span id="graphics_renderer_status" class="skin-100 u-regular wrap text" params="use_parent_graphic_context" multiline="true"/>
+  </div>
+  <button id="back_btn" class="skin-3" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_vertical_scale_move expand_to_accommodate_children on_resize_align_bottom">${widget.memenu.back}</button>
+</ui-border>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+.container {
+  background-color: #2f2f2fff;
+}
+
+.border {
+  --color: #66666600;
+}
+
+.region {
+  --color: #00000000;
+}
+
+#settings_brdr {
+  left: 1px;
+  top: 1px;
+  width: 312px;
+  height: 198px;
+  --color: #79756e00;
+}
+
+#settings_title {
+  left: 93px;
+  top: 5px;
+  width: 126px;
+  height: 17px;
+}
+
+#line {
+  left: 10px;
+  top: 24px;
+  width: 292px;
+  height: 1px;
+}
+
+#volume_grey_area {
+  left: 10px;
+  top: 29px;
+  width: 292px;
+  height: 108px;
+}
+
+#volume_text {
+  left: 82px;
+  top: 32px;
+  width: 148px;
+  height: 17px;
+}
+
+#ui_volume_container {
+  left: 14px;
+  top: 48px;
+  width: 285px;
+  height: 28px;
+}
+
+.text1 {
+  top: 6px;
+  width: 60px;
+  height: 18px;
+}
+
+.container1 {
+  left: 98px;
+  width: 144px;
+  height: 24px;
+}
+
+.static-bitmap1 {
+  left: 2px;
+  width: 139px;
+  height: 20px;
+}
+
+.container2 {
+  top: 9px;
+  width: 144px;
+  height: 15px;
+}
+
+.region1 {
+  left: 132px;
+  width: 12px;
+  height: 15px;
+}
+
+.static-bitmap2 {
+  width: 12px;
+  height: 15px;
+}
+
+.region2 {
+  left: 60px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap3 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+.region3 {
+  left: 251px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap4 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+#furni_volume_container {
+  left: 14px;
+  top: 76px;
+  width: 285px;
+  height: 28px;
+}
+
+.text2 {
+  top: 6px;
+  width: 60px;
+  height: 18px;
+}
+
+.container3 {
+  left: 98px;
+  width: 144px;
+  height: 24px;
+}
+
+.static-bitmap5 {
+  left: 2px;
+  width: 139px;
+  height: 20px;
+}
+
+.container4 {
+  top: 9px;
+  width: 144px;
+  height: 15px;
+}
+
+.region4 {
+  left: 132px;
+  width: 12px;
+  height: 15px;
+}
+
+.static-bitmap6 {
+  width: 12px;
+  height: 15px;
+}
+
+.region5 {
+  left: 60px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap7 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+.region6 {
+  left: 251px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap8 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+#trax_volume_container {
+  left: 14px;
+  top: 104px;
+  width: 285px;
+  height: 28px;
+}
+
+.text3 {
+  top: 6px;
+  width: 60px;
+  height: 18px;
+}
+
+.container5 {
+  left: 98px;
+  width: 144px;
+  height: 24px;
+}
+
+.static-bitmap9 {
+  left: 2px;
+  width: 139px;
+  height: 20px;
+}
+
+.container6 {
+  top: 9px;
+  width: 144px;
+  height: 15px;
+}
+
+.region7 {
+  left: 132px;
+  width: 12px;
+  height: 15px;
+}
+
+.static-bitmap10 {
+  width: 12px;
+  height: 15px;
+}
+
+.region8 {
+  left: 60px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap11 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+.region9 {
+  left: 251px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap12 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+#wired_volume_container {
+  left: 14px;
+  top: 132px;
+  width: 285px;
+  height: 28px;
+}
+
+.text4 {
+  top: 6px;
+  width: 60px;
+  height: 18px;
+}
+
+.container7 {
+  left: 98px;
+  width: 144px;
+  height: 24px;
+}
+
+.static-bitmap13 {
+  left: 2px;
+  width: 139px;
+  height: 20px;
+}
+
+.container8 {
+  top: 9px;
+  width: 144px;
+  height: 15px;
+}
+
+.region10 {
+  left: 132px;
+  width: 12px;
+  height: 15px;
+}
+
+.static-bitmap14 {
+  width: 12px;
+  height: 15px;
+}
+
+.region11 {
+  left: 60px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap15 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+.region12 {
+  left: 251px;
+  width: 29px;
+  height: 30px;
+}
+
+.static-bitmap16 {
+  top: 4px;
+  width: 29px;
+  height: 22px;
+}
+
+#graphics_settings {
+  left: 10px;
+  top: 166px;
+  width: 292px;
+  height: 95px;
+}
+
+.container9 {
+  width: 292px;
+  height: 1px;
+}
+
+#graphics_renderer_label {
+  top: 8px;
+  width: 292px;
+  height: 17px;
+}
+
+#graphics_renderer {
+  top: 30px;
+  width: 150px;
+  height: 24px;
+}
+
+#graphics_renderer_option {
+  width: 131px;
+  height: 18px;
+}
+
+#active_renderer_check {
+  left: 3px;
+  top: 4px;
+  width: 11px;
+  height: 10px;
+}
+
+#graphics_renderer_option_label {
+  left: 18px;
+  top: 3px;
+  width: 113px;
+  height: 13px;
+}
+
+#graphics_renderer_apply {
+  left: 156px;
+  top: 28px;
+  width: 136px;
+  height: 28px;
+  min-width: 136px;
+  max-width: 136px;
+}
+
+#graphics_renderer_status {
+  top: 62px;
+  width: 292px;
+  height: 33px;
+}
+
+#back_btn {
+  left: 10px;
+  top: 160px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+}
+</style>

@@ -1,0 +1,217 @@
+<ui-window theme="classic" id="areahide_ui" class="absolute skin-3" params="input_event_processor expand_to_accommodate_children mouse_dragging_target" title="${widget.areahide.title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <ui-border class="skin-100 border1" params="use_parent_graphic_context">
+    <ui-itemlist-vertical id="tab_content" params="use_parent_graphic_context">
+      <div id="header_container" class="skin-100" params="use_parent_graphic_context" hidden>
+        <span id="hidearea_info" class="u-small wrap" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.info}</span>
+      </div>
+      <div id="spacer" class="skin-100" params="use_parent_graphic_context"/>
+      <div id="area_container" params="use_parent_graphic_context">
+        <span id="areaselection_title" class="skin-100 weight-bold u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.areahide.area_selection}</span>
+        <span id="areaselection_info" class="u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.area_selection.info}</span>
+        <ui-itemlist-horizontal id="button_container" class="skin-3" params="use_parent_graphic_context" spacing="12">
+          <button id="select_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.areahide.area_selection.select}</button>
+          <button id="clear_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.areahide.area_selection.clear}</button>
+        </ui-itemlist-horizontal>
+      </div>
+      <div id="saturation_container" params="use_parent_graphic_context">
+        <span id="options_title" class="skin-100 weight-bold u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.areahide.options}</span>
+        <div id="options_container" class="skin-3" params="use_parent_graphic_context">
+          <div id="wallitem_option" class="skin-3" params="use_parent_graphic_context">
+            <input type="checkbox" id="wallitems_checkbox" params="input_event_processor use_parent_graphic_context"/>
+            <span id="wallitems_txt" class="u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.options.wallitems}</span>
+          </div>
+          <div id="invert_option" class="skin-3" params="use_parent_graphic_context">
+            <input type="checkbox" id="invert_checkbox" params="input_event_processor use_parent_graphic_context"/>
+            <span id="invert_txt" class="u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.options.invert}</span>
+            <span id="invert_info" class="u-small wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.options.invert.info}</span>
+          </div>
+          <div id="invisibility_option" class="skin-3" params="use_parent_graphic_context">
+            <input type="checkbox" id="invisiblity_checkbox" params="input_event_processor use_parent_graphic_context"/>
+            <span id="invisibility_txt" class="u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.options.invisibility}</span>
+            <span id="invisibility_info" class="u-small wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${widget.areahide.options.invisibility.info}</span>
+          </div>
+        </div>
+      </div>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <button id="apply_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.areahide.button.apply}</button>
+  <button id="on_off_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${widget.areahide.button.on}</button>
+</ui-window>
+
+<style>
+.text {
+  color: #999999;
+}
+
+#areahide_ui {
+  width: 292px;
+  height: 334px;
+  --color: #67a3bfff;
+}
+
+.border1 {
+  left: 3px;
+  top: 16px;
+  width: 275px;
+  height: 250px;
+  background-color: #ffffffff;
+}
+
+#tab_content {
+  left: 2px;
+  top: 2px;
+  width: 270px;
+  height: 250px;
+}
+
+#header_container {
+  width: 270px;
+  height: 0;
+}
+
+#hidearea_info {
+  left: 4px;
+  top: 4px;
+  width: 262px;
+  height: 31px;
+}
+
+#spacer {
+  width: 30px;
+  height: 5px;
+}
+
+#area_container {
+  left: 4px;
+  top: 5px;
+  width: 260px;
+  height: 98px;
+}
+
+#areaselection_title {
+  width: 158px;
+  height: 15px;
+}
+
+#areaselection_info {
+  top: 20px;
+  width: 262px;
+  height: 40px;
+}
+
+#button_container {
+  top: 66px;
+  width: 260px;
+  height: 25px;
+}
+
+#select_button {
+  width: 211px;
+  height: 24px;
+}
+
+#clear_button {
+  left: 223px;
+  width: 205px;
+  height: 24px;
+}
+
+#saturation_container {
+  left: 4px;
+  top: 103px;
+  width: 262px;
+  height: 143px;
+}
+
+#options_title {
+  width: 123px;
+  height: 15px;
+}
+
+#options_container {
+  top: 20px;
+  width: 262px;
+  height: 123px;
+}
+
+#wallitem_option {
+  width: 262px;
+  height: 55px;
+}
+
+#wallitems_checkbox {
+  left: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#wallitems_txt {
+  left: 20px;
+  width: 240px;
+  height: 15px;
+}
+
+#invert_option {
+  top: 20px;
+  width: 262px;
+  height: 43px;
+}
+
+#invert_checkbox {
+  left: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#invert_txt {
+  left: 20px;
+  width: 240px;
+  height: 15px;
+}
+
+#invert_info {
+  left: 20px;
+  top: 16px;
+  width: 242px;
+  height: 30px;
+}
+
+#invisibility_option {
+  top: 68px;
+  width: 262px;
+  height: 55px;
+}
+
+#invisiblity_checkbox {
+  left: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#invisibility_txt {
+  left: 20px;
+  width: 240px;
+  height: 15px;
+}
+
+#invisibility_info {
+  left: 20px;
+  top: 16px;
+  width: 242px;
+  height: 40px;
+}
+
+#apply_button {
+  left: 4px;
+  top: 272px;
+  width: 165px;
+  height: 24px;
+}
+
+#on_off_button {
+  left: 126px;
+  top: 272px;
+  width: 151px;
+  height: 24px;
+}
+</style>

@@ -1,0 +1,591 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="${floor.plan.editor.title}" help_page="builders-club/info" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <div class="skin-1 container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <div class="skin-1 container2" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <img src="floor_plan_editor_logo" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <label class="skin-3 u-small label1" params="use_parent_graphic_context">${floor.plan.editor.subtitle}</label>
+    </div>
+  </div>
+  <ui-border id="heightmap_border" class="skin-3 border" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-itemlist-vertical id="controls_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25">
+      <div class="skin-3 container3" params="use_parent_graphic_context">
+        <span class="skin-3 text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${floor.plan.editor.draw.mode}</span>
+      </div>
+      <ui-itemlist-horizontal id="buttons_itemlist" class="skin-3" params="use_parent_graphic_context" scroll_step_h="25" scroll_step_v="25" spacing="10">
+        <ui-container-button id="add_tile" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img src="floor_plan_editor_add_tile" class="skin-3 static-bitmap2" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+        <ui-container-button id="remove_tile" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img src="floor_plan_editor_remove_tile" class="skin-3 static-bitmap3" params="on_resize_align_center use_parent_graphic_context on_resize_align_bottom" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+        <img src="landing_view_reception_horizontal" class="skin-3 static-bitmap4" params="use_parent_graphic_context" stretched_x="false"/>
+        <ui-container-button id="increase_height" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img src="floor_plan_editor_raise_tile" class="skin-3 static-bitmap5" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+        <ui-container-button id="decrease_height" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img src="floor_plan_editor_sink_tile" class="skin-3 static-bitmap6" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+        <img src="landing_view_reception_horizontal" class="skin-3 static-bitmap7" params="use_parent_graphic_context" stretched_x="false"/>
+        <ui-container-button id="set_enter_tile" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img src="floor_plan_editor_enter_tile" class="skin-3 static-bitmap8" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+      </ui-itemlist-horizontal>
+      <div id="tileheight_controller_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-html id="tile_height_text" class="skin-3" editable="false" leading="0" selectable="false" spacing="0">${floor.plan.editor.tile.height}</ui-html>
+        <canvas id="tile_height_colormap" class="skin-3" params="input_event_processor use_parent_graphic_context" etching_color="0xffffff" stretched_x="false" stretched_y="false"/>
+        <img id="tile_height_slider_track" src="avatar_editor_avatar_editor_download_icon" class="skin-3" params="use_parent_graphic_context" zoom_y="-1"/>
+      </div>
+    </ui-itemlist-vertical>
+    <ui-border id="heightmap_bg" class="skin-3 border-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-itemlist-vertical id="heightmap_wrapper" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" allow_shift_scroll_horizontal="true" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25">
+      <div class="skin-3 container4" params="use_parent_graphic_context"/>
+      <canvas id="heightmap_bitmap" class="skin-3" params="input_event_processor use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <div class="skin-3 container5" params="use_parent_graphic_context"/>
+    </ui-itemlist-vertical>
+    <ui-region id="mouse_capturer" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" interactive_cursor_disabled="true"/>
+    <ui-scrollbar-vertical id="heightmap_scroll_vertical" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="heightmap_wrapper"/>
+    <ui-scrollbar-horizontal id="heightmap_scroll_horizontal" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" scrollable="heightmap_wrapper"/>
+    <ui-region name="zoom" class="skin-3 region1" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <img name="zoom" src="roomtools_magnifier" class="skin-3 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <span class="skin-3 text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">hi :)</span>
+  </ui-border>
+  <ui-border id="preview_border" class="skin-3 border" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech">
+    <ui-itemlist-horizontal id="room_controls_itemlist" class="skin-3" params="use_parent_graphic_context" scroll_step_h="25" scroll_step_v="25">
+      <div id="enterdirection_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-container-button id="enterdirection_left" class="skin-5" params="input_event_processor use_parent_graphic_context">
+          <ui-icon class="skin-2 border-2 icon1" params="use_parent_graphic_context"/>
+        </ui-container-button>
+        <ui-container-button id="enterdirection_right" class="skin-5" params="input_event_processor use_parent_graphic_context">
+          <ui-icon class="skin-3 border-2 icon2" params="use_parent_graphic_context"/>
+        </ui-container-button>
+        <ui-widget id="enterdirection_ghost_avatar" class="skin-3" params="use_parent_graphic_context" avatar_image:scale="sh" widget_type="avatar_image"/>
+        <label class="skin-3 label2" params="use_parent_graphic_context">${floor.plan.editor.enter.direction}</label>
+      </div>
+      <img src="landing_view_reception_horizontal" class="skin-3 static-bitmap10" params="use_parent_graphic_context" stretched_x="false"/>
+      <div class="skin-3 container6" params="use_parent_graphic_context">
+        <label class="skin-3 label3" params="use_parent_graphic_context">${floor.plan.editor.room.options}</label>
+        <select id="wall_thickness_drop" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <option>${navigator.roomsettings.wall_thickness.thinnest}</option>
+          <option>${navigator.roomsettings.wall_thickness.thin}</option>
+          <option>${navigator.roomsettings.wall_thickness.normal}</option>
+          <option>${navigator.roomsettings.wall_thickness.thick}</option>
+        </select>
+        <select id="floor_thickness_drop" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <option>${navigator.roomsettings.floor_thickness.thinnest}</option>
+          <option>${navigator.roomsettings.floor_thickness.thin}</option>
+          <option>${navigator.roomsettings.floor_thickness.normal}</option>
+          <option>${navigator.roomsettings.floor_thickness.thick}</option>
+        </select>
+      </div>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="wall_height_controls" class="skin-3" params="use_parent_graphic_context" scroll_step_h="25" scroll_step_v="25">
+      <input type="checkbox" id="walls_fixed_height_enabled_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+      <span id="wall_height_text" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${floor.editor.wall.height}</span>
+      <span id="wall_height_number" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
+      <div class="skin-3 container7" params="use_parent_graphic_context">
+        <img id="wall_height_slider" src="icons_toolbar_divider" class="skin-3" params="input_event_processor use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+        <img id="wall_height_slider_track" src="avatar_editor_avatar_editor_download_icon" class="skin-3" params="use_parent_graphic_context" zoom_y="-1"/>
+      </div>
+    </ui-itemlist-horizontal>
+    <ui-border id="preview_bitmap_border" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+    <ui-itemlist-vertical id="preview_wrapper" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25">
+      <canvas id="preview_bitmap" class="skin-3" params="input_event_processor use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-itemlist-vertical>
+    <ui-scrollbar-horizontal id="preview_scroll_horizontal" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" scrollable="preview_wrapper"/>
+    <ui-scrollbar-vertical id="preview_scroll_vertical" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech" scrollable="preview_wrapper"/>
+    <img id="refresh" src="inventory_furni_recycle_icon" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </ui-border>
+  <div id="main_buttons" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+    <ui-itemlist-horizontal id="left_buttons" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25" spacing="5">
+      <ui-button-thick id="reload" class="skin-3 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${floor.plan.editor.reload}</ui-button-thick>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="right_buttons" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25" spacing="8">
+      <ui-button-thick id="import_export" class="skin-3 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${floor.plan.editor.import.export}</ui-button-thick>
+      <ui-button-thick id="cancel" class="skin-3 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${floor.plan.editor.cancel}</ui-button-thick>
+      <ui-button-thick id="save" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${floor.plan.editor.save}</ui-button-thick>
+    </ui-itemlist-horizontal>
+  </div>
+</ui-window>
+
+<style>
+.border {
+  --color: #bdbdb500;
+}
+
+.border-2 {
+  --color: #00000000;
+}
+
+.frame1 {
+  left: 23px;
+  top: 16px;
+  width: 662px;
+  height: 600px;
+  min-width: 662px;
+  max-width: 1380px;
+  min-height: 600px;
+  max-height: 900px;
+  --color: #ff8d0000;
+}
+
+.container1 {
+  width: 662px;
+  height: 50px;
+  background-color: #4e4844ff;
+}
+
+.container2 {
+  left: 3px;
+  top: 2px;
+  width: 656px;
+  height: 45px;
+  background-color: #2d2724ff;
+}
+
+.static-bitmap1 {
+  left: 9px;
+  top: 5px;
+  width: 38px;
+  height: 38px;
+}
+
+.label1 {
+  left: 74px;
+  top: 9px;
+  width: 115px;
+  height: 15px;
+  color: #ffffff;
+}
+
+#heightmap_border {
+  left: 10px;
+  top: 57px;
+  width: 344px;
+  height: 448px;
+}
+
+#controls_container {
+  left: 8px;
+  top: 4px;
+  width: 322px;
+  height: 127px;
+}
+
+.container3 {
+  width: 318px;
+  height: 24px;
+}
+
+.text1 {
+  top: 1px;
+  width: 161px;
+  height: 17px;
+}
+
+#buttons_itemlist {
+  top: 24px;
+  width: 320px;
+  height: 52px;
+}
+
+#add_tile {
+  width: 51px;
+  height: 42px;
+}
+
+.static-bitmap2 {
+  left: 5px;
+  width: 40px;
+  height: 40px;
+}
+
+#remove_tile {
+  left: 61px;
+  width: 51px;
+  height: 42px;
+}
+
+.static-bitmap3 {
+  left: 5px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap4 {
+  left: 122px;
+  width: 2px;
+  height: 42px;
+}
+
+#increase_height {
+  left: 134px;
+  width: 51px;
+  height: 42px;
+}
+
+.static-bitmap5 {
+  left: 6px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+}
+
+#decrease_height {
+  left: 195px;
+  width: 51px;
+  height: 42px;
+}
+
+.static-bitmap6 {
+  left: 6px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap7 {
+  left: 256px;
+  width: 2px;
+  height: 42px;
+}
+
+#set_enter_tile {
+  left: 268px;
+  width: 51px;
+  height: 42px;
+}
+
+.static-bitmap8 {
+  left: 5px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+}
+
+#tileheight_controller_container {
+  top: 76px;
+  width: 317px;
+  height: 48px;
+}
+
+#tile_height_text {
+  top: 4px;
+  width: 156px;
+  height: 16px;
+}
+
+#tile_height_colormap {
+  left: 1px;
+  top: 23px;
+  width: 315px;
+  height: 19px;
+}
+
+#tile_height_slider_track {
+  top: 29px;
+  width: 12px;
+  height: 16px;
+}
+
+#heightmap_bg {
+  top: 132px;
+  width: 332px;
+  height: 304px;
+}
+
+#heightmap_wrapper {
+  top: 132px;
+  width: 331px;
+  height: 304px;
+}
+
+.container4 {
+  width: 30px;
+  height: 29px;
+}
+
+#heightmap_bitmap {
+  top: 29px;
+  width: 331px;
+  height: 304px;
+}
+
+.container5 {
+  top: 333px;
+  width: 15px;
+  height: 29px;
+}
+
+#mouse_capturer {
+  top: 132px;
+  width: 331px;
+  height: 304px;
+}
+
+#heightmap_scroll_vertical {
+  left: 331px;
+  top: 132px;
+  width: 13px;
+  height: 304px;
+}
+
+#heightmap_scroll_horizontal {
+  top: 435px;
+  width: 332px;
+  height: 13px;
+}
+
+.region1 {
+  left: 12px;
+  top: 400px;
+  width: 20px;
+  height: 26px;
+}
+
+.static-bitmap9 {
+  left: -4px;
+  top: -3px;
+  width: 30px;
+  height: 30px;
+}
+
+.text2 {
+  left: 1034px;
+  top: 108px;
+  width: 30px;
+  height: 30px;
+  opacity: 0.2;
+}
+
+#preview_border {
+  left: 366px;
+  top: 57px;
+  width: 289px;
+  height: 449px;
+}
+
+#room_controls_itemlist {
+  left: 3px;
+  top: 3px;
+  width: 271px;
+  height: 98px;
+}
+
+#enterdirection_container {
+  width: 139px;
+  height: 98px;
+}
+
+#enterdirection_left {
+  left: 17px;
+  top: 46px;
+  width: 25px;
+  height: 24px;
+}
+
+.icon1 {
+  left: 7px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#enterdirection_right {
+  left: 82px;
+  top: 46px;
+  width: 25px;
+  height: 24px;
+}
+
+.icon2 {
+  left: 9px;
+  top: 7px;
+  width: 28px;
+  height: 29px;
+}
+
+#enterdirection_ghost_avatar {
+  left: 41px;
+  top: 12px;
+  width: 45px;
+  height: 72px;
+}
+
+.label2 {
+  left: 7px;
+  top: 4px;
+  width: 120px;
+  height: 17px;
+  max-width: 120px;
+}
+
+.static-bitmap10 {
+  left: 139px;
+  width: 3px;
+  height: 97px;
+}
+
+.container6 {
+  left: 142px;
+  width: 128px;
+  height: 99px;
+}
+
+.label3 {
+  left: 14px;
+  top: 4px;
+  width: 110px;
+  height: 17px;
+  max-width: 110px;
+}
+
+#wall_thickness_drop {
+  left: 14px;
+  top: 30px;
+  width: 114px;
+  height: 25px;
+}
+
+#floor_thickness_drop {
+  left: 14px;
+  top: 61px;
+  width: 114px;
+  height: 25px;
+}
+
+#wall_height_controls {
+  left: 7px;
+  top: 97px;
+  width: 269px;
+  height: 30px;
+}
+
+#walls_fixed_height_enabled_checkbox {
+  top: 7px;
+  width: 18px;
+  height: 17px;
+}
+
+#wall_height_text {
+  left: 18px;
+  top: 6px;
+  width: 105px;
+  height: 17px;
+}
+
+#wall_height_number {
+  left: 123px;
+  top: 6px;
+  width: 25px;
+  height: 17px;
+  max-width: 25px;
+  color: #5f5f5f;
+}
+
+.container7 {
+  left: 148px;
+  width: 118px;
+  height: 30px;
+}
+
+#wall_height_slider {
+  left: 2px;
+  width: 111px;
+  height: 30px;
+}
+
+#wall_height_slider_track {
+  top: 7px;
+  width: 12px;
+  height: 16px;
+}
+
+#preview_bitmap_border {
+  top: 133px;
+  width: 275px;
+  height: 302px;
+}
+
+#preview_wrapper {
+  left: 1px;
+  top: 135px;
+  width: 273px;
+  height: 300px;
+}
+
+#preview_bitmap {
+  width: 273px;
+  height: 300px;
+}
+
+#preview_scroll_horizontal {
+  top: 435px;
+  width: 280px;
+  height: 14px;
+}
+
+#preview_scroll_vertical {
+  left: 274px;
+  top: 135px;
+  width: 20px;
+  height: 299px;
+}
+
+#refresh {
+  left: 6px;
+  top: 372px;
+  width: 30px;
+  height: 30px;
+}
+
+#main_buttons {
+  left: 10px;
+  top: 518px;
+  width: 643px;
+  height: 40px;
+}
+
+#left_buttons {
+  left: 2px;
+  width: 120px;
+  height: 40px;
+}
+
+#reload {
+  width: 120px;
+  height: 35px;
+  min-width: 100px;
+  max-width: 120px;
+}
+
+#right_buttons {
+  left: 265px;
+  width: 376px;
+  height: 40px;
+}
+
+#import_export {
+  width: 120px;
+  height: 35px;
+  min-width: 90px;
+  max-width: 120px;
+}
+
+#cancel {
+  left: 128px;
+  width: 120px;
+  height: 35px;
+  min-width: 90px;
+  max-width: 120px;
+}
+
+#save {
+  left: 256px;
+  width: 120px;
+  height: 35px;
+  min-width: 90px;
+  max-width: 120px;
+  --color: #0bb3e300;
+}
+</style>

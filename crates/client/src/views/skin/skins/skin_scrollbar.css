@@ -1,0 +1,492 @@
+state.default {
+  --layout: scrollbar_horizontal;
+  --template: null;
+}
+
+state.default {
+  --layout: scrollbar_vertical;
+  --template: null;
+}
+
+state.default {
+  --layout: scrollbar_button_up;
+  --template: button_up_default;
+}
+
+state.pressed {
+  --layout: scrollbar_button_up;
+  --template: button_up_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_button_up;
+  --template: button_up_passive;
+}
+
+state.default {
+  --layout: scrollbar_button_down;
+  --template: button_down_default;
+}
+
+state.pressed {
+  --layout: scrollbar_button_down;
+  --template: button_down_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_button_down;
+  --template: button_down_passive;
+}
+
+state.default {
+  --layout: scrollbar_button_left;
+  --template: button_left_default;
+}
+
+state.pressed {
+  --layout: scrollbar_button_left;
+  --template: button_left_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_button_left;
+  --template: button_left_passive;
+}
+
+state.default {
+  --layout: scrollbar_button_right;
+  --template: button_right_default;
+}
+
+state.pressed {
+  --layout: scrollbar_button_right;
+  --template: button_right_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_button_right;
+  --template: button_right_passive;
+}
+
+state.default {
+  --layout: scrollbar_lift_horizontal;
+  --template: lift_horizontal_default;
+}
+
+state.pressed {
+  --layout: scrollbar_lift_horizontal;
+  --template: lift_horizontal_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_lift_horizontal;
+  --template: lift_horizontal_disabled;
+}
+
+state.default {
+  --layout: scrollbar_lift_vertical;
+  --template: lift_vertical_default;
+}
+
+state.pressed {
+  --layout: scrollbar_lift_vertical;
+  --template: lift_vertical_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_lift_vertical;
+  --template: lift_vertical_disabled;
+}
+
+state.default {
+  --layout: scrollbar_track_horizontal;
+  --template: track_hor_default;
+}
+
+state.pressed {
+  --layout: scrollbar_track_horizontal;
+  --template: track_hor_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_track_horizontal;
+  --template: track_hor_passive;
+}
+
+state.default {
+  --layout: scrollbar_track_vertical;
+  --template: track_ver_default;
+}
+
+state.pressed {
+  --layout: scrollbar_track_vertical;
+  --template: track_ver_pressed;
+}
+
+state.disabled {
+  --layout: scrollbar_track_vertical;
+  --template: track_ver_passive;
+}
+
+layout.scrollbar_horizontal {
+}
+
+layout.scrollbar_horizontal .track {
+  width: 29px;
+  height: 17px;
+  --horizontal: stretch;
+}
+
+layout.scrollbar_vertical {
+}
+
+layout.scrollbar_vertical .track {
+  width: 17px;
+  height: 29px;
+  --vertical: stretch;
+}
+
+layout.scrollbar_track_horizontal {
+}
+
+layout.scrollbar_track_horizontal .track {
+  width: 1px;
+  height: 17px;
+  --horizontal: stretch;
+}
+
+layout.scrollbar_track_vertical {
+}
+
+layout.scrollbar_track_vertical .track {
+  width: 17px;
+  height: 1px;
+  --vertical: stretch;
+}
+
+layout.scrollbar_button_up {
+}
+
+layout.scrollbar_button_up .button {
+  width: 17px;
+  height: 16px;
+}
+
+layout.scrollbar_button_down {
+}
+
+layout.scrollbar_button_down .button {
+  width: 17px;
+  height: 16px;
+}
+
+layout.scrollbar_button_left {
+}
+
+layout.scrollbar_button_left .button {
+  width: 16px;
+  height: 17px;
+}
+
+layout.scrollbar_button_right {
+}
+
+layout.scrollbar_button_right .button {
+  width: 16px;
+  height: 17px;
+}
+
+layout.scrollbar_lift_horizontal {
+}
+
+layout.scrollbar_lift_horizontal .lft {
+  width: 2px;
+  height: 17px;
+}
+
+layout.scrollbar_lift_horizontal .cnt {
+  left: 2px;
+  width: 20px;
+  height: 17px;
+  --horizontal: stretch;
+}
+
+layout.scrollbar_lift_horizontal .rgt {
+  left: 22px;
+  width: 2px;
+  height: 17px;
+  --horizontal: move;
+}
+
+layout.scrollbar_lift_horizontal .grd {
+  left: 8px;
+  top: 5px;
+  width: 10px;
+  height: 7px;
+  --horizontal: tiled;
+}
+
+layout.scrollbar_lift_vertical {
+}
+
+layout.scrollbar_lift_vertical .top {
+  width: 17px;
+  height: 2px;
+}
+
+layout.scrollbar_lift_vertical .mid {
+  top: 2px;
+  width: 17px;
+  height: 20px;
+  --vertical: stretch;
+}
+
+layout.scrollbar_lift_vertical .btm {
+  top: 22px;
+  width: 17px;
+  height: 2px;
+  --vertical: move;
+}
+
+layout.scrollbar_lift_vertical .grd {
+  left: 5px;
+  top: 7px;
+  width: 7px;
+  height: 10px;
+  --vertical: tiled;
+}
+
+template.null {
+}
+
+template.button_up_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_up_default .button {
+  --source: 192px 0 17px 16px;
+}
+
+template.button_up_passive {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_up_passive .button {
+  --source: 228px 0 17px 16px;
+}
+
+template.button_up_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_up_pressed .button {
+  --source: 210px 0 17px 16px;
+}
+
+template.button_down_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_down_default .button {
+  --source: 192px 16px 17px 16px;
+}
+
+template.button_down_passive {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_down_passive .button {
+  --source: 228px 16px 17px 16px;
+}
+
+template.button_down_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_down_pressed .button {
+  --source: 210px 16px 17px 16px;
+}
+
+template.button_left_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_left_default .button {
+  --source: 246px 0 16px 17px;
+}
+
+template.button_left_passive {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_left_passive .button {
+  --source: 279px 0 16px 17px;
+}
+
+template.button_left_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_left_pressed .button {
+  --source: 246px 18px 16px 17px;
+}
+
+template.button_right_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_right_default .button {
+  --source: 262px 0 16px 17px;
+}
+
+template.button_right_passive {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_right_passive .button {
+  --source: 295px 0 16px 17px;
+}
+
+template.button_right_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_right_pressed .button {
+  --source: 262px 18px 16px 17px;
+}
+
+template.lift_vertical_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_vertical_default .top {
+  --source: 312px 0 17px 2px;
+}
+
+template.lift_vertical_default .mid {
+  --source: 312px 2px 17px 1px;
+}
+
+template.lift_vertical_default .btm {
+  --source: 312px 22px 17px 2px;
+}
+
+template.lift_vertical_default .grd {
+  --source: 317px 7px 7px 10px;
+}
+
+template.lift_vertical_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_vertical_pressed .top {
+  --source: 331px 0 17px 2px;
+}
+
+template.lift_vertical_pressed .mid {
+  --source: 331px 2px 17px 1px;
+}
+
+template.lift_vertical_pressed .btm {
+  --source: 331px 22px 17px 2px;
+}
+
+template.lift_vertical_pressed .grd {
+  --source: 336px 7px 7px 10px;
+}
+
+template.lift_vertical_disabled {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_horizontal_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_horizontal_default .lft {
+  --source: 350px 0 2px 17px;
+}
+
+template.lift_horizontal_default .cnt {
+  --source: 352px 0 1px 17px;
+}
+
+template.lift_horizontal_default .rgt {
+  --source: 372px 0 2px 17px;
+}
+
+template.lift_horizontal_default .grd {
+  --source: 358px 5px 10px 7px;
+}
+
+template.lift_horizontal_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_horizontal_pressed .lft {
+  --source: 350px 19px 2px 17px;
+}
+
+template.lift_horizontal_pressed .cnt {
+  --source: 352px 19px 1px 17px;
+}
+
+template.lift_horizontal_pressed .rgt {
+  --source: 372px 19px 2px 17px;
+}
+
+template.lift_horizontal_pressed .grd {
+  --source: 358px 24px 10px 7px;
+}
+
+template.lift_horizontal_disabled {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_default .track {
+  --source: 312px 25px 17px 1px;
+}
+
+template.track_ver_passive {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_passive .track {
+  --source: 312px 25px 17px 1px;
+}
+
+template.track_ver_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_pressed .track {
+  --source: 331px 25px 17px 1px;
+}
+
+template.track_hor_default {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_hor_default .track {
+  --source: 375px 0 1px 17px;
+}
+
+template.track_hor_passive {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_hor_passive .track {
+  --source: 375px 19px 1px 17px;
+}
+
+template.track_hor_pressed {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_hor_pressed .track {
+  --source: 375px 0 1px 17px;
+}

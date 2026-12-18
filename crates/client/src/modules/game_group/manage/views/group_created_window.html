@@ -1,0 +1,36 @@
+<ui-window theme="classic" id="groups_info_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${group.created.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <img id="group_welcome_info" src="${image.library.url}guilds/group_welcome_info.png" params="use_parent_graphic_context relative_vertical_scale_move"/>
+  <ui-button-thick id="ok_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${group.created.ok}</ui-button-thick>
+  <ui-html class="u-regular wrap html1" params="input_event_processor" editable="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0">${group.created.info}</ui-html>
+</ui-window>
+
+<style>
+#groups_info_window {
+  width: 358px;
+  height: 381px;
+  --color: #418db0ff;
+}
+
+#group_welcome_info {
+  left: 20px;
+  top: 140px;
+  width: 316px;
+  height: 155px;
+}
+
+#ok_button {
+  left: 115px;
+  top: 304px;
+  width: 131px;
+  height: 29px;
+  min-width: 131px;
+  max-width: 131px;
+}
+
+.html1 {
+  left: 22px;
+  top: 10px;
+  width: 311px;
+  height: 150px;
+}
+</style>

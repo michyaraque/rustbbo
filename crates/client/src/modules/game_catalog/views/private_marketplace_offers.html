@@ -1,0 +1,87 @@
+<div theme="classic" id="private_marketplace_offers" class="absolute skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+  <ui-border id="search_border" class="skin-105" params="use_parent_graphic_context">
+    <input id="search_input" class="skin-3" params="input_event_processor relative_horizontal_scale_strech" max_chars="40" mouse_wheel_enabled="false"/>
+    <ui-region id="clear_search" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move" hidden>
+      <img src="icons_close" class="skin-3 static-bitmap1" params="use_parent_graphic_context"/>
+    </ui-region>
+  </ui-border>
+  <button id="search_button" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <button id="refresh" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <span id="status" class="skin-100" params="use_parent_graphic_context"/>
+  <select id="price_sort" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden/>
+  <button id="recall_all_button" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden/>
+  <ui-scrollable-itemlist-vertical id="offers" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" spacing="1"/>
+</div>
+
+<style>
+#private_marketplace_offers {
+  width: 360px;
+  height: 358px;
+}
+
+#search_border {
+  width: 174px;
+  height: 25px;
+}
+
+#search_input {
+  left: 6px;
+  top: 3px;
+  width: 142px;
+  height: 19px;
+}
+
+#clear_search {
+  left: 150px;
+  top: 3px;
+  width: 20px;
+  height: 19px;
+}
+
+.static-bitmap1 {
+  left: 5px;
+  top: 4px;
+  width: 11px;
+  height: 12px;
+}
+
+#search_button {
+  left: 180px;
+  width: 70px;
+  height: 25px;
+}
+
+#refresh {
+  left: 256px;
+  width: 84px;
+  height: 25px;
+}
+
+#status {
+  left: 3px;
+  top: 35px;
+  width: 232px;
+  height: 20px;
+}
+
+#price_sort {
+  left: 190px;
+  top: 30px;
+  width: 150px;
+  height: 25px;
+}
+
+#recall_all_button {
+  left: 242px;
+  top: 30px;
+  width: 98px;
+  height: 25px;
+}
+
+#offers {
+  top: 62px;
+  width: 360px;
+  height: 294px;
+  max-height: 294px;
+}
+</style>

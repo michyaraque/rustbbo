@@ -1,0 +1,222 @@
+state.default {
+  --layout: illumina_light_border_raised;
+  --template: illumina_light_border_raised_template;
+}
+
+layout.illumina_light_border_raised {
+}
+
+layout.illumina_light_border_raised .border_top_left {
+  width: 4px;
+  height: 4px;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_top_center {
+  left: 4px;
+  width: 9px;
+  height: 4px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_top_right {
+  left: 13px;
+  width: 4px;
+  height: 4px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_center_left {
+  top: 4px;
+  width: 1px;
+  height: 9px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_center_right {
+  left: 16px;
+  top: 4px;
+  width: 1px;
+  height: 9px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_bottom_left {
+  top: 13px;
+  width: 4px;
+  height: 5px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_bottom_center {
+  left: 4px;
+  top: 13px;
+  width: 9px;
+  height: 5px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .border_bottom_right {
+  left: 13px;
+  top: 13px;
+  width: 4px;
+  height: 5px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_raised .background_top_left {
+  left: 1px;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+}
+
+layout.illumina_light_border_raised .background_top_center {
+  left: 8px;
+  top: 1px;
+  width: 1px;
+  height: 7px;
+  --horizontal: stretch;
+}
+
+layout.illumina_light_border_raised .background_top_right {
+  left: 9px;
+  top: 1px;
+  width: 7px;
+  height: 7px;
+  --horizontal: move;
+}
+
+layout.illumina_light_border_raised .background_center_left {
+  left: 1px;
+  top: 8px;
+  width: 7px;
+  height: 1px;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_raised .background_center_center {
+  left: 8px;
+  top: 8px;
+  width: 1px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_raised .background_center_right {
+  left: 9px;
+  top: 8px;
+  width: 7px;
+  height: 1px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_raised .background_bottom_left {
+  left: 1px;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  --vertical: move;
+}
+
+layout.illumina_light_border_raised .background_bottom_center {
+  left: 8px;
+  top: 9px;
+  width: 1px;
+  height: 7px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.illumina_light_border_raised .background_bottom_right {
+  left: 9px;
+  top: 9px;
+  width: 7px;
+  height: 7px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.illumina_light_border_raised_template {
+  --image: illumina_light_border_raised_png;
+}
+
+template.illumina_light_border_raised_template .border_top_left {
+  --source: 0 0 4px 4px;
+}
+
+template.illumina_light_border_raised_template .border_top_center {
+  --source: 4px 0 3px 4px;
+}
+
+template.illumina_light_border_raised_template .border_top_right {
+  --source: 7px 0 4px 4px;
+}
+
+template.illumina_light_border_raised_template .border_center_left {
+  --source: 0 4px 1px 3px;
+}
+
+template.illumina_light_border_raised_template .border_center_right {
+  --source: 10px 4px 1px 3px;
+}
+
+template.illumina_light_border_raised_template .border_bottom_left {
+  --source: 0 7px 4px 5px;
+}
+
+template.illumina_light_border_raised_template .border_bottom_center {
+  --source: 4px 7px 3px 5px;
+}
+
+template.illumina_light_border_raised_template .border_bottom_right {
+  --source: 7px 7px 4px 5px;
+}
+
+template.illumina_light_border_raised_template .background_top_left {
+  --source: 12px 0 7px 7px;
+}
+
+template.illumina_light_border_raised_template .background_top_center {
+  --source: 19px 0 1px 7px;
+}
+
+template.illumina_light_border_raised_template .background_top_right {
+  --source: 20px 0 7px 7px;
+}
+
+template.illumina_light_border_raised_template .background_center_left {
+  --source: 12px 7px 7px 1px;
+}
+
+template.illumina_light_border_raised_template .background_center_center {
+  --source: 19px 7px 1px 1px;
+}
+
+template.illumina_light_border_raised_template .background_center_right {
+  --source: 20px 7px 7px 1px;
+}
+
+template.illumina_light_border_raised_template .background_bottom_left {
+  --source: 12px 8px 7px 7px;
+}
+
+template.illumina_light_border_raised_template .background_bottom_center {
+  --source: 19px 8px 1px 7px;
+}
+
+template.illumina_light_border_raised_template .background_bottom_right {
+  --source: 20px 8px 7px 7px;
+}

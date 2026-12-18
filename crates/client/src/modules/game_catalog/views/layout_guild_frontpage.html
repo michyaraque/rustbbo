@@ -1,0 +1,52 @@
+<div theme="classic" id="ctlg_guild_frontpage" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <canvas id="ctlg_teaserimg_1" params="use_parent_graphic_context relative_vertical_scale_move" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <ui-formatted-text id="ctlg_special_txt" class="skin-3 u-headline-medium" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${lorem.title}</ui-formatted-text>
+  <ui-formatted-text id="ctlg_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.header}</ui-formatted-text>
+  <div id="buyGuildWidget" params="use_parent_graphic_context relative_vertical_scale_move">
+    <button id="start_guild_purchase" class="skin-3" params="resize_to_accommodate_children on_resize_align_center input_event_processor use_parent_graphic_context">${catalog.start.guild.purchase.button}</button>
+  </div>
+</div>
+
+<style>
+#ctlg_guild_frontpage {
+  width: 360px;
+  height: 460px;
+}
+
+#ctlg_teaserimg_1 {
+  top: 288px;
+  width: 359px;
+  height: 163px;
+}
+
+#ctlg_special_txt {
+  left: 15px;
+  top: 32px;
+  width: 106px;
+  height: 21px;
+}
+
+#ctlg_description {
+  left: 15px;
+  top: 76px;
+  width: 335px;
+  height: 44px;
+}
+
+#buyGuildWidget {
+  left: 49px;
+  top: 231px;
+  width: 267px;
+  height: 45px;
+}
+
+#start_guild_purchase {
+  left: 19px;
+  top: 2px;
+  width: 213px;
+  height: 28px;
+  min-width: 190px;
+  min-height: 28px;
+  max-height: 50px;
+}
+</style>

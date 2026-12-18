@@ -1,0 +1,966 @@
+<ui-window theme="classic" id="groups_main_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${group.window.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <div id="header_cont" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-tab-context id="edit_guild_tab_context" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-tab-button id="edit_tab_1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.edit.tab.1}</ui-tab-button>
+      <ui-tab-button id="edit_tab_2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.edit.tab.2}</ui-tab-button>
+      <ui-tab-button id="edit_tab_3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.edit.tab.3}</ui-tab-button>
+      <ui-tab-button id="edit_tab_5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.edit.tab.5}</ui-tab-button>
+    </ui-tab-context>
+    <div id="steps_header_cont" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+      <img id="gcreate_1_0" src="${image.library.url}guilds/gcreate_1_0.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_1_1" src="${image.library.url}guilds/gcreate_1_1.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_2_0" src="${image.library.url}guilds/gcreate_2_0.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_2_1" src="${image.library.url}guilds/gcreate_2_1.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_3_0" src="${image.library.url}guilds/gcreate_2_0.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_3_1" src="${image.library.url}guilds/gcreate_2_1.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_4_0" src="${image.library.url}guilds/gcreate_4_0.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_4_1" src="${image.library.url}guilds/gcreate_4_1.png" params="use_parent_graphic_context"/>
+      <img id="gcreate_icon_credit" src="${image.library.url}guilds/gcreate_icon_credit.png" params="use_parent_graphic_context"/>
+      <span id="step_title_1" class="weight-bold text" params="on_resize_align_center relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.steplabel.1}</span>
+      <span id="step_title_2" class="weight-bold text" params="on_resize_align_center relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.steplabel.2}</span>
+      <span id="step_title_3" class="weight-bold text" params="on_resize_align_center relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.steplabel.3}</span>
+      <span id="step_title_4" class="weight-bold text" params="on_resize_align_center relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.steplabel.4}</span>
+    </div>
+    <img id="header_pic_bitmap_step_1" src="${image.library.url}guilds/group_UI_identity.png" params="use_parent_graphic_context"/>
+    <img id="header_pic_bitmap_step_2" src="${image.library.url}guilds/group_UI_badge.png" params="use_parent_graphic_context"/>
+    <img id="header_pic_bitmap_step_3" src="${image.library.url}guilds/group_UI_colors.png" params="use_parent_graphic_context"/>
+    <img id="header_pic_bitmap_step_4" src="${image.library.url}guilds/group_UI_ready.png" params="use_parent_graphic_context"/>
+    <img id="header_pic_bitmap_step_5" src="${image.library.url}guilds/group_UI_ready.png" params="use_parent_graphic_context"/>
+    <canvas id="header_pic_bitmap_step_6" params="use_parent_graphic_context"/>
+    <ui-html id="header_caption_txt" class="weight-bold" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">Caption PH</ui-html>
+    <span id="header_desc_txt" class="wrap text" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">Desc PH</span>
+  </div>
+  <div id="step_cont_1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-border id="step_1_badge" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border border1" params="use_parent_graphic_context"/>
+      <ui-widget id="group_logo" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+    </ui-border>
+    <ui-region id="step_1_members_region" params="input_event_processor use_parent_graphic_context">
+      <span id="step_1_members_txt" class="u-bold underline" params="on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Members PH</span>
+    </ui-region>
+    <span id="name_label" class="weight-bold text-2" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.edit.name}</span>
+    <input id="name_txt" class="fill input" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" border="true" kerning="false" leading="0" max_chars="29" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <span id="desc_label" class="weight-bold text-2" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.edit.desc}</span>
+    <input id="desc_txt" class="fill wrap input" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" border="true" kerning="false" leading="0" max_chars="254" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <span id="base_label" class="weight-bold input" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.edit.base}</span>
+    <select id="base_dropmenu" params="input_event_processor relative_horizontal_scale_strech"/>
+    <span id="base_warning" class="italic u-regular wrap text-3" params="input_event_processor relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.base.warning}</span>
+    <ui-region id="create_room_link_region" params="input_event_processor use_parent_graphic_context">
+      <span id="create_room_link_txt" class="u-regular underline wrap text-3" params="relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${group.createroom}</span>
+    </ui-region>
+  </div>
+  <div id="step_cont_2" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden/>
+  <ui-button-thick id="reset_badge" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${group.edit.reset.badge}</ui-button-thick>
+  <div id="step_cont_3" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+    <span id="label_guild_color" class="u-bold" params="use_parent_graphic_context on_resize_align_bottom" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.color.guild.color}</span>
+    <ui-border class="skin-5 fill border2" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border border3" params="use_parent_graphic_context">
+        <img id="guild_color_primary_color_btm" src="group_guild_color_btm" params="use_parent_graphic_context"/>
+        <img id="guild_color_primary_color_top" src="group_guild_color_top" params="use_parent_graphic_context"/>
+        <img id="guild_color_secondary_color_btm" src="group_guild_color_btm" params="use_parent_graphic_context"/>
+        <img id="guild_color_secondary_color_top" src="group_guild_color_top" params="use_parent_graphic_context"/>
+      </ui-border>
+    </ui-border>
+    <span id="label_primary" class="u-bold" params="use_parent_graphic_context on_resize_align_bottom" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.color.primary.color}</span>
+    <span id="label_secondary" class="u-bold" params="use_parent_graphic_context on_resize_align_bottom" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.color.secondary.color}</span>
+    <ui-border name="border" class="skin-3 border-2 border4" params="use_parent_graphic_context">
+      <ui-itemgrid-vertical id="guild_primary_color_selector" params="use_parent_graphic_context" scale_to_fit_items="true"/>
+    </ui-border>
+    <ui-border name="border" class="skin-3 border-2 border5" params="use_parent_graphic_context">
+      <ui-itemgrid-vertical id="guild_secondary_color_selector" params="use_parent_graphic_context" scale_to_fit_items="true"/>
+    </ui-border>
+  </div>
+  <ui-button-thick id="reset_colors" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${group.edit.reset.color}</ui-button-thick>
+  <div id="step_cont_4" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+    <span id="confirmation_caption" class="weight-bold wrap" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Group Name Here DIPPA DAPPA DII</span>
+    <ui-html id="confirmation_desc" class="wrap text-2" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">${group.create.confirm.info}</ui-html>
+    <ui-border id="badge_border" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border border6" params="use_parent_graphic_context"/>
+      <canvas id="badge_preview_image" params="use_parent_graphic_context"/>
+    </ui-border>
+    <span id="guild_badge_txt" class="u-bold" params="" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${group.create.confirm.guildbadge}</span>
+    <span id="guild_colors_txt" class="u-bold" params="" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${group.create.confirm.guildcolors}</span>
+    <ui-border class="skin-5 fill border7" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border border8" params="use_parent_graphic_context">
+        <img id="badge_preview_primary_color_btm" src="group_guild_color_btm" params="use_parent_graphic_context"/>
+        <img id="badge_preview_primary_color_top" src="group_guild_color_top" params="use_parent_graphic_context"/>
+        <img id="badge_preview_secondary_color_btm" src="group_guild_color_btm" params="use_parent_graphic_context"/>
+        <img id="badge_preview_secondary_color_top" src="group_guild_color_top" params="use_parent_graphic_context"/>
+      </ui-border>
+    </ui-border>
+    <ui-border id="vip_required_border" params="use_parent_graphic_context">
+      <ui-region id="vip_required_region" params="input_event_processor use_parent_graphic_context"/>
+      <ui-icon id="vip_icon" class="skin-14" params="use_parent_graphic_context"/>
+      <span id="vip_required_txt" class="weight-bold text-4" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.confirm.viprequired}</span>
+      <span id="get_vip_txt" class="text-4" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.confirm.getvip}</span>
+    </ui-border>
+  </div>
+  <div id="footer_cont" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" hidden>
+    <ui-region id="cancel_link_region" params="input_event_processor use_parent_graphic_context">
+      <span id="cancel_link" class="underline text-5" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${cancel}</span>
+    </ui-region>
+    <ui-region id="previous_step_link_region" params="input_event_processor use_parent_graphic_context">
+      <span id="previous_step_link" class="underline text-5" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.create.previousstep}</span>
+    </ui-region>
+    <ui-border id="buy_border" params="use_parent_graphic_context">
+      <img id="buy_credit_icon" src="${image.library.url}guilds/gcreate_icon_credit.png" params="use_parent_graphic_context"/>
+      <span id="buy_txt" class="wrap text-2" params="" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${group.create.confirm.buyinfo}</span>
+      <ui-button-thick id="buy_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">${group.create.confirm.buy}</ui-button-thick>
+    </ui-border>
+    <ui-button-thick id="next_step_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${group.create.nextstep}</ui-button-thick>
+  </div>
+  <div id="step_cont_5" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+    <span id="guild_type" class="u-headline-small" params="use_parent_graphic_context on_resize_align_bottom" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.edit.settings.type.caption}</span>
+    <ui-border class="border9" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border border10" params="use_parent_graphic_context">
+        <ui-selector id="group_type_selector" params="input_event_processor use_parent_graphic_context">
+          <input type="radio" id="rb_type_regular" params="input_event_processor use_parent_graphic_context"/>
+          <span class="u-bold text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.settings.type.regular.label}</span>
+          <ui-region id="grouptype_region_0" title="${group.edit.settings.type.regular.help}" params="input_event_processor use_parent_graphic_context">
+            <img id="grouptype_icon_0" src="${image.library.url}guilds/grouptype_icon_0.png" params="use_parent_graphic_context"/>
+          </ui-region>
+          <span class="u-regular wrap text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${group.edit.settings.type.regular.help}</span>
+          <input type="radio" id="rb_type_exclusive" params="input_event_processor use_parent_graphic_context"/>
+          <span class="u-bold text3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.settings.type.exclusive.label}</span>
+          <ui-region id="grouptype_region_1" title="${group.edit.settings.type.exclusive.help}" params="input_event_processor use_parent_graphic_context">
+            <img id="grouptype_icon_1" src="${image.library.url}guilds/grouptype_icon_1.png" params="use_parent_graphic_context"/>
+          </ui-region>
+          <span class="u-regular wrap text4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${group.edit.settings.type.exclusive.help}</span>
+          <input type="radio" id="rb_type_private" params="input_event_processor use_parent_graphic_context"/>
+          <span class="u-bold text5" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.settings.type.private.label}</span>
+          <ui-region id="grouptype_region_2" title="${group.edit.settings.type.private.help}" params="input_event_processor use_parent_graphic_context">
+            <img id="grouptype_icon_2" src="${image.library.url}guilds/grouptype_icon_2.png" params="use_parent_graphic_context"/>
+          </ui-region>
+          <span class="u-regular wrap text6" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${group.edit.settings.type.private.help}</span>
+        </ui-selector>
+      </ui-border>
+    </ui-border>
+    <span id="guild_rights" class="u-headline-small" params="use_parent_graphic_context on_resize_align_bottom" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${group.edit.settings.rights.caption}</span>
+    <ui-border class="border11" params="use_parent_graphic_context">
+      <ui-border class="skin-3 border border12" params="use_parent_graphic_context">
+        <input type="checkbox" id="cb_member_rights" params="input_event_processor use_parent_graphic_context"/>
+        <span class="u-bold text7" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${group.edit.settings.rights.members.label}</span>
+        <span class="u-regular wrap text8" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${group.edit.settings.rights.members.help}</span>
+      </ui-border>
+    </ui-border>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.border {
+  --color: #e9e9e100;
+}
+
+.text-2 {
+  --color: #00000000;
+  font-family: Ubuntu;
+  font-size: 13px;
+}
+
+.input {
+  font-family: Ubuntu;
+  font-size: 13px;
+}
+
+.text-3 {
+  font-size: 13px;
+}
+
+.border-2 {
+  --color: #bebba500;
+}
+
+.text-4 {
+  --color: #00000000;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.text-5 {
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#groups_main_window {
+  width: 392px;
+  height: 497px;
+  --color: #418db0ff;
+}
+
+#header_cont {
+  width: 391px;
+  height: 110px;
+}
+
+.background1 {
+  left: 1px;
+  width: 390px;
+  height: 110px;
+  background-color: #b3b099ff;
+}
+
+#edit_guild_tab_context {
+  left: -6px;
+  top: 89px;
+  width: 402px;
+  height: 21px;
+}
+
+#edit_tab_1 {
+  width: 97px;
+  height: 22px;
+}
+
+#edit_tab_2 {
+  left: 97px;
+  width: 101px;
+  height: 22px;
+}
+
+#edit_tab_3 {
+  left: 198px;
+  width: 101px;
+  height: 22px;
+}
+
+#edit_tab_5 {
+  left: 299px;
+  width: 101px;
+  height: 22px;
+}
+
+#steps_header_cont {
+  left: 16px;
+  top: 5px;
+  width: 360px;
+  height: 33px;
+}
+
+#gcreate_1_0 {
+  width: 84px;
+  height: 33px;
+}
+
+#gcreate_1_1 {
+  width: 84px;
+  height: 33px;
+}
+
+#gcreate_2_0 {
+  left: 77px;
+  width: 83px;
+  height: 33px;
+}
+
+#gcreate_2_1 {
+  left: 77px;
+  width: 83px;
+  height: 33px;
+}
+
+#gcreate_3_0 {
+  left: 153px;
+  width: 83px;
+  height: 33px;
+}
+
+#gcreate_3_1 {
+  left: 153px;
+  width: 83px;
+  height: 33px;
+}
+
+#gcreate_4_0 {
+  left: 227px;
+  width: 133px;
+  height: 33px;
+}
+
+#gcreate_4_1 {
+  left: 227px;
+  width: 133px;
+  height: 33px;
+}
+
+#gcreate_icon_credit {
+  left: 335px;
+  width: 21px;
+  height: 20px;
+}
+
+#step_title_1 {
+  left: -38px;
+  top: 7px;
+  width: 156px;
+  height: 18px;
+}
+
+#step_title_2 {
+  left: 40px;
+  top: 7px;
+  width: 156px;
+  height: 18px;
+}
+
+#step_title_3 {
+  left: 115px;
+  top: 7px;
+  width: 156px;
+  height: 18px;
+}
+
+#step_title_4 {
+  left: 210px;
+  top: 7px;
+  width: 156px;
+  height: 18px;
+}
+
+#header_pic_bitmap_step_1 {
+  width: 114px;
+  height: 62px;
+}
+
+#header_pic_bitmap_step_2 {
+  width: 114px;
+  height: 62px;
+}
+
+#header_pic_bitmap_step_3 {
+  width: 114px;
+  height: 62px;
+}
+
+#header_pic_bitmap_step_4 {
+  width: 114px;
+  height: 62px;
+}
+
+#header_pic_bitmap_step_5 {
+  width: 114px;
+  height: 62px;
+}
+
+#header_pic_bitmap_step_6 {
+  width: 114px;
+  height: 62px;
+}
+
+#header_caption_txt {
+  left: 126px;
+  top: 43px;
+  width: 263px;
+  height: 24px;
+  font-family: Ubuntu;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#header_desc_txt {
+  left: 126px;
+  top: 69px;
+  width: 232px;
+  height: 40px;
+}
+
+#step_cont_1 {
+  top: 128px;
+  width: 373px;
+  height: 310px;
+}
+
+#step_1_badge {
+  left: 17px;
+  top: 11px;
+  width: 94px;
+  height: 94px;
+}
+
+.border1 {
+  left: 4px;
+  top: 4px;
+  width: 86px;
+  height: 86px;
+}
+
+#group_logo {
+  left: 27px;
+  top: 27px;
+  width: 39px;
+  height: 39px;
+}
+
+#step_1_members_region {
+  left: 17px;
+  top: 110px;
+  width: 94px;
+  height: 18px;
+}
+
+#step_1_members_txt {
+  left: 10px;
+  width: 74px;
+  height: 17px;
+}
+
+#name_label {
+  left: 126px;
+  top: -8px;
+  width: 107px;
+  height: 18px;
+}
+
+#name_txt {
+  left: 126px;
+  top: 14px;
+  width: 247px;
+  height: 26px;
+}
+
+#desc_label {
+  left: 126px;
+  top: 52px;
+  width: 100px;
+  height: 18px;
+}
+
+#desc_txt {
+  left: 126px;
+  top: 74px;
+  width: 247px;
+  height: 80px;
+}
+
+#base_label {
+  left: 126px;
+  top: 166px;
+  width: 101px;
+  height: 18px;
+}
+
+#base_dropmenu {
+  left: 126px;
+  top: 188px;
+  width: 247px;
+  height: 26px;
+}
+
+#base_warning {
+  left: 126px;
+  top: 214px;
+  width: 247px;
+  height: 38px;
+}
+
+#create_room_link_region {
+  left: 126px;
+  top: 252px;
+  width: 247px;
+  height: 38px;
+}
+
+#create_room_link_txt {
+  width: 247px;
+  height: 38px;
+}
+
+#step_cont_2 {
+  top: 110px;
+  width: 392px;
+  height: 305px;
+}
+
+#reset_badge {
+  left: 17px;
+  top: 245px;
+  width: 94px;
+  height: 29px;
+  min-width: 94px;
+  max-width: 94px;
+}
+
+#step_cont_3 {
+  top: 110px;
+  width: 392px;
+  height: 305px;
+}
+
+#label_guild_color {
+  left: 13px;
+  top: 8px;
+  width: 92px;
+  height: 17px;
+}
+
+.border2 {
+  left: 13px;
+  top: 29px;
+  width: 92px;
+  height: 46px;
+}
+
+.border3 {
+  left: 4px;
+  top: 4px;
+  width: 84px;
+  height: 38px;
+}
+
+#guild_color_primary_color_btm {
+  left: 4px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#guild_color_primary_color_top {
+  left: 4px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#guild_color_secondary_color_btm {
+  left: 44px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#guild_color_secondary_color_top {
+  left: 44px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#label_primary {
+  left: 128px;
+  top: 8px;
+  width: 142px;
+  height: 17px;
+}
+
+#label_secondary {
+  left: 280px;
+  top: 8px;
+  width: 100px;
+  height: 17px;
+}
+
+.border4 {
+  left: 128px;
+  top: 29px;
+  width: 142px;
+  height: 277px;
+}
+
+#guild_primary_color_selector {
+  left: 3px;
+  top: 3px;
+  width: 138px;
+  height: 273px;
+}
+
+.border5 {
+  left: 280px;
+  top: 29px;
+  width: 96px;
+  height: 277px;
+}
+
+#guild_secondary_color_selector {
+  left: 3px;
+  top: 3px;
+  width: 94px;
+  height: 273px;
+}
+
+#reset_colors {
+  left: 15px;
+  top: 195px;
+  width: 90px;
+  height: 29px;
+  min-width: 90px;
+  max-width: 90px;
+}
+
+#step_cont_4 {
+  top: 111px;
+  width: 389px;
+  height: 360px;
+}
+
+#confirmation_caption {
+  left: 126px;
+  top: 8px;
+  width: 256px;
+  height: 45px;
+  --color: #00000000;
+  font-family: Ubuntu;
+  font-size: 18px;
+}
+
+#confirmation_desc {
+  left: 126px;
+  top: 46px;
+  width: 260px;
+  height: 215px;
+}
+
+#badge_border {
+  left: 15px;
+  top: 50px;
+  width: 92px;
+  height: 92px;
+}
+
+.border6 {
+  left: 4px;
+  top: 4px;
+  width: 84px;
+  height: 84px;
+}
+
+#badge_preview_image {
+  left: 26px;
+  top: 26px;
+  width: 39px;
+  height: 39px;
+}
+
+#guild_badge_txt {
+  left: 15px;
+  top: 33px;
+  width: 92px;
+  height: 17px;
+}
+
+#guild_colors_txt {
+  left: 15px;
+  top: 155px;
+  width: 92px;
+  height: 17px;
+}
+
+.border7 {
+  left: 15px;
+  top: 172px;
+  width: 92px;
+  height: 46px;
+}
+
+.border8 {
+  left: 4px;
+  top: 4px;
+  width: 84px;
+  height: 38px;
+}
+
+#badge_preview_primary_color_btm {
+  left: 4px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#badge_preview_primary_color_top {
+  left: 4px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#badge_preview_secondary_color_btm {
+  left: 44px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#badge_preview_secondary_color_top {
+  left: 44px;
+  top: 4px;
+  width: 36px;
+  height: 30px;
+}
+
+#vip_required_border {
+  left: 126px;
+  top: 253px;
+  width: 248px;
+  height: 39px;
+  --color: #cc0000ff;
+}
+
+#vip_required_region {
+  width: 248px;
+  height: 39px;
+}
+
+#vip_icon {
+  left: 14px;
+  top: 11px;
+  width: 16px;
+  height: 17px;
+}
+
+#vip_required_txt {
+  left: 38px;
+  top: 4px;
+  width: 192px;
+  height: 17px;
+}
+
+#get_vip_txt {
+  left: 38px;
+  top: 20px;
+  width: 160px;
+  height: 17px;
+}
+
+#footer_cont {
+  top: 410px;
+  width: 390px;
+  height: 42px;
+}
+
+#cancel_link_region {
+  left: 11px;
+  top: 20px;
+  width: 120px;
+  height: 18px;
+}
+
+#cancel_link {
+  width: 38px;
+  height: 17px;
+}
+
+#previous_step_link_region {
+  left: 11px;
+  top: 20px;
+  width: 120px;
+  height: 18px;
+}
+
+#previous_step_link {
+  width: 148px;
+  height: 17px;
+}
+
+#buy_border {
+  left: 126px;
+  width: 248px;
+  height: 39px;
+  --color: #ffc30000;
+}
+
+#buy_credit_icon {
+  left: 9px;
+  top: 11px;
+  width: 21px;
+  height: 20px;
+}
+
+#buy_txt {
+  left: 37px;
+  top: 3px;
+  width: 131px;
+  height: 34px;
+}
+
+#buy_button {
+  left: 172px;
+  top: 5px;
+  width: 72px;
+  height: 29px;
+  min-width: 72px;
+  max-width: 72px;
+}
+
+#next_step_button {
+  left: 256px;
+  top: 13px;
+  width: 120px;
+  height: 29px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#step_cont_5 {
+  top: 111px;
+  width: 389px;
+  height: 360px;
+}
+
+#guild_type {
+  left: 16px;
+  top: 6px;
+  width: 170px;
+  height: 19px;
+}
+
+.border9 {
+  left: 16px;
+  top: 29px;
+  width: 170px;
+  height: 199px;
+}
+
+.border10 {
+  left: 4px;
+  top: 4px;
+  width: 162px;
+  height: 191px;
+}
+
+#group_type_selector {
+  left: 5px;
+  top: 5px;
+  width: 152px;
+  height: 191px;
+}
+
+#rb_type_regular {
+  top: 2px;
+  width: 15px;
+  height: 15px;
+}
+
+.text1 {
+  left: 20px;
+  width: 112px;
+  height: 20px;
+}
+
+#grouptype_region_0 {
+  top: 22px;
+  width: 16px;
+  height: 16px;
+}
+
+#grouptype_icon_0 {
+  width: 16px;
+  height: 16px;
+}
+
+.text2 {
+  left: 20px;
+  top: 15px;
+  width: 132px;
+  height: 45px;
+}
+
+#rb_type_exclusive {
+  top: 62px;
+  width: 15px;
+  height: 15px;
+}
+
+.text3 {
+  left: 20px;
+  top: 60px;
+  width: 132px;
+  height: 20px;
+}
+
+#grouptype_region_1 {
+  top: 82px;
+  width: 16px;
+  height: 16px;
+}
+
+#grouptype_icon_1 {
+  width: 16px;
+  height: 16px;
+}
+
+.text4 {
+  left: 20px;
+  top: 75px;
+  width: 132px;
+  height: 45px;
+}
+
+#rb_type_private {
+  top: 122px;
+  width: 15px;
+  height: 15px;
+}
+
+.text5 {
+  left: 20px;
+  top: 120px;
+  width: 132px;
+  height: 20px;
+}
+
+#grouptype_region_2 {
+  top: 142px;
+  width: 16px;
+  height: 16px;
+}
+
+#grouptype_icon_2 {
+  width: 16px;
+  height: 16px;
+}
+
+.text6 {
+  left: 20px;
+  top: 135px;
+  width: 132px;
+  height: 45px;
+}
+
+#guild_rights {
+  left: 207px;
+  top: 6px;
+  width: 170px;
+  height: 19px;
+}
+
+.border11 {
+  left: 207px;
+  top: 29px;
+  width: 170px;
+  height: 144px;
+}
+
+.border12 {
+  left: 4px;
+  top: 4px;
+  width: 162px;
+  height: 135px;
+}
+
+#cb_member_rights {
+  left: 5px;
+  top: 5px;
+  width: 16px;
+  height: 16px;
+}
+
+.text7 {
+  left: 25px;
+  top: 5px;
+  width: 133px;
+  height: 20px;
+}
+
+.text8 {
+  left: 5px;
+  top: 25px;
+  width: 152px;
+  height: 100px;
+}
+</style>

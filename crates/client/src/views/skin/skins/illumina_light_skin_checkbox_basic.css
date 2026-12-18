@@ -1,0 +1,43 @@
+state.default {
+  --layout: button_checkbox;
+  --template: default_btn_mode;
+}
+
+state.active {
+  --layout: button_checkbox;
+  --template: default_btn_mode;
+}
+
+state.pressed {
+  --layout: button_checkbox;
+  --template: default_btn_mode;
+}
+
+state.selected {
+  --layout: button_checkbox;
+  --template: pressed_btn_mode;
+}
+
+layout.button_checkbox {
+}
+
+layout.button_checkbox .checkbox {
+  width: 19px;
+  height: 20px;
+}
+
+template.default_btn_mode {
+  --image: illumina_light_checkbox_basic_png;
+}
+
+template.default_btn_mode .checkbox {
+  --source: 0 23px 19px 20px;
+}
+
+template.pressed_btn_mode {
+  --image: illumina_light_checkbox_basic_png;
+}
+
+template.pressed_btn_mode .checkbox {
+  --source: 0 0 19px 20px;
+}

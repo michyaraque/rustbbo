@@ -1,0 +1,37 @@
+<ui-region theme="classic" id="tag" class="absolute" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+  <canvas id="bg_l" params="use_parent_graphic_context"/>
+  <canvas id="bg_m" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <canvas id="bg_r" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+  <span id="txt" class="u-small" params="use_parent_graphic_context" auto_size="left" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0" text_color="0xe3139">0</span>
+</ui-region>
+
+<style>
+#tag {
+  width: 38px;
+  height: 14px;
+}
+
+#bg_l {
+  width: 4px;
+  height: 14px;
+}
+
+#bg_m {
+  left: 4px;
+  width: 28px;
+  height: 14px;
+}
+
+#bg_r {
+  left: 32px;
+  width: 5px;
+  height: 14px;
+}
+
+#txt {
+  left: 1px;
+  width: 9px;
+  height: 15px;
+  --color: #1a7aaf00;
+}
+</style>

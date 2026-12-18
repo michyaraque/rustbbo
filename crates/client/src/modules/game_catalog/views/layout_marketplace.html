@@ -1,0 +1,81 @@
+<div theme="classic" id="ctlg_marketplace" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="marketPlaceWidget" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <div class="skin-3 container1" params="use_parent_graphic_context relative_vertical_scale_strech">
+      <ui-selector id="search_selector" class="skin-100" params="input_event_processor use_parent_graphic_context">
+        <ui-button-group-left id="search_by_activity" class="skin-100 il-button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children">${catalog.marketplace.search_by_activity}</ui-button-group-left>
+        <ui-button-group-center id="search_by_value" class="skin-100 il-button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children">${catalog.marketplace.search_by_value}</ui-button-group-center>
+        <ui-button-group-right id="search_advanced" class="skin-100 il-button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children">${catalog.marketplace.search_advanced}</ui-button-group-right>
+      </ui-selector>
+      <ui-border id="search_container" class="skin-100" params="use_parent_graphic_context"/>
+      <span id="status_text" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+      <ui-scrollable-itemlist-vertical id="offer_list" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="1"/>
+    </div>
+  </div>
+</div>
+
+<style>
+#ctlg_marketplace {
+  width: 360px;
+  height: 608px;
+  background-color: #ffffff21;
+}
+
+#marketPlaceWidget {
+  width: 360px;
+  height: 608px;
+}
+
+.container1 {
+  width: 360px;
+  height: 608px;
+}
+
+#search_selector {
+  left: 20px;
+  width: 320px;
+  height: 25px;
+}
+
+#search_by_activity {
+  width: 107px;
+  height: 25px;
+  min-width: 107px;
+  max-width: 107px;
+}
+
+#search_by_value {
+  left: 107px;
+  width: 106px;
+  height: 25px;
+  min-width: 106px;
+  max-width: 106px;
+}
+
+#search_advanced {
+  left: 213px;
+  width: 107px;
+  height: 25px;
+  min-width: 107px;
+  max-width: 107px;
+}
+
+#search_container {
+  top: 30px;
+  width: 360px;
+  height: 150px;
+  --color: #efefef00;
+}
+
+#status_text {
+  left: 2px;
+  top: 185px;
+  width: 62px;
+  height: 15px;
+}
+
+#offer_list {
+  top: 200px;
+  width: 360px;
+  height: 395px;
+}
+</style>

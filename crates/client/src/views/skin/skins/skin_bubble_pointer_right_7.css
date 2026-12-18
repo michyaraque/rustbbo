@@ -1,0 +1,21 @@
+state.default {
+  --layout: pointer_right_7;
+  --template: default_pointer_right_7;
+}
+
+layout.pointer_right_7 {
+}
+
+layout.pointer_right_7 .pointer {
+  width: 11px;
+  height: 18px;
+  --vertical: center;
+}
+
+template.default_pointer_right_7 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_pointer_right_7 .pointer {
+  --source: 351px 24px 11px 18px;
+}

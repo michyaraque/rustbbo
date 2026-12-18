@@ -1,0 +1,56 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" margin_bottom="3" margin_left="3" margin_right="3" margin_top="36">
+  <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <img id="illustration" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    <ui-itemlist class="skin-3 itemlist1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent">
+      <ui-formatted-text id="message" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="8" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      <a id="link" class="skin-3 underline wrap" params="input_event_processor 0x4000" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      <button id="action" class="skin-3" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden/>
+    </ui-itemlist>
+  </ui-itemlist-horizontal>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 20px;
+  top: 14px;
+  width: 306px;
+  height: 92px;
+  --color: #67a3bfff;
+}
+
+.itemlist-horizontal1 {
+  left: 3px;
+  top: 2px;
+  width: 294px;
+  height: 46px;
+}
+
+#illustration {
+  width: 1px;
+  height: 1px;
+}
+
+.itemlist1 {
+  left: 1px;
+  width: 293px;
+  height: 46px;
+}
+
+#message {
+  width: 293px;
+  height: 12px;
+}
+
+#link {
+  top: 12px;
+  width: 293px;
+  height: 4px;
+}
+
+#action {
+  left: 136px;
+  top: 16px;
+  width: 20px;
+  height: 30px;
+}
+</style>

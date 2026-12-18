@@ -4,6 +4,7 @@ mod menu;
 mod other;
 mod preferences;
 mod sound;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{OnlineIndicator, parse_account_preferences};
@@ -68,7 +69,7 @@ pub struct Settings {
 }
 
 impl ModuleDef<Client> for Settings {
-    const MANIFEST: Manifest = Manifest::new("game_settings")
+    const MANIFEST: Manifest = Manifest::new("game_settings").views(views::VIEWS)
         .describe("Settings dropdown below the purse with sound, chat and other preferences")
         .autoload(38)
         .packets(&["AccountPreferences"])

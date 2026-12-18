@@ -1,0 +1,242 @@
+<ui-window theme="classic" id="variablemanagement_detail" class="absolute skin-3" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="${wiredmenu.variable_management_detail.title}" help_page="wct_uservars" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <div id="header" class="skin-3" params="use_parent_graphic_context">
+    <ui-border class="skin-4 border1" params="use_parent_graphic_context relative_vertical_scale_strech">
+      <ui-html id="info_text" class="skin-3 wrap" params="internal_event_handling on_resize_align_middle relative_horizontal_scale_strech" auto_size="center" editable="false" leading="1" multiline="true" selectable="false" spacing="0">${wiredmenu.variable_management_detail.info}</ui-html>
+    </ui-border>
+    <button id="refresh_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${wiredmenu.list_view.refresh}</button>
+    <ui-icon id="searching_icon" class="skin-23" params="" hidden/>
+  </div>
+  <div id="info_box" class="skin-3" params="use_parent_graphic_context">
+    <span name="title" class="skin-3 weight-bold text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.variable_management_detail.holder_info}</span>
+    <ui-border id="preview" class="skin-2" params="use_parent_graphic_context">
+      <ui-region id="avatar_preview_region" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden/>
+      <ui-widget id="avatar_preview" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden avatar_image:cropped="true" avatar_image:only_head="true" widget_type="avatar_image"/>
+      <ui-widget id="pet_preview" class="skin-3" params="mouse_dragging_trigger use_parent_graphic_context" hidden widget_type="pet_image"/>
+    </ui-border>
+    <ui-border class="skin-10 border2" params="use_parent_graphic_context">
+      <input id="info_box_text" class="skin-3 wrap" params="input_event_processor relative_vertical_scale_strech" value="User type: Habbo&#13;Name: ...........&#13;User id: ...........&#13;[Owner name: ...]&#13;[Owner id: ..]&#13;" editable="false" leading="0" multiline="true" spacing="0"/>
+    </ui-border>
+  </div>
+  <div id="variable_values_container" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <span name="title" class="skin-3 weight-bold text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.variable_management_detail.variables}</span>
+    <div id="variable_values_table_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" spacing="13">
+      <button id="delete_var_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.inspection.delete}</button>
+      <button id="add_var_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.inspection.add}</button>
+    </ui-itemlist-horizontal>
+    <ui-bubble id="create_var_bubble" class="skin-7" hidden margin_bottom="8" margin_left="8" margin_right="8" margin_top="8" pointer_offset="5">
+      <div id="variable_setting" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span class="skin-3 weight-bold text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.select_variable}</span>
+        <div id="var_picker_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      </div>
+      <div id="value_setting" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span class="skin-3 weight-bold text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.select_value}</span>
+        <ui-border id="value_input_border" class="skin-4" params="use_parent_graphic_context">
+          <input id="value_input" class="skin-3" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="0" leading="0" restrict="0-9\-" spacing="0"/>
+        </ui-border>
+      </div>
+      <button id="create_var_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move expand_to_accommodate_children">${wiredmenu.inspection.create}</button>
+    </ui-bubble>
+  </div>
+</ui-window>
+
+<style>
+#variablemanagement_detail {
+  left: 85px;
+  top: 46px;
+  width: 339px;
+  height: 512px;
+  min-width: 339px;
+  max-width: 339px;
+  min-height: 400px;
+  max-height: 650px;
+  --color: #418db0ff;
+}
+
+#header {
+  left: 18px;
+  top: 7px;
+  width: 303px;
+  height: 57px;
+}
+
+.border1 {
+  width: 228px;
+  height: 57px;
+}
+
+#info_text {
+  left: 5px;
+  top: 12px;
+  width: 218px;
+  height: 32px;
+  min-width: 218px;
+  max-width: 218px;
+  min-height: 32px;
+  max-height: 32px;
+}
+
+#refresh_btn {
+  left: 241px;
+  top: 13px;
+  width: 62px;
+  height: 30px;
+}
+
+#searching_icon {
+  left: 288px;
+  top: 48px;
+  width: 15px;
+  height: 15px;
+}
+
+#info_box {
+  left: 18px;
+  top: 73px;
+  width: 303px;
+  height: 114px;
+}
+
+.text1 {
+  width: 188px;
+  height: 19px;
+}
+
+#preview {
+  top: 20px;
+  width: 94px;
+  height: 94px;
+  --color: #dadada00;
+}
+
+#avatar_preview_region {
+  left: 10px;
+  top: 10px;
+  width: 74px;
+  height: 74px;
+}
+
+#avatar_preview {
+  left: 28px;
+  top: 30px;
+  width: 33px;
+  height: 34px;
+}
+
+#pet_preview {
+  width: 94px;
+  height: 94px;
+}
+
+.border2 {
+  left: 109px;
+  top: 20px;
+  width: 194px;
+  height: 94px;
+}
+
+#info_box_text {
+  left: 6px;
+  top: 6px;
+  width: 182px;
+  height: 80px;
+}
+
+#variable_values_container {
+  left: 18px;
+  top: 196px;
+  width: 303px;
+  height: 265px;
+}
+
+.text2 {
+  width: 188px;
+  height: 19px;
+}
+
+#variable_values_table_container {
+  top: 20px;
+  width: 303px;
+  height: 211px;
+}
+
+.itemlist-horizontal1 {
+  top: 240px;
+  width: 303px;
+  height: 30px;
+}
+
+#delete_var_btn {
+  width: 145px;
+  height: 25px;
+  min-width: 145px;
+  max-width: 145px;
+}
+
+#add_var_btn {
+  left: 158px;
+  width: 145px;
+  height: 25px;
+  min-width: 145px;
+  max-width: 145px;
+}
+
+#create_var_bubble {
+  left: 122px;
+  top: 95px;
+  width: 186px;
+  height: 145px;
+}
+
+#variable_setting {
+  left: 6px;
+  top: 6px;
+  width: 158px;
+  height: 42px;
+}
+
+.text3 {
+  width: 55px;
+  height: 17px;
+}
+
+#var_picker_container {
+  top: 20px;
+  width: 158px;
+  height: 22px;
+}
+
+#value_setting {
+  left: 6px;
+  top: 52px;
+  width: 158px;
+  height: 42px;
+}
+
+.text4 {
+  width: 40px;
+  height: 17px;
+}
+
+#value_input_border {
+  top: 20px;
+  width: 80px;
+  height: 22px;
+}
+
+#value_input {
+  left: 5px;
+  top: 3px;
+  width: 71px;
+  height: 17px;
+}
+
+#create_var_btn {
+  left: 6px;
+  top: 100px;
+  width: 158px;
+  height: 25px;
+  min-width: 158px;
+  max-width: 158px;
+}
+</style>

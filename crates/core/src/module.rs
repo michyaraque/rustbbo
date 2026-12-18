@@ -12,7 +12,13 @@ pub trait Host: 'static {
 pub struct View {
     pub name: &'static str,
     pub html: &'static str,
-    pub css: &'static str,
+}
+
+#[macro_export]
+macro_rules! views {
+    ($($name:literal),* $(,)?) => {
+        &[$($crate::View { name: $name, html: include_str!(concat!($name, ".html")) }),*]
+    };
 }
 
 #[derive(Debug, Clone, Copy)]

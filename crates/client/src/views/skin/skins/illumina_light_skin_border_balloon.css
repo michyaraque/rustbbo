@@ -1,0 +1,116 @@
+state.default {
+  --layout: illumina_light_border_balloon;
+  --template: illumina_light_border_balloon_template;
+}
+
+layout.illumina_light_border_balloon {
+}
+
+layout.illumina_light_border_balloon .background_top_left {
+  width: 5px;
+  height: 10px;
+}
+
+layout.illumina_light_border_balloon .background_top_center {
+  left: 5px;
+  width: 4px;
+  height: 10px;
+  --horizontal: stretch;
+}
+
+layout.illumina_light_border_balloon .background_top_right {
+  left: 9px;
+  width: 5px;
+  height: 10px;
+  --horizontal: move;
+}
+
+layout.illumina_light_border_balloon .background_center_left {
+  top: 10px;
+  width: 1px;
+  height: 2px;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_balloon .background_center_center {
+  left: 1px;
+  top: 10px;
+  width: 12px;
+  height: 2px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_balloon .background_center_right {
+  left: 13px;
+  top: 10px;
+  width: 1px;
+  height: 2px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_balloon .background_bottom_left {
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  --vertical: move;
+}
+
+layout.illumina_light_border_balloon .background_bottom_center {
+  left: 5px;
+  top: 12px;
+  width: 4px;
+  height: 5px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.illumina_light_border_balloon .background_bottom_right {
+  left: 9px;
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.illumina_light_border_balloon_template {
+  --image: illumina_light_balloon_png;
+}
+
+template.illumina_light_border_balloon_template .background_top_left {
+  --source: 0 0 5px 10px;
+}
+
+template.illumina_light_border_balloon_template .background_top_center {
+  --source: 5px 0 4px 10px;
+}
+
+template.illumina_light_border_balloon_template .background_top_right {
+  --source: 9px 0 5px 10px;
+}
+
+template.illumina_light_border_balloon_template .background_center_left {
+  --source: 0 10px 1px 2px;
+}
+
+template.illumina_light_border_balloon_template .background_center_center {
+  --source: 1px 10px 12px 2px;
+}
+
+template.illumina_light_border_balloon_template .background_center_right {
+  --source: 13px 10px 1px 2px;
+}
+
+template.illumina_light_border_balloon_template .background_bottom_left {
+  --source: 0 12px 5px 5px;
+}
+
+template.illumina_light_border_balloon_template .background_bottom_center {
+  --source: 5px 12px 4px 5px;
+}
+
+template.illumina_light_border_balloon_template .background_bottom_right {
+  --source: 9px 12px 5px 5px;
+}

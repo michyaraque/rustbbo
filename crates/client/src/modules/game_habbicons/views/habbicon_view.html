@@ -1,0 +1,1014 @@
+<ui-window theme="classic" id="HabbiconHub" class="absolute skin-3" params="input_event_processor mouse_dragging_target force_clipping" title="${habbicon_book.title}" margin_bottom="3" margin_left="3" margin_right="3" margin_top="36">
+  <ui-border id="album_background" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <div id="album_header" class="skin-3" params="relative_horizontal_scale_strech">
+    <ui-border id="album_header_background" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <img id="album_header_pattern" src="bg_pattern_001" class="skin-3 fill" params="use_parent_graphic_context relative_horizontal_scale_strech" stretched_x="false" stretched_y="false" wrap_x="true" wrap_y="true"/>
+      <img id="album_logo" src="habbicons_habbicons_logo" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <span id="album_title" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicons.hud.title}</span>
+      <span id="album_subtitle" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicon_book.subtitle}</span>
+      <ui-border id="owned_habbicons_stat" class="skin-7 border" params="use_parent_graphic_context">
+        <span id="owned_habbicons_label" class="skin-3 text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicons.owned.description}</span>
+        <span id="owned_habbicons_value" class="skin-3 u-bold text-2" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+      </ui-border>
+      <ui-border id="sets_completed_stat" class="skin-7 border" params="use_parent_graphic_context">
+        <span id="sets_completed_label" class="skin-3 text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_book.sets_completed}</span>
+        <span id="sets_completed_value" class="skin-3 u-bold text-2" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+      </ui-border>
+      <div id="album_progress_container" class="skin-3" params="">
+        <div id="album_progress_bar" class="skin-3" params="use_parent_graphic_context">
+          <ui-shape name="background" class="skin-3 shape1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" radius="6" shape="round_rectangle" stroke_thickness="1"/>
+          <div name="progress" class="skin-3 container1" params="use_parent_graphic_context relative_vertical_scale_strech">
+            <ui-shape name="fill" class="skin-3 shape shape2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" radius="6" shape="round_rectangle" stroke_thickness="1"/>
+            <ui-gradient name="highlight" class="skin-3 gradient1" tags="BLEND_ADD" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+          </div>
+        </div>
+        <span id="album_progress_text" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0 / 0</span>
+      </div>
+    </ui-border>
+  </div>
+  <div id="tabs_bg" class="skin-3" params="use_parent_graphic_context"/>
+  <ui-tab-context id="tab_context" class="skin-3" params="">
+    <ui-tab-button id="tab_all_sets" class="skin-3" params="input_event_processor use_parent_graphic_context">${habbicon_book.tab.all_sets}</ui-tab-button>
+    <ui-tab-button id="tab_owned" class="skin-3" params="input_event_processor use_parent_graphic_context">${habbicon_book.tab.owned}</ui-tab-button>
+    <ui-tab-button id="tab_favourited" class="skin-3" params="input_event_processor use_parent_graphic_context">${habbicon_book.tab.favourited}</ui-tab-button>
+  </ui-tab-context>
+  <div id="all_sets_container" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-border id="set_rail_background" class="skin-6" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+    <ui-scrollable-itemlist-vertical id="set_rail_list" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="1">
+      <ui-region id="set_row_template" class="region" params="input_event_processor relative_horizontal_scale_strech">
+        <ui-border id="set_row_background" class="skin-10" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <canvas id="set_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="set_row_title" class="skin-3 u-bold text-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_set_name}</span>
+        <div id="set_row_progress_bar" class="skin-3" params="relative_horizontal_scale_strech">
+          <ui-shape name="background" class="skin-3 shape-2 shape3" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="4" shape="round_rectangle" stroke_thickness="1"/>
+          <div name="progress" class="skin-3 container2" params="use_parent_graphic_context relative_vertical_scale_strech">
+            <ui-shape name="fill" class="skin-3 shape shape4" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="4" shape="round_rectangle" stroke_thickness="1"/>
+            <ui-gradient name="highlight" class="skin-3 gradient2" tags="BLEND_ADD" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+          </div>
+        </div>
+        <span id="set_row_progress_text" class="skin-3" params="use_parent_graphic_context" hidden auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0">0/0</span>
+      </ui-region>
+    </ui-scrollable-itemlist-vertical>
+    <div id="set_page_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-border id="set_page_background" class="skin-10" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <div id="header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-border id="bg1" class="skin-10" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <span id="set_title" class="skin-3 u-bold text-4" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">Habbicon set name</span>
+        <span id="set_description" class="skin-3 wrap text-5" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">sdfg fdgfd gfsdgdfs ggfdfg fdfgfsdg fsdgfsdgfsd gdfg sdfgfsd gfdsgfsdgfsdgdf dfg d gsfdsf</span>
+        <div id="set_progress_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <div id="set_progress_bar" class="skin-3" params="">
+            <ui-shape name="background" class="skin-3 shape-2 shape5" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="6" shape="round_rectangle" stroke_thickness="1"/>
+            <div name="progress" class="skin-3 container3" params="use_parent_graphic_context relative_vertical_scale_strech">
+              <ui-shape name="fill" class="skin-3 shape shape6" params="use_parent_graphic_context relative_horizontal_scale_strech" radius="6" shape="round_rectangle" stroke_thickness="1"/>
+              <ui-gradient name="highlight" class="skin-3 gradient3" tags="BLEND_ADD" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+            </div>
+          </div>
+          <span id="set_progress_text" class="skin-3 u-bold text-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0 / 0</span>
+        </div>
+      </div>
+      <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true" spacing="9">
+        <ui-border id="reward_panel" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move">
+          <ui-itemlist-vertical class="skin-3 itemlist-vertical2" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="6">
+            <span id="reward_title" class="skin-3 u-bold text-3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_reward.title}</span>
+            <ui-border id="reward_habbicon_frame" class="skin-3" params="use_parent_graphic_context">
+              <canvas id="reward_habbicon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-border>
+            <span id="reward_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicon_reward.description}</span>
+            <button id="reward_action_button" class="skin-5 button-shiny-regular button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${habbicon_reward.claim}</button>
+          </ui-itemlist-vertical>
+        </ui-border>
+        <ui-border id="reward_buy_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move">
+          <ui-itemlist-vertical class="skin-3 itemlist-vertical3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="6">
+            <span id="reward_buy_description" class="skin-3 weight-bold wrap text-3" params="on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicon_book.buy_set}</span>
+            <div id="reward_buy_prices" class="skin-3" params="use_parent_graphic_context">
+              <div id="reward_buy_credits_row" class="skin-3" params="use_parent_graphic_context">
+                <span id="reward_buy_price" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+                <ui-icon id="reward_buy_currency_icon" class="skin-35" params="use_parent_graphic_context"/>
+              </div>
+              <div id="reward_buy_activity_points_row" class="skin-3" params="use_parent_graphic_context">
+                <span id="reward_buy_activity_points" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+                <ui-icon id="reward_buy_activity_points_icon" class="skin-42" params="use_parent_graphic_context"/>
+              </div>
+            </div>
+            <button id="reward_buy_button" class="skin-5 button-shiny-regular button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.buy}</button>
+          </ui-itemlist-vertical>
+        </ui-border>
+      </ui-itemlist-vertical>
+      <ui-scrollable-itemgrid-vertical id="set_grid" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" scale_to_fit_items="true" spacing="4">
+        <ui-region id="tile_template" class="region" params="input_event_processor use_parent_graphic_context">
+          <ui-background name="tile_background" class="skin-3 background background1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+          <ui-border name="tile_border" class="skin-2 border-2 border1" tags="ITEM_HILIGHT" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+          <canvas name="bitmap" class="skin-3 bitmap1" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-background name="locked_overlay" class="skin-3 background-2 background2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden/>
+          <img name="favorite_icon" src="icon_habbicon_fav" class="skin-3 static-bitmap1" params="use_parent_graphic_context" hidden/>
+          <img name="claimable_icon" src="icon_notification_corner_mid" class="skin-3 static-bitmap2" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region id="empty_tile_template" params="input_event_processor use_parent_graphic_context">
+          <ui-border name="tile_border" class="skin-2 border2" tags="ITEM_HILIGHT" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        </ui-region>
+      </ui-scrollable-itemgrid-vertical>
+    </div>
+  </div>
+  <div id="tray_container" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" hidden>
+    <ui-border id="tray_background" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <span id="tray_title" class="skin-3 u-bold text-4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_book.tab.owned}</span>
+    <span id="tray_summary" class="skin-3 wrap text-5" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicon_book.tray.summary}</span>
+    <ui-scrollable-itemlist-vertical id="tray_group_list" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="6">
+      <ui-border id="tray_group_template" class="skin-10" params="use_parent_graphic_context">
+        <span id="tray_group_title" class="skin-3 u-bold text-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${habbicon_set_name}</span>
+        <ui-itemgrid-vertical id="tray_group_grid" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="4">
+          <ui-region id="tray_tile_template" class="region" params="input_event_processor use_parent_graphic_context">
+            <ui-background name="tile_background" class="skin-3 background background3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+            <ui-border name="tile_border" class="skin-2 border-2 border3" tags="ITEM_HILIGHT" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+            <canvas name="bitmap" class="skin-3 bitmap2" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-background name="locked_overlay" class="skin-3 background-2 background4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden/>
+            <img name="favorite_icon" src="icon_habbicon_fav" class="skin-3 static-bitmap3" params="use_parent_graphic_context" hidden/>
+            <img name="claimable_icon" src="icon_notification_corner_mid" class="skin-3 static-bitmap4" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </ui-itemgrid-vertical>
+      </ui-border>
+    </ui-scrollable-itemlist-vertical>
+  </div>
+  <div id="habbicon_popup_layer" class="skin-100 overflow-visible" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-itemlist-vertical id="habbicon_item_popup" class="skin-100 overflow-visible" params="use_parent_graphic_context" resize_on_item_update="true">
+      <ui-border id="habbicon_popup_background" class="skin-4 border-3" params="use_parent_graphic_context">
+        <ui-itemlist-vertical id="habbicon_popup_content_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="5">
+          <span id="habbicon_popup_title" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Habbicon name</span>
+          <span id="habbicon_popup_description" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${habbicon.popup.desc.not_owned}</span>
+          <div id="habbicon_popup_action_row" class="skin-3" params="use_parent_graphic_context">
+            <button id="habbicon_popup_action_button" class="skin-5 button-shiny-regular button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.claim}</button>
+          </div>
+          <ui-border id="habbicon_popup_bottom_bar" class="skin-3" params="use_parent_graphic_context">
+            <ui-itemlist-vertical class="skin-3 itemlist-vertical4" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+              <div id="habbicon_popup_credits_row" class="skin-3" params="use_parent_graphic_context">
+                <span id="habbicon_popup_price" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+                <div class="skin-3 container4" params="use_parent_graphic_context">
+                  <ui-icon id="habbicon_popup_currency_icon" class="skin-35" params="use_parent_graphic_context"/>
+                </div>
+              </div>
+              <div id="habbicon_popup_activity_points_row" class="skin-3" params="use_parent_graphic_context">
+                <span id="habbicon_popup_activity_points" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+                <div class="skin-3 container5" params="use_parent_graphic_context">
+                  <ui-icon id="habbicon_popup_activity_points_icon" class="skin-42" params="use_parent_graphic_context"/>
+                </div>
+              </div>
+            </ui-itemlist-vertical>
+            <button id="habbicon_popup_buy_button" class="skin-5 button-shiny-regular button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.buy}</button>
+          </ui-border>
+        </ui-itemlist-vertical>
+        <div id="pointer_crossover" class="skin-3" params="relative_vertical_scale_move"/>
+      </ui-border>
+      <div id="habbicon_popup_pointer" class="skin-3" params="use_parent_graphic_context">
+        <ui-shape class="skin-3 border-3 shape7" params="use_parent_graphic_context" shape="rhombus" stroke_thickness="1"/>
+      </div>
+    </ui-itemlist-vertical>
+  </div>
+</ui-window>
+
+<style>
+.border {
+  --color: #41aad300;
+}
+
+.text {
+  font-size: 10px;
+  color: #ffffff;
+}
+
+.text-2 {
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.shape {
+  --color: #54a8e800;
+}
+
+.region {
+  --color: #f2ecd5ff;
+}
+
+.text-3 {
+  color: #2b2b2b;
+}
+
+.shape-2 {
+  --color: #4d5d6600;
+}
+
+.text-4 {
+  font-size: 17px;
+  color: #2b2b2b;
+}
+
+.text-5 {
+  font-size: 11px;
+  color: #3b3b3b;
+}
+
+.button {
+  --color: #01a10100;
+}
+
+.background {
+  background-color: #f8ebd6ff;
+}
+
+.border-2 {
+  --color: #c8be8dff;
+}
+
+.background-2 {
+  background-color: #ffffff33;
+}
+
+.border-3 {
+  --color: #efefef00;
+}
+
+#HabbiconHub {
+  left: 59px;
+  top: 79px;
+  width: 560px;
+  height: 570px;
+  min-width: 560px;
+  max-width: 560px;
+  --color: #418db0ff;
+}
+
+#album_background {
+  width: 554px;
+  height: 530px;
+  --color: #d7d1beff;
+}
+
+#album_header {
+  left: -2px;
+  top: -3px;
+  width: 558px;
+  height: 110px;
+  background-color: #2b7aa0ff;
+}
+
+#album_header_background {
+  left: 2px;
+  top: 2px;
+  width: 554px;
+  height: 106px;
+  --color: #1f5d78ff;
+}
+
+#album_header_pattern {
+  left: -1px;
+  top: 2px;
+  width: 554px;
+  height: 110px;
+  opacity: 0.16;
+}
+
+#album_logo {
+  left: 18px;
+  top: 20px;
+  width: 66px;
+  height: 70px;
+}
+
+#album_title {
+  left: 100px;
+  top: 14px;
+  width: 95px;
+  height: 24px;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+#album_subtitle {
+  left: 100px;
+  top: 39px;
+  width: 220px;
+  height: 32px;
+  font-size: 11px;
+  color: #d7efe5;
+}
+
+#owned_habbicons_stat {
+  left: 331px;
+  top: 12px;
+  width: 102px;
+  height: 42px;
+}
+
+#owned_habbicons_label {
+  left: 6px;
+  top: 5px;
+  width: 90px;
+  height: 15px;
+}
+
+#owned_habbicons_value {
+  left: 6px;
+  top: 20px;
+  width: 90px;
+  height: 18px;
+}
+
+#sets_completed_stat {
+  left: 443px;
+  top: 12px;
+  width: 102px;
+  height: 42px;
+}
+
+#sets_completed_label {
+  left: 6px;
+  top: 5px;
+  width: 90px;
+  height: 15px;
+}
+
+#sets_completed_value {
+  left: 6px;
+  top: 20px;
+  width: 90px;
+  height: 18px;
+}
+
+#album_progress_container {
+  left: 102px;
+  top: 76px;
+  width: 452px;
+  height: 24px;
+}
+
+#album_progress_bar {
+  top: 3px;
+  width: 304px;
+  height: 18px;
+}
+
+.shape1 {
+  width: 304px;
+  height: 18px;
+  --color: #17394d00;
+}
+
+.container1 {
+  width: 20px;
+  height: 18px;
+}
+
+.shape2 {
+  width: 323px;
+  height: 18px;
+}
+
+.gradient1 {
+  left: 1px;
+  top: 1px;
+  width: 321px;
+  height: 6px;
+  opacity: 0.1;
+}
+
+#album_progress_text {
+  left: 312px;
+  top: 3px;
+  width: 28px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#tabs_bg {
+  left: 7px;
+  top: 144px;
+  width: 540px;
+  height: 1px;
+  background-color: #ffffffff;
+}
+
+#tab_context {
+  left: 7px;
+  top: 113px;
+  width: 540px;
+  height: 33px;
+  --color: #0fffff00;
+}
+
+#tab_all_sets {
+  width: 64px;
+  height: 32px;
+}
+
+#tab_owned {
+  left: 64px;
+  width: 64px;
+  height: 32px;
+}
+
+#tab_favourited {
+  left: 128px;
+  width: 82px;
+  height: 32px;
+}
+
+#all_sets_container {
+  left: 7px;
+  top: 146px;
+  width: 540px;
+  height: 380px;
+}
+
+#set_rail_background {
+  width: 154px;
+  height: 380px;
+}
+
+#set_rail_list {
+  left: 4px;
+  top: 4px;
+  width: 145px;
+  height: 372px;
+}
+
+#set_row_template {
+  width: 145px;
+  height: 50px;
+}
+
+#set_row_background {
+  left: 1px;
+  top: 1px;
+  width: 145px;
+  height: 49px;
+  --color: #f8ebd600;
+}
+
+#set_icon {
+  left: 7px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#set_row_title {
+  left: 50px;
+  top: 7px;
+  width: 115px;
+  height: 17px;
+}
+
+#set_row_progress_bar {
+  left: 53px;
+  top: 28px;
+  width: 69px;
+  height: 12px;
+}
+
+.shape3 {
+  width: 69px;
+  height: 12px;
+}
+
+.container2 {
+  width: 1px;
+  height: 12px;
+}
+
+.shape4 {
+  width: 69px;
+  height: 12px;
+}
+
+.gradient2 {
+  left: 1px;
+  top: 1px;
+  width: 67px;
+  height: 4px;
+  opacity: 0.08;
+}
+
+#set_row_progress_text {
+  left: 104px;
+  top: 27px;
+  width: 34px;
+  height: 15px;
+  font-size: 10px;
+  color: #2b2b2b;
+}
+
+#set_page_container {
+  left: 160px;
+  width: 380px;
+  height: 380px;
+}
+
+#set_page_background {
+  top: 98px;
+  width: 380px;
+  height: 282px;
+  --color: #f6ebd700;
+}
+
+#header {
+  top: 2px;
+  width: 380px;
+  height: 92px;
+}
+
+#bg1 {
+  width: 380px;
+  height: 91px;
+  --color: #e0cba600;
+}
+
+#set_title {
+  left: 12px;
+  top: 8px;
+  width: 230px;
+  height: 22px;
+}
+
+#set_description {
+  left: 13px;
+  top: 31px;
+  width: 359px;
+  height: 30px;
+}
+
+#set_progress_container {
+  left: 14px;
+  top: 62px;
+  width: 230px;
+  height: 22px;
+}
+
+#set_progress_bar {
+  top: 3px;
+  width: 154px;
+  height: 16px;
+}
+
+.shape5 {
+  width: 154px;
+  height: 16px;
+}
+
+.container3 {
+  width: 1px;
+  height: 16px;
+}
+
+.shape6 {
+  width: 154px;
+  height: 16px;
+}
+
+.gradient3 {
+  left: 1px;
+  top: 1px;
+  width: 152px;
+  height: 5px;
+  opacity: 0.09;
+}
+
+#set_progress_text {
+  left: 164px;
+  top: 2px;
+  width: 28px;
+  height: 17px;
+}
+
+.itemlist-vertical1 {
+  left: 252px;
+  top: 106px;
+  width: 116px;
+  height: 232px;
+}
+
+#reward_panel {
+  width: 116px;
+  height: 152px;
+  --color: #e7d5b2ff;
+}
+
+.itemlist-vertical2 {
+  top: 9px;
+  width: 116px;
+  height: 135px;
+}
+
+#reward_title {
+  left: 8px;
+  width: 100px;
+  height: 17px;
+}
+
+#reward_habbicon_frame {
+  left: 35px;
+  top: 23px;
+  width: 46px;
+  height: 46px;
+  --color: #f8ebd6ff;
+}
+
+#reward_habbicon {
+  left: 3px;
+  top: 3px;
+  width: 40px;
+  height: 40px;
+}
+
+#reward_description {
+  left: 8px;
+  top: 75px;
+  width: 100px;
+  height: 26px;
+  font-size: 10px;
+  color: #3b3b3b;
+}
+
+#reward_action_button {
+  left: 8px;
+  top: 107px;
+  width: 100px;
+  height: 28px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+#reward_buy_container {
+  top: 161px;
+  width: 116px;
+  height: 87px;
+  --color: #e7d5b200;
+}
+
+.itemlist-vertical3 {
+  top: 6px;
+  width: 116px;
+  height: 75px;
+}
+
+#reward_buy_description {
+  left: 8px;
+  width: 100px;
+  height: 17px;
+}
+
+#reward_buy_prices {
+  left: 2px;
+  top: 23px;
+  width: 112px;
+  height: 18px;
+}
+
+#reward_buy_credits_row {
+  left: 20px;
+  width: 30px;
+  height: 18px;
+}
+
+#reward_buy_price {
+  top: 1px;
+  width: 14px;
+  height: 17px;
+}
+
+#reward_buy_currency_icon {
+  left: 14px;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#reward_buy_activity_points_row {
+  left: 62px;
+  width: 30px;
+  height: 18px;
+}
+
+#reward_buy_activity_points {
+  top: 1px;
+  width: 14px;
+  height: 17px;
+}
+
+#reward_buy_activity_points_icon {
+  left: 14px;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#reward_buy_button {
+  left: 8px;
+  top: 47px;
+  width: 100px;
+  height: 28px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+#set_grid {
+  left: 8px;
+  top: 106px;
+  width: 234px;
+  height: 266px;
+}
+
+#tile_template {
+  width: 50px;
+  height: 50px;
+}
+
+.background1 {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 48px;
+}
+
+.border1 {
+  width: 50px;
+  height: 50px;
+}
+
+.bitmap1 {
+  left: 5px;
+  top: 5px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+.background2 {
+  width: 50px;
+  height: 50px;
+}
+
+.static-bitmap1 {
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.static-bitmap2 {
+  left: 31px;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#empty_tile_template {
+  width: 50px;
+  height: 50px;
+}
+
+.border2 {
+  width: 50px;
+  height: 50px;
+  --color: #c8be8dff;
+  opacity: 0.2;
+}
+
+#tray_container {
+  left: 7px;
+  top: 146px;
+  width: 540px;
+  height: 380px;
+}
+
+#tray_background {
+  width: 540px;
+  height: 380px;
+  --color: #f6ebd7ff;
+}
+
+#tray_title {
+  left: 12px;
+  top: 10px;
+  width: 60px;
+  height: 22px;
+}
+
+#tray_summary {
+  left: 12px;
+  top: 34px;
+  width: 510px;
+  height: 30px;
+}
+
+#tray_group_list {
+  left: 10px;
+  top: 59px;
+  width: 526px;
+  height: 310px;
+}
+
+#tray_group_template {
+  width: 506px;
+  height: 89px;
+  --color: #efe1c400;
+}
+
+#tray_group_title {
+  left: 10px;
+  top: 7px;
+  width: 115px;
+  height: 17px;
+}
+
+#tray_group_grid {
+  left: 10px;
+  top: 30px;
+  width: 486px;
+  height: 50px;
+}
+
+#tray_tile_template {
+  width: 50px;
+  height: 50px;
+}
+
+.background3 {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 48px;
+}
+
+.border3 {
+  width: 50px;
+  height: 50px;
+}
+
+.bitmap2 {
+  left: 5px;
+  top: 5px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+.background4 {
+  width: 50px;
+  height: 50px;
+}
+
+.static-bitmap3 {
+  left: 2px;
+  top: 2px;
+  width: 14px;
+  height: 14px;
+}
+
+.static-bitmap4 {
+  left: 31px;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#habbicon_popup_layer {
+  top: 102px;
+  width: 560px;
+  height: 428px;
+}
+
+#habbicon_item_popup {
+  left: 190px;
+  top: 210px;
+  width: 180px;
+  height: 136px;
+}
+
+#habbicon_popup_background {
+  width: 180px;
+  height: 121px;
+}
+
+#habbicon_popup_content_list {
+  top: 6px;
+  width: 180px;
+  height: 108px;
+}
+
+#habbicon_popup_title {
+  left: 8px;
+  width: 164px;
+  height: 17px;
+}
+
+#habbicon_popup_description {
+  left: 12px;
+  top: 22px;
+  width: 156px;
+  height: 20px;
+}
+
+#habbicon_popup_action_row {
+  top: 47px;
+  width: 180px;
+  height: 28px;
+}
+
+#habbicon_popup_action_button {
+  left: 12px;
+  width: 156px;
+  height: 28px;
+  min-width: 156px;
+  max-width: 156px;
+}
+
+#habbicon_popup_bottom_bar {
+  top: 80px;
+  width: 180px;
+  height: 38px;
+  background-color: #efefef00;
+  opacity: 0;
+}
+
+.itemlist-vertical4 {
+  left: 12px;
+  width: 79px;
+  height: 38px;
+}
+
+#habbicon_popup_credits_row {
+  width: 79px;
+  height: 18px;
+}
+
+#habbicon_popup_price {
+  top: 1px;
+  width: 59px;
+  height: 17px;
+}
+
+.container4 {
+  left: 63px;
+  width: 16px;
+  height: 18px;
+}
+
+#habbicon_popup_currency_icon {
+  width: 16px;
+  height: 16px;
+}
+
+#habbicon_popup_activity_points_row {
+  top: 20px;
+  width: 79px;
+  height: 18px;
+}
+
+#habbicon_popup_activity_points {
+  top: 1px;
+  width: 59px;
+  height: 17px;
+}
+
+.container5 {
+  left: 63px;
+  width: 16px;
+  height: 18px;
+}
+
+#habbicon_popup_activity_points_icon {
+  width: 16px;
+  height: 16px;
+}
+
+#habbicon_popup_buy_button {
+  left: 99px;
+  top: 5px;
+  width: 57px;
+  height: 28px;
+  min-width: 57px;
+  max-width: 57px;
+}
+
+#pointer_crossover {
+  left: 84px;
+  top: 119px;
+  width: 13px;
+  height: 2px;
+  background-color: #efefefff;
+}
+
+#habbicon_popup_pointer {
+  left: 83px;
+  top: 121px;
+  width: 15px;
+  height: 15px;
+}
+
+.shape7 {
+  top: -8px;
+  width: 15px;
+  height: 15px;
+}
+</style>

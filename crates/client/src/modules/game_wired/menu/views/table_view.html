@@ -1,0 +1,167 @@
+<div theme="classic" id="table_container" class="absolute skin-3" params="use_parent_graphic_context">
+  <ui-border id="table_border" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-itemlist id="table_contents" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-itemlist-horizontal id="table_titlerow" class="skin-3" params="use_parent_graphic_context">
+        <span id="column_name" class="skin-3 weight-bold" params="use_parent_graphic_context" leading="0" margin_left="4" margin_right="4" mouse_wheel_enabled="false" spacing="0">col1</span>
+      </ui-itemlist-horizontal>
+      <ui-background id="splitter" class="skin-3" params="use_parent_graphic_context"/>
+      <ui-scrollable-itemlist-vertical id="table_items" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <div id="top_spacer" class="skin-3" params="use_parent_graphic_context"/>
+        <ui-itemlist-horizontal id="table_row" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech">
+          <ui-region id="table_element" class="skin-3" params="input_event_processor use_parent_graphic_context" interactive_cursor_disabled="true" tool_tip_delay="0">
+            <ui-border id="highlight_border" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden/>
+            <span id="element_text" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" margin_left="4" margin_right="4" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">elem1</span>
+            <input id="element_input" class="skin-3 fill" params="input_event_processor relative_horizontal_scale_strech" hidden leading="0" spacing="0"/>
+            <ui-region id="link_container" class="skin-3" params="relative_horizontal_scale_center resize_to_accommodate_children on_resize_align_center input_event_processor use_parent_graphic_context bound_to_parent_rect" hidden>
+              <span id="element_link" class="skin-3 underline" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0" text_color="0xee"/>
+            </ui-region>
+            <ui-region id="extra_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+              <img id="extra_button_bitmap" src="icons_info_grey" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+          </ui-region>
+        </ui-itemlist-horizontal>
+        <div id="bottom_spacer" class="skin-3" params="use_parent_graphic_context"/>
+      </ui-scrollable-itemlist-vertical>
+    </ui-itemlist>
+    <div id="empty_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="nothing_to_display_text" class="skin-3" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.table.empty}</span>
+    </div>
+  </ui-border>
+</div>
+
+<style>
+#table_container {
+  width: 472px;
+  height: 177px;
+}
+
+#table_border {
+  width: 472px;
+  height: 177px;
+}
+
+#table_contents {
+  left: 5px;
+  top: 5px;
+  width: 462px;
+  height: 167px;
+}
+
+#table_titlerow {
+  width: 440px;
+  height: 23px;
+  min-height: 23px;
+  max-height: 23px;
+}
+
+#column_name {
+  top: 2px;
+  width: 100px;
+  height: 17px;
+}
+
+#splitter {
+  top: 23px;
+  width: 440px;
+  height: 1px;
+  background-color: #00000050;
+}
+
+#table_items {
+  top: 24px;
+  width: 462px;
+  height: 143px;
+}
+
+#top_spacer {
+  width: 0;
+  height: 0;
+}
+
+#table_row {
+  width: 440px;
+  height: 20px;
+  min-height: 20px;
+  max-height: 20px;
+  background-color: #eaeaeaff;
+}
+
+#table_element {
+  width: 101px;
+  height: 20px;
+  min-height: 20px;
+  max-height: 20px;
+}
+
+#highlight_border {
+  left: 2px;
+  top: 1px;
+  width: 97px;
+  height: 17px;
+  min-height: 17px;
+  --color: #4fbce300;
+  opacity: 0.4;
+}
+
+#element_text {
+  top: 1px;
+  width: 101px;
+  height: 17px;
+  min-height: 17px;
+}
+
+#element_input {
+  left: 5px;
+  top: 1px;
+  width: 91px;
+  height: 18px;
+  min-height: 18px;
+}
+
+#link_container {
+  left: 48px;
+  top: 1px;
+  width: 4px;
+  height: 17px;
+  min-height: 17px;
+  max-height: 17px;
+}
+
+#element_link {
+  width: 4px;
+  height: 17px;
+  min-height: 17px;
+}
+
+#extra_button {
+  left: 78px;
+  width: 20px;
+  height: 20px;
+}
+
+#extra_button_bitmap {
+  width: 20px;
+  height: 20px;
+}
+
+#bottom_spacer {
+  top: 20px;
+  width: 0;
+  height: 0;
+}
+
+#empty_container {
+  top: 29px;
+  width: 472px;
+  height: 148px;
+}
+
+#nothing_to_display_text {
+  left: 183px;
+  top: 65px;
+  width: 107px;
+  height: 17px;
+  min-height: 17px;
+  color: #333333;
+}
+</style>

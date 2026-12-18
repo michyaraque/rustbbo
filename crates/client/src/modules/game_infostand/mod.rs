@@ -7,6 +7,7 @@ mod pet_view;
 mod training;
 mod user;
 mod user_view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{PetCommands, PetInfo, RelationshipStatusInfo, parse_user_badges};
@@ -37,7 +38,7 @@ pub struct Infostand {
 }
 
 impl ModuleDef<Client> for Infostand {
-    const MANIFEST: Manifest = Manifest::new("game_infostand")
+    const MANIFEST: Manifest = Manifest::new("game_infostand").views(views::VIEWS)
         .describe("Furniture and user info stands")
         .deps(&["game_furni"])
         .packets(&["UserBadges", "RelationshipStatusInfo", "PetInfo", "PetCommands"])

@@ -1,0 +1,21 @@
+state.default {
+  --layout: pointer_down;
+  --template: default_pointer_down;
+}
+
+layout.pointer_down {
+}
+
+layout.pointer_down .pointer {
+  width: 13px;
+  height: 9px;
+  --horizontal: center;
+}
+
+template.default_pointer_down {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_pointer_down .pointer {
+  --source: 10px 230px 13px 9px;
+}

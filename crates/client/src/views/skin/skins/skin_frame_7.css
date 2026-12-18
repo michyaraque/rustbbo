@@ -1,0 +1,141 @@
+state.default {
+  --layout: frame_7;
+  --template: default_frame_7;
+}
+
+layout.null {
+}
+
+layout.null .null {
+  width: 10px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.frame_7 {
+}
+
+layout.frame_7 .top_left {
+  width: 10px;
+  height: 33px;
+}
+
+layout.frame_7 .top_center {
+  left: 10px;
+  width: 44px;
+  height: 33px;
+  --horizontal: stretch;
+}
+
+layout.frame_7 .top_right {
+  left: 54px;
+  width: 10px;
+  height: 33px;
+  --horizontal: move;
+}
+
+layout.frame_7 .center_left {
+  top: 33px;
+  width: 10px;
+  height: 21px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_7 .center_center {
+  left: 10px;
+  top: 33px;
+  width: 44px;
+  height: 21px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_7 .center_right {
+  left: 54px;
+  top: 33px;
+  width: 10px;
+  height: 21px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_7 .bottom_left {
+  top: 54px;
+  width: 10px;
+  height: 10px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_7 .bottom_center {
+  left: 10px;
+  top: 54px;
+  width: 44px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_7 .bottom_right {
+  left: 54px;
+  top: 54px;
+  width: 10px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_7 .spacer {
+  left: 63px;
+  top: 72px;
+  width: 1px;
+  height: 1px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.default_frame_7 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_frame_7 .top_left {
+  --source: 10px 10px 10px 33px;
+}
+
+template.default_frame_7 .top_center {
+  --source: 20px 10px 6px 33px;
+}
+
+template.default_frame_7 .top_right {
+  --source: 26px 10px 10px 33px;
+}
+
+template.default_frame_7 .center_left {
+  --source: 10px 43px 10px 12px;
+}
+
+template.default_frame_7 .center_center {
+  --source: 20px 43px 6px 12px;
+}
+
+template.default_frame_7 .center_right {
+  --source: 26px 43px 10px 12px;
+}
+
+template.default_frame_7 .bottom_left {
+  --source: 10px 55px 10px 10px;
+}
+
+template.default_frame_7 .bottom_center {
+  --source: 20px 55px 6px 10px;
+}
+
+template.default_frame_7 .bottom_right {
+  --source: 26px 55px 10px 10px;
+}

@@ -1,0 +1,492 @@
+state.default {
+  --layout: scrollbar_horizontal_black;
+  --template: null;
+}
+
+state.default {
+  --layout: scrollbar_vertical_black;
+  --template: null;
+}
+
+state.default {
+  --layout: scrollbar_button_up_black;
+  --template: button_up_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_button_up_black;
+  --template: button_up_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_button_up_black;
+  --template: button_up_passive_black;
+}
+
+state.default {
+  --layout: scrollbar_button_down_black;
+  --template: button_down_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_button_down_black;
+  --template: button_down_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_button_down_black;
+  --template: button_down_passive_black;
+}
+
+state.default {
+  --layout: scrollbar_button_left_black;
+  --template: button_left_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_button_left_black;
+  --template: button_left_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_button_left_black;
+  --template: button_left_passive_black;
+}
+
+state.default {
+  --layout: scrollbar_button_right_black;
+  --template: button_right_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_button_right_black;
+  --template: button_right_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_button_right_black;
+  --template: button_right_passive_black;
+}
+
+state.default {
+  --layout: scrollbar_lift_horizontal_black;
+  --template: lift_horizontal_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_lift_horizontal_black;
+  --template: lift_horizontal_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_lift_horizontal_black;
+  --template: lift_horizontal_disabled_black;
+}
+
+state.default {
+  --layout: scrollbar_lift_vertical_black;
+  --template: lift_vertical_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_lift_vertical_black;
+  --template: lift_vertical_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_lift_vertical_black;
+  --template: lift_vertical_disabled_black;
+}
+
+state.default {
+  --layout: scrollbar_track_horizontal_black;
+  --template: track_hor_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_track_horizontal_black;
+  --template: track_hor_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_track_horizontal_black;
+  --template: track_hor_passive_black;
+}
+
+state.default {
+  --layout: scrollbar_track_vertical_black;
+  --template: track_ver_default_black;
+}
+
+state.pressed {
+  --layout: scrollbar_track_vertical_black;
+  --template: track_ver_pressed_black;
+}
+
+state.disabled {
+  --layout: scrollbar_track_vertical_black;
+  --template: track_ver_passive_black;
+}
+
+layout.scrollbar_horizontal_black {
+}
+
+layout.scrollbar_horizontal_black .track {
+  width: 29px;
+  height: 17px;
+  --horizontal: stretch;
+}
+
+layout.scrollbar_vertical_black {
+}
+
+layout.scrollbar_vertical_black .track {
+  width: 17px;
+  height: 29px;
+  --vertical: stretch;
+}
+
+layout.scrollbar_track_horizontal_black {
+}
+
+layout.scrollbar_track_horizontal_black .track {
+  width: 1px;
+  height: 17px;
+  --horizontal: stretch;
+}
+
+layout.scrollbar_track_vertical_black {
+}
+
+layout.scrollbar_track_vertical_black .track {
+  width: 17px;
+  height: 1px;
+  --vertical: stretch;
+}
+
+layout.scrollbar_button_up_black {
+}
+
+layout.scrollbar_button_up_black .button {
+  width: 17px;
+  height: 16px;
+}
+
+layout.scrollbar_button_down_black {
+}
+
+layout.scrollbar_button_down_black .button {
+  width: 17px;
+  height: 16px;
+}
+
+layout.scrollbar_button_left_black {
+}
+
+layout.scrollbar_button_left_black .button {
+  width: 16px;
+  height: 17px;
+}
+
+layout.scrollbar_button_right_black {
+}
+
+layout.scrollbar_button_right_black .button {
+  width: 16px;
+  height: 17px;
+}
+
+layout.scrollbar_lift_horizontal_black {
+}
+
+layout.scrollbar_lift_horizontal_black .lft {
+  width: 2px;
+  height: 17px;
+}
+
+layout.scrollbar_lift_horizontal_black .cnt {
+  left: 2px;
+  width: 20px;
+  height: 17px;
+  --horizontal: stretch;
+}
+
+layout.scrollbar_lift_horizontal_black .rgt {
+  left: 22px;
+  width: 2px;
+  height: 17px;
+  --horizontal: move;
+}
+
+layout.scrollbar_lift_horizontal_black .grd {
+  left: 8px;
+  top: 5px;
+  width: 10px;
+  height: 7px;
+  --horizontal: tiled;
+}
+
+layout.scrollbar_lift_vertical_black {
+}
+
+layout.scrollbar_lift_vertical_black .top {
+  width: 17px;
+  height: 2px;
+}
+
+layout.scrollbar_lift_vertical_black .mid {
+  top: 2px;
+  width: 17px;
+  height: 20px;
+  --vertical: stretch;
+}
+
+layout.scrollbar_lift_vertical_black .btm {
+  top: 22px;
+  width: 17px;
+  height: 2px;
+  --vertical: move;
+}
+
+layout.scrollbar_lift_vertical_black .grd {
+  left: 5px;
+  top: 7px;
+  width: 7px;
+  height: 10px;
+  --vertical: tiled;
+}
+
+template.null {
+}
+
+template.button_up_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_up_default_black .button {
+  --source: 192px 100px 17px 16px;
+}
+
+template.button_up_passive_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_up_passive_black .button {
+  --source: 228px 100px 17px 16px;
+}
+
+template.button_up_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_up_pressed_black .button {
+  --source: 210px 100px 17px 16px;
+}
+
+template.button_down_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_down_default_black .button {
+  --source: 192px 116px 17px 16px;
+}
+
+template.button_down_passive_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_down_passive_black .button {
+  --source: 228px 116px 17px 16px;
+}
+
+template.button_down_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_down_pressed_black .button {
+  --source: 210px 116px 17px 16px;
+}
+
+template.button_left_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_left_default_black .button {
+  --source: 246px 100px 16px 17px;
+}
+
+template.button_left_passive_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_left_passive_black .button {
+  --source: 279px 100px 16px 17px;
+}
+
+template.button_left_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_left_pressed_black .button {
+  --source: 246px 118px 16px 17px;
+}
+
+template.button_right_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_right_default_black .button {
+  --source: 262px 100px 16px 17px;
+}
+
+template.button_right_passive_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_right_passive_black .button {
+  --source: 295px 100px 16px 17px;
+}
+
+template.button_right_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.button_right_pressed_black .button {
+  --source: 262px 118px 16px 17px;
+}
+
+template.lift_vertical_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_vertical_default_black .top {
+  --source: 312px 100px 17px 2px;
+}
+
+template.lift_vertical_default_black .mid {
+  --source: 312px 102px 17px 1px;
+}
+
+template.lift_vertical_default_black .btm {
+  --source: 312px 122px 17px 2px;
+}
+
+template.lift_vertical_default_black .grd {
+  --source: 317px 107px 7px 10px;
+}
+
+template.lift_vertical_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_vertical_pressed_black .top {
+  --source: 331px 100px 17px 2px;
+}
+
+template.lift_vertical_pressed_black .mid {
+  --source: 331px 102px 17px 1px;
+}
+
+template.lift_vertical_pressed_black .btm {
+  --source: 331px 122px 17px 2px;
+}
+
+template.lift_vertical_pressed_black .grd {
+  --source: 336px 107px 7px 10px;
+}
+
+template.lift_vertical_disabled_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_horizontal_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_horizontal_default_black .lft {
+  --source: 350px 100px 2px 17px;
+}
+
+template.lift_horizontal_default_black .cnt {
+  --source: 352px 100px 1px 17px;
+}
+
+template.lift_horizontal_default_black .rgt {
+  --source: 372px 100px 2px 17px;
+}
+
+template.lift_horizontal_default_black .grd {
+  --source: 358px 105px 10px 7px;
+}
+
+template.lift_horizontal_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.lift_horizontal_pressed_black .lft {
+  --source: 350px 119px 2px 17px;
+}
+
+template.lift_horizontal_pressed_black .cnt {
+  --source: 352px 119px 1px 17px;
+}
+
+template.lift_horizontal_pressed_black .rgt {
+  --source: 372px 119px 2px 17px;
+}
+
+template.lift_horizontal_pressed_black .grd {
+  --source: 358px 124px 10px 7px;
+}
+
+template.lift_horizontal_disabled_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_default_black .track {
+  --source: 312px 125px 17px 1px;
+}
+
+template.track_ver_passive_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_passive_black .track {
+  --source: 312px 125px 17px 1px;
+}
+
+template.track_ver_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_ver_pressed_black .track {
+  --source: 331px 125px 17px 1px;
+}
+
+template.track_hor_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_hor_default_black .track {
+  --source: 375px 100px 1px 17px;
+}
+
+template.track_hor_passive_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_hor_passive_black .track {
+  --source: 375px 119px 1px 17px;
+}
+
+template.track_hor_pressed_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.track_hor_pressed_black .track {
+  --source: 375px 100px 1px 17px;
+}

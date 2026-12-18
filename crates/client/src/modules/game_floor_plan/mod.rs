@@ -10,6 +10,7 @@ mod preview;
 mod sprites;
 mod tools;
 mod view;
+mod views;
 
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
@@ -120,7 +121,7 @@ impl Default for FloorPlanEditor {
 }
 
 impl ModuleDef<Client> for FloorPlanEditor {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Floor plan editor for the room heightmap, door and thickness settings")
         .autoload(40)
         .packets(&[

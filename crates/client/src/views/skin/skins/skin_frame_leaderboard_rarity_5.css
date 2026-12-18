@@ -1,0 +1,132 @@
+state.default {
+  --layout: frame_leaderboard;
+  --template: default_frame_leaderboard_rarity_5;
+}
+
+layout.null {
+}
+
+layout.null .null {
+  width: 10px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.frame_leaderboard {
+}
+
+layout.frame_leaderboard .top_left {
+  width: 96px;
+  height: 87px;
+}
+
+layout.frame_leaderboard .top_center {
+  left: 96px;
+  width: 1px;
+  height: 87px;
+  --horizontal: stretch;
+}
+
+layout.frame_leaderboard .top_right {
+  left: 97px;
+  width: 96px;
+  height: 87px;
+  --horizontal: move;
+}
+
+layout.frame_leaderboard .center_left {
+  top: 87px;
+  width: 96px;
+  height: 1px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_leaderboard .center_center {
+  left: 96px;
+  top: 87px;
+  width: 1px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_leaderboard .center_right {
+  left: 97px;
+  top: 87px;
+  width: 96px;
+  height: 1px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.frame_leaderboard .bottom_left {
+  top: 88px;
+  width: 96px;
+  height: 42px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_leaderboard .bottom_center {
+  left: 96px;
+  top: 88px;
+  width: 1px;
+  height: 42px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.frame_leaderboard .bottom_right {
+  left: 97px;
+  top: 88px;
+  width: 96px;
+  height: 42px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.default_frame_leaderboard_rarity_5 {
+  --image: ubuntu_frame_leaderboard_rarity_5_png;
+}
+
+template.default_frame_leaderboard_rarity_5 .top_left {
+  --source: 0 0 96px 87px;
+}
+
+template.default_frame_leaderboard_rarity_5 .top_center {
+  --source: 96px 0 1px 87px;
+}
+
+template.default_frame_leaderboard_rarity_5 .top_right {
+  --source: 97px 0 96px 87px;
+}
+
+template.default_frame_leaderboard_rarity_5 .center_left {
+  --source: 0 87px 96px 1px;
+}
+
+template.default_frame_leaderboard_rarity_5 .center_center {
+  --source: 96px 87px 1px 1px;
+}
+
+template.default_frame_leaderboard_rarity_5 .center_right {
+  --source: 97px 87px 96px 1px;
+}
+
+template.default_frame_leaderboard_rarity_5 .bottom_left {
+  --source: 0 88px 96px 42px;
+}
+
+template.default_frame_leaderboard_rarity_5 .bottom_center {
+  --source: 96px 88px 1px 42px;
+}
+
+template.default_frame_leaderboard_rarity_5 .bottom_right {
+  --source: 97px 88px 96px 42px;
+}

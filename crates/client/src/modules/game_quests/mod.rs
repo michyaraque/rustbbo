@@ -7,6 +7,7 @@ mod nodes;
 mod panel;
 mod progress;
 mod tracker;
+mod views;
 
 use std::sync::Arc;
 
@@ -44,7 +45,7 @@ pub struct Quests {
 }
 
 impl ModuleDef<Client> for Quests {
-    const MANIFEST: Manifest = Manifest::new("game_quests")
+    const MANIFEST: Manifest = Manifest::new("game_quests").views(views::VIEWS)
         .describe("Quest list, details, in-room tracker and completion dialog")
         .autoload(41)
         .layer(110)

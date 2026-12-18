@@ -1,0 +1,125 @@
+state.default {
+  --layout: illumina_light_border_sunk;
+  --template: illumina_light_border_sunk_template;
+}
+
+layout.illumina_light_border_sunk {
+}
+
+layout.illumina_light_border_sunk .top_left {
+  width: 12px;
+  height: 14px;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .top_center {
+  left: 12px;
+  width: 12px;
+  height: 14px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .top_right {
+  left: 24px;
+  width: 6px;
+  height: 14px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .center_left {
+  top: 14px;
+  width: 8px;
+  height: 12px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .center_center {
+  left: 8px;
+  top: 14px;
+  width: 21px;
+  height: 12px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .center_right {
+  left: 29px;
+  top: 14px;
+  width: 1px;
+  height: 12px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .bottom_left {
+  top: 26px;
+  width: 8px;
+  height: 4px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .bottom_center {
+  left: 8px;
+  top: 26px;
+  width: 18px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_sunk .bottom_right {
+  left: 26px;
+  top: 26px;
+  width: 4px;
+  height: 4px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_light_border_sunk_template {
+  --image: illumina_light_border_sunk_png;
+}
+
+template.illumina_light_border_sunk_template .top_left {
+  --source: 0 0 12px 14px;
+}
+
+template.illumina_light_border_sunk_template .top_center {
+  --source: 12px 0 12px 14px;
+}
+
+template.illumina_light_border_sunk_template .top_right {
+  --source: 24px 0 6px 14px;
+}
+
+template.illumina_light_border_sunk_template .center_left {
+  --source: 0 14px 8px 12px;
+}
+
+template.illumina_light_border_sunk_template .center_center {
+  --source: 8px 14px 21px 12px;
+}
+
+template.illumina_light_border_sunk_template .center_right {
+  --source: 29px 14px 1px 12px;
+}
+
+template.illumina_light_border_sunk_template .bottom_left {
+  --source: 0 26px 8px 4px;
+}
+
+template.illumina_light_border_sunk_template .bottom_center {
+  --source: 8px 26px 18px 4px;
+}
+
+template.illumina_light_border_sunk_template .bottom_right {
+  --source: 26px 26px 4px 4px;
+}

@@ -1,0 +1,103 @@
+<ui-border theme="classic" id="settings_brdr" class="absolute skin-6">
+  <span id="settings_title" class="u-regular text" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${toolbar.chat.settings.title}</span>
+  <div id="line" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <span id="chat_settings_info" class="skin-100 u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${toolbar.chat.settings.info}</span>
+  <ui-itemlist-vertical id="chat_settings_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" scale_to_fit_items="true" spacing="4">
+    <span id="chat_mode_label" class="skin-100 u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${toolbar.chat.settings.mode}</span>
+    <select id="chat_mode" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech"/>
+    <span id="chat_bubble_width_label" class="skin-100 u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${toolbar.chat.settings.bubble_width}</span>
+    <select id="chat_bubble_width" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech"/>
+    <span id="chat_scroll_speed_label" class="skin-100 u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${toolbar.chat.settings.scroll_speed}</span>
+    <select id="chat_scroll_speed" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech"/>
+  </ui-itemlist-vertical>
+  <button id="back_btn" class="skin-3" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_vertical_scale_move expand_to_accommodate_children">${widget.memenu.back}</button>
+</ui-border>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+#settings_brdr {
+  left: 1px;
+  top: 1px;
+  width: 257px;
+  height: 269px;
+  --color: #79756e00;
+}
+
+#settings_title {
+  left: 56px;
+  top: 5px;
+  width: 144px;
+  height: 17px;
+}
+
+#line {
+  left: 10px;
+  top: 24px;
+  width: 237px;
+  height: 1px;
+  background-color: #2f2f2fff;
+}
+
+#chat_settings_info {
+  left: 10px;
+  top: 33px;
+  width: 237px;
+  height: 32px;
+}
+
+#chat_settings_list {
+  left: 10px;
+  top: 70px;
+  width: 237px;
+  height: 143px;
+}
+
+#chat_mode_label {
+  width: 237px;
+  height: 17px;
+}
+
+#chat_mode {
+  top: 21px;
+  width: 237px;
+  height: 24px;
+}
+
+#chat_bubble_width_label {
+  top: 49px;
+  width: 237px;
+  height: 17px;
+}
+
+#chat_bubble_width {
+  top: 70px;
+  width: 237px;
+  height: 24px;
+}
+
+#chat_scroll_speed_label {
+  top: 98px;
+  width: 237px;
+  height: 17px;
+}
+
+#chat_scroll_speed {
+  top: 119px;
+  width: 237px;
+  height: 24px;
+}
+
+#back_btn {
+  left: 10px;
+  top: 229px;
+  width: 60px;
+  height: 28px;
+  min-width: 60px;
+  max-width: 60px;
+  min-height: 28px;
+  max-height: 28px;
+}
+</style>

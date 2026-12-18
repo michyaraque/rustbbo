@@ -1,0 +1,328 @@
+<div theme="classic" id="container" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <label class="skin-3 u-italic label1" params="use_parent_graphic_context" hidden>${catalog_selectproduct}</label>
+  <div id="productViewWidget" class="skin-2" tags="E" params="use_parent_graphic_context"/>
+  <div id="itemGridWidget" class="skin-6" tags="E" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+  <div id="colourGridWidget" class="skin-6" tags="E" params="use_parent_graphic_context relative_vertical_scale_move" hidden/>
+  <div id="purchaseWidget" class="skin-102" params="use_parent_graphic_context relative_vertical_scale_move"/>
+  <div id="activityPointDisplayWidget" params=""/>
+  <div id="specialInfoWidget" params="use_parent_graphic_context"/>
+  <div id="limitedItemWidget" params="">
+    <ui-widget id="unique_item_overlay_container" params="resize_to_accommodate_children use_parent_graphic_context" widget_type="limited_item_overlay_supply"/>
+  </div>
+  <div id="soldLtdItemsWidget" class="skin-3" params="relative_vertical_scale_move"/>
+  <div id="spinnerWidget" class="skin-103" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_move 0x4000">
+    <span id="text_header" class="skin-3 text" params="use_parent_graphic_context" hidden leading="0" margin_right="4" mouse_wheel_enabled="false" spacing="0">${catalog.bundlewidget.spinner.select.amount}</span>
+    <ui-container-button id="button_less" class="skin-3" hidden>
+      <ui-icon id="icon_less" class="skin-7 icon" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <ui-container-button id="button_more" class="skin-3" hidden>
+      <ui-icon id="icon_more" class="skin-6 icon" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <div id="quantitySelection" class="skin-3" params="use_parent_graphic_context">
+      <span id="quantityLabel" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" margin_right="4" mouse_wheel_enabled="false" spacing="0">${catalog.bundlewidget.quantity}</span>
+      <ui-border id="discountContainer" class="skin-3" params="use_parent_graphic_context" hidden>
+        <img id="thumbStar" src="catalogue_bundle_star" class="skin-3" params="" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="promo.info" class="skin-3 italic text1" params="use_parent_graphic_context" auto_size="left" leading="0" margin_right="4" mouse_wheel_enabled="false" spacing="0">${shop.bonus.items.count}</span>
+      </ui-border>
+      <ui-border id="quantityInput" params="use_parent_graphic_context">
+        <input id="text_value" class="skin-3 u-small icon" value="1" leading="0" margin_right="4" mouse_wheel_enabled="false" restrict="0123456789" spacing="0"/>
+      </ui-border>
+    </div>
+  </div>
+  <div id="totalPriceWidget" class="skin-103" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_move 0x4000">
+    <span class="skin-3 text text2" params="use_parent_graphic_context" auto_size="left" leading="0" margin_right="4" mouse_wheel_enabled="false" spacing="0">${catalog.bundlewidget.price}</span>
+    <ui-itemlist-horizontal id="totalprice_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right" resize_on_item_update="true">
+      <div id="total_left" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+        <span name="text" class="skin-3 weight-bold text-2 text3" params="use_parent_graphic_context" auto_size="left" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <ui-background name="strike" class="skin-3 background background1" params="use_parent_graphic_context"/>
+      </div>
+      <span id="amount_text_left" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+      <ui-icon id="currency_indicator_bitmap_left" class="skin-34" params="use_parent_graphic_context"/>
+      <span id="plus" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" margin_left="-2" mouse_wheel_enabled="false" spacing="0">+</span>
+      <div id="total_right" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+        <span name="text" class="skin-3 weight-bold text-2 text4" params="use_parent_graphic_context" auto_size="left" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <ui-background name="strike" class="skin-3 background background2" params="use_parent_graphic_context"/>
+      </div>
+      <span id="amount_text_right" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+      <ui-icon id="currency_indicator_bitmap_right" class="skin-34" params="use_parent_graphic_context"/>
+    </ui-itemlist-horizontal>
+  </div>
+  <div id="builderWidget" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+.text {
+  --color: #00000000;
+  color: #666666;
+}
+
+.icon {
+  --color: #00000000;
+}
+
+.text-2 {
+  color: #999999;
+}
+
+.background {
+  background-color: #ff0000ff;
+}
+
+#container {
+  width: 360px;
+  height: 460px;
+  --color: #ff00ffff;
+}
+
+.label1 {
+  left: 2px;
+  top: 243px;
+  width: 122px;
+  height: 17px;
+  color: #666666;
+}
+
+#productViewWidget {
+  width: 360px;
+  height: 240px;
+}
+
+#itemGridWidget {
+  top: 245px;
+  width: 360px;
+  height: 155px;
+}
+
+#colourGridWidget {
+  left: 182px;
+  top: 245px;
+  width: 176px;
+  height: 155px;
+}
+
+#purchaseWidget {
+  top: 430px;
+  width: 360px;
+  height: 30px;
+}
+
+#activityPointDisplayWidget {
+  left: 182px;
+  top: 2px;
+  width: 175px;
+  height: 25px;
+}
+
+#specialInfoWidget {
+  left: 109px;
+  top: 20px;
+  width: 142px;
+  height: 73px;
+}
+
+#limitedItemWidget {
+  left: 186px;
+  top: 5px;
+  width: 174px;
+  height: 35px;
+}
+
+#unique_item_overlay_container {
+  width: 200px;
+  height: 40px;
+}
+
+#soldLtdItemsWidget {
+  top: 425px;
+  width: 360px;
+  height: 30px;
+}
+
+#spinnerWidget {
+  top: 405px;
+  width: 200px;
+  height: 25px;
+}
+
+#text_header {
+  left: 7px;
+  top: 5px;
+  width: 100px;
+  height: 15px;
+  max-width: 100px;
+}
+
+#button_less {
+  left: 139px;
+  top: 13px;
+  width: 14px;
+  height: 14px;
+}
+
+#icon_less {
+  left: 2px;
+  top: 4px;
+  width: 13px;
+  height: 12px;
+}
+
+#button_more {
+  left: 139px;
+  top: -1px;
+  width: 14px;
+  height: 15px;
+}
+
+#icon_more {
+  left: 2px;
+  top: 4px;
+  width: 11px;
+  height: 11px;
+}
+
+#quantitySelection {
+  width: 200px;
+  height: 25px;
+}
+
+#quantityLabel {
+  top: 3px;
+  width: 100px;
+  height: 17px;
+  max-width: 100px;
+}
+
+#discountContainer {
+  left: 65px;
+  width: 135px;
+  height: 25px;
+  --color: #92d27c00;
+}
+
+#thumbStar {
+  left: 108px;
+  top: -2px;
+  width: 30px;
+  height: 30px;
+}
+
+.text1 {
+  left: 28px;
+  top: 5px;
+  width: 82px;
+  height: 15px;
+  max-width: 82px;
+  --color: #00000000;
+  font-size: 10px;
+}
+
+#quantityInput {
+  left: 65px;
+  width: 30px;
+  height: 25px;
+}
+
+#text_value {
+  left: 3px;
+  top: 5px;
+  width: 22px;
+  height: 15px;
+}
+
+#totalPriceWidget {
+  left: 180px;
+  top: 405px;
+  width: 180px;
+  height: 25px;
+}
+
+.text2 {
+  left: 20px;
+  top: 3px;
+  width: 158px;
+  height: 17px;
+}
+
+#totalprice_container {
+  left: 85px;
+  top: 1px;
+  width: 92px;
+  height: 24px;
+}
+
+#total_left {
+  width: 10px;
+  height: 20px;
+}
+
+.text3 {
+  top: 3px;
+  width: 10px;
+  height: 17px;
+}
+
+.background1 {
+  top: 10px;
+  width: 10px;
+  height: 2px;
+}
+
+#amount_text_left {
+  left: 10px;
+  top: 3px;
+  width: 10px;
+  height: 17px;
+}
+
+#currency_indicator_bitmap_left {
+  left: 20px;
+  top: 1px;
+  width: 22px;
+  height: 22px;
+}
+
+#plus {
+  left: 42px;
+  top: 3px;
+  width: 8px;
+  height: 17px;
+}
+
+#total_right {
+  left: 50px;
+  width: 10px;
+  height: 20px;
+}
+
+.text4 {
+  top: 3px;
+  width: 10px;
+  height: 17px;
+}
+
+.background2 {
+  top: 10px;
+  width: 10px;
+  height: 2px;
+}
+
+#amount_text_right {
+  left: 60px;
+  top: 3px;
+  width: 10px;
+  height: 17px;
+}
+
+#currency_indicator_bitmap_right {
+  left: 70px;
+  top: 1px;
+  width: 22px;
+  height: 22px;
+}
+
+#builderWidget {
+  top: 400px;
+  width: 360px;
+  height: 60px;
+}
+</style>

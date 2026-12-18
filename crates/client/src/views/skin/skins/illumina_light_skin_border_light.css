@@ -1,0 +1,70 @@
+state.default {
+  --layout: illumina_light_border_light;
+  --template: illumina_light_border_light_template;
+}
+
+layout.illumina_light_border_light {
+}
+
+layout.illumina_light_border_light .top {
+  width: 9px;
+  height: 4px;
+  --horizontal: stretch;
+}
+
+layout.illumina_light_border_light .center {
+  top: 4px;
+  width: 9px;
+  height: 4px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.illumina_light_border_light .bottom_left {
+  top: 8px;
+  width: 4px;
+  height: 12px;
+  --vertical: move;
+}
+
+layout.illumina_light_border_light .bottom_center {
+  left: 4px;
+  top: 8px;
+  width: 1px;
+  height: 12px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.illumina_light_border_light .bottom_right {
+  left: 5px;
+  top: 8px;
+  width: 4px;
+  height: 12px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.illumina_light_border_light_template {
+  --image: illumina_light_border_light_png;
+}
+
+template.illumina_light_border_light_template .top {
+  --source: 0 0 9px 4px;
+}
+
+template.illumina_light_border_light_template .center {
+  --source: 0 4px 9px 4px;
+}
+
+template.illumina_light_border_light_template .bottom_left {
+  --source: 0 8px 4px 12px;
+}
+
+template.illumina_light_border_light_template .bottom_center {
+  --source: 4px 8px 1px 12px;
+}
+
+template.illumina_light_border_light_template .bottom_right {
+  --source: 5px 8px 4px 12px;
+}

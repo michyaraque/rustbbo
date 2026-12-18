@@ -1,0 +1,43 @@
+state.default {
+  --layout: button_checkbox_black;
+  --template: default_btn_mode_black;
+}
+
+state.active {
+  --layout: button_checkbox_black;
+  --template: default_btn_mode_black;
+}
+
+state.pressed {
+  --layout: button_checkbox_black;
+  --template: default_btn_mode_black;
+}
+
+state.selected {
+  --layout: button_checkbox_black;
+  --template: pressed_btn_mode_black;
+}
+
+layout.button_checkbox_black {
+}
+
+layout.button_checkbox_black .checkbox {
+  width: 15px;
+  height: 15px;
+}
+
+template.default_btn_mode_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_btn_mode_black .checkbox {
+  --source: 410px 100px 15px 15px;
+}
+
+template.pressed_btn_mode_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.pressed_btn_mode_black .checkbox {
+  --source: 410px 116px 15px 15px;
+}

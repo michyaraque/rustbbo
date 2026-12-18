@@ -1,0 +1,121 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${quests.completed.caption}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <img id="reward_icon" src="${image.library.questing.url}quest_doneicon.png" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <img id="campaign_reward_icon" src="${image.library.questing.url}ach_receive_star.png" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <img id="campaign_pic_bitmap" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <canvas id="twinkle_bitmap" params="use_parent_graphic_context"/>
+  <ui-html id="congrats_txt" class="weight-bold" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">${quests.completed.congrats}</ui-html>
+  <ui-html id="desc_txt" class="wrap html" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">desc_txt jhg kjh gjkhg kjh gjkh gkjh gkjh gkjh gkjhg kjhg kjh</ui-html>
+  <ui-html id="reward_txt" class="html" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_move" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">reward_txt</ui-html>
+  <ui-button-thick id="next_quest_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children">${quests.completed.next}</ui-button-thick>
+  <ui-region id="catalog_link_region" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">
+    <span id="catalog_link_txt" class="underline" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">catalog_link_txt</span>
+  </ui-region>
+  <ui-button-thick id="more_quests_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children">${quests.campaigncompleted.more}</ui-button-thick>
+</ui-window>
+
+<style>
+.html {
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.frame1 {
+  top: 5px;
+  width: 426px;
+  height: 215px;
+  --color: #418db0ff;
+}
+
+.background1 {
+  left: 1px;
+  width: 424px;
+  height: 120px;
+  background-color: #7d7da6ff;
+}
+
+#reward_icon {
+  left: 6px;
+  top: 10px;
+  width: 125px;
+  height: 114px;
+}
+
+#campaign_reward_icon {
+  left: 9px;
+  top: 5px;
+  width: 109px;
+  height: 109px;
+}
+
+#campaign_pic_bitmap {
+  left: 23px;
+  top: 25px;
+  width: 84px;
+  height: 72px;
+}
+
+#twinkle_bitmap {
+  left: 35px;
+  top: 30px;
+  width: 70px;
+  height: 70px;
+}
+
+#congrats_txt {
+  left: 138px;
+  top: 22px;
+  width: 283px;
+  height: 24px;
+  font-family: Ubuntu;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#desc_txt {
+  left: 139px;
+  top: 48px;
+  width: 282px;
+  height: 31px;
+}
+
+#reward_txt {
+  left: 138px;
+  top: 74px;
+  width: 291px;
+  height: 37px;
+}
+
+#next_quest_button {
+  left: 272px;
+  top: 141px;
+  width: 141px;
+  height: 29px;
+  min-width: 141px;
+  max-width: 141px;
+}
+
+#catalog_link_region {
+  left: 19px;
+  top: 145px;
+  width: 91px;
+  height: 18px;
+}
+
+#catalog_link_txt {
+  width: 91px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#more_quests_button {
+  left: 135px;
+  top: 141px;
+  width: 157px;
+  height: 29px;
+  min-width: 157px;
+  max-width: 157px;
+}
+</style>

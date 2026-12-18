@@ -1,0 +1,239 @@
+<ui-itemlist-vertical theme="classic" class="absolute itemlist-vertical1" params="use_parent_graphic_context" spacing="10">
+  <ui-border id="info_border" class="skin-1" params="input_event_processor use_parent_graphic_context">
+    <canvas id="home_icon" params="input_event_processor use_parent_graphic_context"/>
+    <ui-closebutton class="skin-1 fill closebutton1" tags="close" params="input_event_processor use_parent_graphic_context"/>
+    <ui-itemlist-vertical id="infostand_element_list" class="fill" params="use_parent_graphic_context" spacing="3">
+      <span id="name_text" params="use_parent_graphic_context relative_horizontal_scale_strech 0x2" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      <div id="images_spacer" class="container" params="use_parent_graphic_context"/>
+      <div id="description_container" params="use_parent_graphic_context">
+        <ui-border id="grey_bg" params="use_parent_graphic_context"/>
+        <ui-region id="avatar_image_profile_link" params="input_event_processor use_parent_graphic_context">
+          <img src="infostand_bot_info_bg" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-widget id="avatar_image" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context 0x2" avatar_image:cropped="true" avatar_image:direction="southwest" widget_type="avatar_image"/>
+        </ui-region>
+        <ui-widget id="badge" params="input_event_processor use_parent_graphic_context" badge_image:badge_id="BOT" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+      </div>
+      <div id="handitem_spacer" class="container" params="use_parent_graphic_context"/>
+      <span id="handitem_text" class="wrap text" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.handitem}</span>
+      <span id="description_text" class="wrap text" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0"/>
+      <span id="owner_text" class="text" params="use_parent_graphic_context" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.botowner}</span>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <div id="button_list" params="use_parent_graphic_context">
+    <ui-region name="whisper" class="region1" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button name="whisper" class="skin-1 button1" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.whisper}</button>
+    </ui-region>
+    <ui-region name="ignore" class="region2" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button name="ignore" class="skin-1 button2" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.ignore}</button>
+    </ui-region>
+    <ui-region name="unignore" class="region3" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button name="unignore" class="skin-1 button3" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.unignore}</button>
+    </ui-region>
+    <ui-region name="move" class="region4" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button name="move" class="skin-1 button4" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.move}</button>
+    </ui-region>
+    <ui-region name="rotate" class="region5" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button name="rotate" class="skin-1 button5" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.rotate}</button>
+    </ui-region>
+    <ui-region name="pick" class="region6" tags="CMD_BUTTON_REGION" params="input_event_processor use_parent_graphic_context">
+      <button name="pick" class="skin-1 button6" tags="CMD_BUTTON" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.pickup}</button>
+    </ui-region>
+  </div>
+</ui-itemlist-vertical>
+
+<style>
+.container {
+  background-color: #333333ff;
+}
+
+.text {
+  color: #ffffff;
+}
+
+.itemlist-vertical1 {
+  width: 1036px;
+  height: 400px;
+}
+
+#info_border {
+  width: 190px;
+  height: 350px;
+}
+
+#home_icon {
+  left: 8px;
+  top: 11px;
+  width: 16px;
+  height: 15px;
+}
+
+.closebutton1 {
+  left: 168px;
+  top: 6px;
+  width: 18px;
+  height: 16px;
+}
+
+#infostand_element_list {
+  left: 10px;
+  top: 10px;
+  width: 170px;
+  height: 330px;
+}
+
+#name_text {
+  width: 4px;
+  height: 4px;
+  background-color: #3d3d3d00;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#images_spacer {
+  top: 7px;
+  width: 170px;
+  height: 1px;
+}
+
+#description_container {
+  left: -16px;
+  top: 11px;
+  width: 193px;
+  height: 132px;
+  background-color: #6d6d6d00;
+}
+
+#grey_bg {
+  left: 16px;
+  width: 67px;
+  height: 130px;
+  --color: #66666600;
+}
+
+#avatar_image_profile_link {
+  left: 17px;
+  top: 2px;
+  width: 66px;
+  height: 127px;
+}
+
+.static-bitmap1 {
+  width: 66px;
+  height: 127px;
+}
+
+#avatar_image {
+  left: 16px;
+  top: 21px;
+  width: 34px;
+  height: 84px;
+}
+
+#badge {
+  left: 116px;
+  top: 21px;
+  width: 42px;
+  height: 42px;
+}
+
+#handitem_spacer {
+  top: 146px;
+  width: 170px;
+  height: 1px;
+}
+
+#handitem_text {
+  top: 150px;
+  width: 170px;
+  height: 17px;
+}
+
+#description_text {
+  top: 170px;
+  width: 170px;
+  height: 31px;
+}
+
+#owner_text {
+  top: 204px;
+  width: 126px;
+  height: 13px;
+}
+
+#button_list {
+  top: 360px;
+  width: 1800px;
+  height: 25px;
+}
+
+.region1 {
+  width: 100px;
+  height: 25px;
+}
+
+.button1 {
+  width: 145px;
+  height: 25px;
+  min-height: 22px;
+}
+
+.region2 {
+  left: 110px;
+  width: 100px;
+  height: 25px;
+}
+
+.button2 {
+  width: 137px;
+  height: 25px;
+  min-height: 22px;
+}
+
+.region3 {
+  left: 220px;
+  width: 100px;
+  height: 25px;
+}
+
+.button3 {
+  width: 149px;
+  height: 25px;
+  min-height: 22px;
+}
+
+.region4 {
+  left: 330px;
+  width: 132px;
+  height: 25px;
+}
+
+.button4 {
+  width: 132px;
+  height: 25px;
+  min-height: 22px;
+}
+
+.region5 {
+  left: 472px;
+  width: 139px;
+  height: 25px;
+}
+
+.button5 {
+  width: 139px;
+  height: 25px;
+  min-height: 22px;
+}
+
+.region6 {
+  left: 621px;
+  width: 137px;
+  height: 25px;
+}
+
+.button6 {
+  width: 137px;
+  height: 25px;
+  min-height: 22px;
+}
+</style>

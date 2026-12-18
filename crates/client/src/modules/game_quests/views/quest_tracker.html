@@ -1,0 +1,153 @@
+<div theme="classic" id="quest_tracker" class="absolute" params="mouse_dragging_trigger use_parent_graphic_context relative_horizontal_scale_move mouse_dragging_target">
+  <img id="quest_tracker_bg" src="${image.library.questing.url}quest_tracker_with_bar.png" params="" stretched_x="false" stretched_y="false"/>
+  <div id="content_cont" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <span id="quest_header_txt" class="weight-bold" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="-0.4" thickness="0">${quests.tracker.caption}</span>
+    <span id="desc_txt" class="wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">Search around hotel and locate this very valuable dino egg jhg jhg jhg jh gjhg jhg jhg jhg jh gjhg jhg jhg jhg jhg jhgjhgjh gjhg jh gjhg jh gjhg jhg jhg jhg jhg jhg</span>
+    <span id="more_info_txt" class="weight-bold underline" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${quests.tracker.moreinfo}</span>
+    <ui-region id="more_info_region" tags="FIT:questTrackerMoreInfo" params="input_event_processor use_parent_graphic_context"/>
+    <img id="quest_pic_bitmap" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <img id="success_pic_1" src="${image.library.questing.url}checkanim1.png" params="use_parent_graphic_context"/>
+    <img id="success_pic_2" src="${image.library.questing.url}checkanim2.png" params="use_parent_graphic_context"/>
+    <img id="success_pic_3" src="${image.library.questing.url}checkanim3.png" params="use_parent_graphic_context"/>
+    <img id="success_pic_4" src="${image.library.questing.url}checkanim4.png" params="use_parent_graphic_context"/>
+    <img id="success_pic_5" src="${image.library.questing.url}checkanim5.png" params="use_parent_graphic_context"/>
+    <img id="success_pic_6" src="${image.library.questing.url}checkanim6.png" params="use_parent_graphic_context"/>
+    <img id="prompt_pic_a" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <img id="prompt_pic_b" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <img id="prompt_pic_c" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <img id="prompt_pic_d" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+</div>
+
+<style>
+#quest_tracker {
+  width: 192px;
+  height: 132px;
+  --color: #00000000;
+}
+
+#quest_tracker_bg {
+  width: 192px;
+  height: 133px;
+}
+
+#content_cont {
+  width: 192px;
+  height: 132px;
+  background-color: #00000000;
+}
+
+#quest_header_txt {
+  left: 25px;
+  top: 2px;
+  width: 134px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#desc_txt {
+  left: 71px;
+  top: 27px;
+  width: 115px;
+  height: 61px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#more_info_txt {
+  left: 27px;
+  top: 109px;
+  width: 139px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #23c5ff;
+}
+
+#more_info_region {
+  left: 15px;
+  top: 106px;
+  width: 162px;
+  height: 18px;
+}
+
+#quest_pic_bitmap {
+  left: 9px;
+  top: 32px;
+  width: 54px;
+  height: 46px;
+}
+
+#success_pic_1 {
+  left: 15px;
+  top: 32px;
+  width: 41px;
+  height: 47px;
+}
+
+#success_pic_2 {
+  left: 15px;
+  top: 32px;
+  width: 41px;
+  height: 47px;
+}
+
+#success_pic_3 {
+  left: 15px;
+  top: 32px;
+  width: 41px;
+  height: 47px;
+}
+
+#success_pic_4 {
+  left: 15px;
+  top: 32px;
+  width: 41px;
+  height: 47px;
+}
+
+#success_pic_5 {
+  left: 15px;
+  top: 32px;
+  width: 41px;
+  height: 47px;
+}
+
+#success_pic_6 {
+  left: 15px;
+  top: 32px;
+  width: 41px;
+  height: 47px;
+}
+
+#prompt_pic_a {
+  left: 9px;
+  top: 32px;
+  width: 54px;
+  height: 46px;
+}
+
+#prompt_pic_b {
+  left: 9px;
+  top: 32px;
+  width: 54px;
+  height: 46px;
+}
+
+#prompt_pic_c {
+  left: 9px;
+  top: 32px;
+  width: 54px;
+  height: 46px;
+}
+
+#prompt_pic_d {
+  left: 9px;
+  top: 32px;
+  width: 54px;
+  height: 46px;
+}
+</style>

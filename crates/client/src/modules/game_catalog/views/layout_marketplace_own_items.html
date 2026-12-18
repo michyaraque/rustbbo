@@ -1,0 +1,382 @@
+<div theme="classic" id="ctlg_marketplace_own_items" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="marketPlaceOwnItemsWidget" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <span id="redeem_info" class="skin-3 u-italic wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.own_info}</span>
+    <ui-itemlist-horizontal id="search_container" class="skin-3" params="use_parent_graphic_context" spacing="10">
+      <span id="search_label" class="skin-3" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${generic.search}</span>
+      <select id="offer_category_dropmenu" class="skin-3" params="input_event_processor use_parent_graphic_context">OPEN</select>
+      <ui-border id="search_input_border" class="skin-105" params="use_parent_graphic_context">
+        <input id="search_input" class="skin-3" params="input_event_processor relative_horizontal_scale_strech" always_show_selection="true" leading="0" margin_top="1" max_chars="40" mouse_wheel_enabled="false" spacing="0"/>
+        <span id="search_placeholder" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" margin_top="1" mouse_wheel_enabled="false" spacing="0">${catalog.search}</span>
+        <ui-region id="cancel_search_btn" class="skin-3" params="input_event_processor use_parent_graphic_context" hidden>
+          <img src="icons_close" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+      </ui-border>
+      <button id="search_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${generic.search}</button>
+    </ui-itemlist-horizontal>
+    <label id="status_text" class="skin-3 u-small" params="use_parent_graphic_context relative_vertical_scale_move">${lorem.title}</label>
+    <button id="recall_all_button" class="skin-3 il-regular-white" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right">${shop.marketplace.recall.all.button}</button>
+    <button id="mark_as_seen_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right" hidden>${shop.marketplace.mark.as.seen.button}</button>
+    <ui-scrollable-itemlist-vertical id="item_list" class="skin-3" tags="own_items_grid" params="use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="1">
+      <ui-border id="ongoing_item" class="skin-100" params="input_event_processor use_parent_graphic_context">
+        <div name="image_container" class="container1" params="use_parent_graphic_context">
+          <img name="unique_item_background_bitmap" src="unique_item_label_1" class="static-bitmap2" params="use_parent_graphic_context" hidden/>
+          <canvas name="item_image" class="bitmap1" tags="BITMAP" params="use_parent_graphic_context"/>
+          <ui-widget name="unique_item_overlay_widget" class="skin-3 widget1" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+          <ui-widget name="rarity_item_overlay_widget" class="skin-3 widget2" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+        </div>
+        <span name="item_name" class="skin-3 u-bold text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span name="item_desc" class="skin-3 italic u-small text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span name="item_price" class="skin-3 u-small text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span id="item_time" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <button id="pick_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${catalog.marketplace.offer.pick}</button>
+      </ui-border>
+      <ui-border id="sold_item" class="skin-100" params="input_event_processor use_parent_graphic_context">
+        <div name="image_container" class="container2" params="use_parent_graphic_context">
+          <img name="unique_item_background_bitmap" src="unique_item_label_1" class="static-bitmap3" params="use_parent_graphic_context" hidden/>
+          <canvas name="item_image" class="bitmap2" tags="BITMAP" params="use_parent_graphic_context"/>
+          <ui-widget name="unique_item_overlay_widget" class="skin-3 widget3" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+          <ui-widget name="rarity_item_overlay_widget" class="skin-3 widget4" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+        </div>
+        <span name="item_name" class="skin-3 u-bold text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span name="item_desc" class="skin-3 italic u-small text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span name="item_price" class="skin-3 u-small text6" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span id="item_sold" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+      </ui-border>
+      <ui-border id="expired_item" class="skin-100" params="input_event_processor use_parent_graphic_context">
+        <div name="image_container" class="container3" params="use_parent_graphic_context">
+          <img name="unique_item_background_bitmap" src="unique_item_label_1" class="static-bitmap4" params="use_parent_graphic_context" hidden/>
+          <canvas name="item_image" class="bitmap3" tags="BITMAP" params="use_parent_graphic_context"/>
+          <ui-widget name="unique_item_overlay_widget" class="skin-3 widget5" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+          <ui-widget name="rarity_item_overlay_widget" class="skin-3 widget6" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+        </div>
+        <span name="item_name" class="skin-3 u-bold text7" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span name="item_desc" class="skin-3 italic u-small text8" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+        <span id="item_expired" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+      </ui-border>
+    </ui-scrollable-itemlist-vertical>
+  </div>
+</div>
+
+<style>
+#ctlg_marketplace_own_items {
+  width: 360px;
+  height: 460px;
+  background-color: #ffffff21;
+}
+
+#marketPlaceOwnItemsWidget {
+  width: 360px;
+  height: 460px;
+  --color: #eeeeeeff;
+}
+
+#redeem_info {
+  left: 10px;
+  width: 340px;
+  height: 57px;
+  min-width: 340px;
+  max-width: 340px;
+}
+
+#search_container {
+  top: 39px;
+  width: 347px;
+  height: 26px;
+}
+
+#search_label {
+  top: 6px;
+  width: 70px;
+  height: 15px;
+  font-size: 10px;
+}
+
+#offer_category_dropmenu {
+  width: 90px;
+  height: 25px;
+}
+
+#search_input_border {
+  left: 100px;
+  width: 160px;
+  height: 26px;
+}
+
+#search_input {
+  left: 6px;
+  top: 3px;
+  width: 151px;
+  height: 19px;
+  min-width: 151px;
+  max-width: 151px;
+}
+
+#search_placeholder {
+  left: 6px;
+  top: 3px;
+  width: 82px;
+  height: 18px;
+  opacity: 0.5;
+  color: #666666;
+}
+
+#cancel_search_btn {
+  left: 137px;
+  top: 3px;
+  width: 19px;
+  height: 19px;
+}
+
+.static-bitmap1 {
+  left: 5px;
+  top: 4px;
+  width: 11px;
+  height: 12px;
+}
+
+#search_button {
+  left: 270px;
+  width: 69px;
+  height: 25px;
+  min-width: 69px;
+  max-width: 69px;
+  min-height: 25px;
+  max-height: 25px;
+}
+
+#status_text {
+  top: 440px;
+  width: 62px;
+  height: 15px;
+}
+
+#recall_all_button {
+  left: 275px;
+  top: 434px;
+  width: 64px;
+  height: 24px;
+  --color: #e3393400;
+}
+
+#mark_as_seen_button {
+  left: 249px;
+  top: 434px;
+  width: 90px;
+  height: 24px;
+}
+
+#item_list {
+  top: 72px;
+  width: 360px;
+  height: 352px;
+}
+
+#ongoing_item {
+  width: 340px;
+  height: 58px;
+  background-color: #f6f6f3ff;
+}
+
+.container1 {
+  left: 9px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap2 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.bitmap1 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+.widget1 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget2 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.text1 {
+  left: 58px;
+  top: 5px;
+  width: 74px;
+  height: 17px;
+}
+
+.text2 {
+  left: 58px;
+  top: 17px;
+  width: 65px;
+  height: 15px;
+}
+
+.text3 {
+  left: 58px;
+  top: 29px;
+  width: 62px;
+  height: 15px;
+}
+
+#item_time {
+  left: 58px;
+  top: 41px;
+  width: 62px;
+  height: 15px;
+}
+
+#pick_button {
+  left: 145px;
+  top: 31px;
+  width: 189px;
+  height: 22px;
+}
+
+#sold_item {
+  top: 59px;
+  width: 340px;
+  height: 58px;
+  background-color: #e2f5d8ff;
+}
+
+.container2 {
+  left: 9px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap3 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.bitmap2 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+.widget3 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget4 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.text4 {
+  left: 58px;
+  top: 5px;
+  width: 74px;
+  height: 17px;
+}
+
+.text5 {
+  left: 58px;
+  top: 17px;
+  width: 65px;
+  height: 15px;
+}
+
+.text6 {
+  left: 58px;
+  top: 29px;
+  width: 62px;
+  height: 15px;
+}
+
+#item_sold {
+  left: 58px;
+  top: 41px;
+  width: 62px;
+  height: 15px;
+}
+
+#expired_item {
+  top: 118px;
+  width: 340px;
+  height: 58px;
+  background-color: #f5d5d3ff;
+}
+
+.container3 {
+  left: 9px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap4 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.bitmap3 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+.widget5 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget6 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.text7 {
+  left: 58px;
+  top: 5px;
+  width: 74px;
+  height: 17px;
+}
+
+.text8 {
+  left: 58px;
+  top: 17px;
+  width: 65px;
+  height: 15px;
+}
+
+#item_expired {
+  left: 58px;
+  top: 41px;
+  width: 62px;
+  height: 15px;
+}
+</style>

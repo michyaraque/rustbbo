@@ -1,0 +1,114 @@
+<div theme="classic" id="ctlg_trophies" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <ui-formatted-text name="trophy.description" class="skin-3 wrap formatted-text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${loremipsum.html}</ui-formatted-text>
+  <div id="trophyWidget" tags="EMBEDDED" params="use_parent_graphic_context">
+    <canvas id="ctlg_teaserimg_1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-container-button id="ctlg_prevmodel_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">
+      <ui-icon name="icon" class="skin-2 icon icon1" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <ui-container-button id="ctlg_nextmodel_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">
+      <ui-icon name="icon" class="skin-3 icon icon2" params="use_parent_graphic_context"/>
+    </ui-container-button>
+  </div>
+  <div id="colourGridWidget" params="use_parent_graphic_context"/>
+  <span name="trophy.enscription" class="skin-3 u-small wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${lorem.title}</span>
+  <ui-border class="skin-5 border1" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <div id="textInputWidget" tags="EMBEDDED" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <input id="input_text" class="skin-3 weight-bold wrap" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" always_show_selection="true" leading="0" max_chars="300" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    </div>
+  </ui-border>
+  <div id="purchaseWidget" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+.icon {
+  --color: #00000000;
+}
+
+#ctlg_trophies {
+  width: 360px;
+  height: 460px;
+}
+
+.formatted-text1 {
+  width: 360px;
+  height: 190px;
+}
+
+#trophyWidget {
+  top: 145px;
+  width: 360px;
+  height: 135px;
+}
+
+#ctlg_teaserimg_1 {
+  width: 360px;
+  height: 135px;
+}
+
+#ctlg_prevmodel_button {
+  left: 115px;
+  top: 101px;
+  width: 30px;
+  height: 30px;
+  max-width: 100px;
+}
+
+.icon1 {
+  left: 9px;
+  top: 8px;
+  width: 13px;
+  height: 13px;
+}
+
+#ctlg_nextmodel_button {
+  left: 210px;
+  top: 101px;
+  width: 30px;
+  height: 30px;
+  max-width: 100px;
+}
+
+.icon2 {
+  left: 9px;
+  top: 8px;
+  width: 13px;
+  height: 13px;
+}
+
+#colourGridWidget {
+  top: 285px;
+  width: 360px;
+  height: 40px;
+}
+
+.text1 {
+  left: 6px;
+  top: 326px;
+  width: 355px;
+  height: 15px;
+}
+
+.border1 {
+  top: 340px;
+  width: 360px;
+  height: 83px;
+}
+
+#textInputWidget {
+  left: 6px;
+  top: 7px;
+  width: 349px;
+  height: 70px;
+}
+
+#input_text {
+  width: 349px;
+  height: 70px;
+}
+
+#purchaseWidget {
+  top: 430px;
+  width: 360px;
+  height: 30px;
+}
+</style>

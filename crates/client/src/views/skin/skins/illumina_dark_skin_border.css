@@ -1,0 +1,125 @@
+state.default {
+  --layout: illumina_dark_border;
+  --template: illumina_dark_border_template;
+}
+
+layout.illumina_dark_border {
+}
+
+layout.illumina_dark_border .top_left {
+  width: 3px;
+  height: 3px;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .top_center {
+  left: 3px;
+  width: 32px;
+  height: 3px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .top_right {
+  left: 35px;
+  width: 3px;
+  height: 3px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .center_left {
+  top: 3px;
+  width: 3px;
+  height: 24px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .center_center {
+  left: 3px;
+  top: 3px;
+  width: 32px;
+  height: 24px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .center_right {
+  left: 35px;
+  top: 3px;
+  width: 3px;
+  height: 24px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .bottom_left {
+  top: 27px;
+  width: 3px;
+  height: 3px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .bottom_center {
+  left: 3px;
+  top: 27px;
+  width: 32px;
+  height: 3px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_dark_border .bottom_right {
+  left: 35px;
+  top: 27px;
+  width: 3px;
+  height: 3px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_dark_border_template {
+  --image: habbo_skin_illumina_dark_png;
+}
+
+template.illumina_dark_border_template .top_left {
+  --source: 68px 0 3px 3px;
+}
+
+template.illumina_dark_border_template .top_center {
+  --source: 71px 0 32px 3px;
+}
+
+template.illumina_dark_border_template .top_right {
+  --source: 103px 0 3px 3px;
+}
+
+template.illumina_dark_border_template .center_left {
+  --source: 68px 3px 3px 24px;
+}
+
+template.illumina_dark_border_template .center_center {
+  --source: 71px 3px 32px 24px;
+}
+
+template.illumina_dark_border_template .center_right {
+  --source: 103px 3px 3px 24px;
+}
+
+template.illumina_dark_border_template .bottom_left {
+  --source: 68px 27px 3px 3px;
+}
+
+template.illumina_dark_border_template .bottom_center {
+  --source: 71px 27px 32px 3px;
+}
+
+template.illumina_dark_border_template .bottom_right {
+  --source: 103px 27px 3px 3px;
+}

@@ -1,0 +1,290 @@
+<div theme="classic" class="absolute skin-6 container container1">
+  <div id="purse_contents" params="use_parent_graphic_context">
+    <ui-border class="skin-9 container border1" params="use_parent_graphic_context"/>
+    <ui-border class="skin-3 border2" params="use_parent_graphic_context" hidden/>
+    <ui-itemlist-vertical id="purse_itemlist" params="" resize_on_item_update="true">
+      <ui-region id="diamond_count_button" title="${achievements.activitypoint.5}" class="skin-3 dynamic-brightness-and-shadow-under">
+        <span id="diamond_count" class="skin-3 u-bold" tags="#icon" params="use_parent_graphic_context on_resize_align_right" auto_size="left" etching_color="0x45000000" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <img src="pursearea_diamond_icon" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context 0x2" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="credit_count_button" title="${purse_coins}" class="skin-3 dynamic-brightness-and-shadow-under">
+        <span id="credit_count" class="skin-3 u-bold" tags="#icon" params="use_parent_graphic_context on_resize_align_right" auto_size="left" etching_color="0x45000000" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <img src="pursearea_credits_icon" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context 0x2" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="ducket_count_button" title="${achievements.activitypoint.0}" class="skin-3 overflow-visible dynamic-brightness-and-shadow-under">
+        <span id="ducket_count" class="skin-3 u-bold" tags="#icon" params="use_parent_graphic_context on_resize_align_right" auto_size="left" etching_color="0x45000000" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <img src="pursearea_duckets_icon" class="skin-3 static-bitmap3" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </ui-itemlist-vertical>
+    <ui-border class="skin-2 border border3" params="use_parent_graphic_context"/>
+    <ui-region id="hc_join_button" title="${catalog.club.hc}" class="dynamic-brightness-and-shadow-under">
+      <label id="join" class="skin-3 u-bold" tags="#icon" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" hidden text_color="0xc1c4">join</label>
+      <span id="days" class="skin-3 u-bold wrap" tags="#icon" params="use_parent_graphic_context 0x4000" auto_size="left" leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" spacing="0" text_color="0xc1c4">23 d.</span>
+      <img src="pursearea_hc_icon" class="skin-3 static-bitmap4" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-border class="skin-2 border border4" params="use_parent_graphic_context"/>
+    <ui-region id="earnings_button" title="${earnings.title}" class="dynamic-brightness-and-shadow-under">
+      <span id="earnings" class="skin-3 u-bold" tags="#icon" params="use_parent_graphic_context 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0" text_color="0xc1c4">${earnings.title}</span>
+      <img src="pursearea_icon_earnings" class="skin-3 static-bitmap5" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <img id="earnings_unseen_indicator" src="pursearea_unseen_indicator" class="skin-3" tags="#icon" params="use_parent_graphic_context" hidden etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-background class="skin-3 background1" params="use_parent_graphic_context"/>
+    <ui-itemlist-vertical class="itemlist-vertical1" tags="relative(1)" spacing="2">
+      <ui-container-button id="help_button" title="${toolbar.help}" class="overflow-visible" params="input_event_processor relative_horizontal_scale_strech">
+        ${toolbar.help}
+        <label class="skin-3 label1" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center use_parent_graphic_context on_resize_align_bottom">${toolbar.help}</label>
+      </ui-container-button>
+      <ui-container-button id="logout_button" title="${toolbar.logout}">
+        x
+        <img src="pursearea_logout_icon" class="skin-3 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-container-button>
+      <ui-container-button id="settings_button" title="${widget.memenu.settings}">
+        s
+        <img src="pursearea_settings_icon" class="skin-3 static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-container-button>
+    </ui-itemlist-vertical>
+    <img id="beta_sign" src="common_beta_sign" class="skin-3" params="" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </div>
+</div>
+
+<style>
+.container {
+  --color: #68666100;
+}
+
+.border {
+  --color: #3b393300;
+  opacity: 0.8;
+}
+
+.container1 {
+  left: -38px;
+  width: 230px;
+  height: 77px;
+}
+
+#purse_contents {
+  width: 230px;
+  height: 77px;
+}
+
+.border1 {
+  width: 230px;
+  height: 76px;
+}
+
+.border2 {
+  left: 3px;
+  top: 3px;
+  width: 114px;
+  height: 69px;
+  --color: #201e1900;
+  opacity: 0.8;
+}
+
+#purse_itemlist {
+  left: 7px;
+  top: 9px;
+  width: 52px;
+  height: 55px;
+  max-height: 62px;
+}
+
+#diamond_count_button {
+  width: 52px;
+  height: 19px;
+}
+
+#diamond_count {
+  left: 25px;
+  top: 2px;
+  width: 10px;
+  height: 17px;
+  color: #38caeb;
+}
+
+.static-bitmap1 {
+  left: 36px;
+  top: 2px;
+  width: 15px;
+  height: 15px;
+}
+
+#credit_count_button {
+  top: 19px;
+  width: 52px;
+  height: 19px;
+}
+
+#credit_count {
+  left: 25px;
+  top: 2px;
+  width: 10px;
+  height: 17px;
+  color: #d5af22;
+}
+
+.static-bitmap2 {
+  left: 36px;
+  top: 2px;
+  width: 15px;
+  height: 15px;
+}
+
+#ducket_count_button {
+  top: 38px;
+  width: 52px;
+  height: 17px;
+}
+
+#ducket_count {
+  left: 25px;
+  top: 2px;
+  width: 10px;
+  height: 17px;
+  color: #d787d7;
+}
+
+.static-bitmap3 {
+  left: 36px;
+  top: 2px;
+  width: 15px;
+  height: 15px;
+}
+
+.border3 {
+  left: 64px;
+  top: 7px;
+  width: 101px;
+  height: 28px;
+}
+
+#hc_join_button {
+  left: 64px;
+  top: 8px;
+  width: 101px;
+  height: 26px;
+}
+
+#join {
+  left: 38px;
+  top: 4px;
+  width: 25px;
+  height: 17px;
+}
+
+#days {
+  left: 25px;
+  top: 4px;
+  width: 50px;
+  height: 28px;
+  max-width: 50px;
+  min-height: 28px;
+  max-height: 28px;
+}
+
+.static-bitmap4 {
+  left: 5px;
+  top: 4px;
+  width: 20px;
+  height: 18px;
+}
+
+.border4 {
+  left: 64px;
+  top: 39px;
+  width: 101px;
+  height: 28px;
+}
+
+#earnings_button {
+  left: 64px;
+  top: 40px;
+  width: 101px;
+  height: 26px;
+}
+
+#earnings {
+  left: 25px;
+  top: 4px;
+  width: 79px;
+  height: 17px;
+}
+
+.static-bitmap5 {
+  left: 5px;
+  top: 4px;
+  width: 20px;
+  height: 18px;
+}
+
+#earnings_unseen_indicator {
+  left: 1px;
+  width: 10px;
+  height: 11px;
+}
+
+.background1 {
+  left: 169px;
+  top: 11px;
+  width: 1px;
+  height: 55px;
+  min-height: 23px;
+  background-color: #444444ff;
+}
+
+.itemlist-vertical1 {
+  left: 174px;
+  top: 8px;
+  width: 63px;
+  height: 62px;
+}
+
+#help_button {
+  width: 50px;
+  height: 19px;
+  min-width: 50px;
+  max-width: 50px;
+  --color: #217bb500;
+}
+
+.label1 {
+  top: 1px;
+  width: 71px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#logout_button {
+  top: 21px;
+  width: 50px;
+  height: 19px;
+  --color: #de534700;
+}
+
+.static-bitmap6 {
+  left: 18px;
+  width: 15px;
+  height: 20px;
+}
+
+#settings_button {
+  top: 42px;
+  width: 50px;
+  height: 19px;
+  --color: #726b8600;
+}
+
+.static-bitmap7 {
+  left: -5px;
+  top: 1px;
+  width: 61px;
+  height: 18px;
+}
+
+#beta_sign {
+  top: 55px;
+  width: 35px;
+  height: 16px;
+}
+</style>

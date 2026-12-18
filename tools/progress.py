@@ -36,14 +36,22 @@ def protocol():
     return len(events & handled), len(events), len(composers & sent), len(composers)
 
 
+def view_name(reference):
+    base = reference[:-4] if reference.endswith("_xml") else reference
+    snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", base).lower()
+    return snake.replace("habbopedia", "pages").replace("habbo_", "")
+
+
 def layout_names():
-    names = {}
+    names, views = {}, {}
     for path in sorted(ASSETS.glob("*/*.xml")):
         head = path.read_text(encoding="utf-8", errors="ignore")[:400]
         root = re.search(r"<(?![?!])([A-Za-z_]+)", head)
         if root and root.group(1) == "layout":
-            names.setdefault(re.sub(r"[^a-z0-9]", "_", path.stem.lower()), path.parent.name)
-    return names
+            key = re.sub(r"[^a-z0-9]", "_", path.stem.lower())
+            names.setdefault(key, path.parent.name)
+            views.setdefault(view_name(re.sub(r"[^A-Za-z0-9]", "_", path.stem)), key)
+    return names, views
 
 
 def strip_xml(name):
@@ -52,7 +60,7 @@ def strip_xml(name):
 
 
 def interfaces():
-    layouts = layout_names()
+    layouts, views = layout_names()
     referenced = set()
     for path in CODE.rglob("*.js"):
         referenced |= {strip_xml(s) for s in re.findall(r"[\"'`]([A-Za-z0-9_]+)[\"'`]", path.read_text(encoding="utf-8", errors="ignore"))}
@@ -61,6 +69,7 @@ def interfaces():
         text = Path(path).read_text(encoding="utf-8")
         ported |= {strip_xml(s) for s in re.findall(r'"([A-Za-z0-9_]+_xml)"', text)}
         ported |= {strip_xml(n) for n in re.findall(r'\bparse\([^()"]*"([A-Za-z0-9_]+)"', text)}
+    ported |= {views[Path(p).stem] for p in glob.glob(str(ROOT / "crates/client/src/modules/**/views/*.html"), recursive=True) if Path(p).stem in views}
     ported &= set(layouts)
     used = (set(layouts) & referenced) | ported
     bundles = {}

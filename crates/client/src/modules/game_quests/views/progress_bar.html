@@ -1,0 +1,65 @@
+<div theme="classic" id="progress_bar_cont" class="absolute" params="use_parent_graphic_context relative_horizontal_scale_strech">
+  <img id="bar_l" src="achievement_ach_progressbar1" params="use_parent_graphic_context"/>
+  <img id="bar_c" src="achievement_ach_progressbar2" params="use_parent_graphic_context"/>
+  <img id="bar_r" src="achievement_ach_progressbar3" params="use_parent_graphic_context"/>
+  <ui-background id="bar_a_bkg" class="skin-100" params="use_parent_graphic_context"/>
+  <img id="bar_a_c" src="achievement_ach_progressbar4" params="use_parent_graphic_context"/>
+  <img id="bar_a_r" src="achievement_ach_progressbar5" params="use_parent_graphic_context"/>
+  <span id="progress_txt" class="weight-bold" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">Progress text</span>
+</div>
+
+<style>
+#progress_bar_cont {
+  width: 300px;
+  height: 23px;
+}
+
+#bar_l {
+  width: 4px;
+  height: 23px;
+}
+
+#bar_c {
+  left: 4px;
+  width: 1px;
+  height: 23px;
+}
+
+#bar_r {
+  left: 5px;
+  width: 4px;
+  height: 23px;
+}
+
+#bar_a_bkg {
+  left: 4px;
+  top: 3px;
+  width: 1px;
+  height: 17px;
+  background-color: #ffff00ff;
+}
+
+#bar_a_c {
+  left: 4px;
+  top: 3px;
+  width: 1px;
+  height: 17px;
+}
+
+#bar_a_r {
+  left: 5px;
+  top: 3px;
+  width: 1px;
+  height: 17px;
+}
+
+#progress_txt {
+  left: 7px;
+  top: 3px;
+  width: 82px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+</style>

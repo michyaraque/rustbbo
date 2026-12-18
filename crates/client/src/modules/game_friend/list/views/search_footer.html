@@ -1,0 +1,54 @@
+<div theme="classic" id="footer" class="absolute skin-1" params="use_parent_graphic_context">
+  <ui-border id="border" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <input id="search_str" params="input_event_processor relative_horizontal_scale_strech" always_show_selection="true" border="true" kerning="false" leading="0" sharpness="0" spacing="0" thickness="0"/>
+    <ui-container-button id="search_but" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas id="search" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+      <span class="text1" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${generic.search}</span>
+    </ui-container-button>
+  </ui-border>
+</div>
+
+<style>
+#footer {
+  width: 223px;
+  height: 41px;
+  background-color: #b6b6b6ff;
+}
+
+#border {
+  left: 5px;
+  top: 5px;
+  width: 213px;
+  height: 31px;
+  --color: #84848400;
+}
+
+#search_str {
+  left: 6px;
+  top: 5px;
+  width: 125px;
+  height: 20px;
+  background-color: #ffffffff;
+}
+
+#search_but {
+  left: 136px;
+  top: 5px;
+  width: 70px;
+  height: 21px;
+}
+
+#search {
+  left: 5px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+}
+
+.text1 {
+  left: 20px;
+  top: 3px;
+  width: 50px;
+  height: 20px;
+}
+</style>

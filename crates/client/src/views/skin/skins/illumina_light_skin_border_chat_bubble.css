@@ -1,0 +1,98 @@
+state.default {
+  --layout: illumina_light_border_chat_bubble;
+  --template: illumina_light_border_chat_bubble_template;
+}
+
+layout.illumina_light_border_chat_bubble {
+}
+
+layout.illumina_light_border_chat_bubble .top_left {
+  width: 4px;
+  height: 5px;
+  --colorize: false;
+}
+
+layout.illumina_light_border_chat_bubble .top_center {
+  left: 4px;
+  width: 21px;
+  height: 5px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_chat_bubble .top_right {
+  left: 25px;
+  width: 4px;
+  height: 5px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_chat_bubble .center {
+  top: 5px;
+  width: 29px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_border_chat_bubble .bottom_left {
+  top: 6px;
+  width: 4px;
+  height: 7px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_chat_bubble .bottom_center {
+  left: 4px;
+  top: 6px;
+  width: 21px;
+  height: 7px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_border_chat_bubble .bottom_right {
+  left: 25px;
+  top: 6px;
+  width: 4px;
+  height: 7px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_light_border_chat_bubble_template {
+  --image: illumina_light_bubble_chat_bg_png;
+}
+
+template.illumina_light_border_chat_bubble_template .top_left {
+  --source: 0 0 4px 5px;
+}
+
+template.illumina_light_border_chat_bubble_template .top_center {
+  --source: 4px 0 21px 5px;
+}
+
+template.illumina_light_border_chat_bubble_template .top_right {
+  --source: 25px 0 4px 5px;
+}
+
+template.illumina_light_border_chat_bubble_template .center {
+  --source: 0 5px 1px 1px;
+}
+
+template.illumina_light_border_chat_bubble_template .bottom_left {
+  --source: 0 22px 4px 7px;
+}
+
+template.illumina_light_border_chat_bubble_template .bottom_center {
+  --source: 4px 22px 21px 7px;
+}
+
+template.illumina_light_border_chat_bubble_template .bottom_right {
+  --source: 25px 22px 4px 7px;
+}

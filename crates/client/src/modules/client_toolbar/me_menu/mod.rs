@@ -1,3 +1,4 @@
+mod views;
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::{Context, Window};
 
@@ -20,7 +21,7 @@ pub struct MeMenu {
 }
 
 impl ModuleDef<Client> for MeMenu {
-    const MANIFEST: Manifest = Manifest::new("client_toolbar_me_menu").describe("Me menu above the toolbar head icon").autoload(31).layer(112);
+    const MANIFEST: Manifest = Manifest::new("client_toolbar_me_menu").views(views::VIEWS).describe("Me menu above the toolbar head icon").autoload(31).layer(112);
 }
 
 fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {

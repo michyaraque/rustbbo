@@ -3,6 +3,7 @@ mod paid_view;
 mod requirements;
 mod texts;
 mod welcome;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{NameCheck, PaidNameChangeOffer, PurchaseNameChangeResult, parse_name_reservations};
@@ -51,7 +52,7 @@ pub struct NameChange {
 
 impl ModuleDef<Client> for NameChange {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Paid and free user name change").deps(&["game_session"]).autoload(42).layer(114).packets(&[
+        Manifest::new(NAME).views(views::VIEWS).describe("Paid and free user name change").deps(&["game_session"]).autoload(42).layer(114).packets(&[
             "PaidNameChangeOffer",
             "UserNameReservations",
             "UserRights",

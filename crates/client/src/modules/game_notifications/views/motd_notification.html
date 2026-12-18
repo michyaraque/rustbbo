@@ -1,0 +1,36 @@
+<ui-window theme="classic" class="absolute skin-1 frame1" params="mouse_dragging_trigger expand_to_accommodate_children mouse_dragging_target" title="${notifications.motd.title}">
+  <ui-border id="notifications_border" params="use_parent_graphic_context">
+    Messages for you
+    <ui-scrollable-itemlist-vertical id="message_list" params="use_parent_graphic_context">Messages for you</ui-scrollable-itemlist-vertical>
+  </ui-border>
+  <button id="close" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.ok}</button>
+</ui-window>
+
+<style>
+.frame1 {
+  top: 5px;
+  width: 436px;
+  height: 227px;
+  --color: #4c4c4c00;
+}
+
+#notifications_border {
+  left: 1px;
+  width: 420px;
+  height: 160px;
+}
+
+#message_list {
+  left: 5px;
+  top: 6px;
+  width: 410px;
+  height: 149px;
+}
+
+#close {
+  left: 200px;
+  top: 168px;
+  width: 30px;
+  height: 26px;
+}
+</style>

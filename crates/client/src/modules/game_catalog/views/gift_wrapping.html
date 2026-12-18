@@ -1,0 +1,346 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${catalog.gift_wrapping.title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <ui-border class="skin-3 border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-border id="name_border" params="use_parent_graphic_context">
+      <input id="name_input" class="u-italic" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" always_show_selection="true" leading="0" max_chars="32" mouse_wheel_enabled="false" spacing="0"/>
+      <span id="name_input_hint" class="u-italic text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-border>
+    <img id="write_deco" src="common_small_pen" params="use_parent_graphic_context"/>
+    <div id="suggestion_container" params="resize_to_accommodate_children input_event_processor" hidden>
+      <div class="container1" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+        <ui-itemlist-vertical id="suggestion_list" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true"/>
+      </div>
+    </div>
+    <img id="gift_card" src="catalogue_giftcard_blank" params="use_parent_graphic_context"/>
+    <div id="avatar_image_container" params="use_parent_graphic_context">
+      <canvas id="avatar_image" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context"/>
+    </div>
+    <input id="message_input" class="u-regular wrap" leading="4" max_chars="140" max_lines="5" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    <span id="message_input_hint" class="u-italic text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    <span id="message_from" class="u-italic" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    <input type="checkbox" id="show_face_checkbox" params="input_event_processor use_parent_graphic_context"/>
+    <span id="show_face_checkbox_title" class="u-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.gift_wrapping.show_face.title}</span>
+    <div id="box_picker_container" params="use_parent_graphic_context">
+      <ui-border id="image_border" params="use_parent_graphic_context">
+        <canvas id="product_image" params="use_parent_graphic_context"/>
+      </ui-border>
+      <span id="pick_box_title" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.gift_wrapping.pick_box}</span>
+      <ui-itemlist-horizontal id="price_box_container" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        <span id="pick_box_price_title" class="u-regular" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.gift_wrapping.price}</span>
+        <img id="small_coin" src="common_small_coin" params="use_parent_graphic_context"/>
+      </ui-itemlist-horizontal>
+      <ui-container-button id="box_prev" params="input_event_processor use_parent_graphic_context">
+        <ui-icon class="skin-2 icon icon1" params="use_parent_graphic_context"/>
+      </ui-container-button>
+      <ui-container-button id="box_next" params="input_event_processor use_parent_graphic_context">
+        <ui-icon class="skin-3 icon icon2" params="use_parent_graphic_context"/>
+      </ui-container-button>
+      <span id="pick_ribbon_title" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.gift_wrapping.pick_ribbon.title}</span>
+      <ui-container-button id="ribbon_prev" params="input_event_processor use_parent_graphic_context">
+        <ui-icon class="skin-2 icon icon3" params="use_parent_graphic_context"/>
+      </ui-container-button>
+      <ui-container-button id="ribbon_next" params="input_event_processor use_parent_graphic_context">
+        <ui-icon class="skin-3 icon icon4" params="use_parent_graphic_context"/>
+      </ui-container-button>
+    </div>
+    <span id="box_color_title" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.gift_wrapping.pick_color}</span>
+    <div id="color_picker_container" params="use_parent_graphic_context">
+      <ui-itemgrid-vertical id="color_grid" params="on_resize_align_center input_event_processor use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+    </div>
+    <ui-button-thick id="give_gift_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.gift_wrapping.give_gift}</ui-button-thick>
+    <ui-region id="cancel_link_region" params="input_event_processor use_parent_graphic_context">
+      <span id="cancel_link" class="u-regular underline" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.gift_wrapping.cancel}</span>
+    </ui-region>
+  </ui-border>
+</ui-window>
+
+<style>
+.text {
+  font-size: 13px;
+  color: #777777;
+}
+
+.icon {
+  --color: #00000000;
+}
+
+.frame1 {
+  left: 72px;
+  top: 1px;
+  width: 342px;
+  height: 482px;
+  --color: #418db000;
+}
+
+.border1 {
+  top: 10px;
+  width: 330px;
+  height: 440px;
+  --color: #e9e9e900;
+}
+
+#name_border {
+  left: 10px;
+  top: 12px;
+  width: 284px;
+  height: 27px;
+}
+
+#name_input {
+  left: 8px;
+  top: 3px;
+  width: 266px;
+  height: 21px;
+  font-size: 13px;
+}
+
+#name_input_hint {
+  left: 8px;
+  top: 3px;
+  width: 266px;
+  height: 21px;
+}
+
+#write_deco {
+  left: 301px;
+  top: 15px;
+  width: 17px;
+  height: 18px;
+}
+
+#suggestion_container {
+  left: 18px;
+  top: 39px;
+  width: 264px;
+  height: 0;
+  min-width: 150px;
+  max-width: 267px;
+  background-color: #999999ff;
+}
+
+.container1 {
+  left: 1px;
+  width: 263px;
+  height: 0;
+  min-width: 150px;
+  max-width: 265px;
+  background-color: #ffffffff;
+}
+
+#suggestion_list {
+  left: 1px;
+  width: 262px;
+  height: 0;
+  min-width: 148px;
+  max-width: 262px;
+}
+
+#gift_card {
+  left: 10px;
+  top: 56px;
+  width: 306px;
+  height: 149px;
+}
+
+#avatar_image_container {
+  left: 15px;
+  top: 51px;
+  width: 60px;
+  height: 149px;
+  min-width: 60px;
+  max-width: 60px;
+  min-height: 149px;
+  max-height: 149px;
+}
+
+#avatar_image {
+  width: 60px;
+  height: 149px;
+}
+
+#message_input {
+  left: 95px;
+  top: 77px;
+  width: 190px;
+  height: 100px;
+}
+
+#message_input_hint {
+  left: 95px;
+  top: 77px;
+  width: 190px;
+  height: 100px;
+}
+
+#message_from {
+  left: 95px;
+  top: 169px;
+  width: 190px;
+  height: 4px;
+}
+
+#show_face_checkbox {
+  left: 46px;
+  top: 220px;
+  width: 16px;
+  height: 15px;
+}
+
+#show_face_checkbox_title {
+  left: 66px;
+  top: 218px;
+  width: 260px;
+  height: 20px;
+}
+
+#box_picker_container {
+  left: 10px;
+  top: 253px;
+  width: 306px;
+  height: 83px;
+}
+
+#image_border {
+  width: 82px;
+  height: 82px;
+  --color: #f1f1f100;
+}
+
+#product_image {
+  left: 1px;
+  top: 1px;
+  width: 80px;
+  height: 80px;
+}
+
+#pick_box_title {
+  left: 154px;
+  top: 5px;
+  width: 152px;
+  height: 20px;
+}
+
+#price_box_container {
+  left: 154px;
+  top: 20px;
+  width: 155px;
+  height: 20px;
+}
+
+#pick_box_price_title {
+  width: 155px;
+  height: 17px;
+}
+
+#small_coin {
+  left: 155px;
+  top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#box_prev {
+  left: 92px;
+  top: 9px;
+  width: 25px;
+  height: 25px;
+}
+
+.icon1 {
+  left: 7px;
+  top: 8px;
+  width: 17px;
+  height: 16px;
+}
+
+#box_next {
+  left: 121px;
+  top: 9px;
+  width: 25px;
+  height: 25px;
+}
+
+.icon2 {
+  left: 8px;
+  top: 8px;
+  width: 17px;
+  height: 16px;
+}
+
+#pick_ribbon_title {
+  left: 154px;
+  top: 50px;
+  width: 152px;
+  height: 22px;
+}
+
+#ribbon_prev {
+  left: 92px;
+  top: 47px;
+  width: 25px;
+  height: 25px;
+}
+
+.icon3 {
+  left: 7px;
+  top: 8px;
+  width: 17px;
+  height: 16px;
+}
+
+#ribbon_next {
+  left: 121px;
+  top: 47px;
+  width: 25px;
+  height: 25px;
+}
+
+.icon4 {
+  left: 9px;
+  top: 8px;
+  width: 17px;
+  height: 16px;
+}
+
+#box_color_title {
+  left: 11px;
+  top: 341px;
+  width: 306px;
+  height: 22px;
+}
+
+#color_picker_container {
+  left: 20px;
+  top: 360px;
+  width: 308px;
+  height: 30px;
+  --color: #eeeeee00;
+}
+
+#color_grid {
+  left: 1px;
+  top: 2px;
+  width: 306px;
+  height: 26px;
+}
+
+#give_gift_button {
+  left: 171px;
+  top: 404px;
+  width: 150px;
+  height: 25px;
+  min-width: 150px;
+  max-width: 150px;
+}
+
+#cancel_link_region {
+  left: 9px;
+  top: 407px;
+  width: 100px;
+  height: 20px;
+}
+
+#cancel_link {
+  width: 80px;
+  height: 20px;
+}
+</style>

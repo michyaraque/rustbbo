@@ -1,0 +1,200 @@
+<ui-border theme="classic" id="buttons" class="absolute skin-6" params="resize_to_accommodate_children input_event_processor">
+  <div class="skin-3 container1" params="resize_to_accommodate_children use_parent_graphic_context">
+    <ui-boxsizer id="menu_items" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" padding_horizontal="12" padding_vertical="2" spacing="8">
+      <ui-region id="dailytasks" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+        <img id="dailytasks_icon_color" src="prog_menu_daily_tasks" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="field_text" class="u-regular text text1" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.progmenu.dailytasks}</span>
+        <img id="dailytasks_icon_grey" src="prog_menu_daily_tasks" params="use_parent_graphic_context" greyscale="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="quests" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+        <img id="quests_icon_color" src="prog_menu_quests" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="field_text" class="u-regular text text2" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.progmenu.quests}</span>
+        <img id="quests_icon_grey" src="prog_menu_quests" params="use_parent_graphic_context" greyscale="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="achievements" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+        <img id="achievements_icon_color" src="me_menu_me_achv" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="field_text" class="u-regular text text3" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.progmenu.achievements}</span>
+        <img id="achievements_icon_grey" src="me_menu_me_achv" params="use_parent_graphic_context" greyscale="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="leaderboards" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+        <img id="leaderboards_icon_color" src="prog_menu_leaderboards" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="field_text" class="u-regular text text4" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.progmenu.leaderboards}</span>
+        <img id="leaderboards_icon_grey" src="prog_menu_leaderboards" params="use_parent_graphic_context" greyscale="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="introduction" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+        <img id="introduction_icon_color" src="prog_menu_introduction" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span name="field_text" class="u-regular text text5" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.progmenu.introduction}</span>
+        <img id="introduction_icon_grey" src="prog_menu_introduction" params="use_parent_graphic_context" greyscale="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <div id="spacer" class="skin-3" params="use_parent_graphic_context"/>
+    </ui-boxsizer>
+  </div>
+</ui-border>
+
+<style>
+.region {
+  --color: #3d3d3dff;
+}
+
+.text {
+  font-size: 9px;
+  color: #ffffff;
+}
+
+#buttons {
+  width: 362px;
+  height: 53px;
+  --color: #3b393300;
+}
+
+.container1 {
+  width: 362px;
+  height: 53px;
+}
+
+#menu_items {
+  left: 3px;
+  top: 3px;
+  width: 359px;
+  height: 50px;
+}
+
+#dailytasks {
+  left: 12px;
+  top: 2px;
+  width: 60px;
+  height: 48px;
+}
+
+#dailytasks_icon_color {
+  left: 14px;
+  width: 32px;
+  height: 30px;
+}
+
+.text1 {
+  top: 32px;
+  width: 60px;
+  height: 14px;
+  max-width: 60px;
+}
+
+#dailytasks_icon_grey {
+  left: 14px;
+  width: 32px;
+  height: 30px;
+}
+
+#quests {
+  left: 80px;
+  top: 2px;
+  width: 60px;
+  height: 48px;
+}
+
+#quests_icon_color {
+  left: 14px;
+  width: 32px;
+  height: 30px;
+}
+
+.text2 {
+  top: 32px;
+  width: 60px;
+  height: 14px;
+  max-width: 60px;
+}
+
+#quests_icon_grey {
+  left: 14px;
+  width: 32px;
+  height: 30px;
+}
+
+#achievements {
+  left: 148px;
+  top: 2px;
+  width: 60px;
+  height: 48px;
+}
+
+#achievements_icon_color {
+  left: 14px;
+  width: 32px;
+  height: 30px;
+}
+
+.text3 {
+  top: 32px;
+  width: 60px;
+  height: 14px;
+  max-width: 60px;
+}
+
+#achievements_icon_grey {
+  left: 14px;
+  width: 32px;
+  height: 30px;
+}
+
+#leaderboards {
+  left: 216px;
+  top: 2px;
+  width: 60px;
+  height: 48px;
+}
+
+#leaderboards_icon_color {
+  left: 17px;
+  top: 4px;
+  width: 25px;
+  height: 25px;
+}
+
+.text4 {
+  top: 32px;
+  width: 60px;
+  height: 14px;
+  max-width: 60px;
+}
+
+#leaderboards_icon_grey {
+  left: 17px;
+  top: 4px;
+  width: 25px;
+  height: 25px;
+}
+
+#introduction {
+  left: 284px;
+  top: 2px;
+  width: 60px;
+  height: 48px;
+}
+
+#introduction_icon_color {
+  left: 14px;
+  width: 33px;
+  height: 32px;
+}
+
+.text5 {
+  top: 32px;
+  width: 60px;
+  height: 14px;
+  max-width: 60px;
+}
+
+#introduction_icon_grey {
+  left: 14px;
+  width: 33px;
+  height: 32px;
+}
+
+#spacer {
+  left: 352px;
+  top: 2px;
+  width: 7px;
+  height: 30px;
+}
+</style>

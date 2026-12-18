@@ -1,0 +1,845 @@
+<div theme="classic" id="avatarEditorContent" class="absolute skin-3" params="use_parent_graphic_context expand_to_accommodate_children mouse_dragging_target reflect_horizontal_resize_to_parent">
+  <div id="avatarNameEditor" class="skin-3" params="use_parent_graphic_context">
+    <ui-background id="name_background" params="input_event_processor use_parent_graphic_context"/>
+    <span id="avatar_name" class="skin-3 u-headline-big" params="on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.title}</span>
+    <ui-html id="avatar_name_change" class="skin-3 underline" hidden auto_size="left" editable="false" leading="0" selectable="false" spacing="0">${help.tutorial.button.changename}</ui-html>
+  </div>
+  <div id="wardrobeButtonContainer" class="skin-3" params="use_parent_graphic_context">
+    <button id="wardrobe" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    <img id="wardrobe_icon" src="avatar_editor_tabs_ae_tabs_wardrobe" class="skin-3" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <div id="avatarEditor" class="skin-3" params="use_parent_graphic_context expand_to_accommodate_children mouse_dragging_target reflect_horizontal_resize_to_parent">
+    <div id="tabbedView" class="skin-3" params="use_parent_graphic_context">
+      <ui-tab-context id="mainTabs" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-tab-container-button id="generic" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_generic" class="skin-3 static-bitmap1" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button id="head" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_head" class="skin-3 static-bitmap2" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button id="torso" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_torso" class="skin-3 static-bitmap3" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button id="legs" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_legs" class="skin-3 static-bitmap4" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button id="misc" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_misc" class="skin-3 static-bitmap5" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button name="hotlooks" class="skin-3 tab-container-button1" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_hotlooks" class="skin-3 static-bitmap6" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button id="effects" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="avatar_editor_tabs_ae_tabs_effects" class="skin-3 static-bitmap7" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+        <ui-tab-container-button name="nfts" class="skin-3 tab-container-button2" params="input_event_processor use_parent_graphic_context">
+          <img name="bitmap" src="nft_icon_24x24" class="skin-3 static-bitmap8" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-tab-container-button>
+      </ui-tab-context>
+      <div id="contentArea" class="skin-3" params="use_parent_graphic_context">
+        <div id="generic_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <ui-region name="tab_boy" class="skin-3 region1" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_boy" src="avatar_editor_tabs_gender_male_off" class="skin-3 static-bitmap9" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <span id="tab_boy_title" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.generic.boy}</span>
+          <ui-region name="tab_girl" class="skin-3 region2" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_girl" src="avatar_editor_tabs_gender_female_off" class="skin-3 static-bitmap10" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <span id="tab_girl_title" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.generic.girl}</span>
+        </div>
+        <div id="head_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <ui-region name="tab_hair" class="skin-3 region3" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_hair" src="avatar_editor_tabs_head_hair_off" class="skin-3 static-bitmap11" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_hat" class="skin-3 region4" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_hat" src="avatar_editor_tabs_head_hats_off" class="skin-3 static-bitmap12" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_accessories" class="skin-3 region5" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_accessories" src="avatar_editor_tabs_head_accessories_off" class="skin-3 static-bitmap13" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_eyewear" class="skin-3 region6" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_eyewear" src="avatar_editor_tabs_head_eyewear_off" class="skin-3 static-bitmap14" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_masks" class="skin-3 region7" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_masks" src="avatar_editor_tabs_head_face_accessories_off" class="skin-3 static-bitmap15" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </div>
+        <div id="torso_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <ui-region name="tab_shirt" class="skin-3 region8" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_shirt" src="avatar_editor_tabs_top_shirt_off" class="skin-3 static-bitmap16" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_prints" class="skin-3 region9" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_prints" src="avatar_editor_tabs_top_prints_off" class="skin-3 static-bitmap17" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_jacket" class="skin-3 region10" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_jacket" src="avatar_editor_tabs_top_jacket_off" class="skin-3 static-bitmap18" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_accessories" class="skin-3 region11" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_accessories" src="avatar_editor_tabs_top_accessories_off" class="skin-3 static-bitmap19" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </div>
+        <div id="legs_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <ui-region name="tab_pants" class="skin-3 region12" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_pants" src="avatar_editor_tabs_bottom_trousers_off" class="skin-3 static-bitmap20" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_shoes" class="skin-3 region13" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_shoes" src="avatar_editor_tabs_bottom_shoes_off" class="skin-3 static-bitmap21" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_belts" class="skin-3 region14" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_belts" src="avatar_editor_tabs_bottom_accessories_off" class="skin-3 static-bitmap22" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </div>
+        <div id="hotlooks_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <span id="hotlooksTitle" class="skin-3 weight-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.hotlooks.title}</span>
+          <span id="hotlooksChoose" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.hotlooks.choose}</span>
+          <ui-itemgrid-vertical name="hotlooks" class="skin-3 itemgrid-vertical1" tags="WARDROBE_HOTLOOKS_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="7"/>
+        </div>
+        <div id="nfts_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <span id="nftsTitle" class="skin-3 weight-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.nfts.title}</span>
+          <span id="nftsChoose" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${avatareditor.nfts.choose}</span>
+          <ui-scrollable-itemgrid-vertical name="nfts" class="skin-3 scrollable-itemgrid-vertical1" tags="WARDROBE_NFTS_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="4"/>
+        </div>
+        <div id="effects_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <img name="tab_effects" src="avatar_editor_tabs_effects_fx" class="skin-3 static-bitmap23" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="effectsTitle" class="skin-3 weight-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.effects}</span>
+          <ui-region name="tab_effects" class="skin-3 region15" params="input_event_processor use_parent_graphic_context"/>
+        </div>
+        <div id="misc_content" class="skin-3" params="use_parent_graphic_context" hidden>
+          <ui-region name="tab_pets" class="skin-3 region16" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_pets" src="avatar_editor_tabs_icon_misc_pets_off" class="skin-3 static-bitmap24" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+          <ui-region name="tab_misc" class="skin-3 region17" params="input_event_processor use_parent_graphic_context">
+            <img name="tab_misc" src="avatar_editor_tabs_icon_misc_misc_off" class="skin-3 static-bitmap25" tags="BITMAP" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </div>
+      </div>
+      <div id="action_container" class="skin-3" params="use_parent_graphic_context"/>
+      <div id="grid_container" class="skin-3" params="use_parent_graphic_context">
+        <ui-scrollable-itemgrid-vertical id="thumbs" class="skin-3" tags="CATEGORYNAME_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true">
+          <ui-region id="thumb_template" class="skin-3" params="input_event_processor use_parent_graphic_context">
+            <img id="hover" src="avatar_editor_parts_hilite" class="skin-3" tags="BG_COLOR" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <canvas name="bitmap" class="bitmap1" tags="BITMAP" params="use_parent_graphic_context"/>
+            <img name="club_icon" src="icons_hc_icon_small" class="skin-100 static-bitmap26" tags="CLUB_ICON" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img id="sellable_icon" src="icons_wearable" class="skin-100" tags="SELLABLE_ICON" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </ui-scrollable-itemgrid-vertical>
+        <ui-scrollable-itemgrid-vertical id="palette0" class="skin-3" tags="CATEGORY_COLOUR_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true">
+          <ui-region id="palette_template" class="skin-1" params="input_event_processor use_parent_graphic_context">
+            <canvas id="color" tags="COLOR_IMAGE" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img id="border" src="avatar_editor_editor_clr_13x21_1" tags="BORDER" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <img name="club_icon" src="icons_hc_icon_small" class="skin-100 static-bitmap27" tags="CLUB_ICON" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </ui-scrollable-itemgrid-vertical>
+        <ui-scrollable-itemgrid-vertical id="palette1" class="skin-3" tags="CATEGORY_COLOUR_ITEM_GRID" params="use_parent_graphic_context" scale_to_fit_items="true"/>
+        <span id="content_notification" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.editor.content.notification}</span>
+        <span id="content_title" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${avatar.editor.content.title}</span>
+      </div>
+    </div>
+    <ui-widget id="avatarWidget" class="skin-3" tags="AVATAR" params="use_parent_graphic_context" room_previewer:offsetx="-65" room_previewer:offsety="-30" room_previewer:zoom="2" widget_type="room_previewer"/>
+    <ui-button-thick id="save" class="skin-3 button-shiny-bold" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${avatareditor.save}</ui-button-thick>
+    <div id="effectParamsContainer" class="skin-3" params="use_parent_graphic_context">
+      <span id="effect_name" class="skin-3 u-bold wrap text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">xxx</span>
+      <div id="time_left_bg" class="skin-3" params="use_parent_graphic_context">
+        <canvas id="progress_bar_bitmap" class="skin-3" params="use_parent_graphic_context"/>
+        <span id="effect_time_left" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">00:00 left</span>
+      </div>
+      <span id="save_to_activate" class="skin-3 wrap text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${avatareditor.save.to.activate}</span>
+      <ui-button-thick id="get_more_button" class="skin-6 button-shiny-bold" params="input_event_processor expand_to_accommodate_children on_resize_align_right">${avatareditor.effects.shop}</ui-button-thick>
+    </div>
+    <div id="collectible_avatar_info" class="skin-3" params="use_parent_graphic_context" hidden>
+      <ui-background id="collectible_avatar_info_background" class="skin-3" params="use_parent_graphic_context"/>
+      <span id="avatar_info_text" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Habbo Avatar</span>
+    </div>
+    <ui-region id="rotate_avatar" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <img src="avatar_editor_rotate_avatar_button" class="skin-100 static-bitmap28" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </div>
+  <div id="sideContainer" class="skin-3" params="use_parent_graphic_context"/>
+</div>
+
+<style>
+.text {
+  font-size: 20px;
+}
+
+.text-2 {
+  color: #666666;
+}
+
+#avatarEditorContent {
+  width: 490px;
+  height: 490px;
+}
+
+#avatarNameEditor {
+  left: 1px;
+  width: 489px;
+  height: 110px;
+}
+
+#name_background {
+  width: 486px;
+  height: 110px;
+  background-color: #0e3f52ff;
+}
+
+#avatar_name {
+  left: 40px;
+  top: 15px;
+  width: 400px;
+  height: 35px;
+  --color: #00000000;
+  font-size: 28px;
+  color: #ffffff;
+}
+
+#avatar_name_change {
+  left: 170px;
+  top: 50px;
+  width: 137px;
+  height: 16px;
+  font-size: 11px;
+  color: #1b79ab;
+}
+
+#wardrobeButtonContainer {
+  left: 424px;
+  top: 9px;
+  width: 55px;
+  height: 30px;
+}
+
+#wardrobe {
+  width: 55px;
+  height: 30px;
+}
+
+#wardrobe_icon {
+  width: 55px;
+  height: 30px;
+}
+
+#avatarEditor {
+  left: 1px;
+  top: 70px;
+  width: 489px;
+  height: 414px;
+}
+
+#tabbedView {
+  top: 4px;
+  width: 486px;
+  height: 410px;
+}
+
+#mainTabs {
+  top: 5px;
+  width: 486px;
+  height: 395px;
+}
+
+#generic {
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap1 {
+  left: 1px;
+  top: -5px;
+  width: 52px;
+  height: 42px;
+}
+
+#head {
+  left: 52px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap2 {
+  top: -6px;
+  width: 52px;
+  height: 42px;
+}
+
+#torso {
+  left: 104px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap3 {
+  top: -6px;
+  width: 52px;
+  height: 42px;
+}
+
+#legs {
+  left: 156px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap4 {
+  top: -6px;
+  width: 52px;
+  height: 42px;
+}
+
+#misc {
+  left: 208px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap5 {
+  top: -4px;
+  width: 52px;
+  height: 42px;
+}
+
+.tab-container-button1 {
+  left: 260px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap6 {
+  top: -7px;
+  width: 52px;
+  height: 42px;
+}
+
+#effects {
+  left: 312px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap7 {
+  top: -5px;
+  width: 52px;
+  height: 42px;
+}
+
+.tab-container-button2 {
+  left: 364px;
+  width: 52px;
+  height: 46px;
+}
+
+.static-bitmap8 {
+  top: -5px;
+  width: 52px;
+  height: 42px;
+}
+
+#contentArea {
+  left: 2px;
+  top: 36px;
+  width: 486px;
+  height: 365px;
+}
+
+#generic_content {
+  left: 20px;
+  top: 10px;
+  width: 250px;
+  height: 35px;
+}
+
+.region1 {
+  left: 6px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap9 {
+  width: 47px;
+  height: 35px;
+}
+
+#tab_boy_title {
+  left: 50px;
+  top: 10px;
+  width: 143px;
+  height: 17px;
+}
+
+.region2 {
+  left: 100px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap10 {
+  width: 48px;
+  height: 35px;
+}
+
+#tab_girl_title {
+  left: 150px;
+  top: 10px;
+  width: 141px;
+  height: 17px;
+}
+
+#head_content {
+  left: 20px;
+  top: 10px;
+  width: 280px;
+  height: 35px;
+}
+
+.region3 {
+  left: 6px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap11 {
+  width: 47px;
+  height: 35px;
+}
+
+.region4 {
+  left: 58px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap12 {
+  width: 47px;
+  height: 35px;
+}
+
+.region5 {
+  left: 110px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap13 {
+  width: 47px;
+  height: 35px;
+}
+
+.region6 {
+  left: 162px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap14 {
+  width: 47px;
+  height: 35px;
+}
+
+.region7 {
+  left: 214px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap15 {
+  width: 47px;
+  height: 35px;
+}
+
+#torso_content {
+  left: 20px;
+  top: 10px;
+  width: 210px;
+  height: 35px;
+}
+
+.region8 {
+  left: 6px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap16 {
+  width: 47px;
+  height: 35px;
+}
+
+.region9 {
+  left: 58px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap17 {
+  width: 47px;
+  height: 35px;
+}
+
+.region10 {
+  left: 110px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap18 {
+  width: 47px;
+  height: 35px;
+}
+
+.region11 {
+  left: 162px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap19 {
+  width: 47px;
+  height: 35px;
+}
+
+#legs_content {
+  left: 20px;
+  top: 10px;
+  width: 170px;
+  height: 35px;
+}
+
+.region12 {
+  left: 6px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap20 {
+  width: 47px;
+  height: 35px;
+}
+
+.region13 {
+  left: 58px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap21 {
+  width: 47px;
+  height: 35px;
+}
+
+.region14 {
+  left: 110px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap22 {
+  width: 47px;
+  height: 35px;
+}
+
+#hotlooks_content {
+  left: 20px;
+  top: 10px;
+  width: 310px;
+  height: 290px;
+}
+
+#hotlooksTitle {
+  width: 262px;
+  height: 26px;
+}
+
+#hotlooksChoose {
+  top: 28px;
+  width: 168px;
+  height: 17px;
+}
+
+.itemgrid-vertical1 {
+  left: 4px;
+  top: 65px;
+  width: 299px;
+  height: 220px;
+}
+
+#nfts_content {
+  left: 20px;
+  top: 10px;
+  width: 310px;
+  height: 290px;
+}
+
+#nftsTitle {
+  width: 217px;
+  height: 26px;
+}
+
+#nftsChoose {
+  top: 28px;
+  width: 140px;
+  height: 17px;
+}
+
+.scrollable-itemgrid-vertical1 {
+  left: 4px;
+  top: 65px;
+  width: 299px;
+  height: 220px;
+}
+
+#effects_content {
+  left: 20px;
+  top: 10px;
+  width: 140px;
+  height: 35px;
+}
+
+.static-bitmap23 {
+  width: 47px;
+  height: 35px;
+}
+
+#effectsTitle {
+  left: 40px;
+  top: 4px;
+  width: 169px;
+  height: 26px;
+}
+
+.region15 {
+  left: 6px;
+  width: 47px;
+  height: 35px;
+}
+
+#misc_content {
+  left: 20px;
+  top: 10px;
+  width: 250px;
+  height: 35px;
+}
+
+.region16 {
+  left: 6px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap24 {
+  width: 47px;
+  height: 35px;
+}
+
+.region17 {
+  left: 58px;
+  width: 47px;
+  height: 35px;
+}
+
+.static-bitmap25 {
+  width: 48px;
+  height: 35px;
+}
+
+#action_container {
+  left: 335px;
+  top: 90px;
+  width: 122px;
+  height: 210px;
+}
+
+#grid_container {
+  left: 20px;
+  top: 94px;
+  width: 330px;
+  height: 302px;
+}
+
+#thumbs {
+  width: 330px;
+  height: 200px;
+}
+
+#thumb_template {
+  width: 50px;
+  height: 50px;
+}
+
+#hover {
+  width: 50px;
+  height: 50px;
+}
+
+.bitmap1 {
+  width: 50px;
+  height: 50px;
+  min-width: 50px;
+  max-width: 50px;
+}
+
+.static-bitmap26 {
+  left: 40px;
+  top: 40px;
+  width: 10px;
+  height: 9px;
+}
+
+#sellable_icon {
+  top: 30px;
+  width: 17px;
+  height: 20px;
+}
+
+#palette0 {
+  top: 210px;
+  width: 165px;
+  height: 93px;
+}
+
+#palette_template {
+  width: 15px;
+  height: 23px;
+}
+
+#color {
+  left: 1px;
+  width: 13px;
+  height: 21px;
+}
+
+#border {
+  left: 1px;
+  width: 13px;
+  height: 21px;
+}
+
+.static-bitmap27 {
+  left: 3px;
+  top: 10px;
+  width: 10px;
+  height: 9px;
+}
+
+#palette1 {
+  left: 165px;
+  top: 210px;
+  width: 165px;
+  height: 93px;
+}
+
+#content_notification {
+  top: 30px;
+  width: 298px;
+  height: 128px;
+}
+
+#content_title {
+  width: 300px;
+  height: 30px;
+}
+
+#avatarWidget {
+  left: 351px;
+  top: 88px;
+  width: 125px;
+  height: 210px;
+}
+
+#save {
+  left: 356px;
+  top: 373px;
+  width: 122px;
+  height: 28px;
+  min-width: 100px;
+}
+
+#effectParamsContainer {
+  left: 11px;
+  top: 46px;
+  width: 468px;
+  height: 352px;
+}
+
+#effect_name {
+  left: 339px;
+  top: 284px;
+  width: 120px;
+  height: 17px;
+}
+
+#time_left_bg {
+  left: 345px;
+  top: 301px;
+  width: 120px;
+  height: 18px;
+}
+
+#progress_bar_bitmap {
+  left: 1px;
+  top: 1px;
+  width: 120px;
+  height: 16px;
+}
+
+#effect_time_left {
+  width: 120px;
+  height: 17px;
+}
+
+#save_to_activate {
+  left: 9px;
+  top: 327px;
+  width: 300px;
+  height: 17px;
+}
+
+#get_more_button {
+  left: 347px;
+  top: 6px;
+  width: 115px;
+  height: 28px;
+  max-width: 115px;
+  --color: #00aa0000;
+}
+
+#collectible_avatar_info {
+  left: 356px;
+  top: 345px;
+  width: 122px;
+  height: 20px;
+  background-color: #45454500;
+}
+
+#collectible_avatar_info_background {
+  width: 122px;
+  height: 20px;
+  background-color: #454545ff;
+}
+
+#avatar_info_text {
+  top: 3px;
+  width: 122px;
+  height: 20px;
+  min-height: 20px;
+  font-size: 10px;
+  color: #ff8823;
+}
+
+#rotate_avatar {
+  left: 389px;
+  top: 295px;
+  width: 50px;
+  height: 31px;
+}
+
+.static-bitmap28 {
+  width: 44px;
+  height: 29px;
+}
+
+#sideContainer {
+  left: 487px;
+  width: 0;
+  height: 490px;
+}
+</style>

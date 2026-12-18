@@ -1,0 +1,156 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger relative_vertical_scale_strech mouse_dragging_target" title="${catalog.purchase_confirmation.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="25">
+  <ui-itemlist id="content" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_vertical_resize_to_parent" spacing="10">
+    <ui-itemlist class="itemlist1" params="use_parent_graphic_context expand_to_accommodate_children" resize_on_item_update="true" scale_to_fit_items="true" spacing="5">
+      Confirm purchase
+      <div class="container1" params="use_parent_graphic_context">
+        Confirm purchase
+        <ui-itemlist name="properties_itemlist" class="itemlist2" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="7">
+          <ui-itemlist-vertical name="properties_itemlist" class="itemlist-vertical1" params="on_resize_align_middle use_parent_graphic_context">
+            <span id="product_name" class="u-bold wrap text" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">001 lorem ipsum title that wraps around</span>
+            <span id="quantity" class="u-bold text" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-itemlist-horizontal class="itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context">
+              <span class="u-regular text text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.purchase.confirmation.dialog.cost}</span>
+              <div id="purchase_cost_box" params="resize_to_accommodate_children use_parent_graphic_context"/>
+            </ui-itemlist-horizontal>
+          </ui-itemlist-vertical>
+        </ui-itemlist>
+        <img src="${image.library.url}targetedoffers/coins_diamonds_icon.png" class="skin-3 static-bitmap1" params="use_parent_graphic_context"/>
+      </div>
+    </ui-itemlist>
+    <div id="disclaimer" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+      <span class="skin-3 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${disclaimer.credit_spending}</span>
+      <input type="checkbox" id="spending_disclaimer" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <ui-itemlist-horizontal id="buttons" class="skin-3" params="use_parent_graphic_context expand_to_accommodate_children" spacing="76">
+      Confirm purchase
+      <button id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${catalog.purchase_confirmation.cancel}</button>
+      <ui-button-thick id="buy_button" class="skin-5" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${catalog.purchase_confirmation.buy}</ui-button-thick>
+    </ui-itemlist-horizontal>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.text {
+  font-size: 14px;
+}
+
+.frame1 {
+  left: 9px;
+  top: 12px;
+  width: 325px;
+  height: 291px;
+  min-width: 275px;
+  min-height: 150px;
+  --color: #418db0ff;
+}
+
+#content {
+  top: 8px;
+  width: 323px;
+  height: 235px;
+}
+
+.itemlist1 {
+  width: 404px;
+  height: 171px;
+}
+
+.container1 {
+  width: 344px;
+  height: 171px;
+}
+
+.itemlist2 {
+  left: 102px;
+  top: 24px;
+  width: 176px;
+  height: 64px;
+}
+
+.itemlist-vertical1 {
+  top: 21px;
+  width: 176px;
+  height: 90px;
+}
+
+#product_name {
+  width: 177px;
+  height: 35px;
+}
+
+#quantity {
+  top: 42px;
+  width: 41px;
+  height: 19px;
+}
+
+.itemlist-horizontal1 {
+  top: 42px;
+  width: 288px;
+  height: 22px;
+}
+
+.text1 {
+  top: 1px;
+  width: 268px;
+  height: 19px;
+}
+
+#purchase_cost_box {
+  left: 268px;
+  width: 20px;
+  height: 22px;
+}
+
+.static-bitmap1 {
+  left: 13px;
+  top: 23px;
+  width: 68px;
+  height: 40px;
+}
+
+#disclaimer {
+  top: 181px;
+  width: 311px;
+  height: 17px;
+}
+
+.text2 {
+  left: 33px;
+  width: 278px;
+  height: 17px;
+}
+
+#spending_disclaimer {
+  left: 13px;
+  width: 296px;
+  height: 16px;
+}
+
+#buttons {
+  left: 13px;
+  top: 208px;
+  width: 315px;
+  height: 27px;
+}
+
+#cancel_button {
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+}
+
+#buy_button {
+  left: 186px;
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+  --color: #00aa0000;
+}
+</style>

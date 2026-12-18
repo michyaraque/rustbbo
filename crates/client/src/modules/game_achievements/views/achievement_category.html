@@ -1,0 +1,89 @@
+<div theme="classic" id="achievement_category_container" class="absolute" params="use_parent_graphic_context">
+  <img id="category_bg_act" src="${image.library.questing.url}achievement_background_active_1.png" params="relative_vertical_scale_center input_event_processor use_parent_graphic_context" hidden/>
+  <img id="category_bg_act_hover" src="${image.library.questing.url}achievement_background_active_2.png" params="relative_vertical_scale_center input_event_processor use_parent_graphic_context" hidden/>
+  <img id="category_bg_inact" src="${image.library.questing.url}achievement_category_bkg_empty_3.png" params="relative_vertical_scale_center use_parent_graphic_context" hidden/>
+  <div id="hover_container" params="use_parent_graphic_context">
+    <span id="header_txt" class="weight-bold" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Decoration</span>
+    <img id="category_pic_bitmap" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <span id="completion_txt" class="weight-bold" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">1/10</span>
+  </div>
+  <ui-region id="category_region" tags="FIT:achievementsSelectCategory" params="input_event_processor use_parent_graphic_context"/>
+  <ui-border id="unseen_count_border" class="skin-7" params="resize_to_accommodate_children use_parent_graphic_context on_resize_align_right">
+    <span id="unseen_count" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="2" margin_left="3" margin_right="5" margin_top="1" mouse_wheel_enabled="false" spacing="0">0</span>
+  </ui-border>
+</div>
+
+<style>
+#achievement_category_container {
+  width: 112px;
+  height: 105px;
+}
+
+#category_bg_act {
+  width: 112px;
+  height: 105px;
+}
+
+#category_bg_act_hover {
+  width: 112px;
+  height: 105px;
+}
+
+#category_bg_inact {
+  top: 1px;
+  width: 110px;
+  height: 103px;
+}
+
+#hover_container {
+  left: 1px;
+  top: 1px;
+  width: 115px;
+  height: 104px;
+}
+
+#header_txt {
+  left: 23px;
+  top: 7px;
+  width: 65px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#category_pic_bitmap {
+  left: 12px;
+  top: 27px;
+  width: 86px;
+  height: 72px;
+}
+
+#completion_txt {
+  left: 40px;
+  top: 70px;
+  width: 30px;
+  height: 14px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#category_region {
+  width: 110px;
+  height: 103px;
+}
+
+#unseen_count_border {
+  left: 71px;
+  top: 27px;
+  width: 18px;
+  height: 20px;
+  --color: #de453700;
+}
+
+#unseen_count {
+  width: 18px;
+  height: 20px;
+  color: #ffffff;
+}
+</style>

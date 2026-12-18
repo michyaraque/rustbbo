@@ -1,0 +1,141 @@
+<div theme="classic" id="ctlg_builders_club_addons" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <ui-html id="ctlg_description" class="skin-3 wrap" editable="false" leading="0" link_target="internal" multiline="true" selectable="false" spacing="0">&lt;b&gt;Formatted&lt;/b&gt; text</ui-html>
+  <img src="${image.library.url}catalogue/bc_bottom.png" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  <div id="builderAddonsWidget" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemlist-vertical id="addons_list" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="12">
+      <ui-border class="skin-2 border1" params="use_parent_graphic_context">
+        <ui-border class="skin-3 border2" params="use_parent_graphic_context">
+          <img src="${image.library.url}/catalogue/icon_193.png" class="skin-3 static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+          <span id="item_header" class="skin-3 u-headline-medium" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">item name</span>
+        </ui-border>
+        <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context" spacing="3">
+          <label id="item_price" class="skin-3 u-headline-small" params="use_parent_graphic_context">999</label>
+          <img src="pursearea_credits_icon" class="skin-3 static-bitmap3" params="use_parent_graphic_context"/>
+          <label id="diamonds_price" class="skin-3 u-headline-small" params="use_parent_graphic_context" hidden>999</label>
+          <img id="diamonds_icon" src="pursearea_diamond_icon" class="skin-3" params="use_parent_graphic_context" hidden/>
+        </ui-itemlist-horizontal>
+        <ui-button-thick id="item_buy" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${buy}</ui-button-thick>
+      </ui-border>
+    </ui-scrollable-itemlist-vertical>
+    <label id="trial_warning" class="skin-3 u-bold" params="use_parent_graphic_context relative_vertical_scale_move">${builder.addon_page.warning.trial}</label>
+  </div>
+  <img src="${image.library.url}catalogue/bc_top.png" class="skin-3 static-bitmap4" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+</div>
+
+<style>
+#ctlg_builders_club_addons {
+  width: 360px;
+  height: 508px;
+}
+
+#ctlg_description {
+  left: 15px;
+  top: 28px;
+  width: 276px;
+  height: 80px;
+}
+
+.static-bitmap1 {
+  left: 290px;
+  top: 316px;
+  width: 72px;
+  height: 90px;
+}
+
+#builderAddonsWidget {
+  left: 14px;
+  top: 108px;
+  width: 300px;
+  height: 380px;
+}
+
+#addons_list {
+  width: 287px;
+  height: 360px;
+}
+
+.border1 {
+  left: 1px;
+  width: 269px;
+  height: 77px;
+  --color: #d7d7cfff;
+}
+
+.border2 {
+  left: 5px;
+  top: 5px;
+  width: 260px;
+  height: 25px;
+  --color: #afafa9ff;
+}
+
+.static-bitmap2 {
+  left: 8px;
+  top: 5px;
+  width: 15px;
+  height: 15px;
+}
+
+#item_header {
+  left: 33px;
+  top: 2px;
+  width: 88px;
+  height: 21px;
+  color: #ffffff;
+}
+
+.itemlist-horizontal1 {
+  left: 9px;
+  top: 45px;
+  width: 105px;
+  height: 24px;
+}
+
+#item_price {
+  width: 28px;
+  height: 19px;
+}
+
+.static-bitmap3 {
+  left: 31px;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+}
+
+#diamonds_price {
+  left: 40px;
+  width: 28px;
+  height: 19px;
+}
+
+#diamonds_icon {
+  left: 71px;
+  top: 3px;
+  width: 15px;
+  height: 15px;
+}
+
+#item_buy {
+  left: 123px;
+  top: 37px;
+  width: 142px;
+  height: 35px;
+  min-width: 40px;
+  --color: #0a9bc500;
+}
+
+#trial_warning {
+  top: 360px;
+  width: 193px;
+  height: 17px;
+  color: #cc0000;
+}
+
+.static-bitmap4 {
+  left: 249px;
+  top: 21px;
+  width: 111px;
+  height: 282px;
+}
+</style>

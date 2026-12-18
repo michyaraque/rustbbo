@@ -1,0 +1,49 @@
+<div theme="classic" id="user_container" class="absolute" params="use_parent_graphic_context">
+  <ui-region id="bg_region" class="region" params="input_event_processor use_parent_graphic_context"/>
+  <ui-region id="user_info_region" title="${group.members.showinfo}" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+    <ui-icon id="icon_eye_off" class="skin-21" params="use_parent_graphic_context"/>
+    <ui-icon id="icon_eye_over" class="skin-22" params="use_parent_graphic_context"/>
+  </ui-region>
+  <span id="user_name_txt" class="u-regular region" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">User name PH</span>
+</div>
+
+<style>
+.region {
+  --color: #00000000;
+}
+
+#user_container {
+  width: 111px;
+  height: 20px;
+  background-color: #cc000000;
+}
+
+#bg_region {
+  width: 111px;
+  height: 20px;
+}
+
+#user_info_region {
+  left: 9px;
+  top: 4px;
+  width: 15px;
+  height: 11px;
+}
+
+#icon_eye_off {
+  width: 15px;
+  height: 11px;
+}
+
+#icon_eye_over {
+  width: 15px;
+  height: 11px;
+}
+
+#user_name_txt {
+  left: 24px;
+  top: 1px;
+  width: 80px;
+  height: 17px;
+}
+</style>

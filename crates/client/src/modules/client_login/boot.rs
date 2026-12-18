@@ -8,6 +8,7 @@ use proto::protocol::Protocol;
 use super::hotel::origin;
 use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
+use crate::views::Library;
 
 pub struct Booted {
     pub protocol: Protocol,
@@ -27,7 +28,7 @@ pub struct Booting {
     pub progress: Receiver<Progress>,
 }
 
-pub fn start(http: Http, copy: String, client_assets: String, hotel: String, overrides: Vec<String>) -> Booting {
+pub fn start(http: Http, copy: String, client_assets: String, hotel: String, overrides: Vec<String>, views: Arc<Library>) -> Booting {
     let (tx, result) = bounded(1);
     let (step, progress) = crossbeam_channel::unbounded();
     std::thread::Builder::new()
@@ -36,7 +37,7 @@ pub fn start(http: Http, copy: String, client_assets: String, hotel: String, ove
             let report = |p: Progress| {
                 let _ = step.send(p);
             };
-            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, report));
+            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, &views, report));
         })
         .expect("spawn boot");
     Booting { result, progress }
@@ -52,6 +53,7 @@ fn boot(
     client_assets: &str,
     hotel: &str,
     overrides: &[String],
+    views: &Library,
     report: impl Fn(Progress),
 ) -> Result<Booted, String> {
     report(Progress::Step(STEPS[0]));
@@ -64,7 +66,7 @@ fn boot(
     gamedata.variables.extend(&overrides.join("\n"));
     embedded_localizations(http, client_assets, &mut gamedata);
     report(Progress::Step(STEPS[2]));
-    let content = ClientContent::load(http, client_assets, &gamedata)?;
+    let content = ClientContent::load(http, client_assets, &gamedata, views)?;
     log::info!("protocol {} and gamedata ready", protocol.hello.release);
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
 }

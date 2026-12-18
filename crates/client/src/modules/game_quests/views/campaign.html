@@ -1,0 +1,89 @@
+<div theme="classic" id="campaign_container" class="absolute" params="use_parent_graphic_context">
+  <ui-background id="bg" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <ui-background id="bg_top" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <ui-background id="bg_bottom" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+  <span id="campaign_header_txt" class="weight-bold wrap" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" kerning="false" leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="-0.3" thickness="0">Decoration</span>
+  <img id="campaign_pic_bitmap" params="relative_vertical_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <img id="completion_bg_red_bitmap" src="${image.library.questing.url}quest_counterbkg_disabled.png" params="relative_horizontal_scale_center use_parent_graphic_context relative_vertical_scale_move"/>
+  <img id="completion_bg_blue_bitmap" src="${image.library.questing.url}quest_counterbkg_active.png" params="relative_horizontal_scale_center use_parent_graphic_context relative_vertical_scale_move"/>
+  <img id="completion_bg_green_bitmap" src="${image.library.questing.url}quest_counterbkg_completed.png" params="relative_horizontal_scale_center use_parent_graphic_context relative_vertical_scale_move"/>
+  <span id="completion_txt" class="weight-bold" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">1/10</span>
+</div>
+
+<style>
+#campaign_container {
+  width: 103px;
+  height: 114px;
+}
+
+#bg {
+  width: 103px;
+  height: 114px;
+  background-color: #646464ff;
+}
+
+#bg_top {
+  left: 2px;
+  top: 2px;
+  width: 99px;
+  height: 110px;
+  background-color: #bbbbbbff;
+}
+
+#bg_bottom {
+  left: 2px;
+  top: 58px;
+  width: 99px;
+  height: 54px;
+  background-color: #abababff;
+}
+
+#campaign_header_txt {
+  left: 4px;
+  top: 12px;
+  width: 95px;
+  height: 17px;
+  max-width: 95px;
+  max-height: 29px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#campaign_pic_bitmap {
+  left: 11px;
+  top: 21px;
+  width: 84px;
+  height: 72px;
+}
+
+#completion_bg_red_bitmap {
+  left: 27px;
+  top: 84px;
+  width: 49px;
+  height: 20px;
+}
+
+#completion_bg_blue_bitmap {
+  left: 27px;
+  top: 84px;
+  width: 49px;
+  height: 20px;
+}
+
+#completion_bg_green_bitmap {
+  left: 27px;
+  top: 84px;
+  width: 49px;
+  height: 20px;
+}
+
+#completion_txt {
+  left: 36px;
+  top: 84px;
+  width: 30px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+</style>

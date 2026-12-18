@@ -1,0 +1,116 @@
+state.default {
+  --layout: border_17;
+  --template: border_17_default;
+}
+
+layout.border_17 {
+}
+
+layout.border_17 .top_left {
+  width: 8px;
+  height: 8px;
+}
+
+layout.border_17 .top_center {
+  left: 8px;
+  width: 1px;
+  height: 8px;
+  --horizontal: stretch;
+}
+
+layout.border_17 .top_right {
+  left: 9px;
+  width: 8px;
+  height: 8px;
+  --horizontal: move;
+}
+
+layout.border_17 .mid_left {
+  top: 8px;
+  width: 8px;
+  height: 1px;
+  --vertical: stretch;
+}
+
+layout.border_17 .mid_center {
+  left: 8px;
+  top: 8px;
+  width: 1px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_17 .mid_right {
+  left: 9px;
+  top: 8px;
+  width: 8px;
+  height: 1px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_17 .btm_left {
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  --vertical: move;
+}
+
+layout.border_17 .btm_center {
+  left: 8px;
+  top: 9px;
+  width: 1px;
+  height: 8px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_17 .btm_right {
+  left: 9px;
+  top: 9px;
+  width: 8px;
+  height: 8px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_17_default {
+  --image: habbo_cutscene_borders_png;
+}
+
+template.border_17_default .top_left {
+  --source: 0 0 8px 8px;
+}
+
+template.border_17_default .top_center {
+  --source: 8px 0 1px 8px;
+}
+
+template.border_17_default .top_right {
+  --source: 9px 0 8px 8px;
+}
+
+template.border_17_default .mid_left {
+  --source: 0 8px 8px 1px;
+}
+
+template.border_17_default .mid_center {
+  --source: 8px 8px 1px 1px;
+}
+
+template.border_17_default .mid_right {
+  --source: 9px 8px 8px 1px;
+}
+
+template.border_17_default .btm_left {
+  --source: 0 9px 8px 8px;
+}
+
+template.border_17_default .btm_center {
+  --source: 8px 9px 1px 8px;
+}
+
+template.border_17_default .btm_right {
+  --source: 9px 9px 8px 8px;
+}

@@ -1,6 +1,7 @@
 mod data;
 mod rules;
 mod view;
+mod views;
 
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
@@ -46,7 +47,7 @@ pub struct BadgeLeaderboard {
 }
 
 impl ModuleDef<Client> for BadgeLeaderboard {
-    const MANIFEST: Manifest = Manifest::new("game_group_badge_leaderboard")
+    const MANIFEST: Manifest = Manifest::new("game_group_badge_leaderboard").views(views::VIEWS)
         .describe("Badge leaderboard window")
         .deps(&["game_group_info"])
         .autoload(41)

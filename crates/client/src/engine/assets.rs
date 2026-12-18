@@ -9,7 +9,6 @@ use ::assets::packing::{Packing, fit_sheet};
 use ahash::AHashMap;
 use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
-use ui::skin::Skin;
 
 use super::pick::HitMasks;
 
@@ -19,9 +18,8 @@ const KEEP_ALIVE_FRAMES: u64 = IDLE_FRAMES / 2;
 type PaletteSource = (Bytes, Option<Packing>);
 
 pub enum Decoded {
-    Library(Library, Option<Rgba>, Option<PaletteSource>),
+    Library(Box<Library>, Option<Rgba>, Option<PaletteSource>),
     Image(Rgba),
-    Skin(Skin),
 }
 
 fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
@@ -35,7 +33,7 @@ fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
         None => (None, None),
     };
     let palette_source = png.filter(|_| !library.palettes.is_empty()).map(|png| (png, packing));
-    Ok(Decoded::Library(library, pixels, palette_source))
+    Ok(Decoded::Library(Box::new(library), pixels, palette_source))
 }
 
 fn colorize(loaded: &Loaded, palette: i32) -> Option<Rgba> {
@@ -56,11 +54,6 @@ fn decode_image(bytes: Bytes) -> Result<Decoded, String> {
 
 fn decode_half_image(bytes: Bytes) -> Result<Decoded, String> {
     Ok(Decoded::Image(::assets::image::half_nearest(&decode_premultiplied(&bytes).map_err(|e| e.to_string())?)))
-}
-
-fn decode_skin(bytes: Bytes) -> Result<Decoded, String> {
-    let text = std::str::from_utf8(&bytes).map_err(|e| e.to_string())?;
-    Ok(Decoded::Skin(Skin::parse(text).map_err(|e| e.to_string())?))
 }
 
 pub struct Loaded {
@@ -84,7 +77,6 @@ impl Loaded {
 enum Content {
     Library(Box<Loaded>),
     Image(TexRect),
-    Skin(Box<Skin>),
 }
 
 enum Slot {
@@ -99,7 +91,7 @@ pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, Stri
         Some(png) => Some(fit_sheet(&mut library, decode_png_premultiplied(&png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE).0),
         None => None,
     };
-    Ok(Decoded::Library(library, pixels, None))
+    Ok(Decoded::Library(Box::new(library), pixels, None))
 }
 
 fn touch<'a>(
@@ -228,19 +220,6 @@ impl AssetStore {
         let _ = self.touch(key, url, decode_half_image);
     }
 
-    pub fn request_skin(&mut self, key: &str, url: impl FnOnce() -> Option<String>) {
-        let _ = self.touch(key, url, decode_skin);
-    }
-
-    pub fn skin(&self, key: &str) -> Option<&Skin> {
-        match self.slots.get(key) {
-            Some(Slot::Ready { content: Content::Skin(skin), last_used, .. }) => {
-                last_used.set(self.frame);
-                Some(skin)
-            }
-            _ => None,
-        }
-    }
 
     pub fn peek(&self, key: &str) -> Option<&Loaded> {
         match self.slots.get(key) {
@@ -293,13 +272,12 @@ impl AssetStore {
                                 self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
                             }
                             let sheet = region.as_ref().map(|r| r.rect);
-                            (Content::Library(Box::new(Loaded { library, sheet, palette_source })), region)
+                            (Content::Library(Box::new(Loaded { library: *library, sheet, palette_source })), region)
                         }
                         Decoded::Image(pixels) => {
                             let region = upload(&pixels, renderer);
                             (Content::Image(region.as_ref().map(|r| r.rect).unwrap_or_default()), region)
                         }
-                        Decoded::Skin(skin) => (Content::Skin(Box::new(skin)), None),
                     };
                     arrived += 1;
                     Slot::Ready { content, region, last_used: Cell::new(self.frame) }

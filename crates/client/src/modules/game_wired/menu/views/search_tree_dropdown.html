@@ -1,0 +1,255 @@
+<div theme="classic" id="search_tree_dropdown" class="absolute skin-3" params="use_parent_graphic_context">
+  <ui-border id="collapsed_view" class="skin-12 fill" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <ui-icon id="down_icon" class="skin-7 icon" params="relative_vertical_scale_center use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent"/>
+  </ui-border>
+  <div id="expanded_view_wrapper" class="skin-3" params="">
+    <ui-border id="expanded_view" class="skin-12" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context relative_vertical_scale_strech">
+      <ui-itemlist-vertical id="main_cont" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech expand_to_accommodate_children reflect_horizontal_resize_to_parent" resize_on_item_update="true">
+        <ui-itemlist-horizontal id="button_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent">
+          <ui-region id="button_template" class="skin-3" params="input_event_processor use_parent_graphic_context" tool_tip_delay="200">
+            <ui-border id="button_border" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+              <img id="button_img" src="" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-border>
+            <div id="button_shadow" class="skin-3 container" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent"/>
+          </ui-region>
+        </ui-itemlist-horizontal>
+        <div class="skin-3 container1" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent">
+          <div id="search_wrapper_expanded" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+          <ui-region id="cancel_search" class="skin-3" params="input_event_processor relative_horizontal_scale_move reflect_horizontal_resize_to_parent">
+            <img src="var_picker_cancel_search" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+          </ui-region>
+        </div>
+        <div id="spacer" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent">
+          <div id="splitter" class="skin-3 container" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+        </div>
+        <div id="content_box" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent">
+          <div id="empty_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent" hidden>
+            <span class="skin-3 regular text1" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${wiredfurni.variable_picker.empty}</span>
+          </div>
+          <ui-border id="variable_overview_template" class="skin-3" params="resize_to_accommodate_children input_event_processor">
+            <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent">
+              <div name="spacing" class="skin-3 container2" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+              <ui-scrollable-itemlist-vertical id="nodes_list" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+              <div name="spacing" class="skin-3 container3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent"/>
+            </ui-itemlist-vertical>
+          </ui-border>
+          <ui-region id="node_template" class="skin-3" params="input_event_processor use_parent_graphic_context" tool_tip_delay="1000">
+            <ui-icon id="right_triangle_icon" class="skin-5 icon" params="relative_vertical_scale_center use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent"/>
+            <span id="node_name" class="skin-3 regular" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">name</span>
+          </ui-region>
+        </div>
+        <div name="spacing" class="skin-3 container4" params="use_parent_graphic_context"/>
+      </ui-itemlist-vertical>
+    </ui-border>
+  </div>
+  <div id="search_wrapper_collapsed" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent">
+    <ui-region id="input_field_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <span id="input_placeholder_text" class="skin-3 regular wrap" tags="DO_NOT_DISABLE" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" antialias_type="advanced" kerning="false" leading="0" margin_left="7" margin_top="3" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${wiredfurni.variable_picker.search}</span>
+      <input id="input_field" class="skin-3 regular" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent force_clipping" antialias_type="advanced" condense_white="true" kerning="false" leading="0" margin_left="5" max_chars="60" sharpness="0" spacing="0" thickness="0"/>
+    </ui-region>
+  </div>
+</div>
+
+<style>
+.icon {
+  --color: #77777700;
+}
+
+.container {
+  background-color: #ddddddff;
+}
+
+#search_tree_dropdown {
+  width: 197px;
+  height: 22px;
+}
+
+#collapsed_view {
+  width: 197px;
+  height: 22px;
+}
+
+#down_icon {
+  left: 179px;
+  top: 9px;
+  width: 10px;
+  height: 5px;
+}
+
+#expanded_view_wrapper {
+  width: 1000px;
+  height: 1000px;
+}
+
+#expanded_view {
+  width: 198px;
+  height: 96px;
+}
+
+#main_cont {
+  width: 198px;
+  height: 96px;
+}
+
+#button_list {
+  left: 1px;
+  width: 196px;
+  height: 20px;
+}
+
+#button_template {
+  top: 1px;
+  width: 30px;
+  height: 20px;
+}
+
+#button_border {
+  width: 30px;
+  height: 20px;
+  --color: #fafafa00;
+}
+
+#button_img {
+  width: 30px;
+  height: 18px;
+}
+
+#button_shadow {
+  top: 18px;
+  width: 30px;
+  height: 2px;
+}
+
+.container1 {
+  top: 20px;
+  width: 196px;
+  height: 20px;
+}
+
+#search_wrapper_expanded {
+  width: 196px;
+  height: 20px;
+}
+
+#cancel_search {
+  left: 181px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+}
+
+.static-bitmap1 {
+  width: 9px;
+  height: 9px;
+}
+
+#spacer {
+  left: 1px;
+  top: 40px;
+  width: 195px;
+  height: 2px;
+}
+
+#splitter {
+  width: 195px;
+  height: 1px;
+}
+
+#content_box {
+  left: 1px;
+  top: 42px;
+  width: 195px;
+  height: 52px;
+}
+
+#empty_container {
+  width: 195px;
+  height: 52px;
+}
+
+.text1 {
+  top: 19px;
+  width: 195px;
+  height: 13px;
+  opacity: 0.5;
+  color: #333333;
+}
+
+#variable_overview_template {
+  width: 195px;
+  height: 36px;
+}
+
+.itemlist-vertical1 {
+  width: 195px;
+  height: 36px;
+}
+
+.container2 {
+  width: 195px;
+  height: 3px;
+}
+
+#nodes_list {
+  top: 3px;
+  width: 195px;
+  height: 30px;
+}
+
+.container3 {
+  top: 33px;
+  width: 195px;
+  height: 3px;
+}
+
+#node_template {
+  width: 195px;
+  height: 20px;
+  background-color: #ffffffff;
+}
+
+#right_triangle_icon {
+  left: 179px;
+  top: 5px;
+  width: 10px;
+  height: 10px;
+}
+
+#node_name {
+  left: 7px;
+  top: 3px;
+  width: 29px;
+  height: 13px;
+  color: #555555;
+}
+
+.container4 {
+  top: 94px;
+  width: 0;
+  height: 2px;
+}
+
+#search_wrapper_collapsed {
+  top: 1px;
+  width: 197px;
+  height: 20px;
+}
+
+#input_field_region {
+  width: 197px;
+  height: 20px;
+}
+
+#input_placeholder_text {
+  width: 197px;
+  height: 20px;
+  color: #808080;
+}
+
+#input_field {
+  left: 7px;
+  top: 3px;
+  width: 190px;
+  height: 17px;
+}
+</style>

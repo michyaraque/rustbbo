@@ -1,0 +1,57 @@
+<ui-border theme="classic" class="absolute skin-2 border1" params="input_event_processor use_parent_graphic_context">
+  <ui-itemgrid-vertical id="itemgrid" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="1"/>
+  <ui-background id="divider" class="skin-1" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move" hidden/>
+  <ui-border class="skin-2 border2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+  <span id="font_size_title" class="weight-bold" params="use_parent_graphic_context relative_vertical_scale_move" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${widgets.chatinput.text_size}</span>
+  <ui-itemlist-horizontal id="font_size_list" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move" resize_on_item_update="true" scale_to_fit_items="true" spacing="2"/>
+</ui-border>
+
+<style>
+.border1 {
+  width: 67px;
+  height: 70px;
+  --color: #24231e00;
+  opacity: 0.8;
+}
+
+#itemgrid {
+  left: 6px;
+  top: 5px;
+  width: 55px;
+  height: 33px;
+}
+
+#divider {
+  left: 6px;
+  top: 48px;
+  width: 55px;
+  height: 1px;
+  background-color: #c7c7c7ff;
+}
+
+.border2 {
+  left: 6px;
+  top: 44px;
+  width: 56px;
+  height: 26px;
+  --color: #00000000;
+  opacity: 0.3;
+}
+
+#font_size_title {
+  left: 15px;
+  top: 49px;
+  width: 51px;
+  height: 16px;
+  font-family: Ubuntu;
+  font-size: 11px;
+  color: #999999;
+}
+
+#font_size_list {
+  left: -49px;
+  top: 48px;
+  width: 85px;
+  height: 18px;
+}
+</style>

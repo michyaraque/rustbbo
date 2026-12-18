@@ -6,6 +6,7 @@ mod images;
 mod parts;
 mod view;
 mod wardrobe;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
@@ -58,7 +59,7 @@ pub struct AvatarEditor {
 }
 
 impl ModuleDef<Client> for AvatarEditor {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Avatar editor and wardrobe (clothes window)")
         .autoload(41)
         .layer(108)

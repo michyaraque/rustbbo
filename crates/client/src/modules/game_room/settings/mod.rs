@@ -7,6 +7,7 @@ mod room;
 mod save;
 mod editor;
 mod users;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
@@ -57,7 +58,7 @@ pub struct RoomSettings {
 }
 
 impl ModuleDef<Client> for RoomSettings {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("In-room room info and the room settings window")
         .autoload(39)
         .packets(&[

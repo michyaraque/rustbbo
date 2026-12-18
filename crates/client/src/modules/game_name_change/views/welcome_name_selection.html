@@ -1,0 +1,79 @@
+<div theme="classic" class="absolute skin-101 container1" params="use_parent_graphic_context">
+  <span id="static_info_text" class="il-regular wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${tutorial.name_change.info.select}</span>
+  <ui-border id="input_border" class="skin-105" params="use_parent_graphic_context">
+    <input id="input" class="fill" always_show_selection="true" kerning="false" leading="0" max_chars="15" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+  </ui-border>
+  <button id="check_name_button" class="skin-3 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${tutorial.name_change.check}</button>
+  <span id="info_text" class="il-regular wrap" params="use_parent_graphic_context" auto_size="null" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  <div id="suggestions" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+  <button id="select_name_button" class="skin-3 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${tutorial.name_change.pick}</button>
+  <button id="cancel_selection_button" class="skin-3 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${generic.cancel}</button>
+</div>
+
+<style>
+.button {
+  --color: #bbbbbb00;
+}
+
+.container1 {
+  width: 303px;
+  height: 193px;
+}
+
+#static_info_text {
+  left: 10px;
+  top: 9px;
+  width: 284px;
+  height: 29px;
+}
+
+#input_border {
+  left: 10px;
+  top: 45px;
+  width: 167px;
+  height: 25px;
+}
+
+#input {
+  left: 8px;
+  top: 5px;
+  width: 154px;
+  height: 17px;
+}
+
+#check_name_button {
+  left: 185px;
+  top: 41px;
+  width: 108px;
+  height: 32px;
+  max-width: 108px;
+}
+
+#info_text {
+  left: 10px;
+  top: 76px;
+  width: 280px;
+  height: 4px;
+}
+
+#suggestions {
+  left: 10px;
+  top: 116px;
+  width: 280px;
+  height: 31px;
+}
+
+#select_name_button {
+  left: 10px;
+  top: 152px;
+  width: 166px;
+  height: 33px;
+}
+
+#cancel_selection_button {
+  left: 194px;
+  top: 152px;
+  width: 99px;
+  height: 33px;
+}
+</style>

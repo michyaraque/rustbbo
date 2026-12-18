@@ -1,0 +1,1466 @@
+<ui-window theme="classic" id="wiredmenu_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target force_clipping" title="${wiredmenu.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="36">
+  <ui-tab-context id="tab_context" class="skin-3" params="use_parent_graphic_context">
+    <ui-tab-button id="top_view_monitor_button" class="skin-3" params="input_event_processor use_parent_graphic_context">${wiredmenu.monitor.tab}</ui-tab-button>
+    <ui-tab-button id="top_view_variable_overview_button" class="skin-3" params="input_event_processor use_parent_graphic_context">${wiredmenu.variable_overview.tab}</ui-tab-button>
+    <ui-tab-button id="top_view_inspection_button" class="skin-3" params="input_event_processor use_parent_graphic_context">${wiredmenu.inspection.tab}</ui-tab-button>
+    <ui-tab-button id="top_view_chests_button" class="skin-3" params="input_event_processor use_parent_graphic_context">${wiredmenu.chests.tab}</ui-tab-button>
+    <ui-tab-button id="top_view_settings_button" class="skin-3" params="input_event_processor use_parent_graphic_context">${wiredmenu.settings.tab}</ui-tab-button>
+    <ui-tab-button id="top_view_info_button" class="skin-3" params="input_event_processor use_parent_graphic_context">${wiredmenu.info.tab}</ui-tab-button>
+  </ui-tab-context>
+  <div id="header_container" class="skin-3" params="use_parent_graphic_context">
+    <div id="header_border" class="skin-3" params="use_parent_graphic_context">
+      <div id="header_inner" class="skin-3" params="use_parent_graphic_context"/>
+    </div>
+    <div id="header_detail" class="skin-3" params="use_parent_graphic_context">
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap4" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap5" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap6" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img src="wired_box_lines_png" class="skin-3 static-bitmap static-bitmap7" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </div>
+    <span id="header_title" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Header Title</span>
+  </div>
+  <div id="body_container" class="skin-3" params="use_parent_graphic_context">
+    <div id="monitor_container" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+      <div id="statistics_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.monitor.statistics}</span>
+        <ui-border id="statistics_contents" class="skin-3 border" params="use_parent_graphic_context">
+          <ui-scrollable-itemlist-vertical class="skin-3 scrollable-itemlist-vertical1" params="use_parent_graphic_context" spacing="2">
+            <ui-html id="statistics_usage_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Wired usage:</ui-html>
+            <ui-html id="statistics_heavy_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Is heavy:</ui-html>
+            <ui-html id="statistics_floorfurni_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Floor furni:</ui-html>
+            <ui-html id="statistics_wallfurni_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Wall furni:</ui-html>
+            <ui-html id="statistics_perm_vars_furni_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Permanent furni vars:</ui-html>
+            <ui-html id="statistics_perm_vars_user_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Permanent user vars:</ui-html>
+            <ui-html id="statistics_perm_vars_global_html" class="skin-3 html" params="use_parent_graphic_context relative_horizontal_scale_strech force_clipping 0x4000" auto_size="left" editable="false" leading="0" selectable="false" spacing="0">Permanent global vars:</ui-html>
+          </ui-scrollable-itemlist-vertical>
+        </ui-border>
+      </div>
+      <div id="image_container" class="skin-3" params="use_parent_graphic_context">
+        <img id="monitor_image_1" src="wired_monitor_element1_png" class="skin-3" params="use_parent_graphic_context" hidden fit_size_to_contents="true"/>
+        <img id="monitor_image_2" src="wired_monitor_element2_png" class="skin-3" params="input_event_processor use_parent_graphic_context" fit_size_to_contents="true"/>
+      </div>
+      <div id="log_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.monitor.log}</span>
+        <div id="log_table_container" class="skin-3" params="use_parent_graphic_context"/>
+        <button id="clear_log_btn" class="skin-5 button-shiny-regular button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.monitor.clear_all}</button>
+        <button id="log_overview_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${wiredmenu.monitor.log_overview}</button>
+      </div>
+    </div>
+    <div id="variable_overview_container" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+      <div name="type_picker_container" class="skin-3 container1" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.variable_overview.type}</span>
+        <ui-border name="type_options" class="skin-3 border border1" params="use_parent_graphic_context">
+          <ui-itemlist-horizontal name="buttons" class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context" spacing="10">
+            <div name="furni_option" class="skin-3 container2" params="use_parent_graphic_context">
+              <button name="type_furni_button" title="${wiredfurni.params.sourcetype.furni}" class="skin-3 button-shiny-regular button1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_furni_large_png" class="skin-3 static-bitmap8" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+            <div name="user_option" class="skin-3 container3" params="use_parent_graphic_context">
+              <button name="type_user_button" title="${wiredfurni.params.sourcetype.users}" class="skin-3 button-shiny-regular button2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_user_large_png" class="skin-3 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+            <div name="global_option" class="skin-3 container4" params="use_parent_graphic_context">
+              <button name="type_global_button" title="${wiredfurni.params.sourcetype.global}" class="skin-3 button-shiny-regular button3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_global_large_png" class="skin-3 static-bitmap10" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+            <div id="context_option" class="skin-3" params="use_parent_graphic_context">
+              <button id="type_context_button" title="${wiredfurni.params.sourcetype.context}" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_context_large_png" class="skin-3 static-bitmap11" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+          </ui-itemlist-horizontal>
+        </ui-border>
+      </div>
+      <div id="variable_picker_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span name="title" class="skin-3 weight-bold text4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.variable_overview.picker}</span>
+        <div id="variable_list_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </div>
+      <ui-itemlist-horizontal id="button_row" class="skin-3" params="use_parent_graphic_context" spacing="8">
+        <button id="highlight_holders_button" title="${wiredmenu.variable_overview.highlight_holders.tooltip}" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.variable_overview.highlight_holders}</button>
+        <button id="manage_button" title="${wiredmenu.variable_overview.manage.tooltip}" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.variable_overview.manage}</button>
+        <ui-container-button id="delete_button" title="${wiredmenu.variable_overview.delete_all.tooltip}" class="skin-7 dynamic-button button">
+          <img src="forum_forum_hide" class="skin-3 static-bitmap12" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-container-button>
+      </ui-itemlist-horizontal>
+      <div id="variable_properties_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text5" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.variable_overview.properties}</span>
+        <div id="variable_properties_table_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </div>
+      <div id="variable_texts_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text6" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.variable_overview.text_values}</span>
+        <div id="variable_texts_table_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </div>
+    </div>
+    <div id="inspection_container" class="skin-3" params="input_event_processor use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" hidden>
+      <div name="type_picker_container" class="skin-3 container5" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text7" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.type}</span>
+        <ui-border name="type_options" class="skin-3 border border2" params="use_parent_graphic_context">
+          <ui-itemlist-horizontal name="buttons" class="skin-3 itemlist-horizontal2" params="use_parent_graphic_context" spacing="10">
+            <div name="furni_option" class="skin-3 container6" params="use_parent_graphic_context">
+              <button name="type_furni_button" title="${wiredfurni.params.sourcetype.furni}" class="skin-3 button-shiny-regular button4" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_furni_large_png" class="skin-3 static-bitmap13" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+            <div name="user_option" class="skin-3 container7" params="use_parent_graphic_context">
+              <button name="type_user_button" title="${wiredfurni.params.sourcetype.users}" class="skin-3 button-shiny-regular button5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_user_large_png" class="skin-3 static-bitmap14" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+            <div name="global_option" class="skin-3 container8" params="use_parent_graphic_context">
+              <button name="type_global_button" title="${wiredfurni.params.sourcetype.global}" class="skin-3 button-shiny-regular button6" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <img src="icon_wired_variable_global_large_png" class="skin-3 static-bitmap15" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </div>
+          </ui-itemlist-horizontal>
+        </ui-border>
+      </div>
+      <div id="variable_values_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text8" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.variables}</span>
+        <div id="variable_values_table_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <ui-itemlist-horizontal class="skin-3 itemlist-horizontal3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" spacing="13">
+          <button id="delete_var_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.inspection.delete}</button>
+          <button id="add_var_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.inspection.add}</button>
+        </ui-itemlist-horizontal>
+        <ui-bubble id="create_var_bubble" class="skin-7" hidden margin_bottom="8" margin_left="8" margin_right="8" margin_top="8" pointer_offset="5">
+          <div id="variable_setting" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+            <span class="skin-3 weight-bold text9" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.select_variable}</span>
+            <div id="var_picker_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+          </div>
+          <div id="value_setting" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+            <span class="skin-3 weight-bold text10" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.select_value}</span>
+            <ui-border id="value_input_border" class="skin-4" params="use_parent_graphic_context">
+              <input id="value_input" class="skin-3" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="0" leading="0" restrict="0-9\-" spacing="0"/>
+            </ui-border>
+          </div>
+          <button id="create_var_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move expand_to_accommodate_children">${wiredmenu.inspection.create}</button>
+        </ui-bubble>
+      </div>
+      <div id="preview_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text11" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.preview}</span>
+        <ui-border id="preview_border" class="skin-3 border" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <span id="preview_instruction_furni" class="skin-3 text" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.preview_furni_instruction}</span>
+          <span id="preview_instruction_user" class="skin-3 text" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.preview_user_instruction}</span>
+          <ui-widget id="preview_avatar" class="skin-3" params="relative_horizontal_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden avatar_image:cropped="true" widget_type="avatar_image"/>
+          <ui-widget id="preview_pet" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech force_clipping" hidden widget_type="pet_image"/>
+          <canvas id="preview_image_bitmap" class="skin-3" params="relative_horizontal_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <img id="global_placeholder" src="wired_global_placeholder_png" class="skin-3" params="relative_horizontal_scale_center use_parent_graphic_context" hidden fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-container-button id="highlight_wired_btn" title="${wiredmenu.inspection.highlight_wireds}" class="skin-7" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move" tool_tip_delay="250">
+            <img src="${image.library.url}catalogue/icon_80.png" class="skin-3 static-bitmap16" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+          </ui-container-button>
+        </ui-border>
+        <div id="pin_option_container" class="skin-3" params="use_parent_graphic_context">
+          <input type="checkbox" id="pin_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+          <span class="skin-3 text12" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.inspection.pin}</span>
+        </div>
+      </div>
+    </div>
+    <div id="chests_container" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" hidden>
+      <div id="chest_controls_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text13" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.chests.chest_control}</span>
+        <ui-border name="preferences_border" class="skin-3 border border3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <ui-itemlist-horizontal class="skin-3 itemlist-horizontal4" params="use_parent_graphic_context" resize_on_item_update="true" spacing="10">
+            <button id="lock_own_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.chests.chest_control.lock_own}</button>
+            <button id="unlock_own_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.chests.chest_control.unlock_own}</button>
+          </ui-itemlist-horizontal>
+          <ui-itemlist-horizontal class="skin-3 itemlist-horizontal5" params="use_parent_graphic_context" resize_on_item_update="true">
+            <button id="lock_all_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.chests.chest_control.lock_all}</button>
+          </ui-itemlist-horizontal>
+        </ui-border>
+      </div>
+      <div id="logs_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text14" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.chests.room_logs}</span>
+        <span id="title_extra" class="skin-3" params="use_parent_graphic_context on_resize_align_right" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.chests.room_logs.extra}</span>
+        <div id="logs_table_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+        <button id="view_in_detail_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.chests.room_logs.view_detail}</button>
+      </div>
+    </div>
+    <div id="settings_container" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" hidden>
+      <div id="room_settings_container" class="skin-3" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text15" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.room_settings)</span>
+        <ui-border name="room_settings_border" class="skin-3 border border4" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <div id="modify_settings_container" class="skin-3" params="use_parent_graphic_context">
+            <span class="skin-3 weight-bold text16" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.room_settings.modify_rights}</span>
+            <div name="option_box" class="skin-3 container9" params="use_parent_graphic_context">
+              <input type="checkbox" id="modify_1_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text17" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.1}</span>
+            </div>
+            <div name="option_box" class="skin-3 container10" params="use_parent_graphic_context">
+              <input type="checkbox" id="modify_2_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text18" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.2}</span>
+            </div>
+            <div name="option_box" class="skin-3 container11" params="use_parent_graphic_context">
+              <input type="checkbox" id="modify_3_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text19" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.3}</span>
+            </div>
+          </div>
+        </ui-border>
+        <ui-border name="room_settings_border" class="skin-3 border border5" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <div id="read_settings_container" class="skin-3" params="use_parent_graphic_context">
+            <span class="skin-3 weight-bold text20" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.room_settings.read_rights}</span>
+            <div name="option_box" class="skin-3 container12" params="use_parent_graphic_context">
+              <input type="checkbox" id="read_0_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text21" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.0}</span>
+            </div>
+            <div name="option_box" class="skin-3 container13" params="use_parent_graphic_context">
+              <input type="checkbox" id="read_1_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text22" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.1}</span>
+            </div>
+            <div name="option_box" class="skin-3 container14" params="use_parent_graphic_context">
+              <input type="checkbox" id="read_2_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text23" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.2}</span>
+            </div>
+            <div name="option_box" class="skin-3 container15" params="use_parent_graphic_context">
+              <input type="checkbox" id="read_3_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text24" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.permission_level.3}</span>
+            </div>
+          </div>
+        </ui-border>
+        <ui-border name="room_settings_border" class="skin-3 border border6" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <div name="timezone_container" class="skin-3 container16" params="use_parent_graphic_context">
+            <span class="skin-3 weight-bold text25" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.room_settings.timezone}</span>
+            <select id="timezone_picker" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+          </div>
+        </ui-border>
+        <ui-border name="room_settings_border" class="skin-3 border border7" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <div name="timezone_container" class="skin-3 container17" params="use_parent_graphic_context">
+            <span class="skin-3 weight-bold text26" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.room_settings.room_state}</span>
+            <button id="reload_room_btn" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.settings.room_state.reload}</button>
+            <button id="roll_back_btn" class="skin-5 button-shiny-regular button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredmenu.settings.room_state.roll_back}</button>
+          </div>
+        </ui-border>
+      </div>
+      <div name="preferences_container" class="skin-3 container18" params="use_parent_graphic_context">
+        <span name="title" class="skin-3 weight-bold text27" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences}</span>
+        <ui-border name="preferences_border" class="skin-3 border border8" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <div name="preferences_container" class="skin-3 container19" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+            <span class="skin-3 weight-bold text28" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences.general}</span>
+            <div name="option_container" class="skin-3 container20" params="use_parent_graphic_context">
+              <input type="checkbox" id="preference_toolbar_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text29" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences.toolbar}</span>
+            </div>
+            <div name="option_container" class="skin-3 container21" params="use_parent_graphic_context">
+              <input type="checkbox" id="preference_inspect_button_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text30" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences.inspect_button}</span>
+            </div>
+            <div name="option_container" class="skin-3 container22" params="use_parent_graphic_context">
+              <input type="checkbox" id="preference_playtest_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text31" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences.playtest}</span>
+            </div>
+            <div name="option_container" class="skin-3 container23" params="use_parent_graphic_context">
+              <input type="checkbox" id="preference_all_notifications_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+              <span class="skin-3 text32" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences.show_all_errors}</span>
+            </div>
+          </div>
+        </ui-border>
+        <ui-border id="wired_style_border" class="skin-3 border" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <div id="wored_style_container" class="skin-3" params="use_parent_graphic_context">
+            <span class="skin-3 weight-bold text33" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredmenu.settings.preferences.wired_style}</span>
+            <select id="wired_style_picker" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+          </div>
+        </ui-border>
+      </div>
+    </div>
+    <div id="info_container" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" hidden/>
+    <div id="loading_view" class="skin-3" params="internal_event_handling use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" hidden/>
+  </div>
+</ui-window>
+
+<style>
+.static-bitmap {
+  opacity: 0.3;
+}
+
+.border {
+  --color: #dadada00;
+}
+
+.html {
+  font-size: 11px;
+}
+
+.button {
+  --color: #e3393400;
+}
+
+.text {
+  opacity: 0.6;
+}
+
+#wiredmenu_frame {
+  left: 36px;
+  top: 35px;
+  width: 500px;
+  height: 500px;
+  --color: #418db0ff;
+}
+
+#tab_context {
+  top: 2px;
+  width: 500px;
+  height: 30px;
+}
+
+#top_view_monitor_button {
+  width: 70px;
+  height: 32px;
+}
+
+#top_view_variable_overview_button {
+  left: 70px;
+  width: 74px;
+  height: 32px;
+}
+
+#top_view_inspection_button {
+  left: 144px;
+  width: 82px;
+  height: 32px;
+}
+
+#top_view_chests_button {
+  left: 226px;
+  width: 66px;
+  height: 32px;
+}
+
+#top_view_settings_button {
+  left: 292px;
+  width: 70px;
+  height: 32px;
+}
+
+#top_view_info_button {
+  left: 362px;
+  width: 46px;
+  height: 32px;
+}
+
+#header_container {
+  left: 1px;
+  top: 32px;
+  width: 498px;
+  height: 50px;
+}
+
+#header_border {
+  width: 498px;
+  height: 50px;
+  background-color: #486f81ff;
+}
+
+#header_inner {
+  left: 2px;
+  top: 2px;
+  width: 494px;
+  height: 46px;
+  background-color: #235061ff;
+}
+
+#header_detail {
+  width: 500px;
+  height: 50px;
+}
+
+.static-bitmap1 {
+  left: 8px;
+  top: 20px;
+  width: 64px;
+  height: 51px;
+}
+
+.static-bitmap2 {
+  left: 78px;
+  top: -20px;
+  width: 64px;
+  height: 51px;
+}
+
+.static-bitmap3 {
+  left: 148px;
+  top: 20px;
+  width: 64px;
+  height: 51px;
+}
+
+.static-bitmap4 {
+  left: 218px;
+  top: -20px;
+  width: 64px;
+  height: 51px;
+}
+
+.static-bitmap5 {
+  left: 288px;
+  top: 20px;
+  width: 64px;
+  height: 51px;
+}
+
+.static-bitmap6 {
+  left: 358px;
+  top: -20px;
+  width: 64px;
+  height: 51px;
+}
+
+.static-bitmap7 {
+  left: 428px;
+  top: 20px;
+  width: 64px;
+  height: 51px;
+}
+
+#header_title {
+  top: 14px;
+  width: 500px;
+  height: 21px;
+  font-size: 16px;
+  color: #ffffff;
+}
+
+#body_container {
+  top: 82px;
+  width: 500px;
+  height: 382px;
+}
+
+#monitor_container {
+  width: 500px;
+  height: 382px;
+}
+
+#statistics_container {
+  left: 14px;
+  top: 18px;
+  width: 215px;
+  height: 123px;
+}
+
+.text1 {
+  width: 106px;
+  height: 19px;
+}
+
+#statistics_contents {
+  top: 20px;
+  width: 204px;
+  height: 99px;
+}
+
+.scrollable-itemlist-vertical1 {
+  left: 5px;
+  top: 5px;
+  width: 197px;
+  height: 89px;
+}
+
+#statistics_usage_html {
+  width: 68px;
+  height: 16px;
+}
+
+#statistics_heavy_html {
+  top: 18px;
+  width: 48px;
+  height: 16px;
+}
+
+#statistics_floorfurni_html {
+  top: 36px;
+  width: 60px;
+  height: 16px;
+}
+
+#statistics_wallfurni_html {
+  top: 54px;
+  width: 57px;
+  height: 16px;
+}
+
+#statistics_perm_vars_furni_html {
+  top: 72px;
+  width: 114px;
+  height: 16px;
+}
+
+#statistics_perm_vars_user_html {
+  top: 90px;
+  width: 113px;
+  height: 16px;
+}
+
+#statistics_perm_vars_global_html {
+  top: 108px;
+  width: 122px;
+  height: 16px;
+}
+
+#image_container {
+  left: 230px;
+  top: 4px;
+  width: 256px;
+  height: 145px;
+}
+
+#monitor_image_1 {
+  width: 256px;
+  height: 145px;
+}
+
+#monitor_image_2 {
+  width: 256px;
+  height: 145px;
+}
+
+#log_container {
+  left: 14px;
+  top: 152px;
+  width: 472px;
+  height: 218px;
+}
+
+.text2 {
+  width: 106px;
+  height: 19px;
+}
+
+#log_table_container {
+  top: 20px;
+  width: 472px;
+  height: 156px;
+}
+
+#clear_log_btn {
+  top: 185px;
+  width: 110px;
+  height: 30px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#log_overview_btn {
+  left: 361px;
+  top: 185px;
+  width: 110px;
+  height: 30px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#variable_overview_container {
+  width: 500px;
+  height: 382px;
+}
+
+.container1 {
+  left: 14px;
+  top: 18px;
+  width: 197px;
+  height: 70px;
+}
+
+.text3 {
+  width: 165px;
+  height: 19px;
+}
+
+.border1 {
+  top: 20px;
+  width: 188px;
+  height: 47px;
+}
+
+.itemlist-horizontal1 {
+  left: 5px;
+  top: 5px;
+  width: 183px;
+  height: 37px;
+}
+
+.container2 {
+  width: 37px;
+  height: 37px;
+}
+
+.button1 {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap8 {
+  width: 37px;
+  height: 37px;
+}
+
+.container3 {
+  left: 47px;
+  width: 37px;
+  height: 37px;
+}
+
+.button2 {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap9 {
+  width: 37px;
+  height: 37px;
+}
+
+.container4 {
+  left: 94px;
+  width: 37px;
+  height: 37px;
+}
+
+.button3 {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap10 {
+  width: 37px;
+  height: 37px;
+}
+
+#context_option {
+  left: 141px;
+  width: 37px;
+  height: 37px;
+}
+
+#type_context_button {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap11 {
+  width: 37px;
+  height: 37px;
+}
+
+#variable_picker_container {
+  left: 14px;
+  top: 94px;
+  width: 188px;
+  height: 239px;
+}
+
+.text4 {
+  width: 165px;
+  height: 19px;
+}
+
+#variable_list_container {
+  top: 20px;
+  width: 188px;
+  height: 219px;
+}
+
+#button_row {
+  left: 14px;
+  top: 342px;
+  width: 188px;
+  height: 25px;
+  min-width: 188px;
+  max-width: 188px;
+}
+
+#highlight_holders_button {
+  width: 73px;
+  height: 25px;
+  min-width: 73px;
+  max-width: 73px;
+}
+
+#manage_button {
+  left: 81px;
+  width: 73px;
+  height: 25px;
+  min-width: 73px;
+  max-width: 73px;
+}
+
+#delete_button {
+  left: 162px;
+  width: 25px;
+  height: 25px;
+}
+
+.static-bitmap12 {
+  left: 6px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+}
+
+#variable_properties_container {
+  left: 230px;
+  top: 17px;
+  width: 256px;
+  height: 208px;
+}
+
+.text5 {
+  width: 188px;
+  height: 19px;
+}
+
+#variable_properties_table_container {
+  top: 20px;
+  width: 256px;
+  height: 188px;
+}
+
+#variable_texts_container {
+  left: 230px;
+  top: 233px;
+  width: 256px;
+  height: 135px;
+}
+
+.text6 {
+  width: 188px;
+  height: 19px;
+}
+
+#variable_texts_table_container {
+  top: 20px;
+  width: 256px;
+  height: 115px;
+}
+
+#inspection_container {
+  width: 500px;
+  height: 382px;
+}
+
+.container5 {
+  left: 14px;
+  top: 18px;
+  width: 150px;
+  height: 70px;
+}
+
+.text7 {
+  width: 165px;
+  height: 19px;
+}
+
+.border2 {
+  top: 20px;
+  width: 141px;
+  height: 47px;
+}
+
+.itemlist-horizontal2 {
+  left: 5px;
+  top: 5px;
+  width: 131px;
+  height: 37px;
+}
+
+.container6 {
+  width: 37px;
+  height: 37px;
+}
+
+.button4 {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap13 {
+  width: 37px;
+  height: 37px;
+}
+
+.container7 {
+  left: 47px;
+  width: 37px;
+  height: 37px;
+}
+
+.button5 {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap14 {
+  width: 37px;
+  height: 37px;
+}
+
+.container8 {
+  left: 94px;
+  width: 37px;
+  height: 37px;
+}
+
+.button6 {
+  width: 37px;
+  height: 36px;
+}
+
+.static-bitmap15 {
+  width: 37px;
+  height: 37px;
+}
+
+#variable_values_container {
+  left: 183px;
+  top: 17px;
+  width: 303px;
+  height: 351px;
+}
+
+.text8 {
+  width: 188px;
+  height: 19px;
+}
+
+#variable_values_table_container {
+  top: 20px;
+  width: 303px;
+  height: 297px;
+}
+
+.itemlist-horizontal3 {
+  top: 326px;
+  width: 303px;
+  height: 30px;
+}
+
+#delete_var_btn {
+  width: 145px;
+  height: 25px;
+  min-width: 145px;
+  max-width: 145px;
+}
+
+#add_var_btn {
+  left: 158px;
+  width: 145px;
+  height: 25px;
+  min-width: 145px;
+  max-width: 145px;
+}
+
+#create_var_bubble {
+  left: 122px;
+  top: 181px;
+  width: 186px;
+  height: 145px;
+}
+
+#variable_setting {
+  left: 6px;
+  top: 6px;
+  width: 158px;
+  height: 42px;
+}
+
+.text9 {
+  width: 55px;
+  height: 17px;
+}
+
+#var_picker_container {
+  top: 20px;
+  width: 158px;
+  height: 22px;
+}
+
+#value_setting {
+  left: 6px;
+  top: 52px;
+  width: 158px;
+  height: 42px;
+}
+
+.text10 {
+  width: 40px;
+  height: 17px;
+}
+
+#value_input_border {
+  top: 20px;
+  width: 80px;
+  height: 22px;
+}
+
+#value_input {
+  left: 5px;
+  top: 3px;
+  width: 71px;
+  height: 17px;
+}
+
+#create_var_btn {
+  left: 6px;
+  top: 100px;
+  width: 158px;
+  height: 25px;
+  min-width: 158px;
+  max-width: 158px;
+}
+
+#preview_container {
+  left: 14px;
+  top: 94px;
+  width: 150px;
+  height: 274px;
+}
+
+.text11 {
+  width: 165px;
+  height: 19px;
+}
+
+#preview_border {
+  top: 20px;
+  width: 141px;
+  height: 225px;
+}
+
+#preview_instruction_furni {
+  top: 104px;
+  width: 141px;
+  height: 17px;
+}
+
+#preview_instruction_user {
+  top: 104px;
+  width: 141px;
+  height: 17px;
+}
+
+#preview_avatar {
+  left: 53px;
+  top: 70px;
+  width: 34px;
+  height: 84px;
+}
+
+#preview_pet {
+  left: 46px;
+  top: 93px;
+  width: 49px;
+  height: 38px;
+}
+
+#preview_image_bitmap {
+  left: 45px;
+  top: 87px;
+  width: 50px;
+  height: 50px;
+}
+
+#global_placeholder {
+  left: 10px;
+  top: 64px;
+  width: 120px;
+  height: 97px;
+}
+
+#highlight_wired_btn {
+  left: 110px;
+  top: 6px;
+  width: 25px;
+  height: 26px;
+}
+
+.static-bitmap16 {
+  left: 4px;
+  top: 6px;
+  width: 16px;
+  height: 14px;
+}
+
+#pin_option_container {
+  top: 254px;
+  width: 197px;
+  height: 18px;
+}
+
+#pin_checkbox {
+  top: 1px;
+  width: 17px;
+  height: 17px;
+}
+
+.text12 {
+  left: 20px;
+  width: 82px;
+  height: 17px;
+  min-height: 17px;
+}
+
+#chests_container {
+  width: 500px;
+  height: 382px;
+}
+
+#chest_controls_container {
+  left: 14px;
+  top: 18px;
+  width: 472px;
+  height: 110px;
+}
+
+.text13 {
+  width: 84px;
+  height: 17px;
+}
+
+.border3 {
+  top: 20px;
+  width: 472px;
+  height: 90px;
+}
+
+.itemlist-horizontal4 {
+  left: 10px;
+  top: 10px;
+  width: 452px;
+  height: 30px;
+}
+
+#lock_own_button {
+  width: 221px;
+  height: 30px;
+  min-width: 221px;
+  max-width: 221px;
+}
+
+#unlock_own_button {
+  left: 231px;
+  width: 221px;
+  height: 30px;
+  min-width: 221px;
+  max-width: 221px;
+}
+
+.itemlist-horizontal5 {
+  left: 10px;
+  top: 50px;
+  width: 221px;
+  height: 30px;
+}
+
+#lock_all_button {
+  width: 221px;
+  height: 30px;
+  min-width: 221px;
+  max-width: 221px;
+}
+
+#logs_container {
+  left: 14px;
+  top: 139px;
+  width: 472px;
+  height: 228px;
+}
+
+.text14 {
+  width: 136px;
+  height: 17px;
+}
+
+#title_extra {
+  left: 272px;
+  width: 197px;
+  height: 17px;
+  opacity: 0.5;
+}
+
+#logs_table_container {
+  top: 20px;
+  width: 472px;
+  height: 168px;
+}
+
+#view_in_detail_button {
+  top: 197px;
+  width: 114px;
+  height: 30px;
+}
+
+#settings_container {
+  width: 500px;
+  height: 382px;
+}
+
+#room_settings_container {
+  left: 14px;
+  top: 18px;
+  width: 472px;
+  height: 220px;
+}
+
+.text15 {
+  width: 208px;
+  height: 19px;
+}
+
+.border4 {
+  top: 20px;
+  width: 227px;
+  height: 111px;
+}
+
+#modify_settings_container {
+  left: 10px;
+  top: 8px;
+  width: 212px;
+  height: 102px;
+}
+
+.text16 {
+  width: 205px;
+  height: 20px;
+}
+
+.container9 {
+  top: 20px;
+  width: 214px;
+  height: 20px;
+}
+
+#modify_1_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text17 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.container10 {
+  top: 39px;
+  width: 214px;
+  height: 20px;
+}
+
+#modify_2_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text18 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.container11 {
+  top: 58px;
+  width: 214px;
+  height: 20px;
+}
+
+#modify_3_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text19 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.border5 {
+  left: 245px;
+  top: 20px;
+  width: 227px;
+  height: 111px;
+}
+
+#read_settings_container {
+  left: 10px;
+  top: 8px;
+  width: 233px;
+  height: 102px;
+}
+
+.text20 {
+  width: 195px;
+  height: 20px;
+}
+
+.container12 {
+  top: 20px;
+  width: 214px;
+  height: 20px;
+}
+
+#read_0_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text21 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.container13 {
+  top: 39px;
+  width: 214px;
+  height: 20px;
+}
+
+#read_1_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text22 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.container14 {
+  top: 58px;
+  width: 214px;
+  height: 20px;
+}
+
+#read_2_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text23 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.container15 {
+  top: 77px;
+  width: 214px;
+  height: 20px;
+}
+
+#read_3_checkbox {
+  top: 1px;
+  width: 20px;
+  height: 20px;
+}
+
+.text24 {
+  left: 20px;
+  width: 210px;
+  height: 19px;
+}
+
+.border6 {
+  top: 143px;
+  width: 227px;
+  height: 64px;
+}
+
+.container16 {
+  left: 10px;
+  top: 8px;
+  width: 212px;
+  height: 50px;
+}
+
+.text25 {
+  width: 205px;
+  height: 20px;
+}
+
+#timezone_picker {
+  top: 21px;
+  width: 206px;
+  height: 25px;
+}
+
+.border7 {
+  left: 245px;
+  top: 143px;
+  width: 227px;
+  height: 64px;
+}
+
+.container17 {
+  left: 10px;
+  top: 8px;
+  width: 212px;
+  height: 50px;
+}
+
+.text26 {
+  width: 205px;
+  height: 20px;
+}
+
+#reload_room_btn {
+  top: 21px;
+  width: 98px;
+  height: 28px;
+  min-width: 98px;
+  max-width: 98px;
+}
+
+#roll_back_btn {
+  left: 109px;
+  top: 21px;
+  width: 98px;
+  height: 28px;
+  min-width: 98px;
+  max-width: 98px;
+}
+
+.container18 {
+  left: 14px;
+  top: 237px;
+  width: 472px;
+  height: 131px;
+}
+
+.text27 {
+  width: 208px;
+  height: 19px;
+}
+
+.border8 {
+  top: 20px;
+  width: 227px;
+  height: 111px;
+}
+
+.container19 {
+  left: 10px;
+  top: 8px;
+  width: 213px;
+  height: 101px;
+}
+
+.text28 {
+  width: 205px;
+  height: 20px;
+}
+
+.container20 {
+  top: 20px;
+  width: 450px;
+  height: 20px;
+}
+
+#preference_toolbar_checkbox {
+  top: 1px;
+  width: 19px;
+  height: 18px;
+}
+
+.text29 {
+  left: 20px;
+  width: 390px;
+  height: 17px;
+}
+
+.container21 {
+  top: 39px;
+  width: 450px;
+  height: 20px;
+}
+
+#preference_inspect_button_checkbox {
+  top: 1px;
+  width: 19px;
+  height: 18px;
+}
+
+.text30 {
+  left: 20px;
+  width: 390px;
+  height: 17px;
+}
+
+.container22 {
+  top: 58px;
+  width: 450px;
+  height: 20px;
+}
+
+#preference_playtest_checkbox {
+  top: 1px;
+  width: 19px;
+  height: 18px;
+}
+
+.text31 {
+  left: 20px;
+  width: 430px;
+  height: 17px;
+}
+
+.container23 {
+  top: 77px;
+  width: 450px;
+  height: 20px;
+}
+
+#preference_all_notifications_checkbox {
+  top: 1px;
+  width: 19px;
+  height: 18px;
+}
+
+.text32 {
+  left: 20px;
+  width: 430px;
+  height: 17px;
+}
+
+#wired_style_border {
+  left: 245px;
+  top: 20px;
+  width: 227px;
+  height: 64px;
+}
+
+#wored_style_container {
+  left: 10px;
+  top: 8px;
+  width: 212px;
+  height: 50px;
+}
+
+.text33 {
+  width: 205px;
+  height: 20px;
+}
+
+#wired_style_picker {
+  top: 21px;
+  width: 206px;
+  height: 25px;
+}
+
+#info_container {
+  width: 500px;
+  height: 382px;
+}
+
+#loading_view {
+  width: 500px;
+  height: 382px;
+  background-color: #e9e9e199;
+}
+</style>

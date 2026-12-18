@@ -1,0 +1,46 @@
+<ui-window theme="classic" id="error_info_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target force_clipping 0x4000" title="${wiredmenu.error_info.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="36">
+  <div id="contents" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech">
+    <img id="type_icon" class="skin-3" params="use_parent_graphic_context"/>
+    <span id="error_name" class="skin-3 weight-bold" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">EXECUTION_CAP</span>
+    <span id="error_text" class="skin-3 wrap" params="use_parent_graphic_context 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+  </div>
+</ui-window>
+
+<style>
+#error_info_frame {
+  left: 35px;
+  top: 30px;
+  width: 337px;
+  height: 148px;
+  min-width: 300px;
+  --color: #418db0ff;
+}
+
+#contents {
+  left: 8px;
+  top: 3px;
+  width: 320px;
+  height: 100px;
+  min-height: 100px;
+}
+
+#type_icon {
+  left: 280px;
+  width: 40px;
+  height: 40px;
+}
+
+#error_name {
+  left: 109px;
+  top: 11px;
+  width: 101px;
+  height: 17px;
+}
+
+#error_text {
+  top: 46px;
+  width: 319px;
+  height: 50px;
+  min-height: 50px;
+}
+</style>

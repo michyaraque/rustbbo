@@ -1,0 +1,131 @@
+state.default {
+  --layout: bubble_7;
+  --template: default_bubble_7;
+}
+
+layout.bubble_7 {
+}
+
+layout.bubble_7 .top_left {
+  left: 6px;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+}
+
+layout.bubble_7 .mid_left {
+  left: 6px;
+  top: 11px;
+  width: 5px;
+  height: 15px;
+  --vertical: stretch;
+}
+
+layout.bubble_7 .btm_left {
+  left: 6px;
+  top: 24px;
+  width: 7px;
+  height: 8px;
+  --vertical: move;
+}
+
+layout.bubble_7 .top_center {
+  left: 11px;
+  top: 6px;
+  width: 5px;
+  height: 5px;
+  --horizontal: stretch;
+}
+
+layout.bubble_7 .mid_center {
+  left: 11px;
+  top: 11px;
+  width: 5px;
+  height: 15px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.bubble_7 .btm_center {
+  left: 11px;
+  top: 26px;
+  width: 5px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.bubble_7 .top_right {
+  left: 15px;
+  top: 6px;
+  width: 7px;
+  height: 7px;
+  --horizontal: move;
+}
+
+layout.bubble_7 .mid_right {
+  left: 16px;
+  top: 11px;
+  width: 5px;
+  height: 15px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.bubble_7 .btm_right {
+  left: 14px;
+  top: 24px;
+  width: 7px;
+  height: 8px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.bubble_7 .spacer {
+  left: 26px;
+  top: 37px;
+  width: 1px;
+  height: 1px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.default_bubble_7 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_bubble_7 .top_left {
+  --source: 300px 15px 7px 7px;
+}
+
+template.default_bubble_7 .mid_left {
+  --source: 300px 22px 7px 7px;
+}
+
+template.default_bubble_7 .btm_left {
+  --source: 300px 40px 7px 8px;
+}
+
+template.default_bubble_7 .top_center {
+  --source: 307px 15px 7px 7px;
+}
+
+template.default_bubble_7 .mid_center {
+  --source: 307px 22px 7px 7px;
+}
+
+template.default_bubble_7 .btm_center {
+  --source: 307px 41px 7px 8px;
+}
+
+template.default_bubble_7 .top_right {
+  --source: 327px 15px 7px 7px;
+}
+
+template.default_bubble_7 .mid_right {
+  --source: 327px 22px 7px 7px;
+}
+
+template.default_bubble_7 .btm_right {
+  --source: 327px 41px 7px 8px;
+}

@@ -1,0 +1,53 @@
+<ui-bubble theme="classic" id="border" class="absolute skin-5">
+  <img id="relationship_status" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <span id="name" class="u-regular" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">my_name_here</span>
+  <div id="change_name_container" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context">
+    <span class="u-italic underline text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.avatar.change_name}</span>
+    <canvas id="pen_icon" params="use_parent_graphic_context"/>
+  </div>
+</ui-bubble>
+
+<style>
+#border {
+  width: 129px;
+  height: 39px;
+  --color: #3d3d3d00;
+}
+
+#relationship_status {
+  left: 2px;
+  top: 4px;
+  width: 16px;
+  height: 14px;
+}
+
+#name {
+  left: 16px;
+  top: 3px;
+  width: 81px;
+  height: 16px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+#change_name_container {
+  top: 19px;
+  width: 123px;
+  height: 18px;
+}
+
+.text1 {
+  left: 20px;
+  width: 106px;
+  height: 18px;
+  font-size: 10px;
+  color: #fac200;
+}
+
+#pen_icon {
+  left: 7px;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+}
+</style>

@@ -1,0 +1,164 @@
+<div theme="classic" id="main_container" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <canvas id="ctlg_teaserimg_1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <ui-region id="room_canvas_container" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-display-object-wrapper id="room_canvas" class="skin-3" params="bound_to_parent_rect relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  </ui-region>
+  <ui-container-button id="rotate_avatar_left" class="skin-5" params="input_event_processor relative_horizontal_scale_move">
+    <ui-icon class="skin-2 icon icon1" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <ui-container-button id="rotate_avatar_right" class="skin-5" params="input_event_processor relative_horizontal_scale_move">
+    <ui-icon class="skin-3 icon icon2" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <ui-region id="toggle_preview_zoom" class="skin-3 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+    <img src="roomtools_magnifier" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="toggle_preview_magic" class="skin-3 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+    <img src="avatar_editor_tabs_ae_tabs_generic" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-widget class="skin-100 widget1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" hidden widget_type="separator"/>
+  <ui-scrollable-itemgrid-vertical id="bundleGrid" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+  <ui-widget id="product_image_widget" class="skin-3" params="use_parent_graphic_context" widget_type="product_image"/>
+  <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true">
+    <ui-formatted-text id="ctlg_product_name" class="skin-3 u-bold wrap formatted-text" params="" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">product</ui-formatted-text>
+    <ui-formatted-text id="ctlg_description" class="skin-3 italic u-small wrap formatted-text" params="" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">description</ui-formatted-text>
+    <img id="tradeable_icon" src="inventory_furni_no_trade_icon" class="skin-3 overflow-visible" params="" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <img id="recyclable_icon" src="inventory_furni_no_recycle_icon" class="skin-3 overflow-visible" params="" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </ui-itemlist-vertical>
+</div>
+
+<style>
+.icon {
+  --color: #00000000;
+}
+
+.formatted-text {
+  color: #ffffff;
+}
+
+#main_container {
+  width: 360px;
+  height: 348px;
+}
+
+#ctlg_teaserimg_1 {
+  width: 360px;
+  height: 348px;
+}
+
+#room_canvas_container {
+  width: 360px;
+  height: 348px;
+  background-color: #000000ff;
+}
+
+#room_canvas {
+  width: 360px;
+  height: 348px;
+}
+
+#rotate_avatar_left {
+  left: 300px;
+  top: 8px;
+  width: 25px;
+  height: 24px;
+}
+
+.icon1 {
+  left: 7px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#rotate_avatar_right {
+  left: 329px;
+  top: 8px;
+  width: 25px;
+  height: 24px;
+}
+
+.icon2 {
+  left: 9px;
+  top: 7px;
+  width: 28px;
+  height: 29px;
+}
+
+#toggle_preview_zoom {
+  left: 331px;
+  top: 37px;
+  width: 20px;
+  height: 22px;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  width: 13px;
+  height: 22px;
+}
+
+#toggle_preview_magic {
+  left: 331px;
+  top: 63px;
+  width: 22px;
+  height: 22px;
+}
+
+.static-bitmap2 {
+  left: -10px;
+  width: 41px;
+  height: 22px;
+}
+
+.widget1 {
+  top: 278px;
+  width: 360px;
+  height: 4px;
+}
+
+#bundleGrid {
+  left: 11px;
+  top: 88px;
+  width: 137px;
+  height: 76px;
+}
+
+#product_image_widget {
+  width: 360px;
+  height: 200px;
+}
+
+.itemlist-vertical1 {
+  left: 5px;
+  top: 12px;
+  width: 280px;
+  height: 64px;
+}
+
+#ctlg_product_name {
+  left: 5px;
+  width: 280px;
+  height: 17px;
+}
+
+#ctlg_description {
+  left: 5px;
+  top: 17px;
+  width: 280px;
+  height: 15px;
+}
+
+#tradeable_icon {
+  left: 5px;
+  top: 32px;
+  width: 40px;
+  height: 16px;
+}
+
+#recyclable_icon {
+  left: 5px;
+  top: 48px;
+  width: 28px;
+  height: 16px;
+}
+</style>

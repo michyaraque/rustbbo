@@ -1,0 +1,204 @@
+state.default {
+  --layout: dropmenu_frame_black;
+  --template: dropmenu_frame_default_black;
+}
+
+state.default {
+  --layout: dropmenu_button_black;
+  --template: dropmenu_button_default_black;
+}
+
+state.default {
+  --layout: dropmenu_item_black;
+  --template: dropmenu_item_default_black;
+}
+
+state.pressed {
+  --layout: dropmenu_item_black;
+  --template: dropmenu_item_select_black;
+}
+
+state.hovering {
+  --layout: dropmenu_item_black;
+  --template: dropmenu_item_hover_black;
+}
+
+state.selected {
+  --layout: dropmenu_item_black;
+  --template: dropmenu_item_select_black;
+}
+
+layout.dropmenu_frame_black {
+}
+
+layout.dropmenu_frame_black .top_left {
+  width: 3px;
+  height: 3px;
+}
+
+layout.dropmenu_frame_black .top_center {
+  left: 3px;
+  width: 20px;
+  height: 3px;
+  --horizontal: stretch;
+}
+
+layout.dropmenu_frame_black .top_right {
+  left: 23px;
+  width: 3px;
+  height: 3px;
+  --horizontal: move;
+}
+
+layout.dropmenu_frame_black .mid_left {
+  top: 3px;
+  width: 3px;
+  height: 16px;
+  --vertical: stretch;
+}
+
+layout.dropmenu_frame_black .mid_center {
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 16px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.dropmenu_frame_black .mid_right {
+  left: 23px;
+  top: 3px;
+  width: 3px;
+  height: 16px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.dropmenu_frame_black .btm_left {
+  top: 19px;
+  width: 3px;
+  height: 3px;
+  --vertical: move;
+}
+
+layout.dropmenu_frame_black .btm_center {
+  left: 3px;
+  top: 19px;
+  width: 20px;
+  height: 3px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.dropmenu_frame_black .btm_right {
+  left: 23px;
+  top: 19px;
+  width: 3px;
+  height: 3px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+layout.dropmenu_frame_black .arrow {
+  left: 5px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  --horizontal: move;
+}
+
+layout.dropmenu_button_black {
+}
+
+layout.dropmenu_button_black .button {
+  left: 11px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+}
+
+layout.dropmenu_item_black {
+}
+
+layout.dropmenu_item_black .white {
+  width: 5px;
+  height: 19px;
+  --horizontal: stretch;
+}
+
+template.dropmenu_frame_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.dropmenu_frame_default_black .top_left {
+  --source: 164px 100px 3px 3px;
+}
+
+template.dropmenu_frame_default_black .top_center {
+  --source: 167px 100px 1px 3px;
+}
+
+template.dropmenu_frame_default_black .top_right {
+  --source: 185px 100px 3px 3px;
+}
+
+template.dropmenu_frame_default_black .mid_left {
+  --source: 164px 103px 3px 1px;
+}
+
+template.dropmenu_frame_default_black .mid_center {
+  --source: 167px 103px 1px 1px;
+}
+
+template.dropmenu_frame_default_black .mid_right {
+  --source: 185px 103px 3px 1px;
+}
+
+template.dropmenu_frame_default_black .btm_left {
+  --source: 164px 119px 3px 3px;
+}
+
+template.dropmenu_frame_default_black .btm_center {
+  --source: 167px 119px 1px 3px;
+}
+
+template.dropmenu_frame_default_black .btm_right {
+  --source: 185px 119px 3px 3px;
+}
+
+template.dropmenu_frame_default_black .arrow {
+  --source: 168px 101px 16px 16px;
+}
+
+template.dropmenu_button_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.dropmenu_button_default_black .button {
+  --source: 168px 101px 18px 19px;
+}
+
+template.dropmenu_item_default_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.dropmenu_item_default_black .white {
+  --source: 190px 100px 1px 1px;
+}
+
+template.dropmenu_item_hover_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.dropmenu_item_hover_black .white {
+  --source: 190px 120px 1px 1px;
+}
+
+template.dropmenu_item_select_black {
+  --image: habbo_blue_skin_png;
+}
+
+template.dropmenu_item_select_black .white {
+  --source: 190px 140px 1px 1px;
+}

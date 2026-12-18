@@ -1,6 +1,7 @@
 mod page;
 mod scroll;
 mod view;
+mod views;
 
 use assets::fetch::Fetcher;
 use bytes::Bytes;
@@ -25,7 +26,7 @@ pub struct Pages {
 }
 
 impl ModuleDef<Client> for Pages {
-    const MANIFEST: Manifest = Manifest::new(NAME).describe("Help pages opened from habbopages links").autoload(32).layer(115);
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Help pages opened from habbopages links").autoload(32).layer(115);
 }
 
 impl Pages {

@@ -1,0 +1,30 @@
+state.default {
+  --layout: scaler;
+  --template: default_scaler;
+}
+
+layout.scaler {
+}
+
+layout.scaler .scaler {
+  width: 15px;
+  height: 15px;
+}
+
+layout.scaler .shine {
+  width: 14px;
+  height: 14px;
+  --colorize: false;
+}
+
+template.default_scaler {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_scaler .scaler {
+  --source: 41px 32px 15px 15px;
+}
+
+template.default_scaler .shine {
+  --source: 59px 32px 14px 14px;
+}

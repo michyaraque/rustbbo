@@ -1,0 +1,121 @@
+state.default {
+  --layout: border_colorless;
+  --template: border_colorless;
+}
+
+state.active {
+  --layout: border_colorless;
+  --template: border_colorless;
+}
+
+layout.border_colorless {
+}
+
+layout.border_colorless .top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.border_colorless .top_center {
+  left: 6px;
+  width: 20px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.border_colorless .top_right {
+  left: 26px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.border_colorless .mid_left {
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  --vertical: stretch;
+}
+
+layout.border_colorless .mid_center {
+  left: 6px;
+  top: 6px;
+  width: 20px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_colorless .mid_right {
+  left: 26px;
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_colorless .btm_left {
+  top: 16px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.border_colorless .btm_center {
+  left: 6px;
+  top: 16px;
+  width: 20px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_colorless .btm_right {
+  left: 26px;
+  top: 16px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_colorless {
+  --image: habbo_blue_skin_png;
+}
+
+template.border_colorless .top_left {
+  --source: 0 229px 6px 6px;
+}
+
+template.border_colorless .top_center {
+  --source: 6px 229px 1px 6px;
+}
+
+template.border_colorless .top_right {
+  --source: 12px 229px 6px 6px;
+}
+
+template.border_colorless .mid_left {
+  --source: 0 235px 6px 1px;
+}
+
+template.border_colorless .mid_center {
+  --source: 6px 235px 1px 1px;
+}
+
+template.border_colorless .mid_right {
+  --source: 12px 235px 6px 1px;
+}
+
+template.border_colorless .btm_left {
+  --source: 0 241px 6px 6px;
+}
+
+template.border_colorless .btm_center {
+  --source: 6px 241px 1px 6px;
+}
+
+template.border_colorless .btm_right {
+  --source: 12px 241px 6px 6px;
+}

@@ -2,6 +2,7 @@ mod row;
 #[cfg(test)]
 mod tests;
 mod widget;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{AvatarEffectActivated, AvatarEffectAdded, parse_avatar_effects};
@@ -21,7 +22,7 @@ pub struct Effects {
 }
 
 impl ModuleDef<Client> for Effects {
-    const MANIFEST: Manifest = Manifest::new("game_avatar_effects")
+    const MANIFEST: Manifest = Manifest::new("game_avatar_effects").views(views::VIEWS)
         .describe("Avatar effects inventory and the effects widget")
         .deps(&["game_room"])
         .packets(&["AvatarEffects", "AvatarEffectAdded", "AvatarEffectActivated", "AvatarEffectExpired", "RoomEntryInfo"])

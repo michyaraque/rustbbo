@@ -28,16 +28,16 @@ and update this section at every milestone.
 | incoming messages handled | 296 | 637 | 46.5 |
 | outgoing messages sent | 284 | 618 | 46.0 |
 | protocol (overall) | 580 | 1255 | 46.2 |
-| interfaces (window layouts the reference uses, loaded by the port) | 192 | 589 | 32.6 |
-| roadmap items checked (only what has been planned so far) | 100 | 147 | 68.0 |
+| interfaces (window layouts the reference uses, ported as views) | 209 | 605 | 34.5 |
+| roadmap items checked (only what has been planned so far) | 101 | 148 | 68.2 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
 | Bundle | Done | Total | % |
 |---|---|---|---|
-| avatar-editor-com | 5 | 7 | 71.4 |
-| catalog-com | 29 | 77 | 37.7 |
+| avatar-editor-com | 6 | 7 | 85.7 |
+| catalog-com | 45 | 93 | 48.4 |
 | communication-demo-com | 0 | 3 | 0.0 |
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
@@ -132,13 +132,14 @@ Phase C, interface
 - [x] toolbar (room set)
 - [x] bottom bar with me icon, friend bar, purse, room tools
 - [x] Builders Club warehouse catalog, borrowed furni placement, placement warning and furni infostand purchase buttons (place more, buy, rent, extend, buyout, owner row)
-- [x] deviations approved by the user: the catalog windows open centred instead of HabboCatalog.DEFAULT_VIEW_LOCATION_LARGE (100, 5); the sticky note editor opens beside the clicked note instead of StickieFurniWidget's (100, 100); navigator categories have 2 px rounded white backgrounds, 5 px of extra padding under the last row of open categories and a 4 px gap below collapsed ones; the wired creator tools open centred the first time instead of at the layout's (36, 35); the disconnection alert always names the localized reason (the reference shows the server's raw reason name when it has 6 or more characters)
+- [x] deviations approved by the user: the catalog windows open centred instead of HabboCatalog.DEFAULT_VIEW_LOCATION_LARGE (100, 5); the sticky note editor opens beside the clicked note instead of StickieFurniWidget's (100, 100); navigator categories have 2 px rounded white backgrounds, 5 px of extra padding under the last row of open categories and a 4 px gap below collapsed ones; the wired creator tools open centred the first time instead of at the layout's (36, 35); the disconnection alert always names the localized reason (the reference shows the server's raw reason name when it has 6 or more characters); every window layout, composite control, skin and the element table are HTML + CSS converted from the reference XML and shipped with the client instead of read from the hotel's bundles at runtime (only images stay assets), checked against the reference by `cargo run -p client --bin layout_views`
 - [x] button captions centred as the reference (illumina style 102 labels), wired Inspect button in avatar, pet and bot menus and the furni infostand (showInspectButton, wiredmenu/open/inspection links), wired menu toolbar icon re-checked on GetGuestRoomResult, toolbar unseen counter badge sized to its number
 - [ ] Window::autosize does not pass a label's width change to its parent (reflect resize); the habbicon picker counter badge still has the old sizing
 - [x] chat font size preference (chatSizePreference modes 0-4, chatFontSizeScale 1/1.15/1.3/1.5/1.75): bubble text size rounded like FlashTextFormat.size and the bubble max height, in the flow and the history
 - [ ] chat bubbles already shown and history entries are not re-laid out when the font size mode changes (refreshSettings)
 - [x] own addition, not in the reference (approved by the user): client_loading_skeleton draws a pulsing placeholder (5 stepped alpha levels of 0x808080 over 1.44 s, after 150 ms, fading in over 200 ms) where a window image or a module bitmap is still loading (ui::placeholder in the ui Frame, holes dug by WindowPainter); nodes marked with Node::set_loading paint their texts as bars and their images as blocks (buttons excluded): catalog pages, navigator results, inventory (placeholder thumb grid instead of the download icon), user infostand badges and relationships, extended profile badges, relationships and group panel, group member pages, marketplace offers; `client.loading_skeleton.enabled=false` turns it off
 - [x] own UI views (crates/markup + client views registry): HTML + CSS strict subset with flexbox (Taffy), `ui-*` tags generated from the theme's element descriptions, template/slot components, `:root` variables, classic and illumina themes; modules declare views in their manifest; first window migrated: friend list remove confirmation (theme classic, 200 px wide so its title fits)
+- [x] reference windows as views: the 208 window layouts the port loads are single-file components (markup then `<style>`) in their module's `views/` folder (`framework::views!` in the manifest), converted by `layout_views`: names as `id` and `#id` rules, geometry and the component's own look in its `<style>`, system values as global classes in `views/classes.css`, widget variables as attributes, `<option>` items; the theme is migrated the same way (`views/skin/elements.css` element table, 132 sprite-sheet skins in `views/skin/skins/*.css` with their states, 63 composite controls in `views/skin/controls/*.html`), and the converter verifies views node for node, skins and the element table field for field against the bundle XML; `UiContent` gets layouts and skinning through the view library's `LayoutSource`; `--update` regenerates everything for a new reference release, `--fragment <xml>` converts one layout; standard HTML elements where one does the same job (`img`, `canvas`, `button`, `a`, `label`, `select`, `input` with its `type`), the theme as a base cascade layer, and the guide in `docs/views.md`
 - [ ] views: `--watch` hot reload, relayout when a caption changes after creation, native components (`ui-avatar`, `ui-badge`, `ui-furni-icon`, `ui-item-grid`)
 - [ ] ui: frame titles are not centred in frames narrower than their template (the title label keeps the template's offset; seen in the XML friend dialogs too)
 - [ ] group and event panels: room event info panel done (RoomEventInfoCtrl in game_room::event: RoomEvent, RoomEventCancel, rights, collapse, room_ad page); pending: event settings window (RoomEventViewCtrl, iro_event_settings, RoomAdError) and the room ad extend page

@@ -15,6 +15,7 @@ mod search;
 mod tree;
 mod trophy;
 mod view;
+mod views;
 
 use assets::gamedata::{FurniType, color_index};
 use avatar::compose::Composer;
@@ -110,7 +111,7 @@ pub struct Catalog {
 
 impl ModuleDef<Client> for Catalog {
     const MANIFEST: Manifest =
-        Manifest::new("game_catalog").describe("Catalogue window, pages and purchases").autoload(40).layer(112).packets(&[
+        Manifest::new("game_catalog").views(views::VIEWS).describe("Catalogue window, pages and purchases").autoload(40).layer(112).packets(&[
             "CatalogIndex",
             "CatalogPage",
             "ProductOffer",

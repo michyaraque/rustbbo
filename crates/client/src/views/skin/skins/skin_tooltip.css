@@ -1,0 +1,116 @@
+state.default {
+  --layout: tooltip;
+  --template: default_tooltip;
+}
+
+layout.tooltip {
+}
+
+layout.tooltip .top_left {
+  width: 6px;
+  height: 6px;
+}
+
+layout.tooltip .mid_left {
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  --vertical: stretch;
+}
+
+layout.tooltip .btm_left {
+  top: 16px;
+  width: 6px;
+  height: 6px;
+  --vertical: move;
+}
+
+layout.tooltip .top_center {
+  left: 6px;
+  width: 1px;
+  height: 6px;
+  --horizontal: stretch;
+}
+
+layout.tooltip .mid_center {
+  left: 6px;
+  top: 6px;
+  width: 1px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.tooltip .btm_center {
+  left: 6px;
+  top: 16px;
+  width: 1px;
+  height: 6px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.tooltip .top_right {
+  left: 7px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+}
+
+layout.tooltip .mid_right {
+  left: 7px;
+  top: 6px;
+  width: 6px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.tooltip .btm_right {
+  left: 7px;
+  top: 16px;
+  width: 6px;
+  height: 6px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.default_tooltip {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_tooltip .top_left {
+  --source: 0 49px 6px 6px;
+}
+
+template.default_tooltip .mid_left {
+  --source: 0 55px 6px 1px;
+}
+
+template.default_tooltip .btm_left {
+  --source: 0 65px 6px 6px;
+}
+
+template.default_tooltip .top_center {
+  --source: 6px 49px 1px 6px;
+}
+
+template.default_tooltip .mid_center {
+  --source: 6px 55px 1px 1px;
+}
+
+template.default_tooltip .btm_center {
+  --source: 6px 65px 1px 6px;
+}
+
+template.default_tooltip .top_right {
+  --source: 7px 49px 6px 6px;
+}
+
+template.default_tooltip .mid_right {
+  --source: 7px 55px 6px 1px;
+}
+
+template.default_tooltip .btm_right {
+  --source: 7px 65px 6px 6px;
+}

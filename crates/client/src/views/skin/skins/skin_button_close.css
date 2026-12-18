@@ -1,0 +1,46 @@
+state.default {
+  --layout: button_close;
+  --template: default_button_mode;
+}
+
+state.hovering {
+  --layout: button_close;
+  --template: hovering_button_mode;
+}
+
+state.pressed {
+  --layout: button_close;
+  --template: pressed_button_mode;
+}
+
+layout.button_close {
+}
+
+layout.button_close .button_close {
+  width: 15px;
+  height: 15px;
+}
+
+template.default_button_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_button_mode .button_close {
+  --source: 377px 0 15px 15px;
+}
+
+template.hovering_button_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.hovering_button_mode .button_close {
+  --source: 377px 16px 15px 15px;
+}
+
+template.pressed_button_mode {
+  --image: habbo_blue_skin_png;
+}
+
+template.pressed_button_mode .button_close {
+  --source: 377px 32px 15px 15px;
+}

@@ -1,0 +1,153 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${catalog.marketplace.confirm_title}" margin_bottom="3" margin_left="3" margin_right="3" margin_top="35">
+  <div class="container1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    Confirm purchase
+    <ui-border class="border1" params="use_parent_graphic_context">
+      Confirm purchase
+      <div id="image_container" params="use_parent_graphic_context">
+        <img id="unique_item_background_bitmap" src="unique_item_label_1" params="use_parent_graphic_context" hidden/>
+        <canvas id="item_image" tags="BITMAP" params="use_parent_graphic_context"/>
+        <ui-widget id="unique_item_overlay_widget" class="skin-3" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+        <ui-widget id="rarity_item_overlay_widget" class="skin-3" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+      </div>
+    </ui-border>
+    <span id="item_name" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</span>
+    <span id="header_text" class="skin-3 u-italic wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.header}</span>
+    <span id="item_price" class="skin-3 u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.purchase.confirmation.dialog.costs}</span>
+    <span id="item_average_price" class="skin-3 u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.offer_details.average_price}</span>
+    <span id="offer_count" class="skin-3 u-small wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.marketplace.offer_count}</span>
+    <button id="buy_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${catalog.purchase_confirmation.buy}</button>
+    <button id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${catalog.purchase_confirmation.cancel}</button>
+    <div id="disclaimer" class="skin-100" params="use_parent_graphic_context">
+      <span class="skin-3 u-small wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${disclaimer.credit_spending}</span>
+      <input type="checkbox" id="spending_disclaimer" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+  </div>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 279px;
+  height: 255px;
+  --color: #418db0ff;
+}
+
+.container1 {
+  width: 273px;
+  height: 217px;
+}
+
+.border1 {
+  left: 12px;
+  top: 12px;
+  width: 48px;
+  height: 48px;
+  --color: #f1f1f100;
+}
+
+#image_container {
+  left: 4px;
+  top: 4px;
+  width: 40px;
+  height: 40px;
+}
+
+#unique_item_background_bitmap {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#item_image {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+#unique_item_overlay_widget {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#rarity_item_overlay_widget {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#item_name {
+  left: 69px;
+  top: 29px;
+  width: 184px;
+  height: 17px;
+}
+
+#header_text {
+  left: 11px;
+  top: 65px;
+  width: 256px;
+  height: 36px;
+}
+
+#item_price {
+  left: 11px;
+  top: 100px;
+  width: 246px;
+  height: 20px;
+}
+
+#item_average_price {
+  left: 11px;
+  top: 120px;
+  width: 246px;
+  height: 19px;
+}
+
+#offer_count {
+  left: 11px;
+  top: 140px;
+  width: 246px;
+  height: 19px;
+}
+
+#buy_button {
+  left: 9px;
+  top: 184px;
+  width: 120px;
+  height: 25px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#cancel_button {
+  left: 147px;
+  top: 184px;
+  width: 120px;
+  height: 25px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#disclaimer {
+  left: 9px;
+  top: 163px;
+  width: 252px;
+  height: 24px;
+}
+
+.text1 {
+  left: 17px;
+  top: 1px;
+  width: 231px;
+  height: 15px;
+}
+
+#spending_disclaimer {
+  width: 252px;
+  height: 24px;
+}
+</style>

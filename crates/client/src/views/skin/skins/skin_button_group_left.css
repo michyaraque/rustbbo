@@ -1,0 +1,256 @@
+state.default {
+  --layout: button_group_left;
+  --template: default_button_group_left;
+}
+
+state.pressed {
+  --layout: button_group_left;
+  --template: selected_button_group_left;
+}
+
+state.selected {
+  --layout: button_group_left;
+  --template: selected_button_group_left;
+}
+
+state.disabled {
+  --layout: button_group_left;
+  --template: disabled_button_group_left;
+}
+
+state.hovering {
+  --layout: button_group_left;
+  --template: hovering_button_group_left;
+}
+
+layout.button_group_left {
+}
+
+layout.button_group_left .top_left {
+  width: 3px;
+  height: 3px;
+}
+
+layout.button_group_left .mid_left {
+  top: 3px;
+  width: 3px;
+  height: 16px;
+  --vertical: stretch;
+}
+
+layout.button_group_left .btm_left {
+  top: 19px;
+  width: 3px;
+  height: 3px;
+  --vertical: move;
+}
+
+layout.button_group_left .top_center {
+  left: 3px;
+  width: 1px;
+  height: 3px;
+  --horizontal: stretch;
+}
+
+layout.button_group_left .mid_center {
+  left: 3px;
+  top: 3px;
+  width: 1px;
+  height: 16px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.button_group_left .btm_center {
+  left: 3px;
+  top: 19px;
+  width: 1px;
+  height: 3px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.button_group_left .top_right {
+  left: 4px;
+  width: 3px;
+  height: 3px;
+  --horizontal: move;
+}
+
+layout.button_group_left .mid_right {
+  left: 4px;
+  top: 3px;
+  width: 3px;
+  height: 16px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.button_group_left .btm_right {
+  left: 4px;
+  top: 19px;
+  width: 3px;
+  height: 3px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.default_button_group_left {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_button_group_left .top_left {
+  --source: 89px 0 3px 3px;
+}
+
+template.default_button_group_left .mid_left {
+  --source: 89px 3px 3px 1px;
+}
+
+template.default_button_group_left .btm_left {
+  --source: 89px 19px 3px 3px;
+}
+
+template.default_button_group_left .top_center {
+  --source: 92px 0 1px 3px;
+}
+
+template.default_button_group_left .mid_center {
+  --source: 92px 3px 1px 1px;
+}
+
+template.default_button_group_left .btm_center {
+  --source: 92px 19px 1px 3px;
+}
+
+template.default_button_group_left .top_right {
+  --source: 95px 22px 3px 3px;
+}
+
+template.default_button_group_left .mid_right {
+  --source: 95px 25px 3px 1px;
+}
+
+template.default_button_group_left .btm_right {
+  --source: 95px 41px 3px 3px;
+}
+
+template.disabled_button_group_left {
+  --image: habbo_blue_skin_png;
+}
+
+template.disabled_button_group_left .top_left {
+  --source: 99px 0 3px 3px;
+}
+
+template.disabled_button_group_left .mid_left {
+  --source: 99px 3px 3px 1px;
+}
+
+template.disabled_button_group_left .btm_left {
+  --source: 99px 19px 3px 3px;
+}
+
+template.disabled_button_group_left .top_center {
+  --source: 102px 0 1px 3px;
+}
+
+template.disabled_button_group_left .mid_center {
+  --source: 102px 3px 1px 1px;
+}
+
+template.disabled_button_group_left .btm_center {
+  --source: 102px 19px 1px 3px;
+}
+
+template.disabled_button_group_left .top_right {
+  --source: 105px 22px 3px 3px;
+}
+
+template.disabled_button_group_left .mid_right {
+  --source: 105px 25px 3px 1px;
+}
+
+template.disabled_button_group_left .btm_right {
+  --source: 105px 41px 3px 3px;
+}
+
+template.selected_button_group_left {
+  --image: habbo_blue_skin_png;
+}
+
+template.selected_button_group_left .top_left {
+  --source: 109px 0 3px 3px;
+}
+
+template.selected_button_group_left .mid_left {
+  --source: 109px 3px 3px 1px;
+}
+
+template.selected_button_group_left .btm_left {
+  --source: 109px 19px 3px 3px;
+}
+
+template.selected_button_group_left .top_center {
+  --source: 112px 0 1px 3px;
+}
+
+template.selected_button_group_left .mid_center {
+  --source: 112px 3px 1px 1px;
+}
+
+template.selected_button_group_left .btm_center {
+  --source: 112px 19px 1px 3px;
+}
+
+template.selected_button_group_left .top_right {
+  --source: 115px 22px 3px 3px;
+}
+
+template.selected_button_group_left .mid_right {
+  --source: 115px 25px 3px 1px;
+}
+
+template.selected_button_group_left .btm_right {
+  --source: 115px 41px 3px 3px;
+}
+
+template.hovering_button_group_left {
+  --image: habbo_blue_skin_png;
+}
+
+template.hovering_button_group_left .top_left {
+  --source: 89px 46px 3px 3px;
+}
+
+template.hovering_button_group_left .mid_left {
+  --source: 89px 49px 3px 1px;
+}
+
+template.hovering_button_group_left .btm_left {
+  --source: 89px 65px 3px 3px;
+}
+
+template.hovering_button_group_left .top_center {
+  --source: 92px 46px 1px 3px;
+}
+
+template.hovering_button_group_left .mid_center {
+  --source: 92px 49px 1px 1px;
+}
+
+template.hovering_button_group_left .btm_center {
+  --source: 92px 65px 1px 3px;
+}
+
+template.hovering_button_group_left .top_right {
+  --source: 115px 46px 3px 3px;
+}
+
+template.hovering_button_group_left .mid_right {
+  --source: 115px 49px 3px 1px;
+}
+
+template.hovering_button_group_left .btm_right {
+  --source: 115px 65px 3px 3px;
+}

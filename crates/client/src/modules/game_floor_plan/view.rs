@@ -338,24 +338,86 @@ mod tests {
         names.iter().map(|s| s.to_string()).collect()
     }
 
-    const XML: &str = r#"<layout><window><container x="0" y="0" width="120" height="140" params="0" style="0" name="root"><children>
-        <itemlist_vertical x="0" y="0" width="100" height="100" params="0" style="0" name="heightmap_wrapper"><children>
-          <container x="0" y="0" width="30" height="29" params="16" style="0"/>
-          <bitmap x="0" y="29" width="100" height="100" params="17" style="0" name="heightmap_bitmap"/>
-          <container x="0" y="0" width="15" height="29" params="16" style="0"/>
-        </children></itemlist_vertical>
-        <scrollbar_vertical x="100" y="0" width="13" height="100" params="0" style="0" name="heightmap_scroll_vertical">
-          <variables><var key="scrollable" value="heightmap_wrapper" type="String"/></variables></scrollbar_vertical>
-        <scrollbar_horizontal x="0" y="100" width="100" height="13" params="0" style="0" name="heightmap_scroll_horizontal"><children>
-          <region x="0" y="0" width="16" height="13" params="1" style="0" name="decrement"/>
-          <region x="16" y="0" width="68" height="13" params="1" style="0" name="slider_track"><children>
-            <region x="0" y="0" width="24" height="13" params="1" style="0" name="slider_bar"/></children></region>
-          <region x="84" y="0" width="16" height="13" params="1" style="0" name="increment"/>
-        </children></scrollbar_horizontal>
-      </children></container></window></layout>"#;
+    const HTML: &str = r#"<div theme="classic" id="root" class="absolute" params="">
+          <ui-itemlist-vertical id="heightmap_wrapper" params="">
+            <div class="container1" params="use_parent_graphic_context"/>
+            <canvas id="heightmap_bitmap" params="input_event_processor use_parent_graphic_context"/>
+            <div class="container2" params="use_parent_graphic_context"/>
+          </ui-itemlist-vertical>
+          <ui-scrollbar-vertical id="heightmap_scroll_vertical" params="" scrollable="heightmap_wrapper"/>
+          <ui-scrollbar-horizontal id="heightmap_scroll_horizontal" params="">
+            <ui-region id="decrement"/>
+            <ui-region id="slider_track">
+              <ui-region id="slider_bar"/>
+            </ui-region>
+            <ui-region id="increment"/>
+          </ui-scrollbar-horizontal>
+        </div>
+
+        <style>
+        #root {
+          width: 120px;
+          height: 140px;
+        }
+
+        #heightmap_wrapper {
+          width: 100px;
+          height: 100px;
+        }
+
+        .container1 {
+          width: 30px;
+          height: 29px;
+        }
+
+        #heightmap_bitmap {
+          top: 29px;
+          width: 100px;
+          height: 100px;
+        }
+
+        .container2 {
+          width: 15px;
+          height: 29px;
+        }
+
+        #heightmap_scroll_vertical {
+          left: 100px;
+          width: 13px;
+          height: 100px;
+        }
+
+        #heightmap_scroll_horizontal {
+          top: 100px;
+          width: 100px;
+          height: 13px;
+        }
+
+        #decrement {
+          width: 16px;
+          height: 13px;
+        }
+
+        #slider_track {
+          left: 16px;
+          width: 68px;
+          height: 13px;
+        }
+
+        #slider_bar {
+          width: 24px;
+          height: 13px;
+        }
+
+        #increment {
+          left: 84px;
+          width: 16px;
+          height: 13px;
+        }
+        </style>"#;
 
     fn editor() -> EditorView {
-        let root = ui::layout::Layout::parse(XML, |_| None).unwrap().root;
+        let root = crate::views::fixture(HTML);
         EditorView::new(&root, (400, 300))
     }
 

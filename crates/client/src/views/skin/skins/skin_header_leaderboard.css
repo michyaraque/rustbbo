@@ -1,0 +1,23 @@
+state.default {
+  --layout: header_leaderboard;
+  --template: default_header_leaderboard_mode;
+}
+
+layout.header_leaderboard {
+}
+
+layout.header_leaderboard .header_transparent_fill {
+  width: 1px;
+  height: 1px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+template.default_header_leaderboard_mode {
+  --image: ubuntu_frame_leaderboard_all_png;
+}
+
+template.default_header_leaderboard_mode .header_transparent_fill {
+  --source: 0 0 1px 1px;
+}

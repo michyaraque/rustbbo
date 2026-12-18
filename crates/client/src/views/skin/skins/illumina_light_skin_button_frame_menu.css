@@ -1,0 +1,46 @@
+state.default {
+  --layout: illumina_light_button_frame_menu;
+  --template: default_button_mode;
+}
+
+state.pressed {
+  --layout: illumina_light_button_frame_menu;
+  --template: pressed_button_mode;
+}
+
+state.hovering {
+  --layout: illumina_light_button_frame_menu;
+  --template: hovering_button_mode;
+}
+
+layout.illumina_light_button_frame_menu {
+}
+
+layout.illumina_light_button_frame_menu .illumina_light_button_frame_menu {
+  width: 20px;
+  height: 20px;
+}
+
+template.default_button_mode {
+  --image: illumina_light_button_frame_menu_png;
+}
+
+template.default_button_mode .illumina_light_button_frame_menu {
+  --source: 0 0 20px 20px;
+}
+
+template.pressed_button_mode {
+  --image: illumina_light_button_frame_menu_png;
+}
+
+template.pressed_button_mode .illumina_light_button_frame_menu {
+  --source: 26px 0 20px 20px;
+}
+
+template.hovering_button_mode {
+  --image: illumina_light_button_frame_menu_png;
+}
+
+template.hovering_button_mode .illumina_light_button_frame_menu {
+  --source: 52px 0 20px 20px;
+}

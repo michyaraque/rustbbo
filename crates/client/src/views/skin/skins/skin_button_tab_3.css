@@ -1,0 +1,89 @@
+state.default {
+  --layout: button_tab_3;
+  --template: default_button;
+}
+
+state.pressed {
+  --layout: button_tab_3;
+  --template: selected_button;
+}
+
+state.selected {
+  --layout: button_tab_3;
+  --template: selected_button;
+}
+
+state.hovering {
+  --layout: button_tab_3;
+  --template: hovering_button;
+}
+
+layout.button_tab_3 {
+}
+
+layout.button_tab_3 .tab_left {
+  width: 9px;
+  height: 32px;
+}
+
+layout.button_tab_3 .tab_mid {
+  left: 9px;
+  width: 10px;
+  height: 32px;
+  --horizontal: stretch;
+}
+
+layout.button_tab_3 .tab_right {
+  left: 19px;
+  width: 9px;
+  height: 32px;
+  --horizontal: move;
+}
+
+template.default_button {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_button .tab_left {
+  --source: 70px 100px 9px 32px;
+}
+
+template.default_button .tab_mid {
+  --source: 78px 100px 4px 32px;
+}
+
+template.default_button .tab_right {
+  --source: 81px 100px 9px 32px;
+}
+
+template.selected_button {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.selected_button .tab_left {
+  --source: 10px 100px 9px 32px;
+}
+
+template.selected_button .tab_mid {
+  --source: 19px 100px 4px 32px;
+}
+
+template.selected_button .tab_right {
+  --source: 23px 100px 9px 32px;
+}
+
+template.hovering_button {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.hovering_button .tab_left {
+  --source: 40px 100px 9px 32px;
+}
+
+template.hovering_button .tab_mid {
+  --source: 49px 100px 4px 32px;
+}
+
+template.hovering_button .tab_right {
+  --source: 53px 100px 9px 32px;
+}

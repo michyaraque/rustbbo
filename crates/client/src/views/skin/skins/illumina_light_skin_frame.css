@@ -1,0 +1,125 @@
+state.default {
+  --layout: illumina_light_frame;
+  --template: illumina_light_frame_template;
+}
+
+layout.illumina_light_frame {
+}
+
+layout.illumina_light_frame .top_left {
+  width: 4px;
+  height: 4px;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .top_center {
+  left: 4px;
+  width: 3px;
+  height: 4px;
+  --horizontal: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .top_right {
+  left: 7px;
+  width: 4px;
+  height: 4px;
+  --horizontal: move;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .center_left {
+  top: 4px;
+  width: 1px;
+  height: 2px;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .center_center {
+  left: 1px;
+  top: 4px;
+  width: 9px;
+  height: 2px;
+  --horizontal: stretch;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .center_right {
+  left: 10px;
+  top: 4px;
+  width: 1px;
+  height: 2px;
+  --horizontal: move;
+  --vertical: stretch;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .bottom_left {
+  top: 6px;
+  width: 4px;
+  height: 7px;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .bottom_center {
+  left: 4px;
+  top: 6px;
+  width: 3px;
+  height: 7px;
+  --horizontal: stretch;
+  --vertical: move;
+  --colorize: false;
+}
+
+layout.illumina_light_frame .bottom_right {
+  left: 7px;
+  top: 6px;
+  width: 4px;
+  height: 7px;
+  --horizontal: move;
+  --vertical: move;
+  --colorize: false;
+}
+
+template.illumina_light_frame_template {
+  --image: illumina_light_border_frame_png;
+}
+
+template.illumina_light_frame_template .top_left {
+  --source: 0 0 4px 4px;
+}
+
+template.illumina_light_frame_template .top_center {
+  --source: 4px 0 3px 4px;
+}
+
+template.illumina_light_frame_template .top_right {
+  --source: 7px 0 4px 4px;
+}
+
+template.illumina_light_frame_template .center_left {
+  --source: 0 4px 1px 2px;
+}
+
+template.illumina_light_frame_template .center_center {
+  --source: 1px 4px 9px 2px;
+}
+
+template.illumina_light_frame_template .center_right {
+  --source: 10px 4px 1px 2px;
+}
+
+template.illumina_light_frame_template .bottom_left {
+  --source: 0 6px 4px 7px;
+}
+
+template.illumina_light_frame_template .bottom_center {
+  --source: 4px 6px 3px 7px;
+}
+
+template.illumina_light_frame_template .bottom_right {
+  --source: 7px 6px 4px 7px;
+}

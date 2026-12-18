@@ -1,0 +1,122 @@
+<ui-background theme="classic" class="absolute background1">
+  <ui-background id="content_background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <img id="background_gradient_top" src="" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="bottom left"/>
+    <img id="background_gradient" src="" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" pivot_point="bottom left" stretched_y="false"/>
+    <img id="background_right" src="" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right on_resize_align_bottom" fit_size_to_contents="true" pivot_point="bottom right" stretched_x="false" stretched_y="false"/>
+    <img id="left-right_divider" src="landing_view_reception_horizontal" params="use_parent_graphic_context" hidden stretched_x="false"/>
+    <img id="background_horizon" src="" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_bottom" fit_size_to_contents="true" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <div id="moving_objects_container" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-icon id="placeholder_dynamic_widget_slots" params="resize_to_accommodate_children use_parent_graphic_context"/>
+    <img id="background_hotel_top" src="${image.library.url}reception/reception_backdrop_hotel_top_stretch.png" params="use_parent_graphic_context relative_vertical_scale_strech" pivot_point="bottom left" stretched_x="false"/>
+    <img id="background_left" src="" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_bottom" fit_size_to_contents="true" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <ui-icon id="widget_placeholder_avatarimage" class="skin-4" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    <ui-icon id="widget_placeholder_bottom_slot" class="skin-4" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    <ui-background class="background2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+    <img id="logo" src="${image.library.url}reception/reception_logo_drape.png" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <span id="warning" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Warning! Always edit .original. file, then save it as working and delete background bitmaps!</span>
+  </ui-background>
+</ui-background>
+
+<style>
+.background1 {
+  width: 1172px;
+  height: 822px;
+  background-color: #000000ff;
+}
+
+#content_background {
+  width: 1172px;
+  height: 822px;
+  background-color: #aae0f0ff;
+}
+
+#background_gradient_top {
+  top: -175px;
+  width: 1172px;
+  height: 1px;
+}
+
+#background_gradient {
+  top: -366px;
+  width: 1172px;
+  height: 1150px;
+}
+
+#background_right {
+  left: 645px;
+  top: 377px;
+  width: 526px;
+  height: 407px;
+}
+
+#left-right_divider {
+  left: 890px;
+  top: 1px;
+  width: 2px;
+  height: 670px;
+}
+
+#background_horizon {
+  top: 443px;
+  width: 693px;
+  height: 341px;
+}
+
+#moving_objects_container {
+  width: 1172px;
+  height: 822px;
+  background-color: #00000000;
+}
+
+#placeholder_dynamic_widget_slots {
+  left: 180px;
+  width: 8px;
+  height: 11px;
+}
+
+#background_hotel_top {
+  width: 123px;
+  height: 1px;
+}
+
+#background_left {
+  top: -214px;
+  width: 1006px;
+  height: 998px;
+}
+
+#widget_placeholder_avatarimage {
+  left: 109px;
+  top: 620px;
+  width: 10px;
+  height: 10px;
+}
+
+#widget_placeholder_bottom_slot {
+  left: 120px;
+  top: 570px;
+  width: 10px;
+  height: 10px;
+}
+
+.background2 {
+  top: 772px;
+  width: 1172px;
+  height: 50px;
+  background-color: #333333ff;
+}
+
+#logo {
+  left: 100px;
+  width: 145px;
+  height: 200px;
+}
+
+#warning {
+  left: 263px;
+  top: 170px;
+  width: 387px;
+  height: 101px;
+  font-size: 20px;
+}
+</style>

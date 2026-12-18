@@ -1,0 +1,141 @@
+<div theme="classic" id="footer" class="absolute skin-1 container" params="use_parent_graphic_context">
+  <ui-border id="border" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-container-button id="button_open_minimail" params="input_event_processor use_parent_graphic_context" hidden>
+      <canvas name="icon" class="bitmap1" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <ui-container-button id="button_room_invite" params="input_event_processor use_parent_graphic_context">
+      <canvas name="icon" class="bitmap2" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <ui-container-button id="button_open_homepage" params="input_event_processor use_parent_graphic_context">
+      <canvas name="icon" class="bitmap3" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <ui-container-button id="button_search" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas name="icon" class="bitmap4" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <input id="friend_search" class="fill" params="input_event_processor relative_horizontal_scale_strech" hidden antialias_type="advanced" border="true" kerning="false" leading="0" sharpness="0" spacing="0" thickness="0"/>
+    <ui-region id="clear_input_region" class="skin-3" params="input_event_processor relative_horizontal_scale_move" hidden>
+      <ui-background class="skin-3 container background1" params="use_parent_graphic_context"/>
+      <img src="var_picker_cancel_search" class="skin-3 static-bitmap1" params="use_parent_graphic_context relative_horizontal_scale_move" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-container-button id="button_remove_friend" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+      <canvas name="icon" class="bitmap5" params="use_parent_graphic_context"/>
+    </ui-container-button>
+  </ui-border>
+</div>
+
+<style>
+.container {
+  background-color: #ffffffff;
+}
+
+#footer {
+  width: 223px;
+  height: 41px;
+}
+
+#border {
+  left: 5px;
+  top: 5px;
+  width: 213px;
+  height: 31px;
+  --color: #d9d9d900;
+}
+
+#button_open_minimail {
+  left: 5px;
+  top: 4px;
+  width: 32px;
+  height: 22px;
+}
+
+.bitmap1 {
+  left: 8px;
+  top: 4px;
+  width: 19px;
+  height: 14px;
+}
+
+#button_room_invite {
+  left: 5px;
+  top: 4px;
+  width: 32px;
+  height: 22px;
+}
+
+.bitmap2 {
+  left: 6px;
+  top: 4px;
+  width: 19px;
+  height: 13px;
+}
+
+#button_open_homepage {
+  left: 41px;
+  top: 4px;
+  width: 27px;
+  height: 22px;
+}
+
+.bitmap3 {
+  left: 7px;
+  top: 5px;
+  width: 13px;
+  height: 11px;
+}
+
+#button_search {
+  left: 158px;
+  top: 4px;
+  width: 23px;
+  height: 22px;
+}
+
+.bitmap4 {
+  left: 5px;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+}
+
+#friend_search {
+  left: 76px;
+  top: 5px;
+  width: 103px;
+  height: 19px;
+}
+
+#clear_input_region {
+  left: 162px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+}
+
+.background1 {
+  left: 2px;
+  top: 2px;
+  width: 11px;
+  height: 11px;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  top: 3px;
+  width: 9px;
+  height: 9px;
+}
+
+#button_remove_friend {
+  left: 185px;
+  top: 4px;
+  width: 23px;
+  height: 22px;
+}
+
+.bitmap5 {
+  left: 5px;
+  top: 4px;
+  width: 13px;
+  height: 13px;
+}
+</style>

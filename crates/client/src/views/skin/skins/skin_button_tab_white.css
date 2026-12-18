@@ -1,0 +1,150 @@
+state.default {
+  --layout: button_tab_white;
+  --template: default_tab_button_white;
+}
+
+state.pressed {
+  --layout: button_tab_white;
+  --template: selected_tab_button_white;
+}
+
+state.selected {
+  --layout: button_tab_white;
+  --template: selected_tab_button_white;
+}
+
+state.hovering {
+  --layout: button_tab_white;
+  --template: hovering_tab_button_white;
+}
+
+layout.button_tab_white {
+}
+
+layout.button_tab_white .top_left {
+  width: 5px;
+  height: 5px;
+}
+
+layout.button_tab_white .btm_left {
+  top: 5px;
+  width: 5px;
+  height: 16px;
+  --vertical: stretch;
+}
+
+layout.button_tab_white .top_center {
+  left: 5px;
+  width: 20px;
+  height: 5px;
+  --horizontal: stretch;
+}
+
+layout.button_tab_white .btm_center {
+  left: 5px;
+  top: 5px;
+  width: 20px;
+  height: 16px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.button_tab_white .top_right {
+  left: 25px;
+  width: 5px;
+  height: 5px;
+  --horizontal: move;
+}
+
+layout.button_tab_white .btm_right {
+  left: 25px;
+  top: 5px;
+  width: 5px;
+  height: 16px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+template.default_tab_button_white {
+  --image: habbo_blue_skin_png;
+}
+
+template.default_tab_button_white .top_left {
+  --source: 457px 200px 5px 5px;
+}
+
+template.default_tab_button_white .top_center {
+  --source: 462px 200px 1px 5px;
+}
+
+template.default_tab_button_white .top_right {
+  --source: 463px 200px 5px 5px;
+}
+
+template.default_tab_button_white .btm_left {
+  --source: 457px 206px 5px 16px;
+}
+
+template.default_tab_button_white .btm_center {
+  --source: 462px 206px 1px 16px;
+}
+
+template.default_tab_button_white .btm_right {
+  --source: 463px 206px 5px 16px;
+}
+
+template.selected_tab_button_white {
+  --image: habbo_blue_skin_png;
+}
+
+template.selected_tab_button_white .top_left {
+  --source: 444px 200px 5px 5px;
+}
+
+template.selected_tab_button_white .top_center {
+  --source: 449px 200px 1px 5px;
+}
+
+template.selected_tab_button_white .top_right {
+  --source: 450px 200px 5px 5px;
+}
+
+template.selected_tab_button_white .btm_left {
+  --source: 444px 206px 5px 16px;
+}
+
+template.selected_tab_button_white .btm_center {
+  --source: 449px 206px 1px 16px;
+}
+
+template.selected_tab_button_white .btm_right {
+  --source: 450px 206px 5px 16px;
+}
+
+template.hovering_tab_button_white {
+  --image: habbo_blue_skin_png;
+}
+
+template.hovering_tab_button_white .top_left {
+  --source: 444px 223px 5px 5px;
+}
+
+template.hovering_tab_button_white .top_center {
+  --source: 449px 223px 1px 5px;
+}
+
+template.hovering_tab_button_white .top_right {
+  --source: 450px 223px 5px 5px;
+}
+
+template.hovering_tab_button_white .btm_left {
+  --source: 444px 229px 5px 16px;
+}
+
+template.hovering_tab_button_white .btm_center {
+  --source: 449px 229px 1px 16px;
+}
+
+template.hovering_tab_button_white .btm_right {
+  --source: 450px 229px 5px 16px;
+}

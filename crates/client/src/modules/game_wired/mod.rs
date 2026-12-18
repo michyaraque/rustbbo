@@ -14,6 +14,7 @@ mod session;
 mod style;
 pub mod variable_fx;
 mod widgets;
+mod views;
 
 use std::collections::HashMap;
 
@@ -118,7 +119,7 @@ pub struct Wired {
 }
 
 impl ModuleDef<Client> for Wired {
-    const MANIFEST: Manifest = Manifest::new(NAME).describe("Wired furni configuration windows").autoload(45).layer(150).packets(&[
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS).describe("Wired furni configuration windows").autoload(45).layer(150).packets(&[
         "WiredFurniTrigger",
         "WiredFurniAction",
         "WiredFurniCondition",

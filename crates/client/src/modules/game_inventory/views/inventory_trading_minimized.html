@@ -1,0 +1,48 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context">
+  <ui-border class="skin-102 border1" params="input_event_processor use_parent_graphic_context"/>
+  <button id="button_continue" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.trading.minimized.continue_trade}</button>
+  <button id="button_cancel" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${generic.cancel}</button>
+  <span id="help_text" class="skin-100 u-headline-big wrap" tags="HELP_TEXT" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${inventory.trading.minimized.trade_in_progress}</span>
+  <img src="icons_panic" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+</div>
+
+<style>
+.container1 {
+  width: 478px;
+  height: 68px;
+}
+
+.border1 {
+  width: 478px;
+  height: 68px;
+  --color: #27556a00;
+}
+
+#button_continue {
+  left: 7px;
+  top: 36px;
+  width: 70px;
+  height: 28px;
+}
+
+#button_cancel {
+  left: 412px;
+  top: 36px;
+  width: 56px;
+  height: 28px;
+}
+
+#help_text {
+  left: 42px;
+  top: 8px;
+  width: 421px;
+  height: 24px;
+}
+
+.static-bitmap1 {
+  left: 11px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+}
+</style>

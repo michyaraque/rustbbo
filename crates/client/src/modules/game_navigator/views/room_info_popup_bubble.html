@@ -1,0 +1,374 @@
+<ui-bubble theme="classic" class="absolute skin-7 bubble1" params="input_event_processor" direction="left" margin_bottom="3" margin_left="3" margin_right="3" margin_top="36">
+  ${navigator.room.info.popup.title}
+  <ui-itemlist id="main_content" class="skin-3" params="reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="3">
+    <ui-border id="header" class="skin-2" params="use_parent_graphic_context">
+      <ui-itemlist id="header_content" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="7">
+        <ui-itemlist-horizontal id="header_top" class="skin-3" params="use_parent_graphic_context">
+          <div id="room_thumbnail_container" class="skin-3" params="use_parent_graphic_context">
+            <img id="room_thumbnail" src="newnavigator_default_room" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <ui-widget id="room_group_badge" class="skin-3" params="use_parent_graphic_context" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+          </div>
+          <div id="room_name_desc_owner_container" class="skin-3" params="use_parent_graphic_context">
+            <span id="room_name" class="skin-3 u-bold wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">ROOM NAME PLACEHOLDER LOREM IPSUM DOLOR SIT AMET</span>
+            <span id="room_desc" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">ROOM DESC PLACEHOLDER LOREM IPSUM DOLOR SIT AMET</span>
+          </div>
+        </ui-itemlist-horizontal>
+      </ui-itemlist>
+    </ui-border>
+    <div id="room_group_owner_container" class="skin-3" params="use_parent_graphic_context">
+      <ui-region id="room_group_region" title="${navigator.tooltip.groupinfo.owner}" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img src="newnavigator_icon_group" class="skin-3 static-bitmap1" params="use_parent_graphic_context" pivot_point="center"/>
+        <span id="group_name" class="skin-3 u-bold underline wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">The Bubblers</span>
+      </ui-region>
+      <ui-region id="room_owner_region" title="${navigator.tooltip.roominfo.owner}" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img src="friend_bar_friendlist_eye" class="skin-3 static-bitmap2" params="use_parent_graphic_context" pivot_point="center"/>
+        <span id="owner_name" class="skin-3 u-bold underline wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Macklebee</span>
+      </ui-region>
+    </div>
+    <div id="newMid" class="skin-3" params="use_parent_graphic_context">
+      <div id="mid" class="skin-3" params="use_parent_graphic_context">
+        <ui-itemlist id="properties" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true"/>
+      </div>
+      <div id="midBottom" class="skin-3" params="reflect_vertical_resize_to_parent">
+        <ui-itemlist id="midBottom_itemlist" class="skin-3" params="reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true">
+          <div class="skin-3 container1" params="use_parent_graphic_context">
+            <ui-region id="favorite_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+              <img id="favorite_icon" src="newnavigator_icon_fav_no" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+            <label class="skin-3 label1" params="use_parent_graphic_context">${navigator.room.popup.room.info.favorite}</label>
+          </div>
+          <div class="skin-3 container2" params="use_parent_graphic_context">
+            <ui-region id="home_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+              <img id="home_icon" src="newnavigator_icon_home_no" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+            <label class="skin-3 label2" params="use_parent_graphic_context">${navigator.room.popup.room.info.home}</label>
+          </div>
+          <div id="settings_container" class="skin-3" params="use_parent_graphic_context">
+            <ui-region id="settings_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+              <img id="settings_icon" src="newnavigator_room_settings_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+            <label class="skin-3 label3" params="use_parent_graphic_context">${navigator.room.popup.info.room.settings}</label>
+          </div>
+          <div id="report_container" class="skin-3" params="use_parent_graphic_context">
+            <ui-region id="report_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+              <img id="report_icon" src="newnavigator_report_room" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            </ui-region>
+            <label class="skin-3 label4" params="use_parent_graphic_context">${navigator.room.popup.report.room}</label>
+          </div>
+        </ui-itemlist>
+      </div>
+    </div>
+    <ui-itemlist id="bottom_itemlist" class="skin-3" params="reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true">
+      <div id="tag_and_group_info" class="skin-3" params="use_parent_graphic_context">
+        <ui-itemlist-horizontal id="tag_list" class="skin-3" params="use_parent_graphic_context" spacing="2"/>
+        <img id="group_mode_furnish" class="skin-3" params="use_parent_graphic_context"/>
+        <img id="group_mode_admin" class="skin-3" params="use_parent_graphic_context"/>
+        <img id="group_mode_size" class="skin-3" params="use_parent_graphic_context"/>
+      </div>
+      <ui-border id="event_info" class="skin-3" params="use_parent_graphic_context">
+        <img src="newnavigator_event_icon" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span id="event_name" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">EVENT NAME LOREM IPSUM DOLOR SIT AMET</span>
+        <span id="event_desc" class="skin-3 weight-normal u-bold wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">EVENT DESCRIPTION LOREM IPSUM DOLOR SIT AMET</span>
+      </ui-border>
+    </ui-itemlist>
+  </ui-itemlist>
+</ui-bubble>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+.bubble1 {
+  width: 374px;
+  height: 350px;
+}
+
+#main_content {
+  left: 11px;
+  top: -21px;
+  width: 345px;
+  height: 324px;
+}
+
+#header {
+  width: 345px;
+  height: 125px;
+  min-height: 125px;
+  max-height: 125px;
+}
+
+#header_content {
+  left: 7px;
+  top: 6px;
+  width: 331px;
+  height: 112px;
+}
+
+#header_top {
+  left: 1px;
+  width: 329px;
+  height: 112px;
+}
+
+#room_thumbnail_container {
+  width: 112px;
+  height: 112px;
+  background-color: #000000ff;
+}
+
+#room_thumbnail {
+  left: 1px;
+  top: 1px;
+  width: 110px;
+  height: 110px;
+}
+
+#room_group_badge {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 48px;
+}
+
+#room_name_desc_owner_container {
+  left: 112px;
+  width: 219px;
+  height: 112px;
+}
+
+#room_name {
+  left: 6px;
+  width: 214px;
+  height: 33px;
+}
+
+#room_desc {
+  left: 5px;
+  top: 33px;
+  width: 214px;
+  height: 80px;
+}
+
+#room_group_owner_container {
+  top: 128px;
+  width: 344px;
+  height: 30px;
+}
+
+#room_group_region {
+  left: 175px;
+  top: 3px;
+  width: 170px;
+  height: 30px;
+}
+
+.static-bitmap1 {
+  width: 15px;
+  height: 13px;
+}
+
+#group_name {
+  left: 20px;
+  width: 170px;
+  height: 33px;
+}
+
+#room_owner_region {
+  left: 5px;
+  top: 3px;
+  width: 150px;
+  height: 30px;
+}
+
+.static-bitmap2 {
+  width: 15px;
+  height: 13px;
+}
+
+#owner_name {
+  left: 20px;
+  top: -2px;
+  width: 130px;
+  height: 33px;
+}
+
+#newMid {
+  top: 161px;
+  width: 344px;
+  height: 80px;
+}
+
+#mid {
+  width: 174px;
+  height: 65px;
+}
+
+#properties {
+  width: 263px;
+  height: 65px;
+}
+
+#midBottom {
+  left: 166px;
+  width: 170px;
+  height: 80px;
+}
+
+#midBottom_itemlist {
+  left: 12px;
+  width: 170px;
+  height: 80px;
+}
+
+.container1 {
+  width: 170px;
+  height: 20px;
+}
+
+#favorite_region {
+  width: 20px;
+  height: 20px;
+}
+
+#favorite_icon {
+  width: 20px;
+  height: 20px;
+}
+
+.label1 {
+  left: 20px;
+  width: 236px;
+  height: 17px;
+}
+
+.container2 {
+  top: 20px;
+  width: 170px;
+  height: 20px;
+}
+
+#home_region {
+  width: 20px;
+  height: 20px;
+}
+
+#home_icon {
+  width: 20px;
+  height: 20px;
+}
+
+.label2 {
+  left: 20px;
+  width: 224px;
+  height: 17px;
+}
+
+#settings_container {
+  top: 40px;
+  width: 170px;
+  height: 20px;
+}
+
+#settings_region {
+  width: 20px;
+  height: 20px;
+}
+
+#settings_icon {
+  width: 20px;
+  height: 20px;
+}
+
+.label3 {
+  left: 20px;
+  width: 235px;
+  height: 17px;
+}
+
+#report_container {
+  top: 60px;
+  width: 170px;
+  height: 20px;
+}
+
+#report_region {
+  width: 20px;
+  height: 20px;
+}
+
+#report_icon {
+  width: 20px;
+  height: 20px;
+}
+
+.label4 {
+  left: 20px;
+  width: 202px;
+  height: 17px;
+}
+
+#bottom_itemlist {
+  top: 244px;
+  width: 345px;
+  height: 80px;
+}
+
+#tag_and_group_info {
+  width: 345px;
+  height: 23px;
+}
+
+#tag_list {
+  width: 200px;
+  height: 20px;
+}
+
+#group_mode_furnish {
+  left: 318px;
+  width: 18px;
+  height: 16px;
+}
+
+#group_mode_admin {
+  left: 279px;
+  width: 18px;
+  height: 16px;
+}
+
+#group_mode_size {
+  left: 299px;
+  width: 18px;
+  height: 16px;
+}
+
+#event_info {
+  left: 7px;
+  top: 23px;
+  width: 331px;
+  height: 55px;
+  --color: #f1a70000;
+  opacity: 0.7;
+}
+
+.static-bitmap3 {
+  left: 6px;
+  top: 9px;
+  width: 42px;
+  height: 40px;
+}
+
+#event_name {
+  left: 54px;
+  top: 3px;
+  width: 275px;
+  height: 16px;
+}
+
+#event_desc {
+  left: 54px;
+  top: 19px;
+  width: 275px;
+  height: 36px;
+}
+</style>

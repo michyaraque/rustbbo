@@ -1,0 +1,45 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${inventory.marketplace.buy_tokens.title}" margin_bottom="6" margin_left="6" margin_right="6" margin_top="30">
+  <div class="container1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    Buy tokens
+    <span class="skin-3 wrap text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.marketplace.buy_tokens.info}</span>
+    <button id="buy_tokens_button" class="skin-6" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.marketplace.buy_tokens.buy}</button>
+    <button id="cancel_buy_tokens_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${inventory.marketplace.buy_tokens.cancel}</button>
+  </div>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 5px;
+  top: 8px;
+  width: 283px;
+  height: 175px;
+  --color: #418db0ff;
+}
+
+.container1 {
+  width: 271px;
+  height: 139px;
+}
+
+.text1 {
+  left: 6px;
+  top: 6px;
+  width: 255px;
+  height: 69px;
+}
+
+#buy_tokens_button {
+  left: 9px;
+  top: 107px;
+  width: 157px;
+  height: 28px;
+  --color: #00aa0000;
+}
+
+#cancel_buy_tokens_button {
+  left: 205px;
+  top: 106px;
+  width: 56px;
+  height: 28px;
+}
+</style>

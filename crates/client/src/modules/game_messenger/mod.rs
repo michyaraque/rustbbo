@@ -1,6 +1,7 @@
 mod model;
 pub(crate) mod time;
 mod view;
+mod views;
 
 use ahash::AHashMap;
 use avatar::compose::{Composer, Portrait, Scale};
@@ -47,7 +48,7 @@ pub struct Messenger {
 }
 
 impl ModuleDef<Client> for Messenger {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Instant messenger conversations with friends")
         .deps(&["game_friend_list"])
         .autoload(37)

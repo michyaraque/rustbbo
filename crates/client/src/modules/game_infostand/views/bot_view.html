@@ -1,0 +1,172 @@
+<ui-itemlist-vertical theme="classic" class="absolute itemlist-vertical1" params="use_parent_graphic_context" spacing="10">
+  <ui-border id="info_border" class="skin-1" params="input_event_processor use_parent_graphic_context">
+    <ui-closebutton class="skin-1 fill closebutton1" tags="close" params="input_event_processor use_parent_graphic_context"/>
+    <ui-itemlist-vertical id="infostand_element_list" class="fill" params="use_parent_graphic_context" spacing="3">
+      <span id="name_text" params="use_parent_graphic_context relative_horizontal_scale_strech 0x2" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      <div id="images_spacer" class="container" params="use_parent_graphic_context"/>
+      <div id="image_and_badges_container" params="use_parent_graphic_context">
+        <ui-border id="grey_bg" class="border" params="use_parent_graphic_context">
+          <ui-widget id="avatar_image" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context 0x2" avatar_image:cropped="true" avatar_image:direction="southwest" widget_type="avatar_image"/>
+        </ui-border>
+        <ui-widget id="badge_0" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_group" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+        <ui-widget id="badge_1" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_2" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_3" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+        <ui-widget id="badge_4" params="input_event_processor use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+      </div>
+      <div id="motto_spacer" class="container" params="use_parent_graphic_context"/>
+      <ui-border id="motto_container" class="border" params="input_event_processor use_parent_graphic_context">
+        <input id="motto_text" class="wrap input" always_show_selection="true" kerning="false" leading="0" margin_top="6" max_chars="38" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      </ui-border>
+      <div id="handitem_spacer" class="container" params="use_parent_graphic_context"/>
+      <span id="handitem_txt" class="wrap input" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.text.handitem}</span>
+    </ui-itemlist-vertical>
+  </ui-border>
+</ui-itemlist-vertical>
+
+<style>
+.container {
+  background-color: #333333ff;
+}
+
+.border {
+  --color: #66666600;
+}
+
+.input {
+  color: #ffffff;
+}
+
+.itemlist-vertical1 {
+  width: 1036px;
+  height: 400px;
+}
+
+#info_border {
+  width: 190px;
+  height: 350px;
+}
+
+.closebutton1 {
+  left: 168px;
+  top: 6px;
+  width: 18px;
+  height: 16px;
+}
+
+#infostand_element_list {
+  left: 10px;
+  top: 10px;
+  width: 170px;
+  height: 330px;
+}
+
+#name_text {
+  width: 4px;
+  height: 4px;
+  background-color: #3d3d3d00;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#images_spacer {
+  top: 7px;
+  width: 170px;
+  height: 1px;
+}
+
+#image_and_badges_container {
+  left: -16px;
+  top: 11px;
+  width: 193px;
+  height: 132px;
+  background-color: #6d6d6d00;
+}
+
+#grey_bg {
+  left: 16px;
+  width: 67px;
+  height: 130px;
+}
+
+#avatar_image {
+  left: 16px;
+  top: 23px;
+  width: 34px;
+  height: 84px;
+}
+
+#badge_0 {
+  left: 88px;
+  top: 1px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_group {
+  left: 131px;
+  top: 1px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_1 {
+  left: 88px;
+  top: 44px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_2 {
+  left: 131px;
+  top: 44px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_3 {
+  left: 88px;
+  top: 87px;
+  width: 42px;
+  height: 42px;
+}
+
+#badge_4 {
+  left: 131px;
+  top: 87px;
+  width: 42px;
+  height: 42px;
+}
+
+#motto_spacer {
+  top: 146px;
+  width: 170px;
+  height: 1px;
+}
+
+#motto_container {
+  top: 150px;
+  width: 170px;
+  height: 57px;
+}
+
+#motto_text {
+  left: 5px;
+  top: 2px;
+  width: 160px;
+  height: 53px;
+}
+
+#handitem_spacer {
+  top: 210px;
+  width: 170px;
+  height: 1px;
+}
+
+#handitem_txt {
+  top: 214px;
+  width: 170px;
+  height: 17px;
+}
+</style>

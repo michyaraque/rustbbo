@@ -1,4 +1,5 @@
 mod view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 
@@ -17,7 +18,7 @@ pub struct AreaHide {
 
 impl ModuleDef<Client> for AreaHide {
     const MANIFEST: Manifest =
-        Manifest::new("game_area_hide").describe("Area hide furni settings window").deps(&["game_room", "game_furni"]).layer(88);
+        Manifest::new("game_area_hide").views(views::VIEWS).describe("Area hide furni settings window").deps(&["game_room", "game_furni"]).layer(88);
 }
 
 fn has_rights(state: &State) -> bool {

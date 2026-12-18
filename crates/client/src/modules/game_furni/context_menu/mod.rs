@@ -1,6 +1,7 @@
 mod clothing;
 mod dialog;
 mod menu;
+mod views;
 
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
@@ -34,7 +35,7 @@ pub struct FurniContextMenu {
 }
 
 impl ModuleDef<Client> for FurniContextMenu {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Furni context menus and the clothing furni confirmation")
         .deps(&["game_furni", "game_room"])
         .autoload(44)

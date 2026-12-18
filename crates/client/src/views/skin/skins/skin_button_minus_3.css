@@ -1,0 +1,59 @@
+state.default {
+  --layout: button_minus_3;
+  --template: default_button_mode_3;
+}
+
+state.hovering {
+  --layout: button_minus_3;
+  --template: hovering_button_mode_3;
+}
+
+state.pressed {
+  --layout: button_minus_3;
+  --template: pressed_button_mode_3;
+}
+
+state.disabled {
+  --layout: button_minus_3;
+  --template: disabled_button_mode_3;
+}
+
+layout.button_minus_3 {
+}
+
+layout.button_minus_3 .button_minus {
+  width: 22px;
+  height: 22px;
+}
+
+template.default_button_mode_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.default_button_mode_3 .button_minus {
+  --source: 356px 108px 22px 22px;
+}
+
+template.hovering_button_mode_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.hovering_button_mode_3 .button_minus {
+  --source: 382px 108px 22px 22px;
+}
+
+template.pressed_button_mode_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.pressed_button_mode_3 .button_minus {
+  --source: 408px 108px 22px 22px;
+}
+
+template.disabled_button_mode_3 {
+  --image: habbo_skin_ubuntu_png;
+}
+
+template.disabled_button_mode_3 .button_minus {
+  --source: 434px 108px 22px 22px;
+}

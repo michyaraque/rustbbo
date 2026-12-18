@@ -1,4 +1,5 @@
 mod seasonal;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
@@ -46,7 +47,7 @@ pub struct Purse {
 }
 
 impl ModuleDef<Client> for Purse {
-    const MANIFEST: Manifest = Manifest::new("game_purse")
+    const MANIFEST: Manifest = Manifest::new("game_purse").views(views::VIEWS)
         .describe("Credits, duckets and diamonds in the top right corner")
         .autoload(36)
         .packets(&["CreditBalance", "ActivityPoints", "ActivityPointNotification"])

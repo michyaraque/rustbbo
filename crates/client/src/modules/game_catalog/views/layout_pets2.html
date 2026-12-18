@@ -1,0 +1,55 @@
+<div theme="classic" id="ctlg_pets2" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <ui-border class="skin-2 border1" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <img id="ctlg_teaserimg_1" src="${image.library.url}catalogue/ctlg_pet_note.gif" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-formatted-text id="ctlg_text_1" class="skin-3 u-headline-medium wrap formatted-text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${lorem.title}</ui-formatted-text>
+    <ui-formatted-text id="ctlg_text_2" class="skin-3 wrap formatted-text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${lorem.newline}</ui-formatted-text>
+    <ui-formatted-text id="ctlg_text_3" class="skin-3 wrap formatted-text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${lorem.content}</ui-formatted-text>
+  </ui-border>
+</div>
+
+<style>
+.formatted-text {
+  color: #ffffff;
+}
+
+#ctlg_pets2 {
+  width: 360px;
+  height: 460px;
+}
+
+.border1 {
+  left: 10px;
+  top: 10px;
+  width: 340px;
+  height: 440px;
+  --color: #8899a2ff;
+}
+
+#ctlg_teaserimg_1 {
+  left: 20px;
+  top: 10px;
+  width: 57px;
+  height: 57px;
+}
+
+#ctlg_text_1 {
+  left: 85px;
+  top: 26px;
+  width: 234px;
+  height: 21px;
+}
+
+#ctlg_text_2 {
+  left: 20px;
+  top: 72px;
+  width: 297px;
+  height: 138px;
+}
+
+#ctlg_text_3 {
+  left: 20px;
+  top: 300px;
+  width: 306px;
+  height: 124px;
+}
+</style>

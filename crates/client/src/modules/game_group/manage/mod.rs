@@ -9,6 +9,7 @@ mod window;
 mod parts;
 mod pictures;
 mod view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GroupEditorData, GuildCreated, GuildCreationInfo, GuildEditInfo};
@@ -39,7 +40,7 @@ pub struct GroupManage {
 }
 
 impl ModuleDef<Client> for GroupManage {
-    const MANIFEST: Manifest = Manifest::new(NAME)
+    const MANIFEST: Manifest = Manifest::new(NAME).views(views::VIEWS)
         .describe("Group creation and management window with the badge editor")
         .deps(&["game_room"])
         .autoload(41)

@@ -1,0 +1,121 @@
+state.default {
+  --layout: border_5;
+  --template: border_5;
+}
+
+state.active {
+  --layout: border_5;
+  --template: border_5;
+}
+
+layout.border_5 {
+}
+
+layout.border_5 .top_left {
+  width: 5px;
+  height: 5px;
+}
+
+layout.border_5 .top_center {
+  left: 5px;
+  width: 20px;
+  height: 5px;
+  --horizontal: stretch;
+}
+
+layout.border_5 .top_right {
+  left: 25px;
+  width: 5px;
+  height: 5px;
+  --horizontal: move;
+}
+
+layout.border_5 .mid_left {
+  top: 5px;
+  width: 5px;
+  height: 10px;
+  --vertical: stretch;
+}
+
+layout.border_5 .mid_center {
+  left: 5px;
+  top: 5px;
+  width: 20px;
+  height: 10px;
+  --horizontal: stretch;
+  --vertical: stretch;
+}
+
+layout.border_5 .mid_right {
+  left: 25px;
+  top: 5px;
+  width: 5px;
+  height: 10px;
+  --horizontal: move;
+  --vertical: stretch;
+}
+
+layout.border_5 .btm_left {
+  top: 15px;
+  width: 5px;
+  height: 5px;
+  --vertical: move;
+}
+
+layout.border_5 .btm_center {
+  left: 5px;
+  top: 15px;
+  width: 20px;
+  height: 5px;
+  --horizontal: stretch;
+  --vertical: move;
+}
+
+layout.border_5 .btm_right {
+  left: 25px;
+  top: 15px;
+  width: 5px;
+  height: 5px;
+  --horizontal: move;
+  --vertical: move;
+}
+
+template.border_5 {
+  --image: habbo_blue_skin_png;
+}
+
+template.border_5 .top_left {
+  --source: 30px 29px 5px 5px;
+}
+
+template.border_5 .top_center {
+  --source: 35px 29px 1px 5px;
+}
+
+template.border_5 .top_right {
+  --source: 36px 29px 5px 5px;
+}
+
+template.border_5 .mid_left {
+  --source: 30px 34px 5px 1px;
+}
+
+template.border_5 .mid_center {
+  --source: 35px 34px 1px 1px;
+}
+
+template.border_5 .mid_right {
+  --source: 36px 34px 5px 1px;
+}
+
+template.border_5 .btm_left {
+  --source: 30px 35px 5px 5px;
+}
+
+template.border_5 .btm_center {
+  --source: 35px 35px 1px 5px;
+}
+
+template.border_5 .btm_right {
+  --source: 36px 35px 5px 5px;
+}

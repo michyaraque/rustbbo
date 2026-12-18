@@ -7,6 +7,7 @@ mod profile;
 mod profile_view;
 mod room_info;
 pub(crate) mod view;
+mod views;
 
 use crate::extensions::{Extension, Extensions};
 use avatar::compose::Composer;
@@ -155,7 +156,7 @@ pub struct Groups {
 
 impl ModuleDef<Client> for Groups {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).describe("Group info, room group panel and members").deps(&["game_room"]).autoload(40).layer(112).packets(&[
+        Manifest::new(NAME).views(views::VIEWS).describe("Group info, room group panel and members").deps(&["game_room"]).autoload(40).layer(112).packets(&[
             "GroupDetails",
             "GroupDeactivated",
             "GroupDetailsChanged",

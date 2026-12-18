@@ -1,4 +1,5 @@
 mod panel;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{RoomEntryInfo, RoomEventData, parse_guest_room_result};
@@ -36,7 +37,7 @@ impl Default for RoomEvent {
 }
 
 impl ModuleDef<Client> for RoomEvent {
-    const MANIFEST: Manifest = Manifest::new("game_room_event")
+    const MANIFEST: Manifest = Manifest::new("game_room_event").views(views::VIEWS)
         .describe("Room event panel under the purse")
         .deps(&["game_room"])
         .packets(&["RoomEvent", "RoomEventCancel", "RoomEntryInfo", "GetGuestRoomResult"])

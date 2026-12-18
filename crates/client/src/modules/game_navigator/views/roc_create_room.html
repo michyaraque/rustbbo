@@ -1,0 +1,146 @@
+<ui-window theme="classic" id="roc_create_room" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${navigator.createroom.title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <div id="room_settings_container" class="skin-3" params="use_parent_graphic_context">
+    <span id="create_room_caption" class="text" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.roomname}</span>
+    <input id="room_name_input" class="fill" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_move" value="PH Room Name Info" always_show_selection="true" border="true" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <span id="create_desc_caption" class="text" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.roomdesc}</span>
+    <input id="room_desc_input" class="fill wrap" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_move" value="PH Room Desc" always_show_selection="true" border="true" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0"/>
+    <span id="create_category_caption" class="text" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.category}</span>
+    <select id="categories_list" class="skin-2" params="input_event_processor use_parent_graphic_context"/>
+    <span id="create_visitors_caption" class="text" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.maxvisitors}</span>
+    <select id="visitors_list" params="input_event_processor use_parent_graphic_context"/>
+    <span id="create_trade_caption" class="text" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.tradesettings}</span>
+    <select id="trade_settings_list" params="input_event_processor use_parent_graphic_context"/>
+    <ui-button-thick id="create_button" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${navigator.createroom.create}</ui-button-thick>
+    <button id="back_button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children">${generic.cancel}</button>
+  </div>
+  <div id="room_layout_container" class="skin-3" params="use_parent_graphic_context">
+    <ui-itemlist-vertical id="layout_item_list" class="fill" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">${navigator.title}</ui-itemlist-vertical>
+    <ui-scrollbar-vertical id="scroller" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="layout_item_list">${navigator.title}</ui-scrollbar-vertical>
+    <span id="choose_layout_caption" class="text" params="input_event_processor use_parent_graphic_context" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${navigator.createroom.chooselayoutcaption}</span>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter Bold;
+}
+
+#roc_create_room {
+  left: 1px;
+  top: 1px;
+  width: 585px;
+  height: 367px;
+  min-width: 600px;
+  max-width: 585px;
+  min-height: 367px;
+  --color: #418db0ff;
+}
+
+#room_settings_container {
+  left: 10px;
+  top: 15px;
+  width: 255px;
+  height: 315px;
+}
+
+#create_room_caption {
+  width: 122px;
+  height: 13px;
+}
+
+#room_name_input {
+  top: 20px;
+  width: 240px;
+  height: 19px;
+}
+
+#create_desc_caption {
+  top: 50px;
+  width: 120px;
+  height: 13px;
+}
+
+#room_desc_input {
+  top: 70px;
+  width: 240px;
+  height: 60px;
+}
+
+#create_category_caption {
+  top: 140px;
+  width: 117px;
+  height: 13px;
+}
+
+#categories_list {
+  top: 160px;
+  width: 240px;
+  height: 21px;
+}
+
+#create_visitors_caption {
+  top: 190px;
+  width: 132px;
+  height: 13px;
+}
+
+#visitors_list {
+  top: 210px;
+  width: 240px;
+  height: 21px;
+}
+
+#create_trade_caption {
+  top: 240px;
+  width: 145px;
+  height: 13px;
+}
+
+#trade_settings_list {
+  top: 260px;
+  width: 240px;
+  height: 21px;
+}
+
+#create_button {
+  top: 290px;
+  width: 100px;
+  height: 21px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+#back_button {
+  left: 140px;
+  top: 290px;
+  width: 100px;
+  height: 21px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+#room_layout_container {
+  left: 270px;
+  top: 15px;
+  width: 300px;
+  height: 315px;
+}
+
+#layout_item_list {
+  top: 20px;
+  width: 290px;
+  height: 295px;
+}
+
+#scroller {
+  left: 278px;
+  top: 20px;
+  width: 17px;
+  height: 295px;
+}
+
+#choose_layout_caption {
+  width: 257px;
+  height: 13px;
+}
+</style>

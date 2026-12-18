@@ -1,0 +1,79 @@
+<div theme="classic" id="next_quest_timer" class="absolute" params="mouse_dragging_trigger use_parent_graphic_context relative_horizontal_scale_move mouse_dragging_target">
+  <img id="quest_timer_expanded" src="${image.library.questing.url}quest_timer_expanded.png"/>
+  <img id="quest_timer_contracted" src="${image.library.questing.url}quest_timer_contracted.png"/>
+  <div id="content_cont" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <span id="quest_header_txt" class="weight-bold" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="-0.4" thickness="0">Caption PH</span>
+    <ui-html id="desc_txt" class="wrap" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" editable="false" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" sharpness="0" spacing="0" thickness="0">Search around hotel and locate this very valuable dino egg jhg jhg jhg jh gjhg jhg jhg jhg jh gjhg jhg jhg jhg jhg jhgjhgjh gjhg jh gjhg jh gjhg jhg jhg jhg jhg jhg</ui-html>
+    <span id="more_info_txt" class="weight-bold underline" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${quests.tracker.moreinfo}</span>
+    <ui-region id="more_info_region" params="input_event_processor use_parent_graphic_context"/>
+    <img id="quest_pic_bitmap" src="${image.library.questing.url}quest_timer_questionmark.png" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+</div>
+
+<style>
+#next_quest_timer {
+  width: 195px;
+  height: 116px;
+  --color: #00000000;
+}
+
+#quest_timer_expanded {
+  width: 195px;
+  height: 116px;
+}
+
+#quest_timer_contracted {
+  width: 195px;
+  height: 25px;
+}
+
+#content_cont {
+  width: 195px;
+  height: 116px;
+  background-color: #00000000;
+}
+
+#quest_header_txt {
+  left: 54px;
+  top: 2px;
+  width: 67px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#desc_txt {
+  left: 71px;
+  top: 27px;
+  width: 115px;
+  height: 61px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#more_info_txt {
+  left: 28px;
+  top: 89px;
+  width: 139px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #23c5ff;
+}
+
+#more_info_region {
+  left: 15px;
+  top: 86px;
+  width: 162px;
+  height: 18px;
+}
+
+#quest_pic_bitmap {
+  left: 9px;
+  top: 32px;
+  width: 54px;
+  height: 46px;
+}
+</style>

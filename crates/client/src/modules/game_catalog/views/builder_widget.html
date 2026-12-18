@@ -1,0 +1,71 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context">
+  <ui-button-thick id="place_one" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${builder.placement_widget.place_one}</ui-button-thick>
+  <ui-button-thick id="place_many" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${builder.placement_widget.place_many}</ui-button-thick>
+  <span class="skin-3 u-small text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${builder.placement_widget.hint}</span>
+  <div id="error_container" class="skin-3" params="use_parent_graphic_context 0x4000">
+    <ui-border class="skin-2 border1" params="use_parent_graphic_context"/>
+    <img id="error_icon" src="icons_builder_error_full" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    <span id="error_message" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">We have a problem!</span>
+  </div>
+</div>
+
+<style>
+.container1 {
+  width: 360px;
+  height: 60px;
+}
+
+#place_one {
+  left: 30px;
+  top: 30px;
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+  --color: #dda10000;
+}
+
+#place_many {
+  left: 201px;
+  top: 30px;
+  width: 130px;
+  height: 30px;
+  min-width: 130px;
+  max-width: 130px;
+  --color: #0a9bc500;
+}
+
+.text1 {
+  left: 5px;
+  top: 3px;
+  width: 143px;
+  height: 15px;
+}
+
+#error_container {
+  width: 360px;
+  height: 25px;
+}
+
+.border1 {
+  top: 2px;
+  width: 360px;
+  height: 22px;
+  --color: #f2d193ff;
+}
+
+#error_icon {
+  left: 4px;
+  width: 25px;
+  height: 25px;
+}
+
+#error_message {
+  left: 38px;
+  top: 5px;
+  width: 105px;
+  height: 16px;
+  font-size: 11px;
+  color: #de0e0a;
+}
+</style>

@@ -2,6 +2,7 @@ mod categories;
 mod controller;
 mod progress;
 mod view;
+mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Achievement, parse_achievement_level_up, parse_achievements};
@@ -28,7 +29,7 @@ pub struct Achievements {
 }
 
 impl ModuleDef<Client> for Achievements {
-    const MANIFEST: Manifest = Manifest::new("game_achievements")
+    const MANIFEST: Manifest = Manifest::new("game_achievements").views(views::VIEWS)
         .describe("Achievements window with categories, progress and level details")
         .autoload(41)
         .layer(110)
