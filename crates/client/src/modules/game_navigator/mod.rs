@@ -72,6 +72,7 @@ pub struct Navigator {
     busy: bool,
     rendered: bool,
     popup_position: Option<(i32, i32)>,
+    favourites: Vec<i32>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -89,6 +90,8 @@ impl ModuleDef<Client> for Navigator {
         "PerkAllowances",
         "NewNavigatorPreferences",
         "NavigatorLiftedRooms",
+        "Favourites",
+        "FavouriteChanged",
     ]);
 }
 
@@ -204,6 +207,9 @@ impl Module<Client> for Navigator {
             "NavigatorSettings" => {
                 let Ok(s) = NavigatorSettings::parse(r) else { return };
                 self.home_room = s.home_room;
+                if let Some(popup) = self.room_popup.as_mut() {
+                    popup.reset_home(s.home_room);
+                }
                 if !self.entered {
                     self.entered = true;
                     if s.room_to_enter > 0 {
@@ -241,6 +247,19 @@ impl Module<Client> for Navigator {
             "NavigatorLiftedRooms" => {
                 if let Ok(rooms) = parse_lifted_rooms(r) {
                     log::debug!("navigator lifted rooms: {}", rooms.len());
+                }
+            }
+            "Favourites" => {
+                if let (Ok(_), Ok(count)) = (r.int(), r.int()) {
+                    self.favourites = (0..count.max(0)).map_while(|_| r.int().ok()).collect();
+                }
+            }
+            "FavouriteChanged" => {
+                if let (Ok(flat), Ok(added)) = (r.int(), r.bool()) {
+                    self.favourites.retain(|f| *f != flat);
+                    if added {
+                        self.favourites.push(flat);
+                    }
                 }
             }
             "UserFlatCats" => self.categories = parse_flat_categories(r).unwrap_or_default(),
