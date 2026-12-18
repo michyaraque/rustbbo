@@ -3,9 +3,11 @@ use proto::messages::{AreaHide, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
 use room::planes::{FloorHole, PlaneData, RoomPlanes};
-use room::scene::WallSpot;
+use room::scene::{LegacyWalls, WallLocation, WallSpot};
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
+const LEGACY_SCALE: f64 = 64.0;
+const LEGACY_SMALL_SCALE: f64 = 32.0;
 const STACKING_BLOCKED: i16 = 0x4000;
 const TILE_HEIGHT_MASK: i16 = STACKING_BLOCKED - 1;
 const NOT_ROOM_TILE: i16 = -1;
@@ -50,6 +52,7 @@ pub struct RoomView {
     pub wall_type: String,
     planes: Vec<PlaneData>,
     parser: Option<RoomPlanes>,
+    legacy: Option<RoomPlanes>,
     shapes: Vec<PlaneShape>,
     map: Option<FloorMap>,
     entry: Option<(i32, i32)>,
@@ -81,6 +84,7 @@ impl RoomView {
             floor_thickness: 0,
             walls_hidden: false,
             bounds: [0.0; 4],
+            legacy: None,
             holes: Vec::new(),
         }
     }
@@ -94,6 +98,9 @@ impl RoomView {
     }
 
     pub fn set_floor(&mut self, map: FloorMap) {
+        let mut legacy = map.planes_with_holes(thickness(self.wall_thickness), thickness(self.floor_thickness), &[]);
+        legacy.planes = Vec::new();
+        self.legacy = Some(legacy);
         self.map = Some(map);
         self.rebuild();
     }
@@ -272,7 +279,7 @@ impl RoomView {
     }
 
     fn wall_tile_height(&self) -> Option<impl Fn(i32, i32) -> f64 + '_> {
-        let parser = self.parser.as_ref()?;
+        let parser = self.legacy.as_ref()?;
         let door = self.door.map(|d| {
             let tile = if d.direction == 90 { ((d.x - 0.5) as i32, d.y as i32) } else { (d.x as i32, (d.y - 0.5) as i32) };
             (tile, d.z + parser.wall_height())
@@ -283,13 +290,32 @@ impl RoomView {
         })
     }
 
-    pub fn wall_location(&self, spot: &WallSpot) -> Option<DVec3> {
-        Some(spot.location(self.geometry.scale(), self.wall_tile_height()?))
+    fn legacy_scale(&self) -> f64 {
+        if self.map.as_ref().is_some_and(|m| m.small) { LEGACY_SMALL_SCALE } else { LEGACY_SCALE }
+    }
+
+    fn legacy_walls(&self) -> Option<LegacyWalls<impl Fn(i32, i32) -> f64 + '_>> {
+        let parser = self.legacy.as_ref()?;
+        Some(LegacyWalls {
+            scale: self.legacy_scale(),
+            floor_height: parser.floor_height(),
+            width: parser.width(),
+            height: parser.height(),
+            tile_height: self.wall_tile_height()?,
+        })
+    }
+
+    pub fn wall_location(&self, location: &WallLocation) -> Option<DVec3> {
+        Some(location.location(&self.legacy_walls()?))
+    }
+
+    pub fn wall_spot_at(&self, point: DVec3, direction: i32) -> Option<WallSpot> {
+        WallSpot::from_point(point, direction, self.legacy_scale(), self.wall_tile_height()?)
     }
 
     pub fn wall_spot(&self, local: DVec2) -> Option<WallSpot> {
         let (point, direction) = room::scene::wall_at(&self.geometry, &self.planes, local)?;
-        WallSpot::from_point(point, direction, self.geometry.scale(), self.wall_tile_height()?)
+        self.wall_spot_at(point, direction)
     }
 
     pub fn wall_screen(&self, loc: DVec3) -> Option<(f64, f64, f64)> {
@@ -302,5 +328,25 @@ impl RoomView {
 
     pub fn pick_floor(&self, local: DVec2) -> Option<(i32, i32, f64)> {
         tile_at(&self.geometry, &self.planes, local)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proto::messages::AreaHide;
+    use room::heightmap::FloorMap;
+    use room::scene::{WallLocation, WallSpot};
+
+    use super::RoomView;
+
+    #[test]
+    fn floor_holes_never_move_wall_items() {
+        let mut view = RoomView::new(1, "model_test".into());
+        view.set_floor(FloorMap::parse("xxxx\rx200\rx000\rx000\r", false, -1));
+        let item = WallLocation::Spot(WallSpot { wall_x: 2, wall_y: 0, local_x: 8, local_y: 40, right: true });
+        let before = view.wall_location(&item).unwrap();
+        let hide = AreaHide { furni_id: 9, on: true, root_x: 1, root_y: 1, width: 1, length: 1, invert: false };
+        view.set_area_hides(&[hide]);
+        assert_eq!(view.wall_location(&item).unwrap(), before);
     }
 }

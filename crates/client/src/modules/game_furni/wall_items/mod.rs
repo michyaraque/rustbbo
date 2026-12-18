@@ -5,7 +5,7 @@ use proto::messages::{ItemDataUpdate, WallItem, parse_wall_items, parse_wired_mo
 use proto::wire::{Reader, WireResult};
 use room::furni::{FurniState, FurniVisualization, Layer, Visualizer};
 use room::motion::{Move, MovingObject};
-use room::scene::WallSpot;
+use room::scene::{WallLocation, WallSpot};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
@@ -13,7 +13,7 @@ use crate::modules::game_furni::actions::STICKIE_LOGIC;
 use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 struct Item {
-    spot: WallSpot,
+    spot: WallLocation,
     class: Box<str>,
     visual: FurniVisualization,
     motion: Option<MovingObject>,
@@ -40,7 +40,7 @@ impl ModuleDef<Client> for WallItems {
 
 impl WallItems {
     fn add(&mut self, ctx: &mut Ctx, item: WallItem) {
-        let Some(spot) = WallSpot::parse(&item.location) else { return };
+        let Some(spot) = WallLocation::parse(&item.location) else { return };
         let class: Box<str> = ctx
             .state
             .boot
@@ -113,12 +113,8 @@ impl WallItems {
                 let Some(view) = ctx.state.room.as_ref() else { return Ok(()) };
                 for mv in &m.wall_item_moves {
                     let Some(item) = self.items.get_mut(&mv.item_id) else { continue };
-                    let spot = |(wall_x, wall_y): (i32, i32), (local_x, local_y): (i32, i32)| WallSpot {
-                        wall_x,
-                        wall_y,
-                        local_x,
-                        local_y,
-                        right: mv.direction_right,
+                    let spot = |(wall_x, wall_y): (i32, i32), (local_x, local_y): (i32, i32)| {
+                        WallLocation::Spot(WallSpot { wall_x, wall_y, local_x, local_y, right: mv.direction_right })
                     };
                     let (Some(from), Some(to)) =
                         (view.wall_location(&spot(mv.old_wall, mv.old_offset)), view.wall_location(&spot(mv.new_wall, mv.new_offset)))
@@ -176,8 +172,15 @@ impl Module<Client> for WallItems {
                 }
                 ctx.state.placing = None;
                 let Some(item) = self.items.get_mut(&id) else { return };
-                let spot = ctx.state.hover_wall.unwrap_or(item.spot);
-                item.spot = spot;
+                let current = || {
+                    let view = ctx.state.room.as_ref()?;
+                    match item.spot {
+                        WallLocation::Spot(spot) => Some(spot),
+                        old => view.wall_spot_at(view.wall_location(&old)?, old.direction()),
+                    }
+                };
+                let Some(spot) = ctx.state.hover_wall.or_else(current) else { return };
+                item.spot = WallLocation::Spot(spot);
                 item.motion = None;
                 item.visual.set_direction(spot.direction());
                 ctx.send("MoveWallItem", |w| {
@@ -211,7 +214,7 @@ impl Module<Client> for WallItems {
             item.visual.set_wired_look(state.wired_effects.look(EffectTarget::Wall(id)).unwrap_or_default());
             let (spot, target, faded) = match (state.placing, state.hover_wall) {
                 (Some(Placement::MoveWall(moved)), hover) if moved == id => match hover {
-                    Some(spot) => (spot, None, true),
+                    Some(spot) => (WallLocation::Spot(spot), None, true),
                     None => {
                         let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
                         self.mover.clear();
@@ -258,7 +261,7 @@ impl Module<Client> for WallItems {
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };
         let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
-        let Some((sx, sy, depth)) = view.wall_location(&spot).and_then(|loc| view.wall_screen(loc)) else { return };
+        let Some((sx, sy, depth)) = view.wall_location(&WallLocation::Spot(spot)).and_then(|loc| view.wall_screen(loc)) else { return };
         let look = FurniState::new(spot.direction(), 0, color_index(&kind.classname));
         self.layers.clear();
         self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
