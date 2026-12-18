@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **46.2%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **46.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 296 | 637 | 46.5 |
+| incoming messages handled | 297 | 637 | 46.6 |
 | outgoing messages sent | 284 | 618 | 46.0 |
-| protocol (overall) | 580 | 1255 | 46.2 |
+| protocol (overall) | 581 | 1255 | 46.3 |
 | interfaces (window layouts the reference uses, ported as views) | 209 | 605 | 34.5 |
-| roadmap items checked (only what has been planned so far) | 102 | 149 | 68.5 |
+| roadmap items checked (only what has been planned so far) | 103 | 150 | 68.7 |
 | mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -227,7 +227,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] wired click settings (WiredClickSettings): user and furni click pass-through and the toggle notification for room editors (`WiredEnvironment.applyClickSettings`, `RoomEngine.setClickSettings`)
 - [x] wired highlight outline, soft glow and glow with outline: one silhouette composite per object with knockout outer glows (`FurnitureHighlightComposite`, needs offscreen composition)
 - [x] wired avatar transparency and highlight: the avatar is one composited sprite in the reference, so alpha and filters apply to the composite (needs offscreen composition) and its float alpha
-- [x] wired movements: furni, wall item and user moves with overshoot and curve, slides keep the posture, direction updates; avatars now move with `MovingObjectLogic` and take their posture from the status like the reference (not yet `fixedUserLocation` nor rollers)
+- [x] wired movements: furni, wall item and user moves with overshoot and curve, slides keep the posture, direction updates; avatars now move with `MovingObjectLogic` and take their posture from the status like the reference (`fixedUserLocation` is applied to roller slides only so far)
+- [x] rollers (SlideObjectBundle, RoomMessageHandler.onSlideUpdate): the roller takes states 1 then 2 to replay its animation, furni slide from source to target with MovingObjectLogic's default interval, the avatar slides through fixedUserLocation (getFloorAltitude), loses canStandUp and takes the move or slide posture
 - [ ] wired visual results: animations, effects, object motions and tweens triggered by wired (movement, slides, state changes, avatar effects)
 - [x] room colouring furni: background toner and dimmer / mood light, plus bottle, wheel, val randomizer, queue tile, recolorable, chest, stickie, room background and billboard visualizations
 - [x] counter and timer furni (game timers, stopwatches): render their time digits correctly from the object state

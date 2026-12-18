@@ -30,6 +30,7 @@ use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 use room::planes::FloorHole;
 
 const FLOOR_HOLE: &str = "furniture_floor_hole";
+const ROLLER_STATES: [&str; 2] = ["1", "2"];
 const HOLE_STATE: i32 = 0;
 
 pub struct Furni {
@@ -101,6 +102,7 @@ impl ModuleDef<Client> for FurniLayer {
             "ObjectDataUpdate",
             "ObjectsDataUpdate",
             "WiredMovements",
+            "SlideObjectBundle",
             "FurnitureLabelsAndRegions",
             "FurnitureLabelsAndRegionsUpdate",
             "FurniRecolorUpdate",
@@ -240,6 +242,20 @@ impl FurniLayer {
                     };
                     f.motion.move_to(point(mv.source), step, now);
                 }
+            }
+            "SlideObjectBundle" => {
+                let m = proto::messages::SlideObjectBundle::parse(r)?;
+                for state in ROLLER_STATES {
+                    Self::receive(ctx, m.roller_id, proto::messages::StuffData { state: state.into(), ..Default::default() });
+                }
+                let now = (ctx.time() * 1000.0) as i64;
+                let point = |(x, y, z): (i32, i32, f64)| DVec3::new(x as f64, y as f64, z);
+                for slide in &m.objects {
+                    let Some(f) = ctx.state.furni.floor.get_mut(&slide.id) else { continue };
+                    f.motion.move_to(point(slide.source), Move::to(Some(point(slide.target))), now);
+                    (f.object.x, f.object.y, f.object.z) = slide.target;
+                }
+                ctx.state.furni.revision += 1;
             }
             "ObjectDataUpdate" => {
                 let (id, data) = parse_object_data_update(r)?;
