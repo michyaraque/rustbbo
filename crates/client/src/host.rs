@@ -52,6 +52,7 @@ pub enum Event {
     Drag { dx: f32, dy: f32 },
     Text(String),
     Submit { focus: Focus },
+    FocusNext { owner: &'static str, field: &'static str, backward: bool },
     Cancel { focus: Focus },
     Toolbar(ToolbarIcon),
     Progression(ProgressionItem),
@@ -434,13 +435,28 @@ pub struct Focus {
     pub field: &'static str,
     pub text: String,
     pub selection: Selection,
+    pub tabbed: bool,
+}
+
+pub fn tab_next(order: &[&'static str], current: &str, backward: bool) -> Option<&'static str> {
+    let at = order.iter().position(|f| *f == current)?;
+    match backward {
+        true => at.checked_sub(1).map(|i| order[i]),
+        false => order.get(at + 1).copied(),
+    }
 }
 
 impl Focus {
     pub fn new(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
         let text = text.into();
         let selection = Selection::at(text.chars().count());
-        Self { owner, field, text, selection }
+        Self { owner, field, text, selection, tabbed: false }
+    }
+
+    pub fn tabbed(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
+        let text = text.into();
+        let selection = Selection::range(0, text.chars().count());
+        Self { owner, field, text, selection, tabbed: true }
     }
 
     pub fn is(&self, owner: &str, field: &str) -> bool {
@@ -680,6 +696,22 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tab_moves_through_the_order_and_stops_at_its_ends() {
+        let order = ["a", "b", "c"];
+        assert_eq!(tab_next(&order, "a", false), Some("b"));
+        assert_eq!(tab_next(&order, "c", false), None);
+        assert_eq!(tab_next(&order, "b", true), Some("a"));
+        assert_eq!(tab_next(&order, "a", true), None);
+        assert_eq!(tab_next(&order, "x", false), None);
+    }
+
+    #[test]
+    fn tabbed_focus_selects_the_whole_text() {
+        let focus = Focus::tabbed("o", "f", "héllo");
+        assert_eq!((focus.selection, focus.tabbed), (Selection::range(0, 5), true));
+    }
 
     #[test]
     fn room_levels_follow_the_reference_scales() {

@@ -597,6 +597,13 @@ impl ApplicationHandler for App {
                         self.engine.emit(Event::Text(line));
                     }
                 },
+                Key::Named(NamedKey::Tab) => {
+                    if let Some(focus) = self.engine.state.focus.as_ref() {
+                        let (owner, field) = (focus.owner, focus.field);
+                        let backward = self.engine.state.modifiers.shift;
+                        self.engine.emit(Event::FocusNext { owner, field, backward });
+                    }
+                }
                 Key::Named(NamedKey::Escape) => {
                     if let Some(focus) = self.engine.state.focus.take() {
                         self.engine.emit(Event::Cancel { focus });
