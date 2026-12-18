@@ -98,6 +98,7 @@ pub enum Event {
     OpenFloorPlanEditor,
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
+    EditRoomSettings { flat_id: i32, group_id: i32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

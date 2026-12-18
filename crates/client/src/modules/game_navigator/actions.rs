@@ -1,6 +1,6 @@
-use proto::messages::{GuestRoom, NavigatorSetSearchCodeViewMode};
+use proto::messages::{GetExtendedProfile, GetGroupDetails, GuestRoom, NavigatorSetSearchCodeViewMode};
 
-use super::popup::RoomInfoPopup;
+use super::popup::{PopupClick, PopupOptions, RoomInfoPopup};
 use super::thumbnails::ThumbnailSource;
 use super::tracking::{search_extra, track};
 use super::view::{self, Click};
@@ -10,6 +10,8 @@ use crate::notification::HelpRequest;
 use crate::windows::drop_list;
 
 const INFO_REGION: &str = "info_popup_click_region";
+const ROOM_RANKING_ENABLED: &str = "room.ranking.enabled";
+const TAG_SEARCH: &str = "hotel_view";
 
 impl Navigator {
     fn room(&self, id: i32) -> Option<&GuestRoom> {
@@ -71,9 +73,11 @@ impl Navigator {
         let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
         let texts = boot.gamedata.clone();
         let report = texts.variables.get(ROOM_REPORT_ENABLED).is_some_and(|v| v == "true" || v == "1");
+        let ranking_enabled = texts.variables.get(ROOM_RANKING_ENABLED).is_some_and(|v| v == "true" || v == "1");
         let thumbnail = self.room_thumbnails.then(|| ThumbnailSource::new(&texts.variables).popup(&room));
-        let mut popup =
-            RoomInfoPopup::new(&boot.content.ui, &room, &own, report, thumbnail, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
+        let options = PopupOptions { own_name: &own, report_enabled: report, ranking_enabled, thumbnail };
+        let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, options, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
+        popup.refresh(&self.favourites, self.home_room);
         let anchor = view.window.rect_at(&[&format!("room_{id}"), INFO_REGION]).map(|r| (r.x + r.w, r.y + r.h / 2));
         popup.show(anchor, &boot.content.ui, ctx.state);
         let position = anchor.map(|(x, y)| (x, y - popup.window.root.rect.h / 2));
@@ -83,6 +87,40 @@ impl Navigator {
         self.popup_position = position;
         self.room_popup = Some(popup);
         track(ctx, "browse.openroominfo", "Results", &room.name, room.id);
+    }
+
+    fn popup_click(&mut self, ctx: &mut Ctx, click: PopupClick) {
+        let Some(popup) = self.room_popup.as_mut() else { return };
+        let flat = popup.room_id;
+        match click {
+            PopupClick::Favourite => {
+                let favourite = !popup.is_favourite(&self.favourites);
+                ctx.send(if favourite { "AddFavouriteRoom" } else { "DeleteFavouriteRoom" }, |w| {
+                    w.int(flat);
+                });
+                popup.set_favourite(favourite);
+                return;
+            }
+            PopupClick::Home => {
+                if !popup.is_home(self.home_room) {
+                    ctx.send("UpdateHomeRoom", |w| {
+                        w.int(flat);
+                    });
+                }
+                popup.set_home(true);
+                return;
+            }
+            _ => {}
+        }
+        let Some(popup) = self.room_popup.take() else { return };
+        match click {
+            PopupClick::Report => ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id: popup.room_id, name: popup.room_name })),
+            PopupClick::Owner => ctx.post(&GetExtendedProfile { user_id: popup.owner_id, open: true }),
+            PopupClick::Group(group_id) => ctx.post(&GetGroupDetails { group_id, open: true }),
+            PopupClick::Tag(tag) => self.search(ctx, TAG_SEARCH, &format!("tag:{tag}")),
+            PopupClick::Settings => ctx.emit(Event::EditRoomSettings { flat_id: popup.room_id, group_id: popup.group_id }),
+            PopupClick::Favourite | PopupClick::Home => {}
+        }
     }
 
     pub(super) fn press(&mut self, x: i32, y: i32) {
@@ -97,15 +135,9 @@ impl Navigator {
             return;
         }
         if let Some(popup) = self.room_popup.as_ref().filter(|p| p.window.accepts(&ctx.state.ui, x, y)) {
-            let path = popup.window.hit(x, y).unwrap_or_default();
-            if path.iter().any(|n| n == "report_region") {
-                let (room_id, name) = (popup.room_id, popup.room_name.clone());
-                self.room_popup = None;
-                ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id, name }));
-            } else if path.iter().any(|n| n == "room_owner_region") {
-                let owner = popup.owner_id;
-                self.room_popup = None;
-                ctx.post(&proto::messages::GetExtendedProfile { user_id: owner, open: true });
+            let click = popup.window.hit(x, y).and_then(|path| popup.classify(&path));
+            if let Some(click) = click {
+                self.popup_click(ctx, click);
             }
             return;
         }
