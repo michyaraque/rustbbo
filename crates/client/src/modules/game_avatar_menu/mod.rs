@@ -156,7 +156,7 @@ impl AvatarMenu {
         own::Viewer {
             club: me.is_some_and(|m| m.has_club()),
             vip: me.is_some_and(|m| m.has_vip()),
-            effect_on: false,
+            effect_on: ctx.state.avatar_effects.has_effect_on(),
             effect: unit.map_or(0, |u| u.effect.id),
             posture_stand: posture == "std",
             swim_posture: posture == "swim",
