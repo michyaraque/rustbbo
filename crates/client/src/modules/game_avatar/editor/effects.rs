@@ -2,7 +2,7 @@ use proto::wire::{Reader, WireResult};
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 
-use super::editor::Editor;
+use super::model::Editor;
 use super::figure::NO_EFFECT;
 use super::images::REMOVE_ICON;
 use super::view::PART_PREFIX;
