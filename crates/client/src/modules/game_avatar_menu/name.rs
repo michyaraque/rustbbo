@@ -3,11 +3,10 @@ use ui::layout::Node;
 use ui::window::{Context, Window};
 
 use super::anchor::{AVATAR_OFFSET, Anchor};
+use crate::context_fade::ContextFade;
 
 pub const PET_OFFSET: i32 = 4;
 const HEIGHT: i32 = 39;
-const FADE_DELAY_MS: f64 = 3000.0;
-const FADE_MS: f64 = 500.0;
 const BORDER: &str = "border";
 const NAME: &str = "name";
 
@@ -16,8 +15,7 @@ pub struct NameTag {
     pub index: i32,
     pub clearance: i32,
     pub anchor: Anchor,
-    fades: bool,
-    shown_ms: f64,
+    fade: ContextFade,
 }
 
 pub struct Shown<'a> {
@@ -36,15 +34,11 @@ impl NameTag {
         resize_height(&mut window, HEIGHT);
         super::view::relationship_icon(&mut window, shown.relationship);
         let clearance = if shown.kind == UnitKind::Pet { PET_OFFSET } else { AVATAR_OFFSET };
-        Self { window, index: shown.index, clearance, anchor: Anchor::default(), fades: !shown.own, shown_ms: now_ms }
+        Self { window, index: shown.index, clearance, anchor: Anchor::default(), fade: ContextFade::new(now_ms, !shown.own) }
     }
 
     pub fn blend(&self, now_ms: f64) -> f64 {
-        if !self.fades {
-            return 1.0;
-        }
-        let fading = now_ms - self.shown_ms - FADE_DELAY_MS;
-        if fading <= 0.0 { 1.0 } else { 1.0 - fading / FADE_MS }
+        self.fade.blend(now_ms)
     }
 }
 

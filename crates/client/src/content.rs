@@ -313,6 +313,10 @@ pub struct UiContent {
     pub own_avatar_menu: Layout,
     pub avatar_menu: Layout,
     pub avatar_info: Layout,
+    pub usable_menu: Layout,
+    pub minimized_menu: Layout,
+    pub use_product_frame: Layout,
+    pub clothing_confirmation: Layout,
     pub furni_view: Layout,
     pub furniture_label: Layout,
     pub furniture_label_settings: Layout,
@@ -410,6 +414,10 @@ impl UiContent {
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
         let avatar_menu = parse(1, "avatar_menu_widget")?;
         let avatar_info = parse(1, "avatar_info_widget")?;
+        let usable_menu = parse(1, "generic_usable_menu")?;
+        let minimized_menu = parse(1, "minimized_menu")?;
+        let use_product_frame = parse(1, "use_product_widget_frame_plant_seed_xml")?;
+        let clothing_confirmation = parse(1, "use_product_controller_purchasable_clothing_xml")?;
         let furniture_label = parse(1, "furniture_label_xml")?;
         let furniture_label_settings = parse(1, "furniture_label_settings_xml")?;
         let area_hide = parse(1, "area_hide_ui_xml")?;
@@ -563,6 +571,10 @@ impl UiContent {
             own_avatar_menu,
             avatar_menu,
             avatar_info,
+            usable_menu,
+            minimized_menu,
+            use_product_frame,
+            clothing_confirmation,
             furni_view,
             furniture_label,
             furniture_label_settings,

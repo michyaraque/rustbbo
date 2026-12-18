@@ -25,6 +25,7 @@ pub mod game_floor_plan;
 pub mod game_friend_bar;
 pub mod game_friend_list;
 pub mod game_furni;
+pub mod game_furni_context_menu;
 pub mod game_furni_label;
 pub mod game_groups;
 pub mod game_habbicons;
@@ -88,6 +89,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room_event::RoomEvent>()
         .register::<game_room_color::RoomColor>()
         .register::<game_furni::FurniLayer>()
+        .register::<game_furni_context_menu::FurniContextMenu>()
         .register::<game_furni_label::FurniLabelWidget>()
         .register::<game_area_hide::AreaHide>()
         .register::<game_stickies::Stickies>()

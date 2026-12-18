@@ -1,6 +1,6 @@
 mod category;
 mod editor;
-mod figure;
+use crate::figure_container as figure;
 mod images;
 mod parts;
 mod view;

@@ -1,0 +1,261 @@
+mod clothing;
+mod dialog;
+mod menu;
+
+use avatar::compose::{Composer, Portrait, Scale};
+use avatar::figure::parse_figure;
+use framework::{Manifest, Module, ModuleDef};
+use proto::messages::{FigureSetIds, UpdateFigureData};
+use proto::wire::Reader;
+use render::Quad;
+
+use self::clothing::{FIGURE_PURCHASABLE_SET, Pending};
+use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
+use self::menu::{Click, MENU_OFFSET, UsableMenu};
+use crate::context_anchor::ObjectRect;
+use crate::engine::pick::Target;
+use crate::host::{Client, Ctx, Event, Frame, State};
+use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
+use crate::portrait::Faces;
+use crate::windows::WindowPainter;
+
+const NAME: &str = "game_furni_context_menu";
+const SOUTH_EAST: u8 = 2;
+
+#[derive(Default)]
+pub struct FurniContextMenu {
+    menu: Option<UsableMenu>,
+    minimized: bool,
+    dialog: Option<ClothingDialog>,
+    bound: Vec<String>,
+    pending: Option<Pending>,
+    composer: Composer,
+    preview: Vec<Quad>,
+}
+
+impl ModuleDef<Client> for FurniContextMenu {
+    const MANIFEST: Manifest = Manifest::new(NAME)
+        .describe("Furni context menus and the clothing furni confirmation")
+        .deps(&["game_furni", "game_room"])
+        .autoload(44)
+        .packets(&["FigureSetIds"])
+        .layer(92);
+}
+
+fn furni_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
+    let view = state.room.as_ref()?;
+    let furni = state.furni.floor.get(&id)?;
+    let (sx, sy, _) = view.screen(furni.motion.position())?;
+    let layers = furni.visual.layers();
+    let top = layers.iter().map(|l| l.y).min()?;
+    let bottom = layers.iter().map(|l| l.y + l.frame.h as i32).max()?;
+    let center = state.screen.center();
+    let zoom = state.screen.room_scale as f64;
+    let location = (center[0] as f64 + sx * zoom, center[1] as f64 + sy * zoom);
+    Some((ObjectRect { top: center[1] as f64 + (sy + top as f64) * zoom, height: (bottom - top) as f64 * zoom }, location))
+}
+
+fn owns(state: &State, id: i32) -> bool {
+    let owner = state.furni.floor.get(&id).map(|f| f.object.owner_id);
+    owner.is_some_and(|o| state.me.as_ref().is_some_and(|m| m.id == o))
+}
+
+impl FurniContextMenu {
+    fn open_menu(&mut self, ctx: &mut Ctx, id: i32) {
+        self.menu = None;
+        if actions::logic_of(ctx.state, id) != Some(CLOTHING_LOGIC) {
+            return;
+        }
+        let now = ctx.time() * 1000.0;
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let ui = &boot.content.ui;
+        let name = boot.gamedata.texts.get(menu::NAME_KEY);
+        let mut built = UsableMenu::new(&ui.usable_menu.root, &ui.minimized_menu.root, id, name, now);
+        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        self.menu = Some(built);
+    }
+
+    fn open_dialog(&mut self, ctx: &mut Ctx, id: i32) {
+        if !owns(ctx.state, id) {
+            return;
+        }
+        self.menu = None;
+        let state = &*ctx.state;
+        let (Some(boot), Some(me), Some(furni)) = (state.boot.as_ref(), state.me.as_ref(), state.furni.floor.get(&id)) else { return };
+        let Some(data) = boot.gamedata.furnidata.floor(furni.object.type_id) else { return };
+        let sets = match data.special_type {
+            FIGURE_PURCHASABLE_SET => clothing::wearable_sets(&data.custom_params, &boot.content.avatar.figure, &me.gender),
+            _ => Vec::new(),
+        };
+        let figure = clothing::dressed(&me.figure, &me.gender, &sets);
+        if self.bound.iter().any(|name| **name == *data.classname) {
+            let gender = me.gender.clone();
+            ctx.post(&UpdateFigureData { figure, gender });
+            return;
+        }
+        if data.special_type != FIGURE_PURCHASABLE_SET {
+            return;
+        }
+        let ui = &boot.content.ui;
+        let title = boot.gamedata.texts.get(dialog::title_key()).unwrap_or_default();
+        let screen = (state.screen.width as i32, state.screen.height as i32);
+        let window = dialog::window(
+            &ui.use_product_frame.root,
+            &ui.clothing_confirmation.root,
+            Texts { title: &title, product: &data.name },
+            screen,
+        );
+        self.dialog = Some(ClothingDialog { window, furni_id: id, furni_class: data.classname.to_string(), figure, drag: None });
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(d) = self.dialog.as_ref()
+            && let Some(answer) = d.window.hit(x, y).and_then(|p| dialog::classify(&p))
+        {
+            let d = self.dialog.take().expect("dialog");
+            if answer == Answer::Save {
+                self.redeem(ctx, d);
+            }
+            return;
+        }
+        let minimized = self.minimized;
+        let Some(menu) = self.menu.as_mut() else { return };
+        let Some(path) = menu.active(minimized).hit(x, y) else { return };
+        match menu::classify(&path, minimized) {
+            Click::Use => {
+                let id = menu.furni_id;
+                self.menu = None;
+                actions::use_object(ctx, Target::Furni(id));
+            }
+            Click::Minimize => self.minimized = true,
+            Click::Maximize => self.minimized = false,
+            Click::Other if path.iter().any(|p| p == "buttons") => self.menu = None,
+            Click::Other => {}
+        }
+    }
+
+    fn redeem(&mut self, ctx: &mut Ctx, d: ClothingDialog) {
+        let gender = ctx.state.me.as_ref().map(|m| m.gender.clone()).unwrap_or_default();
+        self.pending = Some(Pending { furni_class: d.furni_class, figure: d.figure, gender, at_ms: ctx.time() * 1000.0 });
+        ctx.send("CustomizeAvatarWithFurni", |w| {
+            w.int(d.furni_id);
+        });
+    }
+
+    fn figure_set_ids(&mut self, ctx: &mut Ctx, ids: FigureSetIds) {
+        self.bound = ids.bound_furniture;
+        let now = ctx.time() * 1000.0;
+        let Some(pending) = self.pending.take() else { return };
+        if !pending.fresh(now) {
+            return;
+        }
+        if !pending.bound_by(&self.bound) {
+            self.pending = Some(pending);
+            return;
+        }
+        ctx.post(&UpdateFigureData { figure: pending.figure, gender: pending.gender });
+    }
+
+    fn draw_menu(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let now = ctx.time() * 1000.0;
+        let minimized = self.minimized;
+        let state = &mut *ctx.state;
+        let Some(menu) = self.menu.as_mut() else { return };
+        let (Some(boot), Some((rect, location))) = (state.boot.as_ref(), furni_rect(state, menu.furni_id)) else {
+            self.menu = None;
+            return;
+        };
+        if menu.fade.gone(now) {
+            self.menu = None;
+            return;
+        }
+        let blend = menu.fade.blend(now) as f32;
+        let mouse_over = menu.mouse_over;
+        let window = menu.active(minimized);
+        if !mouse_over {
+            let b = window.root.rect;
+            let (x, y) = menu.anchor.place(rect, location, (b.w, b.h), MENU_OFFSET);
+            let window = menu.active(minimized);
+            window.origin = (x - b.x, y - b.y);
+        }
+        let start = frame.overlay.quads.len();
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .window(menu.active(minimized), &mut state.ui);
+        for q in &mut frame.overlay.quads[start..] {
+            q.opacity *= blend;
+        }
+    }
+
+    fn draw_dialog(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let state = &mut *ctx.state;
+        let (Some(d), Some(boot)) = (self.dialog.as_mut(), state.boot.as_ref()) else { return };
+        self.preview.clear();
+        let figure = parse_figure(&d.figure);
+        let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+        let portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: false };
+        if let Some(tex) = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, false, None) {
+            self.preview.push(Quad::sprite(tex, 0.0, 0.0, false));
+        }
+        let bitmaps = [(AVATAR_PREVIEW, self.preview.as_slice())];
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .with_bitmaps(&bitmaps)
+            .window(&mut d.window, &mut state.ui);
+    }
+}
+
+impl Module<Client> for FurniContextMenu {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if name == "FigureSetIds"
+            && let Ok(ids) = FigureSetIds::parse(r)
+        {
+            self.figure_set_ids(ctx, ids);
+        }
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match *event {
+            Event::Selected(Some(Target::Furni(id))) => self.open_menu(ctx, id),
+            Event::Selected(_) => self.menu = None,
+            Event::RoomEntered { .. } | Event::RoomLeft => {
+                self.menu = None;
+                self.dialog = None;
+            }
+            Event::ClothingFurniUsed { furni_id } => self.open_dialog(ctx, furni_id),
+            Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Press { x, y } => {
+                let (x, y) = (x as i32, y as i32);
+                if let Some(d) = self.dialog.as_mut().filter(|d| d.window.drag_handle(x, y)) {
+                    d.drag = Some((x - d.window.origin.0, y - d.window.origin.1));
+                }
+            }
+            Event::Release { .. } => {
+                if let Some(d) = self.dialog.as_mut() {
+                    d.drag = None;
+                }
+            }
+            Event::Hover { x, y } => {
+                let (x, y) = (x as i32, y as i32);
+                if let Some(d) = self.dialog.as_mut() {
+                    if let Some((dx, dy)) = d.drag {
+                        d.window.origin = (x - dx, y - dy);
+                    }
+                    d.window.hover(x, y, false);
+                }
+                let minimized = self.minimized;
+                if let Some(menu) = self.menu.as_mut() {
+                    let window = menu.active(minimized);
+                    let over = window.contains(x, y);
+                    window.hover(x, y, false);
+                    menu::paint_states(window);
+                    menu.mouse_over = over;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.draw_menu(ctx, frame);
+        self.draw_dialog(ctx, frame);
+    }
+}
