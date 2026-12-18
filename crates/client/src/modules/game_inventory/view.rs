@@ -6,15 +6,13 @@ const CONTENT: &str = "contentArea";
 const ALWAYS_SHOWN_TABS: [&str; 3] = ["furni", "pets", "badges"];
 const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
-const HIDDEN: [&str; 14] = [
-    "furni_extra",
+const HIDDEN: [&str; 12] = [
     "goto_room_btn",
     "offertotrade_cnt",
     "offertotrade_btn",
     "use_btn",
     "extendrent_btn",
     "buyrenteditem_btn",
-    "icons_element_list",
     "nextItemButton",
     "viewItemButton",
     "rarity_item_overlay_widget",
