@@ -5,6 +5,16 @@ const GUTTER_RIGHT: f32 = 2.0;
 const GUTTER_TOP: f32 = 2.0;
 const GUTTER_BOTTOM: f32 = 2.0;
 
+fn viewport_height(field_height: f32) -> f32 {
+    (field_height - (GUTTER_TOP + GUTTER_BOTTOM)).max(1.0)
+}
+
+pub fn line_fits(y: f32, line_height: f32, field_height: f32) -> bool {
+    let height = viewport_height(field_height);
+    let shown = ((y + line_height).min(height) - y.max(0.0)).max(0.0);
+    shown >= (line_height.min(height) - 0.5).max(1.0)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct LineBox {
     start: usize,
@@ -221,19 +231,12 @@ impl FieldLayout {
         self.scroll_v_to(index);
     }
 
-    fn viewport_height(&self) -> f32 {
-        (self.field_height - (GUTTER_TOP + GUTTER_BOTTOM)).max(1.0)
-    }
-
     fn line_y(&self, line: &LineBox) -> f32 {
         line.top - self.lines.first().map_or(line.top, |first| first.top)
     }
 
     fn line_visible(&self, line: &LineBox, offset: f32) -> bool {
-        let height = self.viewport_height();
-        let y = self.line_y(line);
-        let shown = ((y + line.height).min(offset + height) - y.max(offset)).max(0.0);
-        shown >= (line.height.min(height) - 0.5).max(1.0)
+        line_fits(self.line_y(line) - offset, line.height, self.field_height)
     }
 
     fn max_scroll_v(&self) -> usize {

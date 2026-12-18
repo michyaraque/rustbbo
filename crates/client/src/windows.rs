@@ -137,8 +137,8 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
     if spec.multiline {
         let mut y = rect.y as f32 + GUTTER;
         let width = if spec.wrap { rect.w as f32 - 2.0 * GUTTER } else { f32::INFINITY };
-        for line in wrap_lines(cache, style, text, width) {
-            if y >= (rect.y + rect.h) as f32 {
+        for (n, line) in wrap_lines(cache, style, text, width).into_iter().enumerate() {
+            if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
                 break;
             }
             let x = line_x(rect, spec.align, cache.width(style, line));
@@ -227,8 +227,8 @@ fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str,
     let scroll = cache.field.layout.scroll;
     let first = cache.field.layout.first_visible_line();
     let mut y = rect.y as f32 + GUTTER;
-    for (_, x, line) in lines.iter().skip(first) {
-        if y >= (rect.y + rect.h) as f32 {
+    for (n, (_, x, line)) in lines.iter().skip(first).enumerate() {
+        if n > 0 && !ui::edit::line_fits(y - rect.y as f32 - GUTTER, line_height, rect.h as f32) {
             break;
         }
         draw_line(cache, out, style, spec, (x - scroll, y), line);
