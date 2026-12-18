@@ -6,6 +6,7 @@ use proto::messages::{
 };
 use ui::window::Window;
 
+use super::bot_view::{self, Kind};
 use super::place;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
 use crate::host::{Ctx, Event, Focus, Frame};
@@ -18,6 +19,8 @@ const MOTTO_CHANGE_MIN_INTERVAL: f64 = 2.0;
 const MAX_MOTTO_CHARS: usize = 38;
 const MAX_HAND_ITEM: u32 = 999_999;
 const SOUTHWEST: u8 = 4;
+const ROOM_CONTROLLER: i32 = 1;
+const MODERATOR: i32 = 5;
 const PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: SOUTHWEST, head_only: false };
 
 #[derive(Default)]
@@ -38,6 +41,7 @@ pub struct UserStand {
     quads: Vec<render::Quad>,
     avatar_template: ui::skin::Rect,
     avatar_size: (i32, i32),
+    kind: Kind,
 }
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -69,14 +73,29 @@ impl UserStand {
     }
 
     pub fn open(&mut self, ctx: &mut Ctx, index: i32) -> bool {
-        let Some(unit) = ctx.state.units.get(index).filter(|u| u.info.kind == UnitKind::User) else { return false };
+        let Some(unit) = ctx.state.units.get(index) else { return false };
+        let kind = match unit.info.kind {
+            UnitKind::User => Kind::User,
+            UnitKind::Bot => Kind::Bot,
+            UnitKind::RentableBot => Kind::Rentable,
+            _ => return false,
+        };
         let Some(boot) = ctx.state.boot.as_ref() else { return false };
         let user_id = unit.info.web_id;
-        if !self.shows(index) || self.user_id != user_id {
+        if !self.shows(index) || self.user_id != user_id || self.kind != kind {
             self.badges = Default::default();
             self.relationships = None;
         }
-        let window = user_view::prepare(&boot.content.ui.user_view.root);
+        let ui = &boot.content.ui;
+        let template = match kind {
+            Kind::User => &ui.user_view,
+            Kind::Bot => &ui.pets.bot_view,
+            Kind::Rentable => &ui.pets.rentable_bot_view,
+        };
+        let mut window = user_view::prepare(&template.root);
+        if kind == Kind::Rentable {
+            bot_view::prepare_rentable(&mut window);
+        }
         self.avatar_template = window.root.find(AVATAR_SLOT).map(|n| n.rect).unwrap_or_default();
         self.avatar_size = (0, 0);
         self.window = Some(window);
@@ -85,8 +104,15 @@ impl UserStand {
         self.user_id = user_id;
         self.own = ctx.state.me.as_ref().is_some_and(|m| m.id == user_id);
         self.pending_motto = None;
-        ctx.post(&GetSelectedBadges(user_id));
-        ctx.post(&GetRelationshipStatusInfo(user_id));
+        self.kind = kind;
+        match kind {
+            Kind::User => {
+                ctx.post(&GetSelectedBadges(user_id));
+                ctx.post(&GetRelationshipStatusInfo(user_id));
+            }
+            Kind::Bot => self.badges[0] = Some(bot_view::BOT_BADGE.into()),
+            Kind::Rentable => self.badges[0] = Some(bot_view::RENTABLE_BOT_BADGE.into()),
+        }
         true
     }
 
@@ -98,13 +124,13 @@ impl UserStand {
     }
 
     pub fn badges(&mut self, badges: &UserBadges) {
-        if badges.user_id == self.user_id {
+        if self.kind == Kind::User && badges.user_id == self.user_id {
             self.badges = slots(badges);
         }
     }
 
     pub fn relationships(&mut self, info: RelationshipStatusInfo) {
-        if info.user_id == self.user_id {
+        if self.kind == Kind::User && info.user_id == self.user_id {
             self.relationships = Some(info);
             self.shown = None;
         }
@@ -114,7 +140,44 @@ impl UserStand {
         self.own && flag(ctx, "infostand.motto.change.enabled")
     }
 
+    fn bot_content(&self, ctx: &Ctx) -> Option<Content> {
+        let unit = ctx.state.units.get(self.index)?;
+        let hand_item = unit.carry.map(|(item, _)| item).filter(|i| *i > 0 && *i < MAX_HAND_ITEM).map(|item| {
+            let name = text(ctx, &format!("handitem{item}")).unwrap_or_else(|| format!("handitem{item}"));
+            text(ctx, "infostand.text.handitem").unwrap_or_default().replace("%item%", &name)
+        });
+        let rentable = unit.info.rentable.as_ref().filter(|_| self.kind == Kind::Rentable);
+        let owner = rentable.filter(|r| r.owner_id > -1).map(|r| text(ctx, "infostand.text.botowner").unwrap_or_default().replace("%name%", &r.owner_name));
+        let buttons = rentable.map_or_else(Vec::new, |r| {
+            let room = ctx.state.room.as_ref();
+            bot_view::rentable_buttons(
+                r.owner_id,
+                room.is_some_and(|v| v.rights.owner),
+                ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
+                room.is_some_and(|v| v.rights.controller >= ROOM_CONTROLLER),
+            )
+        });
+        Some(Content {
+            name: unit.info.name.clone(),
+            motto: unit.info.motto.clone(),
+            motto_color: MOTTO_UNCHANGED_COLOR,
+            badges: self.badges.clone(),
+            hand_item,
+            owner,
+            buttons,
+            ..Default::default()
+        })
+    }
+
     fn content(&mut self, ctx: &mut Ctx) -> Option<Content> {
+        let figure = &ctx.state.units.get(self.index)?.info.figure;
+        if self.figure_source != *figure {
+            self.figure_source = figure.clone();
+            self.figure = parse_figure(figure);
+        }
+        if self.kind != Kind::User {
+            return self.bot_content(ctx);
+        }
         let unit = ctx.state.units.get(self.index)?;
         let placeholder = text(ctx, "infostand.motto.change").unwrap_or_default();
         let editing = ctx.state.focus.as_mut().filter(|f| f.is(OWNER, MOTTO_FIELD));
@@ -141,10 +204,6 @@ impl UserStand {
         let code = ctx.state.social.group_badges.get(&unit.info.group_id).filter(|c| !c.is_empty()).cloned();
         let group_badge = code.as_ref().and_then(|c| ctx.state.social.group_badge_assets.get(c)).cloned();
         let wanted = code.filter(|c| group_badge.is_none() && self.requested_badge.as_ref() != Some(c));
-        if self.figure_source != unit.info.figure {
-            self.figure_source = unit.info.figure.clone();
-            self.figure = parse_figure(&unit.info.figure);
-        }
         let content = Content {
             name: unit.info.name.clone(),
             motto: motto.0,
@@ -156,6 +215,8 @@ impl UserStand {
             score,
             hand_item,
             relationships_enabled: flag(ctx, "relationship.status.enabled"),
+            owner: None,
+            buttons: Vec::new(),
         };
         if let Some(code) = wanted {
             self.requested_badge = Some(code.clone());
@@ -189,8 +250,18 @@ impl UserStand {
         let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
         let has = |name: &str| path.iter().any(|p| p == name);
         if has(CLOSE) {
-            self.close(ctx);
-        } else if has("profile_link") || has("avatar_image_profile_link") {
+            return self.close(ctx);
+        }
+        if self.kind == Kind::Rentable && has("pick") {
+            let id = self.user_id;
+            ctx.send("RemoveBotFromFlat", |w| {
+                w.int(id);
+            });
+        }
+        if self.kind != Kind::User {
+            return;
+        }
+        if has("profile_link") || has("avatar_image_profile_link") {
             ctx.post(&GetExtendedProfile { user_id: self.user_id, open: true });
         } else if let Some(status) = user_view::relationship_link(&path) {
             if let Some(friend) = self.relationships.as_ref().and_then(|r| r.get(status)) {
@@ -214,9 +285,17 @@ impl UserStand {
         let Some(boot) = state.boot.clone() else { return };
         let Some(window) = self.window.as_mut() else { return };
         if self.shown.as_ref() != Some(&content) {
-            user_view::apply(window, &content, &boot.content.ui, &mut state.text);
-            user_view::relationships(window, self.relationships.as_ref(), &boot.gamedata);
-            user_view::fit(window);
+            match self.kind {
+                Kind::Rentable => {
+                    bot_view::apply_rentable(window, &content, &boot.content.ui, &mut state.text);
+                    super::pet_view::fit(window);
+                }
+                _ => {
+                    user_view::apply(window, &content, &boot.content.ui, &mut state.text);
+                    user_view::relationships(window, self.relationships.as_ref(), &boot.gamedata);
+                    user_view::fit(window);
+                }
+            }
             self.shown = Some(content);
         }
         place(window, &state.screen);
