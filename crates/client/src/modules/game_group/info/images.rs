@@ -6,13 +6,13 @@ use proto::messages::GroupEditorData;
 
 use super::badge::{self, Piece};
 use crate::engine::assets::Decoded;
+use crate::group_badge::{key, small_key};
 use crate::host::Ctx;
 
 const BADGE_URL: &str = "group.badge.url";
 const IMAGER_DATA: &str = "%imagerdata%";
 const BADGE_PATH: &str = "/habbo-imaging/badge/";
 const BRAND_HOST: &str = "habbo.";
-const KEY_PREFIX: &str = "group_badge:";
 const EDITOR_TIMEOUT: f64 = 10.0;
 const FETCH_WORKERS: usize = 2;
 const PART_BUDGET: usize = 2 * 1024 * 1024;
@@ -80,10 +80,6 @@ pub fn source(template: &str, code: &str) -> Option<Source> {
 
 fn decode(bytes: Bytes) -> Result<Rgba, String> {
     decode_png(&bytes).map_err(|e| e.to_string())
-}
-
-pub fn key(code: &str) -> String {
-    format!("{KEY_PREFIX}{code}")
 }
 
 #[derive(Default)]
@@ -167,13 +163,23 @@ impl BadgeImages {
         }
         let wanted: Vec<String> = self.wanted.iter().cloned().collect();
         for code in wanted {
-            if ctx.state.assets.contains(&key(&code)) {
+            let normal = key(&code);
+            let small = small_key(&normal);
+            if ctx.state.assets.contains(&normal) && ctx.state.assets.contains(&small) {
                 self.wanted.remove(&code);
                 continue;
             }
             match self.try_compose(&code) {
                 Some(Ok(image)) => {
-                    ctx.state.assets.adopt(&key(&code), Decoded::Image(image));
+                    let half = assets::image::half_nearest(&image);
+                    let has_normal = ctx.state.assets.contains(&normal);
+                    let has_small = ctx.state.assets.contains(&small);
+                    if !has_normal {
+                        ctx.state.assets.adopt(&normal, Decoded::Image(image));
+                    }
+                    if !has_small {
+                        ctx.state.assets.adopt(&small, Decoded::Image(half));
+                    }
                     self.wanted.remove(&code);
                 }
                 Some(Err(())) => {

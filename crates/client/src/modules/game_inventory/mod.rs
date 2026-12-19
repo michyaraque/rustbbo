@@ -35,6 +35,7 @@ use self::pets::Pets;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
 use crate::furni_image::{FurniImages, FurniLook};
 use crate::room_preview::{Placement as PreviewPlacement, RoomPreview, Subject};
+use room::furni::GuildData;
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
 use crate::unseen::UnseenCategory;
 use crate::windows::{WindowPainter, drop_list};
@@ -79,7 +80,7 @@ pub struct Inventory {
     furni_text: String,
     images: FurniImages,
     room: RoomPreview,
-    icons: AHashMap<(i32, bool), Vec<Quad>>,
+    icons: AHashMap<(i32, bool, GuildData), Vec<Quad>>,
     slot_names: Vec<String>,
     preview: Vec<Quad>,
     drag: Option<(i32, i32)>,
@@ -235,7 +236,8 @@ impl Inventory {
             }
         }
         self.slot_names = (0..self.groups.len()).map(icon_slot).collect();
-        let kinds: AHashSet<(i32, bool)> = self.groups.iter().map(|g| (g.type_id, g.wall)).collect();
+        let kinds: AHashSet<(i32, bool, GuildData)> =
+            self.groups.iter().map(|g| (g.type_id, g.wall, GuildData::from_values(&g.first().data.values))).collect();
         self.icons.retain(|k, _| kinds.contains(k));
         self.selected = self.selected.min(self.groups.len().saturating_sub(1));
         self.apply_furni_filter(ctx);
@@ -614,6 +616,10 @@ impl Inventory {
     }
 
     fn draw_images(&mut self, ctx: &mut Ctx) {
+        let selected_guild = self.groups.get(self.selected).map(|group| GuildData::from_values(&group.first().data.values));
+        if let Some(guild) = selected_guild.as_ref() {
+            crate::group_badge::ensure(ctx, &guild.badge);
+        }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let mut visible = std::mem::take(&mut self.visible_thumbs);
@@ -623,7 +629,9 @@ impl Inventory {
         let mut budget = ICONS_PER_FRAME;
         for &i in &visible {
             let Some(group) = self.groups.get(i) else { continue };
-            let key = (group.type_id, group.wall);
+            let guild = GuildData::from_values(&group.first().data.values);
+            crate::group_badge::ensure(ctx, &guild.badge);
+            let key = (group.type_id, group.wall, guild.clone());
             let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) };
             if self.icons.contains_key(&key) {
                 let loaded =
@@ -640,7 +648,7 @@ impl Inventory {
             budget -= 1;
             let mut quads = Vec::new();
             let color = assets::gamedata::color_index(&kind.classname);
-            self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, ICON_CENTER, &mut quads);
+            self.images.icon_with(&mut ctx.state.assets, gamedata, &kind.classname, color, Some(&guild), ICON_CENTER, &mut quads);
             if !quads.is_empty() {
                 self.icons.insert(key, quads);
             }
@@ -672,7 +680,10 @@ impl Inventory {
             let look = FurniLook { class: &class, state, color };
             let values = (!group.wall).then_some(&group.first().data.values);
             let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement };
-            self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.preview);
+            let badge = selected_guild
+                .as_ref()
+                .and_then(|guild| crate::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false));
+            self.room.paint_with_badge(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, badge, &mut self.preview);
         }
     }
 
@@ -982,7 +993,8 @@ impl Module<Client> for Inventory {
                     .iter()
                     .filter_map(|&i| {
                         let g = &self.groups[i];
-                        self.icons.get(&(g.type_id, g.wall)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
+                        let guild = GuildData::from_values(&g.first().data.values);
+                        self.icons.get(&(g.type_id, g.wall, guild)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
                     })
                     .collect();
                 slots.push((PREVIEW_SLOT, self.preview.as_slice()));

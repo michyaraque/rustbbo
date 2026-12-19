@@ -6,6 +6,7 @@ use super::room::Furni;
 #[derive(Clone)]
 pub enum Stuff {
     Legacy,
+    Strings(&'static [&'static str]),
     Ints(&'static [i32]),
     HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
@@ -15,6 +16,12 @@ impl Stuff {
         match self {
             Self::Legacy => {
                 w.int(0).str(state);
+            }
+            Self::Strings(values) => {
+                w.int(2).int(values.len() as i32);
+                for value in values.iter() {
+                    w.str(value);
+                }
             }
             Self::Ints(values) => {
                 w.int(5).int(values.len() as i32);

@@ -1,5 +1,6 @@
 mod behaviour;
 mod branding;
+mod guild;
 mod logic;
 pub mod pushable;
 #[cfg(test)]
@@ -8,10 +9,11 @@ mod visualization;
 
 use std::fmt::Write;
 
-use assets::furni::Ink;
+use assets::furni::{Ink, Visualization};
 use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
+pub use guild::GuildData;
 pub use visualization::FurniVisualization;
 
 const LETTERS: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
@@ -23,6 +25,9 @@ pub enum SpriteTag {
     Plain,
     TurnOn,
     TurnOff,
+    Color1,
+    Color2,
+    Badge,
 }
 
 impl SpriteTag {
@@ -30,6 +35,9 @@ impl SpriteTag {
         match tag {
             "turn_on" => Self::TurnOn,
             "turn_off" => Self::TurnOff,
+            "COLOR1" => Self::Color1,
+            "COLOR2" => Self::Color2,
+            "BADGE" => Self::Badge,
             _ => Self::Plain,
         }
     }
@@ -86,28 +94,55 @@ impl Default for Visualizer {
 
 impl Visualizer {
     pub fn icon_layers(&mut self, kind: &str, library: &Library, color_id: u16, out: &mut Vec<Layer>) {
+        self.icon_layers_with(kind, library, color_id, None, out);
+    }
+
+    pub fn icon_layers_with(
+        &mut self,
+        kind: &str,
+        library: &Library,
+        color_id: u16,
+        requested: Option<&GuildData>,
+        out: &mut Vec<Layer>,
+    ) {
         out.clear();
-        let size = library.furni.as_ref().and_then(|m| m.icon());
+        let model = library.furni.as_ref();
+        let size = model.and_then(|m| m.icon());
+        let guild = model
+            .filter(|m| m.visualization == Visualization::GuildCustomized)
+            .map(|_| requested.cloned().unwrap_or_default());
         let direction = size.map_or(0, |s| s.direction(0));
         let count = size.map_or(1, |s| s.layer_count().max(1));
         for index in 0..count {
             self.name.clear();
             let _ = write!(self.name, "{kind}_icon_{}", LETTERS.get(index).map_or('a', |&c| c as char));
-            let Some(&frame) = library.asset(&self.name) else { continue };
             let data = size.and_then(|s| s.layer(direction, index));
+            let tag = data.and_then(|d| d.tag.as_deref()).unwrap_or("");
+            let badge = guild.is_some() && tag == "BADGE";
+            let frame = if badge {
+                AssetFrame { x: 0, y: 0, w: 0, h: 0, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false }
+            } else {
+                let Some(&frame) = library.asset(&self.name) else { continue };
+                frame
+            };
             let (ax, ay) = frame.draw_offset();
+            let color = match (&guild, tag) {
+                (Some(guild), "COLOR1") => guild.color1,
+                (Some(guild), "COLOR2") => guild.color2,
+                _ => size.map_or(0xFFFFFF, |s| s.color(color_id, index)),
+            };
             out.push(Layer {
                 frame,
                 x: ax,
                 y: ay,
                 relative_depth: index as f64,
                 alpha: data.map_or(255, |d| d.alpha),
-                color: size.map_or(0xFFFFFF, |s| s.color(color_id, index)),
+                color,
                 ink: data.map_or(Ink::Normal, |d| d.ink),
                 ignore_mouse: true,
-                external: false,
+                external: badge,
                 shadow: false,
-                tag: SpriteTag::Plain,
+                tag: SpriteTag::of(tag),
             });
         }
     }
@@ -125,7 +160,21 @@ impl Visualizer {
         values: Option<&StuffValues>,
         out: &mut Vec<Layer>,
     ) {
+        self.layers_with_guild(kind, library, scale, look, values, None, out);
+    }
+
+    pub fn layers_with_guild(
+        &mut self,
+        kind: &str,
+        library: &Library,
+        scale: u16,
+        look: &FurniState,
+        values: Option<&StuffValues>,
+        badge: Option<(u32, u32)>,
+        out: &mut Vec<Layer>,
+    ) {
         self.still.reset(look.clone(), STILL_SEED);
+        self.still.set_guild_badge_image(badge);
         if let Some(values) = values {
             self.still.receive(look.state, values.clone());
         }

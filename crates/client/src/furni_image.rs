@@ -1,7 +1,8 @@
 use assets::furni::Ink;
 use assets::gamedata::Gamedata;
+use proto::messages::StuffValues;
 use render::{Blend, Quad, TexRect};
-use room::furni::{FurniState, Layer, Visualizer};
+use room::furni::{FurniState, GuildData, Layer, Visualizer};
 
 use crate::engine::assets::AssetStore;
 
@@ -28,7 +29,8 @@ pub struct FurniImages {
     layers: Vec<Layer>,
 }
 
-fn layer_quad(sheet: TexRect, l: &Layer, origin: [f32; 2]) -> Option<Quad> {
+fn layer_quad(sheet: TexRect, image: Option<TexRect>, l: &Layer, origin: [f32; 2]) -> Option<Quad> {
+    let sheet = if l.external { image? } else { sheet };
     let tex = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)?;
     let quad = Quad::sprite(tex, origin[0] + l.x as f32, origin[1] + l.y as f32, l.frame.flip_h);
     Some(if l.ink == Ink::Add { quad.blend(Blend::Add).tint(0xFFFFFF, l.alpha) } else { quad.tint(l.color, l.alpha) })
@@ -71,6 +73,21 @@ impl FurniImages {
         self.render(assets, gamedata, look.class, &state, center, out);
     }
 
+    pub fn oriented_guild(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        look: FurniLook,
+        direction: i32,
+        values: Option<&StuffValues>,
+        badge: Option<TexRect>,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) {
+        let state = FurniState::new(direction, look.state, look.color);
+        self.render_with(assets, gamedata, look.class, &state, values, badge, center, out);
+    }
+
     pub fn wrapped(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, gift: Wrapped, out: &mut Vec<Quad>) {
         let mut state = FurniState::new(gift.direction, look.state, look.color);
         state.wrapping = Some(gift.frames);
@@ -86,21 +103,56 @@ impl FurniImages {
         center: [f32; 2],
         out: &mut Vec<Quad>,
     ) {
+        self.render_with(assets, gamedata, class, state, None, None, center, out);
+    }
+
+    fn render_with(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        class: &str,
+        state: &FurniState,
+        values: Option<&StuffValues>,
+        badge: Option<TexRect>,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) {
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
         self.layers.clear();
-        self.visualizer.layers(content.kind, &content.loaded.library, PREVIEW_SIZE, state, &mut self.layers);
+        self.visualizer.layers_with_guild(
+            content.kind,
+            &content.loaded.library,
+            PREVIEW_SIZE,
+            state,
+            values,
+            badge.map(|image| (image.w as u32, image.h as u32)),
+            &mut self.layers,
+        );
         self.layers.retain(|l| !l.shadow);
         self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
         let Some(origin) = self.centered(center) else { return };
-        out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, l, origin)));
+        out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, badge, l, origin)));
     }
 
     pub fn icon(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, class: &str, color: u16, center: [f32; 2], out: &mut Vec<Quad>) {
+        self.icon_with(assets, gamedata, class, color, None, center, out);
+    }
+
+    pub fn icon_with(
+        &mut self,
+        assets: &mut AssetStore,
+        gamedata: &Gamedata,
+        class: &str,
+        color: u16,
+        guild: Option<&GuildData>,
+        center: [f32; 2],
+        out: &mut Vec<Quad>,
+    ) {
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
-        self.visualizer.icon_layers(content.kind, &content.loaded.library, color, &mut self.layers);
+        self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers);
         let Some(origin) = self.centered(center) else { return };
-        out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, l, origin)));
+        out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, None, l, origin)));
     }
 }
