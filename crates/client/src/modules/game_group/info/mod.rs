@@ -47,6 +47,7 @@ const PLACEHOLDER_COLOR: &str = "0x9f9f9f";
 const INPUT_COLOR: &str = "0x000000";
 const WHEEL_STEP: i32 = 21;
 const TRACKING_CATEGORY: &str = "Groups";
+const MANAGER_TRACKING_CATEGORY: &str = "HabboGroups";
 const GROUP_FURNITURE_PAGE: &str = "guild_custom_furni";
 const FORUM_LINK: &str = "groupforum";
 const GUILD_BASE_SEARCH: &str = "groups";
@@ -826,6 +827,10 @@ impl Module<Client> for Groups {
             Event::Confirmed(action) => self.profile.on_confirmed(ctx, *action),
             &Event::GroupCreated { group_id } => self.room.expected = group_id,
             &Event::OpenGroupMembers { group_id } => self.open_members(ctx, group_id, LEVEL_ALL),
+            &Event::ShowGroupBadgeInfo { group_id } => {
+                ctx.post(&proto::messages::GetGroupDetails { group_id, open: true });
+                event_log(ctx, MANAGER_TRACKING_CATEGORY, &group_id.to_string(), "badge clicked");
+            }
             Event::Selected(Some(crate::engine::pick::Target::Unit(index))) => {
                 let user = ctx.state.units.get(*index).filter(|u| u.info.kind == proto::messages::UnitKind::User).map(|u| u.info.web_id);
                 if let Some(user) = user {

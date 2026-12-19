@@ -128,8 +128,10 @@ pub fn fill_details(window: &mut Window, details: &Details) {
     window.show("description", !details.description.is_empty());
     window.caption("description", details.description.clone());
     window.show("rarity_tag", details.rarity.is_some());
-    window.show("rarity_border", false);
+    window.caption("rarity_border", "");
+    window.caption("rarity", "");
     if let Some(rarity) = details.rarity.as_ref() {
+        window.caption("rarity_border", rarity.label.clone());
         if let Some(node) = window.node_mut("rarity") {
             node.caption = rarity.label.clone();
             node.vars.insert("text_color".into(), RARITY_TEXT_COLOR.into());

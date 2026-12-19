@@ -112,6 +112,7 @@ pub enum Event {
     StartRoomCreation,
     GroupCreated { group_id: i32 },
     OpenGroupMembers { group_id: i32 },
+    ShowGroupBadgeInfo { group_id: i32 },
     EditRoomSettings { flat_id: i32, group_id: i32 },
     RequestEffects,
     SelectAvatarEffect(i32),
