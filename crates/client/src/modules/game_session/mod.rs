@@ -10,8 +10,26 @@ use crate::notification::{Notification, NotificationStyle};
 
 const MAX_FONT_MODE: i32 = 4;
 
+const NO_CLUB: i32 = 0;
+const VIP: i32 = 2;
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Rights {
+    club_level: i32,
+    security_level: i32,
+    ambassador: bool,
+}
+
+impl Rights {
+    fn from_wire(club: i32, security_level: i32, ambassador: bool) -> Self {
+        Self { club_level: if club != NO_CLUB { VIP } else { NO_CLUB }, security_level, ambassador }
+    }
+}
+
 #[derive(Default)]
-pub struct Session;
+pub struct Session {
+    rights: Rights,
+}
 
 impl ModuleDef<Client> for Session {
     const MANIFEST: Manifest = Manifest::new("game_session").describe("The logged in user").autoload(15).packets(&[
@@ -52,8 +70,7 @@ impl Module<Client> for Session {
             "UserObject" => {
                 if let Ok(u) = UserObject::parse(r) {
                     log::info!("logged in as {} ({})", u.name, u.id);
-                    let (club_level, security_level, ambassador) =
-                        ctx.state.me.as_ref().map_or((0, 0, false), |m| (m.club_level, m.security_level, m.ambassador));
+                    let Rights { club_level, security_level, ambassador } = self.rights;
                     ctx.state.me = Some(Me {
                         id: u.id,
                         name: u.name,
@@ -79,8 +96,11 @@ impl Module<Client> for Session {
                 }
             }
             "UserRights" => {
-                if let (Ok(club), Ok(security), Ok(ambassador), Some(me)) = (r.int(), r.int(), r.bool(), ctx.state.me.as_mut()) {
-                    (me.club_level, me.security_level, me.ambassador) = (club, security, ambassador);
+                if let (Ok(club), Ok(security), Ok(ambassador)) = (r.int(), r.int(), r.bool()) {
+                    self.rights = Rights::from_wire(club, security, ambassador);
+                    if let Some(me) = ctx.state.me.as_mut() {
+                        (me.club_level, me.security_level, me.ambassador) = (self.rights.club_level, security, ambassador);
+                    }
                 }
             }
             "FigureUpdate" => {
@@ -148,5 +168,17 @@ impl Module<Client> for Session {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn any_club_level_counts_as_vip_like_the_session_data() {
+        assert_eq!(Rights::from_wire(1, 0, false).club_level, VIP);
+        assert_eq!(Rights::from_wire(2, 5, true), Rights { club_level: VIP, security_level: 5, ambassador: true });
+        assert_eq!(Rights::from_wire(0, 0, false).club_level, NO_CLUB);
     }
 }
