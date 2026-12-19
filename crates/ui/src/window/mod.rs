@@ -230,10 +230,19 @@ impl Window {
                 arrange::reflect(node, i, before);
             }
             fit_button(node);
-            let sized = &*node.kind == "label"
-                || (matches!(&*node.kind, "text" | "formatted_text" | "link")
-                    && matches!(node.var("auto_size"), Some("left" | "right" | "center")));
-            if !sized || node.caption.is_empty() {
+            let label = &*node.kind == "label";
+            let auto = matches!(&*node.kind, "text" | "formatted_text" | "link")
+                && matches!(node.var("auto_size"), Some("left" | "right" | "center"));
+            if !label && !auto {
+                return;
+            }
+            if node.caption.is_empty() {
+                if auto {
+                    let [_, top, _, bottom] = node.margins;
+                    let (min, max) = node.height_limits;
+                    let height = (TEXT_GUTTER + top + bottom).max(min);
+                    node.rect.h = if max > 0 { height.min(max) } else { height };
+                }
                 return;
             }
             if node.var("word_wrap") == Some("true") {

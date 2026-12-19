@@ -231,6 +231,16 @@ impl AssetStore {
         }
     }
 
+    pub fn pin(&self, key: &str) -> bool {
+        match self.slots.get(key) {
+            Some(Slot::Ready { last_used, .. }) => {
+                last_used.set(self.frame);
+                true
+            }
+            _ => false,
+        }
+    }
+
     pub fn contains(&self, key: &str) -> bool {
         self.slots.contains_key(key)
     }
@@ -325,6 +335,10 @@ impl AssetStore {
 
     pub fn epoch(&self) -> u64 {
         self.evictions.wrapping_add(self.frame / KEEP_ALIVE_FRAMES)
+    }
+
+    pub fn evictions(&self) -> u64 {
+        self.evictions
     }
 
     pub fn stats(&self) -> (usize, usize) {

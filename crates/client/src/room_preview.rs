@@ -40,6 +40,7 @@ pub struct RoomPreview {
     layers: Vec<Layer>,
     visualizer: Visualizer,
     list: DrawList,
+    walls_hidden: bool,
 }
 
 impl Default for RoomPreview {
@@ -55,6 +56,7 @@ impl Default for RoomPreview {
             layers: Vec::new(),
             visualizer: Visualizer::default(),
             list: DrawList::default(),
+            walls_hidden: false,
         }
     }
 }
@@ -69,6 +71,18 @@ pub fn view_offset(canvas: (i32, i32), bounds: [i32; 4]) -> (i32, i32) {
 }
 
 impl RoomPreview {
+    pub fn set_walls_hidden(&mut self, hidden: bool) {
+        if self.walls_hidden != hidden {
+            self.walls_hidden = hidden;
+            self.view.set_settings(hidden, 0, 0);
+        }
+    }
+
+    pub fn set_surfaces(&mut self, floor: Option<&str>, wall: Option<&str>) {
+        self.view.floor_type = floor.unwrap_or(FLOOR).into();
+        self.view.wall_type = wall.unwrap_or(WALL).into();
+    }
+
     pub fn allowed_directions(assets: &mut AssetStore, gamedata: &Gamedata, class: &str) -> Vec<i32> {
         assets
             .furni(class, gamedata)
@@ -85,37 +99,55 @@ impl RoomPreview {
         subject: Subject,
         out: &mut Vec<Quad>,
     ) {
+        self.render(boot, assets, white, canvas, Some(subject), out);
+    }
+
+    pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) {
+        self.render(boot, assets, white, canvas, None, out);
+    }
+
+    fn render(
+        &mut self,
+        boot: &Boot,
+        assets: &mut AssetStore,
+        white: TexRect,
+        canvas: (i32, i32),
+        subject: Option<Subject>,
+        out: &mut Vec<Quad>,
+    ) {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
         self.painter.clear();
         PlanePainter { view: &self.view, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
-        let FurniLook { class, state, color } = subject.look;
-        let spot = match subject.placement {
-            Placement::Floor => self.view.screen(FLOOR_SPOT),
-            Placement::Wall => self.view.wall_screen(WALL_SPOT),
-        };
         let mut bounds = [-1, -1, 1, 1];
-        if let (Some(content), Some((sx, sy, depth))) = (assets.furni(class, gamedata), spot)
-            && let Some(sheet) = content.loaded.sheet
-        {
-            self.layers.clear();
-            self.visualizer.layers_with(
-                content.kind,
-                &content.loaded.library,
-                SCALE,
-                &FurniState::new(subject.direction, state, color),
-                subject.values,
-                &mut self.layers,
-            );
-            let at = [sx.round() as f32, sy.round() as f32];
-            let mut b = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
-            for l in &self.layers {
-                let (x, y) = (at[0] as i32 + l.x, at[1] as i32 + l.y);
-                b = [b[0].min(x), b[1].min(y), b[2].max(x + l.frame.w as i32), b[3].max(y + l.frame.h as i32)];
+        if let Some(subject) = subject {
+            let FurniLook { class, state, color } = subject.look;
+            let spot = match subject.placement {
+                Placement::Floor => self.view.screen(FLOOR_SPOT),
+                Placement::Wall => self.view.wall_screen(WALL_SPOT),
+            };
+            if let (Some(content), Some((sx, sy, depth))) = (assets.furni(class, gamedata), spot)
+                && let Some(sheet) = content.loaded.sheet
+            {
+                self.layers.clear();
+                self.visualizer.layers_with(
+                    content.kind,
+                    &content.loaded.library,
+                    SCALE,
+                    &FurniState::new(subject.direction, state, color),
+                    subject.values,
+                    &mut self.layers,
+                );
+                let at = [sx.round() as f32, sy.round() as f32];
+                let mut b = [i32::MAX, i32::MAX, i32::MIN, i32::MIN];
+                for l in &self.layers {
+                    let (x, y) = (at[0] as i32 + l.x, at[1] as i32 + l.y);
+                    b = [b[0].min(x), b[1].min(y), b[2].max(x + l.frame.w as i32), b[3].max(y + l.frame.h as i32)];
+                }
+                if !self.layers.is_empty() {
+                    bounds = b;
+                }
+                self.painter.layers(sheet, at, depth, &self.layers, None);
             }
-            if !self.layers.is_empty() {
-                bounds = b;
-            }
-            self.painter.layers(sheet, at, depth, &self.layers, None);
         }
         let (dx, dy) = view_offset(canvas, bounds);
         let origin = ((canvas.0 >> 1) + dx, (canvas.1 >> 1) + dy);
@@ -133,5 +165,19 @@ mod tests {
     fn small_objects_sit_slightly_below_the_canvas_centre() {
         assert_eq!(view_offset((360, 240), [-20, -60, 20, 0]), (0, 45));
         assert_eq!(view_offset((360, 240), [-20, -230, 20, 0]), (0, 118));
+    }
+
+    #[test]
+    fn hiding_walls_leaves_only_the_floor_and_surfaces_can_change() {
+        let mut preview = RoomPreview::default();
+        assert!(preview.view.shapes().iter().any(|s| s.kind != room::planes::PlaneKind::Floor));
+        preview.set_walls_hidden(true);
+        assert!(preview.view.shapes().iter().all(|s| s.kind == room::planes::PlaneKind::Floor));
+        preview.set_walls_hidden(false);
+        assert!(preview.view.shapes().iter().any(|s| s.kind != room::planes::PlaneKind::Floor));
+        preview.set_surfaces(Some("301"), Some("501"));
+        assert_eq!((preview.view.floor_type.as_str(), preview.view.wall_type.as_str()), ("301", "501"));
+        preview.set_surfaces(None, None);
+        assert_eq!((preview.view.floor_type.as_str(), preview.view.wall_type.as_str()), (FLOOR, WALL));
     }
 }

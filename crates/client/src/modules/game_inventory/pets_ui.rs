@@ -240,14 +240,24 @@ impl Inventory {
         let mut visible: Vec<i32> = Vec::new();
         view.visible_ids(Category::Pets, GRID, PET_PREFIX, &mut visible);
         self.pet_thumbs.retain(|id, _| self.pets.pets.iter().any(|p| p.id == *id));
+        self.pet_assets.retain(|id, _| self.pets.pets.iter().any(|p| p.id == *id));
         for id in visible {
             let Some(p) = self.pets.pets.iter().find(|p| p.id == id) else { continue };
+            if self.pet_thumbs.contains_key(&id) {
+                let loaded = self.pet_assets.get(&id).is_some_and(|keys| keys.iter().all(|k| assets.pin(k)));
+                if !loaded {
+                    self.pet_thumbs.remove(&id);
+                    self.pet_assets.remove(&id);
+                }
+            }
             if !self.pet_thumbs.contains_key(&id) {
                 let mut quads = Vec::new();
                 if let Some(size) = self.pet_images.render(assets, &boot.gamedata, thumb_look(p).look(), &mut quads) {
                     let center = |side: i32| (THUMB_SIZE / 2.0 - side as f32 / 2.0) as i32 as f32;
                     pet_image::place(&mut quads, center(size.w), center(size.h), 1.0);
+                    let keys = self.pet_images.used().to_vec();
                     self.pet_thumbs.insert(id, quads);
+                    self.pet_assets.insert(id, keys);
                 }
             }
             let quads = self.pet_thumbs.get(&id).cloned().unwrap_or_else(|| vec![square(offset, offset, 1.0)]);

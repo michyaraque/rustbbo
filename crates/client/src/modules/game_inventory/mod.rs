@@ -32,8 +32,9 @@ use self::bots::Bots;
 use self::filter::FurniFilter;
 use self::model::{Group, group};
 use self::pets::Pets;
-use self::view::{Category, Click, InventoryView, Menu, Phase, classify, icon_slot, thumb_name};
+use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
 use crate::furni_image::{FurniImages, FurniLook};
+use crate::room_preview::{Placement as PreviewPlacement, RoomPreview, Subject};
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
 use crate::unseen::UnseenCategory;
 use crate::windows::{WindowPainter, drop_list};
@@ -53,6 +54,11 @@ const BOTS_ENABLED: &str = "inventory.bots.enabled";
 const BOTS_MAX: &str = "inventory.bots.max";
 const POST_IT_TYPE: &str = "post_it";
 const POST_IT_TYPE_PREFIX: &str = "post_it_";
+const WALL_PAPER: i32 = 2;
+const FLOOR_ITEM: i32 = 3;
+const LANDSCAPE: i32 = 4;
+const DEFAULT_SURFACE: &str = "101";
+const PREVIEW_DIRECTION: i32 = 90;
 
 #[derive(Default)]
 pub struct Inventory {
@@ -72,6 +78,7 @@ pub struct Inventory {
     type_ids: Vec<String>,
     furni_text: String,
     images: FurniImages,
+    room: RoomPreview,
     icons: AHashMap<(i32, bool), Vec<Quad>>,
     slot_names: Vec<String>,
     preview: Vec<Quad>,
@@ -88,10 +95,12 @@ pub struct Inventory {
     bot_preview: Vec<Quad>,
     placeholders: Vec<(String, Vec<Quad>)>,
     pet_thumbs: AHashMap<i32, Vec<Quad>>,
+    pet_assets: AHashMap<i32, Vec<String>>,
     pet_images: crate::pet_image::PetImages,
     trading: trading::Trading,
     selling: selling::Selling,
     info: furni_info::FurniInfo,
+    image_evictions: Option<u64>,
 }
 
 impl ModuleDef<Client> for Inventory {
@@ -615,15 +624,20 @@ impl Inventory {
         for &i in &visible {
             let Some(group) = self.groups.get(i) else { continue };
             let key = (group.type_id, group.wall);
+            let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) };
+            if self.icons.contains_key(&key) {
+                let loaded =
+                    kind.is_some_and(|kind| ctx.state.assets.pin(assets::gamedata::base_class(&kind.classname)));
+                if loaded {
+                    continue;
+                }
+                self.icons.remove(&key);
+            }
             if budget == 0 {
                 break;
             }
-            if self.icons.contains_key(&key) {
-                continue;
-            }
-            budget -= 1;
-            let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) };
             let Some(kind) = kind else { continue };
+            budget -= 1;
             let mut quads = Vec::new();
             let color = assets::gamedata::color_index(&kind.classname);
             self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, ICON_CENTER, &mut quads);
@@ -633,12 +647,46 @@ impl Inventory {
         }
         self.visible_thumbs = visible;
         self.preview.clear();
-        let (Some((_, _, class, color)), Some(view)) = (self.describe(ctx), self.view.as_ref()) else { return };
-        if let Some(rect) = view.window.rect_of("furni_preview_widget") {
-            let center = [(rect.x + rect.w / 2) as f32, (rect.y + rect.h / 2) as f32];
-            let state = self.groups.get(self.selected).and_then(|g| g.first().data.state.parse().ok()).unwrap_or(0);
-            self.images.preview(&mut ctx.state.assets, gamedata, FurniLook { class: &class, state, color }, center, &mut self.preview);
+        let Some((_, _, class, color)) = self.describe(ctx) else { return };
+        let Some(rect) = self.view.as_ref().and_then(|v| v.window.rect_of(PREVIEW_SLOT)) else { return };
+        let Some(group) = self.groups.get(self.selected) else { return };
+        let state = group.first().data.state.parse().unwrap_or(0);
+        let special = matches!(group.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE);
+        self.room.set_walls_hidden(!group.wall && !special);
+        let white = ctx.state.screen.white;
+        if special {
+            let (floor, wall) = match ctx.state.room.as_ref() {
+                Some(room) => (room.floor_type.clone(), room.wall_type.clone()),
+                None => (DEFAULT_SURFACE.to_string(), DEFAULT_SURFACE.to_string()),
+            };
+            let state_text = &group.first().data.state;
+            match group.category {
+                WALL_PAPER => self.room.set_surfaces(Some(&floor), Some(state_text)),
+                FLOOR_ITEM => self.room.set_surfaces(Some(state_text), Some(&wall)),
+                _ => self.room.set_surfaces(Some(&floor), Some(&wall)),
+            }
+            self.room.paint_room(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), &mut self.preview);
+        } else {
+            self.room.set_surfaces(None, None);
+            let placement = if group.wall { PreviewPlacement::Wall } else { PreviewPlacement::Floor };
+            let look = FurniLook { class: &class, state, color };
+            let values = (!group.wall).then_some(&group.first().data.values);
+            let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement };
+            self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.preview);
         }
+    }
+
+    fn refresh_image_caches(&mut self, ctx: &Ctx) {
+        let evictions = ctx.state.assets.evictions();
+        if self.image_evictions == Some(evictions) {
+            return;
+        }
+        self.image_evictions = Some(evictions);
+        self.icons.clear();
+        self.pet_thumbs.clear();
+        self.pet_assets.clear();
+        self.bot_icons.clear();
+        self.trading.clear_icons();
     }
 
     fn ensure_view(&mut self, ctx: &mut Ctx) {
@@ -902,6 +950,7 @@ impl Module<Client> for Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         self.ensure_view(ctx);
+        self.refresh_image_caches(ctx);
         self.sync_filter_inputs(ctx);
         self.sync_trading(ctx);
         if self.current() == Category::Furni {
@@ -927,23 +976,25 @@ impl Module<Client> for Inventory {
         let state = &mut *ctx.state;
         let Some(mut view) = self.view.take() else { return };
         let mut slots: Vec<(&str, &[Quad])> = match category {
-            Category::Furni => self
-                .shown
-                .iter()
-                .filter_map(|&i| {
-                    let g = &self.groups[i];
-                    self.icons.get(&(g.type_id, g.wall)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
-                })
-                .collect(),
+            Category::Furni => {
+                let mut slots: Vec<(&str, &[Quad])> = self
+                    .shown
+                    .iter()
+                    .filter_map(|&i| {
+                        let g = &self.groups[i];
+                        self.icons.get(&(g.type_id, g.wall)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
+                    })
+                    .collect();
+                slots.push((PREVIEW_SLOT, self.preview.as_slice()));
+                slots
+            }
             Category::Pets => self.placeholders.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect(),
             Category::Bots => self.bot_slots(),
             Category::Badges => Vec::new(),
         };
         slots.extend(self.trading.slot_bitmaps());
-        let preview: &[Quad] = if category == Category::Furni { &self.preview } else { &[] };
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
-            .with_content(preview)
             .window(&mut view.window, &mut state.ui);
         self.view = Some(view);
         if let Some((_, popup)) = self.popup.as_mut() {

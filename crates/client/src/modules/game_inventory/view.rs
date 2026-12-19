@@ -31,6 +31,7 @@ const THUMB_HIDDEN: [&str; 8] = [
     "rent_state",
 ];
 pub const THUMB_NORMAL: u32 = 0xCCCCCC;
+pub const PREVIEW_SLOT: &str = "furni_preview";
 const THUMB_BLEND_NOT_AVAILABLE: f32 = 0.2;
 const FILTER_INPUT: &str = "filter";
 const CLEAR_FILTER: &str = "clear_filter_button";
@@ -222,6 +223,11 @@ impl InventoryView {
         let mut window = Window::new(root);
         for name in HIDDEN_TABS.iter().chain(HIDDEN.iter()) {
             window.show(name, false);
+        }
+        if let Some(node) = window.node_mut("furni_preview_widget") {
+            node.kind = "bitmap".into();
+            node.name = PREVIEW_SLOT.into();
+            node.clipping = true;
         }
         for name in ALWAYS_SHOWN_TABS {
             window.show(name, true);
