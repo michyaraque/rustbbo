@@ -17,6 +17,7 @@ const TAB_SELECTED: (u32, u32) = (14737632, 4289374890);
 const TAB_HOVER: (u32, u32) = (15724527, 4291611852);
 const TAB_NONE: (u32, u32) = (16448250, 4292730333);
 const DISABLED_BLEND: f32 = 0.55;
+const ILLUMINA_STYLE: i32 = 105;
 const TAB_PREFIX: &str = "vp_tab_";
 const NODE_PREFIX: &str = "vp_node_";
 pub const INPUT: &str = "input_field";
@@ -108,14 +109,27 @@ pub fn tree(variables: &[&WiredVariable], flatten: bool) -> TreeNode {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PickFilter {
-    pub held: Vec<String>,
-    pub persisted_only: bool,
+pub enum PickFilter {
+    #[default]
+    Any,
+    Creatable {
+        held: Vec<String>,
+        persisted_only: bool,
+    },
+    LeaderboardFilter,
+    Valued(Box<PickFilter>),
 }
 
 impl PickFilter {
-    fn accepts(&self, v: &WiredVariable) -> bool {
-        v.can_create_and_delete && !self.held.contains(&v.id) && (!self.persisted_only || vars::is_persisted(v))
+    pub fn accepts(&self, v: &WiredVariable) -> bool {
+        match self {
+            Self::Any => true,
+            Self::Creatable { held, persisted_only } => {
+                v.can_create_and_delete && !held.contains(&v.id) && (!persisted_only || vars::is_persisted(v))
+            }
+            Self::LeaderboardFilter => v.target == vars::TARGET_USER && vars::is_persisted(v) && !v.requires_execution_context,
+            Self::Valued(inner) => v.has_value && inner.accepts(v),
+        }
     }
 }
 
@@ -146,6 +160,7 @@ pub enum PickerEvent {
     Focus(String),
 }
 
+#[derive(Debug, Clone)]
 struct Templates {
     inline: Node,
     expanded: Node,
@@ -166,8 +181,11 @@ impl Templates {
     }
 }
 
+#[derive(Debug, Clone)]
 pub struct VariablePicker {
     templates: Option<Templates>,
+    illumina: bool,
+    below: bool,
     filter: PickFilter,
     filtered: Vec<WiredVariable>,
     target: i32,
@@ -191,6 +209,8 @@ impl VariablePicker {
     pub fn new(template: &Node, width: i32) -> Self {
         Self {
             templates: Templates::new(template),
+            illumina: false,
+            below: false,
             filter: PickFilter::default(),
             filtered: Vec::new(),
             target: 0,
@@ -209,6 +229,23 @@ impl VariablePicker {
             recent: Vec::new(),
             anchor: Rect::default(),
         }
+    }
+
+    pub fn with_illumina_style(mut self) -> Self {
+        self.illumina = true;
+        self
+    }
+
+    pub fn set_template(&mut self, template: &Node) {
+        self.templates = Templates::new(template);
+    }
+
+    pub fn eligible(&self) -> impl Iterator<Item = &WiredVariable> {
+        self.filtered.iter().filter(|v| self.filter.accepts(v))
+    }
+
+    pub fn select_silently(&mut self, v: Option<WiredVariable>) {
+        let _ = self.select(v);
     }
 
     pub fn init(&mut self, all: &[WiredVariable], filter: PickFilter, initial: &str, target: i32) {
@@ -254,7 +291,9 @@ impl VariablePicker {
     }
 
     fn select(&mut self, v: Option<WiredVariable>) -> PickerEvent {
-        self.collapse();
+        if !self.below {
+            self.collapse();
+        }
         self.selected_by_target.insert(self.target, v.clone());
         self.text = v.as_ref().map(|v| v.name.clone()).unwrap_or_default();
         self.selected = v.clone();
@@ -297,8 +336,24 @@ impl VariablePicker {
         self.hovered_tab = None;
     }
 
+    pub fn expand_below(&mut self, anchor: Rect, texts: &impl Fn(&str) -> String) -> PickerEvent {
+        if !self.expanded {
+            self.below = true;
+            self.width = anchor.w;
+            self.anchor = anchor;
+            self.expanded = true;
+            self.query_changed = false;
+            let mut window = Window::new(Node::default()).in_context(Context::Popups);
+            window.origin = (anchor.x, anchor.y + anchor.h);
+            self.popup = Some(window);
+            self.rebuild_popup(texts);
+        }
+        PickerEvent::Focus(self.text.clone())
+    }
+
     pub fn expand(&mut self, anchor: Rect, texts: &impl Fn(&str) -> String) -> PickerEvent {
         if !self.expanded {
+            self.below = false;
             self.anchor = anchor;
             self.expanded = true;
             self.query_changed = false;
@@ -420,6 +475,9 @@ impl VariablePicker {
     pub fn rebuild_popup(&mut self, texts: &impl Fn(&str) -> String) {
         let (Some(t), true) = (self.templates.as_ref(), self.expanded) else { return };
         let mut expanded = t.expanded.clone();
+        if self.illumina {
+            expanded.style = ILLUMINA_STYLE;
+        }
         let h = expanded.rect.h;
         expanded.resize(self.width, h);
         let count = Tab::ALL.len() as i32;
@@ -547,6 +605,9 @@ impl VariablePicker {
         node.resize(width, h);
         if let Some(c) = node.find_mut("collapsed_view") {
             c.visible = !self.expanded;
+            if self.illumina {
+                c.style = ILLUMINA_STYLE;
+            }
         }
         if self.expanded {
             node.take("input_field_region");
@@ -652,7 +713,7 @@ impl VariablePicker {
         if path.iter().any(|p| p == "cancel_search") {
             self.text.clear();
             let changed = self.select(None);
-            let focus = self.expand(self.anchor, texts);
+            let focus = if self.below { self.expand_below(self.anchor, texts) } else { self.expand(self.anchor, texts) };
             return vec![changed, focus];
         }
         if let Some((level, index)) = path.iter().find_map(|p| Self::parse(p, NODE_PREFIX)) {
@@ -705,7 +766,7 @@ mod tests {
 
     #[test]
     fn variables_already_held_can_not_be_picked() {
-        let filter = PickFilter { held: vec!["1".into()], persisted_only: false };
+        let filter = PickFilter::Creatable { held: vec!["1".into()], persisted_only: false };
         assert!(!filter.accepts(&var("1", "a", 0)));
         assert!(filter.accepts(&var("2", "b", 0)));
     }

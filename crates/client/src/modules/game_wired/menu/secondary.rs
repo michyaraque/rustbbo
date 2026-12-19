@@ -121,7 +121,7 @@ impl WiredMenu {
             Listener::HolderBubble => {
                 let room = env.room_id();
                 if let Some(h) = self.holder.as_mut() {
-                    h.open_bubble(list, room, env.history);
+                    h.open_bubble(list, room, &env.ctx.state.wired_variable_history);
                     let texts = picker_texts(&env);
                     h.picker.rebuild_popup(&texts);
                 }

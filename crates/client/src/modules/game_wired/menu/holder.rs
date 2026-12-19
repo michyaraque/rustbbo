@@ -182,7 +182,7 @@ impl HolderView {
 
     pub fn open_bubble(&mut self, all: &[WiredVariable], room: i32, history: &crate::wired_varpick::History) {
         let held = self.data.as_ref().map(|d| d.storage.iter().filter_map(|s| s.variable_id.clone()).collect()).unwrap_or_default();
-        self.picker.init(all, PickFilter { held, persisted_only: true }, "", TARGET_USER);
+        self.picker.init(all, PickFilter::Creatable { held, persisted_only: true }, "", TARGET_USER);
         self.picker.set_history(room, history);
         disable(&mut self.window.root, "create_var_btn", true);
         set_visible(&mut self.window.root, BUBBLE, true);
@@ -255,7 +255,7 @@ impl HolderView {
             }
             "create_var_btn" => {
                 let v = self.picker.selected()?;
-                self.picker.finalize(env.history);
+                self.picker.finalize(env.history());
                 let value = if v.has_value { vars::int_from_string(&self.value, 0, false) } else { 0 };
                 self.send_set(env, &v.id, value, VARIABLE_ACTION_CREATE);
                 set_visible(&mut self.window.root, BUBBLE, false);

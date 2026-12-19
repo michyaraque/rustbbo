@@ -1,17 +1,22 @@
-use proto::messages::{LeaderboardColumn, LeaderboardContext, LeaderboardLocation, WiredDefinition};
+use proto::messages::{LeaderboardColumn, LeaderboardContext, LeaderboardLocation, WiredDefinition, WiredVariable};
+use ui::layout::Node;
 
 use super::codec::{
     self, Encoded, MAX_COLUMN_LABEL_LENGTH, MAX_COLUMNS, MAX_DESCRIPTION_LENGTH, MAX_OFFSET_X, MAX_OVERRIDE_LENGTH, MAX_SELECTABLE_CHOICES,
     MAX_TITLE_LENGTH, MIN_COLUMN_LABEL_LENGTH, MIN_OFFSET_X, MIN_TITLE_LENGTH, SORT_HIGHEST_VALUE, USERNAME, VALUE, WIDTH_SMALL, WIDTH_XL,
 };
-use super::config::{Config, OPERAND_VARIABLE};
+use super::config::{Config, Filter, NULL_VARIABLE_ID, OPERAND_LITERAL, OPERAND_VARIABLE};
 use super::names;
 use crate::leaderboard_edit::{LeaderboardDraft, LeaderboardEdit};
 use crate::modules::game_wired::controls::{NumberInput, TextInput};
 use crate::modules::game_wired::form::{
-    Block, Caption, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Text, TextWidth, collapsible, section,
+    Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Text, TextWidth, collapsible,
+    section,
 };
 use crate::modules::game_wired::style::{RED_TEXT_COLOR, SOFT_TEXT_COLOR};
+use crate::modules::game_wired::value::{OPTION_LITERAL, OPTION_VARIABLE, ValueOrVariable};
+use crate::wired_variables::{NO_VARIABLE_ID, TARGET_GLOBAL, TARGET_USER};
+use crate::wired_varpick::{History, PickFilter, VariablePicker};
 
 const P: &str = "wiredfurni.params.variable_leaderboard.";
 const TEXT_CONNECTION: i32 = 5;
@@ -92,6 +97,11 @@ struct Ids {
     multi: ControlId,
     suggest: ControlId,
     names: [ControlId; MAX_SELECTABLE_CHOICES],
+    filter_expand: ControlId,
+    filter: ControlId,
+    filter_variable: ControlId,
+    compare: ControlId,
+    operand: ControlId,
     tile_x: ControlId,
     tile_y: ControlId,
     offset_x: ControlId,
@@ -113,6 +123,7 @@ pub struct Addon {
     config: Option<Config>,
     invalid: bool,
     context: Option<LeaderboardContext>,
+    variables: Option<Vec<WiredVariable>>,
     value_choices: bool,
     no_persistent_user: bool,
     too_many_choices: bool,
@@ -149,6 +160,16 @@ impl Addon {
         let tile_y = number(i32::MIN, i32::MAX);
         let offset_x = number(MIN_OFFSET_X, MAX_OFFSET_X);
         let altitude = number(i32::MIN, i32::MAX);
+        let filter_variable = form.add(Control::Variable(Box::new(VariablePicker::new(&Node::default(), 0).with_illumina_style())));
+        let operand = form.add(Control::Value(Box::new(ValueOrVariable::new(i32::MIN, i32::MAX, PickFilter::Any))));
+        let Block::Section(mut operand_section) = section(key("filter.operand"), Block::Control(operand)) else { unreachable!() };
+        operand_section.header = false;
+        operand_section.splitter = false;
+        let compare =
+            form.add(Control::Checks(Checks::new(vec![(0, key("filter.compare"))]).with_under(0, Block::Section(operand_section))));
+        let inner = List::vertical(vec![section(key("filter.variable"), Block::Control(filter_variable)), Block::Control(compare)]);
+        let filter = form.add(Control::Checks(Checks::new(vec![(0, key("filter.enabled"))]).with_under(0, Block::List(inner))));
+        let filter_expand = form.add(Control::Expand(false));
         let ids = Ids {
             title,
             description,
@@ -161,6 +182,11 @@ impl Addon {
             multi,
             suggest,
             names,
+            filter_expand,
+            filter,
+            filter_variable,
+            compare,
+            operand,
             tile_x,
             tile_y,
             offset_x,
@@ -173,6 +199,7 @@ impl Addon {
             config: None,
             invalid: false,
             context: None,
+            variables: None,
             value_choices: false,
             no_persistent_user: false,
             too_many_choices: false,
@@ -188,8 +215,9 @@ impl Addon {
         addon
     }
 
-    pub fn edit_start(&mut self, def: &WiredDefinition, form: &mut Form) {
+    pub fn edit_start(&mut self, def: &WiredDefinition, variables: Option<&[WiredVariable]>, form: &mut Form) {
         self.context = def.context.leaderboard.clone();
+        self.variables = variables.map(<[WiredVariable]>::to_vec);
         self.invalid = false;
         self.config = match codec::decode(&def.int_params, &def.variable_ids, &def.string_param) {
             Ok(mut config) => {
@@ -230,6 +258,7 @@ impl Addon {
             let options = PAGE_SIZES.iter().enumerate().map(|(i, n)| DropdownOption::new(i as i32, Caption::Raw(n.to_string()))).collect();
             d.reinit(options, config.page_size_option);
         }
+        self.init_filter(form, &config.filter);
         self.choices = self
             .context
             .iter()
@@ -251,6 +280,95 @@ impl Addon {
         }
         self.location_active = self.context.is_some() && !self.invalid && self.config.is_some();
         self.set_location_fields(form, config.location);
+    }
+
+    fn init_filter(&mut self, form: &mut Form, filter: &Filter) {
+        set_check(form, self.ids.filter, filter.enabled);
+        set_check(form, self.ids.compare, filter.comparison);
+        let literal = self.literal_for_form(&filter.literal);
+        let all = self.variables.as_deref().unwrap_or(&[]);
+        if let Some(p) = form.variable_mut(self.ids.filter_variable) {
+            p.init(all, PickFilter::LeaderboardFilter, &filter.variable_id, TARGET_USER);
+        }
+        let option = if filter.operand == OPERAND_VARIABLE { OPTION_VARIABLE } else { OPTION_LITERAL };
+        if let Some(v) = form.value_mut(self.ids.operand) {
+            v.init(all, &filter.operand_variable_id, TARGET_GLOBAL, option, literal);
+        }
+        self.refresh_filter_state(form);
+    }
+
+    fn literal_for_form(&mut self, literal: &str) -> i32 {
+        if literal.is_empty() {
+            return 0;
+        }
+        let n = literal.trim().parse::<f64>().unwrap_or(f64::NAN);
+        if n < f64::from(i32::MIN) || n > f64::from(i32::MAX) {
+            self.invalid = true;
+            return 0;
+        }
+        if n.is_finite() { n.trunc() as i32 } else { 0 }
+    }
+
+    fn has_eligible_filter_variable(&self) -> bool {
+        self.variables.iter().flatten().any(|v| v.target == TARGET_USER && PickFilter::LeaderboardFilter.accepts(v))
+    }
+
+    fn filter_selection(&self, form: &mut Form) -> Option<WiredVariable> {
+        form.variable_mut(self.ids.filter_variable).and_then(VariablePicker::selected)
+    }
+
+    fn refresh_filter_state(&mut self, form: &mut Form) {
+        let enabled = checked(form, self.ids.filter);
+        let eligible = self.has_eligible_filter_variable();
+        let has_value = self.filter_selection(form).is_some_and(|v| v.has_value);
+        let compare = checked(form, self.ids.compare);
+        if let Some(c) = form.checks_mut(self.ids.filter) {
+            c.set_disabled(0, !enabled && !eligible);
+        }
+        if let Some(c) = form.checks_mut(self.ids.compare) {
+            c.set_disabled(0, !enabled || (!compare && !has_value));
+        }
+    }
+
+    fn sync_filter(&mut self, form: &mut Form, explicit: Option<String>) {
+        let selected = self.filter_selection(form);
+        let operand = form.value_mut(self.ids.operand).map(|v| (v.option(), v.picker.selected(), v.number_value()));
+        let (enabled, compare) = (checked(form, self.ids.filter), checked(form, self.ids.compare));
+        let Some(config) = self.config.as_mut() else { return };
+        if !enabled {
+            config.filter = Filter::disabled();
+            return;
+        }
+        let variable_id = canonical(explicit.unwrap_or_else(|| {
+            let id = selected.map_or_else(|| NO_VARIABLE_ID.to_string(), |v| v.id);
+            if is_null(&id) && !is_null(&config.filter.variable_id) { config.filter.variable_id.clone() } else { id }
+        }));
+        let mut filter = Filter { enabled: true, variable_id, ..Filter::disabled() };
+        if compare && let Some((option, variable, literal)) = operand {
+            filter.comparison = true;
+            if option == OPTION_VARIABLE {
+                filter.operand = OPERAND_VARIABLE;
+                filter.operand_variable_id = canonical(variable.map_or_else(|| NO_VARIABLE_ID.to_string(), |v| v.id));
+            } else {
+                filter.operand = OPERAND_LITERAL;
+                filter.literal = literal.to_string();
+            }
+        }
+        config.filter = filter;
+    }
+
+    pub fn finalize(&mut self, form: &mut Form, history: &mut History) {
+        if !checked(form, self.ids.filter) {
+            return;
+        }
+        if let Some(p) = form.variable_mut(self.ids.filter_variable) {
+            p.finalize(history);
+        }
+        if checked(form, self.ids.compare)
+            && let Some(v) = form.value_mut(self.ids.operand).filter(|v| v.option() == OPTION_VARIABLE)
+        {
+            v.finalize_selection(history);
+        }
     }
 
     fn init_row(&mut self, form: &mut Form, row: usize, column: &LeaderboardColumn) {
@@ -394,6 +512,18 @@ impl Addon {
             if let Some(config) = self.config.as_mut() {
                 config.set_display_overrides(overrides);
             }
+        } else if id == ids.filter_variable {
+            let selected = self.filter_selection(form);
+            if checked(form, ids.compare) && selected.as_ref().is_none_or(|v| !v.has_value) {
+                set_check(form, ids.compare, false);
+            }
+            self.sync_filter(form, Some(selected.map_or_else(|| NULL_VARIABLE_ID.to_string(), |v| v.id)));
+            self.refresh_filter_state(form);
+        } else if id == ids.filter || id == ids.compare {
+            self.sync_filter(form, None);
+            self.refresh_filter_state(form);
+        } else if id == ids.operand {
+            self.sync_filter(form, None);
         } else if [ids.tile_x, ids.tile_y, ids.offset_x, ids.altitude].contains(&id) && self.location_active {
             let location = self.location_fields(form);
             if let Some(config) = self.config.as_mut() {
@@ -474,12 +604,12 @@ impl Addon {
         if config.columns.iter().any(|c| length(&c.label) < MIN_COLUMN_LABEL_LENGTH) {
             return error("column_name_length");
         }
-        if config.filter.enabled && codec::is_null_variable_id(&config.filter.variable_id) {
+        if config.filter.enabled && is_null(&config.filter.variable_id) {
             return error("filter_required");
         }
         if config.filter.comparison
             && config.filter.operand == OPERAND_VARIABLE
-            && codec::is_null_variable_id(&config.filter.operand_variable_id)
+            && is_null(&config.filter.operand_variable_id)
         {
             return error("global_operand_required");
         }
@@ -546,7 +676,13 @@ impl Addon {
     }
 
     fn blocks(&self, form: &Form) -> Vec<Block> {
-        vec![self.general(), self.columns_section(form), self.multi_section(), self.location_section()]
+        vec![
+            self.general(),
+            self.columns_section(form),
+            self.multi_section(),
+            collapsible(key("section.filter"), Block::Control(self.ids.filter), self.ids.filter_expand),
+            self.location_section(),
+        ]
     }
 
     fn general(&self) -> Block {
@@ -619,6 +755,24 @@ impl Addon {
     }
 }
 
+fn checked(form: &Form, id: ControlId) -> bool {
+    form.checks(id).is_some_and(|c| c.get(0))
+}
+
+fn set_check(form: &mut Form, id: ControlId, on: bool) {
+    if let Some(c) = form.checks_mut(id) {
+        c.set(0, on);
+    }
+}
+
+fn is_null(id: &str) -> bool {
+    id.is_empty() || codec::is_null_variable_id(id)
+}
+
+fn canonical(id: String) -> String {
+    if is_null(&id) { NULL_VARIABLE_ID.to_string() } else { id }
+}
+
 fn set_text(form: &mut Form, id: ControlId, text: &str) {
     if let Some(t) = form.input_mut(id) {
         t.set(text);
@@ -655,7 +809,7 @@ mod tests {
     fn open(context: Option<LeaderboardContext>) -> (Addon, Form) {
         let mut form = Form::default();
         let mut addon = Addon::build(&mut form);
-        addon.edit_start(&def(context), &mut form);
+        addon.edit_start(&def(context), None, &mut form);
         (addon, form)
     }
 
@@ -698,6 +852,75 @@ mod tests {
         assert_eq!(addon.validate(), Some("wiredfurni.error.variable_leaderboard.missing_context".into()));
         assert_eq!(addon.warning(), Some("warning.missing_context"));
         assert!(!addon.location_active);
+    }
+
+    fn variables() -> Vec<WiredVariable> {
+        let v = |id: &str, name: &str, target: i32| WiredVariable {
+            id: id.into(),
+            name: name.into(),
+            target,
+            availability: 10,
+            has_value: true,
+            ..WiredVariable::default()
+        };
+        vec![v("31", "points", TARGET_USER), v("32", "round", TARGET_GLOBAL)]
+    }
+
+    fn open_with_variables() -> (Addon, Form) {
+        let mut form = Form::default();
+        let mut addon = Addon::build(&mut form);
+        let all = variables();
+        addon.edit_start(&def(Some(context())), Some(&all), &mut form);
+        set_text(&mut form, addon.ids.title, "Top");
+        addon.changed(&mut form, Some(addon.ids.title));
+        (addon, form)
+    }
+
+    #[test]
+    fn the_filter_compares_a_user_variable_with_a_global_one() {
+        let (mut addon, mut form) = open_with_variables();
+        assert!(!form.checks(addon.ids.filter).unwrap().is_disabled(0));
+        assert!(form.checks(addon.ids.compare).unwrap().is_disabled(0));
+        set_check(&mut form, addon.ids.filter, true);
+        addon.changed(&mut form, Some(addon.ids.filter));
+        assert_eq!(addon.validate(), Some("wiredfurni.error.variable_leaderboard.filter_required".into()));
+        form.variable_mut(addon.ids.filter_variable).unwrap().typed("points");
+        addon.changed(&mut form, Some(addon.ids.filter_variable));
+        assert!(!form.checks(addon.ids.compare).unwrap().is_disabled(0));
+        set_check(&mut form, addon.ids.compare, true);
+        addon.changed(&mut form, Some(addon.ids.compare));
+        form.value_mut(addon.ids.operand).unwrap().typed("round");
+        addon.changed(&mut form, Some(addon.ids.operand));
+        assert_eq!(addon.validate(), None);
+        let decoded = codec::decode(&addon.int_params(), &addon.variable_ids(), &addon.string_param()).unwrap();
+        assert_eq!(
+            (decoded.filter.variable_id.as_str(), decoded.filter.operand, decoded.filter.operand_variable_id.as_str()),
+            ("31", OPERAND_VARIABLE, "32")
+        );
+        form.value_mut(addon.ids.operand).unwrap().typed("0x10");
+        addon.changed(&mut form, Some(addon.ids.operand));
+        let decoded = codec::decode(&addon.int_params(), &addon.variable_ids(), &addon.string_param()).unwrap();
+        assert_eq!((decoded.filter.operand, decoded.filter.literal.as_str()), (OPERAND_LITERAL, "16"));
+    }
+
+    #[test]
+    fn the_operand_only_validates_while_its_section_is_open_and_enabled() {
+        let (mut addon, mut form) = open_with_variables();
+        set_check(&mut form, addon.ids.filter, true);
+        form.variable_mut(addon.ids.filter_variable).unwrap().typed("points");
+        addon.changed(&mut form, Some(addon.ids.filter_variable));
+        set_check(&mut form, addon.ids.compare, true);
+        addon.changed(&mut form, Some(addon.ids.compare));
+        form.value_mut(addon.ids.operand).unwrap().typed("nothing");
+        assert!(!form.enabled_controls().contains(&addon.ids.operand));
+        if let Some(Control::Expand(open)) = form.control_mut(addon.ids.filter_expand) {
+            *open = true;
+        }
+        assert!(form.enabled_controls().contains(&addon.ids.operand));
+        set_check(&mut form, addon.ids.filter, false);
+        addon.changed(&mut form, Some(addon.ids.filter));
+        assert!(!form.enabled_controls().contains(&addon.ids.operand));
+        assert!(addon.config.as_ref().is_some_and(|c| !c.filter.enabled));
     }
 
     #[test]

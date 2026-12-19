@@ -1,6 +1,6 @@
 macro_rules! menu_env {
     ($s:ident, $ctx:expr) => {
-        Env::new($ctx, $s.zone.clone(), &mut $s.history)
+        Env::new($ctx, $s.zone.clone())
     };
 }
 
@@ -44,7 +44,6 @@ const ERROR_ICON: &str = "icon_wired_error_png";
 
 pub struct Env<'a, 'b> {
     ctx: &'a mut Ctx<'b>,
-    pub history: &'a mut crate::wired_varpick::History,
     pub now: f64,
     pub epoch_ms: i64,
     pub zone: jiff::tz::TimeZone,
@@ -55,13 +54,17 @@ pub struct Env<'a, 'b> {
 }
 
 impl<'a, 'b> Env<'a, 'b> {
-    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone, history: &'a mut crate::wired_varpick::History) -> Self {
+    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone) -> Self {
         let now = ctx.time() * 1000.0;
         let epoch_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         let owner_or_staff = owner_or_staff(ctx);
         let (read, write) = (ctx.state.wired_read(), ctx.state.wired_write());
         let preferences = ctx.state.preferences.wired.clone();
-        Self { ctx, history, now, epoch_ms, zone, read, write, owner_or_staff, preferences }
+        Self { ctx, now, epoch_ms, zone, read, write, owner_or_staff, preferences }
+    }
+
+    pub fn history(&mut self) -> &mut crate::wired_varpick::History {
+        &mut self.ctx.state.wired_variable_history
     }
 
     pub fn room_id(&self) -> i32 {
@@ -144,7 +147,6 @@ pub struct WiredMenu {
     view: Option<View>,
     zone: jiff::tz::TimeZone,
     play_test: bool,
-    history: crate::wired_varpick::History,
     logs: logs::RoomLogs,
     owners: owners::VariableOwners,
     holder: Option<holder::HolderView>,
@@ -164,7 +166,6 @@ impl Default for WiredMenu {
             view: None,
             zone: jiff::tz::TimeZone::system(),
             play_test: false,
-            history: crate::wired_varpick::History::default(),
             logs: logs::RoomLogs::default(),
             owners: owners::VariableOwners::default(),
             holder: None,

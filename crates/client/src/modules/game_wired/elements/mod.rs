@@ -5,7 +5,7 @@ mod rules;
 #[cfg(test)]
 mod tests;
 
-use proto::messages::{WiredDefinition, WiredKind};
+use proto::messages::{WiredDefinition, WiredKind, WiredVariable};
 
 use super::controls::{Converter, SliderSection};
 use super::form::{Caption, ControlId, Form, Radio, RadioItem};
@@ -153,11 +153,11 @@ impl Element {
         fields.iter().enumerate().map(move |(i, f)| (f, ControlId(first.0 + i)))
     }
 
-    pub fn edit_start(&mut self, def: &WiredDefinition, form: &mut Form) {
+    pub fn edit_start(&mut self, def: &WiredDefinition, variables: Option<&[WiredVariable]>, form: &mut Form) {
         let int = |i: usize| def.int_params.get(i).copied();
         match self {
             Self::None => {}
-            Self::Leaderboard(addon) => addon.edit_start(def, form),
+            Self::Leaderboard(addon) => addon.edit_start(def, variables, form),
             Self::SaysSomething { input, chat_type, options } => {
                 if let Some(t) = form.input_mut(*input) {
                     t.set(&def.string_param);
@@ -217,6 +217,12 @@ impl Element {
             }
             Self::Leaderboard(addon) => addon.changed(form, control),
             _ => {}
+        }
+    }
+
+    pub fn finalize(&mut self, form: &mut Form, history: &mut crate::wired_varpick::History) {
+        if let Self::Leaderboard(addon) = self {
+            addon.finalize(form, history);
         }
     }
 

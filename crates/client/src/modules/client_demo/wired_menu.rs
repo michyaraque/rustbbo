@@ -8,7 +8,7 @@ use proto::wire::Reader;
 
 use super::room::Sink;
 
-const HASH: i32 = 4242;
+pub const HASH: i32 = 4242;
 const DEMO_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
 const COMPOSERS: [&str; 15] = [
     "WiredGetRoomLogs",

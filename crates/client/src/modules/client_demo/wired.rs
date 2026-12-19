@@ -120,7 +120,11 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         advanced_mode: false,
         input_sources,
         allow_wall_furni: false,
-        context: WiredContext { leaderboard: b.leaderboard.then(|| leaderboard_context(b.at)), ..WiredContext::default() },
+        context: WiredContext {
+            room_variables_hash: b.leaderboard.then_some(super::wired_menu::HASH),
+            leaderboard: b.leaderboard.then(|| leaderboard_context(b.at)),
+            ..WiredContext::default()
+        },
         default_int_params: b.ints.iter().map(|_| 0).collect(),
     }
 }

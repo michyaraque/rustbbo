@@ -18,6 +18,9 @@ pub enum Hit {
     Dropdown(ControlId),
     Button(ControlId),
     Expand(ControlId),
+    Picker(ControlId),
+    Value(ControlId),
+    ValueIcon(ControlId),
 }
 
 const PREFIX: &str = "wired_";
@@ -43,6 +46,9 @@ impl Hit {
             Self::Dropdown(c) => format!("{PREFIX}{}_dropdown", c.0),
             Self::Button(c) => format!("{PREFIX}{}_button", c.0),
             Self::Expand(c) => format!("{PREFIX}{}_expand", c.0),
+            Self::Picker(c) => format!("{PREFIX}{}_picker", c.0),
+            Self::Value(c) => format!("{PREFIX}{}_value", c.0),
+            Self::ValueIcon(c) => format!("{PREFIX}{}_varicon", c.0),
         }
     }
 
@@ -75,8 +81,34 @@ impl Hit {
             ("dropdown", None) => Self::Dropdown(control),
             ("button", None) => Self::Button(control),
             ("expand", None) => Self::Expand(control),
+            ("picker", None) => Self::Picker(control),
+            ("value", None) => Self::Value(control),
+            ("varicon", None) => Self::ValueIcon(control),
             _ => return None,
         })
+    }
+
+    pub fn control(self) -> Option<ControlId> {
+        match self {
+            Self::Close | Self::Menu | Self::Save | Self::Cancel | Self::Snapshot => None,
+            Self::Radio(c, _) | Self::Check(c, _) => Some(c),
+            Self::Input(c)
+            | Self::Number(c)
+            | Self::Left(c)
+            | Self::Right(c)
+            | Self::Knob(c)
+            | Self::Mode(c)
+            | Self::Dropdown(c)
+            | Self::Button(c)
+            | Self::Expand(c)
+            | Self::Picker(c)
+            | Self::Value(c)
+            | Self::ValueIcon(c) => Some(c),
+        }
+    }
+
+    pub fn anchor(control: ControlId) -> String {
+        format!("{PREFIX}{}_anchor", control.0)
     }
 
     pub fn from_path(path: &[String]) -> Option<Self> {
@@ -108,6 +140,9 @@ mod tests {
             Hit::Dropdown(c),
             Hit::Button(c),
             Hit::Expand(c),
+            Hit::Picker(c),
+            Hit::Value(c),
+            Hit::ValueIcon(c),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }

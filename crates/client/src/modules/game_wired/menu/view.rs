@@ -374,7 +374,7 @@ impl View {
             }
             Listener::CreateBubble => {
                 let room = env.room_id();
-                with_tab!(self, TabId::Inspection, |n| self.inspection.open_create_bubble(n, list, room, env.history))
+                with_tab!(self, TabId::Inspection, |n| self.inspection.open_create_bubble(n, list, room, &env.ctx.state.wired_variable_history))
             }
             Listener::Owners | Listener::Holder | Listener::HolderBubble | Listener::Editor => {}
         }
@@ -609,7 +609,10 @@ impl View {
                     Some(InspectionAction::CreateBubble) => self.requests.push((Listener::CreateBubble, true)),
                     Some(InspectionAction::NeedVariables { refresh }) => self.requests.push((Listener::Inspection, refresh)),
                     Some(InspectionAction::FocusValue(text)) => self.focus = Some(Focusing::Value(text)),
-                    Some(InspectionAction::Created(v)) => env.history.add(env.room_id(), &v),
+                    Some(InspectionAction::Created(v)) => {
+                        let room = env.room_id();
+                        env.history().add(room, &v);
+                    }
                     None => {}
                 }
                 if path.iter().any(|p| p == "input_field_region" || p == crate::wired_varpick::INPUT)
