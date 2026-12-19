@@ -7,12 +7,15 @@ use crate::context_fade::ContextFade;
 
 pub const PET_OFFSET: i32 = 4;
 const HEIGHT: i32 = 39;
+const FRIEND_COLOR: u32 = 0xFF9D_BF5A;
+const FRIEND_FADE_DELAY_MS: f64 = 8000.0;
 const BORDER: &str = "border";
 const NAME: &str = "name";
 
 pub struct NameTag {
     pub window: Window,
     pub index: i32,
+    pub user_id: i32,
     pub clearance: i32,
     pub anchor: Anchor,
     fade: ContextFade,
@@ -20,6 +23,7 @@ pub struct NameTag {
 
 pub struct Shown<'a> {
     pub index: i32,
+    pub user_id: i32,
     pub name: &'a str,
     pub kind: UnitKind,
     pub own: bool,
@@ -34,7 +38,14 @@ impl NameTag {
         resize_height(&mut window, HEIGHT);
         super::view::relationship_icon(&mut window, shown.relationship);
         let clearance = if shown.kind == UnitKind::Pet { PET_OFFSET } else { AVATAR_OFFSET };
-        Self { window, index: shown.index, clearance, anchor: Anchor::default(), fade: ContextFade::new(now_ms, !shown.own) }
+        let fade = ContextFade::new(now_ms, !shown.own);
+        Self { window, index: shown.index, user_id: shown.user_id, clearance, anchor: Anchor::default(), fade }
+    }
+
+    pub fn friend(mut self) -> Self {
+        self.window.root.colorize(FRIEND_COLOR);
+        self.fade = self.fade.with_delay(FRIEND_FADE_DELAY_MS);
+        self
     }
 
     pub fn blend(&self, now_ms: f64) -> f64 {
@@ -57,7 +68,7 @@ mod tests {
 
     #[test]
     fn only_other_avatars_fade_after_the_delay() {
-        let shown = |own| Shown { index: 1, name: "Ana", kind: UnitKind::User, own, relationship: 0 };
+        let shown = |own| Shown { index: 1, user_id: 7, name: "Ana", kind: UnitKind::User, own, relationship: 0 };
         let other = NameTag::new(&Node::default(), shown(false), 1000.0);
         assert_eq!(other.blend(3000.0), 1.0);
         assert_eq!(other.blend(4250.0), 0.5);
@@ -67,8 +78,17 @@ mod tests {
     }
 
     #[test]
+    fn friend_names_are_green_and_stay_longer() {
+        let shown = Shown { index: 3, user_id: 9, name: "Leo", kind: UnitKind::User, own: false, relationship: 0 };
+        let tag = NameTag::new(&Node::default(), shown, 0.0).friend();
+        assert_eq!(tag.window.root.color, Some(FRIEND_COLOR));
+        assert_eq!(tag.blend(7000.0), 1.0);
+        assert_eq!(tag.blend(8250.0), 0.5);
+    }
+
+    #[test]
     fn pets_rest_closer_to_their_head() {
-        let pet = NameTag::new(&Node::default(), Shown { index: 2, name: "Rex", kind: UnitKind::Pet, own: false, relationship: 0 }, 0.0);
+        let pet = NameTag::new(&Node::default(), Shown { index: 2, user_id: 8, name: "Rex", kind: UnitKind::Pet, own: false, relationship: 0 }, 0.0);
         assert_eq!(pet.clearance, PET_OFFSET);
     }
 }

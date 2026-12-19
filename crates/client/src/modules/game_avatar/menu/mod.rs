@@ -1,5 +1,6 @@
 use crate::context_anchor as anchor;
 mod bot;
+mod friends;
 mod info;
 mod name;
 mod own;
@@ -16,7 +17,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     BotSkill, BotSkillListUpdate,
     AmbassadorAlert, AssignRights, BanUserWithDuration, GetExtendedProfile, IgnoreUser, KickUser, MuteUser, OpenTrading, PassCarryItem,
-    RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, parse_guest_room_result,
+    RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, parse_guest_room_result, parse_units,
 };
 use proto::wire::Reader;
 use ui::window::Window;
@@ -73,6 +74,7 @@ pub struct AvatarMenu {
     minimized_own_menu: bool,
     sign_icons: [Option<render::Quad>; SIGN_ICONS.len()],
     name_tag: Option<name::NameTag>,
+    friend_names: friends::FriendNames,
     hovered: Option<i32>,
     pet: Option<pet_menu::PetMenu>,
     pet_armed: bool,
@@ -82,7 +84,7 @@ impl ModuleDef<Client> for AvatarMenu {
     const MANIFEST: Manifest = Manifest::new("game_avatar_menu").views(views::VIEWS)
         .describe("Avatar context menus for the own user and other users")
         .deps(&["game_avatar"])
-        .packets(&["GetGuestRoomResult", "BotSkillListUpdate", "BotForceOpenContextMenu", "PetInfo", "PetStatusUpdate", "PetLevelUpdate"])
+        .packets(&["GetGuestRoomResult", "Users", "UserRemove", "BotSkillListUpdate", "BotForceOpenContextMenu", "PetInfo", "PetStatusUpdate", "PetLevelUpdate"])
         .layer(90);
 }
 
@@ -220,6 +222,9 @@ impl AvatarMenu {
         }
         if self.kind == Kind::User {
             self.info = self.peer_info(ctx, index).unwrap_or_default();
+            if let Some(unit) = ctx.state.units.get(index) {
+                self.friend_names.menu_opened(unit.info.web_id);
+            }
         }
         self.configure(ctx);
     }
@@ -474,6 +479,17 @@ impl Module<Client> for AvatarMenu {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "GetGuestRoomResult" => self.remember(ctx, r),
+            "Users" => {
+                if let Ok(units) = parse_units(r) {
+                    let now = ctx.time() * 1000.0;
+                    self.friend_names.arrived(ctx.state, &units, now);
+                }
+            }
+            "UserRemove" => {
+                if let Some(index) = r.str().ok().and_then(|s| s.trim().parse().ok()) {
+                    self.friend_names.left(index);
+                }
+            }
             "BotSkillListUpdate" => {
                 if let Ok(update) = BotSkillListUpdate::parse(r) {
                     self.skills(ctx, update);
@@ -504,6 +520,9 @@ impl Module<Client> for AvatarMenu {
                 self.deferred = None;
                 self.name_tag = None;
                 self.hovered = None;
+                if matches!(event, Event::RoomEntered { .. }) {
+                    self.friend_names.clear();
+                }
                 self.close(ctx);
             }
             Event::Hover { x, y } => {
@@ -523,6 +542,8 @@ impl Module<Client> for AvatarMenu {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let now = ctx.time() * 1000.0;
+        self.friend_names.draw(ctx.state, frame, now);
         self.draw_name(ctx, frame);
         if self.unit.is_some_and(|i| ctx.state.units.get(i).is_none()) {
             self.close(ctx);
