@@ -363,7 +363,11 @@ impl UserStand {
         if self.kind != Kind::User {
             return;
         }
-        if has("profile_link") || has("avatar_image_profile_link") {
+        if has(GROUP_BADGE) {
+            if let Some(group_id) = ctx.state.units.get(self.index).map(|u| u.info.group_id).filter(|id| *id >= 0) {
+                ctx.emit(Event::ShowGroupBadgeInfo { group_id });
+            }
+        } else if has("profile_link") || has("avatar_image_profile_link") {
             ctx.post(&GetExtendedProfile { user_id: self.user_id, open: true });
         } else if let Some(status) = user_view::relationship_link(&path) {
             if let Some(friend) = self.relationships.as_ref().and_then(|r| r.get(status)) {
