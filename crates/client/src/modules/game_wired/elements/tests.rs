@@ -2,7 +2,7 @@ use super::*;
 use super::super::form::Control;
 use proto::messages::{InputSources, Specifics, WiredContext};
 
-fn def(code: i32, ints: Vec<i32>, text: &str, specifics: Specifics) -> WiredDefinition {
+pub fn def(code: i32, ints: Vec<i32>, text: &str, specifics: Specifics) -> WiredDefinition {
     WiredDefinition {
         furni_limit: 5,
         stuff_ids: vec![],

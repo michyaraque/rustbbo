@@ -1,7 +1,5 @@
-use proto::messages::GroupEntry;
-
 use super::super::super::controls::{NumberInput, TextInput};
-use super::super::super::form::{Block, Caption, Control, ControlId, DropdownOption, Form, Radio, RadioItem, section};
+use super::super::super::form::{Block, Control, ControlId, Form, Radio, RadioItem, section};
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, checks, number, number_value, p, radio_value, set_checked, set_number, set_radio, usage_info};
@@ -246,67 +244,3 @@ impl Logic for LinkSpeaker {
         vec![i32::from(checked(form, self.payloads, 0)), i32::from(checked(form, self.payloads, 1))]
     }
 }
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GroupSelection {
-    selection: ControlId,
-    group: ControlId,
-    selected_group: i32,
-}
-
-impl GroupSelection {
-    fn init_guilds(&self, form: &mut Form, guilds: &[GroupEntry]) {
-        let options = guilds.iter().map(|g| DropdownOption::new(g.group_id, Caption::Raw(g.name.clone()))).collect();
-        if let Some(d) = form.dropdown_mut(self.group) {
-            d.reinit(options, self.selected_group);
-        }
-    }
-}
-
-macro_rules! group_selection {
-    ($name:ident) => {
-        #[derive(Debug, Clone, PartialEq, Eq)]
-        pub struct $name(GroupSelection);
-
-        impl Logic for $name {
-            fn build(form: &mut Form) -> Self {
-                let mut dropdown = super::super::super::form::Dropdown::new(super::super::super::form::DropdownWidth::Flexible);
-                dropdown.reinit(Vec::new(), -1);
-                let group = form.add(Control::Dropdown(dropdown));
-                let mut certain = RadioItem::text(1, p("grouptype.1"));
-                certain.under = Some(Block::Control(group));
-                let selection = form.add(Control::Radio(Radio::grid(vec![RadioItem::text(0, p("grouptype.0")), certain], 1)));
-                form.blocks.push(section(p("groupselection"), Block::Control(selection)));
-                Self(GroupSelection { selection, group, selected_group: -1 })
-            }
-
-            fn edit_start(&mut self, def: &Def, form: &mut Form) {
-                self.0.selected_group = if def.string().is_empty() { -1 } else { def.string().trim().parse().unwrap_or(-1) };
-                self.0.init_guilds(form, def.context.guilds);
-                set_radio(form, self.0.selection, i32::from(!def.string().is_empty()));
-            }
-
-            fn int_params(&self, _form: &Form) -> Vec<i32> {
-                Vec::new()
-            }
-
-            fn string_param(&self, form: &Form) -> String {
-                if radio_value(form, self.0.selection) != 1 {
-                    return String::new();
-                }
-                form.dropdown(self.0.group).filter(|d| d.index().is_some()).map(|d| d.selected.to_string()).unwrap_or_default()
-            }
-
-            fn wants_guilds(&self) -> bool {
-                true
-            }
-
-            fn guilds(&mut self, form: &mut Form, guilds: &[GroupEntry]) {
-                self.0.init_guilds(form, guilds);
-            }
-        }
-    };
-}
-
-group_selection!(ActorIsGroupMember);
-group_selection!(UsersInGroup);
