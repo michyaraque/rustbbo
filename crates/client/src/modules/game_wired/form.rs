@@ -28,11 +28,12 @@ pub struct RadioItem {
     pub caption: Caption,
     pub icon: Option<&'static str>,
     pub new_line: bool,
+    pub under: Option<Block>,
 }
 
 impl RadioItem {
     pub fn text(id: i32, caption: Caption) -> Self {
-        Self { id, caption, icon: None, new_line: false }
+        Self { id, caption, icon: None, new_line: false, under: None }
     }
 }
 
@@ -69,6 +70,7 @@ pub struct Checks {
     pub under: Vec<Option<Block>>,
     pub icons: Vec<Option<String>>,
     pub columns: usize,
+    pub last_toggled: Option<i32>,
 }
 
 impl Checks {
@@ -79,7 +81,7 @@ impl Checks {
         let disabled = vec![false; options.len()];
         let under = vec![None; options.len()];
         let icons = vec![None; options.len()];
-        Self { options, selected, disabled, under, icons, columns: 1 }
+        Self { options, selected, disabled, under, icons, columns: 1, last_toggled: None }
     }
 
     pub fn with_under(mut self, id: i32, block: Block) -> Self {
@@ -507,6 +509,11 @@ impl Form {
             }
             Block::Control(id) => {
                 out.push(*id);
+                if let Some(r) = self.radio(*id)
+                    && let Some(under) = r.items.iter().find(|i| i.id == r.selected).and_then(|i| i.under.as_ref())
+                {
+                    self.collect_enabled(under, out);
+                }
                 if let Some(c) = self.checks(*id) {
                     for (i, under) in c.under.iter().enumerate() {
                         if let Some(b) = under.as_ref().filter(|_| c.selected[i] && !c.disabled[i]) {

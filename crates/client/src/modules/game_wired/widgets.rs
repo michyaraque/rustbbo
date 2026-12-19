@@ -286,7 +286,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         at(node, 0, 0)
     }
 
-    fn radio(&mut self, id: ControlId, radio: &Radio, e: i32) -> Node {
+    fn radio(&mut self, id: ControlId, radio: &'a Radio, e: i32) -> Node {
         let columns = radio.columns.max(1) as i32;
         let spacing = s::GENERIC_HORIZONTAL_SPACING;
         let cell = (e - (columns - 1) * spacing) / columns;
@@ -302,7 +302,16 @@ impl<'a, E: Env> Layouter<'a, E> {
             let icon = item.icon.map(|name| self.icon(name));
             let caption = self.localize(&item.caption);
             let width = if columns > 1 && item.new_line { cell.max(e - column * cell - column * spacing) } else { cell };
-            let node = self.option(button, icon, &caption, &RADIO_OPTION, width, i + 1 == count);
+            let line = self.option_line(button, icon, &caption, &RADIO_OPTION, width);
+            let mut rows_in = vec![line];
+            if let Some(block) = item.under.as_ref() {
+                let mut under = at(self.block(block, width - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
+                if item.id != radio.selected {
+                    crate::windows::disable_section(&mut under, true);
+                }
+                rows_in.push(under);
+            }
+            let node = self.option_box(rows_in, width, i + 1 == count);
             if column == 0 {
                 rows.push(Vec::new());
             }
@@ -332,11 +341,6 @@ impl<'a, E: Env> Layouter<'a, E> {
         node.vars.insert("stretched_y".into(), "false".into());
         node.vars.insert("fit_size_to_contents".into(), "true".into());
         node
-    }
-
-    fn option(&mut self, button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32, last: bool) -> Node {
-        let line = self.option_line(button, icon, caption, style, e);
-        self.option_box(vec![line], e, last)
     }
 
     fn option_box(&mut self, mut rows: Vec<Node>, e: i32, last: bool) -> Node {

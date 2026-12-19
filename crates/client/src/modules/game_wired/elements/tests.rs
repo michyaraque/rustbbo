@@ -153,3 +153,36 @@ fn unlimited_score_hides_the_times_slider() {
     let hidden = form.blocks.iter().filter(|b| form.is_hidden(b)).count();
     assert_eq!(hidden, 1);
 }
+
+#[test]
+fn second_batch_reads_back_what_it_was_given() {
+    let cases: &[(WiredKind, i32, &[i32], &str)] = &[
+        (WiredKind::Action, 24, &[1127], "Robot"),
+        (WiredKind::Action, 24, &[5], ""),
+        (WiredKind::Action, 30, &[1, 0], ""),
+        (WiredKind::Action, 48, &[1], ""),
+        (WiredKind::Action, 59, &[], "track_a"),
+        (WiredKind::Condition, 25, &[1500], ""),
+        (WiredKind::Condition, 26, &[2], "Someone"),
+        (WiredKind::Condition, 26, &[4], ""),
+        (WiredKind::Condition, 35, &[20, 3, 1, 2], ""),
+        (WiredKind::Condition, 38, &[1, 40, 2], ""),
+        (WiredKind::Condition, 44, &[12, 1], ""),
+    ];
+    for &(kind, code, ints, text) in cases {
+        let (params, string, _, _) = round_trip(kind, code, ints.to_vec(), text);
+        assert_eq!((params.as_slice(), string.as_str()), (ints, text), "{kind:?} {code}");
+    }
+}
+
+#[test]
+fn track_ids_drop_tabs_and_hand_items_can_be_captured() {
+    let (_, string, _, _) = round_trip(WiredKind::Action, 59, vec![], "a\tb");
+    assert_eq!(string, "ab");
+    let (_, _, mut form, mut element) = round_trip(WiredKind::Condition, 25, vec![2], "");
+    let Element::Custom(custom) = &mut element else { panic!() };
+    let capture = ControlId(1);
+    assert_eq!(custom.pressed(&mut form, capture), custom::Request::CaptureHandItem);
+    custom.captured(&mut form, custom::Captured::HandItem(44));
+    assert_eq!(custom.int_params(&form), vec![44]);
+}

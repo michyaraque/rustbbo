@@ -16,7 +16,8 @@ impl Wired {
         if let Some(control) = editor.form.control_mut(id) {
             f(control);
         }
-        editor.element.changed(&mut editor.form, Some(id));
+        let request = editor.element.changed(&mut editor.form, Some(id));
+        self.requests.push(request);
         self.dirty = true;
     }
 
@@ -81,7 +82,8 @@ impl Wired {
             }
             _ => return None,
         };
-        editor.element.changed(&mut editor.form, Some(id));
+        let request = editor.element.changed(&mut editor.form, Some(id));
+        self.requests.push(request);
         self.dirty = true;
         (accepted != text).then_some(accepted)
     }
@@ -187,11 +189,17 @@ impl Wired {
                 return;
             }
             let path = c.window.hit(x, y).unwrap_or_default();
+            let undo = c.undo;
             if path.iter().any(|p| p == CONFIRM_OK) {
                 self.confirm = None;
-                self.confirmed(ctx);
+                if undo.is_none() {
+                    self.confirmed(ctx);
+                }
             } else if path.iter().any(|p| CONFIRM_CANCEL.contains(&p.as_str())) {
                 self.confirm = None;
+                if let Some((id, option)) = undo {
+                    self.uncheck(id, option);
+                }
             }
             return;
         }
@@ -252,6 +260,7 @@ impl Wired {
                 {
                     let on = checks.get(option);
                     checks.set(option, !on);
+                    checks.last_toggled = Some(option);
                 }
             }),
             Hit::Input(id) | Hit::Number(id) | Hit::Value(id) => self.focus(ctx, id),
@@ -285,11 +294,9 @@ impl Wired {
             Hit::Dropdown(id) => self.open_dropdown(ctx, id),
             Hit::Button(id) => {
                 if let Some(editor) = self.editor.as_mut() {
-                    let link = editor.element.pressed(&mut editor.form, id);
+                    let request = editor.element.pressed(&mut editor.form, id);
+                    self.requests.push(request);
                     self.dirty = true;
-                    if let Some(link) = link {
-                        ctx.emit(crate::host::Event::ClientLink(link.into()));
-                    }
                 }
             }
             Hit::Expand(id) => self.with_control(id, |c| {

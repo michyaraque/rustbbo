@@ -2,7 +2,7 @@ use super::super::super::controls::{Converter, NumberInput};
 use super::super::super::form::{Block, Caption, ControlId, Form, List, Text, section};
 use super::super::super::style::NAMED_INPUT_OFFSET;
 use super::{
-    Def, Logic, checked, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
+    Def, Logic, Request, checked, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
     set_number, set_radio, set_slider, set_text, slider, slider_value, text, usage_info,
 };
 
@@ -232,10 +232,11 @@ impl Logic for OverrideHeight {
         vec![slider_value(form, self.height), radio_value(form, self.kind)]
     }
 
-    fn changed(&mut self, form: &mut Form, control: ControlId) {
+    fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
         if control == self.kind {
             self.refresh(form);
         }
+        Request::None
     }
 }
 
@@ -325,5 +326,157 @@ impl Logic for MoveAsGroup {
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
         vec![i32::from(self.users), number_value(form, self.x), number_value(form, self.y)]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SendSignal {
+    options: ControlId,
+}
+
+impl Logic for SendSignal {
+    fn build(form: &mut Form) -> Self {
+        let options = checks(form, vec![(0, p("signal.split_furni")), (1, p("signal.split_users"))]);
+        form.blocks.push(section(p("signal.send_options"), Block::Control(options)));
+        Self { options }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_checked(form, self.options, 0, def.flag(0));
+        set_checked(form, self.options, 1, def.flag(1));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![i32::from(checked(form, self.options, 0)), i32::from(checked(form, self.options, 1))]
+    }
+
+    fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
+        let Some(option) = (control == self.options).then(|| form.checks(control).and_then(|c| c.last_toggled)).flatten() else {
+            return Request::None;
+        };
+        if !checked(form, control, option) {
+            return Request::None;
+        }
+        Request::Confirm {
+            title: "${wiredfurni.params.signal_warning.title}",
+            body: "${wiredfurni.params.signal_warning.desc}",
+            undo: (control, option),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CancelTransaction {
+    criteria: ControlId,
+}
+
+impl Logic for CancelTransaction {
+    fn build(form: &mut Form) -> Self {
+        let criteria =
+            radio(form, &[(0, p("cancel_transaction.match_criteria.0")), (1, p("cancel_transaction.match_criteria.1"))], 1);
+        form.blocks.extend([
+            usage_info("wiredfurni.params.cancel_transaction.usage_info"),
+            section(p("cancel_transaction.match_criteria"), Block::Control(criteria)),
+        ]);
+        Self { criteria }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_radio(form, self.criteria, def.int(0));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![radio_value(form, self.criteria)]
+    }
+}
+
+const TRACK_ID_LENGTH: usize = 100;
+const TRACK_ID_RESTRICT: &str = "^\t";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResetRewardTrack {
+    track: ControlId,
+}
+
+impl Logic for ResetRewardTrack {
+    fn build(form: &mut Form) -> Self {
+        let track = input(form, TRACK_ID_LENGTH, None);
+        if let Some(t) = form.input_mut(track) {
+            t.restrict = Some(TRACK_ID_RESTRICT);
+        }
+        let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key("wiredfurni.params.reward_track.track_id")) };
+        let row = List::line(vec![Block::Text(label), Block::Control(track)]);
+        form.blocks.push(section(p("reward_track.reset.track"), Block::List(row)));
+        Self { track }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_text(form, self.track, def.string());
+    }
+
+    fn int_params(&self, _form: &Form) -> Vec<i32> {
+        Vec::new()
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        text(form, self.track)
+    }
+}
+
+const BOT_HAND_ITEMS: [i32; 11] = [0, 2, 5, 7, 8, 9, 10, 27, 1126, 1127, 1128];
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotGiveHandItem {
+    usage: ControlId,
+    name: ControlId,
+    item: ControlId,
+    capture: ControlId,
+}
+
+impl Logic for BotGiveHandItem {
+    fn build(form: &mut Form) -> Self {
+        let usage = checks(form, vec![(0, p("bot.usage"))]);
+        let name = input(form, BOT_NAME_LENGTH, Some(BOT_NAME_TOOLTIP));
+        let item = super::hand_items(form, &BOT_HAND_ITEMS);
+        let capture = form.add(super::super::super::form::Control::Button(p("capture.handitem")));
+        form.blocks.extend([
+            section(p("bot.name"), Block::List(List::vertical(vec![Block::Control(usage), Block::Control(name)]))),
+            section(p("handitem"), Block::List(List::vertical(vec![Block::Control(item), Block::Control(capture)]))),
+        ]);
+        Self { usage, name, item, capture }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        let used = !def.string().is_empty();
+        set_text(form, self.name, def.string());
+        set_checked(form, self.usage, 0, used);
+        form.set_visible(self.name, used);
+        super::select_hand_item(form, self.item, def.int(0));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        let item = dropdown_value(form, self.item);
+        vec![if item == -1 { 0 } else { item }]
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        if checked(form, self.usage, 0) { text(form, self.name) } else { String::new() }
+    }
+
+    fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
+        if control == self.usage {
+            let used = checked(form, self.usage, 0);
+            form.set_visible(self.name, used);
+        }
+        Request::None
+    }
+
+    fn pressed(&mut self, _form: &mut Form, control: ControlId) -> Request {
+        if control == self.capture { Request::CaptureHandItem } else { Request::None }
+    }
+
+    fn captured(&mut self, form: &mut Form, value: super::Captured) {
+        let super::Captured::HandItem(item) = value;
+        super::select_hand_item(form, self.item, item);
     }
 }

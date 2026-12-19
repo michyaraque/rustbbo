@@ -132,7 +132,7 @@ fn build_field(form: &mut Form, field: &Field) -> ControlId {
         Field::Radio { title, options, columns, default, .. } => {
             let items = options
                 .iter()
-                .map(|o| RadioItem { id: o.id, caption: Caption::key(o.caption), icon: o.icon, new_line: o.new_line })
+                .map(|o| RadioItem { id: o.id, caption: Caption::key(o.caption), icon: o.icon, new_line: o.new_line, under: None })
                 .collect();
             let mut radio = Radio::grid(items, columns);
             radio.select(default);
@@ -212,7 +212,7 @@ impl Element {
         }
     }
 
-    pub fn changed(&mut self, form: &mut Form, control: Option<ControlId>) {
+    pub fn changed(&mut self, form: &mut Form, control: Option<ControlId>) -> custom::Request {
         match self {
             Self::SaysSomething { input, chat_type, .. } => {
                 let all = form.radio(*chat_type).is_some_and(|r| r.selected == SAYS_CHAT_TYPE_ALL);
@@ -223,11 +223,12 @@ impl Element {
             Self::Leaderboard(addon) => addon.changed(form, control),
             Self::Custom(custom) => {
                 if let Some(id) = control {
-                    custom.changed(form, id);
+                    return custom.changed(form, id);
                 }
             }
             _ => {}
         }
+        custom::Request::None
     }
 
     pub fn finalize(&mut self, form: &mut Form, history: &mut crate::wired_varpick::History) {
@@ -238,17 +239,20 @@ impl Element {
         }
     }
 
-    pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> Option<&'static str> {
+    pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> custom::Request {
         match self {
             Self::Leaderboard(addon) => {
                 addon.pressed(form, control);
-                None
+                custom::Request::None
             }
-            Self::Custom(custom) => match custom.pressed(form, control) {
-                custom::Pressed::Link(link) => Some(link),
-                custom::Pressed::None => None,
-            },
-            _ => None,
+            Self::Custom(custom) => custom.pressed(form, control),
+            _ => custom::Request::None,
+        }
+    }
+
+    pub fn captured(&mut self, form: &mut Form, value: custom::Captured) {
+        if let Self::Custom(custom) = self {
+            custom.captured(form, value);
         }
     }
 

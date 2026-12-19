@@ -153,4 +153,10 @@ pub const RULES: &[Spec] = &[
     fields(Selector, 16, &[comparison(1), slider(ALTITUDE, 0, Some(0))]),
     negated(custom(Condition, 12, Kind::WearingEffect), 23),
     custom(Condition, 37, Kind::FacingDirection),
+    custom(Condition, 24, Kind::DateRangeActive),
+    negated(custom(Condition, 25, Kind::HasHandItem), 30),
+    negated(custom(Condition, 26, Kind::TriggererMatches), 27),
+    custom(Condition, 35, Kind::ClockTimeMatches),
+    custom(Condition, 38, Kind::InputSourceQuantity),
+    custom(Condition, 44, Kind::LevelMatches),
 ];

@@ -1,0 +1,62 @@
+use proto::messages::UnitKind;
+use ui::layout::localize;
+use ui::window::Window;
+
+use super::elements::custom::{Captured, Request};
+use super::form::{Control, ControlId};
+use super::{ConfirmDialog, Wired};
+use crate::host::{Ctx, Event};
+
+const DESCRIPTION: &str = "DESCRIPTION";
+
+impl Wired {
+    pub(super) fn serve_requests(&mut self, ctx: &mut Ctx) {
+        for request in std::mem::take(&mut self.requests) {
+            match request {
+                Request::None => {}
+                Request::Link(link) => ctx.emit(Event::ClientLink(link.into())),
+                Request::Confirm { title, body, undo } => self.ask_undo(ctx, title, body, undo),
+                Request::CaptureHandItem => {
+                    let me = ctx.state.me.as_ref().map(|m| m.id);
+                    let carry = ctx
+                        .state
+                        .units
+                        .map
+                        .values()
+                        .find(|u| Some(u.info.web_id) == me && u.info.kind == UnitKind::User)
+                        .and_then(|u| u.carry)
+                        .map_or(0, |(item, _)| item as i32);
+                    self.capture(Captured::HandItem(carry));
+                }
+            }
+        }
+    }
+
+    fn capture(&mut self, value: Captured) {
+        if let Some(editor) = self.editor.as_mut() {
+            editor.element.captured(&mut editor.form, value);
+            self.dirty = true;
+        }
+    }
+
+    fn ask_undo(&mut self, ctx: &mut Ctx, title: &str, body: &str, undo: (ControlId, i32)) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let texts = &boot.gamedata.texts;
+        let mut root = boot.content.ui.confirm.root.clone();
+        root.set_caption(&localize(title, |k| texts.get(k)));
+        if let Some(summary) = root.find_tag_mut(DESCRIPTION) {
+            summary.caption = localize(body, |k| texts.get(k));
+        }
+        let mut window = Window::new(root);
+        window.arrange();
+        self.confirm = Some(ConfirmDialog { window, placed: false, undo: Some(undo) });
+    }
+
+    pub(super) fn uncheck(&mut self, id: ControlId, option: i32) {
+        let Some(editor) = self.editor.as_mut() else { return };
+        if let Some(Control::Checks(c)) = editor.form.control_mut(id) {
+            c.set(option, false);
+        }
+        self.dirty = true;
+    }
+}

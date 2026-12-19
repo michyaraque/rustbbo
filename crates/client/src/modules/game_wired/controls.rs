@@ -390,15 +390,27 @@ pub struct TextInput {
     pub placeholder: Option<String>,
     pub show_limit: bool,
     pub tooltip: Option<String>,
+    pub restrict: Option<&'static str>,
 }
 
 impl TextInput {
     pub fn new(max_chars: usize) -> Self {
-        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None }
+        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None, restrict: None }
+    }
+
+    fn allows(&self, c: char) -> bool {
+        match self.restrict {
+            Some(r) => match r.strip_prefix('^') {
+                Some(excluded) => !excluded.contains(c),
+                None => r.contains(c),
+            },
+            None => true,
+        }
     }
 
     pub fn set(&mut self, text: &str) {
-        self.text = if self.max_chars > 0 { text.chars().take(self.max_chars).collect() } else { text.to_string() };
+        let allowed = text.chars().filter(|&c| self.allows(c));
+        self.text = if self.max_chars > 0 { allowed.take(self.max_chars).collect() } else { allowed.collect() };
     }
 
     pub fn warn(&self) -> bool {
