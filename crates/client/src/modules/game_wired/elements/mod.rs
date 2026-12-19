@@ -138,7 +138,7 @@ fn build_field(form: &mut Form, field: &Field) -> ControlId {
         Field::Radio { title, options, columns, default, .. } => {
             let items = options
                 .iter()
-                .map(|o| RadioItem { id: o.id, caption: Caption::key(o.caption), icon: o.icon, new_line: o.new_line, under: None })
+                .map(|o| RadioItem { id: o.id, caption: Caption::key(o.caption), icon: o.icon, new_line: o.new_line, under: None, beside: None })
                 .collect();
             let mut radio = Radio::grid(items, columns);
             radio.select(default);

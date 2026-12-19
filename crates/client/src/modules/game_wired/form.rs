@@ -30,11 +30,12 @@ pub struct RadioItem {
     pub icon: Option<&'static str>,
     pub new_line: bool,
     pub under: Option<Block>,
+    pub beside: Option<Block>,
 }
 
 impl RadioItem {
     pub fn text(id: i32, caption: Caption) -> Self {
-        Self { id, caption, icon: None, new_line: false, under: None }
+        Self { id, caption, icon: None, new_line: false, under: None, beside: None }
     }
 }
 
@@ -560,10 +561,10 @@ impl Form {
             }
             Block::Control(id) => {
                 out.push(*id);
-                if let Some(r) = self.radio(*id)
-                    && let Some(under) = r.items.iter().find(|i| i.id == r.selected).and_then(|i| i.under.as_ref())
-                {
-                    self.collect_enabled(under, out);
+                if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {
+                    for extra in item.under.iter().chain(&item.beside) {
+                        self.collect_enabled(extra, out);
+                    }
                 }
                 if let Some(c) = self.checks(*id) {
                     for (i, under) in c.under.iter().enumerate() {

@@ -166,4 +166,11 @@ pub const RULES: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Addon, 13, Kind::UserVariableFilter) },
     Spec { force_hide_pick_furni: true, ..custom(Selector, 17, Kind::FurniWithVariable) },
     Spec { force_hide_pick_furni: true, ..custom(Selector, 18, Kind::UsersWithVariable) },
+    Spec { force_hide_pick_furni: true, ..custom(Addon, 10, Kind::FurniSelectorFilter) },
+    Spec { force_hide_pick_furni: true, ..custom(Addon, 11, Kind::UserSelectorFilter) },
+    custom(Selector, 11, Kind::UsersByName),
+    custom(Selector, 14, Kind::UsersWithHandItem),
+    custom(Selector, 19, Kind::RemoteSelector),
+    Spec { force_hide_pick_furni: true, ..custom(Condition, 45, Kind::ChestHasAmount) },
+    Spec { force_hide_pick_furni: true, ..custom(Condition, 46, Kind::ChestHasItemTypes) },
 ];

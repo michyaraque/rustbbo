@@ -383,6 +383,11 @@ impl Module<Client> for Wired {
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Submit { ref focus } if focus.is(NAME, pickers::SEARCH) => self.search_submitted(ctx),
+            Event::Submit { ref focus } if focus.is(NAME, FIELD) && self.focused_area() => {
+                if let Some(f) = ctx.state.focus.as_mut() {
+                    f.insert("\r");
+                }
+            }
             Event::Cancel { ref focus } if focus.is(NAME, pickers::SEARCH) => self.hide_picker(ctx),
             _ => {}
         }

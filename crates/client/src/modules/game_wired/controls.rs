@@ -391,11 +391,20 @@ pub struct TextInput {
     pub show_limit: bool,
     pub tooltip: Option<String>,
     pub restrict: Option<&'static str>,
+    pub area: Option<i32>,
 }
 
 impl TextInput {
     pub fn new(max_chars: usize) -> Self {
-        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None, restrict: None }
+        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None, restrict: None, area: None }
+    }
+
+    pub fn area_text(&self) -> String {
+        self.text.replace("\n\r", "\n").replace('\r', "\n")
+    }
+
+    pub fn set_area(&mut self, text: &str) {
+        self.set(&text.replace('\n', "\r"));
     }
 
     fn allows(&self, c: char) -> bool {

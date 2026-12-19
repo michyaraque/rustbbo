@@ -12,7 +12,7 @@ use crate::wired_variables::NO_VARIABLE_ID;
 use crate::wired_varpick::{History, PickFilter, VariablePicker};
 
 const VARIABLE_SELECTION: &str = "wiredfurni.params.variables.variable_selection";
-const GLOBAL_AND_CONTEXT: [i32; 2] = [sources::GLOBAL, sources::CONTEXT];
+pub(super) const GLOBAL_AND_CONTEXT: [i32; 2] = [sources::GLOBAL, sources::CONTEXT];
 const CONTEXT_ONLY: [i32; 1] = [sources::CONTEXT];
 const VARIABLE_TYPE_REFERENCE: i32 = 2;
 const VARIABLE_TYPE_DYNAMIC: i32 = 3;
@@ -22,7 +22,7 @@ const AVAILABILITY_REFERENCE: i32 = 20;
 const AVAILABILITY_REFERENCE_SHARED: i32 = 21;
 const COMPARISONS: [(i32, &str); 6] = [(2, ">"), (5, "\u{2265}"), (1, "="), (3, "\u{2264}"), (0, "<"), (4, "\u{2260}")];
 
-fn long(params: &mut Vec<i32>, value: i32) {
+pub(super) fn long(params: &mut Vec<i32>, value: i32) {
     params.push(if value < 0 { -1 } else { 0 });
     params.push(value);
 }
@@ -31,12 +31,12 @@ fn picker(form: &mut Form) -> ControlId {
     form.add(Control::Variable(Box::new(VariablePicker::new(&Node::default(), 0).with_illumina_style())))
 }
 
-fn comparison(form: &mut Form) -> ControlId {
+pub(super) fn comparison(form: &mut Form) -> ControlId {
     let options: Vec<(i32, Caption)> = COMPARISONS.iter().map(|&(id, c)| (id, Caption::Raw(c.into()))).collect();
     radio(form, &options, COMPARISONS.len())
 }
 
-fn value_section(form: &mut Form, title: Option<&str>, range: (i32, i32), same_holder: bool) -> (ControlId, Block) {
+pub(super) fn value_section(form: &mut Form, title: Option<&str>, range: (i32, i32), same_holder: bool) -> (ControlId, Block) {
     let value = ValueOrVariable::new(range.0, range.1, PickFilter::Any).with_targets(Vec::new(), same_holder);
     let id = form.add(Control::Value(Box::new(value)));
     let block = match title {
@@ -54,11 +54,11 @@ fn picked_id(form: &Form, id: ControlId) -> String {
     form.variable(id).map_or_else(|| NO_VARIABLE_ID.to_string(), VariablePicker::selected_id)
 }
 
-fn value_id(form: &Form, id: ControlId) -> String {
+pub(super) fn value_id(form: &Form, id: ControlId) -> String {
     form.value(id).map_or_else(|| NO_VARIABLE_ID.to_string(), ValueOrVariable::selected_id)
 }
 
-fn value_of(form: &Form, id: ControlId) -> (i32, i32, i32, bool) {
+pub(super) fn value_of(form: &Form, id: ControlId) -> (i32, i32, i32, bool) {
     form.value(id).map_or((OPTION_LITERAL, 0, 0, false), |v| (v.option(), v.number_value(), v.target(), v.reference_on_target()))
 }
 
@@ -68,13 +68,13 @@ fn finalize_picker(form: &mut Form, id: ControlId, history: &mut History) {
     }
 }
 
-fn finalize_value(form: &mut Form, id: ControlId, history: &mut History) {
+pub(super) fn finalize_value(form: &mut Form, id: ControlId, history: &mut History) {
     if let Some(v) = form.value_mut(id) {
         v.finalize_selection(history);
     }
 }
 
-fn init_value(def: &Def, form: &mut Form, id: ControlId, custom: &[i32], init: Init) {
+pub(super) fn init_value(def: &Def, form: &mut Form, id: ControlId, custom: &[i32], init: Init) {
     let configured = sources::merged_options(custom, def.context.context_visible, sources::FURNI);
     if let Some(v) = form.value_mut(id) {
         v.set_configured(configured);

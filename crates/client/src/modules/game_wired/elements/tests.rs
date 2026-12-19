@@ -261,3 +261,26 @@ fn variable_boxes_read_back_their_parameters() {
         assert_eq!((params.as_slice(), &variables), (ints, &ids), "{kind:?} {code}");
     }
 }
+
+#[test]
+fn chest_and_selector_boxes_read_back_their_parameters() {
+    let cases: &[(WiredKind, i32, &[i32], &[&str])] = &[
+        (WiredKind::Addon, 10, &[7, 0, 1], &["n"]),
+        (WiredKind::Addon, 11, &[1, 1, -10], &["13"]),
+        (WiredKind::Selector, 19, &[1, 25], &[]),
+        (WiredKind::Selector, 19, &[0, 0], &[]),
+        (WiredKind::Selector, 14, &[7], &[]),
+        (WiredKind::Condition, 45, &[500, 0, 1, 3], &["n"]),
+        (WiredKind::Condition, 46, &[1, 1, -10, 2], &["13"]),
+        (WiredKind::Action, 45, &[0, 40, 0, 1, 1, 13], &["n"]),
+        (WiredKind::Action, 46, &[1, 1, 0, 1, 0, 2], &["n"]),
+    ];
+    for &(kind, code, ints, ids) in cases {
+        let (params, variables) = variable_round_trip(kind, code, ints, ids);
+        let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+        let expected = if ids.is_empty() { Vec::new() } else { ids };
+        assert_eq!((params.as_slice(), variables), (ints, expected), "{kind:?} {code}");
+    }
+    let (_, names, _, _) = round_trip(WiredKind::Selector, 11, vec![], "Ana\tBea");
+    assert_eq!(names, "Ana\tBea");
+}

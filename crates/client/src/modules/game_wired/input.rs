@@ -113,6 +113,11 @@ impl Wired {
         }
     }
 
+    pub(super) fn focused_area(&self) -> bool {
+        let Some(id) = self.focused else { return false };
+        self.editor.as_ref().and_then(|e| e.form.input(id)).is_some_and(|t| t.area.is_some())
+    }
+
     fn enabled(&self, id: ControlId) -> bool {
         self.editor.as_ref().is_some_and(|e| e.form.enabled_controls().contains(&id))
     }

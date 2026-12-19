@@ -1,4 +1,5 @@
 mod actions;
+mod chests;
 mod conditions;
 mod triggers;
 mod variables;
@@ -171,6 +172,15 @@ customs! {
     FurniWithVariable => variables::FurniWithVariable,
     UsersWithVariable => variables::UsersWithVariable,
     VariableUpdate => variables::VariableUpdate,
+    FurniSelectorFilter => chests::FurniSelectorFilter,
+    UserSelectorFilter => chests::UserSelectorFilter,
+    RemoteSelector => chests::RemoteSelector,
+    UsersWithHandItem => chests::UsersWithHandItem,
+    UsersByName => chests::UsersByName,
+    ChestHasAmount => chests::ChestHasAmount,
+    ChestHasItemTypes => chests::ChestHasItemTypes,
+    GiveCurrencyFromChest => chests::GiveCurrencyFromChest,
+    GiveItemsFromChest => chests::GiveItemsFromChest,
 }
 
 pub fn p(name: &str) -> Caption {
