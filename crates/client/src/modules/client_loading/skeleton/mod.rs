@@ -7,6 +7,7 @@ const ENABLED: &str = "client.loading_skeleton.enabled";
 const PERIOD: f64 = 1.44;
 const DELAY: f64 = 0.15;
 const FADE: f64 = 0.2;
+const REVEAL: f64 = 0.25;
 const COLOR: u32 = 0x808080;
 const LEVELS: [u8; 5] = [16, 26, 36, 46, 56];
 const PRUNE_EVERY: f64 = 1.0;
@@ -37,6 +38,7 @@ impl Module<Client> for LoadingSkeleton {
         let ui = &mut ctx.state.ui;
         ui.placeholder.delay = DELAY;
         ui.placeholder.fade = FADE;
+        ui.placeholder.reveal = REVEAL;
         ui.placeholder.pulse = on.then(|| pulse_at(ui.time));
         if ui.time - self.pruned >= PRUNE_EVERY {
             self.pruned = ui.time;

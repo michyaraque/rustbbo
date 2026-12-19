@@ -379,7 +379,9 @@ impl<'a> WindowPainter<'a> {
             self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
             self.retained(Slot::Window(window.id()), &window.root, window.origin);
             let now = frame.time;
-            self.holes.reveal(self.out, &mut frame.placeholder, now);
+            if self.holes.reveal(self.out, &mut frame.placeholder, now) {
+                self.out.retained.forget(Slot::Window(window.id()).id());
+            }
             self.out.quads.extend_from_slice(self.content);
             window.claim(frame, start..self.out.quads.len());
             if let Some(hint) = frame.tips.shown(window.id(), frame.time).cloned() {
@@ -415,7 +417,9 @@ impl<'a> WindowPainter<'a> {
             self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
             self.retained(Slot::Window(window.id()), &window.root, window.origin);
             let now = frame.time;
-            self.holes.reveal(self.out, &mut frame.placeholder, now);
+            if self.holes.reveal(self.out, &mut frame.placeholder, now) {
+                self.out.retained.forget(Slot::Window(window.id()).id());
+            }
             frame.claim_window(window.id(), window.context, Rect::default(), None, start..self.out.quads.len());
         }
     }
@@ -498,6 +502,7 @@ impl<'a> WindowPainter<'a> {
                             None => Some(sheet),
                         };
                         let Some(tex) = tex else { continue };
+                        let drawn = self.out.quads.len();
                         let color = color.unwrap_or(0xFFFFFF);
                         let finish = |q: Quad| if greyscale { q.greyscale() } else { q };
                         match (source, fit) {
@@ -510,6 +515,7 @@ impl<'a> WindowPainter<'a> {
                                 push(self.out, finish(q), color, &effect);
                             }
                         }
+                        self.holes.shown(drawn..self.out.quads.len(), crate::placeholders::key(asset));
                     }
                     Command::Skeleton { rect, line } => self.holes.lines(self.out, self.text.white, rect, line),
                     Command::Fill { rect, color, effect } => {
