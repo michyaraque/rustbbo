@@ -1,0 +1,361 @@
+<div theme="classic" id="variable_leaderboard_panel" class="absolute skin-3 overflow-visible container" params="on_resize_align_center">
+  <ui-border id="panel_border" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <ui-border id="panel_background" class="skin-5 border" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <ui-shape class="skin-3 shape1" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden radius="4" shape="round_rectangle"/>
+  <span id="title_text" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Leaderboard</span>
+  <ui-region id="choice_toggle" class="skin-3 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+    <ui-icon id="choice_triangle" class="skin-7" tags="#icon" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+  </ui-region>
+  <span id="description_text" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">abc desc 123</span>
+  <ui-shape id="content_bg" class="skin-3 border" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" radius="4" shape="round_rectangle" stroke_color="0xff505050" stroke_thickness="2"/>
+  <div id="headers_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-border class="skin-3 border-2 border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <div class="skin-3 container1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+    <ui-gradient class="skin-3 gradient gradient1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-shape class="skin-3 shape shape2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" radius="3" shape="round_rectangle" stroke_color="0xff9b9b9b" stroke_thickness="1"/>
+    <span id="rank_header" class="skin-3 weight-bold text" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">#</span>
+    <div id="header_template" class="skin-3" params="use_parent_graphic_context">
+      <span id="header_text" class="skin-3 weight-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Column</span>
+    </div>
+  </div>
+  <ui-itemlist id="rows_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <div id="row_template" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <div id="row_background" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <span id="rank_text" class="skin-3 weight-bold text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
+      <ui-region id="profile_region" class="dynamic-button container" params="input_event_processor relative_horizontal_scale_strech">
+        <canvas id="face_bitmap" params="use_parent_graphic_context"/>
+        <span id="username_text" class="skin-3 weight-bold text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Username</span>
+      </ui-region>
+      <span id="data_cell_1" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+      <span id="data_cell_2" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+      <span id="data_cell_3" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+    </div>
+  </ui-itemlist>
+  <span id="body_state_text" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  <div id="pager_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+    <ui-border class="skin-3 border-2 border2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-gradient class="skin-3 gradient gradient2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-shape class="skin-3 shape shape3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" radius="3" shape="round_rectangle" stroke_color="0xff9b9b9b" stroke_thickness="1"/>
+    <button id="previous_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">&lt;</button>
+    <span id="page_text" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Page 1 / 1</span>
+    <button id="next_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">&gt;</button>
+  </div>
+  <ui-border id="choice_dropdown" class="skin-2" params="relative_horizontal_scale_move" hidden>
+    <ui-itemlist id="choice_list" class="skin-3" params="use_parent_graphic_context">
+      <ui-region id="choice_template" class="skin-3 dynamic-button">
+        <ui-icon id="choice_selection" class="skin-8" params="use_parent_graphic_context" hidden/>
+        <span id="choice_text" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Variable</span>
+        <span id="selected_choice_text" class="skin-3 weight-bold text" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">Variable</span>
+      </ui-region>
+    </ui-itemlist>
+  </ui-border>
+</div>
+
+<style>
+.container {
+  --color: #00000000;
+}
+
+.border {
+  --color: #25252500;
+}
+
+.border-2 {
+  --color: #fafafa00;
+}
+
+.gradient {
+  opacity: 0.5;
+}
+
+.shape {
+  --color: #c8c8c800;
+}
+
+.text {
+  color: #202020;
+}
+
+.text-2 {
+  color: #ffffff;
+}
+
+#variable_leaderboard_panel {
+  width: 460px;
+  height: 400px;
+}
+
+#panel_border {
+  width: 460px;
+  height: 400px;
+}
+
+#panel_background {
+  left: 4px;
+  top: 4px;
+  width: 452px;
+  height: 392px;
+}
+
+.shape1 {
+  left: 8px;
+  top: 8px;
+  width: 444px;
+  height: 47px;
+  --color: #2d2d2d00;
+}
+
+#title_text {
+  left: 16px;
+  top: 10px;
+  width: 410px;
+  height: 24px;
+  font-size: 17px;
+  color: #ffffff;
+}
+
+#choice_toggle {
+  left: 429px;
+  top: 9px;
+  width: 20px;
+  height: 25px;
+}
+
+#choice_triangle {
+  left: 5px;
+  top: 10px;
+  width: 10px;
+  height: 5px;
+}
+
+#description_text {
+  left: 16px;
+  top: 36px;
+  width: 428px;
+  height: 18px;
+  font-size: 11px;
+  color: #cfcfcf;
+}
+
+#content_bg {
+  left: 5px;
+  top: 59px;
+  width: 450px;
+  height: 336px;
+}
+
+#headers_container {
+  left: 10px;
+  top: 63px;
+  width: 440px;
+  height: 27px;
+}
+
+.border1 {
+  width: 440px;
+  height: 27px;
+}
+
+.container1 {
+  top: 19px;
+  width: 440px;
+  height: 8px;
+  background-color: #fafafaff;
+}
+
+.gradient1 {
+  top: 2px;
+  width: 440px;
+  height: 25px;
+}
+
+.shape2 {
+  left: 2px;
+  top: 2px;
+  width: 436px;
+  height: 23px;
+}
+
+#rank_header {
+  top: 5px;
+  width: 38px;
+  height: 17px;
+}
+
+#header_template {
+  left: 38px;
+  width: 100px;
+  height: 27px;
+}
+
+#header_text {
+  top: 5px;
+  width: 100px;
+  height: 17px;
+}
+
+#rows_list {
+  left: 10px;
+  top: 92px;
+  width: 440px;
+  height: 250px;
+}
+
+#row_template {
+  width: 440px;
+  height: 25px;
+}
+
+#row_background {
+  width: 440px;
+  height: 25px;
+  background-color: #1c1c1cff;
+}
+
+#rank_text {
+  top: 4px;
+  width: 38px;
+  height: 17px;
+}
+
+#profile_region {
+  left: 38px;
+  width: 160px;
+  height: 25px;
+}
+
+#face_bitmap {
+  left: 3px;
+  top: 1px;
+  width: 24px;
+  height: 24px;
+}
+
+#username_text {
+  left: 31px;
+  top: 4px;
+  width: 126px;
+  height: 18px;
+}
+
+#data_cell_1 {
+  left: 198px;
+  top: 4px;
+  width: 78px;
+  height: 4px;
+}
+
+#data_cell_2 {
+  left: 280px;
+  top: 4px;
+  width: 78px;
+  height: 4px;
+}
+
+#data_cell_3 {
+  left: 362px;
+  top: 4px;
+  width: 78px;
+  height: 4px;
+}
+
+#body_state_text {
+  left: 10px;
+  top: 92px;
+  width: 440px;
+  height: 4px;
+  font-size: 13px;
+  color: #dddddd;
+}
+
+#pager_container {
+  left: 10px;
+  top: 347px;
+  width: 440px;
+  height: 42px;
+}
+
+.border2 {
+  width: 440px;
+  height: 42px;
+}
+
+.gradient2 {
+  top: 2px;
+  width: 440px;
+  height: 40px;
+}
+
+.shape3 {
+  left: 2px;
+  top: 2px;
+  width: 436px;
+  height: 38px;
+}
+
+#previous_button {
+  left: 12px;
+  top: 9px;
+  width: 27px;
+  height: 25px;
+}
+
+#page_text {
+  left: 50px;
+  top: 12px;
+  width: 340px;
+  height: 18px;
+  font-size: 13px;
+  color: #303030;
+}
+
+#next_button {
+  left: 400px;
+  top: 9px;
+  width: 27px;
+  height: 25px;
+}
+
+#choice_dropdown {
+  left: 225px;
+  top: 38px;
+  width: 225px;
+  height: 224px;
+  background-color: #d7d7d7ff;
+}
+
+#choice_list {
+  left: 2px;
+  top: 2px;
+  width: 221px;
+  height: 220px;
+}
+
+#choice_template {
+  width: 221px;
+  height: 22px;
+  background-color: #eeeeeeff;
+}
+
+#choice_selection {
+  left: 6px;
+  top: 5px;
+  width: 16px;
+  height: 13px;
+  --color: #202020ff;
+}
+
+#choice_text {
+  left: 26px;
+  top: 3px;
+  width: 188px;
+  height: 17px;
+}
+
+#selected_choice_text {
+  left: 26px;
+  top: 3px;
+  width: 188px;
+  height: 17px;
+}
+</style>

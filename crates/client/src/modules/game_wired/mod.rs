@@ -3,6 +3,7 @@ mod editor;
 pub mod effects;
 mod elements;
 pub mod environment;
+pub mod leaderboard;
 mod form;
 mod frame_menu;
 mod highlight;
