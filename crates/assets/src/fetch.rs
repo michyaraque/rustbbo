@@ -51,6 +51,14 @@ impl Http {
     }
 
     pub fn get(&self, url: &str) -> Result<Bytes, FetchError> {
+        self.fetch(url, true)
+    }
+
+    pub fn get_fresh(&self, url: &str) -> Result<Bytes, FetchError> {
+        self.fetch(url, false)
+    }
+
+    fn fetch(&self, url: &str, cached: bool) -> Result<Bytes, FetchError> {
         let url = absolute(url);
         if let Some(entry) = self.mounted(&url) {
             return entry;
@@ -58,13 +66,14 @@ impl Http {
         if let Some(path) = url.strip_prefix("file://") {
             return std::fs::read(path).map(Bytes::from).map_err(|e| FetchError { url: url.clone(), reason: e.to_string() });
         }
-        if let Some(hit) = self.disk.as_ref().and_then(|d| d.get(&url)) {
+        let disk = self.disk.as_ref().filter(|_| cached);
+        if let Some(hit) = disk.and_then(|d| d.get(&url)) {
             return Ok(Bytes::from(hit));
         }
         let error = |reason: String| FetchError { url: url.clone(), reason };
         let mut response = self.agent.get(&url).call().map_err(|e| error(e.to_string()))?;
         let body = response.body_mut().with_config().limit(MAX_BODY).read_to_vec().map_err(|e| error(e.to_string()))?;
-        if let Some(d) = &self.disk {
+        if let Some(d) = disk {
             d.put(&url, &body);
         }
         Ok(Bytes::from(body))
