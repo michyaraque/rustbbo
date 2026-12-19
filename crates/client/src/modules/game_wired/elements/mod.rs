@@ -72,6 +72,7 @@ pub struct Spec {
     pub width_modifier: f32,
     pub force_hide_pick_furni: bool,
     pub force_furni_selection: bool,
+    pub no_delay: bool,
 }
 
 const SAYS_CHAT_TYPE_ALL: i32 = 2;
@@ -88,6 +89,7 @@ pub struct EditContext<'a> {
     pub timezones: &'a str,
     pub last_timezone: &'a str,
     pub achievements: &'a [String],
+    pub darken_levels: &'a str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -102,7 +104,7 @@ pub enum Element {
 
 impl Spec {
     pub fn allow_delaying(&self) -> bool {
-        self.kind == WiredKind::Action
+        self.kind == WiredKind::Action && !self.no_delay
     }
 
     pub fn furni_selection(&self) -> bool {

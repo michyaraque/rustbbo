@@ -14,6 +14,7 @@ pub(super) const fn plain(kind: WiredKind, code: i32) -> Spec {
         width_modifier: 1.0,
         force_hide_pick_furni: false,
         force_furni_selection: false,
+        no_delay: false,
     }
 }
 

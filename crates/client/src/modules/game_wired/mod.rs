@@ -11,6 +11,7 @@ mod highlight;
 mod hit;
 mod input;
 mod layout;
+mod palette;
 mod pickers;
 mod requests;
 pub mod menu;

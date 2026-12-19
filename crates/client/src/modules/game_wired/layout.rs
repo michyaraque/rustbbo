@@ -181,6 +181,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 Some(Control::Input(t)) => t.width.map(|w| self.number_width(w)),
                 Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
+                Some(Control::Palette(p)) => Some(p.width()),
                 _ => None,
             },
             Block::List(l) if !l.vertical => {

@@ -331,6 +331,11 @@ impl Wired {
                     t.select(option);
                 }
             }),
+            Hit::Palette(id, index) => self.with_control(id, |c| {
+                if let Control::Palette(p) = c {
+                    p.select(index.max(0) as usize);
+                }
+            }),
             Hit::Picker(id) => self.open_picker(ctx, id, false),
             Hit::ValueIcon(id) => self.open_picker(ctx, id, true),
             Hit::Left(id) | Hit::Right(id) => {
