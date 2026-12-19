@@ -232,6 +232,22 @@ pub fn parse_object_data_update(r: &mut Reader) -> WireResult<(i32, StuffData)> 
     Ok((id, StuffData::parse(r)?))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OneWayDoorStatus {
+    pub id: i32,
+    pub status: i32,
+}
+
+impl OneWayDoorStatus {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { id: r.int()?, status: r.int()? })
+    }
+
+    pub fn data(&self) -> StuffData {
+        StuffData { state: self.status.to_string(), ..StuffData::default() }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct WallItem {
     pub id: i32,
@@ -388,5 +404,23 @@ mod recolor_tests {
         let updates = parse_furni_recolor_update(&mut Reader::new(&out[6..])).unwrap();
         assert_eq!(updates[0], RecolorUpdate { furni_ids: vec![10, 11], red: 255, green: 128, blue: 0 });
         assert_eq!(updates[1], RecolorUpdate { furni_ids: vec![], red: -1, green: 300, blue: 7 });
+    }
+}
+
+#[cfg(test)]
+mod one_way_door_tests {
+    use super::*;
+    use crate::wire::Writer;
+
+    #[test]
+    fn the_status_becomes_the_door_state_with_empty_legacy_data() {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.int(77).int(1);
+        w.finish();
+        let status = OneWayDoorStatus::parse(&mut Reader::new(&out[6..])).unwrap();
+        assert_eq!(status, OneWayDoorStatus { id: 77, status: 1 });
+        let data = status.data();
+        assert_eq!((data.state_number(), data.values), (1, StuffValues::Legacy));
     }
 }

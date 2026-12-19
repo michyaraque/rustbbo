@@ -19,18 +19,18 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **46.8%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **46.9%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 300 | 637 | 47.1 |
+| incoming messages handled | 301 | 637 | 47.3 |
 | outgoing messages sent | 287 | 618 | 46.4 |
-| protocol (overall) | 587 | 1255 | 46.8 |
+| protocol (overall) | 588 | 1255 | 46.9 |
 | interfaces (window layouts the reference uses, ported as views) | 211 | 606 | 34.8 |
-| roadmap items checked (only what has been planned so far) | 109 | 156 | 69.9 |
-| mapping rows (section 2) | 15 done, 23 partial, 3 missing | 41 | |
+| roadmap items checked (only what has been planned so far) | 111 | 158 | 70.3 |
+| mapping rows (section 2) | 16 done, 23 partial, 3 missing | 42 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -82,6 +82,7 @@ Status: done, partial, missing.
 | game/avatar (structure, geometry, image cache) | avatar::* | partial: AvatarStructure from HabboAvatarGeometry (canvases, body part and item order per angle, dynamic items), full actions (prevents, types, params, canvas offsets for lay and swim), per-frame animation offsets, effects (AvatarAnimation sprites, tint, direction, adds/removes, overrides, effectmap; ink add and ghost), parts looked up across every library of the figure as the reference; no greyscale palette-map effects, no whole-avatar image cache (composed every frame) |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/room/object/visualization/avatar/additions, AvatarLogic | client::game_avatar (additions, actions, overhead), client::stacked_additions, client::game_chat::typing | done: typing, idle zZz, floating heart, muted, number, guide status and expression additions, sign cards, talk and blink timing, typing status from the chat input, habbicon stacked above variable fx; no GameClickTarget (SnowWar), no merged avatar image |
+| game/room/object/logic/furniture/FurnitureOneWayDoorLogic, RoomMessageHandler.onOneWayDoorStatus | client::game_furni | done: double click sends EnterOneWayDoor, OneWayDoorStatus sets the door's state with empty legacy data so it plays its animation |
 | game/room/object/logic/furniture/FurniturePushableLogic | room::furni::pushable | done: slide or jump by distance, speed and frame from the state |
 | game/room/object/variablefx, visualization/variablefx | client::game_wired::variable_fx, proto::messages::wired::variable_fx | done: configs and statuses, the 14 renderers, stacking, fades and animated scalars, anchors on furni and avatars; no wired editor addons (no addon framework in game_wired yet) |
 | game/freeflowchat | client::game_chat, client::game_chat::history, client::client_hud::styles | partial: bubbles, every bubble style with its icon, emblem and pointer margins, faces as HabboFaceFocuser (large head halved, 25x25 crop), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, respect bubbles (widgets.chatbubble.respect, generic style), bubbles drawn above wired labels, `:d` laughs then still speaks, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation), history ignore button, hover-only chat help button, free flow stage (ChatFlowStage collisions, gravity, timed scroll by scroll speed, removal, line-by-line spacers, 150 ms motion, bubbles follow panning); no font size scaling |
@@ -222,6 +223,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] room info: report room opens the room reporting flow and closes the window; rating icon left empty as the reference
 - [x] dropdowns open as the reference expanded menu view (DropBaseController.getExpandedMenuView, DropMenuController.populateExpandedMenu): a menu of the same kind and style over the closed one with its skin frame, items sized from their text, widening, 3 px padding, fitToDesktop; scrollable lists and grids hide a disabled scrollbar as ScrollableItemListWindow
 - [x] framework key bindings (client::keybinds) and Escape closing the top window (approved deviation)
+- [x] one-way doors animate: OneWayDoorStatus updates the door's state (RoomMessageHandler.onOneWayDoorStatus)
 - [x] exit dialog (close or back to login), centred login card, loading screen kept until the hotel view or room is ready without server details, window title with hotel and user name (approved deviations)
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)
