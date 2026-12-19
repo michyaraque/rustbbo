@@ -19,15 +19,15 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **47.1%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **47.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 303 | 637 | 47.6 |
-| outgoing messages sent | 288 | 618 | 46.6 |
-| protocol (overall) | 591 | 1255 | 47.1 |
+| incoming messages handled | 304 | 637 | 47.7 |
+| outgoing messages sent | 290 | 618 | 46.9 |
+| protocol (overall) | 594 | 1255 | 47.3 |
 | interfaces (window layouts the reference uses, ported as views) | 215 | 606 | 35.5 |
 | roadmap items checked (only what has been planned so far) | 114 | 161 | 70.8 |
 | mapping rows (section 2) | 17 done, 23 partial, 3 missing | 43 | |
