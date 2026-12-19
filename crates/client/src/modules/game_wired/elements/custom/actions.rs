@@ -1,5 +1,4 @@
 use super::super::super::controls::{Converter, NumberInput};
-use super::super::super::style::NAMED_INPUT_OFFSET;
 use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Text, section};
 use super::{
     Def, Logic, Request, checked, named_number, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
@@ -356,7 +355,7 @@ impl Logic for MoveAsGroup {
         let (x, x_row) = named_number(form, offset(), "wiredfurni.params.place_furni.offsets.x");
         let (y, y_row) = named_number(form, offset(), "wiredfurni.params.place_furni.offsets.y");
         form.blocks.extend([
-            usage_info("wiredfurni.params.move_as_group.usage_info"),
+            usage_info(form, "wiredfurni.params.move_as_group.usage_info"),
             section(p("place_furni.offsets"), Block::List(List::vertical(vec![x_row, y_row]))),
         ]);
         Self { users: true, x, y }
@@ -419,7 +418,7 @@ impl Logic for CancelTransaction {
         let criteria =
             radio(form, &[(0, p("cancel_transaction.match_criteria.0")), (1, p("cancel_transaction.match_criteria.1"))], 1);
         form.blocks.extend([
-            usage_info("wiredfurni.params.cancel_transaction.usage_info"),
+            usage_info(form, "wiredfurni.params.cancel_transaction.usage_info"),
             section(p("cancel_transaction.match_criteria"), Block::Control(criteria)),
         ]);
         Self { criteria }
@@ -448,7 +447,7 @@ impl Logic for ResetRewardTrack {
         if let Some(t) = form.input_mut(track) {
             t.restrict = Some(TRACK_ID_RESTRICT);
         }
-        let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key("wiredfurni.params.reward_track.track_id")) };
+        let label = Text { y: form.metrics().named_input_offset, ..Text::stretch(Caption::key("wiredfurni.params.reward_track.track_id")) };
         let row = List::line(vec![Block::Text(label), Block::Control(track)]);
         form.blocks.push(section(p("reward_track.reset.track"), Block::List(row)));
         Self { track }

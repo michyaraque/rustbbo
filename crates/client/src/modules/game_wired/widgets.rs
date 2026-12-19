@@ -31,15 +31,21 @@ const SAME_HOLDER_KEY: &str = "wiredfurni.params.variables.reference_value.same_
 pub const SAME_HOLDER: i32 = 0;
 const VARIABLE_ICON_TOOLTIP: &str = "wiredfurni.params.variables.reference_value.popup";
 
+#[derive(Clone, Copy)]
 struct OptionStyle {
-    text_y: i32,
+    y_offset: i32,
     spacing: i32,
 }
 
-const RADIO_OPTION: OptionStyle = OptionStyle { text_y: 0, spacing: s::RADIO_BUTTON_SPACING };
-const CHECKBOX_OPTION: OptionStyle = OptionStyle { text_y: s::CHECKBOX_Y_OFFSET, spacing: s::CHECKBOX_SPACING };
-
 impl<'a, E: Env> Layouter<'a, E> {
+    fn radio_option(&self) -> OptionStyle {
+        OptionStyle { y_offset: self.style.m.radio_button_y_offset, spacing: self.style.m.radio_button_spacing }
+    }
+
+    fn checkbox_option(&self) -> OptionStyle {
+        OptionStyle { y_offset: self.style.m.checkbox_y_offset, spacing: self.style.m.checkbox_spacing }
+    }
+
     pub(super) fn number_width(&self, width: i32) -> i32 {
         let anchor = self.style.text_input();
         width + anchor.rect.w - anchor.find("field").map_or(0, |f| f.rect.w)
@@ -74,7 +80,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     fn show_error(&mut self, anchor: &mut Node, message: String) {
-        anchor.color = Some(s::INVALID_INPUT_BACKGROUND_COLOR);
+        anchor.color = Some(self.style.m.invalid_input_background_color);
         if let Some(text) = anchor.find_mut("error_text") {
             text.caption = message;
         }
@@ -192,7 +198,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 node.name = Hit::Button(id).name().into();
                 let tooltip = self.localize(&Caption::key(button.tooltip));
                 node.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tooltip.into());
-                let asset = s::asset_full_name(button.asset, |n| self.env.has_asset(n));
+                let asset = s::asset_full_name(self.style.kind, button.asset, |n| self.env.has_asset(n));
                 if let Some(image) = node.find_mut(ASSET_IMAGE) {
                     image.vars.insert("asset_uri".into(), asset.into());
                 }
@@ -233,7 +239,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     fn checks(&mut self, id: ControlId, checks: &'a Checks, e: i32) -> Node {
         let count = checks.options.len();
         let columns = checks.columns.max(1);
-        let spacing = s::GENERIC_HORIZONTAL_SPACING;
+        let spacing = self.style.m.generic_horizontal_spacing;
         let e = if columns > 1 { (e - (columns as i32 - 1) * spacing) / columns as i32 } else { e };
         let mut boxes: Vec<Node> = Vec::with_capacity(count);
         for (i, (option, caption)) in checks.options.iter().enumerate() {
@@ -245,9 +251,9 @@ impl<'a, E: Env> Layouter<'a, E> {
             let caption = self.localize(caption);
             let icon = checks.icons[i].as_deref().map(|name| self.icon(name));
             let beside = checks.beside[i].as_ref().map(|b| (b, checks.selected[i]));
-            let mut rows = vec![self.option_line_beside(checkbox, icon, &caption, &CHECKBOX_OPTION, e, beside)];
+            let mut rows = vec![self.option_line_beside(checkbox, icon, &caption, &self.checkbox_option(), e, beside)];
             if let Some(block) = checks.under[i].as_ref() {
-                let mut under = at(self.block(block, e - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
+                let mut under = at(self.block(block, e - self.style.m.option_extra_under_left_margin), self.style.m.option_extra_under_left_margin, 0);
                 if !checks.selected[i] {
                     crate::windows::disable_section(&mut under, true);
                 }
@@ -414,10 +420,10 @@ impl<'a, E: Env> Layouter<'a, E> {
             let selector = self.source_types(id, &value.targets, Hit::Source);
             let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) };
             let caption = self.localize(&Caption::key(TARGET_TITLE));
-            let inner = e - 2 * s::SECTION_LEFT_RIGHT_MARGIN;
-            let mut content = vec![self.text(&title, &caption, inner - s::GENERIC_HORIZONTAL_SPACING), selector];
-            let ch = stack(&mut content, s::SECTION_SPACING);
-            items.push(at(container(inner, ch, content), s::SECTION_LEFT_RIGHT_MARGIN, 0));
+            let inner = e - 2 * self.style.m.section_left_right_margin;
+            let mut content = vec![self.text(&title, &caption, inner - self.style.m.generic_horizontal_spacing), selector];
+            let ch = stack(&mut content, self.style.m.section_spacing);
+            items.push(at(container(inner, ch, content), self.style.m.section_left_right_margin, 0));
         }
         if let Some((selected, available)) = value.same_holder() {
             let mut checkbox = self.style.checkbox();
@@ -426,14 +432,14 @@ impl<'a, E: Env> Layouter<'a, E> {
                 checkbox.state = State::Selected;
             }
             let caption = self.localize(&Caption::key(SAME_HOLDER_KEY));
-            let inner = e - 2 * s::GENERIC_HORIZONTAL_SPACING;
-            let line = self.option_line(checkbox, None, &caption, &CHECKBOX_OPTION, inner);
+            let inner = e - 2 * self.style.m.generic_horizontal_spacing;
+            let line = self.option_line(checkbox, None, &caption, &self.checkbox_option(), inner);
             let mut option = self.option_box(vec![line], inner, true);
             if !available {
                 crate::windows::disable_section(&mut option, true);
             }
             let oh = option.rect.h;
-            items.push(container(e, oh, vec![at(option, s::GENERIC_HORIZONTAL_SPACING, 0)]));
+            items.push(container(e, oh, vec![at(option, self.style.m.generic_horizontal_spacing, 0)]));
             let mut splitter = self.style.splitter();
             splitter.resize(e, splitter.rect.h);
             items.push(splitter);
@@ -441,7 +447,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         if items.is_empty() {
             return None;
         }
-        let h = stack(&mut items, s::GENERIC_VERTICAL_SPACING);
+        let h = stack(&mut items, self.style.m.generic_vertical_spacing);
         Some(container(e, h, items))
     }
 
@@ -467,7 +473,7 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn radio(&mut self, id: ControlId, radio: &'a Radio, e: i32) -> Node {
         let columns = radio.columns.max(1) as i32;
-        let spacing = s::GENERIC_HORIZONTAL_SPACING;
+        let spacing = self.style.m.generic_horizontal_spacing;
         let cell = (e - (columns - 1) * spacing) / columns;
         let count = radio.items.len();
         let mut rows: Vec<Vec<Node>> = Vec::new();
@@ -481,10 +487,10 @@ impl<'a, E: Env> Layouter<'a, E> {
             let icon = item.icon.map(|name| self.icon(name));
             let caption = self.localize(&item.caption);
             let width = if columns > 1 && item.new_line { cell.max(e - column * cell - column * spacing) } else { cell };
-            let line = self.option_line_beside(button, icon, &caption, &RADIO_OPTION, width, item.beside.as_ref().map(|b| (b, item.id == radio.selected)));
+            let line = self.option_line_beside(button, icon, &caption, &self.radio_option(), width, item.beside.as_ref().map(|b| (b, item.id == radio.selected)));
             let mut rows_in = vec![line];
             if let Some(block) = item.under.as_ref() {
-                let mut under = at(self.block(block, width - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
+                let mut under = at(self.block(block, width - self.style.m.option_extra_under_left_margin), self.style.m.option_extra_under_left_margin, 0);
                 if item.id != radio.selected {
                     crate::windows::disable_section(&mut under, true);
                 }
@@ -515,7 +521,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     fn icon(&mut self, name: &str) -> Node {
-        let asset = s::asset_full_name(name, |n| self.env.has_asset(n));
+        let asset = s::asset_full_name(self.style.kind, name, |n| self.env.has_asset(n));
         let (w, h) = self.env.image_size(&asset).unwrap_or((0, 0));
         let mut node = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
         node.vars.insert("asset_uri".into(), asset.into());
@@ -526,8 +532,8 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     fn option_box(&mut self, mut rows: Vec<Node>, e: i32, last: bool) -> Node {
-        let t = stack(&mut rows, s::OPTION_EXTRA_UNDER_SPACING);
-        let h = if last { t } else { (t + s::MINIMUM_OPTION_SPACING).max(s::MINIMUM_OPTION_HEIGHT) };
+        let t = stack(&mut rows, self.style.m.option_extra_under_spacing);
+        let h = if last { t } else { (t + self.style.m.minimum_option_spacing).max(self.style.m.minimum_option_height) };
         container(e, h, vec![container(e, t, rows)])
     }
 
@@ -544,17 +550,18 @@ impl<'a, E: Env> Layouter<'a, E> {
         e: i32,
         beside: Option<(&Block, bool)>,
     ) -> Node {
-        let OptionStyle { text_y, spacing } = *style;
+        let OptionStyle { y_offset, spacing } = *style;
+        let text_y = y_offset.max(0);
         let mut items = Vec::new();
         button.rect.x = 0;
-        button.rect.y = 0;
+        button.rect.y = (-y_offset).max(0);
         let mut x = button.rect.w + spacing;
         let mut t = button.rect.h + button.rect.y;
         items.push(button);
         if let Some(icon) = icon {
-            t = t.max(icon.rect.h);
+            t = t.max(icon.rect.h + text_y);
             let w = icon.rect.w;
-            items.push(at(icon, x, 0));
+            items.push(at(icon, x, text_y));
             x += w + spacing;
         }
         if !caption.is_empty() {
@@ -582,12 +589,12 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     fn slider_bar(&mut self, id: ControlId, bar: SliderBar, e: i32) -> Node {
-        let inner = e - s::LR_CONTAINER_MARGIN * 2;
+        let inner = e - self.style.m.lr_container_margin * 2;
         let mut left = self.style.icon_button("left");
         left.name = Hit::Left(id).name().into();
         let mut right = self.style.icon_button("right");
         right.name = Hit::Right(id).name().into();
-        let width = inner - 2 * s::LR_CONTAINER_SPACING - left.rect.w - right.rect.w;
+        let width = inner - 2 * self.style.m.lr_container_spacing - left.rect.w - right.rect.w;
         let mut slider = self.style.slider();
         let sh = slider.rect.h;
         slider.resize(width.max(0), sh);
@@ -598,12 +605,12 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         let d = left.rect.h.max(slider.rect.h).max(right.rect.h);
         let mut items = vec![left, slider, right];
-        row(&mut items, s::LR_CONTAINER_SPACING);
+        row(&mut items, self.style.m.lr_container_spacing);
         for item in &mut items {
             item.rect.y = (d as f32 / 2.0 - item.rect.h as f32 / 2.0) as i32;
         }
-        let list = at(container(inner, d, items), s::LR_CONTAINER_MARGIN, s::LR_CONTAINER_TOP_BOTTOM_PADDING);
-        container(e, d + 2 * s::LR_CONTAINER_TOP_BOTTOM_PADDING, vec![list])
+        let list = at(container(inner, d, items), self.style.m.lr_container_margin, self.style.m.lr_container_top_bottom_padding);
+        container(e, d + 2 * self.style.m.lr_container_top_bottom_padding, vec![list])
     }
 }
 

@@ -34,7 +34,7 @@ pub struct TransactionCompleted;
 
 impl Logic for TransactionCompleted {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info("wiredfurni.params.transaction_complete.usage_info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.transaction_complete.usage_info"));
         Self
     }
 
@@ -54,7 +54,7 @@ pub struct TransactionFailed {
 
 impl Logic for TransactionFailed {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info("wiredfurni.params.transaction_failed.usage_info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.transaction_failed.usage_info"));
         let view = form.add(Control::Link(Caption::key("wiredfurni.view_in_menu")));
         form.blocks.push(Block::Control(view));
         Self { view }
@@ -76,7 +76,7 @@ pub struct RoomInitialized;
 
 impl Logic for RoomInitialized {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info("wiredfurni.params.room_initialized.usage_info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.room_initialized.usage_info"));
         Self
     }
 

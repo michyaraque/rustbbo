@@ -2,7 +2,7 @@ use ui::layout::{Node, localize};
 use ui::skin::State;
 
 use super::layout::Env;
-use super::style::{MENU_RIGHT_OFFSET, WiredStyle};
+use super::style::WiredStyle;
 
 const LIST: &str = "menu_list";
 const ITEM: &str = "menu_item_template";
@@ -134,7 +134,7 @@ impl FrameMenu {
         if let Some(list) = root.find_mut(LIST) {
             list.children = rows;
         }
-        root.resize(widest + extra_w + MENU_RIGHT_OFFSET, y + extra_h);
+        root.resize(widest + extra_w + style.m.menu_right_offset, y + extra_h);
         if let Some(list) = root.find_mut(LIST) {
             list.rect.h = y;
         }

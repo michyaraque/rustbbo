@@ -1,9 +1,9 @@
 use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredUpdate, WiredVariable};
 
+use super::style::StyleKind;
 use super::elements::{self, Element, Spec};
 use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
 use super::highlight::Picks;
-use super::style::SOFT_TEXT_COLOR;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
 const PICK_FURNIS_DESC: &str = "wiredfurni.pickfurnis.desc";
@@ -45,6 +45,7 @@ pub struct Setup {
     pub last_timezone: String,
     pub achievements: Vec<String>,
     pub darken_levels: String,
+    pub style: StyleKind,
 }
 
 pub struct Editor {
@@ -62,12 +63,26 @@ pub struct Editor {
     dual: bool,
 }
 
+fn holder_key(kind: WiredKind) -> &'static str {
+    match kind {
+        WiredKind::Trigger => "trigger",
+        WiredKind::Action => "action",
+        WiredKind::Condition => "condition",
+        WiredKind::Addon => "addon",
+        WiredKind::Selector => "selector",
+        WiredKind::Variable => "variable",
+    }
+}
+
 impl Editor {
     pub fn open(def: WiredDefinition, name: String, can_write: bool, setup: Setup) -> Option<Self> {
         let spec = elements::find(def.kind(), def.code)?;
-        let mut form = Form::default();
+        if !setup.style.has_header() {
+            return None;
+        }
+        let mut form = Form::styled(setup.style);
         let button = spec.state_snapshot.then_some(HeaderButton::Snapshot);
-        form.blocks.push(Block::Header { name: name.clone(), button, sources: None });
+        form.blocks.push(Block::Header { name: name.clone(), key: holder_key(def.kind()), button, sources: None });
         let element = spec.build(&mut form);
         if let Some(Block::Header { sources, .. }) = form.blocks.first_mut() {
             *sources = element.header_sources();
@@ -94,7 +109,7 @@ impl Editor {
         };
         if editor.selection_mode() && !editor.hide_pick_furni_instructions() {
             let mut text = Text::multiline(Caption::key(PICK_FURNIS_DESC));
-            text.color = Some(SOFT_TEXT_COLOR);
+            text.color = Some(editor.form.metrics().soft_text_color);
             editor.form.blocks.push(section(Caption::key(PICK_FURNIS_CAPTION), Block::Text(text)));
         }
         if editor.def.kind() == WiredKind::Action && spec.allow_delaying() {

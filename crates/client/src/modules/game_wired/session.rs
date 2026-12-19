@@ -3,6 +3,7 @@ use proto::wire::Reader;
 use ui::layout::localize;
 use ui::window::Window;
 
+use super::style::StyleKind;
 use super::editor::{self, Confirmation, Editor, SaveStep, element_name};
 use super::frame_menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
@@ -121,6 +122,8 @@ impl Wired {
             .unwrap_or_else(|| DEFAULT_DARKEN_LEVELS.to_string());
         let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
+        let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
+        let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style);
         let setup = editor::Setup {
             variables,
             context_visible,
@@ -131,6 +134,7 @@ impl Wired {
             last_timezone,
             achievements,
             darken_levels,
+            style,
         };
         self.editor = Editor::open(def, name, can_write, setup);
         self.request_guilds(ctx);

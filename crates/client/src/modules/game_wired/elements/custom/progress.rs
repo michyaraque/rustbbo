@@ -2,7 +2,6 @@ use super::super::super::controls::{Converter, SliderSection, TextInput};
 use super::super::super::form::{
     Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section,
 };
-use super::super::super::style::{NAMED_INPUT_OFFSET, SOFT_TEXT_COLOR};
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, p, radio_value, set_checked, set_radio};
@@ -156,7 +155,7 @@ fn named_input(form: &mut Form, label: &str) -> (ControlId, Block) {
     let mut input = TextInput::new(ID_LENGTH);
     input.restrict = Some(ID_RESTRICT);
     let id = form.add(Control::Input(input));
-    let text = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key(label)) };
+    let text = Text { y: form.metrics().named_input_offset, ..Text::stretch(Caption::key(label)) };
     (id, Block::List(List::line(vec![Block::Text(text), Block::Control(id)])))
 }
 
@@ -221,7 +220,7 @@ pub struct ReceiveLinkMessage;
 
 impl Logic for ReceiveLinkMessage {
     fn build(form: &mut Form) -> Self {
-        let text = Text::multiline(p("link.receive_message_info")).colored(SOFT_TEXT_COLOR);
+        let text = Text::multiline(p("link.receive_message_info")).colored(form.metrics().soft_text_color);
         form.blocks.push(section(p("general_box_info"), Block::Text(text)));
         Self
     }

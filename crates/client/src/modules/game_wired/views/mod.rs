@@ -4,4 +4,9 @@ pub const VIEWS: &[View] = framework::views![
     "avatar_image_view",
     "value_or_variable_input_icons",
     "wired_style_illumina",
+    "wired_style_ubuntu",
+    "wired_style_volter",
+    "wired_style_volter_blue",
+    "wired_style_volter_green",
+    "wired_style_volter_yellow",
 ];

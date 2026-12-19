@@ -1,6 +1,7 @@
 use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
 use super::palette::Palette;
 use super::sources::SourceTypes;
+use super::style::{Metrics, StyleKind};
 use super::value::ValueOrVariable;
 use crate::wired_varpick::VariablePicker;
 
@@ -403,7 +404,7 @@ impl HeaderButton {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Block {
-    Header { name: String, button: Option<HeaderButton>, sources: Option<ControlId> },
+    Header { name: String, key: &'static str, button: Option<HeaderButton>, sources: Option<ControlId> },
     Section(Section),
     Text(Text),
     Control(ControlId),
@@ -415,6 +416,7 @@ pub enum Block {
 
 #[derive(Debug, Default)]
 pub struct Form {
+    pub style: StyleKind,
     pub blocks: Vec<Block>,
     pub controls: Vec<Control>,
     hidden: Vec<ControlId>,
@@ -422,6 +424,14 @@ pub struct Form {
 }
 
 impl Form {
+    pub fn styled(style: StyleKind) -> Self {
+        Self { style, ..Self::default() }
+    }
+
+    pub fn metrics(&self) -> &'static Metrics {
+        self.style.metrics()
+    }
+
     pub fn add(&mut self, control: Control) -> ControlId {
         self.controls.push(control);
         ControlId(self.controls.len() - 1)
@@ -739,7 +749,7 @@ impl Form {
         let key = slider.key.clone();
         let id = self.add(Control::Slider(slider));
         let (title, left, title_y_offset) = if number {
-            (TitleSource::Fixed(Caption::Key(key)), Some(HeaderOption::Number(id)), super::style::NAMED_INPUT_OFFSET)
+            (TitleSource::Fixed(Caption::Key(key)), Some(HeaderOption::Number(id)), self.metrics().named_input_offset)
         } else {
             (TitleSource::Slider(id), None, 0)
         };
@@ -763,7 +773,7 @@ impl Form {
             title: TitleSource::Fixed(Caption::params("delay.seconds")),
             header: true,
             splitter: true,
-            title_y_offset: super::style::NAMED_INPUT_OFFSET,
+            title_y_offset: self.metrics().named_input_offset,
             left: Some(HeaderOption::Number(id)),
             right: vec![HeaderOption::DelayMode(id)],
             child: Box::new(Block::Control(id)),

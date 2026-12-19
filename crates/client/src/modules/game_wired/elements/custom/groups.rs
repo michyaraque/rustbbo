@@ -1,7 +1,6 @@
 use proto::messages::GroupEntry;
 
 use super::super::super::form::{Block, Caption, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, section};
-use super::super::super::style::SECTION_LEFT_RIGHT_MARGIN;
 use super::{Def, Logic, checked, checks, dropdown, dropdown_value, p, radio, radio_value, set_checked, set_radio};
 
 const NO_GROUP: i32 = 0;
@@ -130,7 +129,7 @@ impl GroupMembershipOffer {
         form.blocks.push(section(p("group.owned"), Block::Control(groups)));
         let cancel = cancellable.then(|| {
             let cancel = checks(form, vec![(0, p("group.cancel_invitation"))]);
-            form.blocks.push(Block::List(List::vertical(vec![Block::Control(cancel)]).padded(SECTION_LEFT_RIGHT_MARGIN)));
+            form.blocks.push(Block::List(List::vertical(vec![Block::Control(cancel)]).padded(form.metrics().section_left_right_margin)));
             cancel
         });
         Self { groups, cancel }

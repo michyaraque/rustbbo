@@ -17,7 +17,7 @@ mod requests;
 pub mod menu;
 mod session;
 pub mod sources;
-mod style;
+pub mod style;
 mod value;
 pub mod variable_fx;
 mod widgets;
@@ -249,7 +249,8 @@ impl Wired {
         };
         let mut extras = None;
         if rebuild {
-            let style = WiredStyle::new(&ui.wired_style.root).with_value_icons(&ui.wired_value_icons.root);
+            let kind = editor.form.style;
+            let style = WiredStyle::new(kind, kind.template(&ui.wired_styles)).with_value_icons(&ui.wired_value_icons.root);
             let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
             let root = layouter.frame(&editor.form.blocks, editor.width_modifier());
             extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
@@ -264,7 +265,7 @@ impl Wired {
         }
         if self.menu_open && (rebuild || self.menu_window.is_none()) {
             let anchor = self.window.as_ref().and_then(|w| w.rect_of(&Hit::Menu.name()));
-            let mut window = Window::new(self.menu.build(&WiredStyle::new(&ui.wired_style.root), &mut env, permissions));
+            let mut window = Window::new(self.menu.build(&WiredStyle::new(editor.form.style, editor.form.style.template(&ui.wired_styles)), &mut env, permissions));
             if let Some(a) = anchor {
                 window.origin = (a.x, a.y + a.h);
             }

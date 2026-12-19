@@ -5,7 +5,6 @@ use super::super::super::form::{
     Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, HeaderOption, List, Text, section,
 };
 use super::super::super::sources::{self, SourceTypes};
-use super::super::super::style::SOFT_TEXT_COLOR;
 use super::super::super::value::{Init, OPTION_LITERAL, OPTION_VARIABLE, ValueOrVariable};
 use super::{Def, Logic, Request, checked, dropdown_value, p, radio, radio_value, set_checked, set_dropdown, set_radio};
 use crate::wired_variables::NO_VARIABLE_ID;
@@ -731,7 +730,7 @@ impl Logic for VariableUpdate {
         let options = form.add(Control::Checks(options));
         let mut origins = Checks::new((0..ORIGINS).map(|i| (i, p(&format!("variables.trigger_origin.{i}")))).collect());
         for i in ORIGIN_INFO {
-            let info = Text::multiline(p(&format!("variables.trigger_origin.{i}.info"))).colored(SOFT_TEXT_COLOR);
+            let info = Text::multiline(p(&format!("variables.trigger_origin.{i}.info"))).colored(form.metrics().soft_text_color);
             origins = origins.with_under(i, Block::Text(info));
         }
         let origins = form.add(Control::Checks(origins));

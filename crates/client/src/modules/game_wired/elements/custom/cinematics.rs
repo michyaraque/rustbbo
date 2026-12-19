@@ -1,6 +1,5 @@
 use super::super::super::controls::NumberInput;
 use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Text, collapsible, keyed, section};
-use super::super::super::style::SOFT_TEXT_COLOR;
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, named_number, number_value, p, set_checked, set_dropdown, set_number};
@@ -172,7 +171,7 @@ pub struct StartCinematic {
 impl Logic for StartCinematic {
     fn build(form: &mut Form) -> Self {
         let allow_chat = option(form, "cinematic.allow_chat");
-        let info = Text::multiline(p("cinematic.allow_skip.info")).colored(SOFT_TEXT_COLOR);
+        let info = Text::multiline(p("cinematic.allow_skip.info")).colored(form.metrics().soft_text_color);
         let permissions = Checks::new(vec![
             (ALLOW_SKIP, p("cinematic.allow_skip")),
             (ALLOW_WALKING, p("cinematic.allow_walking")),

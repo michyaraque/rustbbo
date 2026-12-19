@@ -396,7 +396,7 @@ pub struct PointerVariable {
 impl Logic for PointerVariable {
     fn build(form: &mut Form) -> Self {
         let sources = form.add(Control::SourceType(SourceTypes::default()));
-        form.blocks.push(usage_info("wiredfurni.params.variables.pointer.usage_info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.variables.pointer.usage_info"));
         let name = name_section(form);
         let accessor = picker(form);
         form.blocks.push(section(p("variables.pointer.accessor"), Block::Control(accessor)));
