@@ -179,7 +179,7 @@ fn second_batch_reads_back_what_it_was_given() {
 #[test]
 fn track_ids_drop_tabs_and_hand_items_can_be_captured() {
     let (_, string, _, _) = round_trip(WiredKind::Action, 59, vec![], "a\tb");
-    assert_eq!(string, "ab");
+    assert_eq!(string, "a\tb");
     let (_, _, mut form, mut element) = round_trip(WiredKind::Condition, 25, vec![2], "");
     let Element::Custom(custom) = &mut element else { panic!() };
     let capture = ControlId(1);
@@ -370,4 +370,20 @@ fn lowering_a_stored_user_variable_asks_for_confirmation() {
         r.select(0);
     }
     assert!(element.confirmation(&form).is_some());
+}
+
+#[test]
+fn movement_and_progress_boxes_read_back_their_parameters() {
+    let (params, _, _, _) = round_trip(WiredKind::Action, 33, vec![-3, 7], "");
+    assert_eq!(params, vec![-3, 7]);
+    let (params, ids) = variable_round_trip(WiredKind::Action, 58, &[1, 0, 25, 0], &["n"]);
+    assert_eq!((params, ids), (vec![1, 0, 25, 0], vec!["n".to_string()]));
+    let (_, track, _, _) = round_trip(WiredKind::Action, 58, vec![0, 0, 1, 0], "season_1\ttask-2");
+    assert_eq!(track, "season_1\ttask-2");
+    let mut typed = super::super::controls::TextInput::new(100);
+    typed.restrict = Some("a-zA-Z0-9_");
+    typed.type_text("task-2");
+    assert_eq!(typed.text, "task2");
+    let (params, _, _, _) = round_trip(WiredKind::Action, 51, vec![0, 0, 10, 0], "");
+    assert_eq!(params, vec![0, 0, 10, 0]);
 }

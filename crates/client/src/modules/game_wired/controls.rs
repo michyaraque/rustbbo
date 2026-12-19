@@ -408,16 +408,14 @@ impl TextInput {
     }
 
     fn allows(&self, c: char) -> bool {
-        match self.restrict {
-            Some(r) => match r.strip_prefix('^') {
-                Some(excluded) => !excluded.contains(c),
-                None => r.contains(c),
-            },
-            None => true,
-        }
+        self.restrict.is_none_or(|r| restricted(r, c))
     }
 
     pub fn set(&mut self, text: &str) {
+        self.text = text.to_string();
+    }
+
+    pub fn type_text(&mut self, text: &str) {
         let allowed = text.chars().filter(|&c| self.allows(c));
         self.text = if self.max_chars > 0 { allowed.take(self.max_chars).collect() } else { allowed.collect() };
     }
@@ -505,8 +503,50 @@ mod tests {
         let mut t = TextInput::new(100);
         t.set(&"a".repeat(80));
         assert!(!t.warn());
-        t.set(&"a".repeat(150));
+        t.type_text(&"a".repeat(150));
         assert_eq!(t.text.len(), 100);
         assert!(t.warn());
+    }
+}
+
+pub fn restricted(restrict: &str, c: char) -> bool {
+    let chars: Vec<char> = restrict.chars().collect();
+    let mut allowed = chars.first() == Some(&'^');
+    let mut include = true;
+    let mut i = 0;
+    while i < chars.len() {
+        let mut ch = chars[i];
+        if ch == '^' {
+            include = !include;
+            i += 1;
+            continue;
+        }
+        if ch == '\\' && i + 1 < chars.len() {
+            i += 1;
+            ch = chars[i];
+        }
+        let (low, high) = if i + 2 < chars.len() && chars[i + 1] == '-' {
+            i += 2;
+            (ch, chars[i])
+        } else {
+            (ch, ch)
+        };
+        if (low..=high).contains(&c) {
+            allowed = include;
+        }
+        i += 1;
+    }
+    allowed
+}
+
+#[cfg(test)]
+mod restrict_tests {
+    use super::restricted;
+
+    #[test]
+    fn flash_restrict_supports_ranges_and_exclusions() {
+        assert!(restricted("a-zA-Z0-9_", 'q') && restricted("a-zA-Z0-9_", '_'));
+        assert!(!restricted("a-zA-Z0-9_", '-') && !restricted("a-zA-Z0-9_", ' '));
+        assert!(restricted("^\t", 'x') && !restricted("^\t", '\t'));
     }
 }

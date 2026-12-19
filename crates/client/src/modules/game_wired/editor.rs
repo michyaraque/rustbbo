@@ -43,6 +43,7 @@ pub struct Setup {
     pub menu_enabled: bool,
     pub timezones: String,
     pub last_timezone: String,
+    pub achievements: Vec<String>,
 }
 
 pub struct Editor {
@@ -124,6 +125,7 @@ impl Editor {
             guilds: &self.setup.guilds,
             timezones: &self.setup.timezones,
             last_timezone: &self.setup.last_timezone,
+            achievements: &self.setup.achievements,
         };
         self.element.edit_start(&def, context, &mut self.form);
         let button = if self.spec.kind == WiredKind::Variable && self.setup.menu_enabled {

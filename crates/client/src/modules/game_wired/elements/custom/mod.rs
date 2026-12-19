@@ -4,6 +4,7 @@ mod addons;
 mod chests;
 mod definitions;
 mod conditions;
+mod progress;
 mod time;
 mod triggers;
 mod variables;
@@ -256,6 +257,10 @@ customs! {
     EchoVariable => definitions::EchoVariable,
     DailyTaskVariable => definitions::DailyTaskVariable,
     PointerVariable => definitions::PointerVariable,
+    RelativeFurniMove => progress::RelativeFurniMove,
+    ProgressAchievement => progress::ProgressAchievement,
+    ProgressRewardTrack => progress::ProgressRewardTrack,
+    ReceiveLinkMessage => progress::ReceiveLinkMessage,
 }
 
 pub fn p(name: &str) -> Caption {

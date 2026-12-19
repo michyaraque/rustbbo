@@ -87,6 +87,7 @@ pub struct EditContext<'a> {
     pub guilds: &'a [proto::messages::GroupEntry],
     pub timezones: &'a str,
     pub last_timezone: &'a str,
+    pub achievements: &'a [String],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

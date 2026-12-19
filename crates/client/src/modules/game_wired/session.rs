@@ -112,7 +112,17 @@ impl Wired {
         let timezones = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(TIMEZONES)).unwrap_or_default();
         let last_timezone = self.last_timezone.clone();
         let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
-        let setup = editor::Setup { variables, context_visible, can_write, guilds: self.guilds.clone(), menu_enabled, timezones, last_timezone };
+        let achievements = ctx.state.wired_environment.enabled_achievements.clone();
+        let setup = editor::Setup {
+            variables,
+            context_visible,
+            can_write,
+            guilds: self.guilds.clone(),
+            menu_enabled,
+            timezones,
+            last_timezone,
+            achievements,
+        };
         self.editor = Editor::open(def, name, can_write, setup);
         self.request_guilds(ctx);
         if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
