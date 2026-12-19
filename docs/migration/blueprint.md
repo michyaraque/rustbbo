@@ -28,9 +28,9 @@ and update this section at every milestone.
 | incoming messages handled | 301 | 637 | 47.3 |
 | outgoing messages sent | 287 | 618 | 46.4 |
 | protocol (overall) | 588 | 1255 | 46.9 |
-| interfaces (window layouts the reference uses, ported as views) | 211 | 606 | 34.8 |
-| roadmap items checked (only what has been planned so far) | 111 | 158 | 70.3 |
-| mapping rows (section 2) | 16 done, 23 partial, 3 missing | 42 | |
+| interfaces (window layouts the reference uses, ported as views) | 212 | 606 | 35.0 |
+| roadmap items checked (only what has been planned so far) | 112 | 159 | 70.4 |
+| mapping rows (section 2) | 17 done, 23 partial, 3 missing | 43 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -51,7 +51,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 5 | 8 | 62.5 |
 | quest-engine-com | 14 | 24 | 58.3 |
-| room-ui-com | 32 | 155 | 20.6 |
+| room-ui-com | 33 | 155 | 21.3 |
 | toolbar-com | 11 | 32 | 34.4 |
 | user-defined-room-events-com | 8 | 34 | 23.5 |
 | window-manager-com | 10 | 34 | 29.4 |
@@ -83,6 +83,7 @@ Status: done, partial, missing.
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
 | game/room/object/visualization/avatar/additions, AvatarLogic | client::game_avatar (additions, actions, overhead), client::stacked_additions, client::game_chat::typing | done: typing, idle zZz, floating heart, muted, number, guide status and expression additions, sign cards, talk and blink timing, typing status from the chat input, habbicon stacked above variable fx; no GameClickTarget (SnowWar), no merged avatar image |
 | game/room/object/logic/furniture/FurnitureOneWayDoorLogic, RoomMessageHandler.onOneWayDoorStatus | client::game_furni | done: double click sends EnterOneWayDoor, OneWayDoorStatus sets the door's state with empty legacy data so it plays its animation |
+| game/room/object/logic/furniture/FurnitureHighScoreLogic, HighScoreStuffData, ui/handler/HighScoreFurniWidgetHandler, ui/widget/furniture/highscore/HighScoreDisplayWidget | proto::messages::HighScore, client::game_furni::high_score | done: score type, clear type and entries kept from the stuff data, the table opens on a data update with state 1 (also when the furni enters the room) and closes on any other state or when the furni goes, view high_score_display converted from the reference, caption from high.score.display.caption, time scores as mm:ss or h:mm:ss, names joined with commas, the bubble follows the furni at (-138, -400) |
 | game/room/object/logic/furniture/FurniturePushableLogic | room::furni::pushable | done: slide or jump by distance, speed and frame from the state |
 | game/room/object/variablefx, visualization/variablefx | client::game_wired::variable_fx, proto::messages::wired::variable_fx | done: configs and statuses, the 14 renderers, stacking, fades and animated scalars, anchors on furni and avatars; no wired editor addons (no addon framework in game_wired yet) |
 | game/freeflowchat | client::game_chat, client::game_chat::history, client::client_hud::styles | partial: bubbles, every bubble style with its icon, emblem and pointer margins, faces as HabboFaceFocuser (large head halved, 25x25 crop), bubble text face and size from the style fontFace/fontSize, chat history timestamp italic, markup, bubble style selector, bubble click selects the user, bubble width preference, respect bubbles (widgets.chatbubble.respect, generic style), bubbles drawn above wired labels, `:d` laughs then still speaks, history tray (buffer, room change entries, scroll view with springback, smooth wheel and scrollbar, tray animation), history ignore button, hover-only chat help button, free flow stage (ChatFlowStage collisions, gravity, timed scroll by scroll speed, removal, line-by-line spacers, 150 ms motion, bubbles follow panning); no font size scaling |
@@ -224,6 +225,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] dropdowns open as the reference expanded menu view (DropBaseController.getExpandedMenuView, DropMenuController.populateExpandedMenu): a menu of the same kind and style over the closed one with its skin frame, items sized from their text, widening, 3 px padding, fitToDesktop; scrollable lists and grids hide a disabled scrollbar as ScrollableItemListWindow
 - [x] framework key bindings (client::keybinds) and Escape closing the top window (approved deviation)
 - [x] one-way doors animate: OneWayDoorStatus updates the door's state (RoomMessageHandler.onOneWayDoorStatus)
+- [x] high score furni (highscore_classic, highscore_perteam): the high score display over the furni (demo: a weekly classic table)
 - [x] exit dialog (close or back to login), centred login card, loading screen kept until the hotel view or room is ready without server details, window title with hotel and user name (approved deviations)
 - [x] option to hide invisible furni (ConfigurationItemStates invisibleFurni hides invisible-tagged layers)
 - [x] area hiding furni: floor holes from areaHideData and AreaHide (the reference does not hide objects inside)

@@ -394,8 +394,14 @@ impl DemoRoom {
         let Some(f) = self.furni.get_mut(Self::index(id)) else { return Ok(()) };
         f.state = if f.state == "0" { "1".into() } else { "0".into() };
         let state = f.state.clone();
+        let stuff = f.stuff.clone();
         out.send("ObjectDataUpdate", |w| {
-            w.str(&id.to_string()).int(0).str(&state);
+            w.str(&id.to_string());
+            if stuff.keeps_its_data_on_use() {
+                stuff.write(w, &state);
+            } else {
+                w.int(0).str(&state);
+            }
         })
     }
 

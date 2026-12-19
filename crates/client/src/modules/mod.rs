@@ -77,6 +77,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_furni::FurniLayer>()
         .register::<game_furni::context_menu::FurniContextMenu>()
         .register::<game_furni::label::FurniLabelWidget>()
+        .register::<game_furni::high_score::HighScoreDisplay>()
         .register::<game_area_hide::AreaHide>()
         .register::<game_furni::stickies::Stickies>()
         .register::<game_hotel_view::HotelView>()

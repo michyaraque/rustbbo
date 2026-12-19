@@ -7,6 +7,7 @@ use super::room::Furni;
 pub enum Stuff {
     Legacy,
     Ints(&'static [i32]),
+    HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
 
 impl Stuff {
@@ -21,7 +22,20 @@ impl Stuff {
                     w.int(v);
                 }
             }
+            Self::HighScore { score_type, clear_type, entries } => {
+                w.int(6).str(state).int(*score_type).int(*clear_type).int(entries.len() as i32);
+                for (score, users) in entries.iter() {
+                    w.int(*score).int(users.len() as i32);
+                    for user in users.iter() {
+                        w.str(user);
+                    }
+                }
+            }
         }
+    }
+
+    pub fn keeps_its_data_on_use(&self) -> bool {
+        matches!(self, Self::HighScore { .. })
     }
 }
 
@@ -31,7 +45,10 @@ const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("roombg_color", 12, 3, 2, "1", Stuff::Ints(&[1, 140, 200, 90])),
     ("bottle", 11, 2, 2, "3", Stuff::Legacy),
     ("conf_area_hide", 10, 8, 0, "0", Stuff::Ints(&[0, 9, 7, 2, 2, 0, 0, 0])),
+    ("highscore_classic*3", 10, 4, 2, "1", Stuff::HighScore { score_type: 2, clear_type: 2, entries: HIGH_SCORES }),
 ];
+
+const HIGH_SCORES: &[(i32, &[&str])] = &[(1250, &["Alma"]), (980, &["Nico", "Vera"]), (640, &["Demo"])];
 
 const WALL: &[(&str, &str, &str)] = &[("roomdimmer", ":w=12,0 l=6,40 r", "1,1,1,#000000,255")];
 

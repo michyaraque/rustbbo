@@ -22,6 +22,37 @@ pub enum StuffValues {
         hits: i32,
         target: i32,
     },
+    HighScore(HighScore),
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HighScore {
+    pub score_type: i32,
+    pub clear_type: i32,
+    pub entries: Vec<HighScoreEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HighScoreEntry {
+    pub score: i32,
+    pub users: Vec<String>,
+}
+
+impl HighScore {
+    fn parse(r: &mut Reader) -> WireResult<Self> {
+        let score_type = r.int()?;
+        let clear_type = r.int()?;
+        let mut entries = Vec::new();
+        for _ in 0..r.int()?.max(0) {
+            let score = r.int()?;
+            let mut users = Vec::new();
+            for _ in 0..r.int()?.max(0) {
+                users.push(r.string()?);
+            }
+            entries.push(HighScoreEntry { score, users });
+        }
+        Ok(Self { score_type, clear_type, entries })
+    }
 }
 
 impl StuffValues {
@@ -97,14 +128,7 @@ impl StuffData {
             }
             6 => {
                 state = r.string()?;
-                r.int()?;
-                r.int()?;
-                for _ in 0..r.int()?.max(0) {
-                    r.int()?;
-                    for _ in 0..r.int()?.max(0) {
-                        r.str()?;
-                    }
-                }
+                values = StuffValues::HighScore(HighScore::parse(r)?);
                 serial_allowed = false;
             }
             7 => {
@@ -422,5 +446,25 @@ mod one_way_door_tests {
         assert_eq!(status, OneWayDoorStatus { id: 77, status: 1 });
         let data = status.data();
         assert_eq!((data.state_number(), data.values), (1, StuffValues::Legacy));
+    }
+}
+
+#[cfg(test)]
+mod high_score_tests {
+    use super::*;
+    use crate::wire::Writer;
+
+    #[test]
+    fn keeps_the_score_and_clear_types_and_every_entry() {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.int(6).str("1").int(3).int(2).int(2).int(95).int(2).str("Alma").str("Nico").int(40).int(0);
+        w.finish();
+        let data = StuffData::parse(&mut Reader::new(&out[6..])).unwrap();
+        assert_eq!(data.state_number(), 1);
+        let StuffValues::HighScore(table) = data.values else { panic!("not a high score table") };
+        assert_eq!((table.score_type, table.clear_type), (3, 2));
+        assert_eq!(table.entries[0], HighScoreEntry { score: 95, users: vec!["Alma".into(), "Nico".into()] });
+        assert_eq!(table.entries[1], HighScoreEntry { score: 40, users: Vec::new() });
     }
 }
