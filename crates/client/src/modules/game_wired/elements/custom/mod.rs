@@ -267,6 +267,7 @@ customs! {
     VariableCapturer => placeholders::VariableCapturer,
     ChestItemTypeScanner => placeholders::ChestItemTypeScanner,
     VariableTimeUtil => placeholders::VariableTimeUtil,
+    VariablePlaceholder => placeholders::VariablePlaceholder,
 }
 
 pub fn p(name: &str) -> Caption {
