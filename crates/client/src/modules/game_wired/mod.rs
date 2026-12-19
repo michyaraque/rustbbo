@@ -85,6 +85,10 @@ impl Env for ClientEnv<'_> {
     fn text(&self, key: &str) -> Option<String> {
         self.texts.get(key)
     }
+
+    fn font_size(&self, node: &Node) -> i32 {
+        ui::spec::text_spec(node, &self.ui.theme.text).size as i32
+    }
 }
 
 struct ModeMenu {

@@ -11,6 +11,7 @@ pub enum Caption {
     Key(String),
     Raw(String),
     Params { key: String, params: Vec<(&'static str, String)> },
+    Replaced { key: String, replacements: Vec<(String, String)> },
 }
 
 impl Caption {
@@ -31,11 +32,12 @@ pub struct RadioItem {
     pub new_line: bool,
     pub under: Option<Block>,
     pub beside: Option<Block>,
+    pub disabled: bool,
 }
 
 impl RadioItem {
     pub fn text(id: i32, caption: Caption) -> Self {
-        Self { id, caption, icon: None, new_line: false, under: None, beside: None }
+        Self { id, caption, icon: None, new_line: false, under: None, beside: None, disabled: false }
     }
 }
 
@@ -61,6 +63,10 @@ impl Radio {
         if self.items.iter().any(|o| o.id == id) {
             self.selected = id;
         }
+    }
+
+    pub fn is_disabled(&self, id: i32) -> bool {
+        self.items.iter().any(|o| o.id == id && o.disabled)
     }
 }
 
@@ -272,6 +278,9 @@ pub struct Text {
     pub color: Option<u32>,
     pub width: TextWidth,
     pub y: i32,
+    pub html: bool,
+    pub lines: Option<i32>,
+    pub half: bool,
 }
 
 impl Text {
@@ -285,6 +294,9 @@ impl Text {
             color: None,
             width: TextWidth::Auto,
             y: 0,
+            html: false,
+            lines: None,
+            half: false,
         }
     }
 

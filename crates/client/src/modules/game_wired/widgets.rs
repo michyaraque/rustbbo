@@ -116,6 +116,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Input(input)) => {
                 let mut anchor = self.style.text_input();
                 let h = input.area.unwrap_or(anchor.rect.h);
+                let e = input.width.map_or(e, |w| self.number_width(w));
                 anchor.resize(e, h);
                 if input.area.is_some()
                     && let Some(field) = anchor.find_mut("field")
@@ -457,7 +458,10 @@ impl<'a, E: Env> Layouter<'a, E> {
                 }
                 rows_in.push(under);
             }
-            let node = self.option_box(rows_in, width, i + 1 == count);
+            let mut node = self.option_box(rows_in, width, i + 1 == count);
+            if item.disabled {
+                crate::windows::disable_section(&mut node, true);
+            }
             if column == 0 {
                 rows.push(Vec::new());
             }

@@ -310,7 +310,9 @@ impl Wired {
             }
             Hit::Snapshot => self.header_pressed(ctx),
             Hit::Radio(id, option) => self.with_control(id, |c| {
-                if let Control::Radio(r) = c {
+                if let Control::Radio(r) = c
+                    && !r.is_disabled(option)
+                {
                     r.select(option);
                 }
             }),

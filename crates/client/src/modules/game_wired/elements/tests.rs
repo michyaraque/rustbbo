@@ -387,3 +387,18 @@ fn movement_and_progress_boxes_read_back_their_parameters() {
     let (params, _, _, _) = round_trip(WiredKind::Action, 51, vec![0, 0, 10, 0], "");
     assert_eq!(params, vec![0, 0, 10, 0]);
 }
+
+#[test]
+fn placeholder_addons_read_back_their_names() {
+    let cases: &[(i32, &[i32], &str)] = &[(14, &[0], "winner"), (14, &[1], "players\t, "), (19, &[1], "prizes\t/")];
+    for &(code, ints, text) in cases {
+        let (params, string, _, _) = round_trip(WiredKind::Addon, code, ints.to_vec(), text);
+        assert_eq!((params.as_slice(), string.as_str()), (ints, text), "{code}");
+    }
+    let (_, string, _, _) = round_trip(WiredKind::Addon, 14, vec![0], "Big Winner");
+    assert_eq!(string, "big_winner");
+    let (params, ids) = variable_round_trip(WiredKind::Addon, 18, &[1], &["n"]);
+    assert_eq!((params, ids), (vec![1], vec!["n".to_string()]));
+    let (params, _) = variable_round_trip(WiredKind::Addon, 16, &[1], &["n"]);
+    assert_eq!(params, vec![0]);
+}

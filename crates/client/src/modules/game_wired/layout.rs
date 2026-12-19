@@ -14,6 +14,7 @@ pub trait Env {
     fn has_asset(&self, name: &str) -> bool;
     fn image_size(&mut self, name: &str) -> Option<(i32, i32)>;
     fn text(&self, key: &str) -> Option<String>;
+    fn font_size(&self, node: &Node) -> i32;
 }
 
 const HEADER_BG: &str = "wired_header_bg";
@@ -83,6 +84,13 @@ impl<'a, E: Env> Layouter<'a, E> {
         match caption {
             Caption::Raw(text) => text.clone(),
             Caption::Key(key) => self.env.text(key).unwrap_or_else(|| key.clone()),
+            Caption::Replaced { key, replacements } => {
+                let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
+                for (from, to) in replacements {
+                    text = text.replace(from.as_str(), to);
+                }
+                text
+            }
             Caption::Params { key, params } => {
                 let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
                 for (name, value) in params {
@@ -94,7 +102,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     pub(super) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
-        let mut node = self.style.text(t.bold);
+        let mut node = if t.html { self.style.element("text_html") } else { self.style.text(t.bold) };
         node.caption = caption.to_string();
         if let Some(size) = t.font_size {
             node.vars.insert("font_size".into(), size.to_string().into());
@@ -127,6 +135,16 @@ impl<'a, E: Env> Layouter<'a, E> {
             node.vars.insert("auto_size".into(), "none".into());
             node.rect.w = fixed;
         }
+        if t.half {
+            node.blend = 0.5;
+            node.tags.push("HALF_BLEND".into());
+            node.tags.push("DO_NOT_DISABLE".into());
+        }
+        if let Some(lines) = t.lines {
+            let h = self.env.font_size(&node) * lines;
+            let w = node.rect.w;
+            return container(w, h, vec![node]);
+        }
         node
     }
 
@@ -157,6 +175,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                     self.dropdown_width(&width)
                 }
                 Some(Control::Number(n)) => Some(self.number_width(n.width)),
+                Some(Control::Input(t)) => t.width.map(|w| self.number_width(w)),
                 _ => None,
             },
             Block::List(l) if !l.vertical => {
