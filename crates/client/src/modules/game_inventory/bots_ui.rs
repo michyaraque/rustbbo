@@ -67,7 +67,10 @@ impl Inventory {
         for id in visible {
             let Some(bot) = self.bots.get(id) else { continue };
             if self.bot_icons.get(&id).is_some_and(|q| !q.is_empty()) {
-                continue;
+                if faces.pin(&mut self.composer, &bot.figure) {
+                    continue;
+                }
+                self.bot_icons.remove(&id);
             }
             let quads = self.bot_icons.entry(id).or_default();
             faces.cropped(&mut self.composer, &bot.figure, GRID_PORTRAIT, THUMB_CENTER, quads);

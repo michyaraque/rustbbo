@@ -70,6 +70,10 @@ impl Variables {
         self.raw(key).map(|v| self.interpolate(v, 0))
     }
 
+    pub fn boolean(&self, key: &str) -> bool {
+        self.raw(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"))
+    }
+
     pub fn expand(&self, value: &str) -> String {
         self.interpolate(value, 0)
     }
@@ -274,6 +278,12 @@ impl Furnidata {
         self.floor.values().map(|f| (f, false)).chain(self.wall.values().map(|f| (f, true)))
     }
 
+    pub fn clear_descriptions(&mut self) {
+        for kind in self.floor.values_mut().chain(self.wall.values_mut()) {
+            kind.description = Box::from("");
+        }
+    }
+
     pub fn find_floor(&self, class: &str) -> Option<&FurniType> {
         self.floor.values().find(|f| &*f.classname == class)
     }
@@ -392,6 +402,19 @@ mod tests {
         let mut texts = Variables::localization("a=en\nb=en");
         texts.merge_localization("a=es\nc=es");
         assert_eq!((texts.raw("a"), texts.raw("b"), texts.raw("c")), (Some("es"), Some("en"), Some("es")));
+    }
+
+    #[test]
+    fn boolean_variables_and_furni_descriptions_follow_the_reference() {
+        let v = Variables::parse("a=1\nb=TRUE\nc=true\nd=false\ne=");
+        assert_eq!((v.boolean("a"), v.boolean("b"), v.boolean("c"), v.boolean("d"), v.boolean("e")), (true, true, true, false, false));
+        let mut fd = Furnidata::parse(
+            br#"{"roomitemtypes":{"furnitype":[{"id":1,"classname":"box","name":"Box","description":"A box"}]},"wallitemtypes":{"furnitype":[]}}"#,
+        )
+        .unwrap();
+        fd.clear_descriptions();
+        let kind = fd.floor(1).unwrap();
+        assert_eq!((&*kind.name, &*kind.description), ("Box", ""));
     }
 
     #[test]

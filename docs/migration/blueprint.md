@@ -151,7 +151,7 @@ Phase C, interface
 - [ ] login flow: environment, credentials and avatar screens, captcha, error balloon, remembered environment
 - [x] navigator (rows mode, search, room info)
 - [x] navigator tiles, quick links, saved searches
-- [x] inventory furni tab: grouping, icons, preview, floor and wall placement
+- [x] inventory furni tab: grouping, icons, preview (the reference RoomPreviewer mini room clipped to `furni_preview_widget`, floor items without walls, wall items with walls, wallpaper and floor surfaces), floor and wall placement; thumbnails pin their assets and are rebuilt after an asset eviction; furni descriptions follow `furni.descriptions.enabled` (FurnitureDataParser); text alignment follows `auto_size` only (`on_resize_align_*` positions the node) and empty auto-sized captions keep only the text gutter, matching the preview name spacing
 - [x] me menu
 - [x] room controls: left drag pan, shift rotate, ctrl pick up, alt move, double click use, drag to rotate the own avatar, look at users, system cursors
 - [x] catalog: index, tabs, tree, default 3x3 pages, room previewer, purchases, alerts

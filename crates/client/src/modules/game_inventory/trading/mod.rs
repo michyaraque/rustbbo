@@ -64,6 +64,10 @@ impl Trading {
     pub fn slot_bitmaps(&self) -> impl Iterator<Item = (&str, &[Quad])> {
         self.slots.iter().filter_map(|(name, key)| self.icons.get(key).map(|q| (name.as_str(), q.as_slice())))
     }
+
+    pub(super) fn clear_icons(&mut self) {
+        self.icons.clear();
+    }
 }
 
 fn enabled(ctx: &Ctx, key: &str) -> bool {
@@ -249,16 +253,21 @@ impl super::Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         for &(_, (type_id, wall)) in &self.trading.slots {
-            if self.trading.icons.contains_key(&(type_id, wall)) {
-                continue;
-            }
             let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
+            let key = (type_id, wall);
+            if self.trading.icons.contains_key(&key) {
+                let loaded = kind.is_some_and(|kind| ctx.state.assets.pin(assets::gamedata::base_class(&kind.classname)));
+                if loaded {
+                    continue;
+                }
+                self.trading.icons.remove(&key);
+            }
             let Some(kind) = kind else { continue };
             let mut quads = Vec::new();
             let color = assets::gamedata::color_index(&kind.classname);
             self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, super::ICON_CENTER, &mut quads);
             if !quads.is_empty() {
-                self.trading.icons.insert((type_id, wall), quads);
+                self.trading.icons.insert(key, quads);
             }
         }
     }

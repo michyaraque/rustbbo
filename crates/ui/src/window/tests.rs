@@ -113,6 +113,23 @@ fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
 }
 
 #[test]
+fn empty_auto_sized_text_keeps_only_its_gutter() {
+    let mut node = Node {
+        kind: "text".into(),
+        params: 0,
+        rect: crate::skin::Rect::new(0, 0, 190, 30),
+        ..Node::default()
+    };
+    node.vars.insert("auto_size".into(), "left".into());
+    node.vars.insert("word_wrap".into(), "true".into());
+    node.height_limits = (0, 45);
+    let mut window = Window::new(Node { rect: crate::skin::Rect::new(0, 0, 190, 30), children: vec![node], ..Node::default() });
+    window.autosize(&TextStyles::default(), &mut |_, _, _| (190, 13));
+    let child = &window.root.children[0];
+    assert_eq!((child.rect.w, child.rect.h), (190, 4));
+}
+
+#[test]
 fn centred_buttons_keep_their_centre_when_fitted_to_the_caption() {
     let xml = r#"<layout><window><container x="0" y="0" width="300" height="50" params="0" style="0" name="root"><children>
         <button x="100" y="0" width="122" height="28" params="917521" style="0" name="save"><children>

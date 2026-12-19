@@ -34,6 +34,7 @@ pub struct PetImages {
     key: String,
     palette_key: String,
     order: Vec<PetSprite>,
+    used: Vec<String>,
 }
 
 pub fn figure_string(figure: &PetFigure, full_body: bool, out: &mut String) {
@@ -55,6 +56,8 @@ impl PetImages {
         let name = gamedata.pets.name(look.figure.type_id)?;
         self.key.clear();
         let _ = write!(self.key, "{KEY_PREFIX}{name}");
+        self.used.clear();
+        self.used.push(self.key.clone());
         figure_string(look.figure, look.full_body, &mut self.figure);
         let mut object = PetObject::new(&self.figure, look.direction, false);
         if let Some(posture) = look.posture {
@@ -78,7 +81,7 @@ impl PetImages {
             return None;
         }
         for s in &self.order {
-            let sheet = sheet(assets, &self.key, &mut self.palette_key, base, s.palette)?;
+            let sheet = sheet(assets, &self.key, &mut self.palette_key, &mut self.used, base, s.palette)?;
             let l = &s.layer;
             let tex = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)?;
             let quad = Quad::sprite(tex, (l.x - left) as f32, (l.y - top) as f32, l.frame.flip_h);
@@ -86,14 +89,28 @@ impl PetImages {
         }
         Some(ImageSize { w: right - left, h: bottom - top })
     }
+
+    pub fn used(&self) -> &[String] {
+        &self.used
+    }
 }
 
-fn sheet(assets: &mut AssetStore, key: &str, palette_key: &mut String, base: Option<TexRect>, palette: Option<i32>) -> Option<TexRect> {
+fn sheet(
+    assets: &mut AssetStore,
+    key: &str,
+    palette_key: &mut String,
+    used: &mut Vec<String>,
+    base: Option<TexRect>,
+    palette: Option<i32>,
+) -> Option<TexRect> {
     match palette {
         None => base,
         Some(p) => {
             palette_key.clear();
             let _ = write!(palette_key, "{key}@{p}");
+            if !used.iter().any(|k| k == palette_key.as_str()) {
+                used.push(palette_key.clone());
+            }
             assets.palette_sheet(palette_key, key, p)
         }
     }

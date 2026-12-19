@@ -64,6 +64,9 @@ fn boot(
     let mut gamedata = Gamedata::load(http, &site).map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
     gamedata.variables.extend(&overrides.join("\n"));
+    if !gamedata.variables.boolean("furni.descriptions.enabled") {
+        gamedata.furnidata.clear_descriptions();
+    }
     embedded_localizations(http, client_assets, &mut gamedata);
     report(Progress::Step(STEPS[2]));
     let content = ClientContent::load(http, client_assets, &gamedata, views)?;

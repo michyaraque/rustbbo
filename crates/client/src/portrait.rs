@@ -125,6 +125,17 @@ impl Faces<'_> {
         if parts.is_empty() { (0, 0) } else { (x1 - x0, y1 - y0) }
     }
 
+    pub fn pin(&mut self, composer: &mut Composer, figure: &[FigureEntry]) -> bool {
+        let inputs = self.avatar.inputs();
+        let map = &self.avatar.map;
+        let assets = &mut *self.assets;
+        let mut complete = true;
+        composer.libraries(&inputs, figure, Pose::default(), |lib| {
+            complete &= assets.pin(map.name(lib));
+        });
+        complete
+    }
+
     pub fn cropped(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, center: [f32; 2], out: &mut Vec<Quad>) {
         out.clear();
         let inputs = self.avatar.inputs();
