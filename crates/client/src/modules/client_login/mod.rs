@@ -10,7 +10,8 @@ use crate::engine::net::Endpoint;
 use crate::host::{Boot, Client, Ctx, Event, NetCommand};
 
 const CLIENT_URL: &str = "flash.client.url";
-const INIT_STEPS: usize = 3;
+const INIT_STEPS: usize = 4;
+const CONNECTING: &str = "Connecting to game";
 
 #[derive(Default)]
 pub struct Login {
@@ -29,6 +30,7 @@ impl ModuleDef<Client> for Login {
 
 impl Login {
     fn begin(&mut self, ctx: &mut Ctx) {
+        ctx.state.net.hotel = Some(self.hotel.clone());
         let settings = ctx.state.settings.clone();
         log::info!("hotel {}: loading protocol and gamedata", self.hotel);
         self.pending = Some(boot::start(
@@ -63,8 +65,7 @@ impl Login {
             client_url: boot.gamedata.variables.get(CLIENT_URL).unwrap_or_default(),
             variables_url: hotel::variables_url(&self.hotel, &boot.gamedata),
         };
-        let host = endpoint.url.split("//").nth(1).and_then(|h| h.split('/').next()).unwrap_or_default().to_string();
-        ctx.state.loading.step(format!("Connecting to {host}"));
+        ctx.state.loading.step(CONNECTING.into());
         ctx.state.net.commands.push(NetCommand::Connect { endpoint, protocol: boot.protocol, credentials });
     }
 }
@@ -78,7 +79,7 @@ impl Module<Client> for Login {
         }
         self.hotel = parsed.as_ref().and_then(|t| t.hotel.clone()).or(settings.hotel).unwrap_or_else(|| "com".into());
         self.ticket = parsed.map(|t| t.sso).or(settings.ticket).unwrap_or_default();
-        if self.ticket.is_empty() && !settings.demo {
+        if self.ticket.is_empty() && (!settings.demo || settings.ask_ticket) {
             ctx.emit(Event::TicketRequired);
             return;
         }

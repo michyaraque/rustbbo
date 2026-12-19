@@ -1,0 +1,39 @@
+<ui-window theme="illumina" title="${toolbar.logout}">
+  <section>
+    <p id="question" class="il-heading-2">${toolbar.logout.confirmation}</p>
+  </section>
+  <footer>
+    <button id="login">${settings.general.logout}</button>
+    <button id="quit">${habbo.way.quiz.exit.button}</button>
+  </footer>
+  <button id="cancel">${toolbar.logout.cancel}</button>
+</ui-window>
+
+<style>
+ui-window {
+  width: 360px;
+}
+
+section {
+  padding: 16px 8px 14px 8px;
+}
+
+#question {
+  color: #000000;
+  white-space: normal;
+  text-align: center;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+button {
+  height: 56px;
+}
+
+footer button {
+  flex-grow: 1;
+}
+</style>

@@ -30,6 +30,7 @@ pub struct LandingView {
     background: Node,
     scheduling: String,
     timing_code: String,
+    timed: bool,
     fixed: Vec<(String, Widget)>,
     slots: [Option<Widget>; GRID_SLOTS],
     separators: Option<[Option<Node>; 2]>,
@@ -40,6 +41,12 @@ pub struct LandingView {
     screen: (i32, i32),
     dirty: bool,
     resize: bool,
+}
+
+fn images_settled(node: &Node, loaded: &impl Fn(&str) -> bool) -> bool {
+    let drawn = node.rect.w > 0 && node.rect.h > 0;
+    !node.visible
+        || (node.var("asset_uri").filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded) && node.children.iter().all(|c| images_settled(c, loaded)))
 }
 
 fn content_children(root: &Node) -> impl Iterator<Item = &Node> {
@@ -79,6 +86,7 @@ impl LandingView {
             background,
             scheduling: property(variables, TIMING_VARIABLE),
             timing_code: String::new(),
+            timed: false,
             fixed,
             slots,
             separators: None,
@@ -111,6 +119,7 @@ impl LandingView {
             self.set_backgrounds(variables, code);
             self.movers.initialize(variables, &self.timing_code);
             self.timing_code = code.to_string();
+            self.timed = true;
             self.dirty = true;
         }
         for widget in self.widgets_mut() {
@@ -143,6 +152,10 @@ impl LandingView {
             }
         }
         self.dirty |= changed;
+    }
+
+    pub fn settled(&self, loaded: impl Fn(&str) -> bool) -> bool {
+        self.timed && self.window.as_ref().is_some_and(|w| images_settled(&w.root, &loaded))
     }
 
     pub fn set_avatar_size(&mut self, size: (i32, i32)) {
@@ -191,5 +204,27 @@ impl LandingView {
         *movers_path = compose::movers_path(&root);
         *window = Some(Window::new(root).in_context(Context::Widgets));
         *dirty = false;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ui::skin::Rect;
+
+    fn image(uri: &str, w: i32) -> Node {
+        let mut node = Node { rect: Rect::new(0, 0, w, 10), ..Node::default() };
+        node.vars.insert("asset_uri".into(), uri.into());
+        node
+    }
+
+    #[test]
+    fn only_drawn_images_with_an_address_hold_the_view_back() {
+        let mut root = Node { children: vec![image("a", 10), image("", 10), image("b", 0)], ..Node::default() };
+        assert!(images_settled(&root, &|uri: &str| uri == "a"));
+        root.children.push(image("c", 10));
+        assert!(!images_settled(&root, &|uri: &str| uri == "a"));
+        root.children[3].visible = false;
+        assert!(images_settled(&root, &|uri: &str| uri == "a"));
     }
 }

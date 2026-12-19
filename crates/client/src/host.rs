@@ -43,6 +43,8 @@ pub enum Event {
     LocalServer { url: String },
     TicketRequired,
     TicketEntered { environment: String, ticket: String },
+    ExitRequested,
+    HotelViewReady,
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
     DoubleClick { x: f32, y: f32 },
@@ -182,6 +184,7 @@ pub struct Settings {
     pub gamedata: String,
     pub client_assets: String,
     pub demo: bool,
+    pub ask_ticket: bool,
     pub stats: bool,
     pub cache_dir: Option<PathBuf>,
 }
@@ -206,6 +209,7 @@ pub struct Net {
     pub link: Link,
     pub account_id: i32,
     pub latency_ms: Option<u32>,
+    pub hotel: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -332,9 +336,15 @@ pub struct State {
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat_block::ChatBlock,
-    pub exit: bool,
+    pub exit: Option<Exit>,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Exit {
+    Quit,
+    Login,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -540,10 +550,9 @@ impl Loading {
         self.text = text;
     }
 
-    pub fn say(&mut self, text: String) {
-        if self.visible {
-            self.text = text;
-        }
+    pub fn finish(&mut self) {
+        self.done = self.total;
+        self.visible = false;
     }
 
     pub fn progress(&self) -> f32 {

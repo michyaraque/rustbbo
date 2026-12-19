@@ -5,7 +5,7 @@ pub mod net;
 pub mod pick;
 pub mod text;
 
-const CONNECTED: &str = "Connected, logging in";
+const CONNECTING: &str = "Connecting to game";
 
 use ::assets::cache::DiskCache;
 use ::assets::fetch::Http;
@@ -99,7 +99,7 @@ impl Engine {
             stacked_additions: Default::default(),
             chat_block: Default::default(),
             preferences: Default::default(),
-            exit: false,
+            exit: None,
             avatar_effects: Default::default(),
             builders_club: Default::default(),
         };
@@ -303,13 +303,12 @@ impl Engine {
         for item in self.collect() {
             match item {
                 Pumped::Opened => {
-                    self.state.loading.step(CONNECTED.into());
+                    self.state.loading.step(CONNECTING.into());
                     self.state.net.link = Link::Handshaking;
                     self.emit(Event::Connected);
                 }
                 Pumped::Notice(Notice::Authenticated { account_id }) => {
-                    self.state.loading.step(String::new());
-                    self.state.loading.visible = false;
+                    self.state.loading.step(CONNECTING.into());
                     self.state.net.link = Link::Online;
                     self.state.net.account_id = account_id;
                     self.emit(Event::Authenticated { account_id });
@@ -322,7 +321,6 @@ impl Engine {
                     self.emit(Event::ServerDisconnect { reason });
                 }
                 Pumped::Message(m) => {
-                    self.state.loading.say(format!("Received {}", m.name));
                     if log::log_enabled!(log::Level::Trace) {
                         log::trace!("in {} {}", m.name, proto::crypto::hex_encode(&m.frame.body));
                     }
@@ -346,9 +344,7 @@ impl Engine {
             return;
         };
         let session = &mut conn.session;
-        let loading = &mut self.state.loading;
         outbox.drain(|name, frame| {
-            loading.say(format!("Sent {name}"));
             if let Err(e) = session.send_frame(name, frame) {
                 log::debug!("not sent: {e}");
             }
