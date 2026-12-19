@@ -252,7 +252,7 @@ impl DemoRoom {
             label.write(w);
         })?;
         out.send("WiredEnvironment", |w| {
-            WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec!["ACH_DemoWiredGame1".into()] }.write(w);
+            WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec!["ACH_DemoWiredGame1".into()], ..WiredEnvironment::default() }.write(w);
         })?;
         out.send("WiredFurniVisualizationState", |w| {
             let state = WiredVisualizationState {

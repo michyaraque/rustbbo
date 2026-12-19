@@ -173,15 +173,24 @@ fn visualization_state_lists_transparencies_then_highlights() {
 }
 
 #[test]
-fn environment_achievements_are_optional() {
+fn environment_reads_the_ui_inputs_and_an_optional_safety_flag() {
     let b = body(|w| {
-        w.bool(true);
+        w.bool(true).int(0).int(1).str("keyboard.key_up");
     });
     assert_eq!(
         parse_wired_environment(&mut Reader::new(&b)).unwrap(),
-        WiredEnvironment { has_click_user_wired: true, enabled_achievements: vec![] }
+        WiredEnvironment { has_click_user_wired: true, ui_inputs: vec!["keyboard.key_up".into()], ..WiredEnvironment::default() }
     );
-    let e = WiredEnvironment { has_click_user_wired: false, enabled_achievements: vec!["ACH_Example1".into()] };
+    assert!(parse_wired_environment(&mut Reader::new(&body(|w| {
+        w.bool(true);
+    })))
+    .is_err());
+    let e = WiredEnvironment {
+        has_click_user_wired: false,
+        enabled_achievements: vec!["ACH_Example1".into()],
+        ui_inputs: Vec::new(),
+        safety_warning: true,
+    };
     let b = body(|w| e.write(w));
     assert_eq!(parse_wired_environment(&mut Reader::new(&b)).unwrap(), e);
 }

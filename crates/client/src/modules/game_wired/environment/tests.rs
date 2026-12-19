@@ -41,7 +41,7 @@ fn engine(click_user_wired: bool) -> Engine {
         w.str("M").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
     });
     feed(&mut engine, "WiredEnvironment", |w| {
-        Environment { has_click_user_wired: click_user_wired, enabled_achievements: vec!["ACH_Test1".into()] }.write(w);
+        Environment { has_click_user_wired: click_user_wired, enabled_achievements: vec!["ACH_Test1".into()], ..Environment::default() }.write(w);
     });
     sent(&mut engine);
     engine
