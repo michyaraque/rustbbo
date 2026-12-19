@@ -1,0 +1,68 @@
+use proto::messages::{ContextMenuEntry, Specifics, WiredKind};
+
+use super::super::super::form::{Control, ControlId, Form};
+use super::super::tests::def;
+use super::super::{EditContext, Element, find};
+
+fn open(kind: WiredKind, code: i32, d: &proto::messages::WiredDefinition) -> (Element, Form) {
+    let mut form = Form::default();
+    let mut element = find(kind, code).unwrap().build(&mut form);
+    element.edit_start(d, EditContext::default(), &mut form);
+    (element, form)
+}
+
+fn dropdown_ids(form: &Form) -> Vec<i32> {
+    form.controls.iter().find_map(|c| if let Control::Dropdown(d) = c { Some(d.options.iter().map(|o| o.id).collect()) } else { None }).unwrap()
+}
+
+#[test]
+fn effect_selection_offers_the_fx_furniture_after_no_effect() {
+    let mut d = def(83, vec![0, 1], "", Specifics::Action { delay_in_pulses: 0 });
+    d.context.effect_ids = vec![0, 12, 40];
+    let (element, form) = open(WiredKind::Action, 83, &d);
+    assert_eq!(dropdown_ids(&form), vec![0, -1, 12, 40]);
+    assert_eq!(element.int_params(&form), vec![0, 1]);
+    d.int_params = vec![12, 0];
+    let (element, form) = open(WiredKind::Condition, 52, &{
+        let mut c = d.clone();
+        c.specifics = Specifics::Condition { quantifier_code: 0, quantifier_type: proto::messages::QuantifierType::None, invert: false };
+        c.code = 52;
+        c
+    });
+    assert_eq!(element.int_params(&form), vec![12, 0]);
+}
+
+#[test]
+fn group_offer_prompts_for_a_group_unless_the_saved_one_is_owned() {
+    let mut d = def(66, vec![7, 1], "", Specifics::Action { delay_in_pulses: 0 });
+    d.context.groups = Some(vec![(3, "Builders".into()), (5, "Racers".into())]);
+    let (element, form) = open(WiredKind::Action, 66, &d);
+    assert_eq!(dropdown_ids(&form), vec![0, 3, 5]);
+    assert_eq!(element.int_params(&form), vec![0, 1]);
+    d.int_params = vec![5];
+    let (element, form) = open(WiredKind::Action, 65, &d);
+    assert_eq!(dropdown_ids(&form), vec![3, 5]);
+    assert_eq!(element.int_params(&form), vec![5]);
+    d.context.groups = Some(Vec::new());
+    let (_, form) = open(WiredKind::Action, 65, &d);
+    assert_eq!(dropdown_ids(&form), vec![0]);
+}
+
+#[test]
+fn context_menu_trigger_lists_the_menus_of_its_source_and_keeps_the_name() {
+    let mut d = def(35, vec![1], "Wave", Specifics::Trigger);
+    d.context.context_menus = Some(vec![
+        ContextMenuEntry { id: 4, name: "Wave".into(), for_users: true },
+        ContextMenuEntry { id: 6, name: "Open".into(), for_users: false },
+    ]);
+    let (mut element, mut form) = open(WiredKind::Trigger, 35, &d);
+    assert_eq!(dropdown_ids(&form), vec![-1, 4]);
+    assert_eq!((element.int_params(&form), element.string_param(&form)), (vec![1], "Wave".to_string()));
+    let sources = ControlId(0);
+    if let Some(Control::SourceType(t)) = form.control_mut(sources) {
+        t.select(0);
+    }
+    element.changed(&mut form, Some(sources));
+    assert_eq!(dropdown_ids(&form), vec![-1, 6]);
+    assert_eq!((element.int_params(&form), element.string_param(&form)), (vec![0], String::new()));
+}

@@ -4,12 +4,17 @@ mod addons;
 mod chests;
 mod definitions;
 mod conditions;
+mod groups;
 mod messages;
 mod placeholders;
 mod progress;
 mod time;
 mod triggers;
+mod ui;
+mod users;
 mod variables;
+#[cfg(test)]
+mod tests;
 
 use proto::messages::WiredDefinition;
 
@@ -251,8 +256,19 @@ customs! {
     AddonImport => addons::AddonImport,
     AddonShare => addons::AddonShare,
     LinkSpeaker => addons::LinkSpeaker,
-    ActorIsGroupMember => addons::ActorIsGroupMember,
-    UsersInGroup => addons::UsersInGroup,
+    ActorIsGroupMember => groups::ActorIsGroupMember,
+    UsersInGroup => groups::UsersInGroup,
+    GroupMembershipChange => groups::GroupMembershipChange,
+    OfferGroupMembership => groups::OfferGroupMembership,
+    RevokeGroupMembership => groups::RevokeGroupMembership,
+    RenamePet => users::RenamePet,
+    UserWalkToFurni => users::UserWalkToFurni,
+    MoveTowards => users::MoveTowards,
+    SetSandboxUserEffect => users::SetSandboxUserEffect,
+    SetUserEffect => users::SetUserEffect,
+    UserEffectMatches => users::UserEffectMatches,
+    WiredUIIsOpen => ui::WiredUIIsOpen,
+    UserClicksContextMenu => ui::UserClicksContextMenu,
     PerformAction => actions_performed::PerformAction,
     IsPerformingAction => actions_performed::IsPerformingAction,
     UsersPerformingAction => actions_performed::UsersPerformingAction,
