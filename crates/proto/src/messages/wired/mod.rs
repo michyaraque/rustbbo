@@ -1,6 +1,7 @@
 mod context;
 mod definition;
 mod labels;
+mod leaderboard;
 mod menu;
 mod movements;
 #[cfg(test)]
@@ -11,6 +12,7 @@ mod visual;
 pub use context::*;
 pub use definition::*;
 pub use labels::*;
+pub use leaderboard::*;
 pub use menu::*;
 pub use movements::*;
 pub use variable_fx::*;

@@ -158,6 +158,7 @@ fn serve(
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
+                super::variable_leaderboard::REQUEST => super::variable_leaderboard::handle(&mut out, &mut r)?,
                 name if earnings::HANDLED.contains(&name) => earnings.handle(&mut out, name, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,

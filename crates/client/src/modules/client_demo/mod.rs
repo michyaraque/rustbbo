@@ -34,6 +34,7 @@ mod tests;
 mod trading;
 mod thumbnails;
 mod variable_fx;
+mod variable_leaderboard;
 mod wired;
 mod wired_menu;
 

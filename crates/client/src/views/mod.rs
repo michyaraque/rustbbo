@@ -217,6 +217,13 @@ impl Views {
         cache: &mut TextCache,
         captions: &[(&str, String)],
     ) -> Option<Window> {
+        let root = self.root(name, ui, texts, cache, captions)?;
+        let mut window = Window::new(root);
+        window.arrange();
+        Some(window)
+    }
+
+    pub fn root(&mut self, name: &str, ui: &UiContent, texts: &Variables, cache: &mut TextCache, captions: &[(&str, String)]) -> Option<Node> {
         let mut document = self.document(name, ui, texts)?;
         for (node, caption) in captions {
             if !document.set_caption(node, caption.clone()) {
@@ -225,11 +232,7 @@ impl Views {
         }
         let theme = Theme { descriptions: &ui.theme.descriptions, templates: &ui.templates };
         match document.instantiate(theme, |node, width| measure(ui, cache, node, width)) {
-            Ok(root) => {
-                let mut window = Window::new(root);
-                window.arrange();
-                Some(window)
-            }
+            Ok(root) => Some(root),
             Err(e) => {
                 log::error!("view {name}: {e}");
                 None

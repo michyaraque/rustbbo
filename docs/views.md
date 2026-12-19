@@ -25,7 +25,7 @@ error with a message, never a silent guess.
 All views of all modules form one library. Windows ported from the reference are instantiated while the client
 content loads (the code asks for the reference layout name, such as `habbo_window_alert_xml`, and the library
 translates it to the view name `window_alert`). Windows of our own are created with
-`state.views.window(name, ui, texts, text_cache, captions)`.
+`state.views.window(name, ui, texts, text_cache, captions)`; `state.views.root(…)` with the same arguments returns the instantiated root before the first `arrange`, for code that reads the geometry the view declares (lists keep their declared size until they are arranged).
 
 File names are plain snake_case: no brand, no `_xml` suffix (`AvatarEditorFrame` becomes `avatar_editor_frame`,
 `habbopedia_xml` becomes `pages`).
