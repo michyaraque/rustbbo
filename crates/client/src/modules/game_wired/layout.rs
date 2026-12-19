@@ -2,7 +2,10 @@ use ui::layout::Node;
 use ui::param::{H_SCALE_TRIGGER, INPUT_PROCESSOR, SCALE_TARGET, V_SCALE_TRIGGER};
 use ui::skin::{Rect, State};
 
-use super::form::{Block, Caption, Control, ControlId, Form, HeaderButton, HeaderOption, Section, Text, TextMode, TitleSource};
+use super::form::{
+    Block, Caption, Control, ControlId, DropdownWidth, Form, HeaderButton, HeaderOption, List, Section, Text, TextMode, TextWidth,
+    TitleSource,
+};
 use super::hit::Hit;
 use super::style::{self as s, WiredStyle};
 
@@ -91,14 +94,119 @@ impl<'a, E: Env> Layouter<'a, E> {
         if t.underline {
             node.vars.insert("underline".into(), "true".into());
         }
-        if t.mode == TextMode::Multiline {
-            node.vars.insert("word_wrap".into(), "true".into());
-            node.rect.w = width;
+        match t.mode {
+            TextMode::Multiline => {
+                node.vars.insert("word_wrap".into(), "true".into());
+                node.rect.w = width;
+            }
+            TextMode::Overflow => {
+                node.vars.insert("overflow_replace".into(), "...".into());
+                node.vars.insert("auto_size".into(), "none".into());
+                node.rect.w = width;
+            }
+            TextMode::Stretch => {}
         }
         self.env.fit(&mut node);
         node.rect.x = 0;
         node.rect.y = 0;
+        if t.mode == TextMode::Overflow {
+            node.rect.w = width;
+        }
+        if let Some(fixed) = self.text_width(t, node.rect.w) {
+            node.vars.insert("auto_size".into(), "none".into());
+            node.rect.w = fixed;
+        }
         node
+    }
+
+    fn text_width(&mut self, t: &Text, measured: i32) -> Option<i32> {
+        match &t.width {
+            TextWidth::Auto => None,
+            TextWidth::AtLeast(min) => Some(measured.max(*min)),
+            TextWidth::Widest(captions) => {
+                let plain = Text { width: TextWidth::Auto, ..t.clone() };
+                let widest = captions.iter().map(|c| {
+                    let caption = self.localize(c);
+                    self.text(&plain, &caption, 0).rect.w
+                });
+                Some(widest.fold(measured, i32::max))
+            }
+        }
+    }
+
+    pub(super) fn static_width(&mut self, block: &Block) -> Option<i32> {
+        match block {
+            Block::Text(t) if t.mode == TextMode::Stretch => {
+                let caption = self.localize(&t.caption);
+                Some(self.text(t, &caption, 0).rect.w)
+            }
+            Block::Control(id) => match self.form.control(*id) {
+                Some(Control::Dropdown(d)) => {
+                    let width = d.width.clone();
+                    self.dropdown_width(&width)
+                }
+                Some(Control::Number(n)) => Some(self.number_width(n.width)),
+                _ => None,
+            },
+            Block::List(l) if !l.vertical => {
+                let widths = l.items.iter().map(|i| self.static_width(i)).collect::<Option<Vec<i32>>>()?;
+                let spacing = l.spacing.unwrap_or(s::GENERIC_VERTICAL_SPACING);
+                Some(widths.iter().sum::<i32>() + spacing * (widths.len() as i32 - 1).max(0))
+            }
+            _ => None,
+        }
+    }
+
+    pub(super) fn dropdown_width(&mut self, width: &DropdownWidth) -> Option<i32> {
+        match width {
+            DropdownWidth::Flexible => None,
+            DropdownWidth::Fixed(w) => Some(*w),
+            DropdownWidth::OfText(caption, min) => {
+                let text = Text::stretch(caption.clone());
+                let caption = self.localize(caption);
+                Some(self.text(&text, &caption, 0).rect.w.max(*min))
+            }
+        }
+    }
+
+    fn list(&mut self, l: &List, e: i32) -> Node {
+        let mut node = self.list_node(l, e);
+        if l.disabled {
+            crate::windows::disable_section(&mut node, true);
+        }
+        node
+    }
+
+    fn list_node(&mut self, l: &List, e: i32) -> Node {
+        if l.vertical {
+            let mut items: Vec<Node> = l.items.iter().map(|b| self.block(b, e)).collect();
+            let h = stack(&mut items, l.spacing.unwrap_or(s::GENERIC_HORIZONTAL_SPACING));
+            return container(e, h, items);
+        }
+        let spacing = l.spacing.unwrap_or(s::GENERIC_VERTICAL_SPACING);
+        let statics: Vec<Option<i32>> = l.items.iter().map(|b| self.static_width(b)).collect();
+        let all_static = statics.iter().all(Option::is_some);
+        let total = if all_static { statics.iter().flatten().sum::<i32>() + spacing * (statics.len() as i32 - 1).max(0) } else { e };
+        let count = l.items.len() as i32;
+        let mut free = total - (count - 1).max(0) * spacing - statics.iter().flatten().sum::<i32>();
+        let flexible = statics.iter().filter(|w| w.is_none()).count() as i32;
+        let each = if flexible > 0 { (free / flexible).max(0) } else { 0 };
+        let mut widths: Vec<i32> = statics.iter().map(|w| w.unwrap_or(each)).collect();
+        free -= each * flexible;
+        if free > 0
+            && let Some(last) = statics.iter().rposition(Option::is_none)
+        {
+            widths[last] += free;
+        }
+        let mut items: Vec<Node> = l.items.iter().zip(&widths).map(|(b, &w)| self.block(b, w)).collect();
+        let h = items.iter().map(|n| n.rect.h).max().unwrap_or(0);
+        row(&mut items, spacing);
+        if l.center {
+            for item in &mut items {
+                item.rect.y = (h as f32 / 2.0 - item.rect.h as f32 / 2.0) as i32;
+            }
+        }
+        container(total, h, items)
     }
 
     pub fn frame(&mut self, blocks: &[Block], width_modifier: f32) -> Node {
@@ -145,6 +253,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             }
             Block::Control(id) => self.control(*id, e),
             Block::Footer { save_disabled } => self.footer(*save_disabled, e),
+            Block::List(l) => self.list(l, e),
+            Block::Spacer => container(e, 0, Vec::new()),
         }
     }
 
@@ -214,7 +324,8 @@ impl<'a, E: Env> Layouter<'a, E> {
         let t = e - 2 * s::SECTION_LEFT_RIGHT_MARGIN;
         let mut splitter = self.style.splitter();
         splitter.resize(e, splitter.rect.h);
-        let child = self.block(&sec.child, t);
+        let collapsed = sec.expand.is_some_and(|id| !self.form.expanded(id));
+        let child = if collapsed { None } else { Some(self.block(&sec.child, t)) };
         let mut right: Vec<Node> = sec.right.iter().map(|o| self.header_option(o)).collect();
         let right_w = row(&mut right, s::GENERIC_HORIZONTAL_SPACING);
         let r = right.iter().map(|n| n.rect.y + n.rect.h).max().unwrap_or(0);
@@ -244,7 +355,8 @@ impl<'a, E: Env> Layouter<'a, E> {
         };
         let left_w = row(&mut left_items, s::GENERIC_HORIZONTAL_SPACING);
         let header = container(t, r.max(a), vec![container(left_w, a, left_items), right_list]);
-        let mut content = vec![header, child];
+        let mut content = vec![header];
+        content.extend(child);
         let content_h = stack(&mut content, s::SECTION_SPACING);
         let mut items = vec![splitter, at(container(t, content_h, content), s::SECTION_LEFT_RIGHT_MARGIN, 0)];
         let height = stack(&mut items, s::SECTION_SPACING);
@@ -279,6 +391,19 @@ impl<'a, E: Env> Layouter<'a, E> {
                     icon.vars.insert("asset_uri".into(), asset.into());
                 }
                 at(button, 0, 0)
+            }
+            HeaderOption::Expand(id) => {
+                let expanded = self.form.expanded(id);
+                let mut region = self.style.element("expand_collapse_region");
+                region.name = Hit::Expand(id).name().into();
+                if let Some(up) = region.find_mut("up_arrow") {
+                    up.visible = expanded;
+                }
+                if let Some(down) = region.find_mut("down_arrow") {
+                    down.visible = !expanded;
+                }
+                let y = region.rect.y;
+                at(region, 0, y)
             }
         }
     }

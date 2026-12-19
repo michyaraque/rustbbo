@@ -1,4 +1,4 @@
-use super::controls::{Delay, DelayMode, SliderSection, TextInput};
+use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ControlId(pub usize);
@@ -85,18 +85,72 @@ impl Checks {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DropdownOption {
+    pub id: i32,
+    pub caption: Caption,
+}
+
+impl DropdownOption {
+    pub fn new(id: i32, caption: Caption) -> Self {
+        Self { id, caption }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DropdownWidth {
+    Flexible,
+    Fixed(i32),
+    OfText(Caption, i32),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dropdown {
+    pub options: Vec<DropdownOption>,
+    pub selected: i32,
+    pub width: DropdownWidth,
+    pub disabled: bool,
+}
+
+impl Dropdown {
+    pub fn new(width: DropdownWidth) -> Self {
+        Self { options: Vec::new(), selected: -1, width, disabled: false }
+    }
+
+    pub fn reinit(&mut self, options: Vec<DropdownOption>, selected: i32) {
+        self.selected = if options.iter().any(|o| o.id == selected) { selected } else { -1 };
+        self.options = options;
+    }
+
+    pub fn index(&self) -> Option<usize> {
+        self.options.iter().position(|o| o.id == self.selected)
+    }
+
+    pub fn pick(&mut self, index: usize) -> bool {
+        let Some(id) = self.options.get(index).map(|o| o.id) else { return false };
+        let changed = id != self.selected;
+        self.selected = id;
+        changed
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Control {
     Radio(Radio),
     Checks(Checks),
     Input(TextInput),
     Slider(SliderSection),
     Delay(Delay),
+    Dropdown(Dropdown),
+    Number(NumberInput),
+    Button(Caption),
+    Expand(bool),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HeaderOption {
     Number(ControlId),
     DelayMode(ControlId),
+    Expand(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -112,12 +166,22 @@ pub struct Section {
     pub left: Option<HeaderOption>,
     pub right: Vec<HeaderOption>,
     pub child: Box<Block>,
+    pub expand: Option<ControlId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextMode {
     Stretch,
     Multiline,
+    Overflow,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum TextWidth {
+    #[default]
+    Auto,
+    AtLeast(i32),
+    Widest(Vec<Caption>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,11 +192,53 @@ pub struct Text {
     pub underline: bool,
     pub font_size: Option<i32>,
     pub color: Option<u32>,
+    pub width: TextWidth,
 }
 
 impl Text {
     pub fn multiline(caption: Caption) -> Self {
-        Self { caption, mode: TextMode::Multiline, bold: false, underline: false, font_size: None, color: None }
+        Self { caption, mode: TextMode::Multiline, bold: false, underline: false, font_size: None, color: None, width: TextWidth::Auto }
+    }
+
+    pub fn stretch(caption: Caption) -> Self {
+        Self { mode: TextMode::Stretch, ..Self::multiline(caption) }
+    }
+
+    pub fn overflow(caption: Caption) -> Self {
+        Self { mode: TextMode::Overflow, ..Self::multiline(caption) }
+    }
+
+    pub fn colored(mut self, color: u32) -> Self {
+        self.color = Some(color);
+        self
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct List {
+    pub vertical: bool,
+    pub center: bool,
+    pub spacing: Option<i32>,
+    pub disabled: bool,
+    pub items: Vec<Block>,
+}
+
+impl List {
+    pub fn vertical(items: Vec<Block>) -> Self {
+        Self { vertical: true, center: false, spacing: None, disabled: false, items }
+    }
+
+    pub fn row(items: Vec<Block>) -> Self {
+        Self { vertical: false, center: true, spacing: None, disabled: false, items }
+    }
+
+    pub fn line(items: Vec<Block>) -> Self {
+        Self { center: false, ..Self::row(items) }
+    }
+
+    pub fn spaced(mut self, spacing: i32) -> Self {
+        self.spacing = Some(spacing);
+        self
     }
 }
 
@@ -148,6 +254,8 @@ pub enum Block {
     Text(Text),
     Control(ControlId),
     Footer { save_disabled: bool },
+    List(List),
+    Spacer,
 }
 
 #[derive(Debug, Default)]
@@ -233,6 +341,38 @@ impl Form {
         }
     }
 
+    pub fn dropdown(&self, id: ControlId) -> Option<&Dropdown> {
+        match self.control(id) {
+            Some(Control::Dropdown(d)) => Some(d),
+            _ => None,
+        }
+    }
+
+    pub fn dropdown_mut(&mut self, id: ControlId) -> Option<&mut Dropdown> {
+        match self.control_mut(id) {
+            Some(Control::Dropdown(d)) => Some(d),
+            _ => None,
+        }
+    }
+
+    pub fn number(&self, id: ControlId) -> Option<&NumberInput> {
+        match self.control(id) {
+            Some(Control::Number(n)) => Some(n),
+            _ => None,
+        }
+    }
+
+    pub fn number_mut(&mut self, id: ControlId) -> Option<&mut NumberInput> {
+        match self.control_mut(id) {
+            Some(Control::Number(n)) => Some(n),
+            _ => None,
+        }
+    }
+
+    pub fn expanded(&self, id: ControlId) -> bool {
+        matches!(self.control(id), Some(Control::Expand(true)))
+    }
+
     pub fn delay_mut(&mut self, id: ControlId) -> Option<&mut Delay> {
         match self.control_mut(id) {
             Some(Control::Delay(d)) => Some(d),
@@ -275,7 +415,14 @@ impl Form {
         } else {
             (TitleSource::Slider(id), None, 0)
         };
-        self.blocks.push(Block::Section(Section { title, title_y_offset, left, right: Vec::new(), child: Box::new(Block::Control(id)) }));
+        self.blocks.push(Block::Section(Section {
+            title,
+            title_y_offset,
+            left,
+            right: Vec::new(),
+            child: Box::new(Block::Control(id)),
+            expand: None,
+        }));
         id
     }
 
@@ -287,13 +434,28 @@ impl Form {
             left: Some(HeaderOption::Number(id)),
             right: vec![HeaderOption::DelayMode(id)],
             child: Box::new(Block::Control(id)),
+            expand: None,
         }));
         id
     }
 }
 
 pub fn section(title: Caption, child: Block) -> Block {
-    Block::Section(Section { title: TitleSource::Fixed(title), title_y_offset: 0, left: None, right: Vec::new(), child: Box::new(child) })
+    Block::Section(Section {
+        title: TitleSource::Fixed(title),
+        title_y_offset: 0,
+        left: None,
+        right: Vec::new(),
+        child: Box::new(child),
+        expand: None,
+    })
+}
+
+pub fn collapsible(title: Caption, child: Block, expand: ControlId) -> Block {
+    let Block::Section(mut s) = section(title, child) else { unreachable!() };
+    s.right.push(HeaderOption::Expand(expand));
+    s.expand = Some(expand);
+    Block::Section(s)
 }
 
 pub fn delay_mode_options() -> [(DelayMode, &'static str); 2] {

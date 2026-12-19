@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 
 use super::controls::{Invalid, NumberInput, SliderBar};
-use super::form::{Caption, Control, ControlId, Radio, Text};
+use super::form::{Caption, Control, ControlId, Dropdown, Radio, Text};
 use super::hit::Hit;
 use super::layout::{Env, Layouter, at, container, row, stack};
 use super::style as s;
@@ -18,11 +18,20 @@ const RADIO_OPTION: OptionStyle = OptionStyle { text_y: 0, spacing: s::RADIO_BUT
 const CHECKBOX_OPTION: OptionStyle = OptionStyle { text_y: s::CHECKBOX_Y_OFFSET, spacing: s::CHECKBOX_SPACING };
 
 impl<E: Env> Layouter<'_, E> {
+    pub(super) fn number_width(&self, width: i32) -> i32 {
+        let anchor = self.style.text_input();
+        width + anchor.rect.w - anchor.find("field").map_or(0, |f| f.rect.w)
+    }
+
     pub(super) fn number(&mut self, id: ControlId, n: &NumberInput) -> Node {
+        self.number_field(id, n, NUMBER_WIDTH.max(n.width))
+    }
+
+    fn number_field(&mut self, id: ControlId, n: &NumberInput, width: i32) -> Node {
         let mut anchor = self.style.text_input();
         let margin = anchor.rect.w - anchor.find("field").map_or(0, |f| f.rect.w);
         let h = anchor.rect.h;
-        anchor.resize(NUMBER_WIDTH.max(n.width) + margin, h);
+        anchor.resize(width + margin, h);
         let focused = self.focus == Some(id);
         if let Some(field) = anchor.find_mut("field") {
             field.name = Hit::Number(id).name().into();
@@ -109,11 +118,35 @@ impl<E: Env> Layouter<'_, E> {
                         warn.visible = true;
                     }
                 }
+                if let Some(placeholder) = input.placeholder.as_ref().filter(|_| input.text.is_empty()) {
+                    let field = anchor.find(&Hit::Input(id).name()).map(|f| f.rect).unwrap_or_default();
+                    let caption = self.localize(&Caption::Key(placeholder.clone()));
+                    let mut hint = self.text(&Text::overflow(Caption::Raw(String::new())), &caption, field.w);
+                    hint.blend = 0.5;
+                    anchor.children.push(at(hint, field.x, field.y));
+                }
                 if input.disabled {
                     anchor.blend = 0.5;
                 }
                 container(e, h, vec![at(anchor, 0, 0)])
             }
+            Some(Control::Dropdown(dropdown)) => self.dropdown(id, dropdown, e),
+            Some(Control::Number(n)) => {
+                let n = n.clone();
+                self.number_field(id, &n, n.width)
+            }
+            Some(Control::Button(caption)) => {
+                let caption = self.localize(caption);
+                let mut b = self.style.button();
+                b.name = Hit::Button(id).name().into();
+                b.set_caption(&caption);
+                b.width_limits = (e, e);
+                let h = b.rect.h;
+                b.resize(e, h);
+                self.env.fit(&mut b);
+                at(b, 0, 0)
+            }
+            Some(Control::Expand(_)) => Node::default(),
             Some(Control::Slider(slider)) => self.slider_bar(id, slider.bar, e),
             Some(Control::Delay(delay)) => {
                 let bar = *delay.active();
@@ -123,6 +156,26 @@ impl<E: Env> Layouter<'_, E> {
             }
             None => Node::default(),
         }
+    }
+
+    fn dropdown(&mut self, id: ControlId, dropdown: &Dropdown, e: i32) -> Node {
+        let mut node = self.style.dropdown();
+        node.name = Hit::Dropdown(id).name().into();
+        let h = node.rect.h;
+        let width = self.dropdown_width(&dropdown.width).unwrap_or(e);
+        node.resize(width, h);
+        let items = dropdown.options.iter().map(|o| self.localize(&o.caption)).collect();
+        ui::dropmenu::populate(&mut node, items);
+        if let Some(index) = dropdown.index() {
+            ui::dropmenu::select(&mut node, index);
+        }
+        let mut arranged = ui::window::Window::new(node);
+        arranged.arrange();
+        let mut node = arranged.root;
+        if dropdown.disabled {
+            crate::windows::disable_section(&mut node, true);
+        }
+        at(node, 0, 0)
     }
 
     fn radio(&mut self, id: ControlId, radio: &Radio, e: i32) -> Node {

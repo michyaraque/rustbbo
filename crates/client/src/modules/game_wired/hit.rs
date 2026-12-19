@@ -15,6 +15,9 @@ pub enum Hit {
     Right(ControlId),
     Knob(ControlId),
     Mode(ControlId),
+    Dropdown(ControlId),
+    Button(ControlId),
+    Expand(ControlId),
 }
 
 const PREFIX: &str = "wired_";
@@ -37,6 +40,9 @@ impl Hit {
             Self::Right(c) => format!("{PREFIX}{}_right", c.0),
             Self::Knob(c) => format!("{PREFIX}{}_knob", c.0),
             Self::Mode(c) => format!("{PREFIX}{}_mode", c.0),
+            Self::Dropdown(c) => format!("{PREFIX}{}_dropdown", c.0),
+            Self::Button(c) => format!("{PREFIX}{}_button", c.0),
+            Self::Expand(c) => format!("{PREFIX}{}_expand", c.0),
         }
     }
 
@@ -66,6 +72,9 @@ impl Hit {
             ("right", None) => Self::Right(control),
             ("knob", None) => Self::Knob(control),
             ("mode", None) => Self::Mode(control),
+            ("dropdown", None) => Self::Dropdown(control),
+            ("button", None) => Self::Button(control),
+            ("expand", None) => Self::Expand(control),
             _ => return None,
         })
     }
@@ -96,6 +105,9 @@ mod tests {
             Hit::Right(c),
             Hit::Knob(c),
             Hit::Mode(c),
+            Hit::Dropdown(c),
+            Hit::Button(c),
+            Hit::Expand(c),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }
