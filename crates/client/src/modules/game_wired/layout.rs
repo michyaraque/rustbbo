@@ -62,12 +62,21 @@ pub struct Layouter<'a, E: Env> {
     pub(super) form: &'a Form,
     pub(super) focus: Option<ControlId>,
     pub(super) enabled: Vec<ControlId>,
+    pub glows: Vec<IconGlow>,
+    pub headers: Vec<(ControlId, Node)>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct IconGlow {
+    pub name: String,
+    pub asset: String,
+    pub color: u32,
 }
 
 impl<'a, E: Env> Layouter<'a, E> {
     pub fn new(style: WiredStyle<'a>, env: &'a mut E, form: &'a Form, focus: Option<ControlId>) -> Self {
         let enabled = form.enabled_controls();
-        Self { style, env, form, focus, enabled }
+        Self { style, env, form, focus, enabled, glows: Vec::new(), headers: Vec::new() }
     }
 
     pub fn localize(&self, caption: &Caption) -> String {

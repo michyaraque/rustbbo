@@ -118,6 +118,11 @@ pub enum PickFilter {
     },
     LeaderboardFilter,
     NotAlwaysAvailable,
+    HasValue,
+    CanWrite,
+    ReadsTime,
+    Sortable,
+    Intercepts,
     Valued(Box<PickFilter>),
 }
 
@@ -129,6 +134,11 @@ impl PickFilter {
                 v.can_create_and_delete && !held.contains(&v.id) && (!persisted_only || vars::is_persisted(v))
             }
             Self::NotAlwaysAvailable => !v.always_available,
+            Self::HasValue => v.has_value,
+            Self::CanWrite => v.can_write_value,
+            Self::ReadsTime => v.can_read_creation_time || v.can_read_last_update_time,
+            Self::Sortable => v.has_value || v.can_read_creation_time || v.can_read_last_update_time,
+            Self::Intercepts => v.can_intercept_changes && !v.requires_execution_context,
             Self::LeaderboardFilter => v.target == vars::TARGET_USER && vars::is_persisted(v) && !v.requires_execution_context,
             Self::Valued(inner) => v.has_value && inner.accepts(v),
         }
@@ -188,6 +198,7 @@ pub struct VariablePicker {
     templates: Option<Templates>,
     illumina: bool,
     below: bool,
+    header: Option<Node>,
     filter: PickFilter,
     all: Vec<WiredVariable>,
     filtered: Vec<WiredVariable>,
@@ -214,6 +225,7 @@ impl VariablePicker {
             templates: Templates::new(template),
             illumina: false,
             below: false,
+            header: None,
             filter: PickFilter::default(),
             all: Vec::new(),
             filtered: Vec::new(),
@@ -238,6 +250,10 @@ impl VariablePicker {
     pub fn with_illumina_style(mut self) -> Self {
         self.illumina = true;
         self
+    }
+
+    pub fn set_header(&mut self, header: Option<Node>) {
+        self.header = header;
     }
 
     pub fn set_template(&mut self, template: &Node) {
@@ -556,6 +572,9 @@ impl VariablePicker {
             .collect();
         if let Some(list) = expanded.find_mut("button_list") {
             list.children = tabs;
+        }
+        if let (Some(header), Some(main)) = (self.header.clone(), expanded.find_mut("main_cont")) {
+            main.children.insert(0, header);
         }
         if let Some(wrapper) = expanded.find_mut("search_wrapper_expanded")
             && let Some(region) = t.inline.find("input_field_region")

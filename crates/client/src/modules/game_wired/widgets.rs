@@ -5,7 +5,8 @@ use super::controls::{Invalid, NumberInput, SliderBar};
 use super::form::{Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
 use super::hit::Hit;
 use super::layout::{Env, Layouter, at, container, row, stack};
-use super::sources;
+use super::layout::IconGlow;
+use super::sources::{self, SourceTypes};
 use super::style as s;
 use super::value::ValueOrVariable;
 
@@ -21,6 +22,9 @@ fn multiply(a: u32, b: u32) -> u32 {
 const VALUE_ICON_WIDTH: i32 = 19;
 const VALUE_ICONS_WIDTH: i32 = 40;
 const VARIABLE_ICON: &str = "icon_variable_reference_png";
+const TARGET_TITLE: &str = "wiredfurni.params.variables.reference_value.target";
+const SAME_HOLDER_KEY: &str = "wiredfurni.params.variables.reference_value.same_holder";
+pub const SAME_HOLDER: i32 = 0;
 const VARIABLE_ICON_TOOLTIP: &str = "wiredfurni.params.variables.reference_value.popup";
 
 struct OptionStyle {
@@ -235,6 +239,10 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     pub(super) fn source_selector(&mut self, id: ControlId, hit: fn(ControlId, i32) -> Hit) -> Node {
         let Some(types) = self.form.source_types(id) else { return Node::default() };
+        self.source_types(id, types, hit)
+    }
+
+    fn source_types(&mut self, id: ControlId, types: &SourceTypes, hit: fn(ControlId, i32) -> Hit) -> Node {
         let template = self.style.element("sourcetype_selector_view");
         let part = |i: usize| template.children.get(i).cloned().unwrap_or_default();
         let (first, splitter, middle, last) = (part(0), part(1), part(2), part(4));
@@ -313,9 +321,33 @@ impl<'a, E: Env> Layouter<'a, E> {
         icons.rect.x = e - VALUE_ICONS_WIDTH;
         icons.rect.y = 0;
         icons.rect.h = h;
+        let indicator = value.target_indicator();
+        if indicator.is_some()
+            && let Some(field) = anchor.find_mut(&Hit::Value(id).name())
+        {
+            field.rect.w = (e - margin - VALUE_ICONS_WIDTH).max(0);
+        }
+        let target_tip = indicator.map(|t| self.localize(&Caption::key(format!("wiredfurni.params.sourcetype.{}", sources::type_name(t)))));
+        let target_asset = indicator.map(|t| format!("icon_source_{}_png", sources::type_name(t)));
+        let (tw, th) = target_asset.as_deref().and_then(|a| self.env.image_size(a)).unwrap_or((0, 0));
         if let Some(target) = icons.find_mut("target_type_region") {
-            target.visible = false;
+            target.visible = indicator.is_some();
             target.rect.h = h;
+            let rw = target.rect.w;
+            if let Some(tip) = target_tip {
+                target.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.into());
+            }
+            if let Some(bitmap) = target.find_mut("target_type_bitmap") {
+                bitmap.name = Hit::target_bitmap(id).into();
+                bitmap.rect = Rect::new((rw - tw) / 2, (h - th) / 2, tw, th);
+            }
+        }
+        if let (Some(t), Some(asset)) = (indicator, target_asset) {
+            let color = room::color::lighten(sources::color(t), ACTIVE_LIGHTEN);
+            self.glows.push(IconGlow { name: Hit::target_bitmap(id), asset, color });
+        }
+        if let Some(header) = self.popup_header(id, value, e) {
+            self.headers.push((id, header));
         }
         let (bw, bh) = self.env.image_size(VARIABLE_ICON).unwrap_or((0, 0));
         if let Some(region) = icons.find_mut("variable_region") {
@@ -337,13 +369,50 @@ impl<'a, E: Env> Layouter<'a, E> {
         at(anchor, 0, 0)
     }
 
+    fn popup_header(&mut self, id: ControlId, value: &ValueOrVariable, e: i32) -> Option<Node> {
+        let mut items = Vec::new();
+        if value.targets.options.len() > 1 {
+            let selector = self.source_types(id, &value.targets, Hit::Source);
+            let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) };
+            let caption = self.localize(&Caption::key(TARGET_TITLE));
+            let inner = e - 2 * s::SECTION_LEFT_RIGHT_MARGIN;
+            let mut content = vec![self.text(&title, &caption, inner - s::GENERIC_HORIZONTAL_SPACING), selector];
+            let ch = stack(&mut content, s::SECTION_SPACING);
+            items.push(at(container(inner, ch, content), s::SECTION_LEFT_RIGHT_MARGIN, 0));
+        }
+        if let Some((selected, available)) = value.same_holder() {
+            let mut checkbox = self.style.checkbox();
+            checkbox.name = Hit::Check(id, SAME_HOLDER).name().into();
+            if selected {
+                checkbox.state = State::Selected;
+            }
+            let caption = self.localize(&Caption::key(SAME_HOLDER_KEY));
+            let inner = e - 2 * s::GENERIC_HORIZONTAL_SPACING;
+            let line = self.option_line(checkbox, None, &caption, &CHECKBOX_OPTION, inner);
+            let mut option = self.option_box(vec![line], inner, true);
+            if !available {
+                crate::windows::disable_section(&mut option, true);
+            }
+            let oh = option.rect.h;
+            items.push(container(e, oh, vec![at(option, s::GENERIC_HORIZONTAL_SPACING, 0)]));
+            let mut splitter = self.style.splitter();
+            splitter.resize(e, splitter.rect.h);
+            items.push(splitter);
+        }
+        if items.is_empty() {
+            return None;
+        }
+        let h = stack(&mut items, s::GENERIC_VERTICAL_SPACING);
+        Some(container(e, h, items))
+    }
+
     fn dropdown(&mut self, id: ControlId, dropdown: &Dropdown, e: i32) -> Node {
         let mut node = self.style.dropdown();
         node.name = Hit::Dropdown(id).name().into();
         let h = node.rect.h;
         let width = self.dropdown_width(&dropdown.width).unwrap_or(e);
         node.resize(width, h);
-        let items = dropdown.options.iter().map(|o| self.localize(&o.caption)).collect();
+        let items = dropdown.items().iter().map(|c| self.localize(c)).collect();
         ui::dropmenu::populate(&mut node, items);
         if let Some(index) = dropdown.index() {
             ui::dropmenu::select(&mut node, index);

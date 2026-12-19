@@ -1,4 +1,4 @@
-use super::form::{Control, ControlId, delay_mode_options};
+use super::form::{Control, ControlId, Pick, delay_mode_options};
 use super::hit::Hit;
 use super::layout::slider_reference;
 use super::frame_menu::item_at;
@@ -103,6 +103,13 @@ impl Wired {
                     self.dirty = true;
                 }
             }
+        }
+    }
+
+    fn collapse_dropdown(&mut self, control: ControlId) {
+        if let Some(d) = self.editor.as_mut().and_then(|e| e.form.dropdown_mut(control)) {
+            d.collapsed();
+            self.dirty = true;
         }
     }
 
@@ -222,22 +229,33 @@ impl Wired {
             }
             return;
         }
-        if let Some(menu) = self.mode_menu.take()
-            && menu.window.contains(x, y)
-        {
-            let Some(index) = crate::dropdown::picked(&menu.window, x, y) else { return };
-            self.with_control(menu.control, |c| match c {
-                Control::Delay(d) => {
-                    if let Some(mode) = delay_mode_options().get(index).map(|o| o.0) {
-                        d.set_mode(mode);
+        if let Some(menu) = self.mode_menu.take() {
+            let control = menu.control;
+            if menu.window.contains(x, y) {
+                let Some(index) = crate::dropdown::picked(&menu.window, x, y) else {
+                    self.collapse_dropdown(control);
+                    return;
+                };
+                let picked = self.editor.as_mut().and_then(|e| e.form.dropdown_mut(control)).map(|d| d.pick(index));
+                match picked {
+                    Some(Pick::ShowMore) => {
+                        self.dirty = true;
+                        self.open_dropdown(ctx, control);
+                        return;
                     }
+                    Some(_) => self.with_control(control, |_| {}),
+                    None => self.with_control(control, |c| {
+                        if let Control::Delay(d) = c
+                            && let Some(mode) = delay_mode_options().get(index).map(|o| o.0)
+                        {
+                            d.set_mode(mode);
+                        }
+                    }),
                 }
-                Control::Dropdown(d) => {
-                    d.pick(index);
-                }
-                _ => {}
-            });
-            return;
+                self.collapse_dropdown(control);
+                return;
+            }
+            self.collapse_dropdown(control);
         }
         if self.menu_clicked(ctx, x, y) || self.picker_click(ctx, x, y) {
             return;

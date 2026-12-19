@@ -110,6 +110,10 @@ impl Hit {
         }
     }
 
+    pub fn target_bitmap(control: ControlId) -> String {
+        format!("{PREFIX}{}_target", control.0)
+    }
+
     pub fn anchor(control: ControlId) -> String {
         format!("{PREFIX}{}_anchor", control.0)
     }

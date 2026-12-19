@@ -116,10 +116,38 @@ impl Wired {
         false
     }
 
+    fn header_hit(&mut self, x: i32, y: i32) -> Option<Hit> {
+        let p = self.popup_picker()?;
+        let path = p.popup.as_ref()?.hit(x, y)?;
+        Hit::from_path(&path)
+    }
+
     pub(super) fn picker_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(id) = self.popup else { return false };
+        if !self.popup_picker().is_some_and(|p| p.contains(x, y)) {
+            return false;
+        }
+        if let Some(hit @ (Hit::Source(owner, _) | Hit::Check(owner, _))) = self.header_hit(x, y)
+            && owner == id
+        {
+            let Some(editor) = self.editor.as_mut() else { return true };
+            let changed = match (editor.form.value_mut(id), hit) {
+                (Some(v), Hit::Source(_, target)) => v.popup_target(target),
+                (Some(v), _) => {
+                    v.toggle_same_holder();
+                    true
+                }
+                (None, _) => false,
+            };
+            if changed {
+                let request = editor.element.changed(&mut editor.form, Some(id));
+                self.requests.push(request);
+            }
+            self.dirty = true;
+            return true;
+        }
         let texts = texts(ctx);
-        let Some(p) = self.popup_picker().filter(|p| p.contains(x, y)) else { return false };
+        let Some(p) = self.popup_picker() else { return false };
         let events = p.click_popup(x, y, &texts);
         for event in events {
             self.picker_event(ctx, id, event);
@@ -128,6 +156,16 @@ impl Wired {
     }
 
     pub(super) fn picker_hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
+        let over = match self.header_hit(x, y) {
+            Some(Hit::Source(_, target)) => Some(target),
+            _ => None,
+        };
+        if let Some(v) = self.popup.and_then(|id| self.editor.as_mut()?.form.value_mut(id))
+            && v.targets.hovered != over
+        {
+            v.targets.hovered = over;
+            self.dirty = true;
+        }
         let texts = texts(ctx);
         let Some(p) = self.popup_picker() else { return };
         if p.hover(x, y) {

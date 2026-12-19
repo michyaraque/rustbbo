@@ -160,4 +160,10 @@ pub const RULES: &[Spec] = &[
     custom(Condition, 38, Kind::InputSourceQuantity),
     custom(Condition, 44, Kind::LevelMatches),
     Spec { force_hide_pick_furni: true, ..negated(custom(Condition, 40, Kind::HasVariable), 41) },
+    Spec { force_hide_pick_furni: true, ..custom(Condition, 42, Kind::VariableValue) },
+    Spec { force_hide_pick_furni: true, width_modifier: 1.4, ..custom(Condition, 43, Kind::VariableAge) },
+    Spec { force_hide_pick_furni: true, ..custom(Addon, 12, Kind::FurniVariableFilter) },
+    Spec { force_hide_pick_furni: true, ..custom(Addon, 13, Kind::UserVariableFilter) },
+    Spec { force_hide_pick_furni: true, ..custom(Selector, 17, Kind::FurniWithVariable) },
+    Spec { force_hide_pick_furni: true, ..custom(Selector, 18, Kind::UsersWithVariable) },
 ];
