@@ -229,11 +229,18 @@ pub enum Control {
     Dropdown(Dropdown),
     Number(NumberInput),
     Button(Caption),
+    Asset(AssetButton),
     Link(Caption),
     Expand(bool),
     Variable(Box<VariablePicker>),
     Value(Box<ValueOrVariable>),
     SourceType(SourceTypes),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AssetButton {
+    pub asset: &'static str,
+    pub tooltip: &'static str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -260,6 +267,7 @@ pub struct Section {
     pub right: Vec<HeaderOption>,
     pub child: Box<Block>,
     pub expand: Option<ControlId>,
+    pub key: Option<ControlId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -419,6 +427,7 @@ impl Form {
         match block {
             Block::Control(id) => Some(*id),
             Block::Section(s) => match (&s.left, s.child.as_ref()) {
+                _ if s.key.is_some() => s.key,
                 (Some(HeaderOption::Number(id)), _) => Some(*id),
                 (_, Block::Control(id)) => Some(*id),
                 _ => None,
@@ -694,6 +703,7 @@ impl Form {
             right: Vec::new(),
             child: Box::new(Block::Control(id)),
             expand: None,
+            key: None,
         });
         (id, block)
     }
@@ -709,6 +719,7 @@ impl Form {
             right: vec![HeaderOption::DelayMode(id)],
             child: Box::new(Block::Control(id)),
             expand: None,
+            key: None,
         }));
         id
     }
@@ -724,7 +735,15 @@ pub fn section(title: Caption, child: Block) -> Block {
         right: Vec::new(),
         child: Box::new(child),
         expand: None,
+        key: None,
     })
+}
+
+pub fn keyed(block: Block, key: ControlId) -> Block {
+    match block {
+        Block::Section(s) => Block::Section(Section { key: Some(key), ..s }),
+        other => other,
+    }
 }
 
 pub fn collapsible(title: Caption, child: Block, expand: ControlId) -> Block {

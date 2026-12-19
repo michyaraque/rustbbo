@@ -26,7 +26,6 @@ use crate::modules::game_room::RoomView;
 const HISTORY: usize = 64;
 const FLOOD_CONTROL: &str = "FloodControl";
 const GUILD_ADMIN: i32 = 3;
-const MAX_HEIGHT: f32 = 108.0;
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
 
 #[derive(Debug, Clone)]
@@ -306,7 +305,7 @@ impl Module<Client> for Chat {
             out: &mut frame.overlay,
             font_scale: chat_bubble::font_scale(state.chat_style.font_mode),
         };
-        let max_height = (MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
+        let max_height = (chat_bubble::MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
         let max_width = chat_bubble::max_width(state.preferences.chat.bubble_width);
         while let Some(line) = self.incoming.front() {
             let unit = state.units.get(line.index);
@@ -318,6 +317,7 @@ impl Module<Client> for Chat {
                 figure,
                 user_x: 0.0,
                 kind: system::chat_kind(line.kind),
+                hide_name: false,
             };
             let system = skins.is_system(line.style);
             let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) else { break };

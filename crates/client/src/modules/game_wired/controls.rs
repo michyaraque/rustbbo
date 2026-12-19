@@ -394,11 +394,26 @@ pub struct TextInput {
     pub area: Option<i32>,
     pub width: Option<i32>,
     pub readonly: bool,
+    pub max_lines: usize,
+    pub filter: Option<ui::edit::TextFilter>,
 }
 
 impl TextInput {
     pub fn new(max_chars: usize) -> Self {
-        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None, restrict: None, area: None, width: None, readonly: false }
+        Self {
+            text: String::new(),
+            max_chars,
+            disabled: false,
+            placeholder: None,
+            show_limit: true,
+            tooltip: None,
+            restrict: None,
+            area: None,
+            width: None,
+            readonly: false,
+            max_lines: 0,
+            filter: None,
+        }
     }
 
     pub fn area_text(&self) -> String {
@@ -418,8 +433,14 @@ impl TextInput {
     }
 
     pub fn type_text(&mut self, text: &str) {
-        let allowed = text.chars().filter(|&c| self.allows(c));
-        self.text = if self.max_chars > 0 { allowed.take(self.max_chars).collect() } else { allowed.collect() };
+        let filtered = self.filter.map_or_else(|| text.to_string(), |f| f.apply(text));
+        let allowed = filtered.chars().filter(|&c| self.allows(c));
+        let next: String = if self.max_chars > 0 { allowed.take(self.max_chars).collect() } else { allowed.collect() };
+        let lines = |t: &str| 1 + t.chars().filter(|c| matches!(c, '\r' | '\n')).count();
+        if self.max_lines > 0 && lines(&next) > self.max_lines && lines(&next) > lines(&self.text) {
+            return;
+        }
+        self.text = next;
     }
 
     pub fn warn(&self) -> bool {

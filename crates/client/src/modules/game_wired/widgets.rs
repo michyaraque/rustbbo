@@ -10,6 +10,9 @@ use super::sources::{self, SourceTypes};
 use super::style as s;
 use super::value::ValueOrVariable;
 
+pub(super) const ASSET_BUTTON: &str = "asset_button";
+const ASSET_IMAGE: &str = "asset";
+
 const NUMBER_WIDTH: i32 = 40;
 const WHITE: u32 = 0xFFFFFF;
 const ACTIVE_LIGHTEN: f64 = 1.26;
@@ -128,6 +131,12 @@ impl<'a, E: Env> Layouter<'a, E> {
                 if let Some(field) = anchor.find_mut("field") {
                     field.name = Hit::Input(id).name().into();
                     field.caption = input.text.clone();
+                    if input.max_lines > 0 {
+                        field.vars.insert("max_lines".into(), input.max_lines.to_string().into());
+                    }
+                    if input.filter.is_some() {
+                        field.vars.insert("text_filter".into(), ui::edit::TextFilter::EMOJI.into());
+                    }
                     if let Some(tip) = &tooltip {
                         field.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.as_str().into());
                     }
@@ -175,6 +184,18 @@ impl<'a, E: Env> Layouter<'a, E> {
                 b.resize(e, h);
                 self.env.fit(&mut b);
                 at(b, 0, 0)
+            }
+            Some(Control::Asset(button)) => {
+                let button = *button;
+                let mut node = self.style.element(ASSET_BUTTON);
+                node.name = Hit::Button(id).name().into();
+                let tooltip = self.localize(&Caption::key(button.tooltip));
+                node.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tooltip.into());
+                let asset = s::asset_full_name(button.asset, |n| self.env.has_asset(n));
+                if let Some(image) = node.find_mut(ASSET_IMAGE) {
+                    image.vars.insert("asset_uri".into(), asset.into());
+                }
+                at(node, 0, 0)
             }
             Some(Control::Link(caption)) => {
                 let caption = self.localize(caption);

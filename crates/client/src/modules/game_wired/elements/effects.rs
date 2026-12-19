@@ -248,4 +248,8 @@ pub const EFFECTS: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Action, 45, Kind::GiveCurrencyFromChest) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 46, Kind::GiveItemsFromChest) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 59, Kind::ResetRewardTrack) },
+    custom(Action, 7, Kind::Chat),
+    custom(Action, 23, Kind::BotTalk),
+    custom(Action, 27, Kind::BotTalkDirectToAvatar),
+    Spec { force_hide_pick_furni: true, ..custom(Action, 63, Kind::SendLinkMessage) },
 ];
