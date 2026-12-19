@@ -76,6 +76,7 @@ pub struct Checks {
     pub selected: Vec<bool>,
     pub disabled: Vec<bool>,
     pub under: Vec<Option<Block>>,
+    pub beside: Vec<Option<Block>>,
     pub icons: Vec<Option<String>>,
     pub columns: usize,
     pub last_toggled: Option<i32>,
@@ -88,8 +89,16 @@ impl Checks {
         let selected = vec![false; options.len()];
         let disabled = vec![false; options.len()];
         let under = vec![None; options.len()];
+        let beside = vec![None; options.len()];
         let icons = vec![None; options.len()];
-        Self { options, selected, disabled, under, icons, columns: 1, last_toggled: None }
+        Self { options, selected, disabled, under, beside, icons, columns: 1, last_toggled: None }
+    }
+
+    pub fn with_beside(mut self, id: i32, block: Block) -> Self {
+        if let Some(i) = self.options.iter().position(|(o, _)| *o == id) {
+            self.beside[i] = Some(block);
+        }
+        self
     }
 
     pub fn with_under(mut self, id: i32, block: Block) -> Self {
@@ -599,8 +608,8 @@ impl Form {
                     }
                 }
                 if let Some(c) = self.checks(*id) {
-                    for (i, under) in c.under.iter().enumerate() {
-                        if let Some(b) = under.as_ref().filter(|_| c.selected[i] && !c.disabled[i]) {
+                    for (i, (under, beside)) in c.under.iter().zip(&c.beside).enumerate() {
+                        for b in under.iter().chain(beside).filter(|_| c.selected[i] && !c.disabled[i]) {
                             self.collect_enabled(b, out);
                         }
                     }

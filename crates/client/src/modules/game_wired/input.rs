@@ -25,7 +25,7 @@ impl Wired {
     fn focus(&mut self, ctx: &mut Ctx, id: ControlId) {
         let Some(editor) = self.editor.as_ref() else { return };
         let text = match editor.form.control(id) {
-            Some(Control::Input(t)) if !t.disabled => t.text.clone(),
+            Some(Control::Input(t)) if !t.disabled && !t.readonly => t.text.clone(),
             Some(Control::Slider(s)) => s.number.as_ref().map(|n| n.text.clone()).unwrap_or_default(),
             Some(Control::Delay(d)) => d.number.text.clone(),
             Some(Control::Number(n)) => n.text.clone(),

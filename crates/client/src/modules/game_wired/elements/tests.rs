@@ -402,3 +402,10 @@ fn placeholder_addons_read_back_their_names() {
     let (params, _) = variable_round_trip(WiredKind::Addon, 16, &[1], &["n"]);
     assert_eq!(params, vec![0]);
 }
+
+#[test]
+fn time_util_keeps_both_subvariable_masks() {
+    let mask = (1 << 3) | (1 << 10) | (1 << 21) | (1 << 26);
+    let (params, _, _, _) = round_trip(WiredKind::Addon, 1002, vec![mask, 2], "");
+    assert_eq!(params, vec![mask, 2]);
+}

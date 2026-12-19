@@ -393,11 +393,12 @@ pub struct TextInput {
     pub restrict: Option<&'static str>,
     pub area: Option<i32>,
     pub width: Option<i32>,
+    pub readonly: bool,
 }
 
 impl TextInput {
     pub fn new(max_chars: usize) -> Self {
-        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None, restrict: None, area: None, width: None }
+        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None, restrict: None, area: None, width: None, readonly: false }
     }
 
     pub fn area_text(&self) -> String {

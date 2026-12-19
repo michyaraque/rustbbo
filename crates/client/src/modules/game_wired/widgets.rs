@@ -213,7 +213,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             }
             let caption = self.localize(caption);
             let icon = checks.icons[i].as_deref().map(|name| self.icon(name));
-            let mut rows = vec![self.option_line(checkbox, icon, &caption, &CHECKBOX_OPTION, e)];
+            let beside = checks.beside[i].as_ref().map(|b| (b, checks.selected[i]));
+            let mut rows = vec![self.option_line_beside(checkbox, icon, &caption, &CHECKBOX_OPTION, e, beside)];
             if let Some(block) = checks.under[i].as_ref() {
                 let mut under = at(self.block(block, e - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
                 if !checks.selected[i] {
