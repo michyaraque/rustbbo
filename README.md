@@ -81,7 +81,7 @@ Working: login handshake and encryption, room entry, floors and walls with their
 furniture with animation, avatars with walking, chat with the original bubble skins, the original chat input window,
 pixel-exact text, integer zoom, tile picking and walking, sitting, lying, gestures, dances, hand items, the avatar and
 furni menus, the in-room HUD (bottom bar with the me icon, friend bar, purse, room tools), the navigator, the
-furni inventory with placement, the catalogue (front page, navigation tree, search, room previewer, purchases, gifts, trophies),
+furni inventory with placement, group furni colors and badges, the catalogue (front page, navigation tree, search, room previewer, purchases, gifts, trophies),
 the marketplace (public, own and private offers, selling from the inventory), trading, friends and messenger,
 sound and trax, alerts and the disconnection alert, the offline demo hotel.
 

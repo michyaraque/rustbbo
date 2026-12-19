@@ -1,5 +1,7 @@
 use assets::furni::Visualization;
 
+use super::guild::GuildData;
+
 const BOTTLE_SLOW1: i32 = 20;
 const BOTTLE_SLOW2: i32 = 9;
 const BOTTLE_ROLL: i32 = -1;
@@ -232,6 +234,13 @@ impl Behaviour {
     }
 
     pub fn color(&self, tag: &str, data: &ModelData) -> Option<u32> {
+        if let Some(guild) = data.guild.as_ref() {
+            match tag {
+                "COLOR1" => return Some(guild.color1),
+                "COLOR2" => return Some(guild.color2),
+                _ => {}
+            }
+        }
         match self {
             Self::Recolorable if tag == RECOLORABLE_TAG => Some(data.recolor.unwrap_or(0xFFFFFF)),
             _ => None,
@@ -239,11 +248,12 @@ impl Behaviour {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ModelData {
     pub vote_count: Option<i32>,
     pub vote_result: Option<i32>,
     pub recolor: Option<u32>,
     pub chest_wired: bool,
     pub invisible_hidden: bool,
+    pub guild: Option<GuildData>,
 }

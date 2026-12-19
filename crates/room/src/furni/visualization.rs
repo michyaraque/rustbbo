@@ -1,11 +1,12 @@
 use std::fmt::Write;
 
-use assets::furni::{FurniModel, Ink, SizeData};
+use assets::furni::{FurniModel, Ink, SizeData, Visualization};
 use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
 use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
+use super::guild::GuildData;
 use super::logic::Logic;
 use super::{FurniState, Layer, SpriteTag};
 use crate::wired_effect::Look as WiredLook;
@@ -20,6 +21,7 @@ const SHADOW_ALPHA: u8 = 48;
 const DEFAULT_ANIMATION: i32 = 0;
 const FRAME_INCREASE: i32 = 1;
 const INVISIBLE_TAG: &str = "invisible";
+const BADGE_TAG: &str = "BADGE";
 
 pub struct FurniVisualization {
     look: FurniState,
@@ -33,6 +35,8 @@ pub struct FurniVisualization {
     item_data: Option<Box<str>>,
     branding: Branding,
     branding_changed: bool,
+    guild_badge_image: Option<(u32, u32)>,
+    guild_badge_changed: bool,
     size_value: i32,
     logic: Option<Logic>,
     behaviour: Option<Behaviour>,
@@ -67,6 +71,8 @@ impl FurniVisualization {
             item_data: None,
             branding: Branding::default(),
             branding_changed: false,
+            guild_badge_image: None,
+            guild_badge_changed: false,
             size_value: 0,
             logic: None,
             behaviour: None,
@@ -158,6 +164,21 @@ impl FurniVisualization {
         }
     }
 
+    pub fn guild(&self) -> Option<&GuildData> {
+        self.data.guild.as_ref()
+    }
+
+    pub fn size_value(&self) -> i32 {
+        self.size_value
+    }
+
+    pub fn set_guild_badge_image(&mut self, dims: Option<(u32, u32)>) {
+        if self.guild_badge_image != dims {
+            self.guild_badge_image = dims;
+            self.guild_badge_changed = true;
+        }
+    }
+
     pub fn set_invisible_hidden(&mut self, hidden: bool) {
         self.data.invisible_hidden = hidden;
     }
@@ -178,6 +199,16 @@ impl FurniVisualization {
             if matches!(logic, Logic::Branding) && self.branding.receive(&values) {
                 self.branding_changed = true;
             }
+            if model.visualization == Visualization::GuildCustomized {
+                let guild = match &values {
+                    StuffValues::Strings(_) => GuildData::from_values(&values),
+                    _ => self.data.guild.clone().unwrap_or_default(),
+                };
+                self.data.guild = Some(guild);
+            }
+        }
+        if model.visualization == Visualization::GuildCustomized && self.data.guild.is_none() {
+            self.data.guild = Some(GuildData::default());
         }
         if let Some(state) = self.settle.take()
             && self.look.state != state
@@ -201,9 +232,10 @@ impl FurniVisualization {
             full |= self.wired_pending.sprite_changed(&self.wired);
             self.wired = self.wired_pending;
         }
-        if self.seen_data != Some(self.data) || self.branding_changed {
-            self.seen_data = Some(self.data);
+        if self.seen_data != Some(self.data.clone()) || self.branding_changed || self.guild_badge_changed {
+            self.seen_data = Some(self.data.clone());
             self.branding_changed = false;
+            self.guild_badge_changed = false;
             full = true;
         }
         let changed = if behaviour.is_animated() { self.update_animation(model, scale) } else { 0 };
@@ -375,8 +407,13 @@ impl FurniVisualization {
         let tag = data.tag.as_deref().unwrap_or("");
         let frame = self.frame_number(behaviour, tag, layer);
         let branded = self.branded_asset(tag, size_value);
+        let badge = self.data.guild.is_some() && tag == BADGE_TAG;
         let asset = match branded {
             Some(asset) => asset,
+            None if badge => {
+                let (w, h) = self.guild_badge_image.unwrap_or((0, 0));
+                AssetFrame { x: 0, y: 0, w: w as u16, h: h as u16, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false }
+            }
             None => {
                 let letter = LAYER_NAMES[layer] as char;
                 let mut buf = [0u8; 4];
@@ -403,7 +440,7 @@ impl FurniVisualization {
             color: behaviour.color(tag, &self.data).unwrap_or_else(|| size.color(self.look.color_id, layer)),
             ink: data.ink,
             ignore_mouse,
-            external: branded.is_some(),
+            external: branded.is_some() || badge,
             shadow: false,
             tag: SpriteTag::of(tag),
         })
