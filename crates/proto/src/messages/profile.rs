@@ -220,6 +220,17 @@ pub fn parse_block_list(r: &mut Reader) -> WireResult<Vec<i32>> {
     (0..r.int()?.max(0)).map(|_| r.int()).collect()
 }
 
+pub fn parse_guild_memberships(r: &mut Reader) -> WireResult<Vec<GroupEntry>> {
+    (0..r.int()?.max(0)).map(|_| GroupEntry::parse(r)).collect()
+}
+
+pub fn write_guild_memberships(w: &mut Writer, guilds: &[GroupEntry]) {
+    w.int(guilds.len() as i32);
+    for g in guilds {
+        g.write(w);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

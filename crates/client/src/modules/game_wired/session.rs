@@ -15,6 +15,7 @@ const RESET_ACTION_CODE: i32 = 1;
 const ERASE_HUNT: &str = "wf15";
 const ACTION_HOLDER: &str = "action";
 const CONTEXT_VISIBLE: &str = "wired.variables.context_visible";
+const GUILD_REQUEST_TIMEOUT_MS: f64 = 5000.0;
 
 impl Wired {
     pub(super) fn close(&mut self, ctx: &mut Ctx) {
@@ -73,6 +74,25 @@ impl Wired {
         }
     }
 
+    fn request_guilds(&mut self, ctx: &mut Ctx) {
+        if !self.editor.as_ref().is_some_and(|e| e.element.wants_guilds()) {
+            return;
+        }
+        let now = ctx.time() * 1000.0;
+        if self.guilds_requested.is_none_or(|t| now > t + GUILD_REQUEST_TIMEOUT_MS) {
+            self.guilds_requested = Some(now);
+            ctx.send("GetGuildMemberships", |_| {});
+        }
+    }
+
+    pub(super) fn guild_memberships(&mut self, guilds: Vec<proto::messages::GroupEntry>) {
+        if let Some(editor) = self.editor.as_mut() {
+            editor.element.guilds(&mut editor.form, &guilds);
+            self.dirty = true;
+        }
+        self.guilds = guilds;
+    }
+
     pub(super) fn variables_ready(&mut self, ctx: &mut Ctx) {
         let Some((def, name)) = self.pending.take() else { return };
         let list = ctx.state.wired_variables.sorted().to_vec();
@@ -87,7 +107,9 @@ impl Wired {
         let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
         self.menu = FrameMenu::new(erase);
         let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
-        self.editor = Editor::open(def, name, can_write, variables, context_visible);
+        let setup = editor::Setup { variables, context_visible, can_write, guilds: self.guilds.clone() };
+        self.editor = Editor::open(def, name, can_write, setup);
+        self.request_guilds(ctx);
         if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
             for picker in editor.form.pickers_mut() {
                 picker.set_template(&boot.content.ui.wired_menu.picker.root);
@@ -154,7 +176,7 @@ impl Wired {
 
     fn reopen(&mut self, ctx: &mut Ctx, change: impl FnOnce(&mut WiredDefinition)) {
         let Some(editor) = self.editor.as_ref() else { return };
-        let (mut def, name, variables) = (editor.def.clone(), editor.name.clone(), editor.variables.clone());
+        let (mut def, name, variables) = (editor.def.clone(), editor.name.clone(), editor.setup.variables.clone());
         change(&mut def);
         self.edit(ctx, def, name, variables);
     }

@@ -203,7 +203,7 @@ fn variable_boxes_keep_their_variable_and_switch_target() {
     let mut element = spec.build(&mut form);
     let mut d = def(40, vec![1], "", Specifics::Action { delay_in_pulses: 0 });
     d.variable_ids = vec!["10".into()];
-    element.edit_start(&d, EditContext { variables: Some(&all), context_visible: false }, &mut form);
+    element.edit_start(&d, EditContext { variables: Some(&all), ..EditContext::default() }, &mut form);
     assert_eq!((element.int_params(&form), element.variable_ids(&form)), (vec![1], vec!["10".to_string()]));
     let sources = ControlId(1);
     if let Some(Control::SourceType(t)) = form.control_mut(sources) {
@@ -237,7 +237,7 @@ fn variable_round_trip(kind: WiredKind, code: i32, ints: &[i32], ids: &[&str]) -
     let mut element = spec.build(&mut form);
     let mut d = def(code, ints.to_vec(), "", Specifics::Trigger);
     d.variable_ids = ids.iter().map(|s| s.to_string()).collect();
-    element.edit_start(&d, EditContext { variables: Some(&all), context_visible: false }, &mut form);
+    element.edit_start(&d, EditContext { variables: Some(&all), ..EditContext::default() }, &mut form);
     (element.int_params(&form), element.variable_ids(&form))
 }
 
@@ -283,4 +283,35 @@ fn chest_and_selector_boxes_read_back_their_parameters() {
     }
     let (_, names, _, _) = round_trip(WiredKind::Selector, 11, vec![], "Ana\tBea");
     assert_eq!(names, "Ana\tBea");
+}
+
+#[test]
+fn addon_and_group_boxes_read_back_their_parameters() {
+    let cases: &[(WiredKind, i32, &[i32], &str)] = &[
+        (WiredKind::Addon, 0, &[2, 0, 0], ""),
+        (WiredKind::Addon, 0, &[-1, 1, 7], ""),
+        (WiredKind::Addon, 2001, &[], "ACH_One\nACH_Two"),
+        (WiredKind::Addon, 1000, &[], "0=off\n1=on"),
+        (WiredKind::Addon, 1003, &[1, 0, 1], ""),
+        (WiredKind::Addon, 1004, &[0, 1, 0], ""),
+        (WiredKind::Addon, 2003, &[1, 1], ""),
+        (WiredKind::Condition, 10, &[], ""),
+        (WiredKind::Selector, 15, &[], ""),
+    ];
+    for &(kind, code, ints, text) in cases {
+        let (params, string, _, _) = round_trip(kind, code, ints.to_vec(), text);
+        assert_eq!((params.as_slice(), string.as_str()), (ints, text), "{kind:?} {code}");
+    }
+    let (params, ids) = variable_round_trip(WiredKind::Addon, 22, &[0, 120, 1], &["n"]);
+    assert_eq!((params, ids), (vec![0, 120, 1], vec!["n".to_string()]));
+}
+
+#[test]
+fn group_boxes_list_the_memberships_they_receive() {
+    let guild = proto::messages::GroupEntry { group_id: 77, name: "Builders".into(), ..Default::default() };
+    let (_, _, mut form, mut element) = round_trip(WiredKind::Condition, 10, vec![], "77");
+    assert!(element.wants_guilds());
+    assert_eq!(element.string_param(&form), "");
+    element.guilds(&mut form, std::slice::from_ref(&guild));
+    assert_eq!(element.string_param(&form), "77");
 }

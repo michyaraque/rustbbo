@@ -308,20 +308,26 @@ pub struct List {
     pub center: bool,
     pub spacing: Option<i32>,
     pub disabled: bool,
+    pub padding: i32,
     pub items: Vec<Block>,
 }
 
 impl List {
     pub fn vertical(items: Vec<Block>) -> Self {
-        Self { vertical: true, center: false, spacing: None, disabled: false, items }
+        Self { vertical: true, center: false, spacing: None, disabled: false, padding: 0, items }
     }
 
     pub fn row(items: Vec<Block>) -> Self {
-        Self { vertical: false, center: true, spacing: None, disabled: false, items }
+        Self { vertical: false, center: true, spacing: None, disabled: false, padding: 0, items }
     }
 
     pub fn line(items: Vec<Block>) -> Self {
         Self { center: false, ..Self::row(items) }
+    }
+
+    pub fn padded(mut self, padding: i32) -> Self {
+        self.padding = padding;
+        self
     }
 
     pub fn spaced(mut self, spacing: i32) -> Self {

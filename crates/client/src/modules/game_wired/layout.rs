@@ -190,8 +190,12 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn list_node(&mut self, l: &List, e: i32) -> Node {
         if l.vertical {
-            let mut items: Vec<Node> = l.items.iter().map(|b| self.block(b, e)).collect();
+            let inner = e - 2 * l.padding;
+            let mut items: Vec<Node> = l.items.iter().map(|b| self.block(b, inner)).collect();
             let h = stack(&mut items, l.spacing.unwrap_or(s::GENERIC_HORIZONTAL_SPACING));
+            for item in &mut items {
+                item.rect.x += l.padding;
+            }
             return container(e, h, items);
         }
         let spacing = l.spacing.unwrap_or(s::GENERIC_VERTICAL_SPACING);
