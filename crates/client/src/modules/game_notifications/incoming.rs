@@ -7,7 +7,7 @@ use proto::wire::Reader;
 
 use crate::host::{Alert, AlertKind};
 use crate::localization::fill;
-use crate::modules::game_inventory::badges::badge_name;
+use crate::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::notification::{Notification, NotificationIcon, NotificationStyle};
 

@@ -1,7 +1,5 @@
 use proto::messages::{Badge, BadgesFragment, MAX_WORN_BADGES};
 
-const ROMAN: [&str; 10] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OwnedBadge {
     pub badge: Badge,
@@ -16,62 +14,6 @@ pub struct Badges {
     pub loaded: bool,
     pub requested: bool,
     pub selected: Option<String>,
-}
-
-pub fn split_level(code: &str) -> (&str, u32) {
-    let digits = code.len() - code.trim_end_matches(|c: char| c.is_ascii_digit()).len();
-    let (base, level) = code.split_at(code.len() - digits);
-    match level.parse() {
-        Ok(level) if !base.is_empty() => (base, level),
-        _ => (code, 1),
-    }
-}
-
-pub fn roman(level: u32) -> &'static str {
-    ROMAN.get(level.saturating_sub(1) as usize).copied().unwrap_or("")
-}
-
-const COMMON_TAG: u32 = 0x777777;
-const RARITY_KEYS: [&str; 7] =
-    ["", "", "badge.rarity.rare", "badge.rarity.epic", "badge.rarity.mythical", "badge.rarity.legendary", "badge.rarity.unique"];
-const RARITY_COLORS: [u32; 7] = [0, 0, 8780159, 6732543, 12809942, 14036772, 13406720];
-const RARITY_DARKEN: [f32; 7] = [0.0, 0.0, 0.35, 0.2, 0.15, 0.1, 0.0];
-pub const COMMON_KEY: &str = "badge.rarity.common";
-
-pub fn rarity_key(rarity: i32) -> &'static str {
-    RARITY_KEYS.get(rarity.max(0) as usize).copied().filter(|k| !k.is_empty()).unwrap_or(COMMON_KEY)
-}
-
-pub fn rarity_tag_color(rarity: i32) -> u32 {
-    let index = rarity.max(0) as usize;
-    let (Some(&color), Some(&darken)) = (RARITY_COLORS.get(index), RARITY_DARKEN.get(index)) else { return COMMON_TAG };
-    if color == 0 {
-        return COMMON_TAG;
-    }
-    let keep = 1.0 - darken;
-    let channel = |shift: u32| ((((color >> shift) & 0xFF) as f32 * keep) as u32) << shift;
-    channel(16) | channel(8) | channel(0)
-}
-
-fn fix_localization(text: &str) -> String {
-    text.replace("${", "$").replace(['{', '}'], "$")
-}
-
-pub fn badge_name(texts: impl Fn(&str) -> Option<String>, code: &str) -> String {
-    let (base, level) = split_level(code);
-    let key = format!("badge_name_{code}");
-    match texts(&key).or_else(|| texts(&format!("badge_name_{base}"))) {
-        Some(name) => fix_localization(&name).replace("%roman%", roman(level)),
-        None => key,
-    }
-}
-
-pub fn badge_description(texts: impl Fn(&str) -> Option<String>, code: &str) -> String {
-    let (base, level) = split_level(code);
-    texts(&format!("badge_desc_{code}"))
-        .or_else(|| texts(&format!("badge_desc_{base}")))
-        .map(|d| fix_localization(&d).replace("%roman%", roman(level)).replace("%limit%", "0"))
-        .unwrap_or_default()
 }
 
 impl Badges {
@@ -175,33 +117,6 @@ mod tests {
 
     fn badge(id: i32, code: &str) -> Badge {
         Badge { id, code: code.into(), owner_count: 0, rarity: 0 }
-    }
-
-    #[test]
-    fn badge_levels_and_numerals() {
-        assert_eq!(split_level("ACH_Login12"), ("ACH_Login", 12));
-        assert_eq!(split_level("ADM"), ("ADM", 1));
-        assert_eq!(split_level("123"), ("123", 1));
-        assert_eq!((roman(4), roman(10), roman(11)), ("IV", "X", ""));
-        assert_eq!((rarity_key(0), rarity_key(1), rarity_key(3)), (COMMON_KEY, COMMON_KEY, "badge.rarity.epic"));
-        assert_eq!((rarity_tag_color(0), rarity_tag_color(6)), (0x777777, 13406720));
-        assert_eq!(
-            rarity_tag_color(2),
-            (((0x85 as f32 * 0.65) as u32) << 16) | (((0xF9 as f32 * 0.65) as u32) << 8) | (0x7F as f32 * 0.65) as u32
-        );
-    }
-
-    #[test]
-    fn badge_texts_fall_back_to_the_base_code() {
-        let texts = |k: &str| match k {
-            "badge_name_ACH_Login" => Some("Login %roman%".to_string()),
-            "badge_desc_ADM" => Some("Staff {x}".to_string()),
-            _ => None,
-        };
-        assert_eq!(badge_name(texts, "ACH_Login3"), "Login III");
-        assert_eq!(badge_name(texts, "XYZ"), "badge_name_XYZ");
-        assert_eq!(badge_description(texts, "ADM"), "Staff $x$");
-        assert_eq!(badge_description(texts, "XYZ"), "");
     }
 
     #[test]

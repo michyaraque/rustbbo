@@ -25,7 +25,8 @@ use render::Quad;
 use ui::layout::localize;
 use ui::window::Window;
 
-use self::badges::{Badges, badge_description, badge_name, rarity_key, rarity_tag_color};
+use self::badges::Badges;
+use crate::badges::{badge_description, badge_name, rarity_label_key, rarity_tag_color};
 use self::badges_view::{BadgeDetails, BadgeThumb};
 use self::bots::Bots;
 use self::filter::FurniFilter;
@@ -537,14 +538,14 @@ impl Inventory {
         let details = selected.and_then(|code| self.badges.get(code)).map(|b| {
             let code = &b.badge.code;
             let rarity =
-                texts("badge.rarity.badge").unwrap_or_default().replace("%rarity%", &texts(rarity_key(b.badge.rarity)).unwrap_or_default());
+                texts("badge.rarity.badge").unwrap_or_default().replace("%rarity%", &texts(rarity_label_key(b.badge.rarity, false)).unwrap_or_default());
             let count = b.badge.owner_count;
             BadgeDetails {
                 code: code.clone(),
                 name: badge_name(texts, code),
                 description: badge_description(texts, code),
                 rarity,
-                rarity_color: rarity_tag_color(b.badge.rarity),
+                rarity_color: rarity_tag_color(b.badge.rarity, false),
                 owners: (count > 0 && count < OWNER_LIMIT)
                     .then(|| texts("badge.owner_count").unwrap_or_default().replace("%count%", &count.to_string())),
                 button: local(if self.badges.is_worn(code) { CLEAR } else { WEAR }),

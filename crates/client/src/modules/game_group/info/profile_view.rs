@@ -17,12 +17,6 @@ const ITEMLIST: &str = "_ITEMLIST";
 const CLOSE_TAG: &str = "close";
 const CHANGE_NAME_KEY: &str = "help.tutorial.button.changename";
 const CHANGE_NAME_FALLBACK: &str = "Change Name";
-const DETAILS_PADDING: i32 = 6;
-const RARITY_TEXT_COLOR: &str = "0xffffff";
-const OWNER_COUNT_CAP: i32 = 1000;
-const UNCOMMON: i32 = 1;
-const UNCOMMON_KEY: &str = "badge.rarity.uncommon";
-const UNCOMMON_COLOR: u32 = 16758605;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -281,56 +275,10 @@ pub fn fill_relationships(window: &mut Window, info: &RelationshipStatusInfo, te
     window.arrange();
 }
 
-pub fn rarity_label_key(rarity: i32, uncommon: bool) -> &'static str {
-    if uncommon && rarity == UNCOMMON { UNCOMMON_KEY } else { crate::modules::game_inventory::badges::rarity_key(rarity) }
-}
-
-pub fn rarity_tag_color(rarity: i32, uncommon: bool) -> u32 {
-    if uncommon && rarity == UNCOMMON { UNCOMMON_COLOR } else { crate::modules::game_inventory::badges::rarity_tag_color(rarity) }
-}
-
-pub fn shows_owner_count(count: i32) -> bool {
-    count > 0 && count < OWNER_COUNT_CAP
-}
-
-pub fn format_owner_count(count: i32) -> String {
-    if count >= OWNER_COUNT_CAP { format!("{OWNER_COUNT_CAP}+") } else { count.to_string() }
-}
-
-pub struct BadgeDetails {
-    pub name: String,
-    pub description: String,
-    pub rarity: String,
-    pub rarity_color: u32,
-    pub owners: Option<String>,
-}
-
-pub fn badge_details(layouts: &GroupLayouts, details: &BadgeDetails) -> Window {
+pub fn badge_details(layouts: &GroupLayouts, details: &crate::badges::Details) -> Window {
     let mut window = Window::new(layouts.profile_badge_details.root.clone());
-    window.root.rect.x = 0;
-    window.root.rect.y = 0;
-    window.caption("name", details.name.clone());
-    window.show("description", !details.description.is_empty());
-    window.caption("description", details.description.clone());
-    window.show("rarity_tag", true);
-    window.show("rarity_border", false);
-    if let Some(rarity) = window.node_mut("rarity") {
-        rarity.caption = details.rarity.clone();
-        rarity.vars.insert("text_color".into(), RARITY_TEXT_COLOR.into());
-    }
-    if let Some(tag) = window.node_mut("rarity_tag") {
-        tag.color = Some(details.rarity_color);
-    }
-    window.show("owner_count", details.owners.is_some());
-    window.caption("owner_count", details.owners.clone().unwrap_or_default());
+    crate::badges::fill_details(&mut window, details);
     window
-}
-
-pub fn fit_badge_details(window: &mut Window) {
-    window.arrange();
-    let Some(list) = window.root.find("details_list").map(|l| l.rect) else { return };
-    window.root.rect.h = list.y + list.h + DETAILS_PADDING;
-    window.arrange();
 }
 
 #[cfg(test)]
@@ -352,13 +300,4 @@ mod tests {
         assert_eq!(badge_slot(&path(&["frame", "badges", "badge_7"])), None);
     }
 
-    #[test]
-    fn rarity_follows_the_uncommon_flag() {
-        assert_eq!(rarity_label_key(1, true), UNCOMMON_KEY);
-        assert_eq!(rarity_label_key(1, false), "badge.rarity.common");
-        assert_eq!(rarity_tag_color(1, true), UNCOMMON_COLOR);
-        assert_eq!(rarity_tag_color(0, true), 0x777777);
-        assert!(shows_owner_count(250) && !shows_owner_count(0) && !shows_owner_count(1000));
-        assert_eq!(format_owner_count(1500), "1000+");
-    }
 }
