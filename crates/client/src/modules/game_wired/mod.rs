@@ -18,6 +18,7 @@ pub mod menu;
 mod session;
 pub mod sources;
 pub mod style;
+pub mod dialogs;
 mod value;
 pub mod variable_fx;
 mod widgets;

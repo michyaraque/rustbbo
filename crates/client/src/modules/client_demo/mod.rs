@@ -80,7 +80,8 @@ impl Module<Client> for Demo {
         let marketplace = marketplace::DemoMarketplace::new(furnidata);
         let layers = boot.gamedata.variables.get(STACK_LAYERS).and_then(|v| v.parse().ok()).unwrap_or(1);
         let overlays = boot.gamedata.variables.get(room::OVERLAYS).is_some_and(|v| v == "true");
-        let room = room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers);
+        let wired_ui = boot.gamedata.variables.get(room::WIRED_UI).unwrap_or_default();
+        let room = room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers).with_wired_ui(&wired_ui);
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
         let catalog = catalog::DemoCatalog::new(furnidata, &try_page);

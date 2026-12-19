@@ -1,0 +1,36 @@
+<ui-window theme="classic" id="wired_ui_safety_warning" class="absolute skin-3" params="input_event_processor bound_to_parent_rect mouse_dragging_target" title="${wired.ui.safety.title}">
+  <span id="warning_text" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="2" multiline="true">${wired.ui.safety.message}</span>
+  <span id="session_note" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" multiline="true">${wired.ui.safety.session}</span>
+  <button id="acknowledge" class="skin-3" params="input_event_processor use_parent_graphic_context">${wired.ui.safety.acknowledge}</button>
+</ui-window>
+
+<style>
+#wired_ui_safety_warning {
+  width: 382px;
+  height: 232px;
+  --color: #d43d59ff;
+}
+
+#warning_text {
+  left: 12px;
+  top: 8px;
+  width: 350px;
+  height: 100px;
+}
+
+#session_note {
+  left: 12px;
+  top: 114px;
+  width: 350px;
+  height: 26px;
+}
+
+#acknowledge {
+  left: 12px;
+  top: 152px;
+  width: 350px;
+  height: 28px;
+  min-width: 350px;
+  max-width: 350px;
+}
+</style>

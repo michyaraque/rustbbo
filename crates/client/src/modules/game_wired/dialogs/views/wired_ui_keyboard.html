@@ -1,0 +1,56 @@
+<ui-window theme="classic" id="wired_ui_keyboard" class="absolute skin-8 frame" params="input_event_processor bound_to_parent_rect mouse_dragging_target">
+  <ui-bitmap-fill id="keyboard_background" tags="_INTERNAL,_EXCLUDE" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" asset_uri="wired_keyboard_background" fill_mode="tile" pivot_point="top left"/>
+  <button id="transparency_button" title="${wired.ui.keyboard.transparency}" class="skin-3 frame" tags="_INTERNAL,_EXCLUDE" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+    <img id="transparency_icon" src="dialog_icons_transparency" params="use_parent_graphic_context"/>
+  </button>
+  <input id="keyboard_focus" class="skin-3" params="" max_chars="1" restrict=""/>
+  <button id="key_template" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+</ui-window>
+
+<style>
+.frame {
+  --color: #4da7d1ff;
+}
+
+#wired_ui_keyboard {
+  width: 230px;
+  height: 180px;
+}
+
+#keyboard_background {
+  left: 3px;
+  top: 47px;
+  width: 224px;
+  height: 129px;
+}
+
+#transparency_button {
+  width: 19px;
+  height: 20px;
+  min-width: 19px;
+  max-width: 19px;
+  min-height: 20px;
+  max-height: 20px;
+}
+
+#transparency_icon {
+  left: 4px;
+  top: 4px;
+  width: 11px;
+  height: 11px;
+}
+
+#keyboard_focus {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+#key_template {
+  width: 34px;
+  height: 30px;
+  min-width: 34px;
+  min-height: 30px;
+  max-height: 30px;
+}
+</style>

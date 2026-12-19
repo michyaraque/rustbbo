@@ -1,0 +1,87 @@
+<ui-window theme="classic" id="wired_ui_dialog" class="absolute skin-8" params="input_event_processor bound_to_parent_rect mouse_dragging_target force_clipping" title="${wired.ui.room_source}" margin_bottom="3" margin_left="3" margin_right="3" margin_top="50">
+  <span id="message_title" class="skin-3 weight-bold" params="use_parent_graphic_context"/>
+  <ui-scrollable-itemlist-vertical id="body_scroll" class="skin-3" params="use_parent_graphic_context">
+    <span id="body" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="2" multiline="true" spacing="0"/>
+  </ui-scrollable-itemlist-vertical>
+  <div id="separator" class="skin-3" params="use_parent_graphic_context"/>
+  <div id="single_buttons" class="skin-3" params="use_parent_graphic_context">
+    <button id="single_button" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+  <div id="double_buttons" class="skin-3" params="use_parent_graphic_context">
+    <button id="secondary_button" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    <button id="primary_button" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+</ui-window>
+
+<style>
+#wired_ui_dialog {
+  width: 360px;
+  height: 254px;
+  --color: #4da7d1ff;
+}
+
+#message_title {
+  left: 16px;
+  top: 9px;
+  width: 322px;
+  height: 22px;
+}
+
+#body_scroll {
+  left: 16px;
+  top: 34px;
+  width: 322px;
+  height: 110px;
+}
+
+#body {
+  width: 304px;
+  height: 18px;
+}
+
+#separator {
+  top: 151px;
+  width: 354px;
+  height: 1px;
+  background-color: #b6b6afff;
+}
+
+#single_buttons {
+  top: 152px;
+  width: 354px;
+  height: 49px;
+}
+
+#single_button {
+  left: 97px;
+  top: 11px;
+  width: 160px;
+  height: 26px;
+  min-width: 160px;
+  max-width: 322px;
+}
+
+#double_buttons {
+  top: 152px;
+  width: 354px;
+  height: 49px;
+}
+
+#secondary_button {
+  left: 16px;
+  top: 11px;
+  width: 156px;
+  height: 26px;
+  min-width: 156px;
+  max-width: 156px;
+}
+
+#primary_button {
+  left: 182px;
+  top: 11px;
+  width: 156px;
+  height: 26px;
+  min-width: 156px;
+  max-width: 156px;
+}
+</style>

@@ -102,6 +102,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_wired::menu::WiredMenu>()
         .register::<game_wired::variable_fx::VariableFx>()
         .register::<game_wired::leaderboard::VariableLeaderboards>()
+        .register::<game_wired::dialogs::WiredDialogs>()
         .register::<game_chat::Chat>()
         .register::<game_chat::history::ChatHistory>()
         .register::<game_chat::typing::ChatTyping>()

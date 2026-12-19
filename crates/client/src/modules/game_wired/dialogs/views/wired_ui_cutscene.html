@@ -1,0 +1,154 @@
+<ui-region theme="classic" id="wired_ui_cutscene" class="absolute">
+  <ui-border id="frame" class="skin-17" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-background id="divider" class="background" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+  </ui-border>
+  <span id="room_source" class="skin-3" params="">${wired.ui.room_source}</span>
+  <span id="title" class="skin-3 weight-bold wrap" params="" leading="2" multiline="true"/>
+  <ui-scrollable-itemlist-vertical id="options" class="skin-100" params=""/>
+  <div id="pagination" params="" hidden>
+    <ui-background id="page_divider" class="background" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-region id="previous_page">
+      <ui-border name="choice" class="skin-18 border1" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <span name="label" class="skin-3 text text1" params="relative_horizontal_scale_strech" auto_size="center">${wired.ui.cutscene.previous}</span>
+    </ui-region>
+    <span id="page_number" class="skin-3" params="relative_horizontal_scale_center" auto_size="center"/>
+    <ui-region id="next_page" params="input_event_processor relative_horizontal_scale_move">
+      <ui-border name="choice" class="skin-18 border2" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <span name="label" class="skin-3 text text2" params="relative_horizontal_scale_strech" auto_size="center">${wired.ui.cutscene.next}</span>
+    </ui-region>
+  </div>
+  <ui-region id="option_template" hidden>
+    <ui-border name="choice" class="skin-18 border3" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <span name="label" class="skin-3 wrap text3" params="" leading="2" multiline="true"/>
+  </ui-region>
+</ui-region>
+
+<style>
+.background {
+  background-color: #fffbea1e;
+}
+
+.text {
+  font-size: 15px;
+  color: #fff8e8;
+}
+
+#wired_ui_cutscene {
+  width: 520px;
+  height: 200px;
+}
+
+#frame {
+  width: 520px;
+  height: 200px;
+}
+
+#divider {
+  left: 24px;
+  top: 54px;
+  width: 472px;
+  height: 1px;
+}
+
+#room_source {
+  left: 24px;
+  top: 12px;
+  width: 472px;
+  height: 18px;
+  color: #c7c3b7;
+}
+
+#title {
+  left: 24px;
+  top: 32px;
+  width: 472px;
+  height: 28px;
+  font-size: 20px;
+  color: #fff8e8;
+}
+
+#options {
+  left: 16px;
+  top: 64px;
+  width: 488px;
+  height: 120px;
+}
+
+#pagination {
+  left: 16px;
+  top: 184px;
+  width: 488px;
+  height: 43px;
+}
+
+#page_divider {
+  left: 8px;
+  width: 472px;
+  height: 1px;
+}
+
+#previous_page {
+  top: 9px;
+  width: 132px;
+  height: 34px;
+}
+
+.border1 {
+  width: 132px;
+  height: 34px;
+}
+
+.text1 {
+  left: 4px;
+  top: 6px;
+  width: 124px;
+  height: 22px;
+}
+
+#page_number {
+  left: 212px;
+  top: 14px;
+  width: 64px;
+  height: 22px;
+  font-size: 14px;
+  color: #c7c3b7;
+}
+
+#next_page {
+  left: 356px;
+  top: 9px;
+  width: 132px;
+  height: 34px;
+}
+
+.border2 {
+  width: 132px;
+  height: 34px;
+}
+
+.text2 {
+  left: 4px;
+  top: 6px;
+  width: 124px;
+  height: 22px;
+}
+
+#option_template {
+  width: 488px;
+  height: 42px;
+}
+
+.border3 {
+  width: 488px;
+  height: 42px;
+}
+
+.text3 {
+  left: 16px;
+  top: 10px;
+  width: 456px;
+  height: 22px;
+  font-size: 16px;
+  color: #fff8e8;
+}
+</style>

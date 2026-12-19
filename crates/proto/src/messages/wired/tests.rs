@@ -382,3 +382,32 @@ fn room_logs_and_variable_owners_round_trip() {
     assert_eq!(parsed, pet);
     assert!(parsed.holds("7"));
 }
+
+#[test]
+fn wired_ui_configurations_round_trip_per_type() {
+    let dialog = |kind, show| WiredUiConfiguration {
+        furni_id: 7,
+        kind,
+        title: "Gate".into(),
+        body: "Open it?".into(),
+        primary_button_label: "Yes".into(),
+        secondary_button_label: if show { "No".into() } else { String::new() },
+        show_secondary_button: show,
+        ..WiredUiConfiguration::default()
+    };
+    let keyboard = WiredUiConfiguration { kind: UI_KEYBOARD, keys: vec![65, 32], bind_wasd_to_arrows: false, ..WiredUiConfiguration::default() };
+    let cutscene = WiredUiConfiguration {
+        kind: UI_CUTSCENE,
+        ui_id: "intro".into(),
+        options: vec![WiredUiOption { id: String::new(), text: "Go".into() }, WiredUiOption { id: "stay".into(), text: "Stay".into() }],
+        ..WiredUiConfiguration::default()
+    };
+    for c in [dialog(UI_NOTIFICATION, false), dialog(UI_WARNING, true), dialog(UI_WARNING, false), dialog(UI_CONFIRMATION, true), keyboard, cutscene.clone()] {
+        let b = body(|w| c.write(w));
+        assert_eq!(WiredUiConfiguration::parse(&mut Reader::new(&b)).unwrap(), c);
+    }
+    assert_eq!((cutscene.input_prefix(), cutscene.option_input_name(0), cutscene.option_input_name(1)), ("cutscene.intro".into(), "1".into(), "stay".into()));
+    let result = WiredUiInputResult { furni_id: 7, request_id: 3, input: "primary".into(), result: UI_INPUT_ACCEPTED, value: String::new() };
+    let b = body(|w| result.write(w));
+    assert_eq!(WiredUiInputResult::parse(&mut Reader::new(&b)).unwrap(), result);
+}

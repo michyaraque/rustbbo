@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 
 use proto::messages::{
+    UI_CONFIRMATION, UI_CUTSCENE, UI_NOTIFICATION, UI_WARNING, WiredUiConfiguration, WiredUiOption,
     FurnitureLabel, LABEL_DEFAULT_COLOR, LABEL_VISIBILITY_EVERYONE, LabelEntry, WiredEnvironment, WiredHighlight, WiredTransparency,
     WiredVisualizationState,
 };
@@ -15,6 +16,8 @@ pub trait Sink {
 }
 
 pub const OVERLAYS: &str = "demo.overlays";
+pub const WIRED_UI: &str = "demo.wired_ui";
+const WIRED_UI_FURNI: i32 = 1043;
 const STACK_STEP: f64 = 0.5;
 pub const MODEL: &str = "xxxxxxxxxxxxx\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxx0000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx111100000\rxxxx222200000\rxxxx222200000\rxxxxxxxxxxxxx\r";
 pub(super) const DOOR: (i32, i32) = (3, 5);
@@ -102,6 +105,7 @@ pub struct DemoRoom {
     pub(super) wired: super::wired::DemoWired,
     label: FurnitureLabel,
     pub(super) overlays: bool,
+    wired_ui: Option<WiredUiConfiguration>,
     me: (i32, i32),
     facing: i32,
     posture: Posture,
@@ -153,6 +157,7 @@ impl DemoRoom {
                 always_open: false,
             },
             overlays: false,
+            wired_ui: None,
             stock,
             wall,
             wired,
@@ -172,6 +177,35 @@ impl DemoRoom {
 
     fn seat(&self, x: i32, y: i32) -> Option<&Furni> {
         self.furni.iter().find(|f| f.covers(x, y) && (f.sit || f.lay))
+    }
+
+    pub fn with_wired_ui(mut self, kind: &str) -> Self {
+        let dialog = |kind, show| WiredUiConfiguration {
+            furni_id: WIRED_UI_FURNI,
+            kind,
+            title: "-- DEMO --".into(),
+            body: "A [b]wired[/b] dialog shown by the demo hotel.\rIts buttons send their input to the room.".into(),
+            show_secondary_button: show,
+            ..WiredUiConfiguration::default()
+        };
+        self.wired_ui = match kind {
+            "notification" => Some(dialog(UI_NOTIFICATION, false)),
+            "warning" => Some(dialog(UI_WARNING, true)),
+            "confirmation" => Some(dialog(UI_CONFIRMATION, true)),
+            "cutscene" => Some(WiredUiConfiguration {
+                furni_id: WIRED_UI_FURNI,
+                kind: UI_CUTSCENE,
+                title: "-- DEMO -- Where to next?".into(),
+                ui_id: "demo".into(),
+                options: ["Walk to the door", "Stay for a while", "Ask Alma", "Ask Nico", "Leave the room", "Wait"]
+                    .iter()
+                    .map(|t| WiredUiOption { id: String::new(), text: (*t).into() })
+                    .collect(),
+                ..WiredUiConfiguration::default()
+            }),
+            _ => None,
+        };
+        self
     }
 
     pub fn enter(&mut self, out: &mut impl Sink) -> Result<(), String> {
@@ -277,6 +311,9 @@ impl DemoRoom {
         out.send("Dance", |w| {
             w.int(2).int(1);
         })?;
+        if let Some(ui) = &self.wired_ui {
+            out.send("WiredUiShow", |w| ui.write(w))?;
+        }
         out.send("CarryObject", |w| {
             w.int(1).int(2);
         })?;

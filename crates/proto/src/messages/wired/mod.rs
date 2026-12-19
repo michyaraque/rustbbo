@@ -6,6 +6,7 @@ mod menu;
 mod movements;
 #[cfg(test)]
 mod tests;
+mod ui;
 mod variable_fx;
 mod visual;
 
@@ -15,6 +16,7 @@ pub use labels::*;
 pub use leaderboard::*;
 pub use menu::*;
 pub use movements::*;
+pub use ui::*;
 pub use variable_fx::*;
 pub use visual::*;
 
