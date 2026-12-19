@@ -248,3 +248,25 @@ fn multiline_fields_scroll_the_caret_line_into_view() {
     layout.scroll_to(6);
     assert_eq!(layout.first_visible_line(), 1);
 }
+
+#[test]
+fn multiline_fields_refuse_input_past_their_line_limit() {
+    let mut f = Field::new("a\rb");
+    f.rules = Rules { multiline: true, max_lines: 3, ..Rules::default() };
+    assert!(f.editor().insert("\r"));
+    assert_eq!(f.text, "a\rb\r");
+    assert!(!f.editor().insert("\r"));
+    assert!(!f.editor().insert("x\ry"));
+    assert!(f.editor().insert("c"));
+    assert_eq!(f.text, "a\rb\rc");
+}
+
+#[test]
+fn filtered_fields_drop_emoji_from_input_and_keep_the_rest() {
+    let mut f = Field::new("hi");
+    f.rules = Rules { filter: Some(TextFilter::Emoji), ..Rules::default() };
+    assert!(f.editor().insert(" 😀there"));
+    assert_eq!((f.text.as_str(), f.selection), ("hi there", Selection::at(8)));
+    assert!(!f.editor().insert("😀"));
+    assert_eq!(f.text, "hi there");
+}

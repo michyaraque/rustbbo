@@ -159,7 +159,8 @@ impl FieldState {
         .hash(h);
     }
 
-    pub fn set_rules(&mut self, multiline: bool, word_wrap: bool, max_chars: usize, restrict: Option<&str>) {
+    pub fn set_rules(&mut self, spec: &ui::spec::TextSpec) {
+        let (multiline, word_wrap, max_chars, restrict) = (spec.newlines, spec.wrap, spec.max_chars, spec.restrict);
         let restrict = restrict.unwrap_or_default();
         if self.restrict != restrict {
             self.restrict.clear();
@@ -167,6 +168,7 @@ impl FieldState {
             self.rules.restrict = Restrict::parse(restrict);
         }
         (self.rules.multiline, self.rules.word_wrap, self.rules.max_chars) = (multiline, word_wrap, max_chars);
+        (self.rules.max_lines, self.rules.filter) = (spec.max_lines, spec.filter);
     }
 
     pub fn resolve(&mut self, shown: &str) {
@@ -244,7 +246,11 @@ mod tests {
     fn a_new_field_forgets_the_previous_layout_and_rules() {
         let mut field = FieldState::default();
         field.begin(FieldId::Chat, Selection::at(0));
-        field.set_rules(false, false, 5, Some("0-9"));
+        let mut node = ui::layout::Node::default();
+        node.vars.insert("max_chars".into(), "5".into());
+        node.vars.insert("restrict".into(), "0-9".into());
+        let styles = ui::text::TextStyles::default();
+        field.set_rules(&ui::spec::text_spec(&node, &styles));
         assert!(field.rules.restrict.is_some());
         field.begin(FieldId::Focus("a", "b"), Selection::at(2));
         assert_eq!((field.rules.clone(), field.selection), (Rules::default(), Selection::at(2)));

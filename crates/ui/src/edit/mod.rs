@@ -1,3 +1,4 @@
+mod emoji;
 mod layout;
 mod rules;
 mod words;
@@ -5,7 +6,7 @@ mod words;
 use std::ops::Range;
 
 pub use layout::{CaretRect, FieldLayout, SelectionRect, line_fits};
-pub use rules::{Restrict, Rules};
+pub use rules::{Restrict, Rules, TextFilter};
 use words::{Direction, Words};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -124,7 +125,13 @@ impl Editor<'_> {
         }
         let (from, to) = (byte_at(self.text, s.begin()), byte_at(self.text, s.end()));
         self.text.replace_range(from..to, "");
-        *self.selection = Selection::at(s.begin());
+        let mut caret = s.begin();
+        if !self.rules.accepts(self.text) {
+            let filtered = self.rules.filtered(self.text);
+            caret = self.text.chars().zip(filtered.chars()).take(s.begin()).take_while(|(a, b)| a == b).count();
+            *self.text = filtered;
+        }
+        *self.selection = Selection::at(caret);
         true
     }
 
@@ -140,6 +147,7 @@ impl Editor<'_> {
                 return false;
             }
             let fitted: String = inserted.chars().take(room).collect();
+            let fitted = self.rules.filtered(&fitted);
             return !fitted.is_empty() && self.replace_selected(&fitted);
         }
         let (from, to) = (byte_at(self.text, s.begin()), byte_at(self.text, s.end()));
@@ -147,14 +155,21 @@ impl Editor<'_> {
             *self.selection = Selection::at(s.begin() + count);
             return false;
         }
+        if self.rules.filter.is_some() {
+            let candidate = format!("{}{}{}", &self.text[..from], inserted, &self.text[to..]);
+            if !self.rules.accepts(&candidate) {
+                return false;
+            }
+        }
         self.text.replace_range(from..to, &inserted);
         *self.selection = Selection::at(s.begin() + count);
         true
     }
 
     pub fn insert(&mut self, input: &str) -> bool {
-        let sanitized = self.rules.sanitize(input);
-        !sanitized.is_empty() && self.replace_selected(&sanitized)
+        let sanitized = self.rules.sanitize(&self.rules.filtered(input));
+        let caret = self.selection.clamp(self.len()).caret;
+        !sanitized.is_empty() && !self.rules.too_many_lines(self.text, caret, &sanitized) && self.replace_selected(&sanitized)
     }
 
     fn lines(&self) -> bool {

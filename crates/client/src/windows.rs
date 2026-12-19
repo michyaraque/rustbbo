@@ -217,7 +217,7 @@ fn draw_field(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str,
         })
         .collect();
     record_field(cache, style, (rect.x as f32, rect.y as f32, rect.w as f32, rect.h as f32), &lines);
-    cache.field.set_rules(spec.newlines, spec.wrap, spec.max_chars, spec.restrict);
+    cache.field.set_rules(spec);
     cache.field.resolve(text);
     let selection = cache.field.selection.clamp(text.chars().count());
     cache.field.layout.scroll_to(selection.caret);
