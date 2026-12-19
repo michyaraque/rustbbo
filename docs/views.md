@@ -28,7 +28,8 @@ translates it to the view name `window_alert`). Windows of our own are created w
 `state.views.window(name, ui, texts, text_cache, captions)`; `state.views.root(…)` with the same arguments returns the instantiated root before the first `arrange`, for code that reads the geometry the view declares (lists keep their declared size until they are arranged).
 
 File names are plain snake_case: no brand, no `_xml` suffix (`AvatarEditorFrame` becomes `avatar_editor_frame`,
-`habbopedia_xml` becomes `pages`).
+`habbopedia_xml` becomes `pages`). Two reference layouts that would end up with the same name are told apart in
+`RENAMED` in `views/mod.rs` (the navigator's `doorbell_xml` becomes `guest_room_doorbell`, room-ui's `doorbell` stays `doorbell`).
 
 ## 2. Anatomy of a view
 

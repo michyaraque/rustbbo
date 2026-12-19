@@ -17,6 +17,8 @@ pub trait Sink {
 
 pub const OVERLAYS: &str = "demo.overlays";
 pub const WIRED_UI: &str = "demo.wired_ui";
+pub const DOORBELL: &str = "demo.doorbell";
+const DOORBELL_VISITORS: [&str; 2] = ["Visitor", "Guest"];
 const WIRED_UI_FURNI: i32 = 1043;
 const STACK_STEP: f64 = 0.5;
 pub const MODEL: &str = "xxxxxxxxxxxxx\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxx0000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx111100000\rxxxx222200000\rxxxx222200000\rxxxxxxxxxxxxx\r";
@@ -106,6 +108,7 @@ pub struct DemoRoom {
     label: FurnitureLabel,
     pub(super) overlays: bool,
     wired_ui: Option<WiredUiConfiguration>,
+    pub(super) doorbell: bool,
     me: (i32, i32),
     facing: i32,
     posture: Posture,
@@ -158,6 +161,7 @@ impl DemoRoom {
             },
             overlays: false,
             wired_ui: None,
+            doorbell: false,
             stock,
             wall,
             wired,
@@ -177,6 +181,18 @@ impl DemoRoom {
 
     fn seat(&self, x: i32, y: i32) -> Option<&Furni> {
         self.furni.iter().find(|f| f.covers(x, y) && (f.sit || f.lay))
+    }
+
+    pub fn ring_doorbell(&self, out: &mut impl Sink) -> Result<(), String> {
+        if !self.doorbell {
+            return Ok(());
+        }
+        for visitor in DOORBELL_VISITORS {
+            out.send("Doorbell", |w| {
+                w.str(visitor);
+            })?;
+        }
+        Ok(())
     }
 
     pub fn with_wired_ui(mut self, kind: &str) -> Self {
