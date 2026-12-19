@@ -2,6 +2,7 @@ mod actions;
 mod actions_performed;
 mod addons;
 mod chests;
+mod definitions;
 mod conditions;
 mod time;
 mod triggers;
@@ -85,6 +86,18 @@ pub trait Logic: Sized {
         false
     }
 
+    fn confirmation(&self, _form: &Form) -> Option<(&'static str, &'static str)> {
+        None
+    }
+
+    fn initial_variable_name(&self, _def: &WiredDefinition) -> Option<String> {
+        None
+    }
+
+    fn header_sources(&self) -> Option<ControlId> {
+        None
+    }
+
     fn guilds(&mut self, _form: &mut Form, _guilds: &[proto::messages::GroupEntry]) {}
 
     fn validate(&self, _form: &Form) -> Option<String> {
@@ -143,6 +156,18 @@ macro_rules! customs {
 
             pub fn time_based(&self) -> bool {
                 match self { $(Self::$name(l) => l.time_based()),* }
+            }
+
+            pub fn confirmation(&self, form: &Form) -> Option<(&'static str, &'static str)> {
+                match self { $(Self::$name(l) => l.confirmation(form)),* }
+            }
+
+            pub fn initial_variable_name(&self, def: &WiredDefinition) -> Option<String> {
+                match self { $(Self::$name(l) => l.initial_variable_name(def)),* }
+            }
+
+            pub fn header_sources(&self) -> Option<ControlId> {
+                match self { $(Self::$name(l) => l.header_sources()),* }
             }
 
             pub fn guilds(&mut self, form: &mut Form, guilds: &[proto::messages::GroupEntry]) {
@@ -221,6 +246,16 @@ customs! {
     UsersPerformingAction => actions_performed::UsersPerformingAction,
     TimeMatches => time::TimeMatches,
     DateMatches => time::DateMatches,
+    FurniVariable => definitions::FurniVariable,
+    UserVariable => definitions::UserVariable,
+    GlobalVariable => definitions::GlobalVariable,
+    ContextVariable => definitions::ContextVariable,
+    ReferenceVariable => definitions::ReferenceVariable,
+    QuestVariable => definitions::QuestVariable,
+    QuestChainVariable => definitions::QuestChainVariable,
+    EchoVariable => definitions::EchoVariable,
+    DailyTaskVariable => definitions::DailyTaskVariable,
+    PointerVariable => definitions::PointerVariable,
 }
 
 pub fn p(name: &str) -> Caption {

@@ -1,4 +1,4 @@
-use proto::messages::WiredKind::{Addon, Condition, Selector};
+use proto::messages::WiredKind::{Addon, Condition, Selector, Variable};
 
 use super::super::controls::Converter::{Integer, Pulses};
 use super::Spec;
@@ -182,6 +182,16 @@ pub const RULES: &[Spec] = &[
     custom(Selector, 9, Kind::UsersPerformingAction),
     custom(Condition, 28, Kind::TimeMatches),
     custom(Condition, 29, Kind::DateMatches),
+    custom(Variable, 0, Kind::FurniVariable),
+    custom(Variable, 1, Kind::UserVariable),
+    custom(Variable, 2, Kind::GlobalVariable),
+    custom(Variable, 3, Kind::ContextVariable),
+    custom(Variable, 4, Kind::ReferenceVariable),
+    custom(Variable, 5, Kind::QuestVariable),
+    custom(Variable, 6, Kind::QuestChainVariable),
+    custom(Variable, 7, Kind::EchoVariable),
+    custom(Variable, 8, Kind::DailyTaskVariable),
+    custom(Variable, 9, Kind::PointerVariable),
     custom(Selector, 14, Kind::UsersWithHandItem),
     custom(Selector, 19, Kind::RemoteSelector),
     Spec { force_hide_pick_furni: true, ..custom(Condition, 45, Kind::ChestHasAmount) },

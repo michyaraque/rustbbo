@@ -260,6 +260,27 @@ impl Element {
         }
     }
 
+    pub fn confirmation(&self, form: &Form) -> Option<(&'static str, &'static str)> {
+        match self {
+            Self::Custom(custom) => custom.confirmation(form),
+            _ => None,
+        }
+    }
+
+    pub fn initial_variable_name(&self, def: &WiredDefinition) -> Option<String> {
+        match self {
+            Self::Custom(custom) => custom.initial_variable_name(def),
+            _ => None,
+        }
+    }
+
+    pub fn header_sources(&self) -> Option<ControlId> {
+        match self {
+            Self::Custom(custom) => custom.header_sources(),
+            _ => None,
+        }
+    }
+
     pub fn time_based(&self) -> bool {
         matches!(self, Self::Custom(custom) if custom.time_based())
     }

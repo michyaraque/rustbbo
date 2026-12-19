@@ -7,11 +7,14 @@ use super::style::SOFT_TEXT_COLOR;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
 const PICK_FURNIS_DESC: &str = "wiredfurni.pickfurnis.desc";
+const WRITE_TO_LOGS: i32 = 49;
+const WEB_API: i32 = 2002;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Confirmation {
     Danger,
     NonOwner,
+    Element(&'static str, &'static str),
 }
 
 impl Confirmation {
@@ -19,6 +22,7 @@ impl Confirmation {
         match self {
             Self::Danger => ("${wiredfurni.danger.1.change.confirm.title}", "${wiredfurni.danger.1.change.confirm.body}"),
             Self::NonOwner => ("${wiredfurni.nonowner.change.confirm.title}", "${wiredfurni.nonowner.change.confirm.body}"),
+            Self::Element(title, body) => (title, body),
         }
     }
 }
@@ -36,6 +40,7 @@ pub struct Setup {
     pub context_visible: bool,
     pub can_write: bool,
     pub guilds: Vec<proto::messages::GroupEntry>,
+    pub menu_enabled: bool,
     pub timezones: String,
     pub last_timezone: String,
 }
@@ -60,8 +65,11 @@ impl Editor {
         let spec = elements::find(def.kind(), def.code)?;
         let mut form = Form::default();
         let button = spec.state_snapshot.then_some(HeaderButton::Snapshot);
-        form.blocks.push(Block::Header { name: name.clone(), button });
+        form.blocks.push(Block::Header { name: name.clone(), button, sources: None });
         let element = spec.build(&mut form);
+        if let Some(Block::Header { sources, .. }) = form.blocks.first_mut() {
+            *sources = element.header_sources();
+        }
         let selector_options = matches!(def.specifics, Specifics::Selector { .. }).then(|| {
             form.checks_section(
                 Caption::params("selector_options_selector"),
@@ -118,6 +126,18 @@ impl Editor {
             last_timezone: &self.setup.last_timezone,
         };
         self.element.edit_start(&def, context, &mut self.form);
+        let button = if self.spec.kind == WiredKind::Variable && self.setup.menu_enabled {
+            self.element.initial_variable_name(&def).filter(|n| !n.is_empty()).map(HeaderButton::VariableMenu)
+        } else if (self.spec.kind, self.spec.code) == (WiredKind::Action, WRITE_TO_LOGS) {
+            Some(HeaderButton::ViewLogs)
+        } else if (self.spec.kind, self.spec.code) == (WiredKind::Addon, WEB_API) {
+            Some(HeaderButton::ApiDocs)
+        } else {
+            self.spec.state_snapshot.then_some(HeaderButton::Snapshot)
+        };
+        if let Some(Block::Header { button: slot, .. }) = self.form.blocks.first_mut() {
+            *slot = button;
+        }
     }
 
     pub fn width_modifier(&self) -> f32 {
@@ -179,6 +199,13 @@ impl Editor {
         }
     }
 
+    pub fn header_button(&self) -> Option<&HeaderButton> {
+        match self.form.blocks.first() {
+            Some(Block::Header { button, .. }) => button.as_ref(),
+            _ => None,
+        }
+    }
+
     pub fn picks(&self) -> Picks<'_> {
         Picks { active: self.def.id, first: &self.picks, second: &self.picks2, dual: self.dual }
     }
@@ -225,6 +252,9 @@ impl Editor {
         }
         if !owner && !change_confirmed {
             return SaveStep::Confirm(Confirmation::NonOwner);
+        }
+        if let Some((title, body)) = self.element.confirmation(&self.form) {
+            return SaveStep::Confirm(Confirmation::Element(title, body));
         }
         self.step()
     }

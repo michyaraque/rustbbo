@@ -19,6 +19,7 @@ struct WiredBox {
     picks: bool,
     leaderboard: bool,
     variables: &'static [&'static str],
+    text: &'static str,
 }
 
 const LEADERBOARD_CODE: i32 = 1005;
@@ -50,6 +51,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_trg_periodically",
@@ -60,6 +62,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_act_toggle_state",
@@ -70,8 +73,9 @@ const BOXES: &[WiredBox] = &[
         picks: true,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
-    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false, leaderboard: false, variables: &[] },
+    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false, leaderboard: false, variables: &[], text: "" },
     WiredBox {
         class: "wf_act_move_rotate",
         at: (9, 7),
@@ -81,8 +85,9 @@ const BOXES: &[WiredBox] = &[
         picks: true,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
-    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false, leaderboard: false, variables: &[] },
+    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false, leaderboard: false, variables: &[], text: "" },
     WiredBox {
         class: "wf_xtra_var_leaderboard",
         at: (11, 7),
@@ -92,6 +97,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: true,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_act_give_score",
@@ -102,8 +108,9 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
-    WiredBox { class: "wf_cnd_actor_dir", at: (9, 8), specifics: CONDITION, code: 37, ints: &[0b101], picks: false, leaderboard: false, variables: &[] },
+    WiredBox { class: "wf_cnd_actor_dir", at: (9, 8), specifics: CONDITION, code: 37, ints: &[0b101], picks: false, leaderboard: false, variables: &[], text: "" },
     WiredBox {
         class: "wf_trg_transaction_fail",
         at: (10, 8),
@@ -113,6 +120,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_act_freeze",
@@ -123,8 +131,9 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
-    WiredBox { class: "wf_cnd_triggerer_match", at: (12, 8), specifics: CONDITION, code: 26, ints: &[1], picks: false, leaderboard: false, variables: &[] },
+    WiredBox { class: "wf_cnd_triggerer_match", at: (12, 8), specifics: CONDITION, code: 26, ints: &[1], picks: false, leaderboard: false, variables: &[], text: "" },
     WiredBox {
         class: "wf_act_send_signal",
         at: (9, 9),
@@ -134,6 +143,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_act_remove_var",
@@ -144,6 +154,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &["10"],
+        text: "",
     },
     WiredBox {
         class: "wf_act_change_var_val",
@@ -154,6 +165,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &["10", "13"],
+        text: "",
     },
     WiredBox {
         class: "wf_slc_remote",
@@ -164,6 +176,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_slc_users_byname",
@@ -174,6 +187,7 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
     },
     WiredBox {
         class: "wf_cnd_match_time",
@@ -184,6 +198,29 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
         variables: &[],
+        text: "",
+    },
+    WiredBox {
+        class: "wf_var_furni",
+        at: (11, 10),
+        specifics: Specifics::Variable,
+        code: 0,
+        ints: &[1, 10],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+        text: "door_locked",
+    },
+    WiredBox {
+        class: "wf_var_pointer",
+        at: (12, 10),
+        specifics: Specifics::Variable,
+        code: 9,
+        ints: &[1],
+        picks: false,
+        leaderboard: false,
+        variables: &["n"],
+        text: "target",
     },
 ];
 
@@ -208,7 +245,7 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         stuff_ids2: Vec::new(),
         stuff_type_id: type_id,
         id,
-        string_param: String::new(),
+        string_param: b.text.to_string(),
         int_params: b.ints.to_vec(),
         variable_ids: b.variables.iter().map(|v| v.to_string()).collect(),
         furni_sources: input_sources.default_furni.clone(),
