@@ -1,7 +1,7 @@
 use ui::layout::Node;
 use ui::skin::State;
 
-use super::variables::{TARGET_CONTEXT, TARGET_FURNI, TARGET_GLOBAL, TARGET_USER};
+use crate::wired_variables::{TARGET_CONTEXT, TARGET_FURNI, TARGET_GLOBAL, TARGET_USER};
 
 const TYPES: [(&str, i32); 4] = [("furni", TARGET_FURNI), ("user", TARGET_USER), ("global", TARGET_GLOBAL), ("context", TARGET_CONTEXT)];
 

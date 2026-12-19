@@ -8,8 +8,8 @@ use ui::window::Window;
 
 use super::inspection::{ValueRow, ValueTexts};
 use super::table::{Align, Column, Table, TableEvent};
-use super::variables::{self as vars, TARGET_USER};
-use super::varpick::{PickFilter, PickerEvent, VariablePicker};
+use crate::wired_variables::{self as vars, TARGET_USER};
+use crate::wired_varpick::{PickFilter, PickerEvent, VariablePicker};
 use super::{Env, disable, set_caption, set_visible};
 
 const ENTITY_TYPE_PET: i32 = 2;
@@ -180,7 +180,7 @@ impl HolderView {
         }
     }
 
-    pub fn open_bubble(&mut self, all: &[WiredVariable], room: i32, history: &super::varpick::History) {
+    pub fn open_bubble(&mut self, all: &[WiredVariable], room: i32, history: &crate::wired_varpick::History) {
         let held = self.data.as_ref().map(|d| d.storage.iter().filter_map(|s| s.variable_id.clone()).collect()).unwrap_or_default();
         self.picker.init(all, PickFilter { held, persisted_only: true }, "", TARGET_USER);
         self.picker.set_history(room, history);
@@ -263,7 +263,7 @@ impl HolderView {
                 self.refresh_picker();
             }
             VALUE_INPUT => return Some(HolderAction::FocusValue(self.value.clone())),
-            "input_field_region" | super::varpick::INPUT => {
+            "input_field_region" | crate::wired_varpick::INPUT => {
                 let anchor = self.picker_anchor()?;
                 let event = self.picker.expand(anchor, &|k: &str| env.loc(k));
                 self.refresh_picker();

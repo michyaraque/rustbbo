@@ -19,8 +19,6 @@ mod preview;
 mod secondary;
 mod settings;
 mod table;
-mod variables;
-mod varpick;
 mod view;
 mod views;
 
@@ -34,7 +32,7 @@ use ui::layout::Node;
 
 pub use self::link::MenuLink;
 use self::link::TabId;
-use self::variables::{Answer, Listener, SyncRequest, Synchronizer};
+use crate::wired_variables::{Answer, Listener, SyncRequest};
 use self::view::View;
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, ToolbarIcon};
@@ -46,7 +44,7 @@ const ERROR_ICON: &str = "icon_wired_error_png";
 
 pub struct Env<'a, 'b> {
     ctx: &'a mut Ctx<'b>,
-    pub history: &'a mut varpick::History,
+    pub history: &'a mut crate::wired_varpick::History,
     pub now: f64,
     pub epoch_ms: i64,
     pub zone: jiff::tz::TimeZone,
@@ -57,7 +55,7 @@ pub struct Env<'a, 'b> {
 }
 
 impl<'a, 'b> Env<'a, 'b> {
-    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone, history: &'a mut varpick::History) -> Self {
+    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone, history: &'a mut crate::wired_varpick::History) -> Self {
         let now = ctx.time() * 1000.0;
         let epoch_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         let owner_or_staff = owner_or_staff(ctx);
@@ -144,10 +142,9 @@ fn notify(env: &mut Env, text: String, icon: &str, link: Option<&str>) {
 
 pub struct WiredMenu {
     view: Option<View>,
-    sync: Synchronizer,
     zone: jiff::tz::TimeZone,
     play_test: bool,
-    history: varpick::History,
+    history: crate::wired_varpick::History,
     logs: logs::RoomLogs,
     owners: owners::VariableOwners,
     holder: Option<holder::HolderView>,
@@ -165,10 +162,9 @@ impl Default for WiredMenu {
     fn default() -> Self {
         Self {
             view: None,
-            sync: Synchronizer::default(),
             zone: jiff::tz::TimeZone::system(),
             play_test: false,
-            history: varpick::History::default(),
+            history: crate::wired_varpick::History::default(),
             logs: logs::RoomLogs::default(),
             owners: owners::VariableOwners::default(),
             holder: None,
@@ -301,18 +297,21 @@ impl WiredMenu {
     fn request_variables(&mut self, ctx: &mut Ctx, requests: Vec<(Listener, bool)>) {
         let now = ctx.time() * 1000.0;
         for (listener, refresh) in requests {
-            match self.sync.get_all(listener, refresh, now) {
+            match ctx.state.wired_variables.get_all(listener, refresh, 0, now) {
                 Answer::Now(list) => {
                     let list = list.to_vec();
                     self.deliver(ctx, &[listener], &list);
                 }
-                Answer::Later(Some(SyncRequest::Hash)) => ctx.send("WiredGetAllVariablesHash", |_| {}),
-                Answer::Later(_) => {}
+                Answer::Later(Some(request)) => crate::wired_variables::send(ctx, request),
+                Answer::Later(None) => {}
             }
         }
     }
 
     fn deliver(&mut self, ctx: &mut Ctx, listeners: &[Listener], list: &[proto::messages::WiredVariable]) {
+        if listeners.contains(&Listener::Editor) {
+            ctx.emit(Event::WiredVariablesReady);
+        }
         for l in listeners.iter().filter(|l| matches!(l, Listener::Owners | Listener::Holder | Listener::HolderBubble)) {
             self.deliver_secondary(ctx, *l, list);
         }
@@ -436,22 +435,20 @@ impl Module<Client> for WiredMenu {
             }
             "WiredAllVariablesHash" => {
                 let Ok(hash) = r.int() else { return };
-                match self.sync.on_hash(hash, now) {
+                match ctx.state.wired_variables.on_hash(hash, now) {
                     Ok(listeners) => {
-                        let list = self.sync.sorted().to_vec();
+                        let list = ctx.state.wired_variables.sorted().to_vec();
                         self.deliver(ctx, &listeners, &list);
                     }
-                    Err(SyncRequest::Diffs(hashes)) => ctx.send("WiredGetAllVariablesDiffs", |w| {
-                        proto::messages::write_variable_hashes(w, hashes.iter().map(|(id, h)| (id.as_str(), *h)));
-                    }),
+                    Err(request @ SyncRequest::Diffs(_)) => crate::wired_variables::send(ctx, request),
                     Err(SyncRequest::Hash) => {}
                 }
             }
             "WiredAllVariablesDiffs" => {
                 let Ok(diffs) = WiredVariablesDiffs::parse(r) else { return };
-                let listeners = self.sync.on_diffs(diffs, now);
+                let listeners = ctx.state.wired_variables.on_diffs(diffs, now);
                 if !listeners.is_empty() {
-                    let list = self.sync.sorted().to_vec();
+                    let list = ctx.state.wired_variables.sorted().to_vec();
                     self.deliver(ctx, &listeners, &list);
                 }
             }
@@ -510,7 +507,7 @@ impl Module<Client> for WiredMenu {
                     h.hide();
                 }
                 self.menu = None;
-                self.sync.clear();
+                ctx.state.wired_variables.clear();
             }
             Event::Selected(Some(target)) => {
                 let mut env = menu_env!(self, ctx);

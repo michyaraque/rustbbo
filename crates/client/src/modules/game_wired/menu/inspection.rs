@@ -8,8 +8,8 @@ use ui::skin::State;
 
 use super::picker::TypePicker;
 use super::table::{Align, Cell, Column, Table, TableEvent, TableRow};
-use super::variables::{self as vars, TARGET_GLOBAL};
-use super::varpick::{History, PickFilter, VariablePicker};
+use crate::wired_variables::{self as vars, TARGET_GLOBAL};
+use crate::wired_varpick::{History, PickFilter, VariablePicker};
 use super::{Env, disable, set_visible};
 
 const PICKER_CONTAINER: &str = "var_picker_container";

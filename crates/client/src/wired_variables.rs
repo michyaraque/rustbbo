@@ -206,6 +206,7 @@ pub enum Listener {
     Owners,
     Holder,
     HolderBubble,
+    Editor,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -230,7 +231,7 @@ pub enum Answer<'a> {
 }
 
 impl Synchronizer {
-    pub fn get_all(&mut self, listener: Listener, refresh: bool, now: f64) -> Answer<'_> {
+    pub fn get_all(&mut self, listener: Listener, refresh: bool, hash: i32, now: f64) -> Answer<'_> {
         if self.status != Status::Idle && self.last_request.is_none_or(|t| t < now - INVALIDATE_REQUEST_OFFSET_MS) {
             self.status = Status::Idle;
         }
@@ -245,7 +246,13 @@ impl Synchronizer {
         self.last_request = Some(now);
         self.status = Status::AwaitHash;
         self.add(listener);
-        Answer::Later(Some(SyncRequest::Hash))
+        if hash == 0 {
+            return Answer::Later(Some(SyncRequest::Hash));
+        }
+        match self.on_hash(hash, now) {
+            Ok(_) => Answer::Now(&self.sorted),
+            Err(request) => Answer::Later(Some(request)),
+        }
     }
 
     pub fn sorted(&self) -> &[WiredVariable] {
@@ -297,6 +304,15 @@ impl Synchronizer {
         }
         self.status = Status::Idle;
         std::mem::take(&mut self.listeners)
+    }
+}
+
+pub fn send(ctx: &mut crate::host::Ctx, request: SyncRequest) {
+    match request {
+        SyncRequest::Hash => ctx.send("WiredGetAllVariablesHash", |_| {}),
+        SyncRequest::Diffs(hashes) => ctx.send("WiredGetAllVariablesDiffs", |w| {
+            proto::messages::write_variable_hashes(w, hashes.iter().map(|(id, h)| (id.as_str(), *h)));
+        }),
     }
 }
 
@@ -354,10 +370,25 @@ mod tests {
     }
 
     #[test]
+    fn a_known_hash_skips_the_hash_request() {
+        let mut s = Synchronizer::default();
+        let Answer::Later(Some(SyncRequest::Diffs(hashes))) = s.get_all(Listener::Editor, true, 5, 0.0) else { panic!() };
+        assert!(hashes.is_empty());
+        let diffs = WiredVariablesDiffs {
+            all_variables_hash: 5,
+            is_last_chunk: true,
+            removed: vec![],
+            added_or_updated: vec![(var("1", "a", 0), 3)],
+        };
+        assert_eq!(s.on_diffs(diffs, 10.0), vec![Listener::Editor]);
+        assert!(matches!(s.get_all(Listener::Editor, true, 5, 5000.0), Answer::Now(list) if list.len() == 1));
+    }
+
+    #[test]
     fn synchronizer_asks_for_the_hash_then_only_the_diffs() {
         let mut s = Synchronizer::default();
-        assert!(matches!(s.get_all(Listener::Overview, true, 0.0), Answer::Later(Some(SyncRequest::Hash))));
-        assert!(matches!(s.get_all(Listener::Inspection, true, 10.0), Answer::Later(None)));
+        assert!(matches!(s.get_all(Listener::Overview, true, 0, 0.0), Answer::Later(Some(SyncRequest::Hash))));
+        assert!(matches!(s.get_all(Listener::Inspection, true, 0, 10.0), Answer::Later(None)));
         let Err(SyncRequest::Diffs(hashes)) = s.on_hash(5, 20.0) else { panic!() };
         assert!(hashes.is_empty());
         let diffs = WiredVariablesDiffs {
@@ -367,11 +398,11 @@ mod tests {
             added_or_updated: vec![(var("1", "a", 0), 3)],
         };
         assert_eq!(s.on_diffs(diffs, 30.0), vec![Listener::Overview, Listener::Inspection]);
-        assert!(matches!(s.get_all(Listener::Overview, true, 100.0), Answer::Now(list) if list.len() == 1));
-        assert!(matches!(s.get_all(Listener::Overview, true, 2000.0), Answer::Later(Some(SyncRequest::Hash))));
+        assert!(matches!(s.get_all(Listener::Overview, true, 0, 100.0), Answer::Now(list) if list.len() == 1));
+        assert!(matches!(s.get_all(Listener::Overview, true, 0, 2000.0), Answer::Later(Some(SyncRequest::Hash))));
         assert_eq!(s.on_hash(5, 2010.0), Ok(vec![Listener::Overview]));
-        assert!(matches!(s.get_all(Listener::Overview, false, 5000.0), Answer::Now(_)));
-        assert!(matches!(s.get_all(Listener::Overview, true, 5000.0), Answer::Later(Some(SyncRequest::Hash))));
+        assert!(matches!(s.get_all(Listener::Overview, false, 0, 5000.0), Answer::Now(_)));
+        assert!(matches!(s.get_all(Listener::Overview, true, 0, 5000.0), Answer::Later(Some(SyncRequest::Hash))));
         let Err(SyncRequest::Diffs(hashes)) = s.on_hash(6, 5010.0) else { panic!() };
         assert_eq!(hashes, vec![("1".to_string(), 3)]);
     }
@@ -379,7 +410,7 @@ mod tests {
     #[test]
     fn a_stuck_request_is_dropped_after_the_invalidate_offset() {
         let mut s = Synchronizer::default();
-        let _ = s.get_all(Listener::Overview, true, 0.0);
-        assert!(matches!(s.get_all(Listener::Overview, true, 4001.0), Answer::Later(Some(SyncRequest::Hash))));
+        let _ = s.get_all(Listener::Overview, true, 0, 0.0);
+        assert!(matches!(s.get_all(Listener::Overview, true, 0, 4001.0), Answer::Later(Some(SyncRequest::Hash))));
     }
 }

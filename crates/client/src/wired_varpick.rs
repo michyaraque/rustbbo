@@ -4,7 +4,7 @@ use ui::layout::{Node, TOOL_TIP_CAPTION};
 use ui::skin::Rect;
 use ui::window::{Context, Window};
 
-use super::variables::{self as vars, TYPE_CUSTOM, TYPE_DYNAMIC, TYPE_INTERNAL};
+use crate::wired_variables::{self as vars, TYPE_CUSTOM, TYPE_DYNAMIC, TYPE_INTERNAL};
 
 const TYPE_REFERENCE: i32 = 2;
 const MAX_HISTORY: usize = 20;

@@ -48,4 +48,6 @@ pub mod views;
 pub mod wallet;
 pub mod windows;
 pub mod wired_access;
+pub mod wired_varpick;
+pub mod wired_variables;
 pub mod wired_effects;

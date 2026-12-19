@@ -14,8 +14,8 @@ use super::overview::{OverviewAction, OverviewTab};
 use super::preview::{FULL_BODY, Previewer, Subject};
 use super::settings::{SettingsAction, SettingsTab};
 use super::table::{Table, TableEvent};
-use super::variables::Listener;
-use super::varpick::PickerEvent;
+use crate::wired_variables::Listener;
+use crate::wired_varpick::PickerEvent;
 use super::{Env, NOTIFICATION_ICON, notify, set_caption, set_visible};
 use crate::content::UiContent;
 use crate::dropdown::DropPopup;
@@ -376,7 +376,7 @@ impl View {
                 let room = env.room_id();
                 with_tab!(self, TabId::Inspection, |n| self.inspection.open_create_bubble(n, list, room, env.history))
             }
-            Listener::Owners | Listener::Holder | Listener::HolderBubble => {}
+            Listener::Owners | Listener::Holder | Listener::HolderBubble | Listener::Editor => {}
         }
     }
 
@@ -612,7 +612,7 @@ impl View {
                     Some(InspectionAction::Created(v)) => env.history.add(env.room_id(), &v),
                     None => {}
                 }
-                if path.iter().any(|p| p == "input_field_region" || p == super::varpick::INPUT)
+                if path.iter().any(|p| p == "input_field_region" || p == crate::wired_varpick::INPUT)
                     && let Some(anchor) = self.window.rect_of("var_picker_container")
                 {
                     let texts = |k: &str| env.loc(k);
@@ -894,7 +894,7 @@ impl View {
         self.inspection.var_picker.rebuild_popup(&texts);
     }
 
-    pub fn picker(&mut self) -> &mut super::varpick::VariablePicker {
+    pub fn picker(&mut self) -> &mut crate::wired_varpick::VariablePicker {
         &mut self.inspection.var_picker
     }
 
@@ -939,7 +939,7 @@ impl View {
             }
         }
         for &id in &self.inspection.highlighted {
-            if let Some(holder) = Holder::of(super::variables::TARGET_FURNI, id) {
+            if let Some(holder) = Holder::of(crate::wired_variables::TARGET_FURNI, id) {
                 add(holder);
             }
         }

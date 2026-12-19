@@ -44,6 +44,7 @@ pub enum Event {
     TicketRequired,
     TicketEntered { environment: String, ticket: String },
     ExitRequested,
+    WiredVariablesReady,
     HighScoreDisplay { id: i32, show: bool },
     HotelViewReady,
     Press { x: f32, y: f32 },
@@ -339,6 +340,7 @@ pub struct State {
     pub chat_block: crate::chat_block::ChatBlock,
     pub exit: Option<Exit>,
     pub leaderboard_edit: Option<crate::leaderboard_edit::LeaderboardEdit>,
+    pub wired_variables: crate::wired_variables::Synchronizer,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,
 }
