@@ -6,6 +6,7 @@ use proto::messages::{
 };
 use ui::window::Window;
 
+use super::badge_glows::{self, BadgeGlows};
 use super::bot_view::{self, Kind};
 use super::place;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
@@ -75,6 +76,7 @@ pub struct UserStand {
     avatar_template: ui::skin::Rect,
     avatar_size: (i32, i32),
     kind: Kind,
+    glows: BadgeGlows,
 }
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -128,6 +130,7 @@ impl UserStand {
         let user_id = unit.info.web_id;
         if !self.shows(index) || self.user_id != user_id || self.kind != kind {
             self.badges = Default::default();
+            self.glows.clear();
             self.badges_loaded = kind != Kind::User;
             self.relationships = None;
         }
@@ -164,17 +167,40 @@ impl UserStand {
     pub fn close(&mut self, ctx: &mut Ctx) {
         self.window = None;
         self.details = None;
+        self.glows.clear();
         if ctx.state.focus.as_ref().is_some_and(|f| f.is(OWNER, MOTTO_FIELD)) {
             ctx.state.focus = None;
         }
     }
 
-    pub fn badges(&mut self, badges: &UserBadges) {
-        if self.kind == Kind::User && badges.user_id == self.user_id {
-            self.badges = slots(badges);
-            self.rarities = rarities(badges);
-            self.badges_loaded = true;
-            self.details = None;
+    pub fn badges(&mut self, ctx: &Ctx, badges: &UserBadges) {
+        if self.kind != Kind::User || badges.user_id != self.user_id {
+            return;
+        }
+        let (slots, rarities) = (slots(badges), rarities(badges));
+        let showing = self.badges_loaded;
+        if showing && self.badges.iter().any(Option::is_some) && slots.iter().all(Option::is_none) {
+            return;
+        }
+        let play = !showing || slots != self.badges || rarities != self.rarities;
+        self.badges = slots;
+        self.rarities = rarities;
+        self.badges_loaded = true;
+        self.details = None;
+        if play {
+            self.glows.clear();
+            for slot in 0..BADGE_SLOTS {
+                self.play_glow(ctx, slot);
+            }
+        }
+    }
+
+    fn play_glow(&mut self, ctx: &Ctx, slot: usize) {
+        let Some(code) = self.badges[slot].as_deref() else { return };
+        let uncommon = flag(ctx, crate::badges::UNCOMMON_ENABLED);
+        if let Some(color) = crate::badges::glow_color(self.rarities[slot].0, uncommon) {
+            let url = crate::modules::game_inventory::badges_view::badge_url(code);
+            self.glows.play(slot, color, url, ctx.time() * 1000.0);
         }
     }
 
@@ -300,6 +326,9 @@ impl UserStand {
         if target == self.details.as_ref().map(|d| d.target) {
             return;
         }
+        if let Some(Hovered::Badge(slot)) = target {
+            self.play_glow(ctx, slot);
+        }
         self.details = target.and_then(|t| self.badge_details(ctx, t));
     }
 
@@ -387,6 +416,7 @@ impl UserStand {
             self.close(ctx);
             return;
         };
+        let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.clone() else { return };
         let Some(window) = self.window.as_mut() else { return };
@@ -411,8 +441,16 @@ impl UserStand {
             self.avatar_size = size;
             user_view::fit_avatar(window, self.avatar_template, size);
         }
-        let slots = [(AVATAR_SLOT, self.quads.as_slice())];
+        self.glows.update(window, state, &mut frame.overlay, now_ms);
+        let glows = &self.glows;
+        let slots: [(&str, &[render::Quad]); BADGE_SLOTS + 1] = std::array::from_fn(|i| match i {
+            0 => (AVATAR_SLOT, self.quads.as_slice()),
+            i => (badge_glows::NODES[i - 1], glows.quads(i - 1)),
+        });
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
+        if glows.active() {
+            painter = painter.without_placeholders();
+        }
         painter.window(window, &mut state.ui);
         let Some(details) = self.details.as_mut() else { return };
         let Some(rect) = window.rect_of(&node_name(details.target)) else { return };

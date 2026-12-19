@@ -4,6 +4,7 @@ pub mod activity_points;
 pub mod animated_scalar;
 pub mod area_selection;
 pub mod avatar_effects;
+pub mod badge_glow;
 pub mod badges;
 pub mod browser;
 pub mod builders_club;
