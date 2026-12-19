@@ -315,3 +315,27 @@ fn group_boxes_list_the_memberships_they_receive() {
     element.guilds(&mut form, std::slice::from_ref(&guild));
     assert_eq!(element.string_param(&form), "77");
 }
+
+#[test]
+fn performed_actions_keep_their_sign_and_dance_filters() {
+    for (kind, code) in [(WiredKind::Trigger, 16), (WiredKind::Condition, 32), (WiredKind::Selector, 9)] {
+        for (ints, text) in [(vec![10], "7"), (vec![11], "dance 3"), (vec![11], ""), (vec![2], "")] {
+            let (params, string, _, _) = round_trip(kind, code, ints.clone(), text);
+            assert_eq!((params, string.as_str()), (ints, text), "{kind:?} {code}");
+        }
+    }
+}
+
+#[test]
+fn time_and_date_filters_read_back_their_ranges() {
+    let cases: &[(i32, &[i32])] = &[
+        (28, &[0, 1, 1, 0, 0, 15, 15, 8, 17]),
+        (28, &[1, 0, 0, 30, 45, 0, 0, 0, 0]),
+        (29, &[1, 0, 0b1000001, 5, 5, 0b100000000001, 0, 0]),
+        (29, &[0, 1, 0, 1, 1, 0, 2020, 2030]),
+    ];
+    for &(code, ints) in cases {
+        let (params, zone, _, _) = round_trip(WiredKind::Condition, code, ints.to_vec(), "");
+        assert_eq!((params.as_slice(), zone.as_str()), (ints, "UTC"), "{code}");
+    }
+}
