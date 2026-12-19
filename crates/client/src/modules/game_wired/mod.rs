@@ -6,6 +6,7 @@ pub mod environment;
 pub mod leaderboard;
 mod form;
 mod frame_menu;
+mod glow;
 mod highlight;
 mod hit;
 mod input;
@@ -125,6 +126,7 @@ pub struct Wired {
     popup: Option<ControlId>,
     searching: Option<ControlId>,
     pending: Option<(proto::messages::WiredDefinition, String)>,
+    glows: Vec<layout::IconGlow>,
     requests: Vec<elements::custom::Request>,
 }
 
@@ -207,10 +209,12 @@ impl Wired {
         let screen = state.screen.size();
         let rebuild = self.dirty || self.window.is_none();
         let mut env = ClientEnv { ui, text: &mut state.text, assets: &mut state.assets, texts: &boot.gamedata.texts, pending: false };
+        let mut extras = None;
         if rebuild {
             let style = WiredStyle::new(&ui.wired_style.root).with_value_icons(&ui.wired_value_icons.root);
-            let root = Layouter::new(style, &mut env, &editor.form, self.focused)
-                .frame(&editor.form.blocks, editor.width_modifier());
+            let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
+            let root = layouter.frame(&editor.form.blocks, editor.width_modifier());
+            extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
             let origin = match (self.window.as_ref(), self.saved_position) {
                 (Some(w), _) => w.origin,
                 (None, Some(saved)) => saved,
@@ -229,7 +233,23 @@ impl Wired {
             self.menu_window = Some(window);
         }
         self.dirty = env.pending;
-        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        if let Some((glows, headers)) = extras {
+            self.glows = glows;
+            let texts = |k: &str| boot.gamedata.texts.get(k).unwrap_or_default();
+            if let Some(editor) = self.editor.as_mut() {
+                for (i, control) in editor.form.controls.iter_mut().enumerate() {
+                    if let form::Control::Value(v) = control {
+                        v.picker.set_header(headers.iter().find(|(id, _)| id.0 == i).map(|(_, n)| n.clone()));
+                        if v.picker.is_expanded() {
+                            v.picker.rebuild_popup(&texts);
+                        }
+                    }
+                }
+            }
+        }
+        let glows = glow::bitmaps(&self.glows, ui, &mut state.assets, &mut state.compositions);
+        let named: Vec<(&str, &[render::Quad])> = glows.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
         for window in
             [self.window.as_mut(), self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten()
         {

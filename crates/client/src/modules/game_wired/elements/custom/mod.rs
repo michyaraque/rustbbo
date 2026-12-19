@@ -162,6 +162,15 @@ customs! {
     DateRangeActive => conditions::DateRangeActive,
     RemoveVariable => variables::RemoveVariable,
     HasVariable => variables::HasVariable,
+    VariableValue => variables::VariableValue,
+    ChangeVariable => variables::ChangeVariable,
+    GiveVariable => variables::GiveVariable,
+    VariableAge => variables::VariableAge,
+    FurniVariableFilter => variables::FurniVariableFilter,
+    UserVariableFilter => variables::UserVariableFilter,
+    FurniWithVariable => variables::FurniWithVariable,
+    UsersWithVariable => variables::UsersWithVariable,
+    VariableUpdate => variables::VariableUpdate,
 }
 
 pub fn p(name: &str) -> Caption {

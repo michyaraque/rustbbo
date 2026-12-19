@@ -213,3 +213,51 @@ fn variable_boxes_keep_their_variable_and_switch_target() {
     element.changed(&mut form, Some(sources));
     assert_eq!((element.int_params(&form), element.variable_ids(&form)), (vec![0], vec!["n".to_string()]));
 }
+
+fn demo_variables() -> Vec<proto::messages::WiredVariable> {
+    let var = |id: &str, name: &str, target: i32| proto::messages::WiredVariable {
+        id: id.into(),
+        name: name.into(),
+        target,
+        has_value: true,
+        can_write_value: true,
+        can_create_and_delete: true,
+        can_read_creation_time: true,
+        can_intercept_changes: true,
+        availability: 10,
+        ..Default::default()
+    };
+    vec![var("10", "points", 1), var("12", "door", 0), var("13", "round", -10)]
+}
+
+fn variable_round_trip(kind: WiredKind, code: i32, ints: &[i32], ids: &[&str]) -> (Vec<i32>, Vec<String>) {
+    let all = demo_variables();
+    let spec = find(kind, code).unwrap_or_else(|| panic!("{kind:?} {code} is not registered"));
+    let mut form = Form::default();
+    let mut element = spec.build(&mut form);
+    let mut d = def(code, ints.to_vec(), "", Specifics::Trigger);
+    d.variable_ids = ids.iter().map(|s| s.to_string()).collect();
+    element.edit_start(&d, EditContext { variables: Some(&all), context_visible: false }, &mut form);
+    (element.int_params(&form), element.variable_ids(&form))
+}
+
+#[test]
+fn variable_boxes_read_back_their_parameters() {
+    let cases: &[(WiredKind, i32, &[i32], &[&str])] = &[
+        (WiredKind::Condition, 42, &[1, 5, 0, 0, 25, 1, 0], &["10", "n"]),
+        (WiredKind::Condition, 42, &[1, 2, 1, 0, 0, -10, 0], &["10", "13"]),
+        (WiredKind::Action, 41, &[1, 3, 0, -1, -4, 1, 0], &["10", "n"]),
+        (WiredKind::Action, 41, &[1, 103, 0, 0, 0, 1, 0], &["10", "n"]),
+        (WiredKind::Action, 39, &[1, 0, 7, 1, 0, 1, 0], &["10", "n"]),
+        (WiredKind::Condition, 43, &[1, 2, 1, 0, 30, 3, 0, 1], &["10", "n"]),
+        (WiredKind::Addon, 13, &[3, 1, 0, 1], &["10", "n"]),
+        (WiredKind::Selector, 18, &[4, 1, 0, 9, 1, 0], &["10", "n"]),
+        (WiredKind::Selector, 17, &[1, 0, 0, 0, 0, 0], &["12", "n"]),
+        (WiredKind::Trigger, 22, &[1, 1, 0, 5, -1, 0], &["10"]),
+    ];
+    for &(kind, code, ints, ids) in cases {
+        let (params, variables) = variable_round_trip(kind, code, ints, ids);
+        let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+        assert_eq!((params.as_slice(), &variables), (ints, &ids), "{kind:?} {code}");
+    }
+}

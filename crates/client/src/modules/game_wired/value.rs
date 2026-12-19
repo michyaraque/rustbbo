@@ -1,6 +1,7 @@
 use proto::messages::WiredVariable;
 use ui::layout::Node;
 
+use super::sources::{self, SourceTypes};
 use crate::wired_variables::NO_VARIABLE_ID;
 use crate::wired_varpick::{History, PickFilter, VariablePicker};
 
@@ -22,9 +23,19 @@ impl ValueError {
     }
 }
 
+pub struct Init<'a> {
+    pub variable_id: &'a str,
+    pub target: i32,
+    pub option: i32,
+    pub literal: i32,
+    pub primary: Option<i32>,
+    pub same_holder: bool,
+}
+
 #[derive(Debug, Clone)]
 pub struct ValueOrVariable {
     pub picker: VariablePicker,
+    pub targets: SourceTypes,
     filter: PickFilter,
     min: i32,
     max: i32,
@@ -34,12 +45,22 @@ pub struct ValueOrVariable {
     text: String,
     valid: bool,
     ambiguous: bool,
+    configured: Vec<i32>,
+    legacy: Option<i32>,
+    target: i32,
+    independent: Option<i32>,
+    primary: Option<i32>,
+    same_holder_supported: bool,
+    same_holder_selected: bool,
+    same_holder_available: bool,
+    on_target: bool,
 }
 
 impl ValueOrVariable {
     pub fn new(min: i32, max: i32, filter: PickFilter) -> Self {
         Self {
             picker: VariablePicker::new(&Node::default(), 0).with_illumina_style(),
+            targets: SourceTypes::default(),
             filter: PickFilter::Valued(Box::new(filter)),
             min,
             max,
@@ -49,14 +70,45 @@ impl ValueOrVariable {
             text: String::new(),
             valid: true,
             ambiguous: false,
+            configured: Vec::new(),
+            legacy: None,
+            target: 0,
+            independent: None,
+            primary: None,
+            same_holder_supported: false,
+            same_holder_selected: false,
+            same_holder_available: false,
+            on_target: false,
         }
     }
 
+    pub fn set_configured(&mut self, configured: Vec<i32>) {
+        self.configured = configured;
+    }
+
+    pub fn with_targets(mut self, configured: Vec<i32>, same_holder: bool) -> Self {
+        self.configured = configured;
+        self.same_holder_supported = same_holder;
+        self
+    }
+
     pub fn init(&mut self, all: &[WiredVariable], variable_id: &str, target: i32, option: i32, literal: i32) {
+        self.init_with(all, Init { variable_id, target, option, literal, primary: None, same_holder: false });
+    }
+
+    pub fn init_with(&mut self, all: &[WiredVariable], init: Init) {
+        let Init { variable_id, target, option, literal, primary, same_holder } = init;
+        self.target = target;
+        self.independent = Some(target);
+        self.primary = primary;
+        self.same_holder_selected = same_holder;
+        self.on_target = false;
         self.option = if option == OPTION_VARIABLE { OPTION_VARIABLE } else { OPTION_LITERAL };
         self.literal = literal;
         self.ambiguous = false;
+        self.reinitialize_target_options(target);
         self.picker.init(all, self.filter.clone(), variable_id, target);
+        self.targets.select(target);
         self.selected = self.picker.selected();
         self.valid = self.option == OPTION_LITERAL || self.selected.as_ref().is_some_and(|v| self.filter.accepts(v));
         self.text = if self.option == OPTION_VARIABLE {
@@ -64,6 +116,9 @@ impl ValueOrVariable {
         } else {
             literal.to_string()
         };
+        self.update_on_target();
+        self.sync_target(self.target);
+        self.selected = self.picker.selected();
     }
 
     pub fn option(&self) -> i32 {
@@ -76,6 +131,157 @@ impl ValueOrVariable {
 
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    pub fn target(&self) -> i32 {
+        self.target
+    }
+
+    pub fn reference_on_target(&self) -> bool {
+        self.on_target
+    }
+
+    pub fn same_holder(&self) -> Option<(bool, bool)> {
+        self.same_holder_supported.then_some((self.same_holder_selected, self.same_holder_available))
+    }
+
+    pub fn target_indicator(&self) -> Option<i32> {
+        (self.option == OPTION_VARIABLE && self.targets.options.len() > 1).then_some(self.target)
+    }
+
+    pub fn selected_id(&self) -> String {
+        self.picker.selected_id()
+    }
+
+    pub fn set_target(&mut self, target: i32) {
+        if self.on_target {
+            if let Some(primary) = self.primary {
+                self.apply_target(primary, true);
+            }
+            return;
+        }
+        if self.target == target {
+            self.sync_target(target);
+            return;
+        }
+        self.independent = Some(target);
+        self.apply_target(target, false);
+        self.update_on_target();
+    }
+
+    pub fn set_primary_target(&mut self, primary: i32) {
+        self.primary = Some(primary);
+        self.update_on_target();
+    }
+
+    pub fn popup_target(&mut self, target: i32) -> bool {
+        if self.on_target || target == self.targets.selected || !self.targets.options.contains(&target) {
+            return false;
+        }
+        self.targets.selected = target;
+        self.set_target(target);
+        let _ = self.picker.set_target(target);
+        let selected = self.picker.selected();
+        self.picked(selected, false);
+        true
+    }
+
+    pub fn toggle_same_holder(&mut self) {
+        if !self.same_holder_supported || !self.same_holder_available {
+            return;
+        }
+        self.same_holder_selected = !self.same_holder_selected;
+        let selected = self.picker.selected();
+        self.picked(selected, self.same_holder_selected);
+    }
+
+    fn primary_eligible(&self) -> bool {
+        matches!(self.primary, Some(p) if p == sources::FURNI || p == sources::USERS)
+    }
+
+    fn update_on_target(&mut self) {
+        if !self.same_holder_supported {
+            return;
+        }
+        let was = self.on_target;
+        let available = self.primary_eligible() && Some(self.target) == self.primary;
+        let now = self.option == OPTION_VARIABLE && self.same_holder_selected && available;
+        if now {
+            if !was {
+                self.independent = Some(self.target);
+            }
+            if let Some(primary) = self.primary {
+                self.apply_target(primary, true);
+            }
+        } else if was && let Some(independent) = self.independent {
+            self.apply_target(independent, true);
+        }
+        self.on_target = now;
+        self.same_holder_available = available;
+        self.targets.disabled = now;
+    }
+
+    fn apply_target(&mut self, target: i32, keep: bool) {
+        if self.target == target {
+            self.sync_target(target);
+            return;
+        }
+        self.target = target;
+        if keep {
+            if self.targets.options.contains(&target) {
+                self.sync_target(target);
+            } else {
+                self.reinitialize_preserving(target);
+            }
+        } else if self.legacy.is_some_and(|l| l != target) {
+            self.legacy = None;
+            self.reinit_targets(self.configured.clone(), target);
+        } else {
+            self.sync_target(target);
+        }
+        self.selected = self.picker.selected();
+        if self.option == OPTION_VARIABLE {
+            self.text = self.selected.as_ref().map(|v| v.name.clone()).unwrap_or_default();
+            self.valid = self.selected.as_ref().is_some_and(|v| self.filter.accepts(v));
+            self.ambiguous = false;
+        }
+    }
+
+    fn reinitialize_preserving(&mut self, target: i32) {
+        let mut options = self.configured.clone();
+        self.legacy = None;
+        if let Some(independent) = self.independent.filter(|i| !options.contains(i)) {
+            options.push(independent);
+            self.legacy = Some(independent);
+        }
+        if !options.contains(&target) {
+            options.push(target);
+            if self.legacy.is_none() {
+                self.legacy = Some(target);
+            }
+        }
+        self.reinit_targets(options, target);
+    }
+
+    fn reinitialize_target_options(&mut self, target: i32) {
+        let mut options = self.configured.clone();
+        self.legacy = None;
+        if !options.contains(&target) {
+            options.push(target);
+            self.legacy = Some(target);
+        }
+        self.reinit_targets(options, target);
+    }
+
+    fn reinit_targets(&mut self, options: Vec<i32>, target: i32) {
+        self.targets.reinit(options, target);
+        self.targets.selected = target;
+        let _ = self.picker.set_target(target);
+    }
+
+    fn sync_target(&mut self, target: i32) {
+        self.targets.selected = target;
+        let _ = self.picker.set_target(target);
     }
 
     pub fn typed(&mut self, text: &str) {
@@ -96,6 +302,7 @@ impl ValueOrVariable {
             self.valid = false;
         } else {
             self.option = OPTION_VARIABLE;
+            self.update_on_target();
             let lower = text.to_lowercase();
             let named: Vec<WiredVariable> = self.picker.eligible().filter(|v| v.name.to_lowercase() == lower).cloned().collect();
             self.ambiguous = named.len() > 1;
@@ -105,6 +312,9 @@ impl ValueOrVariable {
                 self.picker.select_silently(Some(v));
             }
         }
+        if self.option == OPTION_LITERAL {
+            self.update_on_target();
+        }
         self.text = text.to_string();
     }
 
@@ -113,6 +323,7 @@ impl ValueOrVariable {
         if chosen {
             self.option = OPTION_VARIABLE;
         }
+        self.update_on_target();
         if self.option == OPTION_VARIABLE {
             self.selected = self.picker.selected();
             self.text = self.selected.as_ref().map(|v| v.name.clone()).unwrap_or_default();

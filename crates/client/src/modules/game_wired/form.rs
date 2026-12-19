@@ -117,12 +117,24 @@ impl Checks {
 pub struct DropdownOption {
     pub id: i32,
     pub caption: Caption,
+    pub advanced: bool,
 }
 
 impl DropdownOption {
     pub fn new(id: i32, caption: Caption) -> Self {
-        Self { id, caption }
+        Self { id, caption, advanced: false }
     }
+
+    pub fn advanced(id: i32, caption: Caption) -> Self {
+        Self { id, caption, advanced: true }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Pick {
+    Same,
+    Changed,
+    ShowMore,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -138,27 +150,56 @@ pub struct Dropdown {
     pub selected: i32,
     pub width: DropdownWidth,
     pub disabled: bool,
+    pub show_more: Option<Caption>,
+    pub advanced_shown: bool,
 }
 
 impl Dropdown {
     pub fn new(width: DropdownWidth) -> Self {
-        Self { options: Vec::new(), selected: -1, width, disabled: false }
+        Self { options: Vec::new(), selected: -1, width, disabled: false, show_more: None, advanced_shown: false }
     }
 
     pub fn reinit(&mut self, options: Vec<DropdownOption>, selected: i32) {
-        self.selected = if options.iter().any(|o| o.id == selected) { selected } else { -1 };
+        let found = options.iter().find(|o| o.id == selected);
+        self.advanced_shown = found.is_some_and(|o| o.advanced);
+        self.selected = if found.is_some() { selected } else { -1 };
         self.options = options;
     }
 
-    pub fn index(&self) -> Option<usize> {
-        self.options.iter().position(|o| o.id == self.selected)
+    pub fn shown(&self) -> impl Iterator<Item = &DropdownOption> {
+        self.options.iter().filter(|o| !o.advanced || self.advanced_shown)
     }
 
-    pub fn pick(&mut self, index: usize) -> bool {
-        let Some(id) = self.options.get(index).map(|o| o.id) else { return false };
+    pub fn items(&self) -> Vec<Caption> {
+        let mut items: Vec<Caption> = self.shown().map(|o| o.caption.clone()).collect();
+        if let Some(more) = self.show_more.as_ref().filter(|_| !self.advanced_shown && self.options.iter().any(|o| o.advanced)) {
+            items.push(more.clone());
+        }
+        items
+    }
+
+    pub fn index(&self) -> Option<usize> {
+        self.shown().position(|o| o.id == self.selected)
+    }
+
+    pub fn pick(&mut self, index: usize) -> Pick {
+        let Some(id) = self.shown().nth(index).map(|o| o.id) else {
+            if index == self.shown().count() && self.items().len() > index {
+                self.advanced_shown = true;
+                return Pick::ShowMore;
+            }
+            return Pick::Same;
+        };
         let changed = id != self.selected;
         self.selected = id;
-        changed
+        if changed { Pick::Changed } else { Pick::Same }
+    }
+
+    pub fn collapsed(&mut self) {
+        let selected_advanced = self.options.iter().find(|o| o.id == self.selected).is_some_and(|o| o.advanced);
+        if self.advanced_shown && !selected_advanced {
+            self.advanced_shown = false;
+        }
     }
 }
 
@@ -666,6 +707,24 @@ mod tests {
         assert_eq!(c.selected, vec![false, true, false]);
         assert!(c.get(0) && !c.get(1) && !c.get(2));
         assert_eq!(c.options[2].0, 2);
+    }
+
+    #[test]
+    fn advanced_dropdown_options_hide_behind_show_more() {
+        let mut d = Dropdown::new(DropdownWidth::Flexible);
+        d.show_more = Some(Caption::Raw("more".into()));
+        let raw = |s: &str| Caption::Raw(s.into());
+        d.reinit(vec![DropdownOption::new(0, raw("a")), DropdownOption::advanced(9, raw("z"))], 0);
+        assert_eq!(d.items(), vec![raw("a"), raw("more")]);
+        assert_eq!(d.pick(1), Pick::ShowMore);
+        assert_eq!(d.items(), vec![raw("a"), raw("z")]);
+        assert_eq!(d.pick(1), Pick::Changed);
+        d.collapsed();
+        assert!(d.advanced_shown);
+        d.reinit(d.options.clone(), 0);
+        assert!(!d.advanced_shown);
+        d.reinit(d.options.clone(), 9);
+        assert_eq!(d.index(), Some(1));
     }
 
     #[test]

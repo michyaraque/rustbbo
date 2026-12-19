@@ -145,6 +145,16 @@ const BOXES: &[WiredBox] = &[
         leaderboard: false,
         variables: &["10"],
     },
+    WiredBox {
+        class: "wf_act_change_var_val",
+        at: (11, 9),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 41,
+        ints: &[1, 0, 1, 0, 0, -10, 0],
+        picks: false,
+        leaderboard: false,
+        variables: &["10", "13"],
+    },
 ];
 
 #[derive(Clone, Default)]
