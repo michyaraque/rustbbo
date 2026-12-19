@@ -155,6 +155,26 @@ const BOXES: &[WiredBox] = &[
         leaderboard: false,
         variables: &["10", "13"],
     },
+    WiredBox {
+        class: "wf_slc_remote",
+        at: (12, 9),
+        specifics: Specifics::Selector { filter: false, invert: false },
+        code: 19,
+        ints: &[1, 25],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+    },
+    WiredBox {
+        class: "wf_slc_users_byname",
+        at: (9, 10),
+        specifics: Specifics::Selector { filter: false, invert: false },
+        code: 11,
+        ints: &[],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+    },
 ];
 
 #[derive(Clone, Default)]

@@ -240,5 +240,7 @@ pub const EFFECTS: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Action, 39, Kind::GiveVariable) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 41, Kind::ChangeVariable) },
     Spec { force_furni_selection: true, ..custom(Trigger, 22, Kind::VariableUpdate) },
+    Spec { force_hide_pick_furni: true, ..custom(Action, 45, Kind::GiveCurrencyFromChest) },
+    Spec { force_hide_pick_furni: true, ..custom(Action, 46, Kind::GiveItemsFromChest) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 59, Kind::ResetRewardTrack) },
 ];

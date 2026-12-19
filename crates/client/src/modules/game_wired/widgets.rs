@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 
 use super::controls::{Invalid, NumberInput, SliderBar};
-use super::form::{Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
+use super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
 use super::hit::Hit;
 use super::layout::{Env, Layouter, at, container, row, stack};
 use super::layout::IconGlow;
@@ -115,8 +115,13 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::SourceType(_)) => self.source_selector(id, Hit::Source),
             Some(Control::Input(input)) => {
                 let mut anchor = self.style.text_input();
-                let h = anchor.rect.h;
+                let h = input.area.unwrap_or(anchor.rect.h);
                 anchor.resize(e, h);
+                if input.area.is_some()
+                    && let Some(field) = anchor.find_mut("field")
+                {
+                    field.vars.insert("multiline".into(), "true".into());
+                }
                 let focused = self.focus == Some(id);
                 let tooltip = input.tooltip.as_ref().map(|k| self.localize(&Caption::key(k.clone())));
                 if let Some(field) = anchor.find_mut("field") {
@@ -442,7 +447,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             let icon = item.icon.map(|name| self.icon(name));
             let caption = self.localize(&item.caption);
             let width = if columns > 1 && item.new_line { cell.max(e - column * cell - column * spacing) } else { cell };
-            let line = self.option_line(button, icon, &caption, &RADIO_OPTION, width);
+            let line = self.option_line_beside(button, icon, &caption, &RADIO_OPTION, width, item.beside.as_ref().map(|b| (b, item.id == radio.selected)));
             let mut rows_in = vec![line];
             if let Some(block) = item.under.as_ref() {
                 let mut under = at(self.block(block, width - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
@@ -489,7 +494,19 @@ impl<'a, E: Env> Layouter<'a, E> {
         container(e, h, vec![container(e, t, rows)])
     }
 
-    fn option_line(&mut self, mut button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32) -> Node {
+    fn option_line(&mut self, button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32) -> Node {
+        self.option_line_beside(button, icon, caption, style, e, None)
+    }
+
+    fn option_line_beside(
+        &mut self,
+        mut button: Node,
+        icon: Option<Node>,
+        caption: &str,
+        style: &OptionStyle,
+        e: i32,
+        beside: Option<(&Block, bool)>,
+    ) -> Node {
         let OptionStyle { text_y, spacing } = *style;
         let mut items = Vec::new();
         button.rect.x = 0;
@@ -504,9 +521,25 @@ impl<'a, E: Env> Layouter<'a, E> {
             x += w + spacing;
         }
         if !caption.is_empty() {
-            let text = at(self.text(&Text::multiline(Caption::Raw(String::new())), caption, e - x), x, text_y);
+            let mode = if beside.is_some() { Text::stretch(Caption::Raw(String::new())) } else { Text::multiline(Caption::Raw(String::new())) };
+            let text = at(self.text(&mode, caption, e - x), x, text_y);
             t = t.max(text.rect.h + text.rect.y);
+            x += text.rect.w + spacing;
             items.push(text);
+        }
+        if let Some((block, enabled)) = beside {
+            let mut extra = at(self.block(block, e - x), x, 0);
+            if !enabled {
+                crate::windows::disable_section(&mut extra, true);
+            }
+            if extra.rect.h > t {
+                let r = (extra.rect.h - t) / 2;
+                for item in &mut items {
+                    item.rect.y += r;
+                }
+                t = extra.rect.h;
+            }
+            items.push(extra);
         }
         container(e, t, items)
     }
