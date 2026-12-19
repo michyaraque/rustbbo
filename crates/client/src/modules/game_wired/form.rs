@@ -67,6 +67,8 @@ pub struct Checks {
     pub selected: Vec<bool>,
     pub disabled: Vec<bool>,
     pub under: Vec<Option<Block>>,
+    pub icons: Vec<Option<String>>,
+    pub columns: usize,
 }
 
 impl Checks {
@@ -76,7 +78,8 @@ impl Checks {
         let selected = vec![false; options.len()];
         let disabled = vec![false; options.len()];
         let under = vec![None; options.len()];
-        Self { options, selected, disabled, under }
+        let icons = vec![None; options.len()];
+        Self { options, selected, disabled, under, icons, columns: 1 }
     }
 
     pub fn with_under(mut self, id: i32, block: Block) -> Self {
@@ -166,6 +169,7 @@ pub enum Control {
     Dropdown(Dropdown),
     Number(NumberInput),
     Button(Caption),
+    Link(Caption),
     Expand(bool),
     Variable(Box<VariablePicker>),
     Value(Box<ValueOrVariable>),
@@ -220,11 +224,21 @@ pub struct Text {
     pub font_size: Option<i32>,
     pub color: Option<u32>,
     pub width: TextWidth,
+    pub y: i32,
 }
 
 impl Text {
     pub fn multiline(caption: Caption) -> Self {
-        Self { caption, mode: TextMode::Multiline, bold: false, underline: false, font_size: None, color: None, width: TextWidth::Auto }
+        Self {
+            caption,
+            mode: TextMode::Multiline,
+            bold: false,
+            underline: false,
+            font_size: None,
+            color: None,
+            width: TextWidth::Auto,
+            y: 0,
+        }
     }
 
     pub fn stretch(caption: Caption) -> Self {
@@ -289,12 +303,48 @@ pub enum Block {
 pub struct Form {
     pub blocks: Vec<Block>,
     pub controls: Vec<Control>,
+    hidden: Vec<ControlId>,
+    disabled: Vec<ControlId>,
 }
 
 impl Form {
     pub fn add(&mut self, control: Control) -> ControlId {
         self.controls.push(control);
         ControlId(self.controls.len() - 1)
+    }
+
+    pub fn set_visible(&mut self, id: ControlId, visible: bool) {
+        self.hidden.retain(|h| *h != id);
+        if !visible {
+            self.hidden.push(id);
+        }
+    }
+
+    pub fn set_section_disabled(&mut self, id: ControlId, disabled: bool) {
+        self.disabled.retain(|h| *h != id);
+        if disabled {
+            self.disabled.push(id);
+        }
+    }
+
+    fn primary(block: &Block) -> Option<ControlId> {
+        match block {
+            Block::Control(id) => Some(*id),
+            Block::Section(s) => match (&s.left, s.child.as_ref()) {
+                (Some(HeaderOption::Number(id)), _) => Some(*id),
+                (_, Block::Control(id)) => Some(*id),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    pub fn is_hidden(&self, block: &Block) -> bool {
+        Self::primary(block).is_some_and(|id| self.hidden.contains(&id))
+    }
+
+    pub fn is_disabled(&self, block: &Block) -> bool {
+        Self::primary(block).is_some_and(|id| self.disabled.contains(&id))
     }
 
     pub fn control(&self, id: ControlId) -> Option<&Control> {
@@ -434,6 +484,9 @@ impl Form {
     }
 
     fn collect_enabled(&self, block: &Block, out: &mut Vec<ControlId>) {
+        if self.is_hidden(block) || self.is_disabled(block) {
+            return;
+        }
         match block {
             Block::Section(s) => {
                 if let Some(HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id)) = &s.left {
@@ -504,6 +557,12 @@ impl Form {
     }
 
     pub fn slider_section(&mut self, slider: SliderSection) -> ControlId {
+        let (id, block) = self.slider_block(slider);
+        self.blocks.push(block);
+        id
+    }
+
+    pub fn slider_block(&mut self, slider: SliderSection) -> (ControlId, Block) {
         let number = slider.number.is_some();
         let key = slider.key.clone();
         let id = self.add(Control::Slider(slider));
@@ -512,7 +571,7 @@ impl Form {
         } else {
             (TitleSource::Slider(id), None, 0)
         };
-        self.blocks.push(Block::Section(Section {
+        let block = Block::Section(Section {
             title,
             header: true,
             splitter: true,
@@ -521,8 +580,8 @@ impl Form {
             right: Vec::new(),
             child: Box::new(Block::Control(id)),
             expand: None,
-        }));
-        id
+        });
+        (id, block)
     }
 
     pub fn delay_section(&mut self) -> ControlId {

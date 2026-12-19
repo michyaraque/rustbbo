@@ -110,7 +110,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         self.env.fit(&mut node);
         node.rect.x = 0;
-        node.rect.y = 0;
+        node.rect.y = t.y;
         if t.mode == TextMode::Overflow {
             node.rect.w = width;
         }
@@ -218,13 +218,14 @@ impl<'a, E: Env> Layouter<'a, E> {
         let inner = width - left - right;
         let mut items = Vec::new();
         let mut header_height = None;
-        for (i, block) in blocks.iter().enumerate() {
+        let shown: Vec<&Block> = blocks.iter().filter(|b| !self.form.is_hidden(b)).collect();
+        for (i, block) in shown.iter().enumerate() {
             let node = self.block(block, inner);
             if matches!(block, Block::Header { .. }) {
                 header_height = Some(node.rect.h);
             }
             items.push(node);
-            if i + 1 < blocks.len() {
+            if i + 1 < shown.len() {
                 items.push(container(inner, s::SECTION_SPACING, Vec::new()));
             }
         }
@@ -246,6 +247,17 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     pub(super) fn block(&mut self, block: &Block, e: i32) -> Node {
+        let mut node = self.block_node(block, e);
+        if self.form.is_hidden(block) {
+            node.visible = false;
+        }
+        if self.form.is_disabled(block) {
+            crate::windows::disable_section(&mut node, true);
+        }
+        node
+    }
+
+    fn block_node(&mut self, block: &Block, e: i32) -> Node {
         match block {
             Block::Header { name, button } => self.header(name, *button, e),
             Block::Section(section) => self.section(section, e),

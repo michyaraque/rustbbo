@@ -2,6 +2,7 @@ use proto::messages::WiredKind::{Action, Trigger};
 
 use super::super::controls::Converter::{Integer, Milliseconds50, Pulses, Seconds5};
 use super::build::*;
+use super::custom::Kind;
 use super::{Inputs, Spec};
 
 pub const EFFECTS: &[Spec] = &[
@@ -218,4 +219,18 @@ pub const EFFECTS: &[Spec] = &[
     ),
     plain(Action, 44),
     plain(Action, 56),
+    custom(Trigger, 15, Kind::ClockReachTime),
+    custom(Trigger, 25, Kind::TransactionCompleted),
+    custom(Trigger, 26, Kind::TransactionFailed),
+    Spec { width_modifier: 1.5, ..custom(Trigger, 28, Kind::RoomInitialized) },
+    custom(Action, 6, Kind::GiveScore),
+    custom(Action, 14, Kind::GiveScoreToTeam),
+    custom(Action, 25, Kind::BotFollowAvatar),
+    custom(Action, 31, Kind::FreezeUser),
+    custom(Action, 38, Kind::AdjustClock),
+    negated(custom(Action, 49, Kind::WriteToLogs), 50),
+    custom(Action, 52, Kind::GiveEffect),
+    custom(Action, 53, Kind::OverrideHeight),
+    custom(Action, 54, Kind::SetClickSettings),
+    Spec { force_hide_pick_furni: true, ..custom(Action, 57, Kind::MoveAsGroup) },
 ];

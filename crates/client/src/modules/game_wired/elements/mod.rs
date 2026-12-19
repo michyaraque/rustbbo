@@ -1,4 +1,5 @@
 mod build;
+pub mod custom;
 mod effects;
 pub mod leaderboard;
 mod rules;
@@ -58,6 +59,7 @@ pub enum Inputs {
     Message,
     Fields(&'static [Field]),
     Leaderboard,
+    Custom(custom::Kind),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -84,6 +86,7 @@ pub enum Element {
     Message { input: ControlId },
     Fields { fields: &'static [Field], first: ControlId },
     Leaderboard(Box<leaderboard::Addon>),
+    Custom(Box<custom::Custom>),
 }
 
 impl Spec {
@@ -119,6 +122,7 @@ impl Spec {
                 Element::Fields { fields, first }
             }
             Inputs::Leaderboard => Element::Leaderboard(Box::new(leaderboard::Addon::build(form))),
+            Inputs::Custom(kind) => Element::Custom(Box::new(kind.build(form))),
         }
     }
 }
@@ -158,6 +162,7 @@ impl Element {
         match self {
             Self::None => {}
             Self::Leaderboard(addon) => addon.edit_start(def, variables, form),
+            Self::Custom(custom) => custom.edit_start(&custom::Def { def }, form),
             Self::SaysSomething { input, chat_type, options } => {
                 if let Some(t) = form.input_mut(*input) {
                     t.set(&def.string_param);
@@ -216,19 +221,34 @@ impl Element {
                 }
             }
             Self::Leaderboard(addon) => addon.changed(form, control),
+            Self::Custom(custom) => {
+                if let Some(id) = control {
+                    custom.changed(form, id);
+                }
+            }
             _ => {}
         }
     }
 
     pub fn finalize(&mut self, form: &mut Form, history: &mut crate::wired_varpick::History) {
-        if let Self::Leaderboard(addon) = self {
-            addon.finalize(form, history);
+        match self {
+            Self::Leaderboard(addon) => addon.finalize(form, history),
+            Self::Custom(custom) => custom.finalize(form, history),
+            _ => {}
         }
     }
 
-    pub fn pressed(&mut self, form: &mut Form, control: ControlId) {
-        if let Self::Leaderboard(addon) = self {
-            addon.pressed(form, control);
+    pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> Option<&'static str> {
+        match self {
+            Self::Leaderboard(addon) => {
+                addon.pressed(form, control);
+                None
+            }
+            Self::Custom(custom) => match custom.pressed(form, control) {
+                custom::Pressed::Link(link) => Some(link),
+                custom::Pressed::None => None,
+            },
+            _ => None,
         }
     }
 
@@ -252,9 +272,10 @@ impl Element {
         }
     }
 
-    pub fn variable_ids(&self) -> Vec<String> {
+    pub fn variable_ids(&self, form: &Form) -> Vec<String> {
         match self {
             Self::Leaderboard(addon) => addon.variable_ids(),
+            Self::Custom(custom) => custom.variable_ids(form),
             _ => Vec::new(),
         }
     }
@@ -263,6 +284,7 @@ impl Element {
         match self {
             Self::None | Self::Message { .. } => Vec::new(),
             Self::Leaderboard(addon) => addon.int_params(),
+            Self::Custom(custom) => custom.int_params(form),
             Self::SaysSomething { chat_type, options, .. } => {
                 let checks = form.checks(*options);
                 let flag = |id: i32| i32::from(checks.is_some_and(|c| c.get(id)));
@@ -296,6 +318,7 @@ impl Element {
             }
             Self::None => None,
             Self::Leaderboard(addon) => return addon.string_param(),
+            Self::Custom(custom) => return custom.string_param(form),
         };
         input.and_then(|id| form.input(id)).map(|t| t.text.clone()).unwrap_or_default()
     }
@@ -306,6 +329,7 @@ impl Element {
                 Some(MESSAGE_TOO_LONG.into())
             }
             Self::Leaderboard(addon) => addon.validate(),
+            Self::Custom(custom) => custom.validate(form),
             _ => None,
         }
     }

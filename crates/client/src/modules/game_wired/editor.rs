@@ -242,7 +242,7 @@ impl Editor {
         Ok(WiredUpdate {
             id: self.def.id,
             int_params: self.element.int_params(&self.form),
-            variable_ids: self.element.variable_ids(),
+            variable_ids: self.element.variable_ids(&self.form),
             string_param: self.element.string_param(&self.form),
             stuff_ids: self.picks.clone(),
             stuff_ids2: self.picks2.clone(),

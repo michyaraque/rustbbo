@@ -3,6 +3,7 @@ use proto::messages::WiredKind::{Addon, Condition, Selector};
 use super::super::controls::Converter::{Integer, Pulses};
 use super::Spec;
 use super::build::*;
+use super::custom::Kind;
 
 pub const RULES: &[Spec] = &[
     Spec { width_modifier: 1.35, force_hide_pick_furni: true, ..with(Addon, 1005, super::Inputs::Leaderboard) },
@@ -150,4 +151,6 @@ pub const RULES: &[Spec] = &[
     plain(Selector, 8),
     plain(Selector, 10),
     fields(Selector, 16, &[comparison(1), slider(ALTITUDE, 0, Some(0))]),
+    negated(custom(Condition, 12, Kind::WearingEffect), 23),
+    custom(Condition, 37, Kind::FacingDirection),
 ];

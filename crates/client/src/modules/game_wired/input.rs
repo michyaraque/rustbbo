@@ -285,8 +285,11 @@ impl Wired {
             Hit::Dropdown(id) => self.open_dropdown(ctx, id),
             Hit::Button(id) => {
                 if let Some(editor) = self.editor.as_mut() {
-                    editor.element.pressed(&mut editor.form, id);
+                    let link = editor.element.pressed(&mut editor.form, id);
                     self.dirty = true;
+                    if let Some(link) = link {
+                        ctx.emit(crate::host::Event::ClientLink(link.into()));
+                    }
                 }
             }
             Hit::Expand(id) => self.with_control(id, |c| {

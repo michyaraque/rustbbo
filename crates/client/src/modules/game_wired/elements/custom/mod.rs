@@ -1,0 +1,227 @@
+mod actions;
+mod conditions;
+mod triggers;
+
+use proto::messages::WiredDefinition;
+
+use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
+use super::super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Radio, RadioItem, section};
+use crate::wired_varpick::History;
+
+pub struct Def<'a> {
+    pub def: &'a WiredDefinition,
+}
+
+impl Def<'_> {
+    pub fn int(&self, i: usize) -> i32 {
+        self.def.int_params.get(i).copied().unwrap_or(0)
+    }
+
+    pub fn flag(&self, i: usize) -> bool {
+        self.int(i) == 1
+    }
+
+    pub fn string(&self) -> &str {
+        &self.def.string_param
+    }
+}
+
+pub enum Pressed {
+    None,
+    Link(&'static str),
+}
+
+pub trait Logic: Sized {
+    fn build(form: &mut Form) -> Self;
+    fn edit_start(&mut self, def: &Def, form: &mut Form);
+    fn int_params(&self, form: &Form) -> Vec<i32>;
+
+    fn string_param(&self, _form: &Form) -> String {
+        String::new()
+    }
+
+    fn variable_ids(&self, _form: &Form) -> Vec<String> {
+        Vec::new()
+    }
+
+    fn changed(&mut self, _form: &mut Form, _control: ControlId) {}
+
+    fn pressed(&mut self, _form: &mut Form, _control: ControlId) -> Pressed {
+        Pressed::None
+    }
+
+    fn validate(&self, _form: &Form) -> Option<String> {
+        None
+    }
+
+    fn finalize(&mut self, _form: &mut Form, _history: &mut History) {}
+}
+
+macro_rules! customs {
+    ($($name:ident => $ty:ty),* $(,)?) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum Kind { $($name),* }
+
+        #[derive(Debug, Clone, PartialEq, Eq)]
+        pub enum Custom { $($name($ty)),* }
+
+        impl Kind {
+            pub fn build(self, form: &mut Form) -> Custom {
+                match self { $(Self::$name => Custom::$name(<$ty as Logic>::build(form))),* }
+            }
+        }
+
+        impl Custom {
+            pub fn edit_start(&mut self, def: &Def, form: &mut Form) {
+                match self { $(Self::$name(l) => l.edit_start(def, form)),* }
+            }
+
+            pub fn int_params(&self, form: &Form) -> Vec<i32> {
+                match self { $(Self::$name(l) => l.int_params(form)),* }
+            }
+
+            pub fn string_param(&self, form: &Form) -> String {
+                match self { $(Self::$name(l) => l.string_param(form)),* }
+            }
+
+            pub fn variable_ids(&self, form: &Form) -> Vec<String> {
+                match self { $(Self::$name(l) => l.variable_ids(form)),* }
+            }
+
+            pub fn changed(&mut self, form: &mut Form, control: ControlId) {
+                match self { $(Self::$name(l) => l.changed(form, control)),* }
+            }
+
+            pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> Pressed {
+                match self { $(Self::$name(l) => l.pressed(form, control)),* }
+            }
+
+            pub fn validate(&self, form: &Form) -> Option<String> {
+                match self { $(Self::$name(l) => l.validate(form)),* }
+            }
+
+            pub fn finalize(&mut self, form: &mut Form, history: &mut History) {
+                match self { $(Self::$name(l) => l.finalize(form, history)),* }
+            }
+        }
+    };
+}
+
+customs! {
+    ClockReachTime => triggers::ClockReachTime,
+    TransactionCompleted => triggers::TransactionCompleted,
+    TransactionFailed => triggers::TransactionFailed,
+    RoomInitialized => triggers::RoomInitialized,
+    GiveScore => actions::GiveScore,
+    GiveScoreToTeam => actions::GiveScoreToTeam,
+    FreezeUser => actions::FreezeUser,
+    BotFollowAvatar => actions::BotFollowAvatar,
+    AdjustClock => actions::AdjustClock,
+    GiveEffect => actions::GiveEffect,
+    OverrideHeight => actions::OverrideHeight,
+    SetClickSettings => actions::SetClickSettings,
+    WriteToLogs => actions::WriteToLogs,
+    MoveAsGroup => actions::MoveAsGroup,
+    WearingEffect => conditions::WearingEffect,
+    FacingDirection => conditions::FacingDirection,
+}
+
+pub fn p(name: &str) -> Caption {
+    Caption::params(name)
+}
+
+pub fn slider(form: &mut Form, key: &str, param: &str, converter: Converter, range: (i32, i32, i32), number: bool) -> (ControlId, Block) {
+    form.slider_block(SliderSection::new(key, param, converter, range.0, range.1, range.2, number))
+}
+
+pub fn radio(form: &mut Form, options: &[(i32, Caption)], columns: usize) -> ControlId {
+    let items = options.iter().map(|(id, c)| RadioItem::text(*id, c.clone())).collect();
+    form.add(Control::Radio(Radio::grid(items, columns)))
+}
+
+pub fn checks(form: &mut Form, options: Vec<(i32, Caption)>) -> ControlId {
+    form.add(Control::Checks(Checks::new(options)))
+}
+
+pub fn dropdown(form: &mut Form, options: Vec<(i32, Caption)>) -> ControlId {
+    let mut d = Dropdown::new(DropdownWidth::Flexible);
+    d.reinit(options.into_iter().map(|(id, c)| DropdownOption::new(id, c)).collect(), 0);
+    form.add(Control::Dropdown(d))
+}
+
+pub fn number(form: &mut Form, n: NumberInput) -> ControlId {
+    form.add(Control::Number(n))
+}
+
+pub fn input(form: &mut Form, max_chars: usize, tooltip: Option<&str>) -> ControlId {
+    let mut t = TextInput::new(max_chars);
+    t.tooltip = tooltip.map(str::to_string);
+    form.add(Control::Input(t))
+}
+
+pub fn usage_info(key: &str) -> Block {
+    let text = super::super::form::Text::multiline(Caption::key(key)).colored(super::super::style::SOFT_TEXT_COLOR);
+    section(p("general_box_info"), Block::Text(text))
+}
+
+pub fn radio_value(form: &Form, id: ControlId) -> i32 {
+    form.radio(id).map_or(0, |r| r.selected)
+}
+
+pub fn set_radio(form: &mut Form, id: ControlId, value: i32) {
+    if let Some(r) = form.radio_mut(id) {
+        r.select(value);
+    }
+}
+
+pub fn slider_value(form: &Form, id: ControlId) -> i32 {
+    form.slider(id).map_or(0, SliderSection::value)
+}
+
+pub fn set_slider(form: &mut Form, id: ControlId, value: i32) {
+    if let Some(s) = form.slider_mut(id) {
+        s.set_value(value);
+    }
+}
+
+pub fn number_value(form: &Form, id: ControlId) -> i32 {
+    form.number(id).map_or(0, |n| n.value)
+}
+
+pub fn set_number(form: &mut Form, id: ControlId, value: i32) {
+    if let Some(n) = form.number_mut(id) {
+        n.set_value(value);
+    }
+}
+
+pub fn dropdown_value(form: &Form, id: ControlId) -> i32 {
+    form.dropdown(id).map_or(0, |d| d.selected)
+}
+
+pub fn set_dropdown(form: &mut Form, id: ControlId, value: i32) {
+    if let Some(d) = form.dropdown_mut(id)
+        && d.options.iter().any(|o| o.id == value)
+    {
+        d.selected = value;
+    }
+}
+
+pub fn checked(form: &Form, id: ControlId, option: i32) -> bool {
+    form.checks(id).is_some_and(|c| c.get(option))
+}
+
+pub fn set_checked(form: &mut Form, id: ControlId, option: i32, on: bool) {
+    if let Some(c) = form.checks_mut(id) {
+        c.set(option, on);
+    }
+}
+
+pub fn text(form: &Form, id: ControlId) -> String {
+    form.input(id).map(|t| t.text.clone()).unwrap_or_default()
+}
+
+pub fn set_text(form: &mut Form, id: ControlId, value: &str) {
+    if let Some(t) = form.input_mut(id) {
+        t.set(value);
+    }
+}

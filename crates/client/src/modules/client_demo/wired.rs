@@ -87,6 +87,34 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: true,
     },
+    WiredBox {
+        class: "wf_act_give_score",
+        at: (12, 7),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 6,
+        ints: &[10, 3],
+        picks: false,
+        leaderboard: false,
+    },
+    WiredBox { class: "wf_cnd_actor_dir", at: (9, 8), specifics: CONDITION, code: 37, ints: &[0b101], picks: false, leaderboard: false },
+    WiredBox {
+        class: "wf_trg_transaction_fail",
+        at: (10, 8),
+        specifics: Specifics::Trigger,
+        code: 26,
+        ints: &[],
+        picks: false,
+        leaderboard: false,
+    },
+    WiredBox {
+        class: "wf_act_freeze",
+        at: (11, 8),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 31,
+        ints: &[2, 1],
+        picks: false,
+        leaderboard: false,
+    },
 ];
 
 #[derive(Clone, Default)]

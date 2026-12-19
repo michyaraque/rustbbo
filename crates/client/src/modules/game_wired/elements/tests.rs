@@ -114,3 +114,42 @@ fn state_snapshots_force_furni_selection() {
     assert!(find(WiredKind::Condition, 13).unwrap().furni_selection());
     assert!(!find(WiredKind::Condition, 1).unwrap().furni_selection());
 }
+
+fn round_trip(kind: WiredKind, code: i32, ints: Vec<i32>, text: &str) -> (Vec<i32>, String, Form, Element) {
+    let spec = find(kind, code).unwrap_or_else(|| panic!("{kind:?} {code} is not registered"));
+    let mut form = Form::default();
+    let mut element = spec.build(&mut form);
+    element.edit_start(&def(code, ints, text, Specifics::Trigger), None, &mut form);
+    (element.int_params(&form), element.string_param(&form), form, element)
+}
+
+#[test]
+fn custom_elements_read_back_what_they_were_given() {
+    let cases: &[(WiredKind, i32, &[i32], &str)] = &[
+        (WiredKind::Trigger, 15, &[30, 12, 1], ""),
+        (WiredKind::Action, 6, &[-25, 3], ""),
+        (WiredKind::Action, 14, &[40, 0, 3], ""),
+        (WiredKind::Action, 25, &[1], "Robot"),
+        (WiredKind::Action, 31, &[3, 1], ""),
+        (WiredKind::Action, 38, &[10, 4, 1, 2], ""),
+        (WiredKind::Action, 49, &[2], "hello"),
+        (WiredKind::Action, 52, &[107, 1, 1], ""),
+        (WiredKind::Action, 53, &[250, 1], ""),
+        (WiredKind::Action, 54, &[2, 1], ""),
+        (WiredKind::Action, 57, &[1, -3, 64], ""),
+        (WiredKind::Condition, 12, &[-7], ""),
+        (WiredKind::Condition, 37, &[0b1010_0101], ""),
+    ];
+    for &(kind, code, ints, text) in cases {
+        let (params, string, _, _) = round_trip(kind, code, ints.to_vec(), text);
+        assert_eq!((params.as_slice(), string.as_str()), (ints, text), "{kind:?} {code}");
+    }
+}
+
+#[test]
+fn unlimited_score_hides_the_times_slider() {
+    let (params, _, form, _) = round_trip(WiredKind::Action, 6, vec![5, 0], "");
+    assert_eq!(params, vec![5, 0]);
+    let hidden = form.blocks.iter().filter(|b| form.is_hidden(b)).count();
+    assert_eq!(hidden, 1);
+}
