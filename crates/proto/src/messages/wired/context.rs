@@ -10,6 +10,11 @@ const RULESET_VARIABLES: i32 = 5;
 const REFERENCE_PLACEHOLDER_LIST: i32 = 6;
 const TEXT_PLACEHOLDERS: i32 = 7;
 const VARIABLE_LEADERBOARD: i32 = 8;
+const GROUP_LIST: i32 = 9;
+const UI_INPUT_PATHS: i32 = 10;
+const CONTEXT_MENU_LIST: i32 = 11;
+const SPEECH_VISIBILITY: i32 = 12;
+const EFFECT_IDS: i32 = 13;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TextConnector {
@@ -149,6 +154,13 @@ pub struct LeaderboardContext {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ContextMenuEntry {
+    pub id: i32,
+    pub name: String,
+    pub for_users: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WiredContext {
     pub room_variables_hash: Option<i32>,
     pub furni_variable: Option<VariableHolders>,
@@ -159,6 +171,11 @@ pub struct WiredContext {
     pub reference_placeholders: Option<Vec<SharedPlaceholder>>,
     pub text_placeholders: Option<TextPlaceholders>,
     pub leaderboard: Option<LeaderboardContext>,
+    pub groups: Option<Vec<(i32, String)>>,
+    pub ui_input_paths: Option<Vec<String>>,
+    pub context_menus: Option<Vec<ContextMenuEntry>>,
+    pub speech_visibility: Option<bool>,
+    pub effect_ids: Vec<i32>,
 }
 
 fn holders(r: &mut Reader) -> WireResult<VariableHolders> {
@@ -201,6 +218,17 @@ impl WiredContext {
                     })?;
                     c.leaderboard = Some(LeaderboardContext { overlay_instance_id, tile: (x, y), total_candidate_count, choices });
                 }
+                GROUP_LIST => c.groups = Some(list(r, |r| Ok((r.int()?, r.string()?)))?),
+                UI_INPUT_PATHS => c.ui_input_paths = Some(strings(r)?),
+                CONTEXT_MENU_LIST => {
+                    c.context_menus = Some(list(r, |r| Ok(ContextMenuEntry { id: r.int()?, name: r.string()?, for_users: r.bool()? }))?)
+                }
+                SPEECH_VISIBILITY => c.speech_visibility = Some(r.bool()?),
+                EFFECT_IDS => {
+                    for _ in 0..r.int()?.max(0) {
+                        c.effect_ids.push(r.int()?);
+                    }
+                }
                 _ => {}
             }
         }
@@ -218,6 +246,11 @@ impl WiredContext {
             self.reference_placeholders.is_some(),
             self.text_placeholders.is_some(),
             self.leaderboard.is_some(),
+            self.groups.is_some(),
+            self.ui_input_paths.is_some(),
+            self.context_menus.is_some(),
+            self.speech_visibility.is_some(),
+            !self.effect_ids.is_empty(),
         ]
         .iter()
         .filter(|p| **p)
@@ -270,6 +303,31 @@ impl WiredContext {
             w.int(l.choices.len() as i32);
             for c in &l.choices {
                 w.str(&c.variable_id).str(&c.technical_name).bool(c.persistent).bool(c.has_value).int(c.applicable_level_up_count);
+            }
+        }
+        if let Some(groups) = &self.groups {
+            w.int(GROUP_LIST).int(groups.len() as i32);
+            for (id, name) in groups {
+                w.int(*id).str(name);
+            }
+        }
+        if let Some(paths) = &self.ui_input_paths {
+            w.int(UI_INPUT_PATHS);
+            write_strings(w, paths);
+        }
+        if let Some(menus) = &self.context_menus {
+            w.int(CONTEXT_MENU_LIST).int(menus.len() as i32);
+            for m in menus {
+                w.int(m.id).str(&m.name).bool(m.for_users);
+            }
+        }
+        if let Some(visible) = self.speech_visibility {
+            w.int(SPEECH_VISIBILITY).bool(visible);
+        }
+        if !self.effect_ids.is_empty() {
+            w.int(EFFECT_IDS).int(self.effect_ids.len() as i32);
+            for id in &self.effect_ids {
+                w.int(*id);
             }
         }
     }
