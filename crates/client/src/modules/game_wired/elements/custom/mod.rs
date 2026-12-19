@@ -4,6 +4,7 @@ mod addons;
 mod chests;
 mod definitions;
 mod conditions;
+mod placeholders;
 mod progress;
 mod time;
 mod triggers;
@@ -261,6 +262,10 @@ customs! {
     ProgressAchievement => progress::ProgressAchievement,
     ProgressRewardTrack => progress::ProgressRewardTrack,
     ReceiveLinkMessage => progress::ReceiveLinkMessage,
+    UsernamePlaceholder => placeholders::UsernamePlaceholder,
+    FurniNamePlaceholder => placeholders::FurniNamePlaceholder,
+    VariableCapturer => placeholders::VariableCapturer,
+    ChestItemTypeScanner => placeholders::ChestItemTypeScanner,
 }
 
 pub fn p(name: &str) -> Caption {

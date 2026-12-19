@@ -125,6 +125,7 @@ pub enum PickFilter {
     Intercepts,
     NoExecutionContext,
     PointerAccessor,
+    Capturable,
     Valued(Box<PickFilter>),
 }
 
@@ -142,6 +143,7 @@ impl PickFilter {
             Self::Sortable => v.has_value || v.can_read_creation_time || v.can_read_last_update_time,
             Self::Intercepts => v.can_intercept_changes && !v.requires_execution_context,
             Self::NoExecutionContext => !v.requires_execution_context,
+            Self::Capturable => v.has_value && v.can_create_and_delete && v.can_write_value,
             Self::PointerAccessor => {
                 v.variable_type == vars::TYPE_CUSTOM && v.target == vars::TARGET_CONTEXT && v.has_value && !v.requires_execution_context
             }
