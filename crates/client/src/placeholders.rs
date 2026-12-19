@@ -1,4 +1,5 @@
 use std::hash::{Hash, Hasher};
+use std::ops::Range;
 
 use ahash::AHasher;
 use render::atlas::TexRect;
@@ -10,6 +11,7 @@ use ui::skin::Rect;
 pub struct Holes {
     pub enabled: bool,
     pending: Vec<(usize, u64)>,
+    shown: Vec<(Range<usize>, u64)>,
 }
 
 const BAR_GAP: i32 = 6;
@@ -44,6 +46,12 @@ impl Holes {
         out.push(quad);
     }
 
+    pub fn shown(&mut self, quads: Range<usize>, key: u64) {
+        if self.enabled && !quads.is_empty() {
+            self.shown.push((quads, key));
+        }
+    }
+
     pub fn lines(&mut self, out: &mut DrawList, white: TexRect, rect: Rect, line: i32) {
         if line <= 0 {
             let key = rect_key(rect, 0);
@@ -64,7 +72,15 @@ impl Holes {
         }
     }
 
-    pub fn reveal(&mut self, out: &mut DrawList, placeholders: &mut Placeholders, now: f64) {
+    pub fn reveal(&mut self, out: &mut DrawList, placeholders: &mut Placeholders, now: f64) -> bool {
+        let mut fading = false;
+        for (quads, key) in self.shown.drain(..) {
+            let Some(level) = placeholders.arrived(key, now) else { continue };
+            fading = true;
+            for quad in out.quads.get_mut(quads).into_iter().flatten() {
+                quad.color[3] = (f32::from(quad.color[3]) * level).round() as u8;
+            }
+        }
         for (index, key) in self.pending.drain(..) {
             if let Some(pulse) = placeholders.due(key, now)
                 && let Some(quad) = out.quads.get_mut(index)
@@ -73,6 +89,7 @@ impl Holes {
                 quad.color = [r, g, b, pulse.alpha];
             }
         }
+        fading
     }
 }
 
