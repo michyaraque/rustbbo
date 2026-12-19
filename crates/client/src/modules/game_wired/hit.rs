@@ -21,6 +21,7 @@ pub enum Hit {
     Picker(ControlId),
     Value(ControlId),
     ValueIcon(ControlId),
+    Source(ControlId, i32),
 }
 
 const PREFIX: &str = "wired_";
@@ -49,6 +50,7 @@ impl Hit {
             Self::Picker(c) => format!("{PREFIX}{}_picker", c.0),
             Self::Value(c) => format!("{PREFIX}{}_value", c.0),
             Self::ValueIcon(c) => format!("{PREFIX}{}_varicon", c.0),
+            Self::Source(c, v) => format!("{PREFIX}{}_source_{v}", c.0),
         }
     }
 
@@ -84,6 +86,7 @@ impl Hit {
             ("picker", None) => Self::Picker(control),
             ("value", None) => Self::Value(control),
             ("varicon", None) => Self::ValueIcon(control),
+            ("source", Some(v)) => Self::Source(control, v),
             _ => return None,
         })
     }
@@ -91,7 +94,7 @@ impl Hit {
     pub fn control(self) -> Option<ControlId> {
         match self {
             Self::Close | Self::Menu | Self::Save | Self::Cancel | Self::Snapshot => None,
-            Self::Radio(c, _) | Self::Check(c, _) => Some(c),
+            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) => Some(c),
             Self::Input(c)
             | Self::Number(c)
             | Self::Left(c)
@@ -143,6 +146,7 @@ mod tests {
             Hit::Picker(c),
             Hit::Value(c),
             Hit::ValueIcon(c),
+            Hit::Source(c, -20),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }

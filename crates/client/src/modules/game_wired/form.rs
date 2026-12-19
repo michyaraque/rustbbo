@@ -1,4 +1,5 @@
 use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
+use super::sources::SourceTypes;
 use super::value::ValueOrVariable;
 use crate::wired_varpick::VariablePicker;
 
@@ -175,6 +176,7 @@ pub enum Control {
     Expand(bool),
     Variable(Box<VariablePicker>),
     Value(Box<ValueOrVariable>),
+    SourceType(SourceTypes),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -182,6 +184,7 @@ pub enum HeaderOption {
     Number(ControlId),
     DelayMode(ControlId),
     Expand(ControlId),
+    SourceType(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -448,6 +451,13 @@ impl Form {
         }
     }
 
+    pub fn variable(&self, id: ControlId) -> Option<&VariablePicker> {
+        match self.control(id) {
+            Some(Control::Variable(p)) => Some(p),
+            _ => None,
+        }
+    }
+
     pub fn variable_mut(&mut self, id: ControlId) -> Option<&mut VariablePicker> {
         match self.control_mut(id) {
             Some(Control::Variable(p)) => Some(p),
@@ -491,12 +501,12 @@ impl Form {
         }
         match block {
             Block::Section(s) => {
-                if let Some(HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id)) = &s.left {
-                    out.push(*id);
-                }
-                for o in &s.right {
-                    let (HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id)) = o;
-                    out.push(*id);
+                for o in s.left.iter().chain(&s.right) {
+                    let (HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id) | HeaderOption::SourceType(id)) =
+                        o;
+                    if !self.source_types(*id).is_some_and(|t| t.disabled) {
+                        out.push(*id);
+                    }
                 }
                 if s.expand.is_none_or(|id| self.expanded(id)) {
                     self.collect_enabled(&s.child, out);
@@ -523,6 +533,20 @@ impl Form {
                 }
             }
             _ => {}
+        }
+    }
+
+    pub fn source_types(&self, id: ControlId) -> Option<&SourceTypes> {
+        match self.control(id) {
+            Some(Control::SourceType(t)) => Some(t),
+            _ => None,
+        }
+    }
+
+    pub fn source_types_mut(&mut self, id: ControlId) -> Option<&mut SourceTypes> {
+        match self.control_mut(id) {
+            Some(Control::SourceType(t)) => Some(t),
+            _ => None,
         }
     }
 

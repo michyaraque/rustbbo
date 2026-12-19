@@ -236,5 +236,6 @@ pub const EFFECTS: &[Spec] = &[
     custom(Action, 24, Kind::BotGiveHandItem),
     negated(custom(Action, 30, Kind::SendSignal), 37),
     custom(Action, 48, Kind::CancelTransaction),
+    Spec { force_hide_pick_furni: true, ..custom(Action, 40, Kind::RemoveVariable) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 59, Kind::ResetRewardTrack) },
 ];

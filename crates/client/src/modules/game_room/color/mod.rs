@@ -7,7 +7,8 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::StuffValues;
 use render::{Blend, Quad};
 
-use self::hsl::{Transitioner, WHITE, hsl_to_rgb, multiply_rounded};
+use self::hsl::{Transitioner, WHITE, multiply_rounded};
+use room::color::hsl_to_rgb;
 use self::dimmer::{DimmerState, DimmerWidget};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::view::RoomColors;

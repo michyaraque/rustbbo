@@ -159,4 +159,5 @@ pub const RULES: &[Spec] = &[
     custom(Condition, 35, Kind::ClockTimeMatches),
     custom(Condition, 38, Kind::InputSourceQuantity),
     custom(Condition, 44, Kind::LevelMatches),
+    Spec { force_hide_pick_furni: true, ..negated(custom(Condition, 40, Kind::HasVariable), 41) },
 ];

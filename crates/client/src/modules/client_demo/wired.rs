@@ -18,6 +18,7 @@ struct WiredBox {
     ints: &'static [i32],
     picks: bool,
     leaderboard: bool,
+    variables: &'static [&'static str],
 }
 
 const LEADERBOARD_CODE: i32 = 1005;
@@ -48,6 +49,7 @@ const BOXES: &[WiredBox] = &[
         ints: &[0, 0, 0],
         picks: false,
         leaderboard: false,
+        variables: &[],
     },
     WiredBox {
         class: "wf_trg_periodically",
@@ -57,6 +59,7 @@ const BOXES: &[WiredBox] = &[
         ints: &[4],
         picks: false,
         leaderboard: false,
+        variables: &[],
     },
     WiredBox {
         class: "wf_act_toggle_state",
@@ -66,8 +69,9 @@ const BOXES: &[WiredBox] = &[
         ints: &[0],
         picks: true,
         leaderboard: false,
+        variables: &[],
     },
-    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false, leaderboard: false },
+    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false, leaderboard: false, variables: &[] },
     WiredBox {
         class: "wf_act_move_rotate",
         at: (9, 7),
@@ -76,8 +80,9 @@ const BOXES: &[WiredBox] = &[
         ints: &[5, 1],
         picks: true,
         leaderboard: false,
+        variables: &[],
     },
-    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false, leaderboard: false },
+    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false, leaderboard: false, variables: &[] },
     WiredBox {
         class: "wf_xtra_var_leaderboard",
         at: (11, 7),
@@ -86,6 +91,7 @@ const BOXES: &[WiredBox] = &[
         ints: &[],
         picks: false,
         leaderboard: true,
+        variables: &[],
     },
     WiredBox {
         class: "wf_act_give_score",
@@ -95,8 +101,9 @@ const BOXES: &[WiredBox] = &[
         ints: &[10, 3],
         picks: false,
         leaderboard: false,
+        variables: &[],
     },
-    WiredBox { class: "wf_cnd_actor_dir", at: (9, 8), specifics: CONDITION, code: 37, ints: &[0b101], picks: false, leaderboard: false },
+    WiredBox { class: "wf_cnd_actor_dir", at: (9, 8), specifics: CONDITION, code: 37, ints: &[0b101], picks: false, leaderboard: false, variables: &[] },
     WiredBox {
         class: "wf_trg_transaction_fail",
         at: (10, 8),
@@ -105,6 +112,7 @@ const BOXES: &[WiredBox] = &[
         ints: &[],
         picks: false,
         leaderboard: false,
+        variables: &[],
     },
     WiredBox {
         class: "wf_act_freeze",
@@ -114,8 +122,9 @@ const BOXES: &[WiredBox] = &[
         ints: &[2, 1],
         picks: false,
         leaderboard: false,
+        variables: &[],
     },
-    WiredBox { class: "wf_cnd_triggerer_match", at: (12, 8), specifics: CONDITION, code: 26, ints: &[1], picks: false, leaderboard: false },
+    WiredBox { class: "wf_cnd_triggerer_match", at: (12, 8), specifics: CONDITION, code: 26, ints: &[1], picks: false, leaderboard: false, variables: &[] },
     WiredBox {
         class: "wf_act_send_signal",
         at: (9, 9),
@@ -124,6 +133,17 @@ const BOXES: &[WiredBox] = &[
         ints: &[0, 0],
         picks: false,
         leaderboard: false,
+        variables: &[],
+    },
+    WiredBox {
+        class: "wf_act_remove_var",
+        at: (10, 9),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 40,
+        ints: &[1],
+        picks: false,
+        leaderboard: false,
+        variables: &["10"],
     },
 ];
 
@@ -150,7 +170,7 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         id,
         string_param: String::new(),
         int_params: b.ints.to_vec(),
-        variable_ids: Vec::new(),
+        variable_ids: b.variables.iter().map(|v| v.to_string()).collect(),
         furni_sources: input_sources.default_furni.clone(),
         user_sources: Vec::new(),
         code: b.code,
@@ -159,7 +179,7 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         input_sources,
         allow_wall_furni: false,
         context: WiredContext {
-            room_variables_hash: b.leaderboard.then_some(super::wired_menu::HASH),
+            room_variables_hash: (b.leaderboard || !b.variables.is_empty()).then_some(super::wired_menu::HASH),
             leaderboard: b.leaderboard.then(|| leaderboard_context(b.at)),
             ..WiredContext::default()
         },
