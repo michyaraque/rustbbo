@@ -21,8 +21,8 @@ def normalize(name):
 
 def protocol():
     source = MESSAGES.read_text(encoding="utf-8")
-    events = {normalize(n) for n in re.findall(r"this\.events\[\d+\]\s*=\s*(\w+)", source)}
-    composers = {normalize(n) for n in re.findall(r"this\.composers\[\d+\]\s*=\s*(\w+)", source)}
+    events = {normalize(n) for n in re.findall(r"this\.events\[[\de]+\]\s*=\s*(\w+)", source)}
+    composers = {normalize(n) for n in re.findall(r"this\.composers\[[\de]+\]\s*=\s*(\w+)", source)}
     handled, sent = set(), set()
     for path in glob.glob(str(ROOT / "crates/**/*.rs"), recursive=True):
         text = Path(path).read_text(encoding="utf-8")
