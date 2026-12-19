@@ -44,6 +44,7 @@ pub enum Event {
     TicketRequired,
     TicketEntered { environment: String, ticket: String },
     ExitRequested,
+    HighScoreDisplay { id: i32, show: bool },
     HotelViewReady,
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },

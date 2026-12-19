@@ -1,6 +1,7 @@
 pub mod actions;
 pub mod branding;
 pub mod context_menu;
+pub mod high_score;
 pub mod label;
 pub mod moving;
 mod recolor;
@@ -30,6 +31,8 @@ use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 use room::planes::FloorHole;
 
 const FLOOR_HOLE: &str = "furniture_floor_hole";
+const HIGH_SCORE: &str = "furniture_high_score";
+const SHOW_HIGH_SCORE_IN_STATE: i32 = 1;
 const ROLLER_STATES: [&str; 2] = ["1", "2"];
 const HOLE_STATE: i32 = 0;
 
@@ -42,6 +45,7 @@ pub struct Furni {
     pub label_logic: LabelLogic,
     pub received_ms: f64,
     pub pushable: bool,
+    pub high_score: bool,
     pub hole_size: Option<(i32, i32)>,
 }
 
@@ -85,6 +89,7 @@ pub struct FurniLayer {
     mover: Vec<render::Quad>,
     holes: Vec<FloorHole>,
     holes_revision: Option<(u64, Option<i32>)>,
+    high_scores: Vec<(i32, bool)>,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -154,6 +159,7 @@ impl FurniLayer {
                 label_logic: LabelLogic::Other,
                 received_ms,
                 pushable: false,
+                high_score: false,
                 hole_size: None,
             },
         );
@@ -385,6 +391,9 @@ impl FurniLayer {
             }
             f.visual.receive(state, data.values.clone());
             f.object.data = data;
+            if f.ready && f.high_score {
+                ctx.emit(Event::HighScoreDisplay { id, show: state == SHOW_HIGH_SCORE_IN_STATE });
+            }
         }
     }
 }
@@ -456,6 +465,10 @@ impl Module<Client> for FurniLayer {
                 let logic_type = content.loaded.library.furni.as_ref().map(|m| &*m.logic_type);
                 f.label_logic = logic_type.map_or(LabelLogic::Other, LabelLogic::of);
                 f.pushable = logic_type == Some(pushable::LOGIC_TYPE);
+                f.high_score = logic_type == Some(HIGH_SCORE);
+                if f.high_score {
+                    self.high_scores.push((id, f.object.data.state_number() == SHOW_HIGH_SCORE_IN_STATE));
+                }
                 f.hole_size = content.loaded.library.furni.as_ref().filter(|m| &*m.logic_type == FLOOR_HOLE).map(|m| {
                     (m.dimensions[0] as i32, m.dimensions[1] as i32)
                 });
@@ -526,5 +539,10 @@ impl Module<Client> for FurniLayer {
             crate::placement::fade(&mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
         }
+        let mut high_scores = std::mem::take(&mut self.high_scores);
+        for (id, show) in high_scores.drain(..) {
+            ctx.emit(Event::HighScoreDisplay { id, show });
+        }
+        self.high_scores = high_scores;
     }
 }

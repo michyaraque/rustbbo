@@ -1,0 +1,130 @@
+<ui-bubble theme="classic" class="absolute skin-100 bubble1" params="input_event_processor" margin_bottom="1" margin_left="1" margin_right="1" margin_top="1">
+  High Scores
+  <div id="title" params="use_parent_graphic_context">
+    <label class="skin-100 u-bold label label1" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context">${high.score.display.caption}</label>
+  </div>
+  <ui-border id="header" class="skin-100" params="use_parent_graphic_context">
+    <ui-border class="skin-100 border1" params="use_parent_graphic_context">
+      <span class="skin-100 text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${high.score.display.users.header}</span>
+    </ui-border>
+    <ui-border class="skin-100 border2" params="use_parent_graphic_context">
+      <span id="score_header" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${high.score.display.score.header}</span>
+    </ui-border>
+  </ui-border>
+  <ui-border id="list_background" class="skin-108" params="use_parent_graphic_context"/>
+  <label id="footer" class="skin-100 u-regular" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context">${high.score.display.congratulations.footer}</label>
+  <img id="cup_icon" src="high_score_highscore_cup" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  <ui-scrollable-itemlist-vertical id="entries" class="skin-100" params="use_parent_graphic_context">
+    <div id="entry_template" class="skin-108" params="use_parent_graphic_context">
+      <span id="usernames" class="skin-100 label" params="use_parent_graphic_context relative_horizontal_scale_move" auto_size="left" etching_color="0x62ffffff" leading="0" mouse_wheel_enabled="false" spacing="0">USERNAMES PH, A LIST</span>
+      <span id="score" class="skin-100 label" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" auto_size="left" etching_color="0x62ffffff" leading="0" mouse_wheel_enabled="false" spacing="0">SCORE PH</span>
+    </div>
+  </ui-scrollable-itemlist-vertical>
+</ui-bubble>
+
+<style>
+.label {
+  color: #ffffff;
+}
+
+.bubble1 {
+  width: 275px;
+  height: 341px;
+}
+
+#title {
+  left: 9px;
+  top: 8px;
+  width: 256px;
+  height: 20px;
+  background-color: #3f3f3fff;
+}
+
+.label1 {
+  left: 53px;
+  top: 2px;
+  width: 151px;
+  height: 17px;
+}
+
+#header {
+  left: 8px;
+  top: 30px;
+  width: 258px;
+  height: 23px;
+}
+
+.border1 {
+  width: 190px;
+  height: 23px;
+}
+
+.text1 {
+  left: 1px;
+  top: 3px;
+  width: 163px;
+  height: 16px;
+}
+
+.border2 {
+  left: 188px;
+  width: 70px;
+  height: 23px;
+}
+
+#score_header {
+  left: -96px;
+  top: 3px;
+  width: 161px;
+  height: 16px;
+}
+
+#list_background {
+  left: 8px;
+  top: 53px;
+  width: 257px;
+  height: 255px;
+  --color: #67676700;
+}
+
+#footer {
+  left: 20px;
+  top: 311px;
+  width: 233px;
+  height: 17px;
+  color: #6f6f6f;
+}
+
+#cup_icon {
+  top: 269px;
+  width: 40px;
+  height: 70px;
+}
+
+#entries {
+  left: 8px;
+  top: 53px;
+  width: 256px;
+  height: 253px;
+}
+
+#entry_template {
+  width: 258px;
+  height: 20px;
+}
+
+#usernames {
+  left: 2px;
+  top: 2px;
+  width: 120px;
+  height: 16px;
+  max-width: 180px;
+}
+
+#score {
+  left: 189px;
+  top: 2px;
+  width: 56px;
+  height: 16px;
+}
+</style>
