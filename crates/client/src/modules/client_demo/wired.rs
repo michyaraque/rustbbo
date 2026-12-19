@@ -1,7 +1,7 @@
 use assets::gamedata::Furnidata;
 use proto::messages::{
-    FURNI_SOURCE_FURNI_PICKS_1, InputSources, QuantifierType, Specifics, UpdateExtra, WiredContext, WiredDefinition, WiredKind,
-    parse_wired_update,
+    FURNI_SOURCE_FURNI_PICKS_1, InputSources, LeaderboardChoice, LeaderboardContext, QuantifierType, Specifics, UpdateExtra, WiredContext,
+    WiredDefinition, WiredKind, parse_wired_update,
 };
 use proto::wire::Reader;
 
@@ -17,13 +17,47 @@ struct WiredBox {
     code: i32,
     ints: &'static [i32],
     picks: bool,
+    leaderboard: bool,
+}
+
+const LEADERBOARD_CODE: i32 = 1005;
+const LEADERBOARD_VARIABLES: [(&str, &str); 2] = [("21", "total_points"), ("22", "coins_won")];
+
+fn leaderboard_context(tile: (i32, i32)) -> LeaderboardContext {
+    let choices = LEADERBOARD_VARIABLES
+        .iter()
+        .map(|(id, name)| LeaderboardChoice {
+            variable_id: id.to_string(),
+            technical_name: name.to_string(),
+            persistent: true,
+            has_value: true,
+            applicable_level_up_count: 0,
+        })
+        .collect();
+    LeaderboardContext { overlay_instance_id: 0, tile, total_candidate_count: LEADERBOARD_VARIABLES.len() as i32, choices }
 }
 
 const CONDITION: Specifics = Specifics::Condition { quantifier_code: 0, quantifier_type: QuantifierType::None, invert: false };
 
 const BOXES: &[WiredBox] = &[
-    WiredBox { class: "wf_trg_says_something", at: (9, 6), specifics: Specifics::Trigger, code: 0, ints: &[0, 0, 0], picks: false },
-    WiredBox { class: "wf_trg_periodically", at: (10, 6), specifics: Specifics::Trigger, code: 6, ints: &[4], picks: false },
+    WiredBox {
+        class: "wf_trg_says_something",
+        at: (9, 6),
+        specifics: Specifics::Trigger,
+        code: 0,
+        ints: &[0, 0, 0],
+        picks: false,
+        leaderboard: false,
+    },
+    WiredBox {
+        class: "wf_trg_periodically",
+        at: (10, 6),
+        specifics: Specifics::Trigger,
+        code: 6,
+        ints: &[4],
+        picks: false,
+        leaderboard: false,
+    },
     WiredBox {
         class: "wf_act_toggle_state",
         at: (11, 6),
@@ -31,8 +65,9 @@ const BOXES: &[WiredBox] = &[
         code: 0,
         ints: &[0],
         picks: true,
+        leaderboard: false,
     },
-    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false },
+    WiredBox { class: "wf_cnd_time_more_than", at: (12, 6), specifics: CONDITION, code: 3, ints: &[3], picks: false, leaderboard: false },
     WiredBox {
         class: "wf_act_move_rotate",
         at: (9, 7),
@@ -40,8 +75,18 @@ const BOXES: &[WiredBox] = &[
         code: 4,
         ints: &[5, 1],
         picks: true,
+        leaderboard: false,
     },
-    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false },
+    WiredBox { class: "wf_cnd_actor_in_team", at: (10, 7), specifics: CONDITION, code: 6, ints: &[2], picks: false, leaderboard: false },
+    WiredBox {
+        class: "wf_xtra_var_leaderboard",
+        at: (11, 7),
+        specifics: Specifics::Addon,
+        code: LEADERBOARD_CODE,
+        ints: &[],
+        picks: false,
+        leaderboard: true,
+    },
 ];
 
 #[derive(Clone, Default)]
@@ -75,7 +120,7 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         advanced_mode: false,
         input_sources,
         allow_wall_furni: false,
-        context: WiredContext::default(),
+        context: WiredContext { leaderboard: b.leaderboard.then(|| leaderboard_context(b.at)), ..WiredContext::default() },
         default_int_params: b.ints.iter().map(|_| 0).collect(),
     }
 }
@@ -109,6 +154,7 @@ impl DemoWired {
         let Ok(update) = parse_wired_update(r, kind) else { return Ok(()) };
         let Some(def) = self.boxes.iter_mut().find(|d| d.id == update.id && d.kind() == kind) else { return Ok(()) };
         def.int_params = update.int_params;
+        def.variable_ids = update.variable_ids;
         def.string_param = update.string_param;
         def.stuff_ids = update.stuff_ids;
         def.stuff_ids2 = update.stuff_ids2;

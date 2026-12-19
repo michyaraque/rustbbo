@@ -1,5 +1,6 @@
 mod build;
 mod effects;
+pub mod leaderboard;
 mod rules;
 #[cfg(test)]
 mod tests;
@@ -56,6 +57,7 @@ pub enum Inputs {
     SaysSomething,
     Message,
     Fields(&'static [Field]),
+    Leaderboard,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -75,12 +77,13 @@ const SAYS_MAX_CHARS: usize = 1000;
 const MESSAGE_MAX_CHARS: usize = 100;
 const MESSAGE_TOO_LONG: &str = "wiredfurni.chatmsgtoolong";
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Element {
     None,
     SaysSomething { input: ControlId, chat_type: ControlId, options: ControlId },
     Message { input: ControlId },
     Fields { fields: &'static [Field], first: ControlId },
+    Leaderboard(Box<leaderboard::Addon>),
 }
 
 impl Spec {
@@ -115,6 +118,7 @@ impl Spec {
                 }
                 Element::Fields { fields, first }
             }
+            Inputs::Leaderboard => Element::Leaderboard(Box::new(leaderboard::Addon::build(form))),
         }
     }
 }
@@ -149,30 +153,31 @@ impl Element {
         fields.iter().enumerate().map(move |(i, f)| (f, ControlId(first.0 + i)))
     }
 
-    pub fn edit_start(self, def: &WiredDefinition, form: &mut Form) {
+    pub fn edit_start(&mut self, def: &WiredDefinition, form: &mut Form) {
         let int = |i: usize| def.int_params.get(i).copied();
         match self {
             Self::None => {}
+            Self::Leaderboard(addon) => addon.edit_start(def, form),
             Self::SaysSomething { input, chat_type, options } => {
-                if let Some(t) = form.input_mut(input) {
+                if let Some(t) = form.input_mut(*input) {
                     t.set(&def.string_param);
                 }
-                if let Some(c) = form.checks_mut(options) {
+                if let Some(c) = form.checks_mut(*options) {
                     c.set(0, int(0).unwrap_or(0) != 0);
                     c.set(1, int(2).unwrap_or(0) != 0);
                 }
-                if let (Some(r), Some(v)) = (form.radio_mut(chat_type), int(1)) {
+                if let (Some(r), Some(v)) = (form.radio_mut(*chat_type), int(1)) {
                     r.select(v);
                 }
-                self.changed(form);
+                self.changed(form, None);
             }
             Self::Message { input } => {
-                if let Some(t) = form.input_mut(input) {
+                if let Some(t) = form.input_mut(*input) {
                     t.set(&def.string_param);
                 }
             }
             Self::Fields { fields, first } => {
-                for (field, id) in Self::field_ids(fields, first) {
+                for (field, id) in Self::field_ids(fields, *first) {
                     match *field {
                         Field::Radio { param, .. } => {
                             if let (Some(r), Some(v)) = (form.radio_mut(id), int(param)) {
@@ -202,24 +207,43 @@ impl Element {
         }
     }
 
-    pub fn changed(self, form: &mut Form) {
-        if let Self::SaysSomething { input, chat_type, .. } = self {
-            let all = form.radio(chat_type).is_some_and(|r| r.selected == SAYS_CHAT_TYPE_ALL);
-            if let Some(t) = form.input_mut(input) {
-                t.disabled = all;
+    pub fn changed(&mut self, form: &mut Form, control: Option<ControlId>) {
+        match self {
+            Self::SaysSomething { input, chat_type, .. } => {
+                let all = form.radio(*chat_type).is_some_and(|r| r.selected == SAYS_CHAT_TYPE_ALL);
+                if let Some(t) = form.input_mut(*input) {
+                    t.disabled = all;
+                }
             }
+            Self::Leaderboard(addon) => addon.changed(form, control),
+            _ => {}
         }
     }
 
-    pub fn int_params(self, form: &Form) -> Vec<i32> {
+    pub fn pressed(&mut self, form: &mut Form, control: ControlId) {
+        if let Self::Leaderboard(addon) = self {
+            addon.pressed(form, control);
+        }
+    }
+
+    pub fn variable_ids(&self) -> Vec<String> {
+        match self {
+            Self::Leaderboard(addon) => addon.variable_ids(),
+            _ => Vec::new(),
+        }
+    }
+
+    pub fn int_params(&self, form: &Form) -> Vec<i32> {
         match self {
             Self::None | Self::Message { .. } => Vec::new(),
+            Self::Leaderboard(addon) => addon.int_params(),
             Self::SaysSomething { chat_type, options, .. } => {
-                let checks = form.checks(options);
+                let checks = form.checks(*options);
                 let flag = |id: i32| i32::from(checks.is_some_and(|c| c.get(id)));
-                vec![flag(0), form.radio(chat_type).map_or(0, |r| r.selected), flag(1)]
+                vec![flag(0), form.radio(*chat_type).map_or(0, |r| r.selected), flag(1)]
             }
             Self::Fields { fields, first } => {
+                let (fields, first) = (*fields, *first);
                 let mut params = vec![0; fields.iter().map(|f| f.params()).max().unwrap_or(0)];
                 for (field, id) in Self::field_ids(fields, first) {
                     match *field {
@@ -238,22 +262,24 @@ impl Element {
         }
     }
 
-    pub fn string_param(self, form: &Form) -> String {
+    pub fn string_param(&self, form: &Form) -> String {
         let input = match self {
-            Self::SaysSomething { input, .. } | Self::Message { input } => Some(input),
+            Self::SaysSomething { input, .. } | Self::Message { input } => Some(*input),
             Self::Fields { fields, first } => {
-                Self::field_ids(fields, first).find_map(|(f, id)| matches!(f, Field::Text { .. }).then_some(id))
+                Self::field_ids(fields, *first).find_map(|(f, id)| matches!(f, Field::Text { .. }).then_some(id))
             }
             Self::None => None,
+            Self::Leaderboard(addon) => return addon.string_param(),
         };
         input.and_then(|id| form.input(id)).map(|t| t.text.clone()).unwrap_or_default()
     }
 
-    pub fn validate(self, form: &Form) -> Option<&'static str> {
+    pub fn validate(&self, form: &Form) -> Option<String> {
         match self {
-            Self::Message { input } if form.input(input).is_some_and(|t| t.text.chars().count() > MESSAGE_MAX_CHARS) => {
-                Some(MESSAGE_TOO_LONG)
+            Self::Message { input } if form.input(*input).is_some_and(|t| t.text.chars().count() > MESSAGE_MAX_CHARS) => {
+                Some(MESSAGE_TOO_LONG.into())
             }
+            Self::Leaderboard(addon) => addon.validate(),
             _ => None,
         }
     }

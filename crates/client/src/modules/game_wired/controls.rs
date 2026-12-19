@@ -383,11 +383,13 @@ pub struct TextInput {
     pub text: String,
     pub max_chars: usize,
     pub disabled: bool,
+    pub placeholder: Option<String>,
+    pub show_limit: bool,
 }
 
 impl TextInput {
     pub fn new(max_chars: usize) -> Self {
-        Self { text: String::new(), max_chars, disabled: false }
+        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true }
     }
 
     pub fn set(&mut self, text: &str) {
@@ -396,7 +398,7 @@ impl TextInput {
 
     pub fn warn(&self) -> bool {
         let e = self.max_chars;
-        if e <= 10 {
+        if !self.show_limit || e <= 10 {
             return false;
         }
         let t = (e / 5).clamp(6, 30);

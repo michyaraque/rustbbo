@@ -215,7 +215,7 @@ impl Editor {
 
     pub fn update(&self) -> Result<WiredUpdate, String> {
         if let Some(error) = self.element.validate(&self.form) {
-            return Err(error.into());
+            return Err(error);
         }
         let extra = match self.def.specifics {
             Specifics::Action { .. } => UpdateExtra::Delay(self.delay.and_then(|id| self.form.delay(id)).map_or(0, |d| d.encoded())),
@@ -229,7 +229,7 @@ impl Editor {
         Ok(WiredUpdate {
             id: self.def.id,
             int_params: self.element.int_params(&self.form),
-            variable_ids: Vec::new(),
+            variable_ids: self.element.variable_ids(),
             string_param: self.element.string_param(&self.form),
             stuff_ids: self.picks.clone(),
             stuff_ids2: self.picks2.clone(),

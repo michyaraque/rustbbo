@@ -16,7 +16,7 @@ impl Wired {
         if let Some(control) = editor.form.control_mut(id) {
             f(control);
         }
-        editor.element.changed(&mut editor.form);
+        editor.element.changed(&mut editor.form, Some(id));
         self.dirty = true;
     }
 
@@ -26,6 +26,7 @@ impl Wired {
             Some(Control::Input(t)) if !t.disabled => t.text.clone(),
             Some(Control::Slider(s)) => s.number.as_ref().map(|n| n.text.clone()).unwrap_or_default(),
             Some(Control::Delay(d)) => d.number.text.clone(),
+            Some(Control::Number(n)) => n.text.clone(),
             _ => return,
         };
         self.focused = Some(id);
@@ -61,9 +62,17 @@ impl Wired {
                 d.typed(&filtered);
                 filtered
             }
+            Control::Number(n) => {
+                if n.text == text {
+                    return None;
+                }
+                let filtered: String = text.chars().filter(|&c| n.allows(c)).collect();
+                n.edit(&filtered);
+                filtered
+            }
             _ => return None,
         };
-        editor.element.changed(&mut editor.form);
+        editor.element.changed(&mut editor.form, Some(id));
         self.dirty = true;
         (accepted != text).then_some(accepted)
     }
@@ -170,14 +179,18 @@ impl Wired {
         if let Some(menu) = self.mode_menu.take()
             && menu.window.contains(x, y)
         {
-            let index = crate::dropdown::picked(&menu.window, x, y);
-            if let Some(mode) = index.and_then(|i| delay_mode_options().get(i).map(|o| o.0)) {
-                self.with_control(menu.control, |c| {
-                    if let Control::Delay(d) = c {
+            let Some(index) = crate::dropdown::picked(&menu.window, x, y) else { return };
+            self.with_control(menu.control, |c| match c {
+                Control::Delay(d) => {
+                    if let Some(mode) = delay_mode_options().get(index).map(|o| o.0) {
                         d.set_mode(mode);
                     }
-                });
-            }
+                }
+                Control::Dropdown(d) => {
+                    d.pick(index);
+                }
+                _ => {}
+            });
             return;
         }
         if self.menu_clicked(ctx, x, y) {
@@ -243,7 +256,31 @@ impl Wired {
             }
             Hit::Knob(_) => {}
             Hit::Mode(id) => self.open_mode_menu(ctx, id),
+            Hit::Dropdown(id) => self.open_dropdown(ctx, id),
+            Hit::Button(id) => {
+                if let Some(editor) = self.editor.as_mut() {
+                    editor.element.pressed(&mut editor.form, id);
+                    self.dirty = true;
+                }
+            }
+            Hit::Expand(id) => self.with_control(id, |c| {
+                if let Control::Expand(expanded) = c {
+                    *expanded = !*expanded;
+                }
+            }),
         }
+    }
+
+    fn open_dropdown(&mut self, ctx: &mut Ctx, id: ControlId) {
+        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window.as_ref(), self.editor.as_ref()) else {
+            return;
+        };
+        let Some(dropdown) = editor.form.dropdown(id).filter(|d| !d.disabled) else { return };
+        let Some(node) = window.root.find(&Hit::Dropdown(id).name()) else { return };
+        let Some(at) = window.rect_of(&Hit::Dropdown(id).name()) else { return };
+        let ui = &boot.content.ui;
+        let list = crate::windows::drop_list(ui, &mut ctx.state.text, node, at, dropdown.index(), ctx.state.ui.desktop);
+        self.mode_menu = Some(ModeMenu { control: id, window: list });
     }
 
     fn open_mode_menu(&mut self, ctx: &mut Ctx, id: ControlId) {

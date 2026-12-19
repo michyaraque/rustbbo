@@ -23,6 +23,10 @@ fn def(code: i32, ints: Vec<i32>, text: &str, specifics: Specifics) -> WiredDefi
     }
 }
 
+pub fn addon_def(code: i32) -> WiredDefinition {
+    def(code, vec![], "", Specifics::Addon)
+}
+
 #[test]
 fn registry_resolves_negative_codes_per_kind() {
     assert_eq!(find(WiredKind::Action, 36).map(|s| s.code), Some(18));
@@ -35,7 +39,7 @@ fn registry_resolves_negative_codes_per_kind() {
 fn says_something_reads_back_its_reference_layout() {
     let spec = find(WiredKind::Trigger, 0).unwrap();
     let mut form = Form::default();
-    let element = spec.build(&mut form);
+    let mut element = spec.build(&mut form);
     element.edit_start(&def(0, vec![1, 2, 0], "hello", Specifics::Trigger), &mut form);
     assert_eq!(element.int_params(&form), vec![1, 2, 0]);
     assert_eq!(element.string_param(&form), "hello");
@@ -47,7 +51,7 @@ fn says_something_reads_back_its_reference_layout() {
 fn time_elapsed_sliders_offset_their_value() {
     let spec = find(WiredKind::Condition, 3).unwrap();
     let mut form = Form::default();
-    let element = spec.build(&mut form);
+    let mut element = spec.build(&mut form);
     element.edit_start(
         &def(
             3,
@@ -66,7 +70,7 @@ fn time_elapsed_sliders_offset_their_value() {
 fn checks_map_boolean_int_params() {
     let spec = find(WiredKind::Action, 3).unwrap();
     let mut form = Form::default();
-    let element = spec.build(&mut form);
+    let mut element = spec.build(&mut form);
     element.edit_start(&def(3, vec![1, 0, 1], "", Specifics::Action { delay_in_pulses: 0 }), &mut form);
     assert_eq!(element.int_params(&form), vec![1, 0, 1, 0]);
 }
@@ -75,7 +79,7 @@ fn checks_map_boolean_int_params() {
 fn fields_read_and_write_their_own_int_params() {
     let spec = find(WiredKind::Addon, 1).unwrap();
     let mut form = Form::default();
-    let element = spec.build(&mut form);
+    let mut element = spec.build(&mut form);
     element.edit_start(&def(1, vec![7, 30], "", Specifics::Addon), &mut form);
     assert_eq!(element.int_params(&form), vec![7, 30]);
     let Element::Fields { first, .. } = element else { panic!() };
@@ -86,7 +90,7 @@ fn fields_read_and_write_their_own_int_params() {
 fn radio_defaults_apply_when_params_are_missing() {
     let spec = find(WiredKind::Action, 9).unwrap();
     let mut form = Form::default();
-    let element = spec.build(&mut form);
+    let mut element = spec.build(&mut form);
     element.edit_start(&def(9, vec![], "", Specifics::Action { delay_in_pulses: 0 }), &mut form);
     assert_eq!(element.int_params(&form), vec![1, 0]);
     let mut form = Form::default();
@@ -98,7 +102,7 @@ fn radio_defaults_apply_when_params_are_missing() {
 fn text_fields_carry_the_string_param() {
     let spec = find(WiredKind::Action, 20).unwrap();
     let mut form = Form::default();
-    let element = spec.build(&mut form);
+    let mut element = spec.build(&mut form);
     element.edit_start(&def(20, vec![4], "be quiet", Specifics::Action { delay_in_pulses: 0 }), &mut form);
     assert_eq!(element.string_param(&form), "be quiet");
     assert_eq!(element.int_params(&form), vec![4]);

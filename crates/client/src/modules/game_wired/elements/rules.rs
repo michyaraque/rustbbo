@@ -5,6 +5,7 @@ use super::Spec;
 use super::build::*;
 
 pub const RULES: &[Spec] = &[
+    Spec { width_modifier: 1.35, force_hide_pick_furni: true, ..with(Addon, 1005, super::Inputs::Leaderboard) },
     negated(snapshot(fields(Condition, 0, &[STATE_CONDITIONS])), 13),
     fields(
         Condition,
