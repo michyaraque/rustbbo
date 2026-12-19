@@ -25,6 +25,7 @@ pub mod host;
 pub mod identity;
 pub mod input;
 pub mod layouts;
+pub mod leaderboard_edit;
 pub mod localization;
 pub mod modal;
 pub mod modules;

@@ -6,6 +6,7 @@ use super::codec::{
 };
 use super::config::{Config, OPERAND_VARIABLE};
 use super::names;
+use crate::leaderboard_edit::{LeaderboardDraft, LeaderboardEdit};
 use crate::modules::game_wired::controls::{NumberInput, TextInput};
 use crate::modules::game_wired::form::{
     Block, Caption, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Text, TextWidth, collapsible, section,
@@ -119,6 +120,7 @@ pub struct Addon {
     last_types: [i32; MAX_COLUMNS],
     choices: Vec<Choice>,
     location_active: bool,
+    revision: u64,
 }
 
 impl Addon {
@@ -178,6 +180,7 @@ impl Addon {
             last_types: [codec::UNUSED; MAX_COLUMNS],
             choices: Vec::new(),
             location_active: false,
+            revision: 0,
         };
         let blocks = addon.blocks(form);
         addon.block_count = blocks.len();
@@ -497,7 +500,46 @@ impl Addon {
         }
     }
 
+    pub fn edit_revision(&self) -> Option<u64> {
+        (self.location_active && self.config.is_some() && self.context.is_some()).then_some(self.revision)
+    }
+
+    pub fn edit(&self) -> Option<LeaderboardEdit> {
+        let config = self.config.as_ref().filter(|_| self.location_active)?;
+        let context = self.context.as_ref()?;
+        let choices = context
+            .choices
+            .iter()
+            .map(|c| {
+                let name = config.display_override(&c.variable_id).map_or_else(|| names::suggest(&c.technical_name), str::to_string);
+                (c.variable_id.clone(), name)
+            })
+            .collect();
+        let draft = LeaderboardDraft {
+            title: config.title.clone(),
+            description: config.description.clone(),
+            columns: config.columns.clone(),
+            sort_mode: config.sort_mode,
+            page_size_option: config.page_size_option,
+            location: config.location,
+            choices,
+        };
+        Some(LeaderboardEdit { overlay_id: context.overlay_instance_id, revision: self.revision, draft, dragged: None })
+    }
+
+    pub fn set_location(&mut self, form: &mut Form, location: LeaderboardLocation) {
+        if !self.location_active {
+            return;
+        }
+        if let Some(config) = self.config.as_mut() {
+            config.location = location;
+        }
+        self.set_location_fields(form, location);
+        self.rebuild(form);
+    }
+
     fn rebuild(&mut self, form: &mut Form) {
+        self.revision += 1;
         let blocks = self.blocks(form);
         let end = (self.first_block + self.block_count).min(form.blocks.len());
         form.blocks.splice(self.first_block..end, blocks);

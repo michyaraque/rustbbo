@@ -338,6 +338,7 @@ pub struct State {
     pub stacked_additions: crate::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat_block::ChatBlock,
     pub exit: Option<Exit>,
+    pub leaderboard_edit: Option<crate::leaderboard_edit::LeaderboardEdit>,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,
 }
