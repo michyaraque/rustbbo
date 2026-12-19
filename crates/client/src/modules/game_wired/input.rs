@@ -399,7 +399,8 @@ impl Wired {
         let Some(button) = window.rect_of(&Hit::Mode(id).name()) else { return };
         let ui = &boot.content.ui;
         let texts = &boot.gamedata.texts;
-        let mut menu = WiredStyle::new(&ui.wired_style.root).dropdown();
+        let kind = editor.form.style;
+        let mut menu = WiredStyle::new(kind, kind.template(&ui.wired_styles)).dropdown();
         menu.rect.w = MODE_MENU_WIDTH;
         menu.items = delay_mode_options().iter().map(|(_, key)| texts.get(key).unwrap_or_else(|| key.to_string())).collect();
         let selected = delay_mode_options().iter().position(|(m, _)| *m == delay.mode).unwrap_or(0);

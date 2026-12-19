@@ -75,6 +75,7 @@ impl Engine {
             holder_highlights: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),
+            wired_style: Default::default(),
             compositions: Default::default(),
             furni_labels: Default::default(),
             area_selection: Default::default(),

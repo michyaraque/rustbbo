@@ -1,31 +1,234 @@
 use ui::layout::Node;
 
-pub const NAME: &str = "illumina";
-pub const RADIO_BUTTON_SPACING: i32 = 3;
-pub const CHECKBOX_SPACING: i32 = 3;
-pub const CHECKBOX_Y_OFFSET: i32 = 2;
-pub const NAMED_INPUT_OFFSET: i32 = 2;
-pub const GENERIC_HORIZONTAL_SPACING: i32 = 5;
-pub const GENERIC_VERTICAL_SPACING: i32 = 5;
-pub const SECTION_SPACING: i32 = 5;
-pub const SECTION_LEFT_RIGHT_MARGIN: i32 = 5;
-pub const HEADER_MARGIN: i32 = 5;
-pub const HEADER_BOTTOM_MARGIN_WITH_LINK: i32 = 1;
-pub const HEADER_NAME_FONT_SIZE: i32 = 12;
-pub const MINIMUM_OPTION_HEIGHT: i32 = 20;
-pub const MINIMUM_OPTION_SPACING: i32 = 4;
-pub const OPTION_EXTRA_UNDER_SPACING: i32 = 3;
-pub const OPTION_EXTRA_UNDER_LEFT_MARGIN: i32 = 25;
-pub const LR_CONTAINER_MARGIN: i32 = 9;
-pub const LR_CONTAINER_SPACING: i32 = 6;
-pub const LR_CONTAINER_TOP_BOTTOM_PADDING: i32 = 4;
-pub const BUTTON_ROW_SPACING: i32 = 12;
-pub const MENU_RIGHT_OFFSET: i32 = 12;
-pub const FRAME_COLOR: u32 = 14869218;
-pub const INVALID_INPUT_BACKGROUND_COLOR: u32 = 16762569;
-pub const SOFT_TEXT_COLOR: u32 = 4473924;
-pub const RED_TEXT_COLOR: u32 = 15544371;
-pub const YELLOW_TEXT_COLOR: u32 = 7501076;
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StyleKind {
+    Volter,
+    #[default]
+    Illumina,
+    VolterYellow,
+    VolterBlue,
+    VolterGreen,
+    Ubuntu,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Metrics {
+    pub radio_button_spacing: i32,
+    pub checkbox_spacing: i32,
+    pub checkbox_y_offset: i32,
+    pub radio_button_y_offset: i32,
+    pub named_input_offset: i32,
+    pub named_dropdown_offset: i32,
+    pub named_text_y_offset: i32,
+    pub generic_horizontal_spacing: i32,
+    pub generic_vertical_spacing: i32,
+    pub section_spacing: i32,
+    pub section_left_right_margin: i32,
+    pub header_margin: i32,
+    pub header_bottom_margin_with_link: i32,
+    pub header_name_font_size: i32,
+    pub minimum_option_height: i32,
+    pub minimum_option_spacing: i32,
+    pub option_extra_under_spacing: i32,
+    pub option_extra_under_left_margin: i32,
+    pub lr_container_margin: i32,
+    pub lr_container_spacing: i32,
+    pub lr_container_top_bottom_padding: i32,
+    pub button_row_spacing: i32,
+    pub menu_right_offset: i32,
+    pub frame_color: u32,
+    pub background_color: u32,
+    pub advanced_background_color: u32,
+    pub invalid_input_background_color: u32,
+    pub warning_text_color: u32,
+    pub yellow_text_color: u32,
+    pub soft_text_color: u32,
+    pub red_text_color: u32,
+    pub container_button_padding_left: i32,
+    pub container_button_padding_top: i32,
+    pub padded_section_top: i32,
+    pub padded_section_left: i32,
+    pub use_inner_border: bool,
+    pub volter: bool,
+}
+
+const ILLUMINA: Metrics = Metrics {
+    radio_button_spacing: 3,
+    checkbox_spacing: 3,
+    checkbox_y_offset: 2,
+    radio_button_y_offset: 0,
+    named_input_offset: 2,
+    named_dropdown_offset: 2,
+    named_text_y_offset: 0,
+    generic_horizontal_spacing: 5,
+    generic_vertical_spacing: 5,
+    section_spacing: 5,
+    section_left_right_margin: 5,
+    header_margin: 5,
+    header_bottom_margin_with_link: 1,
+    header_name_font_size: 12,
+    minimum_option_height: 20,
+    minimum_option_spacing: 4,
+    option_extra_under_spacing: 3,
+    option_extra_under_left_margin: 25,
+    lr_container_margin: 9,
+    lr_container_spacing: 6,
+    lr_container_top_bottom_padding: 4,
+    button_row_spacing: 12,
+    menu_right_offset: 12,
+    frame_color: 14_869_218,
+    background_color: 14_869_218,
+    advanced_background_color: 13_421_772,
+    invalid_input_background_color: 16_762_569,
+    warning_text_color: 11_820_806,
+    yellow_text_color: 7_501_076,
+    soft_text_color: 4_473_924,
+    red_text_color: 15_544_371,
+    container_button_padding_left: 0,
+    container_button_padding_top: 0,
+    padded_section_top: 0,
+    padded_section_left: 0,
+    use_inner_border: false,
+    volter: false,
+};
+
+const VOLTER: Metrics = Metrics {
+    radio_button_spacing: 6,
+    checkbox_spacing: 2,
+    checkbox_y_offset: 0,
+    named_input_offset: 0,
+    named_dropdown_offset: 0,
+    section_spacing: 4,
+    header_name_font_size: 9,
+    frame_color: 4_013_373,
+    background_color: 4_013_373,
+    advanced_background_color: 3_158_064,
+    warning_text_color: 16_757_606,
+    yellow_text_color: 16_777_130,
+    soft_text_color: 13_619_151,
+    red_text_color: 15_573_410,
+    volter: true,
+    ..ILLUMINA
+};
+
+const fn coloured_volter(frame_color: u32, background_color: u32, advanced_background_color: u32) -> Metrics {
+    Metrics {
+        frame_color,
+        background_color,
+        advanced_background_color,
+        warning_text_color: 11_820_806,
+        soft_text_color: 0,
+        red_text_color: 0,
+        use_inner_border: true,
+        ..VOLTER
+    }
+}
+
+const VOLTER_YELLOW: Metrics = coloured_volter(16_433_664, 16_444_028, 16_044_639);
+const VOLTER_BLUE: Metrics = coloured_volter(8_235_445, 13_095_124, 11_647_421);
+const VOLTER_GREEN: Metrics = coloured_volter(7_909_520, 12_572_361, 11_323_319);
+
+const UBUNTU: Metrics = Metrics {
+    checkbox_y_offset: -1,
+    radio_button_y_offset: -1,
+    named_input_offset: 0,
+    named_dropdown_offset: 0,
+    named_text_y_offset: 2,
+    section_spacing: 7,
+    section_left_right_margin: 7,
+    frame_color: 4_296_112,
+    background_color: 15_329_761,
+    advanced_background_color: 14_277_073,
+    yellow_text_color: 8_685_354,
+    soft_text_color: 6_710_886,
+    red_text_color: 16_069_173,
+    container_button_padding_left: 10,
+    container_button_padding_top: 5,
+    padded_section_top: 10,
+    padded_section_left: 5,
+    ..ILLUMINA
+};
+
+impl StyleKind {
+    pub const ALL: [StyleKind; 6] = [Self::Volter, Self::Illumina, Self::VolterYellow, Self::VolterBlue, Self::VolterGreen, Self::Ubuntu];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Volter => "volter",
+            Self::Illumina => "illumina",
+            Self::VolterYellow => "volter_yellow",
+            Self::VolterBlue => "volter_blue",
+            Self::VolterGreen => "volter_green",
+            Self::Ubuntu => "ubuntu",
+        }
+    }
+
+    pub fn by_name(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|k| k.name() == name)
+    }
+
+    pub fn has_header(self) -> bool {
+        self != Self::Ubuntu
+    }
+
+    pub fn for_class(class: &str, preferred: Self) -> Self {
+        match class {
+            "wf_ltdproto_act_toggle_state" => Self::VolterYellow,
+            "wf_proto_trg_at_given_time" => Self::VolterBlue,
+            "wf_proto_cnd_trggrer_on_frn" => Self::VolterGreen,
+            _ => preferred,
+        }
+    }
+
+    pub fn template(self, styles: &crate::content::WiredStyleLayouts) -> &Node {
+        let layout = match self {
+            Self::Volter => &styles.volter,
+            Self::Illumina => &styles.illumina,
+            Self::VolterYellow => &styles.volter_yellow,
+            Self::VolterBlue => &styles.volter_blue,
+            Self::VolterGreen => &styles.volter_green,
+            Self::Ubuntu => &styles.ubuntu,
+        };
+        &layout.root
+    }
+
+    pub fn metrics(self) -> &'static Metrics {
+        match self {
+            Self::Volter => &VOLTER,
+            Self::Illumina => &ILLUMINA,
+            Self::VolterYellow => &VOLTER_YELLOW,
+            Self::VolterBlue => &VOLTER_BLUE,
+            Self::VolterGreen => &VOLTER_GREEN,
+            Self::Ubuntu => &UBUNTU,
+        }
+    }
+}
+
+const INITIAL_UI_STYLE: &str = "volter";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Preference {
+    ui_style: String,
+    pub preferred: StyleKind,
+}
+
+impl Default for Preference {
+    fn default() -> Self {
+        Self { ui_style: INITIAL_UI_STYLE.to_string(), preferred: StyleKind::Illumina }
+    }
+}
+
+impl Preference {
+    pub fn set(&mut self, ui_style: &str, picker_enabled: bool) {
+        if ui_style == self.ui_style {
+            return;
+        }
+        self.ui_style = ui_style.to_string();
+        if picker_enabled && let Some(kind) = StyleKind::by_name(if ui_style.is_empty() { INITIAL_UI_STYLE } else { ui_style }) {
+            self.preferred = kind;
+        }
+    }
+}
 
 pub const HEADER_TOP_FONT_SIZE: i32 = 11;
 pub const HEADER_NAME_COLOR: u32 = 4802889;
@@ -36,11 +239,13 @@ pub const HEADER_NAME_TOP_SPACING: i32 = 3;
 pub struct WiredStyle<'a> {
     template: &'a Node,
     value_icons: Option<&'a Node>,
+    pub kind: StyleKind,
+    pub m: &'static Metrics,
 }
 
 impl<'a> WiredStyle<'a> {
-    pub fn new(template: &'a Node) -> Self {
-        Self { template, value_icons: None }
+    pub fn new(kind: StyleKind, template: &'a Node) -> Self {
+        Self { template, value_icons: None, kind, m: kind.metrics() }
     }
 
     pub fn with_value_icons(mut self, icons: &'a Node) -> Self {
@@ -107,8 +312,8 @@ impl<'a> WiredStyle<'a> {
     }
 }
 
-pub fn asset_full_name(name: &str, exists: impl Fn(&str) -> bool) -> String {
-    let styled = format!("wired_styles_{NAME}_{name}");
+pub fn asset_full_name(kind: StyleKind, name: &str, exists: impl Fn(&str) -> bool) -> String {
+    let styled = format!("wired_styles_{}_{name}", kind.name());
     if exists(&styled) { styled } else { format!("wired_{name}") }
 }
 
@@ -118,14 +323,43 @@ mod tests {
 
     #[test]
     fn style_assets_fall_back_to_the_generic_wired_asset() {
-        assert_eq!(asset_full_name("slider_obj", |n| n == "wired_styles_illumina_slider_obj"), "wired_styles_illumina_slider_obj");
-        assert_eq!(asset_full_name("delay_standard", |_| false), "wired_delay_standard");
+        assert_eq!(
+            asset_full_name(StyleKind::Illumina, "slider_obj", |n| n == "wired_styles_illumina_slider_obj"),
+            "wired_styles_illumina_slider_obj"
+        );
+        assert_eq!(asset_full_name(StyleKind::Volter, "slider_obj", |n| n == "wired_styles_illumina_slider_obj"), "wired_slider_obj");
+        assert_eq!(asset_full_name(StyleKind::Illumina, "delay_standard", |_| false), "wired_delay_standard");
+    }
+
+    #[test]
+    fn styles_resolve_by_their_reference_names() {
+        for kind in StyleKind::ALL {
+            assert_eq!(StyleKind::by_name(kind.name()), Some(kind));
+        }
+        assert_eq!(StyleKind::by_name("default"), None);
+        assert!(StyleKind::VolterBlue.metrics().use_inner_border && StyleKind::VolterBlue.metrics().volter);
+        assert_eq!(StyleKind::Ubuntu.metrics().section_left_right_margin, 7);
+    }
+
+    #[test]
+    fn the_preferred_style_follows_the_reference_ui_style_setter() {
+        let mut p = Preference::default();
+        p.set("volter", true);
+        assert_eq!(p.preferred, StyleKind::Illumina);
+        p.set("ubuntu", false);
+        assert_eq!(p.preferred, StyleKind::Illumina);
+        p.set("volter_blue", true);
+        assert_eq!(p.preferred, StyleKind::VolterBlue);
+        p.set("", true);
+        assert_eq!(p.preferred, StyleKind::Volter);
+        assert_eq!(StyleKind::for_class("wf_proto_trg_at_given_time", StyleKind::Illumina), StyleKind::VolterBlue);
+        assert_eq!(StyleKind::for_class("wf_act_toggle_state", StyleKind::Volter), StyleKind::Volter);
     }
 
     #[test]
     fn elements_are_cloned_visible() {
         let template = Node { children: vec![Node { name: "button".into(), visible: false, ..Node::default() }], ..Node::default() };
-        let style = WiredStyle::new(&template);
+        let style = WiredStyle::new(StyleKind::Illumina, &template);
         let button = style.button();
         assert!(button.visible);
         assert_eq!(&*button.name, "button");

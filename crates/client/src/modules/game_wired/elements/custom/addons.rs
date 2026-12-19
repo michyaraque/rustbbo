@@ -26,7 +26,7 @@ impl Logic for ConditionEvaluation {
             items.push(item);
         }
         let mode = form.add(Control::Radio(Radio::grid(items, 1)));
-        form.blocks.extend([usage_info("wiredfurni.params.cond_eval.note"), section(p("eval_mode"), Block::Control(mode))]);
+        form.blocks.extend([usage_info(form, "wiredfurni.params.cond_eval.note"), section(p("eval_mode"), Block::Control(mode))]);
         Self { mode, compares }
     }
 
@@ -161,7 +161,7 @@ const SHARING_CATEGORIES: [&str; 3] = ["text_connectors", "subvariable_creators"
 fn sharing_categories(form: &mut Form, usage: &str) -> ControlId {
     let options = SHARING_CATEGORIES.iter().enumerate().map(|(i, c)| (i as i32, p(&format!("variables.addon_sharing.{c}")))).collect();
     let categories = checks(form, options);
-    form.blocks.extend([usage_info(usage), section(p("variables.addon_sharing.categories"), Block::Control(categories))]);
+    form.blocks.extend([usage_info(form, usage), section(p("variables.addon_sharing.categories"), Block::Control(categories))]);
     categories
 }
 
@@ -204,7 +204,7 @@ impl Logic for AddonShare {
     fn build(form: &mut Form) -> Self {
         let categories = sharing_categories(form, "wiredfurni.params.variables.addon_share.usage_info");
         let synchronize = form.add(Control::Button(p("variables.addon_share.synchronize")));
-        let padded = super::super::super::form::List::vertical(vec![Block::Control(synchronize)]).padded(super::super::super::style::SECTION_LEFT_RIGHT_MARGIN);
+        let padded = super::super::super::form::List::vertical(vec![Block::Control(synchronize)]).padded(form.metrics().section_left_right_margin);
         form.blocks.push(Block::List(padded));
         Self { categories, synchronize }
     }

@@ -25,7 +25,6 @@ pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
 use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
-use super::super::style::NAMED_INPUT_OFFSET;
 use crate::wired_varpick::History;
 
 pub struct Def<'a> {
@@ -345,7 +344,7 @@ pub fn number(form: &mut Form, n: NumberInput) -> ControlId {
 
 pub fn named_number(form: &mut Form, n: NumberInput, name: &str) -> (ControlId, Block) {
     let id = number(form, n);
-    let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key(name)) };
+    let label = Text { y: form.metrics().named_input_offset, ..Text::stretch(Caption::key(name)) };
     (id, Block::List(List::line(vec![Block::Text(label), Block::Control(id)])))
 }
 
@@ -369,8 +368,8 @@ pub fn set_avatar(form: &mut Form, id: ControlId, figure: &str) {
     }
 }
 
-pub fn usage_info(key: &str) -> Block {
-    let text = super::super::form::Text::multiline(Caption::key(key)).colored(super::super::style::SOFT_TEXT_COLOR);
+pub fn usage_info(form: &Form, key: &str) -> Block {
+    let text = super::super::form::Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
     section(p("general_box_info"), Block::Text(text))
 }
 

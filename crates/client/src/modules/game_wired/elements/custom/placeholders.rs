@@ -2,7 +2,6 @@ use ui::layout::Node;
 
 use super::super::super::controls::TextInput;
 use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Radio, RadioItem, Text, collapsible, section};
-use super::super::super::style::{NAMED_INPUT_OFFSET, YELLOW_TEXT_COLOR};
 use super::{Def, Logic, Request, p, radio, radio_value, set_radio, usage_info};
 use crate::wired_variables::NO_VARIABLE_ID;
 use crate::wired_varpick::{History, PickFilter, VariablePicker};
@@ -18,12 +17,12 @@ fn normalized(name: &str) -> String {
     name.split(' ').collect::<Vec<_>>().join("_").to_lowercase()
 }
 
-fn preview(prefix: &str, name: &str) -> Caption {
+fn preview(yellow: u32, prefix: &str, name: &str) -> Caption {
     Caption::Replaced {
         key: PREVIEW_KEY.into(),
         replacements: vec![
             ("%placeholder%".into(), format!("{prefix}({})", name.to_lowercase())),
-            ("#ffffaa".into(), format!("#{YELLOW_TEXT_COLOR:06x}")),
+            ("#ffffaa".into(), format!("#{yellow:06x}")),
         ],
     }
 }
@@ -40,7 +39,7 @@ impl PlaceholderName {
         let mut input = TextInput::new(NAME_LENGTH);
         input.restrict = Some(NAME_RESTRICT);
         let input = form.add(Control::Input(input));
-        let text = Text { html: true, lines: Some(PREVIEW_LINES), ..Text::multiline(preview(prefix, "")) };
+        let text = Text { html: true, lines: Some(PREVIEW_LINES), ..Text::multiline(preview(form.metrics().yellow_text_color, prefix, "")) };
         let index = form.blocks.len();
         form.blocks.push(section(title, Block::List(List::vertical(vec![Block::Control(input), Block::Text(text)]))));
         Self { input, index, prefix }
@@ -59,6 +58,7 @@ impl PlaceholderName {
 
     fn refresh(&self, form: &mut Form) {
         let name = self.name(form);
+        let yellow = form.metrics().yellow_text_color;
         if let Some(t) = form.input_mut(self.input)
             && t.text != name
         {
@@ -68,7 +68,7 @@ impl PlaceholderName {
             && let Block::List(l) = s.child.as_mut()
             && let Some(Block::Text(t)) = l.items.get_mut(1)
         {
-            t.caption = preview(self.prefix, &name);
+            t.caption = preview(yellow, self.prefix, &name);
         }
     }
 }
@@ -85,7 +85,7 @@ impl PlaceholderType {
         let mut input = TextInput::new(DELIMITER_LENGTH);
         input.width = Some(DELIMITER_WIDTH);
         let delimiter = form.add(Control::Input(input));
-        let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(p("texts.select_delimiter")) };
+        let label = Text { y: form.metrics().named_input_offset, ..Text::stretch(p("texts.select_delimiter")) };
         let named = Block::List(List::line(vec![Block::Text(label), Block::Control(delimiter)]));
         let mut multiple = RadioItem::text(1, p(&format!("texts.placeholder_type.{kind}2")));
         multiple.under = Some(named);
@@ -258,7 +258,7 @@ pub struct ChestItemTypeScanner {
 
 impl Logic for ChestItemTypeScanner {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info("wiredfurni.params.chest_item_type_scanner.info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.chest_item_type_scanner.info"));
         let picker = picker(form);
         form.blocks.push(section(p("variables.variable_selection"), Block::Control(picker)));
         let mode = radio(form, &[(0, p("chest_item_type_scanner.0")), (1, p("chest_item_type_scanner.1"))], 1);

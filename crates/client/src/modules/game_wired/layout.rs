@@ -21,6 +21,8 @@ pub trait Env {
 pub(super) const AVATAR_VIEW: &str = "avatar_image_view";
 
 const HEADER_BG: &str = "wired_header_bg";
+const INNER_BORDER: &str = "inner_border";
+const INNER_BORDER_PADDING: (i32, i32) = (9, 8);
 const CONTENT: &str = "_CONTENT";
 const SCALER: &str = "_SCALER";
 
@@ -68,6 +70,7 @@ pub struct Layouter<'a, E: Env> {
     pub(super) enabled: Vec<ControlId>,
     pub glows: Vec<IconGlow>,
     pub headers: Vec<(ControlId, Node)>,
+    no_splitter: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -80,7 +83,7 @@ pub struct IconGlow {
 impl<'a, E: Env> Layouter<'a, E> {
     pub fn new(style: WiredStyle<'a>, env: &'a mut E, form: &'a Form, focus: Option<ControlId>) -> Self {
         let enabled = form.enabled_controls();
-        Self { style, env, form, focus, enabled, glows: Vec::new(), headers: Vec::new() }
+        Self { style, env, form, focus, enabled, glows: Vec::new(), headers: Vec::new(), no_splitter: false }
     }
 
     pub fn localize(&self, caption: &Caption) -> String {
@@ -186,7 +189,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             },
             Block::List(l) if !l.vertical => {
                 let widths = l.items.iter().map(|i| self.static_width(i)).collect::<Option<Vec<i32>>>()?;
-                let spacing = l.spacing.unwrap_or(s::GENERIC_VERTICAL_SPACING);
+                let spacing = l.spacing.unwrap_or(self.style.m.generic_vertical_spacing);
                 Some(widths.iter().sum::<i32>() + spacing * (widths.len() as i32 - 1).max(0))
             }
             _ => None,
@@ -217,13 +220,13 @@ impl<'a, E: Env> Layouter<'a, E> {
         if l.vertical {
             let inner = e - 2 * l.padding;
             let mut items: Vec<Node> = l.items.iter().map(|b| self.block(b, inner)).collect();
-            let h = stack(&mut items, l.spacing.unwrap_or(s::GENERIC_HORIZONTAL_SPACING));
+            let h = stack(&mut items, l.spacing.unwrap_or(self.style.m.generic_horizontal_spacing));
             for item in &mut items {
                 item.rect.x += l.padding;
             }
             return container(e, h, items);
         }
-        let spacing = l.spacing.unwrap_or(s::GENERIC_VERTICAL_SPACING);
+        let spacing = l.spacing.unwrap_or(self.style.m.generic_vertical_spacing);
         let statics: Vec<Option<i32>> = l.items.iter().map(|b| self.static_width(b)).collect();
         let all_static = statics.iter().all(Option::is_some);
         let total = if all_static { statics.iter().flatten().sum::<i32>() + spacing * (statics.len() as i32 - 1).max(0) } else { e };
@@ -254,21 +257,12 @@ impl<'a, E: Env> Layouter<'a, E> {
         let [left, top, right, bottom] = margins(&frame);
         let width = (frame.rect.w as f32 * width_modifier) as i32;
         let inner = width - left - right;
-        let mut items = Vec::new();
-        let mut header_height = None;
         let shown: Vec<&Block> = blocks.iter().filter(|b| !self.form.is_hidden(b)).collect();
-        for (i, block) in shown.iter().enumerate() {
-            let node = self.block(block, inner);
-            if matches!(block, Block::Header { .. }) {
-                header_height = Some(node.rect.h);
-            }
-            items.push(node);
-            if i + 1 < shown.len() {
-                items.push(container(inner, s::SECTION_SPACING, Vec::new()));
-            }
-        }
-        let height = stack(&mut items, 0);
-        frame.color = Some(s::FRAME_COLOR);
+        let (mut items, header_height) =
+            if self.style.m.use_inner_border { self.inner_border_items(&shown, inner) } else { self.spaced_items(&shown, inner) };
+        let spacing = if self.style.m.use_inner_border { self.style.m.generic_horizontal_spacing } else { 0 };
+        let height = stack(&mut items, spacing);
+        frame.color = Some(self.style.m.frame_color);
         let scalable = frame.params & (SCALE_TARGET | H_SCALE_TRIGGER | V_SCALE_TRIGGER) != 0;
         if let Some(scaler) = frame.find_tag_mut(SCALER) {
             scaler.visible = scalable;
@@ -279,9 +273,71 @@ impl<'a, E: Env> Layouter<'a, E> {
             content.children = vec![container(inner, height, items)];
         }
         if let (Some(bg), Some(h)) = (frame.find_tag_mut(HEADER_BG), header_height) {
-            bg.rect.h = h + top + s::SECTION_SPACING;
+            bg.rect.h = h + top + self.style.m.section_spacing;
         }
         frame
+    }
+
+    fn spaced_items(&mut self, shown: &[&Block], inner: i32) -> (Vec<Node>, Option<i32>) {
+        let mut items = Vec::new();
+        let mut header_height = None;
+        for (i, block) in shown.iter().enumerate() {
+            let node = self.block(block, inner);
+            if matches!(block, Block::Header { .. }) {
+                header_height = Some(node.rect.h);
+            }
+            items.push(node);
+            if i + 1 < shown.len() {
+                items.push(container(inner, self.style.m.section_spacing, Vec::new()));
+            }
+        }
+        (items, header_height)
+    }
+
+    fn inner_border_items(&mut self, shown: &[&Block], inner: i32) -> (Vec<Node>, Option<i32>) {
+        let header = shown.iter().position(|b| matches!(b, Block::Header { .. }));
+        let footer = shown.iter().position(|b| matches!(b, Block::Footer { .. })).unwrap_or(shown.len());
+        let body_start = header.map_or(shown.len(), |h| h + 1).min(footer);
+        let mut items = Vec::new();
+        let mut header_height = None;
+        for block in &shown[..body_start] {
+            let node = self.block(block, inner);
+            if matches!(block, Block::Header { .. }) {
+                header_height = Some(node.rect.h);
+            }
+            items.push(node);
+        }
+        if footer < shown.len() {
+            let (left, top) = (INNER_BORDER_PADDING.0, INNER_BORDER_PADDING.1);
+            let width = inner - 2 * left;
+            let mut body = Vec::new();
+            for (i, block) in shown[body_start..footer].iter().enumerate() {
+                if i > 0 {
+                    body.push(container(width, self.style.m.section_spacing, Vec::new()));
+                }
+                self.no_splitter = i == 0;
+                body.push(self.block(block, width));
+                self.no_splitter = false;
+            }
+            let body_h = stack(&mut body, 0);
+            let mut list = container(width, body_h, body);
+            list.background = true;
+            list.color = Some(self.style.m.background_color);
+            let mut border = self.style.element(INNER_BORDER);
+            border.resize(inner, body_h + 2 * top);
+            border.children.push(at(list, left, top));
+            items.push(border);
+            for block in &shown[footer..] {
+                self.no_splitter = matches!(block, Block::Footer { .. });
+                items.push(self.block(block, inner));
+                self.no_splitter = false;
+            }
+        } else {
+            for block in &shown[body_start..] {
+                items.push(self.block(block, inner));
+            }
+        }
+        (items, header_height)
     }
 
     pub(super) fn block(&mut self, block: &Block, e: i32) -> Node {
@@ -297,7 +353,7 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn block_node(&mut self, block: &Block, e: i32) -> Node {
         match block {
-            Block::Header { name, button, sources } => self.header(name, button.as_ref(), *sources, e),
+            Block::Header { name, key, button, sources } => self.header(name, key, button.as_ref(), *sources, e),
             Block::Section(section) => self.section(section, e),
             Block::Text(t) => {
                 let caption = self.localize(&t.caption);
@@ -320,12 +376,11 @@ impl<'a, E: Env> Layouter<'a, E> {
         container(e, h, vec![node])
     }
 
-    fn header(&mut self, name: &str, button: Option<&HeaderButton>, sources: Option<ControlId>, e: i32) -> Node {
+    fn illumina_title(&mut self, name: &str, inner: i32) -> (Node, i32) {
         let (top, bottom) = name_parts(name);
-        let inner = e - s::HEADER_MARGIN * 2;
         let small = Text { font_size: Some(s::HEADER_TOP_FONT_SIZE), bold: true, ..Text::multiline(Caption::Raw(String::new())) };
         let large = Text {
-            font_size: Some(s::HEADER_NAME_FONT_SIZE),
+            font_size: Some(self.style.m.header_name_font_size),
             color: Some(s::HEADER_NAME_COLOR),
             bold: true,
             ..Text::multiline(Caption::Raw(String::new()))
@@ -334,6 +389,26 @@ impl<'a, E: Env> Layouter<'a, E> {
             vec![container(0, s::HEADER_NAME_TOP_SPACING, Vec::new()), self.text(&small, &top, inner), self.text(&large, &bottom, inner)];
         let names_height = stack(&mut names, s::HEADER_NAME_SPACING);
         let names = at(container(inner, names_height, names), s::HEADER_NAME_X, 0);
+        (names, names_height)
+    }
+
+    fn volter_title(&mut self, name: &str, key: &str, inner: i32) -> (Node, i32) {
+        let asset = format!("wired_type_icons_icon_{key}");
+        let (w, h) = self.env.image_size(&asset).unwrap_or((0, 0));
+        let mut icon = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
+        icon.vars.insert("asset_uri".into(), asset.into());
+        let spacing = self.style.m.generic_vertical_spacing;
+        let title = Text { font_size: Some(self.style.m.header_name_font_size), bold: true, ..Text::multiline(Caption::Raw(String::new())) };
+        let text = self.text(&title, name, inner - w - spacing);
+        let height = h.max(text.rect.h);
+        let mut items = vec![icon, text];
+        row(&mut items, spacing);
+        (container(inner, height, items), height)
+    }
+
+    fn header(&mut self, name: &str, key: &str, button: Option<&HeaderButton>, sources: Option<ControlId>, e: i32) -> Node {
+        let inner = e - self.style.m.header_margin * 2;
+        let (names, names_height) = if self.style.m.volter { self.volter_title(name, key, inner) } else { self.illumina_title(name, inner) };
         let top = match sources.map(|id| self.source_selector(id, Hit::Source)) {
             Some(mut selector) => {
                 let sw = selector.rect.w;
@@ -341,7 +416,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 selector.rect.x = inner - sw;
                 selector.rect.y = (h - selector.rect.h) / 2;
                 let mut names = names;
-                names.rect.w = inner - sw - s::GENERIC_VERTICAL_SPACING;
+                names.rect.w = inner - sw - self.style.m.generic_vertical_spacing;
                 names.rect.y = (h - names_height) / 2;
                 container(inner, h, vec![names, selector])
             }
@@ -359,28 +434,29 @@ impl<'a, E: Env> Layouter<'a, E> {
             let h = textual.rect.h;
             items.push(container(inner, h, vec![at(textual, x, 0)]));
         }
-        let lowest = stack(&mut items, s::GENERIC_HORIZONTAL_SPACING);
-        let bottom_margin = if button.is_some() { s::HEADER_BOTTOM_MARGIN_WITH_LINK } else { s::HEADER_MARGIN };
-        let list = at(container(inner, lowest, items), s::HEADER_MARGIN, s::HEADER_MARGIN);
-        container(e, lowest + s::HEADER_MARGIN + bottom_margin, vec![list])
+        let lowest = stack(&mut items, self.style.m.generic_horizontal_spacing);
+        let bottom_margin = if button.is_some() { self.style.m.header_bottom_margin_with_link } else { self.style.m.header_margin };
+        let list = at(container(inner, lowest, items), self.style.m.header_margin, self.style.m.header_margin);
+        container(e, lowest + self.style.m.header_margin + bottom_margin, vec![list])
     }
 
     fn footer(&mut self, save_disabled: bool, e: i32) -> Node {
         let mut splitter = self.style.splitter();
         splitter.resize(e, splitter.rect.h);
-        let inner = e - s::SECTION_LEFT_RIGHT_MARGIN * 2;
-        let each = (inner - s::BUTTON_ROW_SPACING) / 2;
-        let rest = inner - s::BUTTON_ROW_SPACING - each * 2;
+        splitter.visible = !std::mem::take(&mut self.no_splitter);
+        let inner = e - self.style.m.section_left_right_margin * 2;
+        let each = (inner - self.style.m.button_row_spacing) / 2;
+        let rest = inner - self.style.m.button_row_spacing - each * 2;
         let mut save = self.button(Hit::Save, "wiredfurni.ready", each);
         if save_disabled {
             save.state = State::Disabled;
         }
         let cancel = self.button(Hit::Cancel, "cancel", each + rest);
         let mut buttons = vec![save, cancel];
-        let right = row(&mut buttons, s::BUTTON_ROW_SPACING);
+        let right = row(&mut buttons, self.style.m.button_row_spacing);
         let h = buttons.iter().map(|b| b.rect.h).max().unwrap_or(0);
-        let mut items = vec![splitter, at(container(right, h, buttons), s::SECTION_LEFT_RIGHT_MARGIN, 0)];
-        let height = stack(&mut items, s::SECTION_SPACING);
+        let mut items = vec![splitter, at(container(right, h, buttons), self.style.m.section_left_right_margin, 0)];
+        let height = stack(&mut items, self.style.m.section_spacing);
         container(e, height, items)
     }
 
@@ -397,14 +473,15 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     fn section(&mut self, sec: &Section, e: i32) -> Node {
-        let t = e - 2 * s::SECTION_LEFT_RIGHT_MARGIN;
+        let t = e - 2 * self.style.m.section_left_right_margin;
         let mut splitter = self.style.splitter();
         splitter.resize(e, splitter.rect.h);
-        splitter.visible = sec.splitter;
+        splitter.visible = sec.splitter && !self.no_splitter;
+        self.no_splitter = false;
         let collapsed = sec.expand.is_some_and(|id| !self.form.expanded(id));
         let child = if collapsed { None } else { Some(self.block(&sec.child, t)) };
         let mut right: Vec<Node> = sec.right.iter().map(|o| self.header_option(o)).collect();
-        let right_w = row(&mut right, s::GENERIC_HORIZONTAL_SPACING);
+        let right_w = row(&mut right, self.style.m.generic_horizontal_spacing);
         let r = right.iter().map(|n| n.rect.y + n.rect.h).max().unwrap_or(0);
         let right_list = at(container(right_w, r, right), t - right_w, 0);
         let caption = match &sec.title {
@@ -424,20 +501,20 @@ impl<'a, E: Env> Layouter<'a, E> {
             }
             None => {
                 let multiline = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) };
-                let title = at(self.text(&multiline, &caption, t - right_w - s::GENERIC_HORIZONTAL_SPACING), 0, sec.title_y_offset);
+                let title = at(self.text(&multiline, &caption, t - right_w - self.style.m.generic_horizontal_spacing), 0, sec.title_y_offset);
                 let a = title.rect.h;
                 left_items.push(title);
                 a
             }
         };
-        let left_w = row(&mut left_items, s::GENERIC_HORIZONTAL_SPACING);
+        let left_w = row(&mut left_items, self.style.m.generic_horizontal_spacing);
         let mut header = container(t, r.max(a), vec![container(left_w, a, left_items), right_list]);
         header.visible = sec.header;
         let mut content = vec![header];
         content.extend(child);
-        let content_h = stack(&mut content, s::SECTION_SPACING);
-        let mut items = vec![splitter, at(container(t, content_h, content), s::SECTION_LEFT_RIGHT_MARGIN, 0)];
-        let height = stack(&mut items, s::SECTION_SPACING);
+        let content_h = stack(&mut content, self.style.m.section_spacing);
+        let mut items = vec![splitter, at(container(t, content_h, content), self.style.m.section_left_right_margin, 0)];
+        let height = stack(&mut items, self.style.m.section_spacing);
         container(e, height, items)
     }
 
@@ -460,7 +537,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             HeaderOption::DelayMode(id) => {
                 let Some(delay) = self.form.delay(id) else { return Node::default() };
                 let mut button = self.style.mini_button();
-                let asset = s::asset_full_name(delay.mode.asset(), |n| self.env.has_asset(n));
+                let asset = s::asset_full_name(self.style.kind, delay.mode.asset(), |n| self.env.has_asset(n));
                 if let Some(click) = button.find_mut("mini_button_click") {
                     click.name = Hit::Mode(id).name().into();
                     click.color = Some(0xFFFFFF);

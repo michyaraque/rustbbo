@@ -37,7 +37,7 @@ pub struct UserWalkToFurni;
 
 impl Logic for UserWalkToFurni {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info("wiredfurni.params.user_walk_to_furni.usage_info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.user_walk_to_furni.usage_info"));
         Self
     }
 
@@ -56,7 +56,7 @@ pub struct MoveTowards {
 
 impl Logic for MoveTowards {
     fn build(form: &mut Form) -> Self {
-        form.blocks.push(usage_info("wiredfurni.params.move_towards.usage_info"));
+        form.blocks.push(usage_info(form, "wiredfurni.params.move_towards.usage_info"));
         let (tiles, row) = named_number(form, NumberInput::new(1, 1, 100, 45, 0, false), "wiredfurni.params.move_towards.tiles");
         let open = form.add(Control::Expand(false));
         form.blocks.push(collapsible(p("move_towards.distance"), row, open));
@@ -82,7 +82,7 @@ impl Logic for SetSandboxUserEffect {
     fn build(form: &mut Form) -> Self {
         let effect = number(form, NumberInput::new(0, 0, i32::MAX, 45, 0, false));
         form.blocks.extend([
-            usage_info("wiredfurni.params.user_effect.sandbox_usage_info"),
+            usage_info(form, "wiredfurni.params.user_effect.sandbox_usage_info"),
             section(p("give_effect.id"), Block::Control(effect)),
         ]);
         Self { effect }
@@ -106,7 +106,7 @@ impl EffectSelection {
     fn build(form: &mut Form, usage: Option<&str>) -> Self {
         let effect = dropdown(form, Vec::new());
         if let Some(key) = usage {
-            form.blocks.push(usage_info(key));
+            form.blocks.push(usage_info(form, key));
         }
         form.blocks.push(section(p("user_effect.selection"), Block::Control(effect)));
         Self { effect }

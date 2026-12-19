@@ -39,6 +39,7 @@ use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, To
 use crate::notification::{Notification, NotificationIcon, NotificationStyle};
 
 const NAME: &str = "game_wired_menu";
+const UI_PICKER_ENABLED: &str = "wired.ui_picker_enabled";
 const NOTIFICATION_ICON: &str = "icon_wired_notification_png";
 const ERROR_ICON: &str = "icon_wired_error_png";
 
@@ -147,6 +148,7 @@ pub struct WiredMenu {
     view: Option<View>,
     zone: jiff::tz::TimeZone,
     play_test: bool,
+    style: crate::modules::game_wired::style::Preference,
     logs: logs::RoomLogs,
     owners: owners::VariableOwners,
     holder: Option<holder::HolderView>,
@@ -166,6 +168,7 @@ impl Default for WiredMenu {
             view: None,
             zone: jiff::tz::TimeZone::system(),
             play_test: false,
+            style: Default::default(),
             logs: logs::RoomLogs::default(),
             owners: owners::VariableOwners::default(),
             holder: None,
@@ -339,7 +342,14 @@ impl WiredMenu {
         }
     }
 
+    fn set_ui_style(&mut self, ctx: &mut Ctx, ui_style: &str) {
+        let picker = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, UI_PICKER_ENABLED));
+        self.style.set(ui_style, picker);
+        ctx.state.wired_style = self.style.preferred;
+    }
+
     fn apply_preferences(&mut self, ctx: &mut Ctx, p: WiredPreferences) {
+        self.set_ui_style(ctx, &p.ui_style);
         ctx.state.preferences.wired = p.clone();
         ctx.emit(Event::WiredMenuButtonChanged);
         ctx.send("WiredSetPreferences", |w| p.write(w));
@@ -376,6 +386,7 @@ impl Module<Client> for WiredMenu {
             "AccountPreferences" => {
                 if let Ok(p) = proto::messages::parse_account_preferences(r) {
                     self.play_test = p.wired.play_test;
+                    self.set_ui_style(ctx, &p.wired.ui_style);
                 }
             }
             "YouAreController" => {

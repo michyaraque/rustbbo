@@ -3,7 +3,6 @@ use ui::edit::TextFilter;
 use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, input, p, radio, radio_value, set_checked, set_dropdown, set_radio, set_text, text};
 use crate::modules::game_wired::controls::TextInput;
 use crate::modules::game_wired::form::{AssetButton, Block, Caption, Control, ControlId, Form, List, Text, collapsible, keyed, section};
-use crate::modules::game_wired::style::SOFT_TEXT_COLOR;
 
 const POPOUT_ASSET: &str = "message_editor_popout";
 const POPOUT_TOOLTIP: &str = "wiredfurni.params.message_editor.open.tooltip";
@@ -83,7 +82,7 @@ fn collapsed(form: &mut Form, title: Caption, child: Block) -> Block {
 }
 
 fn usage_info(form: &mut Form, key: &str) -> Block {
-    let info = Text::multiline(Caption::key(key)).colored(SOFT_TEXT_COLOR);
+    let info = Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
     collapsed(form, p("general_box_info"), Block::Text(info))
 }
 

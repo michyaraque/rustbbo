@@ -198,6 +198,15 @@ const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
 const QUESTING_LIBRARY: &str = "image.library.questing.url";
 const QUESTING_LIBRARY_REF: &str = "${image.library.questing.url}";
 
+pub struct WiredStyleLayouts {
+    pub volter: Layout,
+    pub illumina: Layout,
+    pub volter_yellow: Layout,
+    pub volter_blue: Layout,
+    pub volter_green: Layout,
+    pub ubuntu: Layout,
+}
+
 pub struct AchievementLayouts {
     pub window: Layout,
     pub category: Layout,
@@ -358,7 +367,7 @@ pub struct UiContent {
     pub style_cell: Layout,
     pub font_cell: Layout,
     pub achievements: AchievementLayouts,
-    pub wired_style: Layout,
+    pub wired_styles: WiredStyleLayouts,
     pub wired_value_icons: Layout,
     pub wired_menu: crate::layouts::WiredMenuLayouts,
     pub friend_list: FriendListLayouts,
@@ -515,7 +524,14 @@ impl UiContent {
             achievement: parse(8, "Achievement")?,
             progress_bar: parse(8, "ProgressBar")?,
         };
-        let wired_style = parse(10, "wired_style_illumina_xml")?;
+        let wired_styles = WiredStyleLayouts {
+            volter: parse(10, "wired_style_volter_xml")?,
+            illumina: parse(10, "wired_style_illumina_xml")?,
+            volter_yellow: parse(10, "wired_style_volter_yellow_xml")?,
+            volter_blue: parse(10, "wired_style_volter_blue_xml")?,
+            volter_green: parse(10, "wired_style_volter_green_xml")?,
+            ubuntu: parse(10, "wired_style_ubuntu_xml")?,
+        };
         let wired_value_icons = parse(10, "value_or_variable_input_icons_xml")?;
         let wired_menu = crate::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
         let friend_list = FriendListLayouts {
@@ -614,7 +630,7 @@ impl UiContent {
             style_cell,
             font_cell,
             achievements,
-            wired_style,
+            wired_styles,
             wired_value_icons,
             wired_menu,
             friend_list,

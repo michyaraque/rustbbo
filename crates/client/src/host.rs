@@ -315,6 +315,7 @@ pub struct State {
     pub holder_highlights: crate::holder_highlight::HolderHighlights,
     pub wired_effects: crate::wired_effects::WiredEffects,
     pub wired_environment: proto::messages::WiredEnvironment,
+    pub wired_style: crate::modules::game_wired::style::StyleKind,
     pub compositions: crate::engine::compose::Compositions,
     pub furni_labels: crate::furni_labels::FurniLabels,
     pub area_selection: crate::area_selection::AreaSelection,
