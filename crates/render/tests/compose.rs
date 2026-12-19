@@ -1,4 +1,4 @@
-use render::{ComposeKind, Composite, OuterGlow, Quad, headless};
+use render::{ComposeKind, Composite, GlowFilter, OuterGlow, Quad, headless};
 
 const SIZE: usize = 16;
 const PAD: usize = 6;
@@ -75,4 +75,56 @@ fn image_composition_keeps_the_sprite_pixels() {
     let img = r.render_to_rgba((4, 4), 1, &list);
     assert_eq!(&img[(4 + 1) * 4..(4 + 1) * 4 + 3], &[10, 20, 30]);
     assert_eq!(&img[0..3], &[0, 0, 0]);
+}
+
+fn quantize(v: f64) -> f64 {
+    (v * 255.0).round() / 255.0
+}
+
+fn glow_pass(source: &[[f64; 4]], f: &GlowFilter) -> Vec<[f64; 4]> {
+    let mut alpha: Vec<f64> = source.iter().map(|p| p[3]).collect();
+    for _ in 0..f.quality {
+        alpha = box_blur(&box_blur(&alpha, true), false);
+    }
+    let rgb = [((f.color >> 16) & 255) as f64 / 255.0, ((f.color >> 8) & 255) as f64 / 255.0, (f.color & 255) as f64 / 255.0];
+    source
+        .iter()
+        .zip(&alpha)
+        .map(|(src, &b)| {
+            let amount = f.alpha * (if f.inner { 1.0 - b } else { b } * f.strength).clamp(0.0, 1.0);
+            let glow = [rgb[0] * amount, rgb[1] * amount, rgb[2] * amount, amount];
+            let out: [f64; 4] = std::array::from_fn(|c| if f.inner { glow[c] * src[3] + src[c] * (1.0 - amount) } else { glow[c] * (1.0 - src[3]) + src[c] });
+            out.map(quantize)
+        })
+        .collect()
+}
+
+#[test]
+fn chained_glow_filters_feed_each_result_into_the_next() {
+    let Some(mut r) = headless() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let color = [90u8, 160, 30, 255];
+    let bytes = color.repeat(SQUARE * SQUARE);
+    let sprite = r.upload(SQUARE as u32, SQUARE as u32, &bytes).unwrap();
+    let source = [Quad::sprite(sprite.rect, PAD as f32, PAD as f32, false)];
+    let outer = GlowFilter { color: 0xFF0000, alpha: 0.7, blur_x: BLUR, blur_y: BLUR, strength: STRENGTH, quality: 2, inner: false, knockout: false };
+    let inner = GlowFilter { color: 0x0000FF, alpha: 0.5, blur_x: BLUR, blur_y: BLUR, strength: 1.0, quality: 1, inner: true, knockout: false };
+    let job = Composite { width: SIZE as u32, height: SIZE as u32, quads: &source, kind: ComposeKind::Filters([Some(outer), Some(inner)]) };
+    let composed = r.compose(&job).unwrap();
+    let mut list = render::DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    let img = r.render_to_rgba((SIZE as u32, SIZE as u32), 1, &list);
+    let inside = |i: usize| (PAD..PAD + SQUARE).contains(&(i % SIZE)) && (PAD..PAD + SQUARE).contains(&(i / SIZE));
+    let start: Vec<[f64; 4]> =
+        (0..SIZE * SIZE).map(|i| if inside(i) { color.map(|c| c as f64 / 255.0) } else { [0.0; 4] }).collect();
+    let want = glow_pass(&glow_pass(&start, &outer), &inner);
+    for (i, w) in want.iter().enumerate() {
+        for c in 0..3 {
+            let expected = (w[c] * 255.0).round() as i32;
+            let got = img[i * 4 + c] as i32;
+            assert!((got - expected).abs() <= 1, "pixel {},{} channel {c}: {got} vs {expected}", i % SIZE, i / SIZE);
+        }
+    }
 }
