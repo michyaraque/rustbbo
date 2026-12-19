@@ -1,15 +1,19 @@
 use assets::gamedata::{FurniType, Furnidata};
-use proto::messages::{InventoryItem, StuffData};
+use proto::messages::{InventoryItem, StuffData, StuffValues};
 
 use super::room::{DemoRoom, Furni, Sink};
+use super::special::Stuff;
 
-const STOCK: [(&str, usize); 14] = [
+const STOCK: [(&str, usize); 7] = [
     ("chair_norja*4", 3),
     ("table_norja_med*3", 1),
     ("plant_big_cactus", 2),
     ("rare_dragonlamp*8", 1),
     ("bed_polyfon*2", 1),
     ("chair_norja*2", 2),
+    ("classic1_pillar", 1),
+];
+const GUILD_STOCK: [(&str, usize); 7] = [
     ("gld_pennant", 1),
     ("gld_gate", 1),
     ("gld_badgewall_tall", 1),
@@ -17,8 +21,8 @@ const STOCK: [(&str, usize); 14] = [
     ("gld_hangflag1", 1),
     ("gld_hangflag2", 1),
     ("army_c15_groupflag", 1),
-    ("classic1_pillar", 1),
 ];
+const GUILD_VALUES: [&str; 5] = ["0", "7", "b01014s01024", "FFD601", "E8E8E8"];
 const WALL_STOCK: [(&str, usize); 3] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2)];
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
 const RECYCLABLE: [&str; 2] = ["chair_norja*4", "plant_big_cactus"];
@@ -30,27 +34,40 @@ pub struct Stocked {
     pub id: i32,
     pub kind: FurniType,
     pub wall: bool,
+    pub guild: bool,
 }
 
 pub fn initial(furnidata: &Furnidata) -> Vec<Stocked> {
-    let floor = STOCK.iter().filter_map(|&(class, n)| furnidata.find_floor(class).map(|f| (f.clone(), n, false)));
-    let wall = WALL_STOCK.iter().filter_map(|&(class, n)| furnidata.find_wall(class).map(|f| (f.clone(), n, true)));
+    let floor = STOCK.iter().filter_map(|&(class, n)| furnidata.find_floor(class).map(|f| (f.clone(), n, false, false)));
+    let guild = GUILD_STOCK.iter().filter_map(|&(class, n)| furnidata.find_floor(class).map(|f| (f.clone(), n, false, true)));
+    let wall = WALL_STOCK.iter().filter_map(|&(class, n)| furnidata.find_wall(class).map(|f| (f.clone(), n, true, false)));
     floor
+        .chain(guild)
         .chain(wall)
-        .flat_map(|(f, n, wall)| std::iter::repeat_n((f, wall), n))
+        .flat_map(|(f, n, wall, guild)| std::iter::repeat_n((f, wall, guild), n))
         .enumerate()
-        .map(|(i, (kind, wall))| Stocked { id: FIRST_ID + i as i32, kind, wall })
+        .map(|(i, (kind, wall, guild))| Stocked { id: FIRST_ID + i as i32, kind, wall, guild })
         .collect()
 }
 
-fn item(id: i32, f: &FurniType, wall: bool) -> InventoryItem {
+fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
+    let data = StuffData {
+        state: "0".into(),
+        unique_serial: None,
+        chest_name: String::new(),
+        values: if guild {
+            StuffValues::Strings(GUILD_VALUES.iter().map(|value| (*value).to_string()).collect())
+        } else {
+            StuffValues::default()
+        },
+    };
     InventoryItem {
         id,
         wall,
         ref_id: id,
         type_id: f.id,
-        category: 1,
-        data: StuffData { state: "0".into(), unique_serial: None, chest_name: String::new(), values: Default::default() },
+        category: if guild { 17 } else { 1 },
+        data,
         recyclable: RECYCLABLE.contains(&&*f.classname),
         tradeable: !NOT_TRADEABLE.contains(&&*f.classname),
         groupable: true,
@@ -67,18 +84,19 @@ impl DemoRoom {
         out.send("FurniList", |w| {
             w.int(1).int(0).int(self.stock.len() as i32);
             for s in &self.stock {
-                item(s.id, &s.kind, s.wall).write(w);
+                item(s.id, &s.kind, s.wall, s.guild).write(w);
             }
         })
     }
 
     pub fn receive(&mut self, out: &mut impl Sink, kind: &FurniType, wall: bool, count: usize) -> Result<(), String> {
         let first = self.stock.iter().map(|s| s.id + 1).max().unwrap_or(FIRST_ID);
-        let added: Vec<Stocked> = (0..count).map(|i| Stocked { id: first + i as i32, kind: kind.clone(), wall }).collect();
+        let added: Vec<Stocked> =
+            (0..count).map(|i| Stocked { id: first + i as i32, kind: kind.clone(), wall, guild: false }).collect();
         out.send("FurniListAddOrUpdate", |w| {
             w.int(added.len() as i32);
             for s in &added {
-                item(s.id, &s.kind, s.wall).write(w);
+                item(s.id, &s.kind, s.wall, s.guild).write(w);
             }
         })?;
         self.stock.extend(added);
@@ -95,8 +113,12 @@ impl DemoRoom {
         if self.map.get(x, y) < 0 || self.furni.iter().any(|f| f.covers(x, y) && !f.stand) {
             return Ok(());
         }
-        let kind = self.stock.remove(i).kind;
-        let placed = Furni::of(&kind, x, y, self.floor(x, y), dir, "0");
+        let stock = self.stock.remove(i);
+        let kind = stock.kind;
+        let mut placed = Furni::of(&kind, x, y, self.floor(x, y), dir, "0");
+        if stock.guild {
+            placed.stuff = Stuff::Strings(&GUILD_VALUES);
+        }
         self.furni.push(placed);
         let index = self.furni.len() - 1;
         let f = &self.furni[index];

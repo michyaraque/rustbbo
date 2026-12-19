@@ -374,28 +374,65 @@ impl FurniStand {
     }
 
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if let Some(Target::Furni(id)) = self.target {
+            let code = ctx.state.furni.floor.get(&id).and_then(|f| f.visual.guild()).map(|guild| guild.badge.clone());
+            if let Some(code) = code {
+                crate::group_badge::ensure(ctx, &code);
+            }
+        }
         let state = &mut *ctx.state;
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
         self.quads.clear();
-        let look = match self.target {
-            Some(Target::Furni(id)) => state.furni.floor.get(&id).map(|f| FurniLook {
-                class: &f.class,
-                state: f.visual.look().state,
-                color: f.visual.look().color_id,
-            }),
-            Some(Target::WallItem(id)) => state.furni.wall.get(&id).map(|f| FurniLook {
-                class: &f.class,
-                state: f.data.trim().parse().unwrap_or(0),
-                color: color_index(&f.class),
-            }),
-            _ => None,
+        let (look, values, guild, badge) = match self.target {
+            Some(Target::Furni(id)) => match state.furni.floor.get(&id) {
+                Some(f) => {
+                    let guild = f.visual.guild();
+                    let badge = guild.and_then(|guild| {
+                        crate::group_badge::image_for(&state.assets, &state.social, &guild.badge, false)
+                    });
+                    (
+                        Some(FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id }),
+                        Some(&f.object.data.values),
+                        guild.cloned(),
+                        badge,
+                    )
+                }
+                None => (None, None, None, None),
+            },
+            Some(Target::WallItem(id)) => match state.furni.wall.get(&id) {
+                Some(f) => (
+                    Some(FurniLook { class: &f.class, state: f.data.trim().parse().unwrap_or(0), color: color_index(&f.class) }),
+                    None,
+                    None,
+                    None,
+                ),
+                None => (None, None, None, None),
+            },
+            _ => (None, None, None, None),
         };
         if let Some(look) = look {
-            self.images.oriented(&mut state.assets, &boot.gamedata, look, IMAGE_DIRECTION, [0.0, 0.0], &mut self.quads);
+            self.images.oriented_guild(
+                &mut state.assets,
+                &boot.gamedata,
+                look,
+                IMAGE_DIRECTION,
+                values,
+                badge,
+                [0.0, 0.0],
+                &mut self.quads,
+            );
             let oversized = self.images.preview_size().is_some_and(|(w, h)| w > MAX_IMAGE_WIDTH || h > MAX_IMAGE_HEIGHT);
             if self.quads.is_empty() || oversized {
                 self.quads.clear();
-                self.images.icon(&mut state.assets, &boot.gamedata, look.class, look.color, [0.0, 0.0], &mut self.quads);
+                self.images.icon_with(
+                    &mut state.assets,
+                    &boot.gamedata,
+                    look.class,
+                    look.color,
+                    guild.as_ref(),
+                    [0.0, 0.0],
+                    &mut self.quads,
+                );
             }
             let height = if self.quads.is_empty() { BLANK_IMAGE_HEIGHT } else { self.images.preview_size().map_or(BLANK_IMAGE_HEIGHT, |s| s.1) };
             if fit_image(window, height) {

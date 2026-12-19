@@ -170,6 +170,49 @@ fn invisible_layers_vanish_when_the_room_hides_them() {
 const STICKIE: &str = r#"{"logicType":"furniture_stickie","visualizationType":"furniture_stickie","visualizations":[{"size":64,"layerCount":1,"angle":45,
     "directions":{"2":{}},"colors":{"1":{"layers":{"0":{"color":10276607}}},"4":{"layers":{"0":{"color":16776243}}}}}]}"#;
 
+const GUILD: &str = r#"{"logicType":"furniture_guild_customized","visualizationType":"furniture_guild_customized","visualizations":[{"size":64,"layerCount":4,"angle":45,
+    "directions":{"2":{}},"layers":{"1":{"tag":"COLOR1"},"2":{"tag":"COLOR2"},"3":{"tag":"BADGE"}}}]}"#;
+
+const GUILD_ICON: &str = r#"{"logicType":"furniture_guild_customized","visualizationType":"furniture_guild_customized","visualizations":[{"size":1,"layerCount":2,"angle":45,
+    "directions":{"0":{}},"layers":{"0":{"tag":"COLOR1"},"1":{"tag":"COLOR2"}}}]}"#;
+
+#[test]
+fn guild_icons_take_their_colors_from_the_group() {
+    let lib = library(GUILD_ICON, &["flag_icon_a", "flag_icon_b"]);
+    let mut visualizer = super::Visualizer::default();
+    let mut layers = Vec::new();
+    let guild = super::GuildData::from_values(&StuffValues::Strings(vec![
+        "0".into(),
+        "7".into(),
+        "b01014s01024".into(),
+        "FFD601".into(),
+        "E8E8E8".into(),
+    ]));
+    visualizer.icon_layers_with("flag", &lib, 0, Some(&guild), &mut layers);
+    assert_eq!(layers.len(), 2);
+    assert_eq!((layers[0].color, layers[1].color), (0xFFD601, 0xE8E8E8));
+}
+
+#[test]
+fn guild_furni_take_their_colors_and_badge_from_their_stuff_data() {
+    let lib = library(
+        GUILD,
+        &["flag_64_a_2_0", "flag_64_b_2_0", "flag_64_c_2_0", "flag_64_d_2_0", "flag_64_sd_2_0"],
+    );
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 1);
+    vis.receive(0, StuffValues::Strings(vec!["0".into(), "7".into(), "b01014s01024".into(), "FFD601".into(), "E8E8E8".into()]));
+    vis.set_guild_badge_image(Some((39, 39)));
+    vis.update("flag", &lib, 64, 0.0);
+    let layers = vis.layers();
+    assert_eq!((layers[1].color, layers[2].color), (0xFFD601, 0xE8E8E8));
+    assert_eq!((layers[3].external, layers[3].frame.w, layers[3].frame.h), (true, 39, 39));
+    assert_eq!(layers[3].tag, super::SpriteTag::Badge);
+    let mut defaults = FurniVisualization::new(FurniState::new(90, 0, 0), 2);
+    defaults.update("flag", &lib, 64, 0.0);
+    assert_eq!((defaults.layers()[1].color, defaults.layers()[2].color), (0xEE_EE_EE, 0x4B_4B_4B));
+    assert_eq!((defaults.layers()[3].external, defaults.layers()[3].frame.w), (true, 0));
+}
+
 #[test]
 fn stickies_take_their_colour_from_the_item_data() {
     let lib = library(STICKIE, &["note_64_a_2_0"]);

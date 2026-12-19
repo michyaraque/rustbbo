@@ -436,6 +436,20 @@ impl Module<Client> for FurniLayer {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.sync_holes(ctx.state);
+        let mut badges: Vec<Box<str>> = ctx
+            .state
+            .furni
+            .floor
+            .values()
+            .filter_map(|f| f.visual.guild())
+            .filter(|guild| !guild.badge.is_empty())
+            .map(|guild| guild.badge.clone())
+            .collect();
+        badges.sort();
+        badges.dedup();
+        for code in badges {
+            crate::group_badge::ensure(ctx, &code);
+        }
         let ctx_time_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
@@ -455,7 +469,11 @@ impl Module<Client> for FurniLayer {
             if key.is_empty() {
                 continue;
             }
-            let image = branding::branded_image(&mut state.assets, &mut f.visual);
+            let image = if f.visual.guild().is_some() {
+                crate::group_badge::furni_image(&mut state.assets, &state.social, &mut f.visual)
+            } else {
+                branding::branded_image(&mut state.assets, &mut f.visual)
+            };
             let Some(content) = state.assets.furni(&f.class, &boot.gamedata) else {
                 continue;
             };

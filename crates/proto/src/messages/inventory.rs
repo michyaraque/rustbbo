@@ -55,7 +55,7 @@ impl InventoryItem {
 
     pub fn write(&self, w: &mut Writer) {
         w.int(self.id).str(if self.wall { "I" } else { FLOOR }).int(self.ref_id).int(self.type_id).int(self.category);
-        w.int(0).str(&self.data.state);
+        self.data.write(w);
         w.bool(self.recyclable).bool(self.tradeable).bool(self.groupable).bool(self.sellable);
         w.int(self.expires_in).bool(self.rent_started).int(self.flat_id);
         if !self.wall {

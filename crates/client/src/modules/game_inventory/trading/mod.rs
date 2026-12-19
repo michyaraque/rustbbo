@@ -10,6 +10,7 @@ use proto::messages::{
     UnacceptTrading,
 };
 use render::Quad;
+use room::furni::GuildData;
 use ui::layout::Node;
 
 use self::model::{Output, Request, TradeAlert, TradingModel};
@@ -45,8 +46,8 @@ pub struct Trading {
     was_visible: bool,
     pub count: String,
     locked: AHashSet<i32>,
-    icons: AHashMap<(i32, bool), Vec<Quad>>,
-    slots: Vec<(String, (i32, bool))>,
+    icons: AHashMap<(i32, bool, GuildData), Vec<Quad>>,
+    slots: Vec<(String, (i32, bool, GuildData))>,
 }
 
 impl Trading {
@@ -197,7 +198,12 @@ impl super::Inventory {
         view::stack(full);
         self.trading.slots = [(Side::Own, &self.trading.model.own), (Side::Other, &self.trading.model.other)]
             .into_iter()
-            .flat_map(|(side, party)| party.groups.iter().enumerate().map(move |(i, g)| (side.slot(i), (g.type_id, g.wall))))
+            .flat_map(|(side, party)| {
+                party.groups.iter().enumerate().map(move |(i, g)| {
+                    let guild = g.items.first().map_or_else(GuildData::default, |item| GuildData::from_values(&item.data.values));
+                    (side.slot(i), (g.type_id, g.wall, guild))
+                })
+            })
             .collect();
         let slots = &self.trading.slots;
         self.trading.icons.retain(|k, _| slots.iter().any(|(_, s)| s == k));
@@ -252,9 +258,9 @@ impl super::Inventory {
     fn draw_trade_icons(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
-        for &(_, (type_id, wall)) in &self.trading.slots {
+        for &(_, (type_id, wall, ref guild)) in &self.trading.slots {
             let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
-            let key = (type_id, wall);
+            let key = (type_id, wall, guild.clone());
             if self.trading.icons.contains_key(&key) {
                 let loaded = kind.is_some_and(|kind| ctx.state.assets.pin(assets::gamedata::base_class(&kind.classname)));
                 if loaded {
@@ -263,9 +269,18 @@ impl super::Inventory {
                 self.trading.icons.remove(&key);
             }
             let Some(kind) = kind else { continue };
+            crate::group_badge::ensure(ctx, &guild.badge);
             let mut quads = Vec::new();
             let color = assets::gamedata::color_index(&kind.classname);
-            self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, super::ICON_CENTER, &mut quads);
+            self.images.icon_with(
+                &mut ctx.state.assets,
+                gamedata,
+                &kind.classname,
+                color,
+                Some(guild),
+                super::ICON_CENTER,
+                &mut quads,
+            );
             if !quads.is_empty() {
                 self.trading.icons.insert(key, quads);
             }
