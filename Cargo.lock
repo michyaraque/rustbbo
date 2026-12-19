@@ -2823,6 +2823,7 @@ version = "0.6.0"
 dependencies = [
  "ahash",
  "quick-xml 0.42.0",
+ "regex-syntax",
 ]
 
 [[package]]

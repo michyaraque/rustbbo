@@ -38,9 +38,50 @@ pub struct Rules {
     pub word_wrap: bool,
     pub max_chars: usize,
     pub restrict: Option<Restrict>,
+    pub max_lines: usize,
+    pub filter: Option<TextFilter>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum TextFilter {
+    Emoji,
+}
+
+impl TextFilter {
+    pub const EMOJI: &str = "emoji";
+
+    pub fn named(name: &str) -> Option<Self> {
+        (name == Self::EMOJI).then_some(Self::Emoji)
+    }
+
+    pub fn apply(self, text: &str) -> String {
+        match self {
+            Self::Emoji => super::emoji::filter(text),
+        }
+    }
+}
+
+fn hard_lines(text: &str) -> usize {
+    1 + text.chars().filter(|c| matches!(c, '\r' | '\n')).count()
 }
 
 impl Rules {
+    pub fn filtered(&self, text: &str) -> String {
+        self.filter.map_or_else(|| text.to_string(), |f| f.apply(text))
+    }
+
+    pub fn accepts(&self, text: &str) -> bool {
+        self.filter.is_none_or(|f| f.apply(text) == text)
+    }
+
+    pub fn too_many_lines(&self, current: &str, caret: usize, input: &str) -> bool {
+        if !self.multiline || self.max_lines == 0 {
+            return false;
+        }
+        let at = current.char_indices().nth(caret).map_or(current.len(), |(i, _)| i);
+        hard_lines(current) > self.max_lines || hard_lines(&current[..at]) + hard_lines(input) + hard_lines(&current[at..]) - 2 > self.max_lines
+    }
+
     pub fn sanitize(&self, text: &str) -> String {
         text.chars()
             .filter(|&c| self.multiline || !matches!(c, '\r' | '\n'))

@@ -29,6 +29,8 @@ pub struct TextSpec<'a> {
     pub newlines: bool,
     pub max_chars: usize,
     pub restrict: Option<&'a str>,
+    pub max_lines: usize,
+    pub filter: Option<crate::edit::TextFilter>,
     pub alpha: f32,
 }
 
@@ -82,6 +84,8 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         newlines: node.var("multiline") == Some("true"),
         max_chars: node.var("max_chars").and_then(|m| m.parse().ok()).unwrap_or(0),
         restrict: node.var("restrict").filter(|r| !r.is_empty()),
+        max_lines: node.var("max_lines").and_then(|m| m.parse().ok()).unwrap_or(0),
+        filter: node.var("text_filter").and_then(crate::edit::TextFilter::named),
         alpha: 1.0,
     }
 }
