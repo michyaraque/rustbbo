@@ -1,4 +1,3 @@
-mod browser;
 mod release;
 mod texts;
 mod views;
@@ -100,7 +99,7 @@ impl Module<Client> for UpdateNotice {
                 if answer == Answer::Download
                     && let Some(release) = self.release.as_ref()
                 {
-                    browser::open(&release.html_url);
+                    crate::browser::open(&release.html_url);
                 }
                 self.window = None;
                 self.release = None;

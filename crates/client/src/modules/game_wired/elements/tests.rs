@@ -33,7 +33,7 @@ fn registry_resolves_negative_codes_per_kind() {
     assert_eq!(find(WiredKind::Action, 36).map(|s| s.code), Some(18));
     assert_eq!(find(WiredKind::Condition, 19).map(|s| s.code), Some(8));
     assert!(find(WiredKind::Trigger, 36).is_none());
-    assert!(find(WiredKind::Variable, 0).is_none());
+    assert!(find(WiredKind::Variable, 10).is_none());
 }
 
 #[test]
@@ -338,4 +338,36 @@ fn time_and_date_filters_read_back_their_ranges() {
         let (params, zone, _, _) = round_trip(WiredKind::Condition, code, ints.to_vec(), "");
         assert_eq!((params.as_slice(), zone.as_str()), (ints, "UTC"), "{code}");
     }
+}
+
+#[test]
+fn variable_definitions_read_back_their_parameters() {
+    let cases: &[(i32, &[i32], &str)] = &[
+        (0, &[1, 10], "score"),
+        (1, &[11, 0], "lives"),
+        (2, &[10], "round"),
+        (3, &[1], "temp"),
+        (5, &[], "quest_points\tMy quest"),
+        (6, &[], "chain\tChain"),
+        (8, &[], "daily\t1234"),
+        (9, &[-10], "pointer"),
+    ];
+    for &(code, ints, text) in cases {
+        let (params, string, _, _) = round_trip(WiredKind::Variable, code, ints.to_vec(), text);
+        assert_eq!((params.as_slice(), string.as_str()), (ints, text), "{code}");
+    }
+    let (_, string, _, element) = round_trip(WiredKind::Variable, 0, vec![1, 1], "My Score");
+    assert_eq!(string, "my_score");
+    let Element::Custom(custom) = element else { panic!() };
+    assert_eq!(custom.initial_variable_name(&def(0, vec![], "my_score", Specifics::Variable)).as_deref(), Some("my_score"));
+}
+
+#[test]
+fn lowering_a_stored_user_variable_asks_for_confirmation() {
+    let (_, _, mut form, element) = round_trip(WiredKind::Variable, 1, vec![10, 1], "lives");
+    assert!(element.confirmation(&form).is_none());
+    if let Some(Control::Radio(r)) = form.control_mut(ControlId(2)) {
+        r.select(0);
+    }
+    assert!(element.confirmation(&form).is_some());
 }

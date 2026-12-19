@@ -1,4 +1,4 @@
-use super::form::{Control, ControlId, Pick, delay_mode_options};
+use super::form::{Control, ControlId, HeaderButton, Pick, delay_mode_options};
 use super::hit::Hit;
 use super::layout::slider_reference;
 use super::frame_menu::item_at;
@@ -7,6 +7,7 @@ use super::{FIELD, ModeMenu, NAME, Wired};
 use crate::host::{Ctx, Focus};
 
 const MODE_MENU_WIDTH: i32 = 90;
+const API_DOCS_LINK: &str = "wired.api.docs.link";
 const CONFIRM_OK: &str = "_alert_button_ok";
 const CONFIRM_CANCEL: [&str; 2] = ["_alert_button_cancel", "header_button_close"];
 
@@ -85,6 +86,7 @@ impl Wired {
         let request = editor.element.changed(&mut editor.form, Some(id));
         self.requests.push(request);
         self.dirty = true;
+        let accepted = editor.form.input(id).map_or(accepted, |t| t.text.clone());
         (accepted != text).then_some(accepted)
     }
 
@@ -103,6 +105,28 @@ impl Wired {
                     self.dirty = true;
                 }
             }
+        }
+    }
+
+    fn header_pressed(&mut self, ctx: &mut Ctx) {
+        let Some(editor) = self.editor.as_ref() else { return };
+        match editor.header_button() {
+            Some(HeaderButton::Snapshot) => {
+                let id = editor.def.id;
+                ctx.send("ApplySnapshot", |w| {
+                    w.int(id);
+                });
+            }
+            Some(HeaderButton::VariableMenu(name)) => {
+                ctx.emit(crate::host::Event::ClientLink(format!("wiredmenu/open/variable_overview/{name}")));
+            }
+            Some(HeaderButton::ViewLogs) => ctx.emit(crate::host::Event::ClientLink("wiredmenu/logs".into())),
+            Some(HeaderButton::ApiDocs) => {
+                if let Some(link) = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(API_DOCS_LINK)) {
+                    crate::browser::open(&link);
+                }
+            }
+            None => {}
         }
     }
 
@@ -284,13 +308,7 @@ impl Wired {
                     self.save(ctx);
                 }
             }
-            Hit::Snapshot => {
-                if let Some(id) = self.editor.as_ref().map(|e| e.def.id) {
-                    ctx.send("ApplySnapshot", |w| {
-                        w.int(id);
-                    });
-                }
-            }
+            Hit::Snapshot => self.header_pressed(ctx),
             Hit::Radio(id, option) => self.with_control(id, |c| {
                 if let Control::Radio(r) = c {
                     r.select(option);

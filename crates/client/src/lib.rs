@@ -5,6 +5,7 @@ pub mod animated_scalar;
 pub mod area_selection;
 pub mod avatar_effects;
 pub mod badges;
+pub mod browser;
 pub mod builders_club;
 pub mod chat_skins;
 pub mod content;

@@ -336,14 +336,28 @@ impl List {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HeaderButton {
     Snapshot,
+    VariableMenu(String),
+    ViewLogs,
+    ApiDocs,
+}
+
+impl HeaderButton {
+    pub fn caption(&self) -> &'static str {
+        match self {
+            Self::Snapshot => "wiredfurni.applysnapshot",
+            Self::VariableMenu(_) => "wiredfurni.view_in_menu",
+            Self::ViewLogs => "wiredfurni.params.write_to_logs.view",
+            Self::ApiDocs => "wiredfurni.params.web_api.link",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Block {
-    Header { name: String, button: Option<HeaderButton> },
+    Header { name: String, button: Option<HeaderButton>, sources: Option<ControlId> },
     Section(Section),
     Text(Text),
     Control(ControlId),

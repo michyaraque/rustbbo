@@ -272,7 +272,7 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn block_node(&mut self, block: &Block, e: i32) -> Node {
         match block {
-            Block::Header { name, button } => self.header(name, *button, e),
+            Block::Header { name, button, sources } => self.header(name, button.as_ref(), *sources, e),
             Block::Section(section) => self.section(section, e),
             Block::Text(t) => {
                 let caption = self.localize(&t.caption);
@@ -285,7 +285,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
     }
 
-    fn header(&mut self, name: &str, button: Option<HeaderButton>, e: i32) -> Node {
+    fn header(&mut self, name: &str, button: Option<&HeaderButton>, sources: Option<ControlId>, e: i32) -> Node {
         let (top, bottom) = name_parts(name);
         let inner = e - s::HEADER_MARGIN * 2;
         let small = Text { font_size: Some(s::HEADER_TOP_FONT_SIZE), bold: true, ..Text::multiline(Caption::Raw(String::new())) };
@@ -298,9 +298,23 @@ impl<'a, E: Env> Layouter<'a, E> {
         let mut names =
             vec![container(0, s::HEADER_NAME_TOP_SPACING, Vec::new()), self.text(&small, &top, inner), self.text(&large, &bottom, inner)];
         let names_height = stack(&mut names, s::HEADER_NAME_SPACING);
-        let mut items = vec![at(container(inner, names_height, names), s::HEADER_NAME_X, 0)];
-        if let Some(HeaderButton::Snapshot) = button {
-            let caption = self.env.text("wiredfurni.applysnapshot").unwrap_or_else(|| "wiredfurni.applysnapshot".into());
+        let names = at(container(inner, names_height, names), s::HEADER_NAME_X, 0);
+        let top = match sources.map(|id| self.source_selector(id, Hit::Source)) {
+            Some(mut selector) => {
+                let sw = selector.rect.w;
+                let h = names_height.max(selector.rect.h);
+                selector.rect.x = inner - sw;
+                selector.rect.y = (h - selector.rect.h) / 2;
+                let mut names = names;
+                names.rect.w = inner - sw - s::GENERIC_VERTICAL_SPACING;
+                names.rect.y = (h - names_height) / 2;
+                container(inner, h, vec![names, selector])
+            }
+            None => names,
+        };
+        let mut items = vec![top];
+        if let Some(button) = button {
+            let caption = self.env.text(button.caption()).unwrap_or_else(|| button.caption().into());
             let link = Text { mode: TextMode::Stretch, underline: true, ..Text::multiline(Caption::Raw(String::new())) };
             let text = self.text(&link, &caption, 0);
             let mut textual = container(text.rect.w, text.rect.h, vec![text]);
