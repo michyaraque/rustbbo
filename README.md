@@ -1,8 +1,8 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-47.1%25-blue" alt="Port progress 47.1%">
-  <img src="https://img.shields.io/badge/protocol-591%2F1255-blue" alt="Protocol 591 of 1255 messages">
+  <img src="https://img.shields.io/badge/port-47.3%25-blue" alt="Port progress 47.3%">
+  <img src="https://img.shields.io/badge/protocol-594%2F1255-blue" alt="Protocol 594 of 1255 messages">
   <img src="https://img.shields.io/badge/interfaces-215%2F606-blue" alt="Interfaces 215 of 606 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
@@ -71,7 +71,7 @@ they are written.
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 591 | 1255 | 47.1 |
+| protocol (incoming and outgoing messages handled) | 594 | 1255 | 47.3 |
 | interfaces (window layouts of the original client) | 215 | 606 | 35.5 |
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
