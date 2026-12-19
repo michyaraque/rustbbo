@@ -79,6 +79,11 @@ impl Sink for Out<'_> {
     }
 }
 
+fn read_timeout(error: &std::io::Error) -> bool {
+    matches!(error.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut | std::io::ErrorKind::Interrupted)
+        || matches!(error.raw_os_error(), Some(995 | 997))
+}
+
 fn serve(
     stream: TcpStream,
     protocol: &Protocol,
@@ -121,7 +126,7 @@ fn serve(
             Ok(Message::Binary(data)) => deframer.push(&data),
             Ok(Message::Close(_)) => return Ok(()),
             Ok(_) => {}
-            Err(tungstenite::Error::Io(e)) if matches!(e.kind(), std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut) => {}
+            Err(tungstenite::Error::Io(e)) if read_timeout(&e) => {}
             Err(e) => return Err(e.to_string()),
         }
         while let Some(frame) = deframer.next_frame().map_err(|e| e.to_string())? {
