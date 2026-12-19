@@ -13,6 +13,7 @@ const OWNER_COUNT_CAP: i32 = 1000;
 const DETAILS_PADDING: i32 = 6;
 const RARITY_TEXT_COLOR: &str = "0xffffff";
 pub const UNCOMMON_ENABLED: &str = "badge_rarity.uncommon";
+const UNCOMMON_GLOW_COLOR: u32 = 11759111;
 pub const RARITY_BADGE: &str = "badge.rarity.badge";
 pub const OWNER_COUNT: &str = "badge.owner_count";
 
@@ -86,6 +87,14 @@ fn darken(color: u32, amount: f64) -> u32 {
     let keep = 1.0 - amount;
     let channel = |shift: u32| ((((color >> shift) & 0xFF) as f64 * keep).trunc() as u32) << shift;
     channel(16) | channel(8) | channel(0)
+}
+
+pub fn glow_color(rarity: i32, uncommon: bool) -> Option<u32> {
+    match rarity {
+        _ if !standalone(rarity, uncommon) => None,
+        UNCOMMON => Some(UNCOMMON_GLOW_COLOR),
+        _ => Some(display_color(rarity, uncommon)),
+    }
 }
 
 pub fn rarity_tag_color(rarity: i32, uncommon: bool) -> u32 {

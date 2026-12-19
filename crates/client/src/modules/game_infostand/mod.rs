@@ -1,3 +1,4 @@
+mod badge_glows;
 mod bot_view;
 mod furni;
 mod furni_purchase;
@@ -63,7 +64,7 @@ impl Module<Client> for Infostand {
             }
             "UserBadges" => {
                 if let Ok(badges) = parse_user_badges(r) {
-                    self.user.badges(&badges);
+                    self.user.badges(ctx, &badges);
                 }
             }
             "RelationshipStatusInfo" => {
