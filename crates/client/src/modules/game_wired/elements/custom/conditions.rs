@@ -211,7 +211,7 @@ impl Logic for HasHandItem {
     }
 
     fn captured(&mut self, form: &mut Form, value: Captured) {
-        let Captured::HandItem(item) = value;
+        let Captured::HandItem(item) = value else { return };
         select_hand_item(form, self.item, item);
     }
 }

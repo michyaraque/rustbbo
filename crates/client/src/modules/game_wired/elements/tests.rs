@@ -430,3 +430,16 @@ fn message_boxes_read_back_their_text_and_options() {
     assert_eq!((params, text.as_str()), (vec![0], "payload"));
     assert!(form.blocks.iter().any(|b| form.is_disabled(b)));
 }
+
+#[test]
+fn bot_change_figure_keeps_the_name_and_previews_the_captured_figure() {
+    let (params, text, form, _) = round_trip(WiredKind::Action, 26, vec![], "Robot\thd-180-1");
+    assert_eq!((params, text.as_str()), (vec![], "Robot\thd-180-1"));
+    assert_eq!(form.avatar(ControlId(1)).unwrap().figure, "hd-180-1");
+    let (_, _, mut form, mut element) = round_trip(WiredKind::Action, 26, vec![], "Robot\t");
+    assert_eq!(form.avatar(ControlId(1)).unwrap().figure, "");
+    let Element::Custom(custom) = &mut element else { panic!() };
+    assert_eq!(custom.pressed(&mut form, ControlId(2)), custom::Request::CaptureFigure);
+    custom.captured(&mut form, custom::Captured::Figure("hd-200-1".into()));
+    assert_eq!(element.string_param(&form), "Robot\thd-200-1");
+}

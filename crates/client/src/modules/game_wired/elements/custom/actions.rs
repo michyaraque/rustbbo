@@ -1,5 +1,5 @@
 use super::super::super::controls::{Converter, NumberInput};
-use super::super::super::form::{Block, Caption, ControlId, Form, List, Text, section};
+use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Text, section};
 use super::super::super::style::NAMED_INPUT_OFFSET;
 use super::{
     Def, Logic, Request, checked, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
@@ -139,6 +139,56 @@ impl Logic for BotFollowAvatar {
 
     fn string_param(&self, form: &Form) -> String {
         text(form, self.name)
+    }
+}
+
+const BOT_FIGURE_DELIMITER: char = '\t';
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotChangeFigure {
+    name: ControlId,
+    preview: ControlId,
+    capture: ControlId,
+}
+
+impl Logic for BotChangeFigure {
+    fn build(form: &mut Form) -> Self {
+        let name = input(form, BOT_NAME_LENGTH, Some(BOT_NAME_TOOLTIP));
+        let preview = super::avatar(form);
+        let capture = form.add(Control::Button(p("capture.figure")));
+        let list = List::vertical(vec![Block::Center(Box::new(Block::Control(preview))), Block::Control(capture)]);
+        form.blocks.extend([
+            section(p("bot.name"), Block::Control(name)),
+            section(p("capture.figure"), Block::List(list)),
+        ]);
+        Self { name, preview, capture }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        let mut parts = def.string().split(BOT_FIGURE_DELIMITER);
+        set_text(form, self.name, parts.next().unwrap_or_default());
+        super::set_avatar(form, self.preview, parts.next().unwrap_or_default());
+    }
+
+    fn int_params(&self, _form: &Form) -> Vec<i32> {
+        Vec::new()
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        format!(
+            "{}{BOT_FIGURE_DELIMITER}{}",
+            text(form, self.name),
+            super::avatar_figure(form, self.preview)
+        )
+    }
+
+    fn pressed(&mut self, _form: &mut Form, control: ControlId) -> Request {
+        if control == self.capture { Request::CaptureFigure } else { Request::None }
+    }
+
+    fn captured(&mut self, form: &mut Form, value: super::Captured) {
+        let super::Captured::Figure(figure) = value else { return };
+        super::set_avatar(form, self.preview, &figure);
     }
 }
 
@@ -438,7 +488,7 @@ impl Logic for BotGiveHandItem {
         let usage = checks(form, vec![(0, p("bot.usage"))]);
         let name = input(form, BOT_NAME_LENGTH, Some(BOT_NAME_TOOLTIP));
         let item = super::hand_items(form, &BOT_HAND_ITEMS);
-        let capture = form.add(super::super::super::form::Control::Button(p("capture.handitem")));
+        let capture = form.add(Control::Button(p("capture.handitem")));
         form.blocks.extend([
             section(p("bot.name"), Block::List(List::vertical(vec![Block::Control(usage), Block::Control(name)]))),
             section(p("handitem"), Block::List(List::vertical(vec![Block::Control(item), Block::Control(capture)]))),
@@ -476,7 +526,7 @@ impl Logic for BotGiveHandItem {
     }
 
     fn captured(&mut self, form: &mut Form, value: super::Captured) {
-        let super::Captured::HandItem(item) = value;
+        let super::Captured::HandItem(item) = value else { return };
         super::select_hand_item(form, self.item, item);
     }
 }

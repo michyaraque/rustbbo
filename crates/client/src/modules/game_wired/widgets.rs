@@ -4,7 +4,7 @@ use ui::skin::{Rect, State};
 use super::controls::{Invalid, NumberInput, SliderBar};
 use super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
 use super::hit::Hit;
-use super::layout::{Env, Layouter, at, container, row, stack};
+use super::layout::{AVATAR_VIEW, Env, Layouter, at, container, row, stack};
 use super::layout::IconGlow;
 use super::sources::{self, SourceTypes};
 use super::style as s;
@@ -209,6 +209,14 @@ impl<'a, E: Env> Layouter<'a, E> {
                 container(e, h, vec![at(textual, x, 0)])
             }
             Some(Control::Expand(_)) => Node::default(),
+            Some(Control::Avatar(_)) => {
+                let mut node = self.env.view(AVATAR_VIEW).unwrap_or_default();
+                if let Some(widget) = node.find_mut("avatar_image") {
+                    widget.kind = "bitmap".into();
+                    widget.name = id.avatar_slot().into();
+                }
+                at(node, 0, 0)
+            }
             Some(Control::Slider(slider)) => self.slider_bar(id, slider.bar, e),
             Some(Control::Delay(delay)) => {
                 let bar = *delay.active();

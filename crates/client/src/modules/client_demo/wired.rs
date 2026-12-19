@@ -222,6 +222,17 @@ const BOXES: &[WiredBox] = &[
         variables: &["n"],
         text: "target",
     },
+    WiredBox {
+        class: "wf_act_bot_clothes",
+        at: (13, 6),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 26,
+        ints: &[],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+        text: "Bot\thd-180-1.ch-210-66.lg-270-82.sh-290-81",
+    },
 ];
 
 #[derive(Clone, Default)]

@@ -36,6 +36,11 @@ impl Wired {
                         .map_or(0, |(item, _)| item as i32);
                     self.capture(Captured::HandItem(carry));
                 }
+                Request::CaptureFigure => {
+                    if let Some(figure) = ctx.state.me.as_ref().map(|m| m.figure.clone()) {
+                        self.capture(Captured::Figure(figure));
+                    }
+                }
             }
         }
     }

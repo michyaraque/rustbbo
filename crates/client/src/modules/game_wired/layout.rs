@@ -15,7 +15,10 @@ pub trait Env {
     fn image_size(&mut self, name: &str) -> Option<(i32, i32)>;
     fn text(&self, key: &str) -> Option<String>;
     fn font_size(&self, node: &Node) -> i32;
+    fn view(&mut self, name: &str) -> Option<Node>;
 }
+
+pub(super) const AVATAR_VIEW: &str = "avatar_image_view";
 
 const HEADER_BG: &str = "wired_header_bg";
 const CONTENT: &str = "_CONTENT";
@@ -177,6 +180,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 Some(Control::Number(n)) => Some(self.number_width(n.width)),
                 Some(Control::Input(t)) => t.width.map(|w| self.number_width(w)),
                 Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
+                Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 _ => None,
             },
             Block::List(l) if !l.vertical => {
@@ -299,10 +303,20 @@ impl<'a, E: Env> Layouter<'a, E> {
                 self.text(t, &caption, e)
             }
             Block::Control(id) => self.control(*id, e),
+            Block::Center(child) => self.center(child, e),
             Block::Footer { save_disabled } => self.footer(*save_disabled, e),
             Block::List(l) => self.list(l, e),
             Block::Spacer => container(e, 0, Vec::new()),
         }
+    }
+
+    fn center(&mut self, child: &Block, e: i32) -> Node {
+        let width = self.static_width(child).unwrap_or(e);
+        let mut node = self.block(child, width);
+        let h = node.rect.h;
+        let x = ((e - width) as f32 / 2.0).max(0.0) as i32;
+        node.rect.x = x;
+        container(e, h, vec![node])
     }
 
     fn header(&mut self, name: &str, button: Option<&HeaderButton>, sources: Option<ControlId>, e: i32) -> Node {

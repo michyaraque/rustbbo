@@ -25,14 +25,17 @@ mod views;
 use std::collections::HashMap;
 
 use assets::gamedata::Variables;
+use avatar::compose::{Composer, Portrait, Scale};
+use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{WiredKind, WiredUpdate, parse_object_remove, parse_wired_validation_error};
 use proto::wire::Reader;
+use render::Quad;
 use ui::layout::Node;
 use ui::window::Window;
 
 use self::editor::Editor;
-use self::form::ControlId;
+use self::form::{Control, ControlId};
 use self::hit::Hit;
 use self::layout::{Env, Layouter};
 use self::frame_menu::{FrameMenu, Permissions};
@@ -43,9 +46,12 @@ use crate::engine::pick::Target;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::notification::{Notification, NotificationStyle};
+use crate::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired";
+const AVATAR_DEFAULT_FIGURE: &str = "hd-180-1.ch-210-66.lg-270-82.sh-290-81";
+const AVATAR_PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: 3, head_only: false };
 const FIELD: &str = "field";
 const ERROR_TITLE: &str = "wiredfurni.error.title";
 const ERROR_TITLE_FALLBACK: &str = "Update failed";
@@ -57,6 +63,7 @@ struct ClientEnv<'a> {
     text: &'a mut TextCache,
     assets: &'a mut AssetStore,
     texts: &'a Variables,
+    views: &'a mut crate::views::Views,
     pending: bool,
 }
 
@@ -88,6 +95,10 @@ impl Env for ClientEnv<'_> {
 
     fn font_size(&self, node: &Node) -> i32 {
         ui::spec::text_spec(node, &self.ui.theme.text).size as i32
+    }
+
+    fn view(&mut self, name: &str) -> Option<Node> {
+        self.views.root(name, self.ui, self.texts, self.text, &[])
     }
 }
 
@@ -135,6 +146,7 @@ pub struct Wired {
     guilds_requested: Option<f64>,
     last_timezone: String,
     requests: Vec<elements::custom::Request>,
+    composer: Composer,
 }
 
 impl ModuleDef<Client> for Wired {
@@ -216,7 +228,24 @@ impl Wired {
         let state = &mut *ctx.state;
         let screen = state.screen.size();
         let rebuild = self.dirty || self.window.is_none();
-        let mut env = ClientEnv { ui, text: &mut state.text, assets: &mut state.assets, texts: &boot.gamedata.texts, pending: false };
+        let avatars: Vec<(ControlId, String)> = editor
+            .form
+            .controls
+            .iter()
+            .enumerate()
+            .filter_map(|(i, control)| match control {
+                Control::Avatar(avatar) => Some((ControlId(i), avatar.figure.clone())),
+                _ => None,
+            })
+            .collect();
+        let mut env = ClientEnv {
+            ui,
+            text: &mut state.text,
+            assets: &mut state.assets,
+            texts: &boot.gamedata.texts,
+            views: &mut state.views,
+            pending: false,
+        };
         let mut extras = None;
         if rebuild {
             let style = WiredStyle::new(&ui.wired_style.root).with_value_icons(&ui.wired_value_icons.root);
@@ -240,7 +269,8 @@ impl Wired {
             }
             self.menu_window = Some(window);
         }
-        self.dirty = env.pending;
+        let pending = env.pending;
+        self.dirty = pending;
         if let Some((glows, headers)) = extras {
             self.glows = glows;
             let texts = |k: &str| boot.gamedata.texts.get(k).unwrap_or_default();
@@ -255,8 +285,23 @@ impl Wired {
                 }
             }
         }
-        let glows = glow::bitmaps(&self.glows, ui, &mut state.assets, &mut state.compositions);
-        let named: Vec<(&str, &[render::Quad])> = glows.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+        let mut bitmaps = glow::bitmaps(&self.glows, ui, &mut state.assets, &mut state.compositions);
+        if !avatars.is_empty() {
+            let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
+            for (id, figure) in avatars {
+                let empty = figure.is_empty();
+                let parsed = parse_figure(if empty { AVATAR_DEFAULT_FIGURE } else { &figure });
+                let mut quads = Vec::new();
+                if let Some(tex) =
+                    faces.avatar_image(&mut self.composer, &mut state.compositions, &parsed, AVATAR_PORTRAIT, false, None)
+                {
+                    let quad = Quad::sprite(tex, 0.0, 0.0, false);
+                    quads.push(if empty { quad.greyscale() } else { quad });
+                }
+                bitmaps.push((id.avatar_slot(), quads));
+            }
+        }
+        let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
         for window in
             [self.window.as_mut(), self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten()
