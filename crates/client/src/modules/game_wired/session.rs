@@ -17,6 +17,8 @@ const ACTION_HOLDER: &str = "action";
 const CONTEXT_VISIBLE: &str = "wired.variables.context_visible";
 const GUILD_REQUEST_TIMEOUT_MS: f64 = 5000.0;
 const TIMEZONES: &str = "wired.timezones";
+const DARKEN_LEVELS: &str = "wired.furni_highlight.darken_levels";
+const DEFAULT_DARKEN_LEVELS: &str = "0,10,20,30,40,50,60,70,80,90,100";
 const MENU_ENABLED: &str = "wired.menu.enabled";
 
 impl Wired {
@@ -111,6 +113,12 @@ impl Wired {
         let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
         let timezones = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(TIMEZONES)).unwrap_or_default();
         let last_timezone = self.last_timezone.clone();
+        let darken_levels = ctx
+            .state
+            .boot
+            .as_ref()
+            .and_then(|b| b.gamedata.variables.get(DARKEN_LEVELS))
+            .unwrap_or_else(|| DEFAULT_DARKEN_LEVELS.to_string());
         let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let setup = editor::Setup {
@@ -122,6 +130,7 @@ impl Wired {
             timezones,
             last_timezone,
             achievements,
+            darken_levels,
         };
         self.editor = Editor::open(def, name, can_write, setup);
         self.request_guilds(ctx);

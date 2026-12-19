@@ -1,4 +1,5 @@
 use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
+use super::palette::Palette;
 use super::sources::SourceTypes;
 use super::value::ValueOrVariable;
 use crate::wired_varpick::VariablePicker;
@@ -247,6 +248,8 @@ pub enum Control {
     Value(Box<ValueOrVariable>),
     SourceType(SourceTypes),
     Avatar(Avatar),
+    Palette(Palette),
+    Anchor,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -310,6 +313,7 @@ pub struct Text {
     pub html: bool,
     pub lines: Option<i32>,
     pub half: bool,
+    pub key: Option<ControlId>,
 }
 
 impl Text {
@@ -326,6 +330,7 @@ impl Text {
             html: false,
             lines: None,
             half: false,
+            key: None,
         }
     }
 
@@ -446,6 +451,7 @@ impl Form {
                 _ => None,
             },
             Block::Center(child) => Self::primary(child),
+            Block::Text(t) => t.key,
             _ => None,
         }
     }
@@ -581,6 +587,20 @@ impl Form {
     pub fn avatar(&self, id: ControlId) -> Option<&Avatar> {
         match self.control(id) {
             Some(Control::Avatar(a)) => Some(a),
+            _ => None,
+        }
+    }
+
+    pub fn palette(&self, id: ControlId) -> Option<&Palette> {
+        match self.control(id) {
+            Some(Control::Palette(p)) => Some(p),
+            _ => None,
+        }
+    }
+
+    pub fn palette_mut(&mut self, id: ControlId) -> Option<&mut Palette> {
+        match self.control_mut(id) {
+            Some(Control::Palette(p)) => Some(p),
             _ => None,
         }
     }

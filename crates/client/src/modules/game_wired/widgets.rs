@@ -6,6 +6,7 @@ use super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, Radio, T
 use super::hit::Hit;
 use super::layout::{AVATAR_VIEW, Env, Layouter, at, container, row, stack};
 use super::layout::IconGlow;
+use super::palette::{BORDER, CELL_SIZE, Palette, SELECTED_BORDER, SELECTED_INNER};
 use super::sources::{self, SourceTypes};
 use super::style as s;
 use super::value::ValueOrVariable;
@@ -217,6 +218,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 }
                 at(node, 0, 0)
             }
+            Some(Control::Palette(palette)) => palette_node(id, palette),
             Some(Control::Slider(slider)) => self.slider_bar(id, slider.bar, e),
             Some(Control::Delay(delay)) => {
                 let bar = *delay.active();
@@ -224,7 +226,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let h = node.rect.h;
                 container(e, h, vec![node])
             }
-            None => Node::default(),
+            Some(Control::Anchor) | None => Node::default(),
         }
     }
 
@@ -604,3 +606,29 @@ impl<'a, E: Env> Layouter<'a, E> {
         container(e, d + 2 * s::LR_CONTAINER_TOP_BOTTOM_PADDING, vec![list])
     }
 }
+
+fn filled(x: i32, y: i32, size: i32, color: u32, children: Vec<Node>) -> Node {
+    Node { rect: Rect::new(x, y, size, size), background: true, color: Some(color & 0x00FF_FFFF), children, ..Node::default() }
+}
+
+fn palette_node(id: ControlId, palette: &Palette) -> Node {
+    let cells = palette
+        .colors
+        .iter()
+        .enumerate()
+        .map(|(i, &color)| {
+            let (x, y) = palette.cell(i);
+            let selected = color == palette.color;
+            let inner = if selected {
+                filled(1, 1, CELL_SIZE - 2, SELECTED_INNER, vec![filled(1, 1, CELL_SIZE - 4, color, Vec::new())])
+            } else {
+                filled(1, 1, CELL_SIZE - 2, color, Vec::new())
+            };
+            let mut cell = filled(x, y, CELL_SIZE, if selected { SELECTED_BORDER } else { BORDER }, vec![inner]);
+            cell.name = Hit::Palette(id, i as i32).name().into();
+            cell
+        })
+        .collect();
+    Node { rect: Rect::new(0, 0, palette.width(), palette.height()), children: cells, ..Node::default() }
+}
+

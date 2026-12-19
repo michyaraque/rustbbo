@@ -94,3 +94,41 @@ fn cinematic_move_replaces_an_instant_easing_with_linear() {
     let (element, form) = open(WiredKind::Action, 72, &action(72, vec![50, 0, 1]));
     assert_eq!(element.int_params(&form), vec![100, 1, 1]);
 }
+
+fn open_with(kind: WiredKind, code: i32, d: &proto::messages::WiredDefinition, context: EditContext) -> (Element, Form) {
+    let mut form = Form::default();
+    let mut element = find(kind, code).unwrap().build(&mut form);
+    element.edit_start(d, context, &mut form);
+    (element, form)
+}
+
+#[test]
+fn speech_visibility_saves_the_palette_index_and_warns_without_the_trigger() {
+    let mut d = action(82, vec![3]);
+    let (element, form) = open(WiredKind::Action, 82, &d);
+    assert_eq!(element.int_params(&form), vec![3]);
+    assert!(!form.is_hidden(&form.blocks[0]));
+    d.context.speech_visibility = Some(true);
+    let (element, form) = open(WiredKind::Action, 82, &{
+        d.int_params = vec![42];
+        d.clone()
+    });
+    assert_eq!(element.int_params(&form), vec![0]);
+    assert!(form.is_hidden(&form.blocks[0]));
+    assert!(!find(WiredKind::Action, 82).unwrap().allow_delaying());
+}
+
+#[test]
+fn furni_highlight_round_trips_each_type_with_its_reference_strengths() {
+    let levels = EditContext { darken_levels: "0,10,20,30,40,50,60,70,80,90,100", ..EditContext::default() };
+    let tint = vec![0, 3, 50, 16734774, 0, 1, 0];
+    let (element, form) = open_with(WiredKind::Action, 62, &action(62, tint.clone()), levels);
+    assert_eq!(element.int_params(&form), tint);
+    let (element, form) = open_with(WiredKind::Action, 62, &action(62, vec![1, 4, 38, 0, 0, 0, 1]), levels);
+    assert_eq!(element.int_params(&form), vec![1, 4, 38, 16_777_215, 1, 0, 1]);
+    let (element, form) = open_with(WiredKind::Action, 62, &action(62, vec![0, 2, 33, 0, 0, 0, 0]), levels);
+    assert_eq!(element.int_params(&form)[1..3], [2, 30]);
+    let no_levels = EditContext { darken_levels: "0", ..EditContext::default() };
+    let (element, form) = open_with(WiredKind::Action, 62, &action(62, vec![0, 2, 33, 0, 0, 0, 0]), no_levels);
+    assert_eq!(element.int_params(&form), vec![0, 0, 0, 16_777_215, 0, 0, 0]);
+}

@@ -6,8 +6,10 @@ mod cinematics;
 mod definitions;
 mod conditions;
 mod groups;
+mod highlight;
 mod messages;
 mod placeholders;
+mod speech;
 mod progress;
 mod time;
 mod triggers;
@@ -270,6 +272,8 @@ customs! {
     SetUserEffect => users::SetUserEffect,
     UserEffectMatches => users::UserEffectMatches,
     WiredUIIsOpen => ui::WiredUIIsOpen,
+    SetSpeechVisibility => speech::SetSpeechVisibility,
+    SetFurniHighlight => highlight::SetFurniHighlight,
     OpenWiredUI => cinematics::OpenWiredUI,
     CloseWiredUI => cinematics::CloseWiredUI,
     StartCinematic => cinematics::StartCinematic,

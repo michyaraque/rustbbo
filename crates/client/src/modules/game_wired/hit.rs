@@ -22,6 +22,7 @@ pub enum Hit {
     Value(ControlId),
     ValueIcon(ControlId),
     Source(ControlId, i32),
+    Palette(ControlId, i32),
 }
 
 const PREFIX: &str = "wired_";
@@ -51,6 +52,7 @@ impl Hit {
             Self::Value(c) => format!("{PREFIX}{}_value", c.0),
             Self::ValueIcon(c) => format!("{PREFIX}{}_varicon", c.0),
             Self::Source(c, v) => format!("{PREFIX}{}_source_{v}", c.0),
+            Self::Palette(c, v) => format!("{PREFIX}{}_palette_{v}", c.0),
         }
     }
 
@@ -87,6 +89,7 @@ impl Hit {
             ("value", None) => Self::Value(control),
             ("varicon", None) => Self::ValueIcon(control),
             ("source", Some(v)) => Self::Source(control, v),
+            ("palette", Some(v)) => Self::Palette(control, v),
             _ => return None,
         })
     }
@@ -94,7 +97,7 @@ impl Hit {
     pub fn control(self) -> Option<ControlId> {
         match self {
             Self::Close | Self::Menu | Self::Save | Self::Cancel | Self::Snapshot => None,
-            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) => Some(c),
+            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) | Self::Palette(c, _) => Some(c),
             Self::Input(c)
             | Self::Number(c)
             | Self::Left(c)
@@ -151,6 +154,7 @@ mod tests {
             Hit::Value(c),
             Hit::ValueIcon(c),
             Hit::Source(c, -20),
+            Hit::Palette(c, 4),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }

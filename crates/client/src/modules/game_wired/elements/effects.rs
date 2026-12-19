@@ -265,6 +265,8 @@ pub const EFFECTS: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Action, 81, Kind::MoveTowards) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 83, Kind::SetUserEffect) },
     custom(Action, 84, Kind::SetSandboxUserEffect),
+    Spec { no_delay: true, ..custom(Action, 82, Kind::SetSpeechVisibility) },
+    Spec { force_hide_pick_furni: true, ..custom(Action, 62, Kind::SetFurniHighlight) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 67, Kind::OpenWiredUI) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 68, Kind::CloseWiredUI) },
     custom(Action, 76, Kind::StartCinematic),
