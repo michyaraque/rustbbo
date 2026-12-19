@@ -417,3 +417,16 @@ fn variable_placeholder_reads_back_its_settings() {
     let (params, _) = variable_round_trip(WiredKind::Addon, 15, &[1, -10, 0], &["13"]);
     assert_eq!(params, vec![0, -10, 0]);
 }
+
+#[test]
+fn message_boxes_read_back_their_text_and_options() {
+    let (params, text, _, _) = round_trip(WiredKind::Action, 7, vec![1, 211, 2], "hi [b]all[/b]");
+    assert_eq!((params, text.as_str()), (vec![1, 211, 2], "hi [b]all[/b]"));
+    let (params, text, _, _) = round_trip(WiredKind::Action, 23, vec![1, -1, 1], "Bob\tline one\nline two");
+    assert_eq!((params, text.as_str()), (vec![1, -1, 1], "Bob\tline one\nline two"));
+    let (params, text, _, _) = round_trip(WiredKind::Action, 27, vec![1, 0, 0], "Ann\they");
+    assert_eq!((params, text.as_str()), (vec![1, 0, 0], "Ann\they"));
+    let (params, text, form, _) = round_trip(WiredKind::Action, 63, vec![0], "payload");
+    assert_eq!((params, text.as_str()), (vec![0], "payload"));
+    assert!(form.blocks.iter().any(|b| form.is_disabled(b)));
+}

@@ -60,6 +60,7 @@ impl HistoryPainter<'_> {
             figure: (!line.figure.is_empty()).then_some(line.figure.as_slice()),
             user_x: x,
             kind: line.kind,
+            hide_name: false,
         };
         let mut painter = BubblePainter {
             skins: self.skins,

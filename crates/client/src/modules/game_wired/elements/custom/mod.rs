@@ -4,6 +4,7 @@ mod addons;
 mod chests;
 mod definitions;
 mod conditions;
+mod messages;
 mod placeholders;
 mod progress;
 mod time;
@@ -11,6 +12,8 @@ mod triggers;
 mod variables;
 
 use proto::messages::WiredDefinition;
+
+pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
 use super::super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Radio, RadioItem, section};
@@ -50,6 +53,8 @@ pub enum Request {
     Confirm { title: &'static str, body: &'static str, undo: (ControlId, i32) },
     CaptureHandItem,
     SynchronizeSharedAddons,
+    OpenMessageEditor(OpenMessageEditor),
+    HideMessageEditor,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -268,6 +273,10 @@ customs! {
     ChestItemTypeScanner => placeholders::ChestItemTypeScanner,
     VariableTimeUtil => placeholders::VariableTimeUtil,
     VariablePlaceholder => placeholders::VariablePlaceholder,
+    Chat => messages::Chat,
+    BotTalk => messages::BotTalk,
+    BotTalkDirectToAvatar => messages::BotTalkDirectToAvatar,
+    SendLinkMessage => messages::SendLinkMessage,
 }
 
 pub fn p(name: &str) -> Caption {

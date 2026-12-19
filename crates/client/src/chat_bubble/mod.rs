@@ -21,6 +21,7 @@ const FACE_DIRECTION: u8 = 2;
 const WHISPER_ALPHA: u8 = 153;
 const ZOOM_ENABLED: &str = "zoom.enabled";
 const TEXT_CLIP_EXTRA: f32 = 5.0;
+pub const MAX_HEIGHT: f32 = 108.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ChatKind {
@@ -86,6 +87,7 @@ pub struct Bubble<'a> {
     pub figure: Option<&'a [FigureEntry]>,
     pub user_x: f32,
     pub kind: ChatKind,
+    pub hide_name: bool,
 }
 
 pub struct BubblePainter<'a> {
@@ -225,7 +227,7 @@ impl BubblePainter<'_> {
         let plain = Style { alpha, ..Style::new(face, scaled_size(skin.font_size, self.font_scale), skin.text_color).with_antialias(BUBBLE_ANTIALIAS) };
         let bold = Style { face: face.bold(), ..plain };
         let body = if shout { bold } else { plain };
-        let label = if skin.anonymous { String::new() } else { format!("{}: ", bubble.name) };
+        let label = if skin.anonymous || bubble.hide_name { String::new() } else { format!("{}: ", bubble.name) };
         let label = Run { width: self.text.width(bold, &label), text: label, style: bold };
         let inner = max_width - (ml + mr) as f32;
         let notification = self.skins.is_notification(bubble.style);

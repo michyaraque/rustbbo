@@ -23,6 +23,7 @@ impl Wired {
                         });
                     }
                 }
+                Request::OpenMessageEditor(_) | Request::HideMessageEditor => {}
                 Request::CaptureHandItem => {
                     let me = ctx.state.me.as_ref().map(|m| m.id);
                     let carry = ctx
