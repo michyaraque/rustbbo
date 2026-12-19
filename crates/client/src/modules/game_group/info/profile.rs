@@ -9,10 +9,10 @@ use ui::window::Window;
 
 use super::{Dialog, event_log};
 use super::images::BadgeImages;
-use super::profile_view::{self as view, Action, BADGE_SLOTS, BadgeDetails, DEFAULT_FIGURE, Header, RELATIONSHIPS};
+use super::profile_view::{self as view, Action, BADGE_SLOTS, DEFAULT_FIGURE, Header, RELATIONSHIPS};
 use super::view::Texts;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Frame};
-use crate::modules::game_inventory::badges::{badge_description, badge_name};
+use crate::badges::{Details, Rarity, badge_description, badge_name, format_owner_count, rarity_label_key, rarity_tag_color, shows_owner_count};
 use crate::modules::game_messenger::time::friendly_key;
 use crate::portrait::Faces;
 use crate::windows::WindowPainter;
@@ -390,14 +390,13 @@ impl Profile {
         let (Some(boot), Some(texts), Some(badge)) = (ctx.state.boot.as_ref(), texts(ctx), self.badges[slot].as_ref()) else { return };
         let lookup = |k: &str| boot.gamedata.texts.get(k);
         let uncommon = texts.flag(UNCOMMON_ENABLED);
-        let rarity = texts.get(view::rarity_label_key(badge.rarity, uncommon));
-        let details = BadgeDetails {
+        let rarity = texts.get(rarity_label_key(badge.rarity, uncommon));
+        let details = Details {
             name: badge_name(lookup, &badge.code),
             description: badge_description(lookup, &badge.code),
-            rarity: texts.with("badge.rarity.badge", &[("rarity", &rarity)]),
-            rarity_color: view::rarity_tag_color(badge.rarity, uncommon),
-            owners: view::shows_owner_count(badge.owner_count)
-                .then(|| texts.with("badge.owner_count", &[("count", &view::format_owner_count(badge.owner_count))])),
+            rarity: Some(Rarity { label: texts.with(crate::badges::RARITY_BADGE, &[("rarity", &rarity)]), color: rarity_tag_color(badge.rarity, uncommon) }),
+            owners: shows_owner_count(badge.owner_count)
+                .then(|| texts.with(crate::badges::OWNER_COUNT, &[("count", &format_owner_count(badge.owner_count))])),
         };
         self.hovered = Some(Hovered { slot, window: view::badge_details(&boot.content.ui.groups, &details), placed: false });
     }
@@ -478,7 +477,7 @@ impl Profile {
         if let (Some(hovered), Some(rect)) = (self.hovered.as_mut(), badge_rect) {
             if !hovered.placed {
                 crate::windows::autosize(&mut hovered.window, ui, painter.text);
-                view::fit_badge_details(&mut hovered.window);
+                crate::badges::fit_details(&mut hovered.window);
                 hovered.placed = true;
             }
             let h = hovered.window.root.rect.h;

@@ -11,7 +11,7 @@ use proto::wire::Reader;
 use self::controller::{Controller, Outcome};
 use self::view::{AchievementsView, Click, Texts, classify, hovered_category};
 use crate::host::{Client, Ctx, Event, Frame, ProgressionItem};
-use crate::modules::game_inventory::badges::split_level;
+use crate::badges::split_level;
 use crate::windows::WindowPainter;
 
 const NEW_ACHIEVEMENTS: &str = "achievements.new";
