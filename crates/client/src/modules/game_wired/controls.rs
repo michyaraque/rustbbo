@@ -6,12 +6,15 @@ pub enum Converter {
     Seconds5,
     Milliseconds50,
     SecondsTwentieth,
+    CountOrUnlimited(i32),
 }
 
 impl Converter {
     pub fn to_string(self, v: i32) -> String {
         match self {
             Self::Integer => v.to_string(),
+            Self::CountOrUnlimited(unlimited) if v == unlimited => "\u{221E}".to_string(),
+            Self::CountOrUnlimited(_) => v.to_string(),
             Self::Hundredth => format!("{:.2}", v as f64 / 100.0),
             Self::Pulses => {
                 let t = v.div_euclid(2);
@@ -33,7 +36,7 @@ impl Converter {
 
     pub fn precision(self) -> i32 {
         match self {
-            Self::Integer => 0,
+            Self::Integer | Self::CountOrUnlimited(_) => 0,
             Self::Hundredth => 2,
             Self::Pulses => 1,
             Self::Seconds5 => 0,
@@ -43,7 +46,7 @@ impl Converter {
     }
 
     pub fn ends_with_five(self) -> bool {
-        !matches!(self, Self::Integer | Self::Hundredth)
+        !matches!(self, Self::Integer | Self::Hundredth | Self::CountOrUnlimited(_))
     }
 }
 
@@ -63,11 +66,12 @@ pub struct NumberInput {
     precision: i32,
     ends_with_five: bool,
     pub invalid: Option<Invalid>,
+    pub tooltip: Option<String>,
 }
 
 impl NumberInput {
     pub fn new(initial: i32, min: i32, max: i32, width: i32, precision: i32, ends_with_five: bool) -> Self {
-        let mut n = Self { text: String::new(), value: 0, width, min: 0, max: 0, precision: 0, ends_with_five: false, invalid: None };
+        let mut n = Self { text: String::new(), value: 0, width, min: 0, max: 0, precision: 0, ends_with_five: false, invalid: None, tooltip: None };
         n.set_validation(min, max, precision, ends_with_five);
         n.set_value(initial);
         n
@@ -385,11 +389,12 @@ pub struct TextInput {
     pub disabled: bool,
     pub placeholder: Option<String>,
     pub show_limit: bool,
+    pub tooltip: Option<String>,
 }
 
 impl TextInput {
     pub fn new(max_chars: usize) -> Self {
-        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true }
+        Self { text: String::new(), max_chars, disabled: false, placeholder: None, show_limit: true, tooltip: None }
     }
 
     pub fn set(&mut self, text: &str) {

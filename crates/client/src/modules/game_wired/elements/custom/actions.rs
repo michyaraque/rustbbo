@@ -1,0 +1,329 @@
+use super::super::super::controls::{Converter, NumberInput};
+use super::super::super::form::{Block, Caption, ControlId, Form, List, Text, section};
+use super::super::super::style::NAMED_INPUT_OFFSET;
+use super::{
+    Def, Logic, checked, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
+    set_number, set_radio, set_slider, set_text, slider, slider_value, text, usage_info,
+};
+
+const SCORE_UNLIMITED: i32 = 11;
+const DEFAULT_NUMBER_WIDTH: i32 = 45;
+const BOT_NAME_LENGTH: usize = 32;
+const BOT_NAME_TOOLTIP: &str = "wiredfurni.tooltip.bot.name";
+
+fn named_number(form: &mut Form, n: NumberInput, name: &str) -> (ControlId, Block) {
+    let id = number(form, n);
+    let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key(name)) };
+    (id, Block::List(List::line(vec![Block::Text(label), Block::Control(id)])))
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GiveScore {
+    points: ControlId,
+    times: ControlId,
+    operation: ControlId,
+}
+
+impl Logic for GiveScore {
+    fn build(form: &mut Form) -> Self {
+        let (points, points_block) = slider(form, "wiredfurni.params.setpoints2", "", Converter::Integer, (1, 1000, 1), true);
+        let (times, times_block) = slider(
+            form,
+            "wiredfurni.params.settimesingame",
+            "times",
+            Converter::CountOrUnlimited(SCORE_UNLIMITED),
+            (1, SCORE_UNLIMITED, 1),
+            false,
+        );
+        let operation = radio(form, &[(0, p("points_operation.0")), (1, p("points_operation.1"))], 1);
+        form.blocks.extend([points_block, times_block, section(p("points_operation"), Block::Control(operation))]);
+        Self { points, times, operation }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        let (mut points, times) = (def.int(0), def.int(1));
+        let mut negative = 0;
+        if points < 0 {
+            points = -points;
+            negative = 1;
+        }
+        form.set_visible(self.times, times != 0);
+        set_radio(form, self.operation, negative);
+        set_slider(form, self.points, points);
+        set_slider(form, self.times, if times == 0 { SCORE_UNLIMITED } else { times });
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        let points = slider_value(form, self.points);
+        let points = if radio_value(form, self.operation) == 1 { -points } else { points };
+        let times = slider_value(form, self.times);
+        vec![points, if times == SCORE_UNLIMITED { 0 } else { times }]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GiveScoreToTeam {
+    score: GiveScore,
+    team: ControlId,
+}
+
+impl Logic for GiveScoreToTeam {
+    fn build(form: &mut Form) -> Self {
+        let score = GiveScore::build(form);
+        let teams: Vec<(i32, Caption)> = (1..=4).map(|t| (t, p(&format!("team.{t}")))).collect();
+        let team = radio(form, &teams, 2);
+        form.blocks.push(section(p("team"), Block::Control(team)));
+        Self { score, team }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        self.score.edit_start(def, form);
+        set_radio(form, self.team, def.def.int_params.get(2).copied().unwrap_or(1));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        let mut params = self.score.int_params(form);
+        params.push(radio_value(form, self.team));
+        params
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FreezeUser {
+    effect: ControlId,
+    cancel: ControlId,
+}
+
+impl Logic for FreezeUser {
+    fn build(form: &mut Form) -> Self {
+        let effect = dropdown(form, (0..=4).map(|d| (d, p(&format!("freeze.effect.{d}")))).collect());
+        let cancel = checks(form, vec![(0, p("freeze.cancel_on_teleport"))]);
+        let list = List::vertical(vec![Block::Control(effect), Block::Control(cancel)]);
+        form.blocks.push(section(p("freeze.effect_selection"), Block::List(list)));
+        Self { effect, cancel }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_dropdown(form, self.effect, def.int(0));
+        set_checked(form, self.cancel, 0, def.flag(1));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![dropdown_value(form, self.effect), i32::from(checked(form, self.cancel, 0))]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BotFollowAvatar {
+    name: ControlId,
+    follow: ControlId,
+}
+
+impl Logic for BotFollowAvatar {
+    fn build(form: &mut Form) -> Self {
+        let name = input(form, BOT_NAME_LENGTH, Some(BOT_NAME_TOOLTIP));
+        let follow = radio(form, &[(1, p("start.following")), (0, p("stop.following"))], 1);
+        let list = List::vertical(vec![Block::Control(name), Block::Control(follow)]);
+        form.blocks.push(section(p("bot.name"), Block::List(list)));
+        Self { name, follow }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_text(form, self.name, def.string());
+        set_radio(form, self.follow, def.int(0));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![radio_value(form, self.follow)]
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        text(form, self.name)
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AdjustClock {
+    seconds: ControlId,
+    minutes: ControlId,
+    operator: ControlId,
+}
+
+impl Logic for AdjustClock {
+    fn build(form: &mut Form) -> Self {
+        let (seconds, seconds_block) = slider(form, "wiredfurni.params.clock_seconds", "seconds", Converter::Pulses, (0, 119, 1), false);
+        let (minutes, minutes_block) = slider(form, "wiredfurni.params.clock_minutes", "minutes", Converter::Integer, (0, 99, 1), false);
+        let operator = radio(form, &[(0, p("operator.0")), (1, p("operator.1")), (2, p("operator.2"))], 1);
+        form.blocks.extend([section(p("choose_type"), Block::Control(operator)), minutes_block, seconds_block]);
+        Self { seconds, minutes, operator }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_slider(form, self.seconds, def.int(0) * 2 + def.int(2));
+        set_slider(form, self.minutes, def.int(1));
+        set_radio(form, self.operator, def.int(3));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        let seconds = slider_value(form, self.seconds);
+        vec![seconds.div_euclid(2), slider_value(form, self.minutes), seconds.rem_euclid(2), radio_value(form, self.operator)]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GiveEffect {
+    effect: ControlId,
+    priority: ControlId,
+    kind: ControlId,
+}
+
+impl Logic for GiveEffect {
+    fn build(form: &mut Form) -> Self {
+        let effect = number(form, NumberInput::new(13, 0, 10_000, DEFAULT_NUMBER_WIDTH, 0, false));
+        let priority = number(form, NumberInput::new(2, 0, 2, DEFAULT_NUMBER_WIDTH, 0, false));
+        let kind = radio(form, &[(0, p("give_effect.type.0")), (1, p("give_effect.type.1"))], 2);
+        form.blocks.extend([
+            section(p("give_effect.id"), Block::Control(effect)),
+            section(p("give_effect.priority"), Block::Control(priority)),
+            section(p("give_effect.type"), Block::Control(kind)),
+        ]);
+        Self { effect, priority, kind }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_number(form, self.effect, def.int(0));
+        set_number(form, self.priority, def.int(1));
+        set_radio(form, self.kind, i32::from(def.flag(2)));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![number_value(form, self.effect), number_value(form, self.priority), radio_value(form, self.kind)]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverrideHeight {
+    kind: ControlId,
+    height: ControlId,
+}
+
+impl OverrideHeight {
+    fn refresh(&self, form: &mut Form) {
+        let disabled = radio_value(form, self.kind) == 1;
+        form.set_section_disabled(self.height, disabled);
+    }
+}
+
+impl Logic for OverrideHeight {
+    fn build(form: &mut Form) -> Self {
+        let kind = radio(form, &[(0, p("override_height.type.0")), (1, p("override_height.type.1"))], 1);
+        let (height, height_block) = slider(form, "wiredfurni.params.override_height.height", "", Converter::Integer, (0, 8000, 1), true);
+        form.blocks.extend([section(p("override_height.type"), Block::Control(kind)), height_block]);
+        Self { kind, height }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_slider(form, self.height, def.int(0));
+        set_radio(form, self.kind, i32::from(def.flag(1)));
+        self.refresh(form);
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![slider_value(form, self.height), radio_value(form, self.kind)]
+    }
+
+    fn changed(&mut self, form: &mut Form, control: ControlId) {
+        if control == self.kind {
+            self.refresh(form);
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetClickSettings {
+    user: ControlId,
+    furni: ControlId,
+}
+
+impl Logic for SetClickSettings {
+    fn build(form: &mut Form) -> Self {
+        let user = dropdown(form, (0..3).map(|i| (i, p(&format!("click_settings.user.{i}")))).collect());
+        let furni = dropdown(form, (0..2).map(|i| (i, p(&format!("click_settings.furni.{i}")))).collect());
+        form.blocks.extend([section(p("click_settings.user"), Block::Control(user)), section(p("click_settings.furni"), Block::Control(furni))]);
+        Self { user, furni }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_dropdown(form, self.user, def.int(0));
+        set_dropdown(form, self.furni, def.int(1));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![dropdown_value(form, self.user), dropdown_value(form, self.furni)]
+    }
+}
+
+const LOG_MESSAGE_LENGTH: usize = 400;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WriteToLogs {
+    level: ControlId,
+    message: ControlId,
+}
+
+impl Logic for WriteToLogs {
+    fn build(form: &mut Form) -> Self {
+        let level = dropdown(form, (0..4).map(|i| (i, p(&format!("write_to_logs.log_level.{i}")))).collect());
+        let message = input(form, LOG_MESSAGE_LENGTH, None);
+        form.blocks.extend([
+            section(p("write_to_logs.log_level.title"), Block::Control(level)),
+            section(p("write_to_logs.log_message.title"), Block::Control(message)),
+        ]);
+        Self { level, message }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        set_dropdown(form, self.level, def.int(0));
+        set_text(form, self.message, def.string());
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![dropdown_value(form, self.level)]
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        text(form, self.message)
+    }
+}
+
+const GROUP_OFFSET: (i32, i32) = (-64, 64);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MoveAsGroup {
+    users: bool,
+    x: ControlId,
+    y: ControlId,
+}
+
+impl Logic for MoveAsGroup {
+    fn build(form: &mut Form) -> Self {
+        let offset = || NumberInput::new(0, GROUP_OFFSET.0, GROUP_OFFSET.1, DEFAULT_NUMBER_WIDTH, 0, false);
+        let (x, x_row) = named_number(form, offset(), "wiredfurni.params.place_furni.offsets.x");
+        let (y, y_row) = named_number(form, offset(), "wiredfurni.params.place_furni.offsets.y");
+        form.blocks.extend([
+            usage_info("wiredfurni.params.move_as_group.usage_info"),
+            section(p("place_furni.offsets"), Block::List(List::vertical(vec![x_row, y_row]))),
+        ]);
+        Self { users: true, x, y }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        self.users = def.flag(0);
+        set_number(form, self.x, def.int(1));
+        set_number(form, self.y, def.int(2));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![i32::from(self.users), number_value(form, self.x), number_value(form, self.y)]
+    }
+}

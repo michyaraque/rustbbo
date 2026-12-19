@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 
 use super::controls::{Invalid, NumberInput, SliderBar};
-use super::form::{Caption, Checks, Control, ControlId, Dropdown, Radio, Text};
+use super::form::{Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
 use super::hit::Hit;
 use super::layout::{Env, Layouter, at, container, row, stack};
 use super::style as s;
@@ -38,9 +38,13 @@ impl<'a, E: Env> Layouter<'a, E> {
         let h = anchor.rect.h;
         anchor.resize(width + margin, h);
         let focused = self.focus == Some(id);
+        let tooltip = n.tooltip.as_ref().map(|k| self.localize(&Caption::key(k.clone())));
         if let Some(field) = anchor.find_mut("field") {
             field.name = Hit::Number(id).name().into();
             field.caption = n.text.clone();
+            if let Some(tip) = &tooltip {
+                field.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.as_str().into());
+            }
             if focused {
                 field.vars.insert("caret".into(), "true".into());
             }
@@ -100,9 +104,13 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let h = anchor.rect.h;
                 anchor.resize(e, h);
                 let focused = self.focus == Some(id);
+                let tooltip = input.tooltip.as_ref().map(|k| self.localize(&Caption::key(k.clone())));
                 if let Some(field) = anchor.find_mut("field") {
                     field.name = Hit::Input(id).name().into();
                     field.caption = input.text.clone();
+                    if let Some(tip) = &tooltip {
+                        field.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tip.as_str().into());
+                    }
                     if focused {
                         field.vars.insert("caret".into(), "true".into());
                     }
@@ -147,6 +155,17 @@ impl<'a, E: Env> Layouter<'a, E> {
                 self.env.fit(&mut b);
                 at(b, 0, 0)
             }
+            Some(Control::Link(caption)) => {
+                let caption = self.localize(caption);
+                let link = Text { mode: TextMode::Stretch, underline: true, ..Text::multiline(Caption::Raw(String::new())) };
+                let text = self.text(&link, &caption, 0);
+                let mut textual = container(text.rect.w, text.rect.h, vec![text]);
+                textual.name = Hit::Button(id).name().into();
+                textual.params |= ui::param::INPUT_PROCESSOR;
+                let x = ((e - textual.rect.w) as f32 / 2.0).max(0.0) as i32;
+                let h = textual.rect.h;
+                container(e, h, vec![at(textual, x, 0)])
+            }
             Some(Control::Expand(_)) => Node::default(),
             Some(Control::Slider(slider)) => self.slider_bar(id, slider.bar, e),
             Some(Control::Delay(delay)) => {
@@ -161,6 +180,9 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn checks(&mut self, id: ControlId, checks: &'a Checks, e: i32) -> Node {
         let count = checks.options.len();
+        let columns = checks.columns.max(1);
+        let spacing = s::GENERIC_HORIZONTAL_SPACING;
+        let e = if columns > 1 { (e - (columns as i32 - 1) * spacing) / columns as i32 } else { e };
         let mut boxes: Vec<Node> = Vec::with_capacity(count);
         for (i, (option, caption)) in checks.options.iter().enumerate() {
             let mut checkbox = self.style.checkbox();
@@ -169,7 +191,8 @@ impl<'a, E: Env> Layouter<'a, E> {
                 checkbox.state = State::Selected;
             }
             let caption = self.localize(caption);
-            let mut rows = vec![self.option_line(checkbox, None, &caption, &CHECKBOX_OPTION, e)];
+            let icon = checks.icons[i].as_deref().map(|name| self.icon(name));
+            let mut rows = vec![self.option_line(checkbox, icon, &caption, &CHECKBOX_OPTION, e)];
             if let Some(block) = checks.under[i].as_ref() {
                 let mut under = at(self.block(block, e - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
                 if !checks.selected[i] {
@@ -183,8 +206,21 @@ impl<'a, E: Env> Layouter<'a, E> {
             }
             boxes.push(node);
         }
-        let h = stack(&mut boxes, 0);
-        container(e, h, boxes)
+        if columns == 1 {
+            let h = stack(&mut boxes, 0);
+            return container(e, h, boxes);
+        }
+        let width = e * columns as i32 + (columns as i32 - 1) * spacing;
+        let mut lines: Vec<Node> = Vec::new();
+        let mut cells = boxes.into_iter().peekable();
+        while cells.peek().is_some() {
+            let mut line: Vec<Node> = cells.by_ref().take(columns).collect();
+            let h = line.iter().map(|c| c.rect.h).max().unwrap_or(0);
+            row(&mut line, spacing);
+            lines.push(container(width, h, line));
+        }
+        let h = stack(&mut lines, 0);
+        container(width, h, lines)
     }
 
     fn value_input(&mut self, id: ControlId, value: &ValueOrVariable, e: i32) -> Node {

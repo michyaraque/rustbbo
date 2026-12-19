@@ -1,6 +1,7 @@
 use proto::messages::WiredKind;
 
 use super::super::controls::Converter;
+use super::custom::Kind;
 use super::{Field, Inputs, RadioOption, SliderSpec, Spec};
 
 pub(super) const fn plain(kind: WiredKind, code: i32) -> Spec {
@@ -22,6 +23,10 @@ pub(super) const fn with(kind: WiredKind, code: i32, inputs: Inputs) -> Spec {
 
 pub(super) const fn fields(kind: WiredKind, code: i32, fields: &'static [Field]) -> Spec {
     with(kind, code, Inputs::Fields(fields))
+}
+
+pub(super) const fn custom(kind: WiredKind, code: i32, logic: Kind) -> Spec {
+    with(kind, code, Inputs::Custom(logic))
 }
 
 pub(super) const fn negated(spec: Spec, negative: i32) -> Spec {
