@@ -26,9 +26,17 @@ impl Def<'_> {
     }
 }
 
-pub enum Pressed {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
     None,
     Link(&'static str),
+    Confirm { title: &'static str, body: &'static str, undo: (ControlId, i32) },
+    CaptureHandItem,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Captured {
+    HandItem(i32),
 }
 
 pub trait Logic: Sized {
@@ -44,11 +52,15 @@ pub trait Logic: Sized {
         Vec::new()
     }
 
-    fn changed(&mut self, _form: &mut Form, _control: ControlId) {}
-
-    fn pressed(&mut self, _form: &mut Form, _control: ControlId) -> Pressed {
-        Pressed::None
+    fn changed(&mut self, _form: &mut Form, _control: ControlId) -> Request {
+        Request::None
     }
+
+    fn pressed(&mut self, _form: &mut Form, _control: ControlId) -> Request {
+        Request::None
+    }
+
+    fn captured(&mut self, _form: &mut Form, _value: Captured) {}
 
     fn validate(&self, _form: &Form) -> Option<String> {
         None
@@ -88,12 +100,16 @@ macro_rules! customs {
                 match self { $(Self::$name(l) => l.variable_ids(form)),* }
             }
 
-            pub fn changed(&mut self, form: &mut Form, control: ControlId) {
+            pub fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
                 match self { $(Self::$name(l) => l.changed(form, control)),* }
             }
 
-            pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> Pressed {
+            pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> Request {
                 match self { $(Self::$name(l) => l.pressed(form, control)),* }
+            }
+
+            pub fn captured(&mut self, form: &mut Form, value: Captured) {
+                match self { $(Self::$name(l) => l.captured(form, value)),* }
             }
 
             pub fn validate(&self, form: &Form) -> Option<String> {
@@ -124,6 +140,16 @@ customs! {
     MoveAsGroup => actions::MoveAsGroup,
     WearingEffect => conditions::WearingEffect,
     FacingDirection => conditions::FacingDirection,
+    SendSignal => actions::SendSignal,
+    CancelTransaction => actions::CancelTransaction,
+    ResetRewardTrack => actions::ResetRewardTrack,
+    BotGiveHandItem => actions::BotGiveHandItem,
+    ClockTimeMatches => conditions::ClockTimeMatches,
+    LevelMatches => conditions::LevelMatches,
+    InputSourceQuantity => conditions::InputSourceQuantity,
+    TriggererMatches => conditions::TriggererMatches,
+    HasHandItem => conditions::HasHandItem,
+    DateRangeActive => conditions::DateRangeActive,
 }
 
 pub fn p(name: &str) -> Caption {
@@ -224,4 +250,17 @@ pub fn set_text(form: &mut Form, id: ControlId, value: &str) {
     if let Some(t) = form.input_mut(id) {
         t.set(value);
     }
+}
+
+pub fn hand_items(form: &mut Form, codes: &[i32]) -> ControlId {
+    dropdown(form, codes.iter().map(|&c| (c, Caption::key(format!("handitem{c}")))).collect())
+}
+
+pub fn select_hand_item(form: &mut Form, id: ControlId, code: i32) {
+    let Some(d) = form.dropdown_mut(id) else { return };
+    if code >= 0 && !d.options.iter().any(|o| o.id == code) {
+        d.options.push(DropdownOption::new(code, Caption::key(format!("handitem{code}"))));
+    }
+    let options = std::mem::take(&mut d.options);
+    d.reinit(options, code);
 }

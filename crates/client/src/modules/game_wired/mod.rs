@@ -11,6 +11,7 @@ mod hit;
 mod input;
 mod layout;
 mod pickers;
+mod requests;
 pub mod menu;
 mod session;
 mod style;
@@ -92,6 +93,7 @@ struct ModeMenu {
 struct ConfirmDialog {
     window: Window,
     placed: bool,
+    undo: Option<(ControlId, i32)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -122,6 +124,7 @@ pub struct Wired {
     popup: Option<ControlId>,
     searching: Option<ControlId>,
     pending: Option<(proto::messages::WiredDefinition, String)>,
+    requests: Vec<elements::custom::Request>,
 }
 
 impl ModuleDef<Client> for Wired {
@@ -268,6 +271,7 @@ impl Wired {
 
 impl Module<Client> for Wired {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        self.serve_requests(ctx);
         self.sync_leaderboard_edit(ctx);
         if self.dirty {
             highlight::apply(self.editor.as_ref().map(Editor::picks).as_ref(), &mut ctx.state.furni_filters);

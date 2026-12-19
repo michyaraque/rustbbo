@@ -76,7 +76,8 @@ impl Wired {
                         value.picker.escape();
                     }
                 }
-                editor.element.changed(&mut editor.form, Some(id));
+                let request = editor.element.changed(&mut editor.form, Some(id));
+                self.requests.push(request);
             }
         }
         let texts = texts(ctx);

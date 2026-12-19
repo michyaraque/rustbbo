@@ -1,6 +1,6 @@
 use super::super::super::controls::Converter;
 use super::super::super::form::{Block, Caption, Control, ControlId, Form};
-use super::{Def, Logic, Pressed, set_slider, slider, slider_value, usage_info};
+use super::{Def, Logic, Request, set_slider, slider, slider_value, usage_info};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClockReachTime {
@@ -66,8 +66,8 @@ impl Logic for TransactionFailed {
         Vec::new()
     }
 
-    fn pressed(&mut self, _form: &mut Form, control: ControlId) -> Pressed {
-        if control == self.view { Pressed::Link(TRANSACTION_FAILED_LINK) } else { Pressed::None }
+    fn pressed(&mut self, _form: &mut Form, control: ControlId) -> Request {
+        if control == self.view { Request::Link(TRANSACTION_FAILED_LINK) } else { Request::None }
     }
 }
 

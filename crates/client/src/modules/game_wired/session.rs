@@ -141,7 +141,7 @@ impl Wired {
         }
         let mut window = Window::new(root);
         window.arrange();
-        self.confirm = Some(ConfirmDialog { window, placed: false });
+        self.confirm = Some(ConfirmDialog { window, placed: false, undo: None });
     }
 
     pub(super) fn confirmed(&mut self, ctx: &mut Ctx) {

@@ -115,6 +115,16 @@ const BOXES: &[WiredBox] = &[
         picks: false,
         leaderboard: false,
     },
+    WiredBox { class: "wf_cnd_triggerer_match", at: (12, 8), specifics: CONDITION, code: 26, ints: &[1], picks: false, leaderboard: false },
+    WiredBox {
+        class: "wf_act_send_signal",
+        at: (9, 9),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 30,
+        ints: &[0, 0],
+        picks: false,
+        leaderboard: false,
+    },
 ];
 
 #[derive(Clone, Default)]
