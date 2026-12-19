@@ -90,6 +90,7 @@ pub enum Event {
     Help(HelpRequest),
     WiredUserClickHandled { index: i32, open_menu: bool },
     WiredAchievementsUpdated,
+    WiredSafetyWarning,
     FurnitureLabelSettings { furni_id: i32 },
     AreaHideRequested { furni_id: i32 },
     OpenCatalogOffer { offer_id: i32 },

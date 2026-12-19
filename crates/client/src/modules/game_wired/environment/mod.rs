@@ -23,8 +23,12 @@ impl Module<Client> for WiredEnvironment {
         match name {
             "WiredEnvironment" => {
                 let Ok(environment) = parse_wired_environment(r) else { return };
+                let warn = environment.safety_warning;
                 ctx.state.wired_environment = environment;
                 ctx.emit(Event::WiredAchievementsUpdated);
+                if warn {
+                    ctx.emit(Event::WiredSafetyWarning);
+                }
             }
             "WiredClickUserResponse" => {
                 let (Ok(index), Ok(open_menu)) = (r.int(), r.bool()) else { return };
@@ -36,7 +40,11 @@ impl Module<Client> for WiredEnvironment {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::RoomLeft | Event::RoomSessionStarted { .. } => ctx.state.wired_environment.has_click_user_wired = false,
+            Event::RoomLeft => {
+                ctx.state.wired_environment.has_click_user_wired = false;
+                ctx.state.wired_environment.ui_inputs.clear();
+            }
+            Event::RoomSessionStarted { .. } => ctx.state.wired_environment.has_click_user_wired = false,
             Event::Selected(Some(Target::Unit(index))) if ctx.state.wired_environment.has_click_user_wired => {
                 ctx.send("WiredClickUser", |w| {
                     w.int(index);

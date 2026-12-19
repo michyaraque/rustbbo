@@ -38,6 +38,8 @@ pub struct WiredVisualizationState {
 pub struct WiredEnvironment {
     pub has_click_user_wired: bool,
     pub enabled_achievements: Vec<String>,
+    pub ui_inputs: Vec<String>,
+    pub safety_warning: bool,
 }
 
 fn strict_count(r: &mut Reader) -> WireResult<usize> {
@@ -98,7 +100,9 @@ pub fn parse_wired_environment(r: &mut Reader) -> WireResult<WiredEnvironment> {
             enabled_achievements.push(r.string()?);
         }
     }
-    Ok(WiredEnvironment { has_click_user_wired, enabled_achievements })
+    let ui_inputs = super::strings(r)?;
+    let safety_warning = r.remaining() > 0 && r.bool()?;
+    Ok(WiredEnvironment { has_click_user_wired, enabled_achievements, ui_inputs, safety_warning })
 }
 
 impl WiredTransparencyUpdate {
@@ -134,5 +138,7 @@ impl WiredEnvironment {
     pub fn write(&self, w: &mut Writer) {
         w.bool(self.has_click_user_wired);
         super::write_strings(w, &self.enabled_achievements);
+        super::write_strings(w, &self.ui_inputs);
+        w.bool(self.safety_warning);
     }
 }
