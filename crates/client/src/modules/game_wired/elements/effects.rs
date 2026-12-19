@@ -250,6 +250,7 @@ pub const EFFECTS: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Action, 59, Kind::ResetRewardTrack) },
     custom(Action, 7, Kind::Chat),
     custom(Action, 23, Kind::BotTalk),
+    custom(Action, 26, Kind::BotChangeFigure),
     custom(Action, 27, Kind::BotTalkDirectToAvatar),
     Spec { force_hide_pick_furni: true, ..custom(Action, 63, Kind::SendLinkMessage) },
 ];

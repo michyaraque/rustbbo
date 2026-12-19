@@ -6,6 +6,12 @@ use crate::wired_varpick::VariablePicker;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ControlId(pub usize);
 
+impl ControlId {
+    pub fn avatar_slot(self) -> String {
+        format!("wired_{}_avatar", self.0)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Caption {
     Key(String),
@@ -219,6 +225,11 @@ impl Dropdown {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Avatar {
+    pub figure: String,
+}
+
 #[derive(Debug, Clone)]
 pub enum Control {
     Radio(Radio),
@@ -235,6 +246,7 @@ pub enum Control {
     Variable(Box<VariablePicker>),
     Value(Box<ValueOrVariable>),
     SourceType(SourceTypes),
+    Avatar(Avatar),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -390,6 +402,7 @@ pub enum Block {
     Section(Section),
     Text(Text),
     Control(ControlId),
+    Center(Box<Block>),
     Footer { save_disabled: bool },
     List(List),
     Spacer,
@@ -432,6 +445,7 @@ impl Form {
                 (_, Block::Control(id)) => Some(*id),
                 _ => None,
             },
+            Block::Center(child) => Self::primary(child),
             _ => None,
         }
     }
@@ -564,6 +578,20 @@ impl Form {
         }
     }
 
+    pub fn avatar(&self, id: ControlId) -> Option<&Avatar> {
+        match self.control(id) {
+            Some(Control::Avatar(a)) => Some(a),
+            _ => None,
+        }
+    }
+
+    pub fn avatar_mut(&mut self, id: ControlId) -> Option<&mut Avatar> {
+        match self.control_mut(id) {
+            Some(Control::Avatar(a)) => Some(a),
+            _ => None,
+        }
+    }
+
     pub fn value_mut(&mut self, id: ControlId) -> Option<&mut ValueOrVariable> {
         match self.control_mut(id) {
             Some(Control::Value(v)) => Some(v),
@@ -609,6 +637,7 @@ impl Form {
                     self.collect_enabled(item, out);
                 }
             }
+            Block::Center(child) => self.collect_enabled(child, out),
             Block::Control(id) => {
                 out.push(*id);
                 if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {
@@ -786,6 +815,18 @@ mod tests {
         assert!(!d.advanced_shown);
         d.reinit(d.options.clone(), 9);
         assert_eq!(d.index(), Some(1));
+    }
+
+    #[test]
+    fn centered_controls_stay_enabled_and_visible() {
+        let mut form = Form::default();
+        let id = form.add(Control::Avatar(Avatar { figure: "hd-180-1".into() }));
+        form.blocks.push(Block::Center(Box::new(Block::Control(id))));
+        let block = form.blocks.first().unwrap();
+        assert!(!form.is_hidden(block));
+        assert!(!form.is_disabled(block));
+        assert_eq!(form.enabled_controls(), vec![id]);
+        assert_eq!(form.avatar(id).unwrap().figure, "hd-180-1");
     }
 
     #[test]

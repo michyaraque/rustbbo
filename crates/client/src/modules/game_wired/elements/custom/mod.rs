@@ -16,7 +16,7 @@ use proto::messages::WiredDefinition;
 pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
-use super::super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Radio, RadioItem, section};
+use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Radio, RadioItem, section};
 use crate::wired_varpick::History;
 
 pub struct Def<'a> {
@@ -52,6 +52,7 @@ pub enum Request {
     Link(&'static str),
     Confirm { title: &'static str, body: &'static str, undo: (ControlId, i32) },
     CaptureHandItem,
+    CaptureFigure,
     SynchronizeSharedAddons,
     OpenMessageEditor(OpenMessageEditor),
     HideMessageEditor,
@@ -60,6 +61,7 @@ pub enum Request {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Captured {
     HandItem(i32),
+    Figure(String),
 }
 
 pub trait Logic: Sized {
@@ -201,6 +203,7 @@ customs! {
     GiveScoreToTeam => actions::GiveScoreToTeam,
     FreezeUser => actions::FreezeUser,
     BotFollowAvatar => actions::BotFollowAvatar,
+    BotChangeFigure => actions::BotChangeFigure,
     AdjustClock => actions::AdjustClock,
     GiveEffect => actions::GiveEffect,
     OverrideHeight => actions::OverrideHeight,
@@ -310,6 +313,20 @@ pub fn input(form: &mut Form, max_chars: usize, tooltip: Option<&str>) -> Contro
     let mut t = TextInput::new(max_chars);
     t.tooltip = tooltip.map(str::to_string);
     form.add(Control::Input(t))
+}
+
+pub fn avatar(form: &mut Form) -> ControlId {
+    form.add(Control::Avatar(Avatar::default()))
+}
+
+pub fn avatar_figure(form: &Form, id: ControlId) -> String {
+    form.avatar(id).map(|a| a.figure.clone()).unwrap_or_default()
+}
+
+pub fn set_avatar(form: &mut Form, id: ControlId, figure: &str) {
+    if let Some(a) = form.avatar_mut(id) {
+        a.figure = figure.to_string();
+    }
 }
 
 pub fn usage_info(key: &str) -> Block {
