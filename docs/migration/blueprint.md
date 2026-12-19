@@ -19,16 +19,16 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **47.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **46.2%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 304 | 637 | 47.7 |
-| outgoing messages sent | 290 | 618 | 46.9 |
-| protocol (overall) | 594 | 1255 | 47.3 |
-| interfaces (window layouts the reference uses, ported as views) | 216 | 606 | 35.6 |
+| incoming messages handled | 304 | 653 | 46.6 |
+| outgoing messages sent | 291 | 636 | 45.8 |
+| protocol (overall) | 595 | 1289 | 46.2 |
+| interfaces (window layouts the reference uses, ported as views) | 216 | 617 | 35.0 |
 | roadmap items checked (only what has been planned so far) | 116 | 163 | 71.2 |
 | mapping rows (section 2) | 17 done, 23 partial, 3 missing | 43 | |
 
@@ -42,7 +42,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | friend-bar-com | 19 | 60 | 31.7 |
 | friend-list-com | 12 | 14 | 85.7 |
 | games-com | 0 | 14 | 0.0 |
-| groups-com | 17 | 17 | 100.0 |
+| groups-com | 17 | 21 | 81.0 |
 | help-com | 6 | 45 | 13.3 |
 | inventory-com | 6 | 15 | 40.0 |
 | messenger-com | 2 | 2 | 100.0 |
@@ -51,9 +51,9 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 5 | 8 | 62.5 |
 | quest-engine-com | 14 | 24 | 58.3 |
-| room-ui-com | 34 | 155 | 21.9 |
+| room-ui-com | 34 | 158 | 21.5 |
 | toolbar-com | 11 | 32 | 34.4 |
-| user-defined-room-events-com | 10 | 34 | 29.4 |
+| user-defined-room-events-com | 11 | 38 | 28.9 |
 | window-manager-com | 10 | 34 | 29.4 |
 
 ## 2. Mapping and status
