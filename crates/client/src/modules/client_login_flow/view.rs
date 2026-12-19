@@ -1,25 +1,27 @@
-use render::{Clip, DrawList};
+use render::{Clip, DrawList, Quad, TexRect};
 
 use super::button::{self, Button};
+use super::card;
 use super::localization::Localization;
-use super::prelude::{GREEN, INPUT_FIELD, RED};
+use super::prelude::{GREEN, INPUT_FIELD, LOGO};
 use super::slices::NineSplit;
 use super::token;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 
-const AREA_WIDTH: f32 = 640.0;
-const LOGO_AREA_HEIGHT: f32 = 50.0;
-const MARGIN: f32 = 5.0;
-const CENTRE_SLACK: f32 = 20.0;
-const TOKEN_Y: f32 = 100.0;
-const FRAME_Y: f32 = 25.0;
+const CARD_WIDTH: f32 = 420.0;
+const PADDING: f32 = 32.0;
+const SCREEN_MARGIN: f32 = 16.0;
+const LOGO_GAP: f32 = 16.0;
+const TITLE_GAP: f32 = 20.0;
 const CAPTION_GAP: f32 = 8.0;
 const INPUT_HEIGHT: f32 = 31.0;
 const INPUT_INSET: f32 = 16.0;
 const INPUT_MARGIN: f32 = 30.0;
-const BUTTON_Y: f32 = 300.0;
-const BUTTON_GAP: f32 = 20.0;
+const BUTTON_GAP: f32 = 24.0;
+const LINK_GAP: f32 = 14.0;
+const BOTTOM: f32 = 22.0;
+const FOCUS_RING: f32 = 2.0;
 const GUTTER: f32 = 2.0;
 const THICK: Antialias = Antialias::Advanced { sharpness: 0, thickness: 50 };
 const INPUT_SLICES: NineSplit = NineSplit { widths: [10, 310, 10], heights: [5, 21, 5] };
@@ -29,34 +31,58 @@ const TITLE: &str = "connection.login.title";
 const PROMPT: &str = "connection.login.code.prompt";
 const CAPTION: &str = "connection.login.useTicket";
 const PLAY: &str = "connection.login.play";
-const CANCEL: &str = "generic.cancel";
+const CLOSE: &str = "generic.close";
 
-const TITLE_STYLE: Style = Style::new(FontFace::Ubuntu, 40, 0xFFFFFF).with_antialias(THICK);
-const CAPTION_STYLE: Style = Style::new(FontFace::Ubuntu, 24, 8309486).with_antialias(THICK);
+const TITLE_STYLE: Style = Style::new(FontFace::Ubuntu, 32, 0xFFFFFF).with_antialias(THICK);
+const CAPTION_STYLE: Style = Style::new(FontFace::Ubuntu, 16, 8309486).with_antialias(THICK);
 const FIELD_STYLE: Style = Style::new(FontFace::UbuntuBold, 18, 6710886);
+const LINK_STYLE: Style = Style::new(FontFace::UbuntuBold, 14, 0x8FA9C2);
+const LINK_HOVER: u32 = 0xFFFFFF;
+const FOCUS_COLOR: u32 = 8309486;
+const FOCUS_ALPHA: u8 = 160;
 const PROMPT_ALPHA: u8 = 204;
 
 pub enum Action {
     Play,
-    Cancel,
+    Close,
+}
+
+#[derive(Default, Clone, Copy)]
+struct Layout {
+    x: f32,
+    y: f32,
+    height: f32,
+    logo: f32,
+    title: f32,
+    caption: f32,
+    input: f32,
+    play: f32,
+    link: f32,
+    link_width: f32,
+    link_height: f32,
 }
 
 pub struct SsoTokenView {
     localization: Localization,
     text: String,
-    save: Button,
-    cancel: Button,
-    aligned: bool,
-    main_x: Option<(u32, f32)>,
+    play: Button,
+    link_hover: bool,
+    link_pressed: bool,
+    layout: Layout,
 }
 
 fn snap(x: f32) -> f32 {
     (x + 0.5).floor()
 }
 
+fn inner_width() -> f32 {
+    CARD_WIDTH - PADDING * 2.0
+}
+
 impl SsoTokenView {
     pub fn new(localization: Localization) -> Self {
-        Self { localization, text: String::new(), save: Button::new(false), cancel: Button::new(true), aligned: false, main_x: None }
+        let play = Button::new(PADDING, inner_width());
+        Self { localization, text: String::new(), play, link_hover: false, link_pressed: false, layout: Layout::default() }
     }
 
     pub fn text(&self) -> &str {
@@ -71,114 +97,139 @@ impl SsoTokenView {
         match token::validate(&self.text) {
             Some(token) => {
                 self.localization.load(&token.environment);
-                self.save.active = true;
+                self.play.active = true;
             }
-            None => self.save.active = false,
+            None => self.play.active = false,
         }
     }
 
     pub fn can_play(&self) -> bool {
-        self.save.active
+        self.play.active
     }
 
     pub fn deactivate(&mut self) {
-        self.save.active = false;
-    }
-
-    fn origin(&self) -> (f32, f32) {
-        (snap(self.main_x.map_or(MARGIN, |(_, x)| x)), LOGO_AREA_HEIGHT + LOGO_AREA_HEIGHT)
+        self.play.active = false;
     }
 
     fn local(&self, (x, y): (f32, f32)) -> (f32, f32) {
-        let (ox, oy) = self.origin();
-        (x - ox, y - oy)
+        (x - self.layout.x, y - self.layout.y)
+    }
+
+    fn link_x(&self) -> f32 {
+        snap((CARD_WIDTH - self.layout.link_width) / 2.0)
+    }
+
+    fn link_contains(&self, point: (f32, f32)) -> bool {
+        let (x, y) = self.local(point);
+        let left = self.link_x();
+        (left..left + self.layout.link_width).contains(&x) && (self.layout.link..self.layout.link + self.layout.link_height).contains(&y)
     }
 
     pub fn input_contains(&self, point: (f32, f32)) -> bool {
         let (x, y) = self.local(point);
-        let top = TOKEN_Y + FRAME_Y;
-        (0.0..AREA_WIDTH).contains(&x) && (top..top + INPUT_HEIGHT).contains(&y)
+        (PADDING..PADDING + inner_width()).contains(&x) && (self.layout.input..self.layout.input + INPUT_HEIGHT).contains(&y)
     }
 
     pub fn hover(&mut self, point: (f32, f32)) {
         let p = self.local(point);
-        self.save.hover(p, BUTTON_Y);
-        self.cancel.hover(p, BUTTON_Y);
+        self.play.hover(p, self.layout.play);
+        self.link_hover = self.link_contains(point);
     }
 
     pub fn press(&mut self, point: (f32, f32)) {
         let p = self.local(point);
-        self.save.press(p, BUTTON_Y);
-        self.cancel.press(p, BUTTON_Y);
+        self.play.press(p, self.layout.play);
+        self.link_pressed = self.link_contains(point);
     }
 
     pub fn release(&mut self, point: (f32, f32)) -> Option<Action> {
         let p = self.local(point);
-        let play = self.save.release(p, BUTTON_Y);
-        let cancel = self.cancel.release(p, BUTTON_Y);
+        let play = self.play.release(p, self.layout.play);
+        let close = std::mem::take(&mut self.link_pressed) && self.link_contains(point);
         if play {
             Some(Action::Play)
-        } else if cancel {
-            Some(Action::Cancel)
+        } else if close {
+            Some(Action::Close)
         } else {
             None
         }
     }
 
-    fn layout(&mut self, text: &mut TextCache, screen_width: u32) {
-        let style = Style::new(FontFace::UbuntuBold, button::TEXT_SIZE, button::TEXT);
-        let width = |text: &mut TextCache, key: &str, l: &Localization| snap(text.width(style, &l.text(key)) + button::PADDING);
-        self.save.w = width(text, PLAY, &self.localization);
-        self.cancel.w = width(text, CANCEL, &self.localization);
-        if !self.aligned {
-            self.aligned = true;
-            self.save.x = AREA_WIDTH - self.save.w;
-            self.cancel.x = self.save.x - BUTTON_GAP - self.cancel.w;
-        }
-        if self.main_x.is_none_or(|(w, _)| w != screen_width) {
-            let left = self.cancel.x.min(0.0);
-            let right = (self.save.x + self.save.w).max(AREA_WIDTH);
-            let span = right - left + CENTRE_SLACK;
-            let w = screen_width as f32;
-            let x = if w > span { ((w - span) / 2.0).max(MARGIN) } else { MARGIN };
-            self.main_x = Some((screen_width, x));
-        }
+    fn arrange(&mut self, text: &mut TextCache, logo: Option<TexRect>, (w, h): (u32, u32)) {
+        let logo_h = logo.map_or(0.0, |t| t.h as f32);
+        let link = self.localization.text(CLOSE);
+        let mut l = Layout { logo: PADDING, ..Layout::default() };
+        l.title = l.logo + logo_h + LOGO_GAP;
+        l.caption = l.title + text.line_height(TITLE_STYLE) + TITLE_GAP;
+        l.input = l.caption + text.line_height(CAPTION_STYLE) + CAPTION_GAP;
+        l.play = l.input + INPUT_HEIGHT + BUTTON_GAP;
+        l.link = l.play + button::HEIGHT + LINK_GAP;
+        l.link_width = text.width(LINK_STYLE, &link);
+        l.link_height = text.line_height(LINK_STYLE);
+        l.height = l.link + l.link_height + BOTTOM;
+        l.x = snap(((w as f32 - CARD_WIDTH) / 2.0).max(SCREEN_MARGIN));
+        l.y = snap(((h as f32 - l.height) / 2.0).max(SCREEN_MARGIN));
+        self.layout = l;
+    }
+
+    fn centred(&self, text: &mut TextCache, out: &mut DrawList, style: Style, y: f32, caption: &str) {
+        let x = snap(self.layout.x + (CARD_WIDTH - text.width(style, caption)) / 2.0);
+        text.draw(out, style, x, y, caption);
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn draw(&mut self, out: &mut DrawList, text: &mut TextCache, assets: &AssetStore, screen_width: u32, focused: bool) {
+    pub fn draw(
+        &mut self,
+        out: &mut DrawList,
+        text: &mut TextCache,
+        assets: &AssetStore,
+        white: TexRect,
+        screen: (u32, u32),
+        focused: bool,
+    ) {
         if !text.is_ready(FontFace::Ubuntu) || !text.is_ready(FontFace::UbuntuBold) {
             return;
         }
-        self.layout(text, screen_width);
-        let (ox, oy) = self.origin();
-        text.draw(out, TITLE_STYLE, ox + GUTTER, oy + GUTTER, &self.localization.text(TITLE));
-        let frame_y = oy + TOKEN_Y + FRAME_Y;
-        let caption_y = frame_y - (CAPTION_STYLE.size as f32 + CAPTION_GAP);
-        text.draw(out, CAPTION_STYLE, ox + GUTTER, caption_y + GUTTER, &self.localization.text(CAPTION));
+        let logo = assets.peek_image(LOGO.key);
+        self.arrange(text, logo, screen);
+        let l = self.layout;
+        card::draw(out, white, (l.x, l.y, CARD_WIDTH, l.height));
+        if let Some(tex) = logo {
+            out.push(Quad::sprite(tex, snap(l.x + (CARD_WIDTH - tex.w as f32) / 2.0), l.y + l.logo, false));
+        }
+        self.centred(text, out, TITLE_STYLE, l.y + l.title, &self.localization.text(TITLE));
+        let left = l.x + PADDING;
+        text.draw(out, CAPTION_STYLE, left, l.y + l.caption, &self.localization.text(CAPTION));
+        let input_y = l.y + l.input;
+        if focused {
+            let ring = (left - FOCUS_RING, input_y - FOCUS_RING, inner_width() + FOCUS_RING * 2.0, INPUT_HEIGHT + FOCUS_RING * 2.0);
+            crate::shapes::outline(out, white, ring, FOCUS_RING, FOCUS_COLOR, FOCUS_ALPHA);
+        }
         if let Some(tex) = assets.peek_image(INPUT_FIELD.key) {
-            INPUT_SLICES.draw(out, tex, ox, frame_y, AREA_WIDTH, INPUT_HEIGHT);
+            INPUT_SLICES.draw(out, tex, left, input_y, inner_width(), INPUT_HEIGHT);
         }
-        self.draw_field(out, text, (ox + INPUT_INSET, frame_y), focused);
-        let top = oy + BUTTON_Y;
-        for (b, skins, key) in [(&self.cancel, &RED, CANCEL), (&self.save, &GREEN, PLAY)] {
-            if let Some(tex) = assets.peek_image(b.skin(skins)) {
-                button::GRID.draw(out, tex, ox + b.x, top, b.w, button::HEIGHT);
-            }
-            let style = Style::new(FontFace::UbuntuBold, button::TEXT_SIZE, b.text_colour());
-            let caption = self.localization.text(key);
-            let (tw, th) = (text.width(style, &caption), text.line_height(style));
-            let x = ox + b.x + (b.w - tw) / 2.0 - GUTTER;
-            let y = top + (button::HEIGHT - th) / 2.0 - GUTTER;
-            text.draw(out, style, snap(x) + GUTTER, snap(y) + GUTTER, &caption);
+        self.draw_field(out, text, (left + INPUT_INSET, input_y), focused);
+        self.draw_play(out, text, assets);
+        let link = Style { color: if self.link_hover { LINK_HOVER } else { LINK_STYLE.color }, ..LINK_STYLE };
+        text.draw(out, link, l.x + self.link_x(), l.y + l.link, &self.localization.text(CLOSE));
+    }
+
+    fn draw_play(&self, out: &mut DrawList, text: &mut TextCache, assets: &AssetStore) {
+        let (x, top) = (self.layout.x + self.play.x, self.layout.y + self.layout.play);
+        if let Some(tex) = assets.peek_image(self.play.skin(&GREEN)) {
+            button::GRID.draw(out, tex, x, top, self.play.w, button::HEIGHT);
         }
+        let style = Style::new(FontFace::UbuntuBold, button::TEXT_SIZE, self.play.text_colour());
+        let caption = self.localization.text(PLAY);
+        let (tw, th) = (text.width(style, &caption), text.line_height(style));
+        text.draw(out, style, snap(x + (self.play.w - tw) / 2.0), snap(top + (button::HEIGHT - th) / 2.0), &caption);
     }
 
     fn draw_field(&self, out: &mut DrawList, text: &mut TextCache, (x, frame_y): (f32, f32), focused: bool) {
         let th = text.line_height(FIELD_STYLE);
         let field_h = th + 2.0 * GUTTER;
         let y = frame_y + ((INPUT_HEIGHT - field_h) / 2.0).trunc();
-        let width = AREA_WIDTH - INPUT_MARGIN;
+        let width = inner_width() - INPUT_MARGIN;
         if self.text.is_empty() {
             let prompt = Style { alpha: PROMPT_ALPHA, ..FIELD_STYLE };
             text.draw(out, prompt, x + GUTTER, y + GUTTER, &self.localization.text(PROMPT));

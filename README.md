@@ -30,6 +30,7 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--gamedata <url>` | site serving `/gamedata/hashes2` (default the hotel's own website) |
 | `--client-assets <url>` | client bundles: a classic-js release `…/generated` URL on the Habbo CDN (default the current release) or a local unpacked folder |
 | `--demo` | start a local hotel that speaks the real protocol |
+| `--login` | open the login screen even in `--demo` (any well-formed invented ticket enters the demo hotel) |
 | `--snapshot <png> [--seconds n] [--walk x,y] [--say text]` | render headless |
 | `--open <icon> [--click x,y] [--press x,y] [--move x,y] [--release x,y] [--type text]` | snapshot script: open a toolbar window, then click, drag and type in order |
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |

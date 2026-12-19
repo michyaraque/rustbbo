@@ -31,6 +31,7 @@ const EXTERNAL_LINK_DESCRIPTION: &str = "${catalog.alert.external.link.desc}";
 pub struct HotelView {
     view: Option<LandingView>,
     active: bool,
+    ready: bool,
     composer: Composer,
     avatar: Vec<Quad>,
 }
@@ -82,6 +83,10 @@ impl HotelView {
             view.set_avatar_size((tex.w as i32, tex.h as i32));
         }
     }
+}
+
+fn assets_settled(assets: &crate::engine::assets::AssetStore, uri: &str) -> bool {
+    assets.peek_image(uri).is_some() || assets.is_failed(uri)
 }
 
 impl Module<Client> for HotelView {
@@ -150,5 +155,9 @@ impl Module<Client> for HotelView {
             .with_bitmaps(&slots)
             .without_placeholders()
             .window(window, &mut state.ui);
+        if !self.ready && view.settled(|uri| assets_settled(&state.assets, uri)) {
+            self.ready = true;
+            ctx.emit(Event::HotelViewReady);
+        }
     }
 }

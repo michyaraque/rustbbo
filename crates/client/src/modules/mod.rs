@@ -1,5 +1,6 @@
 pub mod client_alert;
 pub mod client_disconnect;
+pub mod client_exit;
 pub mod client_demo;
 pub mod client_hud;
 pub mod client_loading;
@@ -44,6 +45,7 @@ pub fn register(modules: &mut Modules) {
     modules
         .register::<client_alert::Alerts>()
         .register::<client_disconnect::Disconnect>()
+        .register::<client_exit::ExitConfirm>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
         .register::<client_stats::PerfOverlay>()

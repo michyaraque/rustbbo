@@ -35,6 +35,7 @@ pub mod placeholders;
 pub mod placement;
 pub mod portrait;
 pub mod room_preview;
+pub mod shapes;
 pub mod social;
 pub mod keybinds;
 pub mod stacked_additions;

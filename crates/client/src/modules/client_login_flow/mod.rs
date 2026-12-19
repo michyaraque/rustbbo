@@ -1,5 +1,6 @@
 mod background;
 mod button;
+mod card;
 mod localization;
 mod prelude;
 mod slices;
@@ -10,7 +11,7 @@ use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef, Request};
 
 use crate::engine::assets::Decoded;
-use crate::host::{Client, Ctx, Event, Focus, Frame};
+use crate::host::{Client, Ctx, Event, Exit, Focus, Frame};
 
 const NAME: &str = "client_login_flow";
 const FIELD: &str = "token";
@@ -93,8 +94,10 @@ impl Module<Client> for LoginFlow {
             Event::Hover { x, y } => screen.view.hover((*x, *y)),
             Event::Press { x, y } => screen.view.press((*x, *y)),
             Event::Release { x, y } => {
-                if let Some(view::Action::Play) = screen.view.release((*x, *y)) {
-                    self.login(ctx);
+                match screen.view.release((*x, *y)) {
+                    Some(view::Action::Play) => self.login(ctx),
+                    Some(view::Action::Close) => ctx.state.exit = Some(Exit::Quit),
+                    None => {}
                 }
             }
             Event::Click { x, y } if screen.view.input_contains((*x, *y)) => {
@@ -119,6 +122,6 @@ impl Module<Client> for LoginFlow {
         let (w, h) = (state.screen.width, state.screen.height);
         let white = state.screen.white;
         screen.background.draw(&mut frame.overlay, &mut state.assets, white, (w as f32, h as f32), now);
-        screen.view.draw(&mut frame.overlay, &mut state.text, &state.assets, w, focused);
+        screen.view.draw(&mut frame.overlay, &mut state.text, &state.assets, white, (w, h), focused);
     }
 }

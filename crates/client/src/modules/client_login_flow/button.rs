@@ -3,7 +3,6 @@ use super::slices::Scale9;
 
 pub const GRID: Scale9 = Scale9 { left: 8, top: 10, width: 6, height: 4 };
 pub const HEIGHT: f32 = 40.0;
-pub const PADDING: f32 = 64.0;
 pub const TEXT_SIZE: u16 = 18;
 pub const TEXT: u32 = 0xFFFFFF;
 pub const TEXT_INACTIVE: u32 = 10066329;
@@ -18,8 +17,8 @@ pub struct Button {
 }
 
 impl Button {
-    pub fn new(active: bool) -> Self {
-        Self { active, ..Self::default() }
+    pub fn new(x: f32, w: f32) -> Self {
+        Self { x, w, ..Self::default() }
     }
 
     fn contains(&self, (x, y): (f32, f32), top: f32) -> bool {

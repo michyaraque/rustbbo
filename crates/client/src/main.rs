@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use client::engine::Engine;
-use client::host::{Event, Settings};
+use client::host::{Event, Exit, Settings};
 use client::keybinds;
 use client::modules;
 use render::Renderer;
@@ -19,6 +19,16 @@ use winit::window::{Window, WindowId};
 use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 
 const APP_ICON: &[u8] = include_bytes!("../branding/icon.png");
+const PRODUCT: &str = "Rustbbo";
+
+fn window_title(hotel: Option<&str>, name: Option<&str>) -> String {
+    let code = hotel.map(|h| client::modules::client_login::hotel::code(h).to_uppercase());
+    match (code, name) {
+        (Some(code), Some(name)) => format!("{PRODUCT} {code} | {name}"),
+        (Some(code), None) => format!("{PRODUCT} {code}"),
+        (None, _) => PRODUCT.to_string(),
+    }
+}
 
 #[cfg(windows)]
 const APP_ICON_RESOURCE: u16 = 1;
@@ -37,7 +47,7 @@ fn app_icon() -> Option<winit::window::Icon> {
 
 fn window_attributes() -> winit::window::WindowAttributes {
     let attributes =
-        Window::default_attributes().with_title("Rustbbo").with_window_icon(app_icon()).with_inner_size(PhysicalSize::new(1280, 800));
+        Window::default_attributes().with_title(PRODUCT).with_window_icon(app_icon()).with_inner_size(PhysicalSize::new(1280, 800));
     #[cfg(windows)]
     let attributes = {
         use winit::platform::windows::WindowAttributesExtWindows;
@@ -182,6 +192,7 @@ fn options() -> Options {
             "--gamedata" => settings.gamedata = args.next().unwrap_or_default(),
             "--client-assets" => settings.client_assets = args.next().unwrap_or_default(),
             "--demo" => settings.demo = true,
+            "--login" => settings.ask_ticket = true,
             "--no-cache" => settings.cache_dir = None,
             "--stats" => settings.stats = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
@@ -222,10 +233,23 @@ fn options() -> Options {
     o
 }
 
+fn relaunch(engine: &mut Engine, settings: &Settings) {
+    let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
+    let screen = engine.state.screen;
+    let adapter = std::mem::take(&mut engine.state.stats.adapter);
+    engine.shutdown();
+    let mut next = Engine::new(settings, modules::register);
+    next.state.screen.zoom = screen.zoom;
+    next.state.screen.fullscreen = screen.fullscreen;
+    next.state.stats.adapter = adapter;
+    next.start();
+    *engine = next;
+}
+
 fn snapshot(o: Options) {
     let path = o.snapshot.clone().expect("snapshot path");
     let mut renderer = render::headless().expect("no gpu adapter");
-    let mut engine = Engine::new(o.settings, modules::register);
+    let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.start();
     let size = (1100, 720);
     let step = 1.0 / 60.0;
@@ -237,6 +261,15 @@ fn snapshot(o: Options) {
     while simulated < o.seconds {
         engine.frame(&mut renderer, size, step);
         simulated += step;
+        match engine.state.exit.take() {
+            Some(Exit::Quit) => break,
+            Some(Exit::Login) => {
+                relaunch(&mut engine, &o.settings);
+                renderer = render::headless().expect("no gpu adapter");
+                acted = false;
+            }
+            None => {}
+        }
         if simulated >= next_click {
             next_click = simulated + CLICK_INTERVAL;
             match steps.next() {
@@ -292,7 +325,7 @@ fn snapshot(o: Options) {
                 None => {}
             }
         }
-        let sessionless = !engine.state.settings.demo && engine.state.settings.ticket.is_none();
+        let sessionless = (!engine.state.settings.demo || engine.state.settings.ask_ticket) && engine.state.settings.ticket.is_none();
         if !acted && (sessionless || engine.state.room.as_ref().is_some_and(|r| r.is_ready())) && simulated > o.seconds / 3.0 {
             acted = true;
             if let Some((x, y)) = o.walk {
@@ -371,6 +404,8 @@ enum Shown {
 
 struct App {
     engine: Engine,
+    settings: Settings,
+    title: (Option<String>, Option<String>),
     gpu: Option<Gpu>,
     last: Instant,
     due: Instant,
@@ -416,6 +451,32 @@ impl App {
         Gpu { window, surface, config, renderer, adapter, interval }
     }
 
+    fn finish(&mut self, event_loop: &ActiveEventLoop) -> bool {
+        match self.engine.state.exit.take() {
+            None => false,
+            Some(Exit::Quit) => {
+                self.engine.shutdown();
+                event_loop.exit();
+                true
+            }
+            Some(Exit::Login) => {
+                self.relogin();
+                false
+            }
+        }
+    }
+
+    fn relogin(&mut self) {
+        relaunch(&mut self.engine, &self.settings);
+        if let Some(gpu) = self.gpu.as_mut() {
+            let mut renderer = Renderer::new(gpu.renderer.device.clone(), gpu.renderer.queue.clone(), gpu.config.format);
+            renderer.clear_color = gpu.renderer.clear_color;
+            gpu.renderer = renderer;
+        }
+        self.pointer = Default::default();
+        self.due = Instant::now();
+    }
+
     fn tick(&mut self) -> f32 {
         let Some(gpu) = self.gpu.as_mut() else { return 0.0 };
         let now = Instant::now();
@@ -444,6 +505,12 @@ impl App {
         if icon != self.cursor_icon {
             self.cursor_icon = icon;
             gpu.window.set_cursor(icon);
+        }
+        let state = &self.engine.state;
+        let (hotel, name) = (state.net.hotel.as_deref(), state.me.as_ref().map(|m| m.name.as_str()));
+        if (hotel, name) != (self.title.0.as_deref(), self.title.1.as_deref()) {
+            gpu.window.set_title(&window_title(hotel, name));
+            self.title = (hotel.map(str::to_string), name.map(str::to_string));
         }
         let wanted = self.engine.state.screen.fullscreen;
         if wanted != gpu.window.fullscreen().is_some() {
@@ -490,9 +557,7 @@ impl ApplicationHandler for App {
         let now = Instant::now();
         if now >= self.due {
             let shown = if self.minimized || self.occluded { self.background() } else { self.redraw() };
-            if self.engine.state.exit {
-                self.engine.shutdown();
-                event_loop.exit();
+            if self.finish(event_loop) {
                 return;
             }
             let interval = self.gpu.as_ref().map_or(TICK, |g| g.interval);
@@ -550,10 +615,7 @@ impl ApplicationHandler for App {
                     gpu.renderer.invalidate();
                 }
                 self.redraw();
-                if self.engine.state.exit {
-                    self.engine.shutdown();
-                    event_loop.exit();
-                }
+                self.finish(event_loop);
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 let steps = match delta {
@@ -646,11 +708,13 @@ fn main() {
         snapshot(o);
         return;
     }
-    let mut engine = Engine::new(o.settings, modules::register);
+    let mut engine = Engine::new(o.settings.clone(), modules::register);
     engine.start();
     let event_loop = EventLoop::new().expect("event loop");
     let mut app = App {
         engine,
+        settings: o.settings,
+        title: (None, None),
         gpu: None,
         last: Instant::now(),
         due: Instant::now(),
@@ -664,4 +728,17 @@ fn main() {
         keybinds: Default::default(),
     };
     event_loop.run_app(&mut app).expect("run app");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_title_names_the_hotel_and_then_the_user() {
+        assert_eq!(window_title(None, None), "Rustbbo");
+        assert_eq!(window_title(Some("es"), None), "Rustbbo ES");
+        assert_eq!(window_title(Some("com"), Some("Alma")), "Rustbbo COM | Alma");
+        assert_eq!(window_title(Some("com.br"), Some("Nico")), "Rustbbo BR | Nico");
+    }
 }

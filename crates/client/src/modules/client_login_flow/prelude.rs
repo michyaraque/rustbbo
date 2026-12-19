@@ -33,12 +33,6 @@ pub const GREEN: [Art; 4] = [
     loader("button_green_rollover_png", "login_flow_green_rollover"),
     loader("button_green_inactive_png", "login_flow_green_inactive"),
 ];
-pub const RED: [Art; 4] = [
-    loader("button_red_png", "login_flow_red"),
-    loader("button_red_pressed_png", "login_flow_red_pressed"),
-    loader("button_red_rollover_png", "login_flow_red_rollover"),
-    loader("button_red_inactive_png", "login_flow_red_inactive"),
-];
 
 pub struct Loaded {
     pub fonts: Vec<(FontFace, text::Font)>,
@@ -59,7 +53,7 @@ pub fn start(http: Http, root: String) -> Receiver<Result<Loaded, String>> {
 }
 
 fn art() -> impl Iterator<Item = &'static Art> {
-    [&LOGO, &TILE, &INPUT_FIELD].into_iter().chain(GREEN.iter()).chain(RED.iter())
+    [&LOGO, &TILE, &INPUT_FIELD].into_iter().chain(GREEN.iter())
 }
 
 fn load(http: &Http, root: &str) -> Result<Loaded, String> {
