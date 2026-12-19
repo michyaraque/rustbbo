@@ -3,13 +3,21 @@ use proto::messages::{InventoryItem, StuffData};
 
 use super::room::{DemoRoom, Furni, Sink};
 
-const STOCK: [(&str, usize); 6] = [
+const STOCK: [(&str, usize); 14] = [
     ("chair_norja*4", 3),
     ("table_norja_med*3", 1),
     ("plant_big_cactus", 2),
     ("rare_dragonlamp*8", 1),
     ("bed_polyfon*2", 1),
     ("chair_norja*2", 2),
+    ("gld_pennant", 1),
+    ("gld_gate", 1),
+    ("gld_badgewall_tall", 1),
+    ("gld_wall_tall", 1),
+    ("gld_hangflag1", 1),
+    ("gld_hangflag2", 1),
+    ("army_c15_groupflag", 1),
+    ("classic1_pillar", 1),
 ];
 const WALL_STOCK: [(&str, usize); 3] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2)];
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
