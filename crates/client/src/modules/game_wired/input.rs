@@ -46,7 +46,7 @@ impl Wired {
                 if t.text == text {
                     return None;
                 }
-                t.set(text);
+                t.type_text(text);
                 t.text.clone()
             }
             Control::Slider(s) => {
