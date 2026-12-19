@@ -1,3 +1,4 @@
+use proto::messages::LeaderboardDescriptor;
 use ui::layout::Node;
 use ui::window::{Context, Window};
 
@@ -105,8 +106,14 @@ impl View {
         Self { window, header, row, choice, extra, dropdown: false, hovered_choice: None, figures: Vec::new() }
     }
 
-    pub fn present(&mut self, overlay: &Overlay, text: &impl Fn(&str) -> Option<String>, now_ms: i64) {
-        let d = &overlay.descriptor;
+    pub fn present(
+        &mut self,
+        d: &LeaderboardDescriptor,
+        overlay: &Overlay,
+        body: Body,
+        text: &impl Fn(&str) -> Option<String>,
+        now_ms: i64,
+    ) {
         let columns: Vec<(Column, &str, i32)> =
             d.columns.iter().map(|c| (Column::of(c.kind), c.label.as_str(), format::pixel_width(c.width))).collect();
         let entries = overlay.paging.entries_per_page().max(0) as usize;
@@ -123,10 +130,9 @@ impl View {
         }
         root.resize(width, entries as i32 * row_height + self.extra.1);
         self.headers(&columns);
-        self.rows(overlay, &columns, entries, rows_width, text, now_ms);
-        self.choices(overlay);
-        self.title(overlay);
-        let body = overlay.body();
+        self.rows(overlay, body, &columns, entries, rows_width, text, now_ms);
+        self.choices(d, overlay);
+        self.title(d, overlay);
         let root = &mut self.window.root;
         show(root, ROWS, body == Body::Available);
         show(root, "body_state_text", body != Body::Available);
@@ -173,9 +179,11 @@ impl View {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn rows(
         &mut self,
         overlay: &Overlay,
+        body: Body,
         columns: &[(Column, &str, i32)],
         entries: usize,
         width: i32,
@@ -197,7 +205,7 @@ impl View {
                 face.name = face_slot(slot).into();
             }
             configure(&mut row, columns);
-            let data = overlay.row(slot);
+            let data = overlay.row(slot).filter(|_| body == Body::Available);
             row.visible = data.is_some();
             if let Some(data) = data {
                 caption(&mut row, "rank_text", data.rank.to_string());
@@ -211,8 +219,8 @@ impl View {
         }
     }
 
-    fn choices(&mut self, overlay: &Overlay) {
-        let choices = &overlay.descriptor.choices;
+    fn choices(&mut self, d: &LeaderboardDescriptor, overlay: &Overlay) {
+        let choices = &d.choices;
         let height = self.choice.rect.h;
         if let Some(list) = self.window.root.find_mut(CHOICES) {
             list.children.clear();
@@ -237,8 +245,7 @@ impl View {
         }
     }
 
-    fn title(&mut self, overlay: &Overlay) {
-        let d = &overlay.descriptor;
+    fn title(&mut self, d: &LeaderboardDescriptor, overlay: &Overlay) {
         let many = d.choices.len() > 1;
         let mut title = d.title.clone();
         if many && let Some(choice) = d.choices.iter().find(|c| overlay.selected.as_deref() == Some(c.variable_id.as_str())) {

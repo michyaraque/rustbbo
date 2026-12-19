@@ -226,6 +226,26 @@ impl Element {
         }
     }
 
+    pub fn leaderboard_revision(&self) -> Option<u64> {
+        match self {
+            Self::Leaderboard(addon) => addon.edit_revision(),
+            _ => None,
+        }
+    }
+
+    pub fn leaderboard_edit(&self) -> Option<crate::leaderboard_edit::LeaderboardEdit> {
+        match self {
+            Self::Leaderboard(addon) => addon.edit(),
+            _ => None,
+        }
+    }
+
+    pub fn set_leaderboard_location(&mut self, form: &mut Form, location: proto::messages::LeaderboardLocation) {
+        if let Self::Leaderboard(addon) = self {
+            addon.set_location(form, location);
+        }
+    }
+
     pub fn variable_ids(&self) -> Vec<String> {
         match self {
             Self::Leaderboard(addon) => addon.variable_ids(),

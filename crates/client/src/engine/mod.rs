@@ -100,6 +100,7 @@ impl Engine {
             chat_block: Default::default(),
             preferences: Default::default(),
             exit: None,
+            leaderboard_edit: None,
             avatar_effects: Default::default(),
             builders_club: Default::default(),
         };

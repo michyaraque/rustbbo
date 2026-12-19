@@ -236,8 +236,30 @@ impl Wired {
     }
 }
 
+impl Wired {
+    fn sync_leaderboard_edit(&mut self, ctx: &mut Ctx) {
+        let dragged = ctx.state.leaderboard_edit.as_mut().and_then(|e| e.dragged.take());
+        let Some(editor) = self.editor.as_mut() else {
+            ctx.state.leaderboard_edit = None;
+            return;
+        };
+        if let Some(location) = dragged {
+            editor.element.set_leaderboard_location(&mut editor.form, location);
+            self.dirty = true;
+        }
+        let Some(revision) = editor.element.leaderboard_revision() else {
+            ctx.state.leaderboard_edit = None;
+            return;
+        };
+        if ctx.state.leaderboard_edit.as_ref().is_none_or(|e| e.revision != revision) {
+            ctx.state.leaderboard_edit = editor.element.leaderboard_edit();
+        }
+    }
+}
+
 impl Module<Client> for Wired {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        self.sync_leaderboard_edit(ctx);
         if self.dirty {
             highlight::apply(self.editor.as_ref().map(Editor::picks).as_ref(), &mut ctx.state.furni_filters);
         }

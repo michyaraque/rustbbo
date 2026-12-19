@@ -180,6 +180,16 @@ impl Leaderboards {
         true
     }
 
+    pub fn set_entries(&mut self, overlay_id: i32, entries: i32, out: &mut Vec<Subscription>) {
+        let Some(i) = self.overlays.iter().position(|o| o.id() == overlay_id) else { return };
+        let overlay = &mut self.overlays[i];
+        if overlay.paging.entries_per_page() != entries {
+            overlay.paging.set_entries_per_page(entries);
+            overlay.dirty = true;
+            self.reconcile(i, out);
+        }
+    }
+
     fn sync_page_size(&mut self, i: usize, out: &mut Vec<Subscription>) {
         let overlay = &mut self.overlays[i];
         let entries = overlay.descriptor.entries_per_page() as i32;
