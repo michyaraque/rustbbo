@@ -60,6 +60,15 @@ fn signature(size: (u32, u32), kind: &ComposeKind, quads: &[Quad]) -> u64 {
     match kind {
         ComposeKind::Image => 0u8.hash(&mut h),
         ComposeKind::Half => 2u8.hash(&mut h),
+        ComposeKind::Filters(filters) => {
+            3u8.hash(&mut h);
+            for f in filters.iter().flatten() {
+                for v in [f.alpha, f.blur_x, f.blur_y, f.strength] {
+                    v.to_bits().hash(&mut h);
+                }
+                (f.color, f.quality, f.inner, f.knockout).hash(&mut h);
+            }
+        }
         ComposeKind::Glow { first, second } => {
             1u8.hash(&mut h);
             hash_glow(&mut h, first);

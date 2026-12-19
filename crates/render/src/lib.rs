@@ -14,7 +14,7 @@ use bytemuck::{Pod, Zeroable};
 
 pub use atlas::premultiply;
 use compose::Compositor;
-pub use compose::{ComposeKind, Composite, OuterGlow};
+pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;

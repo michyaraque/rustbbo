@@ -12,6 +12,18 @@ pub struct OuterGlow {
     pub strength: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct GlowFilter {
+    pub color: u32,
+    pub alpha: f64,
+    pub blur_x: f64,
+    pub blur_y: f64,
+    pub strength: f64,
+    pub quality: u32,
+    pub inner: bool,
+    pub knockout: bool,
+}
+
 fn edge_weight(size: f64) -> f64 {
     let radius = (size - 1.0) / 2.0;
     let inner = radius.ceil() - 1.0;
@@ -23,6 +35,7 @@ pub enum ComposeKind {
     Image,
     Half,
     Glow { first: OuterGlow, second: Option<OuterGlow> },
+    Filters([Option<GlowFilter>; 2]),
 }
 
 pub struct Composite<'a> {
@@ -46,12 +59,13 @@ const SOURCE: usize = 0;
 const FIRST: usize = 1;
 const SECOND: usize = 2;
 const OUTPUT: usize = 3;
+const MAX_QUALITY: u32 = 15;
 
 struct Targets {
     size: (u32, u32),
     textures: Vec<wgpu::Texture>,
     views: Vec<wgpu::TextureView>,
-    groups: [[Option<wgpu::BindGroup>; 3]; 3],
+    groups: [[Option<wgpu::BindGroup>; 4]; 4],
 }
 
 pub(crate) struct Pipelines {
@@ -88,11 +102,16 @@ fn blur_data(size: f64, horizontal: bool, extent: [f32; 4]) -> PassData {
 }
 
 fn glow_data(g: &OuterGlow, extent: [f32; 4]) -> PassData {
+    filter_data(&GlowFilter { color: g.color, alpha: g.alpha, blur_x: g.blur_x, blur_y: g.blur_y, strength: g.strength, quality: 1, inner: false, knockout: true }, extent)
+}
+
+fn filter_data(g: &GlowFilter, extent: [f32; 4]) -> PassData {
+    let flag = |on: bool| if on { 1.0 } else { 0.0 };
     PassData {
         blur: [0.0; 4],
         size: extent,
         color: [channel(g.color, 16), channel(g.color, 8), channel(g.color, 0), g.alpha.clamp(0.0, 1.0) as f32],
-        glow: [g.strength.clamp(0.0, 255.0) as f32, 0.0, 1.0, 1.0],
+        glow: [g.strength.clamp(0.0, 255.0) as f32, flag(g.inner), flag(g.knockout), 1.0],
     }
 }
 
@@ -323,9 +342,20 @@ impl Compositor {
         let extent = [w as f32, h as f32, 0.0, 0.0];
         let mut passes = [PassData::zeroed(); SLOTS];
         let glows = match job.kind {
-            ComposeKind::Image | ComposeKind::Half => [None, None],
+            ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) => [None, None],
             ComposeKind::Glow { first, second } => [Some(first), second],
         };
+        let filters = match job.kind {
+            ComposeKind::Filters(filters) => filters,
+            _ => [None, None],
+        };
+        for (i, f) in filters.iter().enumerate() {
+            if let Some(f) = f {
+                passes[i * 3] = blur_data(f.blur_x.clamp(0.0, 255.0), true, extent);
+                passes[i * 3 + 1] = blur_data(f.blur_y.clamp(0.0, 255.0), false, extent);
+                passes[i * 3 + 2] = filter_data(f, extent);
+            }
+        }
         for (i, g) in glows.iter().enumerate() {
             if let Some(g) = g {
                 passes[i * 3] = blur_data(g.blur_x.clamp(0.0, 255.0), true, extent);
@@ -345,7 +375,7 @@ impl Compositor {
             let mut pass = Self::pass(&mut encoder, &view, true, sw, sh);
             if needed > 0 {
                 let pipeline = match job.kind {
-                    ComposeKind::Image | ComposeKind::Half => &self.pipelines.image,
+                    ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) => &self.pipelines.image,
                     ComposeKind::Glow { .. } => &self.pipelines.silhouette,
                 };
                 pass.set_pipeline(pipeline);
@@ -375,6 +405,24 @@ impl Compositor {
             let pipeline = if i == 0 { self.glow_first.clone() } else { self.glow_over.clone() };
             self.full_pass(device, &mut encoder, &pipeline, i * 3 + 2, (SOURCE, blurred, OUTPUT), i == 0, (w, h));
             result = OUTPUT;
+        }
+        for (i, f) in filters.iter().enumerate() {
+            let Some(f) = f else { continue };
+            let mut blurred = result;
+            for _ in 0..f.quality.min(MAX_QUALITY) {
+                for (slot, size) in [(i * 3, f.blur_x), (i * 3 + 1, f.blur_y)] {
+                    if size.clamp(0.0, 255.0) > 1.0 {
+                        let target = if blurred == FIRST { SECOND } else { FIRST };
+                        let blur = self.blur.clone();
+                        self.full_pass(device, &mut encoder, &blur, slot, (blurred, blurred, target), true, (w, h));
+                        blurred = target;
+                    }
+                }
+            }
+            let target = if result == SOURCE { OUTPUT } else { SOURCE };
+            let pipeline = self.glow_first.clone();
+            self.full_pass(device, &mut encoder, &pipeline, i * 3 + 2, (result, blurred, target), true, (w, h));
+            result = target;
         }
         let targets = self.targets.as_ref().expect("compose targets");
         encoder.copy_texture_to_texture(
