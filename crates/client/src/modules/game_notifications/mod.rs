@@ -36,6 +36,7 @@ pub struct Notifications {
     disclaimer_shown: bool,
     motd: Option<Motd>,
     popups: Vec<PopupDialog>,
+    transaction_success_id: i32,
 }
 
 impl ModuleDef<Client> for Notifications {
@@ -175,7 +176,7 @@ impl Module<Client> for Notifications {
         if ROOM_ENTRY.contains(&name) {
             if !self.disclaimer_shown {
                 self.disclaimer_shown = true;
-                let incoming = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &|_| false };
+                let incoming = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &|_| false, reward_id: 0 };
                 self.add(incoming.disclaimer());
             }
             return;
@@ -183,7 +184,13 @@ impl Module<Client> for Notifications {
         let ui = &boot.content.ui;
         let own_id = ctx.state.me.as_ref().map_or(0, |m| m.id);
         let is_asset = |name: &str| !name.contains("://") && ui.url(name).is_some();
-        let incoming = Incoming { gamedata: &boot.gamedata, own_id, is_asset: &is_asset };
+        let reward_id = if name == "WiredTransactionSuccess" {
+            self.transaction_success_id += 1;
+            self.transaction_success_id
+        } else {
+            0
+        };
+        let incoming = Incoming { gamedata: &boot.gamedata, own_id, is_asset: &is_asset, reward_id };
         for outcome in incoming.handle(name, r) {
             self.apply(ctx, outcome);
         }

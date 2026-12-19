@@ -1,7 +1,7 @@
 use assets::gamedata::Gamedata;
 use proto::messages::{
     Badge, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, RespectNotification, RoomMessagesPosted,
-    parse_achievement_level_up, parse_motd,
+    WiredTransactionFail, WiredTransactionSuccess, parse_achievement_level_up, parse_motd,
 };
 use proto::wire::Reader;
 
@@ -11,7 +11,7 @@ use crate::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::notification::{Notification, NotificationIcon, NotificationStyle};
 
-pub const PACKETS: [&str; 20] = [
+pub const PACKETS: [&str; 22] = [
     "MOTDNotification",
     "Broadcast",
     "NotificationDialog",
@@ -32,6 +32,8 @@ pub const PACKETS: [&str; 20] = [
     "PetRespectFailed",
     "RoomEntryInfo",
     "OpenConnection",
+    "WiredTransactionSuccess",
+    "WiredTransactionFail",
 ];
 
 pub const ROOM_ENTRY: [&str; 2] = ["RoomEntryInfo", "OpenConnection"];
@@ -66,6 +68,7 @@ pub struct Incoming<'a> {
     pub gamedata: &'a Gamedata,
     pub own_id: i32,
     pub is_asset: &'a dyn Fn(&str) -> bool,
+    pub reward_id: i32,
 }
 
 fn returns(text: &str) -> String {
@@ -174,6 +177,31 @@ impl Incoming<'_> {
                     .with("room.error.pets.respectfailed", &[("required_age", &required.to_string()), ("avatar_age", &age.to_string())]);
                 Some(alert("${error.title}", text))
             }
+            "WiredTransactionSuccess" => WiredTransactionSuccess::parse(r).ok().map(|success| {
+                let mut key = format!("wired_transactions.notification.success.{}", success.success_type);
+                if success.reward_contents.is_some() && !success.open_by_default {
+                    key.push_str(".click_to_popup");
+                }
+                let text = self
+                    .gamedata
+                    .texts
+                    .get(&key)
+                    .or_else(|| self.gamedata.texts.get("wired_transactions.notification.success"))
+                    .unwrap_or_default();
+                let mut notification = Notification::new(text, NotificationStyle::Info)
+                    .icon(NotificationIcon::Asset("chests_icon_successful".into()));
+                if success.reward_contents.is_some() {
+                    notification = notification.link(format!("wiredrewards/open/{}", self.reward_id));
+                }
+                Outcome::Notify(notification)
+            }),
+            "WiredTransactionFail" => WiredTransactionFail::parse(r).ok().map(|fail| {
+                let reason = self.text(&format!("wired_transactions.notification.fail.{}", fail.failure_type));
+                let text = self.with("wired_transactions.notification.fail", &[("reason", &reason)]);
+                Outcome::Notify(
+                    Notification::new(text, NotificationStyle::Info).icon(NotificationIcon::Asset("chests_icon_rejected".into())),
+                )
+            }),
             _ => None,
         };
         outcome.into_iter().collect()
@@ -259,14 +287,14 @@ mod tests {
             resources: Default::default(),
             pets: Default::default(),
         };
-        g.texts.extend("notification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%");
+        g.texts.extend("notification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled");
         g.variables.extend("notification.items.enabled=true\nnotification.demo.toast={\"display\":\"BUBBLE\"}");
         g
     }
 
     fn handle(name: &str, f: impl FnOnce(&mut Writer)) -> Vec<Outcome> {
         let g = gamedata();
-        let incoming = Incoming { gamedata: &g, own_id: 7, is_asset: &|_| false };
+        let incoming = Incoming { gamedata: &g, own_id: 7, is_asset: &|_| false, reward_id: 4 };
         incoming.handle(name, &mut Reader::new(&body(f)))
     }
 
@@ -301,6 +329,36 @@ mod tests {
             w.int(8).int(5).bool(false);
         });
         assert!(matches!(&out[0], Outcome::Alert(a) if a.summary == "Open at 08:05"));
+    }
+
+    #[test]
+    fn wired_transactions_notify_success_and_failure_with_their_icons() {
+        let done = handle("WiredTransactionSuccess", |w| {
+            w.int(1);
+        });
+        assert!(matches!(
+            &done[0],
+            Outcome::Notify(n)
+                if n.text == "Done"
+                    && n.link.is_none()
+                    && matches!(&n.icon, NotificationIcon::Asset(icon) if icon == "chests_icon_successful")
+        ));
+        let reward = handle("WiredTransactionSuccess", |w| {
+            w.int(2).int(1).byte(0).int(5).str("gift").bool(false);
+        });
+        assert!(matches!(
+            &reward[0],
+            Outcome::Notify(n) if n.text == "Click" && n.link.as_deref() == Some("wiredrewards/open/4")
+        ));
+        let fail = handle("WiredTransactionFail", |w| {
+            w.int(3);
+        });
+        assert!(matches!(
+            &fail[0],
+            Outcome::Notify(n)
+                if n.text == "Failed: Cancelled"
+                    && matches!(&n.icon, NotificationIcon::Asset(icon) if icon == "chests_icon_rejected")
+        ));
     }
 
     #[test]

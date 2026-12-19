@@ -5,6 +5,8 @@ pub const VIEWS: &[View] = framework::views![
     "logs_overview",
     "search_tree_dropdown",
     "table_view",
+    "transaction_details",
+    "transaction_overview",
     "variable_value_info_bubble",
     "variables_management_detail",
     "variables_management_overview",

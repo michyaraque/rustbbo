@@ -1,0 +1,581 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${wiredchests.log_details.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <ui-itemlist-vertical id="key_value_pairs" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="2">
+    <ui-itemlist-horizontal id="transaction_type_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span class="skin-3 weight-bold text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.type}</span>
+      <span class="skin-3 text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="timestamp_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span class="skin-3 weight-bold text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.timestamp}</span>
+      <span class="skin-3 text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="room_id_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span class="skin-3 weight-bold text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.room_id}</span>
+      <span class="skin-3 text6" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="chest_ids_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span class="skin-3 weight-bold text7" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.chest_ids}</span>
+      <span class="skin-3 text8" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+    </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="username_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span class="skin-3 weight-bold text9" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.username}</span>
+      <span class="skin-3 text10" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+    </ui-itemlist-horizontal>
+    <ui-widget class="skin-3 widget1" params="use_parent_graphic_context relative_horizontal_scale_strech" widget_type="separator"/>
+    <ui-itemlist-horizontal id="furni_transactions_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+      <span class="skin-3 weight-bold text11" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.transactions}</span>
+      <span class="skin-3 text12" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+    </ui-itemlist-horizontal>
+    <div id="furni_details" class="skin-3" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="15">
+        <div id="withdrawals_container" class="skin-3" params="use_parent_graphic_context">
+          <span class="skin-3 underline text13" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.transactions.withdrawn}</span>
+          <ui-border class="skin-4 border border1" params="use_parent_graphic_context">
+            <ui-scrollable-itemgrid-vertical name="item_grid" class="skin-3 scrollable-itemgrid-vertical1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" scale_to_fit_items="true" spacing="3">
+              <ui-region name="furni_template" class="skin-3 region1" params="input_event_processor use_parent_graphic_context" tool_tip_delay="200">
+                <ui-border name="border" class="skin-5 border-2 border2" params="use_parent_graphic_context">
+                  <img name="coins_icon" src="inventory_furni_icon_credits" class="skin-3 static-bitmap1" params="use_parent_graphic_context" hidden fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                  <img name="unique_item_background_bitmap" src="unique_item_label_1" class="skin-3 static-bitmap2" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+                  <ui-widget name="furni_icon" class="skin-3 widget2" params="use_parent_graphic_context" widget_type="product_icon"/>
+                  <div name="number_container" class="container container1" params="use_parent_graphic_context relative_horizontal_scale_strech on_resize_align_right 0x4000" hidden>
+                    <div name="number_container_inner_border" class="skin-3 container-2 container2" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">
+                      <span name="furni_quantity" class="skin-3 regular text text14" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">0</span>
+                    </div>
+                  </div>
+                  <ui-widget name="unique_item_overlay_container" class="skin-3 widget3" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+                  <ui-widget name="rarity_item_overlay_container" class="skin-3 widget4" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+                  <span name="incomplete_text" class="skin-3 weight-bold text-2 text15" params="relative_vertical_scale_center use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">+5</span>
+                </ui-border>
+                <img name="outline_focus" src="inventory_thumb_selected_outline" class="skin-3 static-bitmap3" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+              </ui-region>
+            </ui-scrollable-itemgrid-vertical>
+            <span name="empty_text" class="skin-3 text-3 text16" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.transactions.none_placeholder}</span>
+          </ui-border>
+        </div>
+        <div id="deposits_container" class="skin-3" params="use_parent_graphic_context">
+          <span class="skin-3 underline text17" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.transactions.deposit}</span>
+          <ui-border class="skin-4 border border3" params="use_parent_graphic_context">
+            <ui-scrollable-itemgrid-vertical name="item_grid" class="skin-3 scrollable-itemgrid-vertical2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" scale_to_fit_items="true" spacing="3">
+              <ui-region name="furni_template" class="skin-3 region2" params="input_event_processor use_parent_graphic_context" tool_tip_delay="200">
+                <ui-border name="border" class="skin-5 border-2 border4" params="use_parent_graphic_context">
+                  <img name="coins_icon" src="inventory_furni_icon_credits" class="skin-3 static-bitmap4" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+                  <img name="unique_item_background_bitmap" src="unique_item_label_1" class="skin-3 static-bitmap5" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+                  <ui-widget name="furni_icon" class="skin-3 widget5" params="use_parent_graphic_context" widget_type="product_icon"/>
+                  <div name="number_container" class="container container3" params="use_parent_graphic_context relative_horizontal_scale_strech on_resize_align_right 0x4000" hidden>
+                    <div name="number_container_inner_border" class="skin-3 container-2 container4" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">
+                      <span name="furni_quantity" class="skin-3 regular text text18" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">0</span>
+                    </div>
+                  </div>
+                  <ui-widget name="unique_item_overlay_container" class="skin-3 widget6" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+                  <ui-widget name="rarity_item_overlay_container" class="skin-3 widget7" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+                  <span name="incomplete_text" class="skin-3 weight-bold text-2 text19" params="relative_vertical_scale_center use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">+5</span>
+                </ui-border>
+                <img name="outline_focus" src="inventory_thumb_selected_outline" class="skin-3 static-bitmap6" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+              </ui-region>
+            </ui-scrollable-itemgrid-vertical>
+            <span name="empty_text" class="skin-3 text-3 text20" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.transactions.none_placeholder}</span>
+          </ui-border>
+        </div>
+      </ui-itemlist-horizontal>
+    </div>
+    <div id="spacing" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-widget class="skin-3 widget8" params="use_parent_graphic_context relative_horizontal_scale_strech" widget_type="separator"/>
+    <div id="extra_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <ui-itemlist-horizontal id="extra_pair" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="2">
+        <span class="skin-3 weight-bold text21" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.extra}</span>
+        <span class="skin-3 text22" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">-</span>
+      </ui-itemlist-horizontal>
+      <ui-region id="extra_info_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+        <img src="icons_info_grey" class="skin-3 static-bitmap7" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-bubble id="extra_info_bubble" class="skin-7" hidden direction="left" margin_bottom="8" margin_left="8" margin_right="8" margin_top="8">
+        <ui-itemlist-vertical id="extra_info_bubble_texts" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="1">
+          <span id="title" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.log_details.extra.title}</span>
+          <div id="spacer" class="skin-3" params="use_parent_graphic_context"/>
+          <ui-html id="desc1" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.log_details.extra.desc.1}</ui-html>
+          <ui-html id="desc2" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.log_details.extra.desc.2}</ui-html>
+          <ui-html id="desc3" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.log_details.extra.desc.3}</ui-html>
+        </ui-itemlist-vertical>
+      </ui-bubble>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.border {
+  --color: #e2e2e200;
+}
+
+.border-2 {
+  --color: #cbcbcb00;
+}
+
+.container {
+  background-color: #2f6982ff;
+}
+
+.container-2 {
+  background-color: #ffffffff;
+}
+
+.text {
+  color: #2f6982;
+}
+
+.text-2 {
+  font-size: 16px;
+  color: #666666;
+}
+
+.text-3 {
+  opacity: 0.5;
+}
+
+.frame1 {
+  left: 42px;
+  top: 44px;
+  width: 400px;
+  height: 394px;
+  min-width: 400px;
+  max-width: 400px;
+  --color: #418db0ff;
+}
+
+#key_value_pairs {
+  left: 10px;
+  top: 13px;
+  width: 380px;
+  height: 336px;
+}
+
+#transaction_type_pair {
+  width: 111px;
+  height: 20px;
+}
+
+.text1 {
+  width: 101px;
+  height: 17px;
+}
+
+.text2 {
+  left: 103px;
+  width: 8px;
+  height: 17px;
+}
+
+#timestamp_pair {
+  top: 22px;
+  width: 77px;
+  height: 20px;
+}
+
+.text3 {
+  width: 67px;
+  height: 17px;
+}
+
+.text4 {
+  left: 69px;
+  width: 8px;
+  height: 17px;
+}
+
+#room_id_pair {
+  top: 44px;
+  width: 61px;
+  height: 20px;
+}
+
+.text5 {
+  width: 51px;
+  height: 17px;
+}
+
+.text6 {
+  left: 53px;
+  width: 8px;
+  height: 17px;
+}
+
+#chest_ids_pair {
+  top: 66px;
+  width: 78px;
+  height: 20px;
+}
+
+.text7 {
+  width: 68px;
+  height: 17px;
+}
+
+.text8 {
+  left: 70px;
+  width: 8px;
+  height: 17px;
+}
+
+#username_pair {
+  top: 88px;
+  width: 74px;
+  height: 20px;
+}
+
+.text9 {
+  width: 64px;
+  height: 17px;
+}
+
+.text10 {
+  left: 66px;
+  width: 8px;
+  height: 17px;
+}
+
+.widget1 {
+  top: 110px;
+  width: 380px;
+  height: 5px;
+}
+
+#furni_transactions_pair {
+  top: 117px;
+  width: 89px;
+  height: 20px;
+}
+
+.text11 {
+  width: 79px;
+  height: 17px;
+}
+
+.text12 {
+  left: 81px;
+  width: 8px;
+  height: 17px;
+  opacity: 0;
+}
+
+#furni_details {
+  top: 139px;
+  width: 380px;
+  height: 161px;
+}
+
+.itemlist-horizontal1 {
+  left: 18px;
+  width: 345px;
+  height: 161px;
+}
+
+#withdrawals_container {
+  width: 165px;
+  height: 161px;
+}
+
+.text13 {
+  width: 165px;
+  height: 17px;
+}
+
+.border1 {
+  top: 20px;
+  width: 165px;
+  height: 141px;
+}
+
+.scrollable-itemgrid-vertical1 {
+  left: 5px;
+  top: 5px;
+  width: 155px;
+  height: 131px;
+}
+
+.region1 {
+  width: 42px;
+  height: 42px;
+}
+
+.border2 {
+  left: 1px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap1 {
+  left: 7px;
+  top: 11px;
+  width: 25px;
+  height: 18px;
+}
+
+.static-bitmap2 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget2 {
+  width: 40px;
+  height: 40px;
+}
+
+.container1 {
+  left: 27px;
+  top: 2px;
+  width: 13px;
+  height: 16px;
+}
+
+.container2 {
+  left: 1px;
+  top: 1px;
+  width: 11px;
+  height: 14px;
+}
+
+.text14 {
+  left: 1px;
+  top: 1px;
+  width: 10px;
+  height: 13px;
+}
+
+.widget3 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget4 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.text15 {
+  left: 3px;
+  top: 9px;
+  width: 34px;
+  height: 21px;
+}
+
+.static-bitmap3 {
+  width: 42px;
+  height: 42px;
+}
+
+.text16 {
+  top: 61px;
+  width: 165px;
+  height: 17px;
+}
+
+#deposits_container {
+  left: 180px;
+  width: 165px;
+  height: 161px;
+}
+
+.text17 {
+  width: 165px;
+  height: 17px;
+}
+
+.border3 {
+  top: 20px;
+  width: 165px;
+  height: 141px;
+}
+
+.scrollable-itemgrid-vertical2 {
+  left: 5px;
+  top: 5px;
+  width: 155px;
+  height: 132px;
+}
+
+.region2 {
+  width: 42px;
+  height: 42px;
+}
+
+.border4 {
+  left: 1px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+}
+
+.static-bitmap4 {
+  left: 7px;
+  top: 11px;
+  width: 25px;
+  height: 18px;
+}
+
+.static-bitmap5 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget5 {
+  width: 40px;
+  height: 40px;
+}
+
+.container3 {
+  left: 27px;
+  top: 2px;
+  width: 13px;
+  height: 16px;
+}
+
+.container4 {
+  left: 1px;
+  top: 1px;
+  width: 11px;
+  height: 14px;
+}
+
+.text18 {
+  left: 1px;
+  top: 1px;
+  width: 10px;
+  height: 13px;
+}
+
+.widget6 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.widget7 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+.text19 {
+  left: 3px;
+  top: 9px;
+  width: 34px;
+  height: 21px;
+}
+
+.static-bitmap6 {
+  width: 42px;
+  height: 42px;
+}
+
+.text20 {
+  top: 61px;
+  width: 165px;
+  height: 17px;
+}
+
+#spacing {
+  top: 302px;
+  width: 380px;
+  height: 5px;
+}
+
+.widget8 {
+  top: 309px;
+  width: 380px;
+  height: 5px;
+}
+
+#extra_container {
+  top: 316px;
+  width: 380px;
+  height: 20px;
+}
+
+#extra_pair {
+  width: 47px;
+  height: 20px;
+}
+
+.text21 {
+  width: 37px;
+  height: 17px;
+}
+
+.text22 {
+  left: 39px;
+  width: 8px;
+  height: 17px;
+}
+
+#extra_info_button {
+  left: 357px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap7 {
+  left: 1px;
+  top: 1px;
+  width: 18px;
+  height: 18px;
+}
+
+#extra_info_bubble {
+  left: 379px;
+  top: -79px;
+  width: 325px;
+  height: 179px;
+}
+
+#extra_info_bubble_texts {
+  left: 8px;
+  top: 8px;
+  width: 293px;
+  height: 147px;
+}
+
+#title {
+  width: 123px;
+  height: 19px;
+  font-size: 14px;
+}
+
+#spacer {
+  top: 20px;
+  width: 30px;
+  height: 7px;
+}
+
+#desc1 {
+  top: 28px;
+  width: 293px;
+  height: 30px;
+  min-width: 293px;
+  max-width: 293px;
+}
+
+#desc2 {
+  top: 59px;
+  width: 293px;
+  height: 57px;
+  min-width: 293px;
+  max-width: 293px;
+}
+
+#desc3 {
+  top: 117px;
+  width: 293px;
+  height: 30px;
+  min-width: 293px;
+  max-width: 293px;
+}
+</style>

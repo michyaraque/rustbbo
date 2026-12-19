@@ -105,6 +105,10 @@ impl<R: TableRow> PagedWindow<R> {
     }
 
     pub fn page_loaded(&mut self, current: i32, last: i32, total: i32, paging_text: &str) {
+        self.page_loaded_with(current, last, total, paging_text, "entries_count");
+    }
+
+    pub fn page_loaded_with(&mut self, current: i32, last: i32, total: i32, paging_text: &str, count_token: &str) {
         self.loading(false);
         if current == self.pending_page {
             self.pending_page = -1;
@@ -116,7 +120,7 @@ impl<R: TableRow> PagedWindow<R> {
         disable(root, "last_page_btn", current >= last);
         let parts: Vec<&str> = paging_text.split("%page%").collect();
         if let [start, end] = parts[..] {
-            set_caption(root, "pagina_text_start", start.replace("%entries_count%", &total.to_string()));
+            set_caption(root, "pagina_text_start", start.replace(&format!("%{count_token}%"), &total.to_string()));
             set_caption(root, "pagina_text_end", end.replace("%page_count%", &last.to_string()));
             set_caption(root, PAGE_INPUT, current.to_string());
         }

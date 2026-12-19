@@ -352,6 +352,53 @@ fn variable_diffs_and_transaction_logs_round_trip() {
 }
 
 #[test]
+fn transaction_details_and_outcomes_round_trip() {
+    let poster = ChestItemType { is_wall_item: true, type_id: 12, legacy_poster_id: "9".into() };
+    let floor = ChestItemType { is_wall_item: false, type_id: 34, legacy_poster_id: String::new() };
+    let details = WiredTransactionDetails {
+        transaction_info: WiredTransactionInfo {
+            transaction_id: 7,
+            transaction_type: 2,
+            user_name: "someone".into(),
+            chest_count: 1,
+            ..Default::default()
+        },
+        chest_ids: vec![3, 4],
+        deposited_furnis: vec![(poster, 2), (floor.clone(), 1)],
+        withdrawn_furnis: vec![(floor.clone(), 5)],
+        is_incomplete_data: true,
+    };
+    let b = body(|w| details.write(w));
+    let mut r = Reader::new(&b);
+    assert_eq!(WiredTransactionDetails::parse(&mut r).unwrap(), details);
+    assert_eq!(r.remaining(), 0);
+
+    let fail = WiredTransactionFail { failure_type: 4 };
+    let b = body(|w| fail.write(w));
+    assert_eq!(WiredTransactionFail::parse(&mut Reader::new(&b)).unwrap(), fail);
+
+    let reward = WiredTransactionSuccess {
+        success_type: TRANSACTION_SUCCESS_REWARD,
+        reward_contents: Some(TradeRequirementRule {
+            nodes: vec![
+                TradeRequirementNode { kind: TRADE_REQUIREMENT_COIN, amount: 15, item_type: None },
+                TradeRequirementNode { kind: TRADE_REQUIREMENT_FURNI, amount: 1, item_type: Some(floor.clone()) },
+            ],
+        }),
+        reward_text: Some("thanks".into()),
+        open_by_default: true,
+    };
+    let b = body(|w| reward.write(w));
+    let mut r = Reader::new(&b);
+    assert_eq!(WiredTransactionSuccess::parse(&mut r).unwrap(), reward);
+    assert_eq!(r.remaining(), 0);
+
+    let plain = WiredTransactionSuccess { success_type: 1, ..Default::default() };
+    let b = body(|w| plain.write(w));
+    assert_eq!(WiredTransactionSuccess::parse(&mut Reader::new(&b)).unwrap(), plain);
+}
+
+#[test]
 fn room_logs_and_variable_owners_round_trip() {
     let entry = WiredLogEntry { id: 9, level: 1, source: 2, message: "hello".into(), timestamp: 5, timestamp_text: "now".into() };
     let page = WiredLogPage { total_entries: 1, current_page: 1, amount: 50, entries: vec![entry], level_filter: 2, source_filter: -1, query: Some("x".into()) };

@@ -17,15 +17,18 @@ mod paged;
 mod picker;
 mod preview;
 mod secondary;
+mod secondary_draw;
 mod settings;
 mod table;
+mod transaction_details;
+mod transactions;
 mod view;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     MENU_ERROR_OBJECT_NOT_FOUND, MENU_ERROR_RATE_LIMITED, WiredObjectInspection, WiredPreferences, WiredRoomSettings, WiredRoomStats,
-    WiredTransactionLogList, WiredVariablesDiffs, parse_all_variable_holders, parse_wired_error_logs,
+    WiredTransactionDetails, WiredTransactionLogList, WiredVariablesDiffs, parse_all_variable_holders, parse_wired_error_logs,
 };
 use proto::wire::{Reader, Writer};
 use ui::layout::Node;
@@ -151,6 +154,8 @@ pub struct WiredMenu {
     style: crate::modules::game_wired::style::Preference,
     logs: logs::RoomLogs,
     owners: owners::VariableOwners,
+    transactions: transactions::TransactionLogs,
+    transaction_details: transaction_details::TransactionDetails,
     holder: Option<holder::HolderView>,
     holder_preview: preview::Previewer,
     pending_owners: Option<proto::messages::VariableOwnersPage>,
@@ -171,6 +176,8 @@ impl Default for WiredMenu {
             style: Default::default(),
             logs: logs::RoomLogs::default(),
             owners: owners::VariableOwners::default(),
+            transactions: transactions::TransactionLogs::default(),
+            transaction_details: transaction_details::TransactionDetails::default(),
             holder: None,
             holder_preview: preview::Previewer::default(),
             pending_owners: None,
@@ -199,6 +206,7 @@ impl ModuleDef<Client> for WiredMenu {
             "WiredAllVariablesHash",
             "WiredAllVariablesDiffs",
             "WiredTransactionLogList",
+            "WiredTransactionLogDetails",
             "WiredRoomLogs",
             "WiredUserVariablesList",
             "WiredUserPermanentVariables",
@@ -488,8 +496,23 @@ impl Module<Client> for WiredMenu {
                 let Ok(list) = WiredTransactionLogList::parse(r) else { return };
                 let mut env = menu_env!(self, ctx);
                 if let Some(view) = self.view.as_mut() {
-                    view.transaction_logs(&mut env, list);
+                    view.transaction_logs(&mut env, &list);
                 }
+                if list.amount == transactions::PAGE_SIZE
+                    && let Some(boot) = env.ctx.state.boot.clone()
+                {
+                    let layouts = &boot.content.ui.wired_menu;
+                    let screen = env.screen();
+                    self.transactions.on_list(&mut env, &layouts.transaction_overview.root, &layouts.table.root, list, screen);
+                }
+            }
+            "WiredTransactionLogDetails" => {
+                let Ok(details) = WiredTransactionDetails::parse(r) else { return };
+                let Some(boot) = ctx.state.boot.clone() else { return };
+                let env = menu_env!(self, ctx);
+                let screen = env.screen();
+                let layout = &boot.content.ui.wired_menu.transaction_details.root;
+                self.transaction_details.on_details(&env, layout, details, screen);
             }
             _ => {}
         }
@@ -515,6 +538,8 @@ impl Module<Client> for WiredMenu {
                 if let Some(v) = self.owners.view.as_mut() {
                     v.hide();
                 }
+                self.transactions.hide();
+                self.transaction_details.hide();
                 if let Some(h) = self.holder.as_mut() {
                     h.hide();
                 }
@@ -555,6 +580,7 @@ impl Module<Client> for WiredMenu {
             }
             Event::Press { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
+                self.transaction_details.dismiss_bubble(x, y);
                 if self.picker_press(ctx, x, y) {
                     return;
                 }
@@ -673,6 +699,6 @@ impl Module<Client> for WiredMenu {
         if let Some(view) = self.view.as_mut() {
             view.draw(&boot.content.ui, ctx.state, frame, now);
         }
-        self.secondary_draw(&boot.content.ui, ctx.state, frame, now);
+        self.secondary_draw(&boot.content.ui, &boot.gamedata, ctx.state, frame, now);
     }
 }

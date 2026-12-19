@@ -5,14 +5,12 @@ use super::holder::{HolderAction, HolderView, VALUE_INPUT as HOLDER_VALUE};
 use super::logs::{self, LogsAction};
 use super::owners::OwnersAction;
 use super::paged::{Nav, PAGE_INPUT};
-use super::preview::{HEAD_ONLY, Subject};
 use crate::wired_variables::Listener;
 use crate::wired_varpick::{PickerEvent, VariablePicker};
 use super::{Env, NAME, WiredMenu};
 use crate::dropdown::DropPopup;
-use crate::host::{Ctx, Focus, Frame, State};
+use crate::host::{Ctx, Focus};
 use crate::notification::{Notification, NotificationStyle};
-use crate::windows::WindowPainter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Win {
@@ -20,6 +18,8 @@ pub enum Win {
     Logs,
     Owners,
     Holder,
+    Transactions,
+    TransactionDetails,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,11 +32,21 @@ pub enum Field {
     OwnersPage,
     HolderValue,
     HolderPicker,
+    TransactionPage,
 }
 
 impl Field {
-    pub const ALL: [Field; 8] =
-        [Self::Cell, Self::Value, Self::Picker, Self::LogsPage, Self::LogsFilter, Self::OwnersPage, Self::HolderValue, Self::HolderPicker];
+    pub const ALL: [Field; 9] = [
+        Self::Cell,
+        Self::Value,
+        Self::Picker,
+        Self::LogsPage,
+        Self::LogsFilter,
+        Self::OwnersPage,
+        Self::HolderValue,
+        Self::HolderPicker,
+        Self::TransactionPage,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -48,11 +58,12 @@ impl Field {
             Self::OwnersPage => "owners_page",
             Self::HolderValue => "holder_value",
             Self::HolderPicker => "holder_picker",
+            Self::TransactionPage => "transaction_page",
         }
     }
 
     fn digits_only(self) -> bool {
-        matches!(self, Self::LogsPage | Self::OwnersPage)
+        matches!(self, Self::LogsPage | Self::OwnersPage | Self::TransactionPage)
     }
 }
 
@@ -137,25 +148,29 @@ impl WiredMenu {
             Win::Logs => self.logs.view.as_ref().map(|v| &v.window),
             Win::Owners => self.owners.view.as_ref().map(|v| &v.window),
             Win::Holder => self.holder.as_ref().map(|v| &v.window),
+            Win::Transactions => self.transactions.view.as_ref().map(|v| &v.window),
+            Win::TransactionDetails => self.transaction_details.window(),
         }
     }
 
-    fn window_mut(&mut self, win: Win) -> Option<&mut Window> {
+    pub(super) fn window_mut(&mut self, win: Win) -> Option<&mut Window> {
         match win {
             Win::Main => self.view.as_mut().map(|v| v.window_mut()),
             Win::Logs => self.logs.view.as_mut().map(|v| &mut v.window),
             Win::Owners => self.owners.view.as_mut().map(|v| &mut v.window),
             Win::Holder => self.holder.as_mut().map(|v| &mut v.window),
+            Win::Transactions => self.transactions.view.as_mut().map(|v| &mut v.window),
+            Win::TransactionDetails => self.transaction_details.window_mut(),
         }
     }
 
     pub(super) fn window_at(&self, frame: &ui::window::Frame, x: i32, y: i32) -> Option<Win> {
-        [Win::Holder, Win::Owners, Win::Logs, Win::Main]
+        [Win::Holder, Win::Owners, Win::TransactionDetails, Win::Transactions, Win::Logs, Win::Main]
             .into_iter()
             .find(|w| self.window(*w).is_some_and(|win| win.visible && win.accepts(frame, x, y)))
     }
 
-    fn picker_mut(&mut self, holder: bool) -> Option<&mut VariablePicker> {
+    pub(super) fn picker_mut(&mut self, holder: bool) -> Option<&mut VariablePicker> {
         match holder {
             true => self.holder.as_mut().map(|h| &mut h.picker),
             false => self.view.as_mut().map(|v| v.picker()),
@@ -249,6 +264,8 @@ impl WiredMenu {
                     h.press(&env, &path);
                 }
             }
+            Win::Transactions => self.transactions.press(&path),
+            Win::TransactionDetails => {}
             Win::Main => {}
         }
     }
@@ -303,6 +320,14 @@ impl WiredMenu {
                     None => {}
                 }
             }
+            Win::Transactions => {
+                let mut env = menu_env!(self, ctx);
+                if let Some(super::transactions::TransactionAction::FocusPage(text)) = self.transactions.click(&mut env, &path) {
+                    drop(env);
+                    self.focus(ctx, Field::TransactionPage, text);
+                }
+            }
+            Win::TransactionDetails => self.transaction_details.click(&path),
             Win::Main => {}
         }
     }
@@ -314,47 +339,12 @@ impl WiredMenu {
             match win {
                 Win::Logs => self.logs.picked(&mut env, popup.menu, i),
                 Win::Owners => self.owners.picked(&mut env, popup.menu, i),
-                Win::Main | Win::Holder => {}
+                Win::Main | Win::Holder | Win::Transactions | Win::TransactionDetails => {}
             }
         }
         popup.window.contains(x, y)
     }
 
-    pub(super) fn secondary_hover(&mut self, x: i32, y: i32) {
-        if let Some((win, dx, dy)) = self.drag
-            && win != Win::Main
-            && let Some(w) = self.window_mut(win)
-        {
-            w.origin = (x - dx, y - dy);
-        }
-        for win in [Win::Logs, Win::Owners, Win::Holder] {
-            if let Some(w) = self.window_mut(win) {
-                w.hover(x, y, false);
-            }
-        }
-        if let Some((_, p)) = self.menu.as_mut() {
-            p.window.hover(x, y, false);
-        }
-    }
-
-    pub(super) fn picker_hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        for holder in [true, false] {
-            let env = menu_env!(self, ctx);
-            let texts = |k: &str| env.loc(k);
-            let picker = match holder {
-                true => self.holder.as_mut().map(|h| &mut h.picker),
-                false => self.view.as_mut().map(|v| v.picker()),
-            };
-            if let Some(p) = picker
-                && p.hover(x, y)
-            {
-                p.rebuild_popup(&texts);
-            }
-            if let Some(p) = self.picker_mut(holder).and_then(|p| p.popup.as_mut()) {
-                p.hover(x, y, false);
-            }
-        }
-    }
 
     pub(super) fn secondary_wheel(&mut self, win: Win, x: i32, y: i32, steps: i32) {
         if let Some(w) = self.window_mut(win) {
@@ -368,7 +358,7 @@ impl WiredMenu {
             Win::Logs => self.logs.view.as_mut().and_then(|v| v.table.double_click(&path)),
             Win::Owners => self.owners.view.as_mut().and_then(|v| v.table.double_click(&path)),
             Win::Holder => self.holder.as_mut().and_then(|h| h.table.double_click(&path)),
-            Win::Main => None,
+            Win::Transactions | Win::TransactionDetails | Win::Main => None,
         };
         if let Some(text) = text {
             self.editing = Some(win);
@@ -414,6 +404,7 @@ impl WiredMenu {
                         v.table.type_text(&text);
                     }
                 }
+                Some(Win::Transactions) | Some(Win::TransactionDetails) => {}
             },
             Field::Value => {
                 if let Some(v) = self.view.as_mut() {
@@ -436,6 +427,7 @@ impl WiredMenu {
             }
             Field::LogsPage => self.set_window_caption(Win::Logs, PAGE_INPUT, &text),
             Field::OwnersPage => self.set_window_caption(Win::Owners, PAGE_INPUT, &text),
+            Field::TransactionPage => self.set_window_caption(Win::Transactions, PAGE_INPUT, &text),
             Field::LogsFilter => {
                 self.logs.filter = text.clone();
                 self.set_window_caption(Win::Logs, logs::FILTER_INPUT, &text);
@@ -469,9 +461,13 @@ impl WiredMenu {
                 let text = self.owners.view.as_ref().and_then(|v| v.window.root.find(PAGE_INPUT)).map(|n| n.caption.clone());
                 self.owners.navigate(&mut env, Nav::PageInput, text.as_deref());
             }
+            Field::TransactionPage => {
+                let text = self.transactions.view.as_ref().and_then(|v| v.window.root.find(PAGE_INPUT)).map(|n| n.caption.clone());
+                self.transactions.navigate(&mut env, Nav::PageInput, text.as_deref());
+            }
             _ => {}
         }
-        for win in [Win::Logs, Win::Owners, Win::Holder, Win::Main] {
+        for win in [Win::Logs, Win::Owners, Win::Holder, Win::Transactions, Win::TransactionDetails, Win::Main] {
             if let Some(w) = self.window_mut(win) {
                 for name in [PAGE_INPUT, logs::FILTER_INPUT, HOLDER_VALUE, super::inspection::VALUE_INPUT] {
                     if let Some(n) = w.root.find_mut(name) {
@@ -499,6 +495,12 @@ impl WiredMenu {
                     v.table.cancel_edit();
                 }
             }
+            Some(Win::Transactions) => {
+                if let Some(v) = self.transactions.view.as_mut() {
+                    v.table.cancel_edit();
+                }
+            }
+            Some(Win::TransactionDetails) => {}
             Some(Win::Main) | None => {
                 if let Some(v) = self.view.as_mut() {
                     v.cancel_cell();
@@ -520,7 +522,7 @@ impl WiredMenu {
                             }
                         }
                     }
-                    Some(Win::Logs) | Some(Win::Owners) => {
+                    Some(Win::Logs) | Some(Win::Owners) | Some(Win::Transactions) | Some(Win::TransactionDetails) => {
                         drop(env);
                         self.cancel_cell();
                     }
@@ -540,6 +542,10 @@ impl WiredMenu {
             Field::OwnersPage => {
                 let mut env = menu_env!(self, ctx);
                 self.owners.navigate(&mut env, Nav::PageInput, Some(text));
+            }
+            Field::TransactionPage => {
+                let mut env = menu_env!(self, ctx);
+                self.transactions.navigate(&mut env, Nav::PageInput, Some(text));
             }
             Field::LogsFilter => {
                 self.logs.filter = text.to_string();
@@ -576,57 +582,7 @@ impl WiredMenu {
         }
     }
 
-    pub(super) fn secondary_update(&mut self, ctx: &mut Ctx) {
-        let mut env = menu_env!(self, ctx);
-        self.logs.update(&mut env);
-    }
 
-    pub(super) fn secondary_draw(&mut self, ui: &crate::content::UiContent, state: &mut State, frame: &mut Frame, now: f64) {
-        if let Some(v) = self.logs.view.as_mut().filter(|v| v.is_showing()) {
-            v.draw_tables(ui, &mut state.text, now);
-            if std::mem::take(&mut v.relayout) {
-                crate::windows::autosize(&mut v.window, ui, &mut state.text);
-            }
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut v.window, &mut state.ui);
-        }
-        if let Some(v) = self.owners.view.as_mut().filter(|v| v.is_showing()) {
-            v.draw_tables(ui, &mut state.text, now);
-            if std::mem::take(&mut v.relayout) {
-                crate::windows::autosize(&mut v.window, ui, &mut state.text);
-            }
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut v.window, &mut state.ui);
-        }
-        if let Some(h) = self.holder.as_mut().filter(|h| h.is_showing()) {
-            h.draw_tables(ui, &mut state.text, now);
-            if std::mem::take(&mut h.relayout) {
-                crate::windows::autosize(&mut h.window, ui, &mut state.text);
-            }
-            let center = [47.0, 47.0];
-            let figure = h.preview().map(|(pet, f)| (pet, f.to_string()));
-            match figure {
-                Some((true, f)) => self.holder_preview.render(state, Subject::Pet(&f), center),
-                Some((false, f)) => self.holder_preview.render(state, Subject::Avatar(&f, HEAD_ONLY), center),
-                None => self.holder_preview.quads.clear(),
-            }
-            let slots = [(super::view::PREVIEW_SLOT, self.holder_preview.quads.as_slice())];
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-                .with_bitmaps(&slots)
-                .window(&mut h.window, &mut state.ui);
-        }
-        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        for holder in [true, false] {
-            let popup = match holder {
-                true => self.holder.as_mut().and_then(|h| h.picker.popup.as_mut()),
-                false => self.view.as_mut().and_then(|v| v.picker().popup.as_mut()),
-            };
-            if let Some(p) = popup {
-                painter.window(p, &mut state.ui);
-            }
-        }
-        if let Some((_, p)) = self.menu.as_mut() {
-            painter.window(&mut p.window, &mut state.ui);
-        }
-    }
 }
 
 pub(super) fn focus_of(f: &Focus) -> Option<Field> {

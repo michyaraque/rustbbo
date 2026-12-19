@@ -426,7 +426,7 @@ impl View {
         }
     }
 
-    pub fn transaction_logs(&mut self, env: &mut Env, list: WiredTransactionLogList) {
+    pub fn transaction_logs(&mut self, env: &mut Env, list: &WiredTransactionLogList) {
         let loading = self.loading[index(TabId::Chests)];
         with_tab!(self, TabId::Chests, |n| self.chests.on_logs(list, loading, env, n));
         if loading {

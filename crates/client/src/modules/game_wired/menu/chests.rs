@@ -37,12 +37,15 @@ impl TableRow for TransactionRow {
     }
 }
 
-fn summarize(env: &Env, furni: i32, coins: i32) -> String {
+pub(super) fn summarize(env: &Env, prefix: &str, furni: i32, coins: i32) -> String {
     match (furni, coins) {
         (f, c) if f <= 0 && c <= 0 => "-".into(),
-        (f, 0) if f > 0 => env.loc_with("wiredmenu.chests.room_logs.only_furni", &[("amount", &f.to_string())]),
-        (0, c) if c > 0 => env.loc_with("wiredmenu.chests.room_logs.only_coins", &[("amount", &c.to_string())]),
-        (f, c) => env.loc_with("wiredmenu.chests.room_logs.furni_and_coins", &[("amount", &f.to_string()), ("amount2", &c.to_string())]),
+        (f, 0) if f > 0 => env.loc_with(&format!("{prefix}.only_furni"), &[("amount", &f.to_string())]),
+        (0, c) if c > 0 => env.loc_with(&format!("{prefix}.only_coins"), &[("amount", &c.to_string())]),
+        (f, c) => env.loc_with(
+            &format!("{prefix}.furni_and_coins"),
+            &[("amount", &f.to_string()), ("amount2", &c.to_string())],
+        ),
     }
 }
 
@@ -108,11 +111,11 @@ impl ChestsTab {
         self.update_buttons(env, node);
     }
 
-    pub fn on_logs(&mut self, list: WiredTransactionLogList, loading: bool, env: &Env, node: &mut Node) {
+    pub fn on_logs(&mut self, list: &WiredTransactionLogList, loading: bool, env: &Env, node: &mut Node) {
         if list.amount != PREVIEW_AMOUNT || list.current_page != FIRST_PAGE || list.list_type != LOG_LIST_TYPE_ROOM {
             return;
         }
-        self.logs = Some(list.logs);
+        self.logs = Some(list.logs.clone());
         if !loading {
             self.update_logs(env, node);
         }
@@ -132,8 +135,8 @@ impl ChestsTab {
             .into_iter()
             .map(|info| TransactionRow {
                 kind: env.loc(&format!("wiredmenu.chests.transaction.type.{}", info.transaction_type)),
-                withdraws: summarize(env, info.withdraw_furni_count, info.withdraw_coins_count),
-                deposits: summarize(env, info.deposit_furni_count, info.deposit_coins_count),
+                withdraws: summarize(env, "wiredmenu.chests.room_logs", info.withdraw_furni_count, info.withdraw_coins_count),
+                deposits: summarize(env, "wiredmenu.chests.room_logs", info.deposit_furni_count, info.deposit_coins_count),
                 info,
             })
             .collect();

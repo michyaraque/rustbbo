@@ -1,8 +1,8 @@
 use proto::messages::{
-    ENTITY_TYPE_USER, INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_ROOM, PermanentVariables, TextConnector,
+    ENTITY_TYPE_USER, INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_ROOM, ChestItemType, PermanentVariables, TextConnector,
     VARIABLE_ACTION_CREATE, VARIABLE_ACTION_DELETE, VariableHolders, VariableOwner, VariableOwnersPage, VariableStorage, WiredErrorData,
-    WiredLogEntry, WiredLogPage, WiredObjectInspection, WiredRoomSettings, WiredRoomStats, WiredTransactionInfo, WiredTransactionLogList,
-    WiredVariable, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
+    WiredLogEntry, WiredLogPage, WiredObjectInspection, WiredRoomSettings, WiredRoomStats, WiredTransactionDetails, WiredTransactionInfo,
+    WiredTransactionLogList, WiredVariable, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
 };
 use proto::wire::Reader;
 
@@ -10,7 +10,7 @@ use super::room::Sink;
 
 pub const HASH: i32 = 4242;
 const DEMO_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
-const COMPOSERS: [&str; 15] = [
+const COMPOSERS: [&str; 16] = [
     "WiredGetRoomLogs",
     "WiredGetVariableOwnersPage",
     "WiredGetUserPermanentVariables",
@@ -26,6 +26,7 @@ const COMPOSERS: [&str; 15] = [
     "WiredSetObjectVariableValue",
     "WiredGetAllVariableHolders",
     "WiredTransactionGetRoomLogs",
+    "WiredTransactionGetLogDetails",
 ];
 
 fn variable(id: &str, name: &str, kind: i32, target: i32, availability: i32) -> WiredVariable {
@@ -64,11 +65,13 @@ pub struct DemoWiredMenu {
     settings: WiredRoomSettings,
     errors: Vec<WiredErrorData>,
     values: Vec<((i32, i32), String, i32)>,
+    furni: Vec<ChestItemType>,
 }
 
 impl Default for DemoWiredMenu {
     fn default() -> Self {
         Self {
+            furni: Vec::new(),
             settings: WiredRoomSettings { modify_permission_mask: 1 << 1, read_permission_mask: 1 << 1, timezone: "Europe/London".into() },
             errors: vec![
                 WiredErrorData {
@@ -102,6 +105,15 @@ impl Default for DemoWiredMenu {
 impl DemoWiredMenu {
     pub fn handles(name: &str) -> bool {
         COMPOSERS.contains(&name)
+    }
+
+    pub fn set_stock(&mut self, stock: &[super::stock::Stocked]) {
+        self.furni = stock
+            .iter()
+            .filter(|s| !s.guild)
+            .take(3)
+            .map(|s| ChestItemType { is_wall_item: s.wall, type_id: s.kind.id, legacy_poster_id: String::new() })
+            .collect();
     }
 
     pub fn reply(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {
@@ -316,14 +328,18 @@ impl DemoWiredMenu {
                 let (amount, page) = (r.int().unwrap_or(0), r.int().unwrap_or(1));
                 let log = |id: i64, kind: i32, user: &str, withdraw: (i32, i32), deposit: (i32, i32)| WiredTransactionInfo {
                     transaction_id: id,
+                    flat_id: 1,
                     transaction_type: kind,
+                    definition_info: if id == 1 { "wf_act_give_reward 10".into() } else { String::new() },
                     user_id: id as i32,
                     user_name: user.into(),
+                    timestamp: 0,
+                    readable_timestamp: format!("2026-12-19 12:0{id}"),
+                    chest_count: 2,
                     withdraw_furni_count: withdraw.0,
                     withdraw_coins_count: withdraw.1,
                     deposit_furni_count: deposit.0,
                     deposit_coins_count: deposit.1,
-                    ..WiredTransactionInfo::default()
                 };
                 let list = WiredTransactionLogList {
                     list_type: LOG_LIST_TYPE_ROOM,
@@ -334,6 +350,33 @@ impl DemoWiredMenu {
                     logs: vec![log(3, 0, "Alma", (0, 0), (2, 0)), log(2, 1, "Nico", (0, 15), (0, 0)), log(1, 2, "Demo", (1, 5), (0, 0))],
                 };
                 out.send("WiredTransactionLogList", |w| list.write(w))
+            }
+            "WiredTransactionGetLogDetails" => {
+                let id = r.long().unwrap_or(1);
+                let furni = |i: usize| self.furni.get(i).cloned().unwrap_or_default();
+                let info = WiredTransactionInfo {
+                    transaction_id: id,
+                    flat_id: 1,
+                    transaction_type: 2,
+                    definition_info: "wf_act_give_reward 10".into(),
+                    user_id: 1,
+                    user_name: "Demo".into(),
+                    timestamp: 0,
+                    readable_timestamp: "2026-12-19 12:01".into(),
+                    chest_count: 2,
+                    withdraw_furni_count: 5,
+                    withdraw_coins_count: 5,
+                    deposit_furni_count: 2,
+                    deposit_coins_count: 0,
+                };
+                let details = WiredTransactionDetails {
+                    transaction_info: info,
+                    chest_ids: vec![101, 102],
+                    deposited_furnis: vec![(furni(0), 2)],
+                    withdrawn_furnis: vec![(furni(1), 1), (furni(2), 4)],
+                    is_incomplete_data: true,
+                };
+                out.send("WiredTransactionLogDetails", |w| details.write(w))
             }
             _ => Ok(()),
         }

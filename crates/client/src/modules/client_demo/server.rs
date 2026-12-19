@@ -111,6 +111,7 @@ fn serve(
     let mut profiles = DemoProfiles::default();
     let music = DemoMusic::default();
     let mut wired_menu = DemoWiredMenu::default();
+    wired_menu.set_stock(&room.stock);
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();

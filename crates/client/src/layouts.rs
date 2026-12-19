@@ -120,6 +120,8 @@ pub struct WiredMenuLayouts {
     pub owners: Layout,
     pub holder: Layout,
     pub bubble: Layout,
+    pub transaction_overview: Layout,
+    pub transaction_details: Layout,
 }
 
 impl WiredMenuLayouts {
@@ -133,6 +135,8 @@ impl WiredMenuLayouts {
             owners: wired("variables_management_overview_xml")?,
             holder: wired("variables_management_detail_xml")?,
             bubble: wired("variable_value_info_bubble_xml")?,
+            transaction_overview: wired("transaction_overview_xml")?,
+            transaction_details: wired("transaction_details_xml")?,
         })
     }
 }

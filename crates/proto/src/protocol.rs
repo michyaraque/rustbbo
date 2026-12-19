@@ -80,8 +80,8 @@ fn unique_ids(messages: &BTreeMap<String, u16>) -> Result<(), ProtocolError> {
     if messages.values().all(|id| ids.insert(*id)) { Ok(()) } else { Err(ProtocolError::Field("message id")) }
 }
 
-pub const BUILT_IN_RELEASE: &str = "134";
-const BUILT_IN: &str = include_str!("../protocols/134.json");
+pub const BUILT_IN_RELEASE: &str = "145";
+const BUILT_IN: &str = include_str!("../protocols/145.json");
 
 impl Protocol {
     pub fn built_in() -> Self {
