@@ -64,6 +64,11 @@ fn definition(specifics: Specifics) -> WiredDefinition {
                     applicable_level_up_count: 1,
                 }],
             }),
+            groups: Some(vec![(31, "Builders".into())]),
+            ui_input_paths: Some(vec!["form.name".into()]),
+            context_menus: Some(vec![ContextMenuEntry { id: 6, name: "Wave".into(), for_users: true }]),
+            speech_visibility: Some(false),
+            effect_ids: vec![0, 12],
             ..WiredContext::default()
         },
         default_int_params: vec![0, 1, 0],
