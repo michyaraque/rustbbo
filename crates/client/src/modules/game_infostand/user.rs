@@ -10,6 +10,7 @@ use super::bot_view::{self, Kind};
 use super::place;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
 use crate::host::{Ctx, Event, Focus, Frame};
+use crate::localization::fill;
 use crate::portrait::Faces;
 use crate::windows::WindowPainter;
 
@@ -22,6 +23,35 @@ const SOUTHWEST: u8 = 4;
 const ROOM_CONTROLLER: i32 = 1;
 const MODERATOR: i32 = 5;
 const PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: SOUTHWEST, head_only: false };
+const DETAILS_VIEW: &str = "badge_details";
+const GROUP_BADGE: &str = "badge_group";
+const BADGE_PREFIX: &str = "badge_";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Hovered {
+    Badge(usize),
+    Group,
+}
+
+struct BadgeDetails {
+    target: Hovered,
+    window: Window,
+    placed: bool,
+}
+
+fn hovered(path: &[String]) -> Option<Hovered> {
+    path.iter().rev().find_map(|p| match p.as_str() {
+        GROUP_BADGE => Some(Hovered::Group),
+        _ => p.strip_prefix(BADGE_PREFIX).and_then(|i| i.parse().ok()).filter(|&i| i < BADGE_SLOTS).map(Hovered::Badge),
+    })
+}
+
+fn node_name(target: Hovered) -> String {
+    match target {
+        Hovered::Badge(slot) => format!("{BADGE_PREFIX}{slot}"),
+        Hovered::Group => GROUP_BADGE.into(),
+    }
+}
 
 #[derive(Default)]
 pub struct UserStand {
@@ -30,7 +60,9 @@ pub struct UserStand {
     user_id: i32,
     own: bool,
     badges: [Option<String>; BADGE_SLOTS],
+    rarities: [(i32, i32); BADGE_SLOTS],
     badges_loaded: bool,
+    details: Option<BadgeDetails>,
     relationships: Option<RelationshipStatusInfo>,
     pending_motto: Option<String>,
     last_motto_change: Option<f64>,
@@ -59,6 +91,17 @@ pub fn slots(badges: &UserBadges) -> [Option<String>; BADGE_SLOTS] {
         let slot = b.slot - 1;
         if (0..MAX_WORN_BADGES as i32).contains(&slot) && !b.code.is_empty() {
             out[slot as usize] = Some(b.code.clone());
+        }
+    }
+    out
+}
+
+pub fn rarities(badges: &UserBadges) -> [(i32, i32); BADGE_SLOTS] {
+    let mut out = [(0, 0); BADGE_SLOTS];
+    for b in &badges.badges {
+        let slot = b.slot - 1;
+        if (0..MAX_WORN_BADGES as i32).contains(&slot) {
+            out[slot as usize] = (b.rarity, b.owner_count);
         }
     }
     out
@@ -120,6 +163,7 @@ impl UserStand {
 
     pub fn close(&mut self, ctx: &mut Ctx) {
         self.window = None;
+        self.details = None;
         if ctx.state.focus.as_ref().is_some_and(|f| f.is(OWNER, MOTTO_FIELD)) {
             ctx.state.focus = None;
         }
@@ -128,7 +172,9 @@ impl UserStand {
     pub fn badges(&mut self, badges: &UserBadges) {
         if self.kind == Kind::User && badges.user_id == self.user_id {
             self.badges = slots(badges);
+            self.rarities = rarities(badges);
             self.badges_loaded = true;
+            self.details = None;
         }
     }
 
@@ -150,7 +196,9 @@ impl UserStand {
             text(ctx, "infostand.text.handitem").unwrap_or_default().replace("%item%", &name)
         });
         let rentable = unit.info.rentable.as_ref().filter(|_| self.kind == Kind::Rentable);
-        let owner = rentable.filter(|r| r.owner_id > -1).map(|r| text(ctx, "infostand.text.botowner").unwrap_or_default().replace("%name%", &r.owner_name));
+        let owner = rentable
+            .filter(|r| r.owner_id > -1)
+            .map(|r| text(ctx, "infostand.text.botowner").unwrap_or_default().replace("%name%", &r.owner_name));
         let buttons = rentable.map_or_else(Vec::new, |r| {
             let room = ctx.state.room.as_ref();
             bot_view::rentable_buttons(
@@ -243,11 +291,61 @@ impl UserStand {
         }
     }
 
-    pub fn hover(&mut self, x: i32, y: i32) {
+    pub fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(w) = self.window.as_mut() {
             w.hover(x, y, false);
             user_view::hover_name(w);
         }
+        let target = self.window.as_ref().and_then(|w| w.hit(x, y)).and_then(|p| hovered(&p)).filter(|t| self.has_details(ctx, *t));
+        if target == self.details.as_ref().map(|d| d.target) {
+            return;
+        }
+        self.details = target.and_then(|t| self.badge_details(ctx, t));
+    }
+
+    fn has_details(&self, ctx: &Ctx, target: Hovered) -> bool {
+        if self.kind != Kind::User {
+            return false;
+        }
+        match target {
+            Hovered::Badge(slot) => self.badges[slot].is_some(),
+            Hovered::Group => ctx.state.units.get(self.index).is_some_and(|u| u.info.group_id >= 0),
+        }
+    }
+
+    fn badge_details(&self, ctx: &mut Ctx, target: Hovered) -> Option<BadgeDetails> {
+        let boot = ctx.state.boot.clone()?;
+        let texts = &boot.gamedata.texts;
+        let lookup = |k: &str| texts.get(k);
+        let details = match target {
+            Hovered::Badge(slot) => {
+                let code = self.badges[slot].as_deref()?;
+                let (rarity, owners) = self.rarities[slot];
+                let uncommon = flag(ctx, crate::badges::UNCOMMON_ENABLED);
+                let label = lookup(crate::badges::rarity_label_key(rarity, uncommon)).unwrap_or_default();
+                let owner_text = lookup(crate::badges::OWNER_COUNT).unwrap_or_default();
+                crate::badges::Details {
+                    name: crate::badges::badge_name(lookup, code),
+                    description: crate::badges::badge_description(lookup, code),
+                    rarity: Some(crate::badges::Rarity {
+                        label: fill(&lookup(crate::badges::RARITY_BADGE).unwrap_or_default(), "rarity", &label),
+                        color: crate::badges::rarity_tag_color(rarity, uncommon),
+                    }),
+                    owners: crate::badges::shows_owner_count(owners)
+                        .then(|| fill(&owner_text, "count", &crate::badges::format_owner_count(owners))),
+                }
+            }
+            Hovered::Group => crate::badges::Details {
+                name: ctx.state.units.get(self.index)?.info.group_name.clone(),
+                description: String::new(),
+                rarity: None,
+                owners: None,
+            },
+        };
+        let state = &mut *ctx.state;
+        let mut window = state.views.window(DETAILS_VIEW, &boot.content.ui, texts, &mut state.text, &[])?;
+        crate::badges::fill_details(&mut window, &details);
+        Some(BadgeDetails { target, window, placed: false })
     }
 
     pub fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -310,9 +408,18 @@ impl UserStand {
             user_view::fit_avatar(window, self.avatar_template, size);
         }
         let slots = [(AVATAR_SLOT, self.quads.as_slice())];
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
-            .with_bitmaps(&slots)
-            .window(window, &mut state.ui);
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
+        painter.window(window, &mut state.ui);
+        let Some(details) = self.details.as_mut() else { return };
+        let Some(rect) = window.rect_of(&node_name(details.target)) else { return };
+        if !details.placed {
+            crate::windows::autosize(&mut details.window, &boot.content.ui, painter.text);
+            crate::badges::fit_details(&mut details.window);
+            details.placed = true;
+        }
+        let size = (details.window.root.rect.w, details.window.root.rect.h);
+        details.window.origin = (rect.x - size.0, rect.y + (rect.h - size.1) / 2);
+        painter.window(&mut details.window, &mut state.ui);
     }
 }
 
@@ -330,5 +437,19 @@ mod tests {
         assert_eq!(slots[1], None);
         assert_eq!(slots[2].as_deref(), Some("ACH_C"));
         assert!(slots[3..].iter().all(Option::is_none));
+    }
+
+    #[test]
+    fn badges_and_the_group_shield_are_hover_targets() {
+        let path = |p: &[&str]| p.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(hovered(&path(&["frame", "info_border", "badge_3"])), Some(Hovered::Badge(3)));
+        assert_eq!(hovered(&path(&["frame", "info_border", "badge_group"])), Some(Hovered::Group));
+        assert_eq!(hovered(&path(&["frame", "info_border", "badge_9"])), None);
+        assert_eq!(hovered(&path(&["frame", "motto_text"])), None);
+        assert_eq!(node_name(Hovered::Badge(1)), "badge_1");
+        let badge = |slot: i32, rarity: i32, owners: i32| WornBadge { slot, code: "ACH_A".into(), owner_count: owners, rarity };
+        let worn = UserBadges { user_id: 3, badges: vec![badge(2, 4, 120), badge(7, 6, 1)] };
+        assert_eq!(rarities(&worn)[1], (4, 120));
+        assert_eq!(rarities(&worn)[0], (0, 0));
     }
 }
