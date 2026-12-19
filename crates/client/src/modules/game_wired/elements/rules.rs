@@ -185,6 +185,7 @@ pub const RULES: &[Spec] = &[
     custom(Addon, 14, Kind::UsernamePlaceholder),
     custom(Addon, 1002, Kind::VariableTimeUtil),
     custom(Addon, 16, Kind::VariableCapturer),
+    Spec { force_hide_pick_furni: true, ..custom(Addon, 15, Kind::VariablePlaceholder) },
     Spec { force_hide_pick_furni: true, ..custom(Addon, 18, Kind::ChestItemTypeScanner) },
     Spec { force_hide_pick_furni: true, ..custom(Addon, 19, Kind::FurniNamePlaceholder) },
     custom(Variable, 0, Kind::FurniVariable),

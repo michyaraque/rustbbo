@@ -80,15 +80,16 @@ struct PlaceholderType {
 }
 
 impl PlaceholderType {
-    fn build(form: &mut Form, kind: &str) -> Self {
+    fn build(form: &mut Form, kind: Option<&str>) -> Self {
+        let kind = kind.map_or(String::new(), |k| format!("{k}."));
         let mut input = TextInput::new(DELIMITER_LENGTH);
         input.width = Some(DELIMITER_WIDTH);
         let delimiter = form.add(Control::Input(input));
         let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(p("texts.select_delimiter")) };
         let named = Block::List(List::line(vec![Block::Text(label), Block::Control(delimiter)]));
-        let mut multiple = RadioItem::text(1, p(&format!("texts.placeholder_type.{kind}.2")));
+        let mut multiple = RadioItem::text(1, p(&format!("texts.placeholder_type.{kind}2")));
         multiple.under = Some(named);
-        let options = form.add(Control::Radio(Radio::grid(vec![RadioItem::text(0, p(&format!("texts.placeholder_type.{kind}.1"))), multiple], 1)));
+        let options = form.add(Control::Radio(Radio::grid(vec![RadioItem::text(0, p(&format!("texts.placeholder_type.{kind}1"))), multiple], 1)));
         form.blocks.push(section(p("texts.placeholder_type"), Block::Control(options)));
         Self { options, delimiter }
     }
@@ -113,7 +114,7 @@ macro_rules! name_placeholder {
         impl Logic for $name {
             fn build(form: &mut Form) -> Self {
                 let name = PlaceholderName::build(form, p("texts.placeholder_name"), "$");
-                let kind = PlaceholderType::build(form, $kind);
+                let kind = PlaceholderType::build(form, Some($kind));
                 Self { name, kind }
             }
 
@@ -150,6 +151,27 @@ macro_rules! name_placeholder {
 name_placeholder!(UsernamePlaceholder, "user");
 name_placeholder!(FurniNamePlaceholder, "furni");
 
+fn display_mode(form: &mut Form, title: &str) -> ControlId {
+    let info = Text { half: true, ..Text::multiline(p("texts.variable_display_type.2.info")) };
+    let mut text_mode = RadioItem::text(1, p("texts.variable_display_type.2"));
+    text_mode.under = Some(Block::Text(info));
+    let mode = form.add(Control::Radio(Radio::grid(vec![RadioItem::text(0, p("texts.variable_display_type.1")), text_mode], 1)));
+    form.blocks.push(section(p(title), Block::Control(mode)));
+    mode
+}
+
+fn text_mode_allowed(form: &mut Form, mode: ControlId, variable: Option<&proto::messages::WiredVariable>) {
+    let plain = variable.is_none_or(|v| v.text_connector.is_none());
+    if let Some(r) = form.radio_mut(mode) {
+        if let Some(item) = r.items.iter_mut().find(|i| i.id == 1) {
+            item.disabled = plain;
+        }
+        if plain {
+            r.select(0);
+        }
+    }
+}
+
 fn picker(form: &mut Form) -> ControlId {
     form.add(Control::Variable(Box::new(VariablePicker::new(&Node::default(), 0).with_illumina_style())))
 }
@@ -169,15 +191,7 @@ pub struct VariableCapturer {
 impl VariableCapturer {
     fn variable_changed(&mut self, form: &mut Form) {
         let selected = form.variable_mut(self.picker).and_then(VariablePicker::selected);
-        let plain = selected.as_ref().is_none_or(|v| v.text_connector.is_none());
-        if let Some(r) = form.radio_mut(self.mode) {
-            if let Some(item) = r.items.iter_mut().find(|i| i.id == 1) {
-                item.disabled = plain;
-            }
-            if plain {
-                r.select(0);
-            }
-        }
+        text_mode_allowed(form, self.mode, selected.as_ref());
         let current = self.name.name(form);
         if current.is_empty() || self.latest.as_ref().is_some_and(|l| *l == current) {
             let pretty = selected.as_ref().map(|v| flat_name(&v.name)).unwrap_or_default();
@@ -192,11 +206,7 @@ impl Logic for VariableCapturer {
         let name = PlaceholderName::build(form, p("texts.capturer_name"), "#");
         let picker = picker(form);
         form.blocks.push(section(p("variables.variable_selection"), Block::Control(picker)));
-        let info = Text { half: true, ..Text::multiline(p("texts.variable_display_type.2.info")) };
-        let mut text_mode = RadioItem::text(1, p("texts.variable_display_type.2"));
-        text_mode.under = Some(Block::Text(info));
-        let mode = form.add(Control::Radio(Radio::grid(vec![RadioItem::text(0, p("texts.variable_display_type.1")), text_mode], 1)));
-        form.blocks.push(section(p("texts.variable_input_type"), Block::Control(mode)));
+        let mode = display_mode(form, "texts.variable_input_type");
         Self { name, picker, mode, latest: None }
     }
 
@@ -369,5 +379,121 @@ impl Logic for VariableTimeUtil {
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
         vec![subvariable_mask(form, self.basic) | subvariable_mask(form, self.advanced), super::dropdown_value(form, self.mode)]
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VariablePlaceholder {
+    name: PlaceholderName,
+    picker: ControlId,
+    sources: ControlId,
+    mode: ControlId,
+    kind: PlaceholderType,
+    latest: Option<String>,
+}
+
+impl VariablePlaceholder {
+    fn target(&self, form: &Form) -> i32 {
+        form.source_types(self.sources).map_or(0, |t| t.selected)
+    }
+
+    fn variable_changed(&mut self, form: &mut Form) {
+        let selected = form.variable_mut(self.picker).and_then(VariablePicker::selected);
+        text_mode_allowed(form, self.mode, selected.as_ref());
+        let current = self.name.name(form);
+        if current.is_empty() || self.latest.as_ref().is_some_and(|l| *l == current) {
+            let pretty = selected.as_ref().map(|v| flat_name(&v.name)).unwrap_or_default();
+            self.name.set(form, &pretty);
+        }
+        self.latest = selected.map(|v| flat_name(&v.name));
+    }
+
+    fn refresh_multiple(&self, form: &mut Form) {
+        let single = matches!(self.target(form), t if t == super::super::super::sources::CONTEXT || t == super::super::super::sources::GLOBAL);
+        if let Some(r) = form.radio_mut(self.kind.options) {
+            if let Some(item) = r.items.iter_mut().find(|i| i.id == 1) {
+                item.disabled = single;
+            }
+            if single {
+                r.select(0);
+            }
+        }
+    }
+}
+
+impl Logic for VariablePlaceholder {
+    fn build(form: &mut Form) -> Self {
+        let name = PlaceholderName::build(form, p("texts.placeholder_name"), "$");
+        let picker = picker(form);
+        let sources = form.add(Control::SourceType(super::super::super::sources::SourceTypes::default()));
+        let Block::Section(mut s) = section(p("variables.variable_selection"), Block::Control(picker)) else { unreachable!() };
+        s.right.push(super::super::super::form::HeaderOption::SourceType(sources));
+        form.blocks.push(Block::Section(s));
+        let mode = display_mode(form, "texts.variable_display_type");
+        let kind = PlaceholderType::build(form, None);
+        Self { name, picker, sources, mode, kind, latest: None }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        let mut parts = def.string().split('\t');
+        let name = parts.next().unwrap_or_default().to_string();
+        let delimiter = parts.next().unwrap_or_default().to_string();
+        set_radio(form, self.mode, i32::from(def.flag(2)));
+        self.name.set(form, &name);
+        set_radio(form, self.kind.options, i32::from(def.flag(0)));
+        if let Some(t) = form.input_mut(self.kind.delimiter) {
+            t.set(&delimiter);
+        }
+        let target = def.int(1);
+        let variable = def.def.variable_ids.first().map_or("", String::as_str);
+        if let Some(p) = form.variable_mut(self.picker) {
+            p.init(def.variables(), PickFilter::HasValue, variable, target);
+        }
+        let options = super::super::super::sources::merged_options(
+            &[super::super::super::sources::GLOBAL, super::super::super::sources::CONTEXT],
+            def.context.context_visible,
+            target,
+        );
+        if let Some(t) = form.source_types_mut(self.sources) {
+            t.reinit(options, target);
+        }
+        self.latest = form.variable_mut(self.picker).and_then(VariablePicker::selected).map(|v| flat_name(&v.name));
+        self.variable_changed(form);
+        self.refresh_multiple(form);
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![i32::from(self.kind.multiple(form)), self.target(form), radio_value(form, self.mode)]
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        let name = self.name.name(form);
+        if self.kind.multiple(form) { format!("{name}\t{}", self.kind.delimiter(form)) } else { name }
+    }
+
+    fn variable_ids(&self, form: &Form) -> Vec<String> {
+        vec![form.variable(self.picker).map_or_else(|| NO_VARIABLE_ID.to_string(), VariablePicker::selected_id)]
+    }
+
+    fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
+        if control == self.name.input {
+            self.name.refresh(form);
+        } else if control == self.sources {
+            let target = self.target(form);
+            if let Some(p) = form.variable_mut(self.picker) {
+                let _ = p.set_target(target);
+            }
+            self.refresh_multiple(form);
+            self.variable_changed(form);
+        } else if control == self.picker {
+            self.variable_changed(form);
+        }
+        Request::None
+    }
+
+    fn finalize(&mut self, form: &mut Form, history: &mut History) {
+        if let Some(p) = form.variable_mut(self.picker) {
+            p.finalize(history);
+        }
     }
 }

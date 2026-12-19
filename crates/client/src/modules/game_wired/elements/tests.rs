@@ -409,3 +409,11 @@ fn time_util_keeps_both_subvariable_masks() {
     let (params, _, _, _) = round_trip(WiredKind::Addon, 1002, vec![mask, 2], "");
     assert_eq!(params, vec![mask, 2]);
 }
+
+#[test]
+fn variable_placeholder_reads_back_its_settings() {
+    let (params, ids) = variable_round_trip(WiredKind::Addon, 15, &[1, 1, 0], &["10"]);
+    assert_eq!((params, ids), (vec![1, 1, 0], vec!["10".to_string()]));
+    let (params, _) = variable_round_trip(WiredKind::Addon, 15, &[1, -10, 0], &["13"]);
+    assert_eq!(params, vec![0, -10, 0]);
+}
