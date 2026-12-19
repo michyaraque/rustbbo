@@ -432,6 +432,22 @@ fn message_boxes_read_back_their_text_and_options() {
 }
 
 #[test]
+fn transparency_keeps_the_merged_target_and_warns_once_about_everyone() {
+    let (params, _, mut form, mut element) = round_trip(WiredKind::Action, 61, vec![0, 100, 1, 2, 1], "");
+    assert_eq!(params, vec![0, 100, 1, 2, 1]);
+    if let Some(Control::Dropdown(d)) = form.control_mut(ControlId(0)) {
+        d.selected = 1;
+    }
+    let alert = element.changed(&mut form, Some(ControlId(0)));
+    assert!(matches!(alert, custom::Request::Alert { .. }));
+    assert_eq!(element.changed(&mut form, Some(ControlId(0))), custom::Request::None);
+    assert_eq!(element.int_params(&form), vec![1, 100, 1, 2, 1]);
+    let (_, _, mut form, mut element) = round_trip(WiredKind::Action, 61, vec![1, 0, 0, 0, 0], "");
+    assert_eq!(element.changed(&mut form, Some(ControlId(0))), custom::Request::None);
+    assert_eq!(element.int_params(&form), vec![1, 0, 0, 0, 0]);
+}
+
+#[test]
 fn bot_change_figure_keeps_the_name_and_previews_the_captured_figure() {
     let (params, text, form, _) = round_trip(WiredKind::Action, 26, vec![], "Robot\thd-180-1");
     assert_eq!((params, text.as_str()), (vec![], "Robot\thd-180-1"));
