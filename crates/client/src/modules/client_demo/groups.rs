@@ -9,6 +9,8 @@ use super::room::Sink;
 pub(super) const USER_ID: i32 = 1;
 pub(super) const USER_NAME: &str = "Demo";
 pub(super) const USER_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
+pub const DEMO_GROUP_ID: i32 = 7;
+pub const DEMO_GROUP_NAME: &str = "Pixel Builders";
 const PAGE_SIZE: usize = 14;
 const LEVEL_ADMINS: i32 = 1;
 const LEVEL_PENDING: i32 = 2;
@@ -95,7 +97,7 @@ impl Default for DemoGroups {
         Self {
             groups: vec![
                 DemoGroup {
-                    details: details(7, "Pixel Builders", GroupType::Regular, "b01014s01024", (1, "Demo room"), USER_NAME),
+                    details: details(DEMO_GROUP_ID, DEMO_GROUP_NAME, GroupType::Regular, "b01014s01024", (1, "Demo room"), USER_NAME),
                     members: builders,
                     badge: settings(&[(1, 1, 4), (21, 2, 4)]),
                     colors: (1, 1),

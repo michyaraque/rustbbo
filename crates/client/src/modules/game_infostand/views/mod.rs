@@ -1,6 +1,7 @@
 use framework::View;
 
 pub const VIEWS: &[View] = framework::views![
+    "badge_details",
     "bot_view",
     "furni_view",
     "pet_commands",
