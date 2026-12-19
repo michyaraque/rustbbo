@@ -9,7 +9,7 @@ use super::tray::TIMESTAMP_FIXED_WIDTH;
 use crate::content::{AvatarContent, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Painted};
+use crate::chat_bubble::{Anchor, Bubble, BubblePainter, Painted};
 use crate::view::nine_slice;
 use ui::skin::Rect;
 

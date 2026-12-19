@@ -5,7 +5,9 @@ use avatar::kind;
 use proto::messages::BubbleWidth;
 use render::{Blend, Clip, DrawList, Quad, TexRect};
 
-use super::markup::{self, Look, Piece};
+pub mod markup;
+
+use self::markup::{Look, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::Compositions;
@@ -27,17 +29,6 @@ pub enum ChatKind {
     Shout,
     Whisper,
     Notification,
-}
-
-impl ChatKind {
-    pub fn of(name: &str) -> Self {
-        match name {
-            "shout" | "Shout" => ChatKind::Shout,
-            "whisper" | "Whisper" => ChatKind::Whisper,
-            kind if super::system::is_notification(kind) => ChatKind::Notification,
-            _ => ChatKind::Speak,
-        }
-    }
 }
 
 fn italic(face: FontFace) -> FontFace {

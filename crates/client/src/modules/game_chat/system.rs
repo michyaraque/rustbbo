@@ -1,6 +1,7 @@
 use proto::messages::{Chat as ChatMessage, RemainingMutePeriod, RespectNotification, UnitKind};
 use proto::wire::Reader;
 
+use crate::chat_bubble::ChatKind;
 use crate::host::State;
 
 pub const RESPECT_PACKET: &str = "RespectNotification";
@@ -13,6 +14,15 @@ const MUTE_KEY: &str = "widget.chatbubble.mutetime";
 
 pub fn is_notification(kind: &str) -> bool {
     matches!(kind, RESPECT_KIND | RESPECT_PACKET | MUTE_KIND | MUTE_PACKET)
+}
+
+pub fn chat_kind(name: &str) -> ChatKind {
+    match name {
+        "shout" | "Shout" => ChatKind::Shout,
+        "whisper" | "Whisper" => ChatKind::Whisper,
+        kind if is_notification(kind) => ChatKind::Notification,
+        _ => ChatKind::Speak,
+    }
 }
 
 pub fn parse(state: &State, name: &str, r: &mut Reader) -> Option<ChatMessage> {

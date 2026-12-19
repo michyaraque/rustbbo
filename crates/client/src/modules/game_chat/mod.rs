@@ -1,8 +1,6 @@
-pub mod bubble;
 mod commands;
 mod flow;
 pub mod history;
-mod markup;
 mod mode;
 mod motion;
 pub mod system;
@@ -20,6 +18,7 @@ use proto::messages::Chat as ChatMessage;
 use proto::messages::FloodControl;
 use proto::wire::Reader;
 
+use crate::chat_bubble;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
@@ -50,7 +49,7 @@ struct Incoming {
 
 struct Shown {
     index: i32,
-    layout: bubble::Layout,
+    layout: chat_bubble::Layout,
     figure: Option<Vec<FigureEntry>>,
     location: Option<DVec3>,
 }
@@ -297,7 +296,7 @@ impl Module<Client> for Chat {
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let skins = &boot.content.chat;
-        let mut painter = bubble::BubblePainter {
+        let mut painter = chat_bubble::BubblePainter {
             skins,
             avatar: &boot.content.avatar,
             gamedata: &boot.gamedata,
@@ -305,20 +304,20 @@ impl Module<Client> for Chat {
             assets: &mut state.assets,
             text: &mut state.text,
             out: &mut frame.overlay,
-            font_scale: bubble::font_scale(state.chat_style.font_mode),
+            font_scale: chat_bubble::font_scale(state.chat_style.font_mode),
         };
         let max_height = (MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
-        let max_width = bubble::max_width(state.preferences.chat.bubble_width);
+        let max_width = chat_bubble::max_width(state.preferences.chat.bubble_width);
         while let Some(line) = self.incoming.front() {
             let unit = state.units.get(line.index);
             let figure = unit.map(|u| u.figure.as_slice());
-            let bubble = bubble::Bubble {
+            let bubble = chat_bubble::Bubble {
                 name: unit.map_or("", |u| u.info.name.as_str()),
                 text: &line.text,
                 style: line.style,
                 figure,
                 user_x: 0.0,
-                kind: bubble::ChatKind::of(line.kind),
+                kind: system::chat_kind(line.kind),
             };
             let system = skins.is_system(line.style);
             let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) else { break };
