@@ -473,6 +473,87 @@ impl Logic for ResetRewardTrack {
     }
 }
 
+const TRANSPARENCY_SELECTED_USERS: i32 = 0;
+const TRANSPARENCY_EVERYONE: i32 = 1;
+const TRANSPARENCY_INVISIBLE: i32 = 100;
+const TRANSPARENCY_EVERYONE_INFO: (&str, &str) = (
+    "wiredfurni.params.furni_visualization.audience.everyone_info.title",
+    "wiredfurni.params.furni_visualization.audience.everyone_info.body",
+);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SetFurniTransparency {
+    audience: ControlId,
+    visibility: ControlId,
+    click_through: ControlId,
+    easing: ControlId,
+    target_users: bool,
+    everyone_info_shown: bool,
+}
+
+impl Logic for SetFurniTransparency {
+    fn build(form: &mut Form) -> Self {
+        let audience = dropdown(
+            form,
+            vec![
+                (TRANSPARENCY_SELECTED_USERS, p("furni_visualization.audience.selected_users")),
+                (TRANSPARENCY_EVERYONE, p("furni_visualization.audience.everyone")),
+            ],
+        );
+        let visibility = radio(
+            form,
+            &[
+                (0, p("set_furni_transparency.visible")),
+                (TRANSPARENCY_INVISIBLE, p("set_furni_transparency.invisible")),
+            ],
+            1,
+        );
+        let click_through = checks(form, vec![(0, p("set_furni_transparency.allow_click_through"))]);
+        let easing = dropdown(
+            form,
+            (0..=4).map(|i| (i, p(&format!("set_furni_transparency.easing.{i}")))).collect(),
+        );
+        form.blocks.extend([
+            section(p("furni_visualization.audience"), Block::Control(audience)),
+            section(p("set_furni_transparency.visibility"), Block::Control(visibility)),
+            section(p("set_furni_transparency.click_handling"), Block::Control(click_through)),
+            section(p("set_furni_transparency.easing"), Block::Control(easing)),
+        ]);
+        Self { audience, visibility, click_through, easing, target_users: false, everyone_info_shown: false }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        self.target_users = def.flag(4);
+        let everyone = def.flag(0);
+        self.everyone_info_shown = everyone;
+        set_dropdown(form, self.audience, if everyone { TRANSPARENCY_EVERYONE } else { TRANSPARENCY_SELECTED_USERS });
+        set_radio(form, self.visibility, if def.int(1) == TRANSPARENCY_INVISIBLE { TRANSPARENCY_INVISIBLE } else { 0 });
+        set_checked(form, self.click_through, 0, def.flag(2));
+        set_dropdown(form, self.easing, def.int(3));
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![
+            i32::from(dropdown_value(form, self.audience) == TRANSPARENCY_EVERYONE),
+            radio_value(form, self.visibility),
+            i32::from(checked(form, self.click_through, 0)),
+            dropdown_value(form, self.easing),
+            i32::from(self.target_users),
+        ]
+    }
+
+    fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
+        if control == self.audience
+            && dropdown_value(form, self.audience) == TRANSPARENCY_EVERYONE
+            && !self.everyone_info_shown
+        {
+            self.everyone_info_shown = true;
+            return Request::Alert { title: TRANSPARENCY_EVERYONE_INFO.0, body: TRANSPARENCY_EVERYONE_INFO.1 };
+        }
+        Request::None
+    }
+}
+
 const BOT_HAND_ITEMS: [i32; 11] = [0, 2, 5, 7, 8, 9, 10, 27, 1126, 1127, 1128];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -4,7 +4,7 @@ use ui::window::Window;
 
 use super::elements::custom::{Captured, Request};
 use super::form::{Control, ControlId};
-use super::{ConfirmDialog, Wired};
+use super::{ConfirmDialog, Wired, alert};
 use crate::host::{Ctx, Event};
 
 const DESCRIPTION: &str = "DESCRIPTION";
@@ -16,6 +16,11 @@ impl Wired {
                 Request::None => {}
                 Request::Link(link) => ctx.emit(Event::ClientLink(link.into())),
                 Request::Confirm { title, body, undo } => self.ask_undo(ctx, title, body, undo),
+                Request::Alert { title, body } => {
+                    let boot = ctx.state.boot.clone();
+                    let text = |key: &str| boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| key.to_string());
+                    alert(ctx, text(title), text(body));
+                }
                 Request::SynchronizeSharedAddons => {
                     if let Some(id) = self.editor.as_ref().map(|e| e.def.id) {
                         ctx.send("SynchronizeSharedAddons", |w| {

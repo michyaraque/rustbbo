@@ -233,6 +233,17 @@ const BOXES: &[WiredBox] = &[
         variables: &[],
         text: "Bot\thd-180-1.ch-210-66.lg-270-82.sh-290-81",
     },
+    WiredBox {
+        class: "wf_act_set_visibility",
+        at: (13, 7),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: 61,
+        ints: &[0, 0, 0, 0, 0],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+        text: "",
+    },
 ];
 
 #[derive(Clone, Default)]
