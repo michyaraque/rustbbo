@@ -1,8 +1,8 @@
 use super::super::super::controls::{Converter, NumberInput};
-use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Text, section};
 use super::super::super::style::NAMED_INPUT_OFFSET;
+use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Text, section};
 use super::{
-    Def, Logic, Request, checked, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
+    Def, Logic, Request, checked, named_number, checks, dropdown, dropdown_value, input, number, number_value, p, radio, radio_value, set_checked, set_dropdown,
     set_number, set_radio, set_slider, set_text, slider, slider_value, text, usage_info,
 };
 
@@ -10,12 +10,6 @@ const SCORE_UNLIMITED: i32 = 11;
 const DEFAULT_NUMBER_WIDTH: i32 = 45;
 const BOT_NAME_LENGTH: usize = 32;
 const BOT_NAME_TOOLTIP: &str = "wiredfurni.tooltip.bot.name";
-
-fn named_number(form: &mut Form, n: NumberInput, name: &str) -> (ControlId, Block) {
-    let id = number(form, n);
-    let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key(name)) };
-    (id, Block::List(List::line(vec![Block::Text(label), Block::Control(id)])))
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GiveScore {

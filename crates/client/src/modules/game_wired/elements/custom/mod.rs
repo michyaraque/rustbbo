@@ -2,6 +2,7 @@ mod actions;
 mod actions_performed;
 mod addons;
 mod chests;
+mod cinematics;
 mod definitions;
 mod conditions;
 mod groups;
@@ -21,7 +22,8 @@ use proto::messages::WiredDefinition;
 pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
-use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, Radio, RadioItem, section};
+use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
+use super::super::style::NAMED_INPUT_OFFSET;
 use crate::wired_varpick::History;
 
 pub struct Def<'a> {
@@ -268,6 +270,16 @@ customs! {
     SetUserEffect => users::SetUserEffect,
     UserEffectMatches => users::UserEffectMatches,
     WiredUIIsOpen => ui::WiredUIIsOpen,
+    OpenWiredUI => cinematics::OpenWiredUI,
+    CloseWiredUI => cinematics::CloseWiredUI,
+    StartCinematic => cinematics::StartCinematic,
+    EndCinematic => cinematics::EndCinematic,
+    CinematicShake => cinematics::CinematicShake,
+    CinematicZoom => cinematics::CinematicZoom,
+    CinematicMove => cinematics::CinematicMove,
+    CinematicFollow => cinematics::CinematicFollow,
+    CinematicCloseSpeech => cinematics::CinematicCloseSpeech,
+    CinematicDarkness => cinematics::CinematicDarkness,
     UserClicksContextMenu => ui::UserClicksContextMenu,
     PerformAction => actions_performed::PerformAction,
     IsPerformingAction => actions_performed::IsPerformingAction,
@@ -325,6 +337,12 @@ pub fn dropdown(form: &mut Form, options: Vec<(i32, Caption)>) -> ControlId {
 
 pub fn number(form: &mut Form, n: NumberInput) -> ControlId {
     form.add(Control::Number(n))
+}
+
+pub fn named_number(form: &mut Form, n: NumberInput, name: &str) -> (ControlId, Block) {
+    let id = number(form, n);
+    let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key(name)) };
+    (id, Block::List(List::line(vec![Block::Text(label), Block::Control(id)])))
 }
 
 pub fn input(form: &mut Form, max_chars: usize, tooltip: Option<&str>) -> ControlId {

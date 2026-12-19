@@ -66,3 +66,31 @@ fn context_menu_trigger_lists_the_menus_of_its_source_and_keeps_the_name() {
     assert_eq!(dropdown_ids(&form), vec![-1, 6]);
     assert_eq!((element.int_params(&form), element.string_param(&form)), (vec![0], String::new()));
 }
+
+fn action(code: i32, ints: Vec<i32>) -> proto::messages::WiredDefinition {
+    def(code, ints, "", Specifics::Action { delay_in_pulses: 0 })
+}
+
+#[test]
+fn start_cinematic_maps_each_permission_to_its_reference_param() {
+    let ints = vec![1, 1, 0, 150, 900, 1, 0, 1, 0, 1];
+    let (element, form) = open(WiredKind::Action, 76, &action(76, ints.clone()));
+    assert_eq!(element.int_params(&form), ints);
+    let (element, form) = open(WiredKind::Action, 76, &action(76, vec![0, 1, 0, 200, 800, 0, 0, 0, 0, 0]));
+    assert_eq!(element.int_params(&form)[1], 0);
+}
+
+#[test]
+fn darkness_round_trips_and_disables_the_light_when_removing() {
+    let ints = vec![1, 0, 60, 0, 0, 5, 0, 2, 1, 1, 1];
+    let (element, form) = open(WiredKind::Action, 79, &action(79, ints.clone()));
+    assert_eq!(element.int_params(&form), ints);
+    let disabled = form.blocks.iter().filter(|b| form.is_disabled(b)).count();
+    assert_eq!(disabled, 3);
+}
+
+#[test]
+fn cinematic_move_replaces_an_instant_easing_with_linear() {
+    let (element, form) = open(WiredKind::Action, 72, &action(72, vec![50, 0, 1]));
+    assert_eq!(element.int_params(&form), vec![100, 1, 1]);
+}

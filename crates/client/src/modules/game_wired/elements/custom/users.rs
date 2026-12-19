@@ -1,7 +1,6 @@
 use super::super::super::controls::NumberInput;
-use super::super::super::form::{Block, Caption, Control, ControlId, DropdownOption, Form, List, Text, collapsible, section};
-use super::super::super::style::NAMED_INPUT_OFFSET;
-use super::{Def, Logic, dropdown, dropdown_value, input, number, number_value, p, set_number, set_text, text, usage_info};
+use super::super::super::form::{Block, Caption, Control, ControlId, DropdownOption, Form, collapsible, section};
+use super::{Def, Logic, dropdown, dropdown_value, input, named_number, number, number_value, p, set_number, set_text, text, usage_info};
 
 const PET_NAME_LENGTH: usize = 32;
 const PET_NAME_TOOLTIP: &str = "wiredfurni.tooltip.pet.name";
@@ -58,9 +57,7 @@ pub struct MoveTowards {
 impl Logic for MoveTowards {
     fn build(form: &mut Form) -> Self {
         form.blocks.push(usage_info("wiredfurni.params.move_towards.usage_info"));
-        let tiles = number(form, NumberInput::new(1, 1, 100, 45, 0, false));
-        let label = Text { y: NAMED_INPUT_OFFSET, ..Text::stretch(Caption::key("wiredfurni.params.move_towards.tiles")) };
-        let row = Block::List(List::line(vec![Block::Text(label), Block::Control(tiles)]));
+        let (tiles, row) = named_number(form, NumberInput::new(1, 1, 100, 45, 0, false), "wiredfurni.params.move_towards.tiles");
         let open = form.add(Control::Expand(false));
         form.blocks.push(collapsible(p("move_towards.distance"), row, open));
         Self { tiles, user_source: true }
