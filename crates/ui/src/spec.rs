@@ -1,5 +1,5 @@
 use crate::layout::Node;
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, H_CENTER};
+use crate::param::H_CENTER;
 use crate::style::Etching;
 use crate::text::{AntiAlias, EtchingPosition, Rendering, TextStyles};
 
@@ -41,11 +41,14 @@ pub(crate) fn hex(value: &str) -> Option<u32> {
 pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
     let base = node.var("text_style").and_then(|n| styles.get(n)).unwrap_or_else(|| styles.for_element(node.style));
     let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
-    let align = match (node.var("auto_size"), node.params & ALIGN_CENTER) {
-        _ if centered_label => Align::Center,
-        (Some("center"), _) | (_, ALIGN_CENTER) => Align::Center,
-        (Some("right"), _) | (_, ALIGN_RIGHT) => Align::Right,
-        _ => Align::Left,
+    let align = if centered_label {
+        Align::Center
+    } else {
+        match node.var("auto_size") {
+            Some("center") => Align::Center,
+            Some("right") => Align::Right,
+            _ => Align::Left,
+        }
     };
     let label = &*node.kind == "label";
     let etching = node.var("etching_color").and_then(hex).or(base.etching_color).filter(|c| c >> 24 != 0).and_then(|argb| {
@@ -176,6 +179,16 @@ mod tests {
         assert_eq!((runs[0].text.as_str(), runs[0].color), ("Usage: ", None));
         assert_eq!((runs[1].text.as_str(), runs[1].color, runs[1].line), ("3/10", Some(0xBD7800), 0));
         assert_eq!((runs[2].text.as_str(), runs[2].bold, runs[2].line), ("x", true, 1));
+    }
+
+    #[test]
+    fn resize_alignment_does_not_change_text_alignment() {
+        let styles = TextStyles::default();
+        let mut node = Node { kind: "text".into(), params: crate::param::ALIGN_CENTER, ..Node::default() };
+        node.vars.insert("auto_size".into(), "left".into());
+        assert_eq!(text_spec(&node, &styles).align, Align::Left);
+        node.vars.insert("auto_size".into(), "center".into());
+        assert_eq!(text_spec(&node, &styles).align, Align::Center);
     }
 
     #[test]
