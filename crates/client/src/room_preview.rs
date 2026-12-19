@@ -99,11 +99,24 @@ impl RoomPreview {
         subject: Subject,
         out: &mut Vec<Quad>,
     ) {
-        self.render(boot, assets, white, canvas, Some(subject), out);
+        self.paint_with_badge(boot, assets, white, canvas, subject, None, out);
+    }
+
+    pub fn paint_with_badge(
+        &mut self,
+        boot: &Boot,
+        assets: &mut AssetStore,
+        white: TexRect,
+        canvas: (i32, i32),
+        subject: Subject,
+        badge: Option<TexRect>,
+        out: &mut Vec<Quad>,
+    ) {
+        self.render(boot, assets, white, canvas, Some(subject), badge, out);
     }
 
     pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) {
-        self.render(boot, assets, white, canvas, None, out);
+        self.render(boot, assets, white, canvas, None, None, out);
     }
 
     fn render(
@@ -113,6 +126,7 @@ impl RoomPreview {
         white: TexRect,
         canvas: (i32, i32),
         subject: Option<Subject>,
+        badge: Option<TexRect>,
         out: &mut Vec<Quad>,
     ) {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
@@ -125,16 +139,18 @@ impl RoomPreview {
                 Placement::Floor => self.view.screen(FLOOR_SPOT),
                 Placement::Wall => self.view.wall_screen(WALL_SPOT),
             };
+            let badge_size = badge.map(|image| (image.w as u32, image.h as u32));
             if let (Some(content), Some((sx, sy, depth))) = (assets.furni(class, gamedata), spot)
                 && let Some(sheet) = content.loaded.sheet
             {
                 self.layers.clear();
-                self.visualizer.layers_with(
+                self.visualizer.layers_with_guild(
                     content.kind,
                     &content.loaded.library,
                     SCALE,
                     &FurniState::new(subject.direction, state, color),
                     subject.values,
+                    badge_size,
                     &mut self.layers,
                 );
                 let at = [sx.round() as f32, sy.round() as f32];
@@ -146,7 +162,7 @@ impl RoomPreview {
                 if !self.layers.is_empty() {
                     bounds = b;
                 }
-                self.painter.layers(sheet, at, depth, &self.layers, None);
+                self.painter.layers_with_image(sheet, badge, at, depth, &self.layers, None);
             }
         }
         let (dx, dy) = view_offset(canvas, bounds);

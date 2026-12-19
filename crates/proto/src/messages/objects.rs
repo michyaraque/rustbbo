@@ -145,6 +145,48 @@ impl StuffData {
     pub fn state_number(&self) -> i32 {
         self.state.trim().parse().unwrap_or(0)
     }
+
+    pub fn write(&self, w: &mut crate::wire::Writer) {
+        match &self.values {
+            StuffValues::Legacy => {
+                w.int(0).str(&self.state);
+            }
+            StuffValues::Map(map) => {
+                w.int(1).int(map.len() as i32);
+                for (key, value) in map {
+                    w.str(key).str(value);
+                }
+            }
+            StuffValues::Strings(values) => {
+                w.int(2).int(values.len() as i32);
+                for value in values {
+                    w.str(value);
+                }
+            }
+            StuffValues::VoteResult(result) => {
+                w.int(3).str(&self.state).int(*result);
+            }
+            StuffValues::Ints(values) => {
+                w.int(5).int(values.len() as i32);
+                for value in values {
+                    w.int(*value);
+                }
+            }
+            StuffValues::HighScore(high_score) => {
+                w.int(6).str(&self.state).int(high_score.score_type).int(high_score.clear_type);
+                w.int(high_score.entries.len() as i32);
+                for entry in &high_score.entries {
+                    w.int(entry.score).int(entry.users.len() as i32);
+                    for user in &entry.users {
+                        w.str(user);
+                    }
+                }
+            }
+            StuffValues::Crackable { hits, target } => {
+                w.int(7).str(&self.state).int(*hits).int(*target);
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
