@@ -1,0 +1,51 @@
+name: protocols
+
+on:
+  schedule:
+    - cron: "41 */4 * * *"
+  workflow_dispatch:
+  push:
+    paths:
+      - "tools/protocol/**"
+      - ".github/workflows/protocols.yml"
+      - "crates/proto/protocols/overrides.json"
+      - "Cargo.toml"
+      - "Cargo.lock"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: protocols
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test protocol tool
+        run: cargo test --locked -p protocol-sync
+
+      - name: Sync protocols
+        run: cargo run --locked -p protocol-sync --
+
+      - name: Test protocol files
+        run: cargo test --locked -p proto
+
+      - name: Commit protocols
+        run: |
+          if [ -z "$(git status --porcelain -- crates/proto/protocols)" ]; then
+            echo "protocols are current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add crates/proto/protocols
+          git commit -m "feat(proto): sync protocol files"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 295 | 636 | 46.4 |
 | protocol (overall) | 609 | 1289 | 47.2 |
 | interfaces (window layouts the reference uses, ported as views) | 230 | 617 | 37.3 |
-| roadmap items checked (only what has been planned so far) | 117 | 164 | 71.3 |
+| roadmap items checked (only what has been planned so far) | 118 | 165 | 71.5 |
 | mapping rows (section 2) | 17 done, 23 partial, 3 missing | 43 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -64,7 +64,7 @@ Status: done, partial, missing.
 |---|---|---|
 | core/communication (wire, Eva format, SocketConnection) | proto::wire, client::engine::net | done |
 | game/communication/encryption, demo/IncomingMessages (handshake) | proto::crypto, proto::session, client::client_disconnect | done: handshake, ping/pong, disconnection alert (server reason titles, logged out summary with reason name and code, socket close after no logout) |
-| protocol.js, HabboMessages | proto::protocol | done: built-in protocol of the reference release (145) used when versions.json lists no protocol for the hotel release or it fails to load, as `extensions/start` (words/wordsFor not applied) |
+| protocol.js, HabboMessages | proto::protocol, tools/protocol (Rust, Oxc) | done: built-in protocol of the reference release (145); the Rust protocol-sync tool under tools/protocol discovers each public release from gamedata/clienturls, downloads the official classic-js launcher, parses it with Oxc, extracts the message table, hello, RSA modulus and subprotocol, matches names against the previous protocol and writes protocols/<major>.json and versions.json; protocols workflow every four hours and overrides.json for unresolved or new names (words/wordsFor not applied) |
 | game/communication/messages (2221 files) | proto::messages | partial: room entry (full GetGuestRoomResult, ObjectRemove), objects, items, units, chat, catalog, badges, achievements, quests, groups, pets and bots (PetInfo, PetStatusUpdate, PetLevelUpdate, PetCommands, pet action composers), messenger, sound, wired, user actions (moderation, rights, respect, ignore, relationships, profile, motto, trading request), furniture aliases, pet figure update and experience, trading (open, open failed, item list, accept, close, confirmation, completed, not allowed; add/remove items, accept, unaccept, confirm, decline, close), preferences (full AccountPreferences, chat/wired/sound composers), room settings (data, save, rights, bans, flat categories, entry info), notifications (MOTD, notification dialog, moderation messages, respect, hotel closing/closed, maintenance, room messages posted), help (CfhTopicsInit, CallForHelp), chat flood control and remaining mute period, room rating (RateFlat), income rewards (status, claim, claim response, notification), typed stuff values, area hides, item state flags |
 | core/assets, other/runtime/assets (.hab, AssetLibrary) | assets::hab, assets::library | done |
 | other/login (LoginFlow, SsoTokenView, Background), other/onBoardingHcUi (LoaderUI, ColouredButton, InputField, NineSplitSprite), Scale9GridSprite | client::client_login_flow | partial: shown when no ticket is given; SSO token screen as the reference (gradient background with hitchTile, logo, side images from common_configuration with the 1.2 s fade, title, caption, password input with prompt, caret and scroll, green ColouredButton states, embedded localizations default + environment with the en fallback switched while typing, validateToken of 3 or 4 parts, Enter plays) laid out as a centred card (approved deviation), bundle aliases resolved, Ctrl+V pastes into any focused input; `--login` opens it in the demo too; no EnvironmentView, LoginView, AvatarView, captcha or error balloon, environment not remembered between runs |
@@ -112,6 +112,7 @@ Status: done, partial, missing.
 
 Phase A, verification base
 - [x] A/B parity harness (`tools/parity`): legacy classes run in Node; plane parser golden passes on 6 maps, 337 planes
+- [x] own protocol sync in Rust (`protocol-sync` under `tools/protocol`): public clienturls and the official classic-js launcher give the message table, hello, RSA modulus and subprotocol; Oxc parsing, structural and order matching names messages against the previous protocol, writes `protocols/<major>.json` and `versions.json`, runs every four hours and takes manual fixes from `overrides.json`
 - [ ] goldens for furni sprite lists and avatar part placement
 - [x] split files over 400 lines
 

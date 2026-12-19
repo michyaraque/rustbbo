@@ -54,6 +54,9 @@ up, Alt + press starts moving it (it follows the cursor until the next click), E
 | `crates/core` (`framework`) | typed module system |
 | `crates/client` | the `rustbbo` executable, engine and feature modules |
 
+The protocol files in `crates/proto/protocols` are extracted from the official client bundles by the Rust tool in
+`tools/protocol`; see `tools/protocol/README.md` for the scheduled refresh, matching and manual overrides.
+
 Features are modules under `crates/client/src/modules/<prefix>_<name>/`, each with a manifest (dependencies,
 load-later, autoload priority, packets, draw layer). They share a typed `State`, an `Event` enum and the outbox.
 Their windows are single-file HTML and CSS components in each module's `views/` folder; `docs/views.md` explains how

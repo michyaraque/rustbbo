@@ -184,4 +184,21 @@ mod tests {
         assert!(Protocol::from_json(&file("", r#""Ping":2977"#).replace(r#""format":2"#, r#""format":3"#)).is_err());
         assert!(Protocol::from_json(&file("", r#""Ping":2977"#).replace(r#""format":2"#, r#""format":2,"extra":0"#)).is_err());
     }
+
+    #[test]
+    fn every_protocol_file_parses() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("protocols");
+        let mut found = 0;
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let Some(stem) = path.file_stem().and_then(|name| name.to_str()) else { continue };
+            if path.extension().and_then(|ext| ext.to_str()) != Some("json") || !stem.bytes().all(|byte| byte.is_ascii_digit()) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            Protocol::from_json(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+            found += 1;
+        }
+        assert!(found >= 1);
+    }
 }
