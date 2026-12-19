@@ -24,9 +24,9 @@ pub enum Holder {
 impl Holder {
     pub fn of(target: i32, id: i32) -> Option<Self> {
         match target {
-            super::variables::TARGET_FURNI if id < 0 => Some(Self::Wall(-id)),
-            super::variables::TARGET_FURNI => Some(Self::Floor(id)),
-            super::variables::TARGET_USER => Some(Self::User(id)),
+            crate::wired_variables::TARGET_FURNI if id < 0 => Some(Self::Wall(-id)),
+            crate::wired_variables::TARGET_FURNI => Some(Self::Floor(id)),
+            crate::wired_variables::TARGET_USER => Some(Self::User(id)),
             _ => None,
         }
     }
