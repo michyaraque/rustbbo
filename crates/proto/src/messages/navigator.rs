@@ -365,3 +365,77 @@ mod tests {
         assert_eq!((r.string().unwrap(), r.int().unwrap()), ("popular".to_string(), 1));
     }
 }
+
+pub const CANT_CONNECT_FULL: i32 = 1;
+pub const CANT_CONNECT_QUEUE_ERROR: i32 = 3;
+pub const CANT_CONNECT_BANNED: i32 = 4;
+pub const CANT_CONNECT_BLOCKED: i32 = 5;
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FlatAccess {
+    pub flat_id: i32,
+    pub user_name: String,
+}
+
+impl FlatAccess {
+    pub fn parse_accessible(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { flat_id: r.int()?, user_name: r.string()? })
+    }
+
+    pub fn parse_denied(r: &mut Reader) -> WireResult<Self> {
+        let flat_id = r.int()?;
+        let user_name = if r.remaining() > 0 { r.string()? } else { String::new() };
+        Ok(Self { flat_id, user_name })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.flat_id).str(&self.user_name);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CantConnect {
+    pub reason: i32,
+    pub parameter: String,
+}
+
+impl CantConnect {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let reason = r.int()?;
+        let parameter = if reason == CANT_CONNECT_QUEUE_ERROR { r.string()? } else { String::new() };
+        Ok(Self { reason, parameter })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.reason);
+        if self.reason == CANT_CONNECT_QUEUE_ERROR {
+            w.str(&self.parameter);
+        }
+    }
+}
+
+#[cfg(test)]
+mod access_tests {
+    use super::*;
+
+    fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        f(&mut w);
+        w.finish();
+        out[6..].to_vec()
+    }
+
+    #[test]
+    fn flat_access_and_cant_connect_follow_the_reference() {
+        let a = FlatAccess { flat_id: 4, user_name: "Visitor".into() };
+        assert_eq!(FlatAccess::parse_accessible(&mut Reader::new(&body(|w| a.write(w)))).unwrap(), a);
+        let b = body(|w| {
+            w.int(4);
+        });
+        assert_eq!(FlatAccess::parse_denied(&mut Reader::new(&b)).unwrap(), FlatAccess { flat_id: 4, user_name: String::new() });
+        for c in [CantConnect { reason: CANT_CONNECT_FULL, parameter: String::new() }, CantConnect { reason: CANT_CONNECT_QUEUE_ERROR, parameter: "c".into() }] {
+            assert_eq!(CantConnect::parse(&mut Reader::new(&body(|w| c.write(w)))).unwrap(), c);
+        }
+    }
+}

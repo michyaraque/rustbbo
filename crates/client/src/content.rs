@@ -198,6 +198,13 @@ const IMAGE_LIBRARY_REF: &str = "${image.library.url}";
 const QUESTING_LIBRARY: &str = "image.library.questing.url";
 const QUESTING_LIBRARY_REF: &str = "${image.library.questing.url}";
 
+pub struct DoorbellLayouts {
+    pub visitor: Layout,
+    pub alert: Layout,
+    pub owner: Layout,
+    pub entry: Layout,
+}
+
 pub struct WiredStyleLayouts {
     pub volter: Layout,
     pub illumina: Layout,
@@ -338,6 +345,7 @@ pub struct UiContent {
     pub furniture_label: Layout,
     pub furniture_label_settings: Layout,
     pub area_hide: Layout,
+    pub doorbell: DoorbellLayouts,
     pub stickie: Layout,
     pub user_view: Layout,
     pub bottom_border: Layout,
@@ -437,6 +445,12 @@ impl UiContent {
         let furniture_label = parse(1, "furniture_label_xml")?;
         let furniture_label_settings = parse(1, "furniture_label_settings_xml")?;
         let area_hide = parse(1, "area_hide_ui_xml")?;
+        let doorbell = DoorbellLayouts {
+            visitor: parse(4, "doorbell_xml")?,
+            alert: parse(4, "nav_simple_alert_xml")?,
+            owner: parse(1, "doorbell")?,
+            entry: parse(1, "doorbell_list_entry")?,
+        };
         let stickie = parse(1, "stickie")?;
         let room_tools = RoomToolsLayouts {
             toolbar: parse(1, "room_tools_toolbar_xml")?,
@@ -616,6 +630,7 @@ impl UiContent {
             furniture_label,
             furniture_label_settings,
             area_hide,
+            doorbell,
             stickie,
             user_view,
             bottom_border,

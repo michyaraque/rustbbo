@@ -1,0 +1,52 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+  <span id="user_name" params="relative_vertical_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">username</span>
+  <ui-region id="accept" params="input_event_processor use_parent_graphic_context">
+    <ui-icon class="skin-8 icon1" params="use_parent_graphic_context"/>
+  </ui-region>
+  <ui-region id="deny" params="input_event_processor use_parent_graphic_context">
+    <ui-icon class="skin-9 icon2" params="use_parent_graphic_context"/>
+  </ui-region>
+</div>
+
+<style>
+.container1 {
+  width: 200px;
+  height: 20px;
+  background-color: #eeeeeeff;
+}
+
+#user_name {
+  left: 3px;
+  top: 1px;
+  width: 58px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#accept {
+  left: 155px;
+  top: 4px;
+  width: 18px;
+  height: 15px;
+}
+
+.icon1 {
+  width: 18px;
+  height: 15px;
+  --color: #00bb0000;
+}
+
+#deny {
+  left: 180px;
+  top: 4px;
+  width: 15px;
+  height: 13px;
+}
+
+.icon2 {
+  width: 15px;
+  height: 13px;
+  --color: #ff000000;
+}
+</style>

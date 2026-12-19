@@ -66,6 +66,7 @@ pub enum Event {
     NavigatorSearchFilter { code: &'static str, filter: String },
     RoomSessionStarted { room_id: i32 },
     RoomEntered { room_id: i32 },
+    DoorbellRequested { room_id: i32, room_name: String },
     RoomLeft,
     ToggleChatHistory,
     ToggleSettings,

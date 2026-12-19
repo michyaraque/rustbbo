@@ -1,0 +1,46 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" tags="room_widget_doorbell" params="input_event_processor mouse_dragging_target" title="${widgets.doorbell.title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <span class="wrap text1" params="use_parent_graphic_context relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${widgets.doorbell.info}</span>
+  <div id="user_list_container" params="use_parent_graphic_context">
+    <ui-itemlist-vertical id="user_list" params="input_event_processor use_parent_graphic_context">${widgets.doorbell.title}</ui-itemlist-vertical>
+    <ui-scrollbar-vertical id="scrollbar" params="input_event_processor use_parent_graphic_context" scrollable="user_list">${widgets.doorbell.title}</ui-scrollbar-vertical>
+  </div>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 95px;
+  top: 55px;
+  width: 249px;
+  height: 165px;
+  --color: #418db000;
+}
+
+.text1 {
+  left: 10px;
+  top: 13px;
+  width: 215px;
+  height: 32px;
+  --color: #ff000000;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#user_list_container {
+  left: 10px;
+  top: 48px;
+  width: 217px;
+  height: 82px;
+  background-color: #eaece8ff;
+}
+
+#user_list {
+  width: 200px;
+  height: 82px;
+}
+
+#scrollbar {
+  left: 200px;
+  width: 17px;
+  height: 82px;
+}
+</style>

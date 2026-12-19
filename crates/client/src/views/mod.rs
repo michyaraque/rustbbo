@@ -109,6 +109,7 @@ mod tests {
         assert_eq!(view_name("colourGridWidget"), "colour_grid_widget");
         assert_eq!(view_name("habbopedia_xml"), "pages");
         assert_eq!(view_name("layout_default_3x3"), "layout_default_3x3");
+        assert_eq!((view_name("doorbell"), view_name("doorbell_xml")), ("doorbell".into(), "guest_room_doorbell".into()));
     }
 }
 
@@ -121,7 +122,12 @@ pub fn fixture(html: &str) -> Node {
 
 const BRAND: [(&str, &str); 2] = [("habbopedia", "pages"), ("habbo_", "")];
 
+const RENAMED: [(&str, &str); 1] = [("doorbell_xml", "guest_room_doorbell")];
+
 pub fn view_name(reference: &str) -> String {
+    if let Some((_, renamed)) = RENAMED.iter().find(|(from, _)| *from == reference) {
+        return (*renamed).to_string();
+    }
     let base = reference.strip_suffix("_xml").unwrap_or(reference);
     let mut snake = String::with_capacity(base.len() + 4);
     let mut previous: Option<char> = None;

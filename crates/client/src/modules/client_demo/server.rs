@@ -263,6 +263,21 @@ fn serve(
                 "PlaceObject" => room.place_from_stock(&mut out, &r.string().unwrap_or_default())?,
                 "OpenFlatConnection" => {
                     let id = r.int().unwrap_or(0);
+                    match navigator::entry(id) {
+                        navigator::Entry::Full => {
+                            out.send("CantConnect", |w| {
+                                w.int(proto::messages::CANT_CONNECT_FULL);
+                            })?;
+                            continue;
+                        }
+                        navigator::Entry::Doorbell => {
+                            out.send("Doorbell", |w| {
+                                w.str("");
+                            })?;
+                            continue;
+                        }
+                        navigator::Entry::Enter => {}
+                    }
                     room.enter(&mut out)?;
                     avatar_actions.enter(&mut out)?;
                     variable_fx.enter(&mut out)?;
@@ -270,6 +285,7 @@ fn serve(
                     out.send("RoomEntryInfo", |w| {
                         w.int(id).bool(navigator::owns(id));
                     })?;
+                    room.ring_doorbell(&mut out)?;
                     out.send("RoomEvent", |w| {
                         w.int(1).int(1).str("Demo").int(id).int(1).str("Pixel party").str("Bring your best hat and dance until the lights go out.");
                         w.int(10).int(110).int(1);

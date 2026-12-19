@@ -19,12 +19,13 @@ struct Listing {
     tags: &'static [&'static str],
 }
 
-const ROOMS: [Listing; 5] = [
+const ROOMS: [Listing; 6] = [
     Listing { id: 1, name: "Demo room", owner: OWNER, door: DoorMode::Open, users: 3, max: 25, tags: &["rust", "demo"] },
     Listing { id: 2, name: "Rooftop lounge", owner: (2, "Alma"), door: DoorMode::Open, users: 14, max: 25, tags: &["chill"] },
     Listing { id: 3, name: "Pixel cafe", owner: (3, "Nico"), door: DoorMode::Doorbell, users: 24, max: 25, tags: &["cafe"] },
     Listing { id: 4, name: "Quiet library", owner: (4, "Vera"), door: DoorMode::Password, users: 0, max: 10, tags: &["books"] },
     Listing { id: 5, name: "Dance floor", owner: (2, "Alma"), door: DoorMode::Open, users: 9, max: 50, tags: &["music", "dance"] },
+    Listing { id: 6, name: "Crowded plaza", owner: (3, "Nico"), door: DoorMode::Open, users: 25, max: 25, tags: &["plaza"] },
 ];
 
 fn guest_room(l: &Listing) -> GuestRoom {
@@ -135,6 +136,20 @@ pub fn targeted_offer(out: &mut impl Sink) -> Result<(), String> {
         sub_product_codes: Vec::new(),
     };
     out.send("TargetedOffer", |w| offer.write(w))
+}
+
+pub enum Entry {
+    Enter,
+    Doorbell,
+    Full,
+}
+
+pub fn entry(id: i32) -> Entry {
+    match ROOMS.iter().find(|l| l.id == id) {
+        Some(l) if l.users >= l.max => Entry::Full,
+        Some(l) if l.door == DoorMode::Doorbell && l.owner != OWNER => Entry::Doorbell,
+        _ => Entry::Enter,
+    }
 }
 
 pub fn owns(id: i32) -> bool {

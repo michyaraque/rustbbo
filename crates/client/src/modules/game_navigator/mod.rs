@@ -1,5 +1,6 @@
 mod actions;
 mod create;
+pub mod doorbell;
 mod creating;
 mod home;
 mod popup;
@@ -15,7 +16,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults,
+    DoorMode, FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults,
     parse_collapsed_categories, parse_flat_categories, parse_guest_room_result, parse_lifted_rooms, parse_navigator_metadata,
     parse_saved_searches, parse_search_results,
 };
@@ -236,7 +237,14 @@ impl Module<Client> for Navigator {
             }
             "GetGuestRoomResult" => match parse_guest_room_result(r) {
                 Ok(result) if !result.enter_room && result.forward && result.opening_connection => start_session(ctx, result.room.id),
-                Ok(result) if !result.enter_room && result.forward => open_room(ctx, result.room.id),
+                Ok(result) if !result.enter_room && result.forward => {
+                    let owner = ctx.state.me.as_ref().is_some_and(|m| m.name == result.room.owner_name);
+                    if result.room.door == DoorMode::Doorbell && !result.group_member && !owner {
+                        ctx.emit(Event::DoorbellRequested { room_id: result.room.id, room_name: result.room.name.clone() });
+                    } else {
+                        open_room(ctx, result.room.id);
+                    }
+                }
                 _ => {}
             },
             "PerkAllowances" => {
