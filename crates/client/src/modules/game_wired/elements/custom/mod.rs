@@ -1,4 +1,5 @@
 mod actions;
+mod addons;
 mod chests;
 mod conditions;
 mod triggers;
@@ -43,6 +44,7 @@ pub enum Request {
     Link(&'static str),
     Confirm { title: &'static str, body: &'static str, undo: (ControlId, i32) },
     CaptureHandItem,
+    SynchronizeSharedAddons,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,6 +74,12 @@ pub trait Logic: Sized {
     }
 
     fn captured(&mut self, _form: &mut Form, _value: Captured) {}
+
+    fn wants_guilds(&self) -> bool {
+        false
+    }
+
+    fn guilds(&mut self, _form: &mut Form, _guilds: &[proto::messages::GroupEntry]) {}
 
     fn validate(&self, _form: &Form) -> Option<String> {
         None
@@ -121,6 +129,14 @@ macro_rules! customs {
 
             pub fn captured(&mut self, form: &mut Form, value: Captured) {
                 match self { $(Self::$name(l) => l.captured(form, value)),* }
+            }
+
+            pub fn wants_guilds(&self) -> bool {
+                match self { $(Self::$name(l) => l.wants_guilds()),* }
+            }
+
+            pub fn guilds(&mut self, form: &mut Form, guilds: &[proto::messages::GroupEntry]) {
+                match self { $(Self::$name(l) => l.guilds(form, guilds)),* }
             }
 
             pub fn validate(&self, form: &Form) -> Option<String> {
@@ -181,6 +197,15 @@ customs! {
     ChestHasItemTypes => chests::ChestHasItemTypes,
     GiveCurrencyFromChest => chests::GiveCurrencyFromChest,
     GiveItemsFromChest => chests::GiveItemsFromChest,
+    ConditionEvaluation => addons::ConditionEvaluation,
+    JumpStrength => addons::JumpStrength,
+    AchievementEnabler => addons::AchievementEnabler,
+    TextConnector => addons::TextConnector,
+    AddonImport => addons::AddonImport,
+    AddonShare => addons::AddonShare,
+    LinkSpeaker => addons::LinkSpeaker,
+    ActorIsGroupMember => addons::ActorIsGroupMember,
+    UsersInGroup => addons::UsersInGroup,
 }
 
 pub fn p(name: &str) -> Caption {

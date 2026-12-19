@@ -30,10 +30,17 @@ pub enum SaveStep {
     Send(WiredUpdate),
 }
 
-pub struct Editor {
-    pub def: WiredDefinition,
+#[derive(Debug, Clone, Default)]
+pub struct Setup {
     pub variables: Option<Vec<WiredVariable>>,
     pub context_visible: bool,
+    pub can_write: bool,
+    pub guilds: Vec<proto::messages::GroupEntry>,
+}
+
+pub struct Editor {
+    pub def: WiredDefinition,
+    pub setup: Setup,
     pub name: String,
     pub spec: &'static Spec,
     pub element: Element,
@@ -47,7 +54,7 @@ pub struct Editor {
 }
 
 impl Editor {
-    pub fn open(def: WiredDefinition, name: String, can_write: bool, variables: Option<Vec<WiredVariable>>, context_visible: bool) -> Option<Self> {
+    pub fn open(def: WiredDefinition, name: String, can_write: bool, setup: Setup) -> Option<Self> {
         let spec = elements::find(def.kind(), def.code)?;
         let mut form = Form::default();
         let button = spec.state_snapshot.then_some(HeaderButton::Snapshot);
@@ -64,8 +71,7 @@ impl Editor {
             picks: def.stuff_ids.clone(),
             picks2: def.stuff_ids2.clone(),
             def,
-            variables,
-            context_visible,
+            setup,
             name,
             spec,
             element,
@@ -101,7 +107,12 @@ impl Editor {
         {
             d.set_encoded(delay_in_pulses);
         }
-        let context = elements::EditContext { variables: self.variables.as_deref(), context_visible: self.context_visible };
+        let context = elements::EditContext {
+            variables: self.setup.variables.as_deref(),
+            context_visible: self.setup.context_visible,
+            can_write: self.setup.can_write,
+            guilds: &self.setup.guilds,
+        };
         self.element.edit_start(&def, context, &mut self.form);
     }
 
@@ -333,12 +344,12 @@ mod tests {
 
     #[test]
     fn unknown_elements_do_not_open() {
-        assert!(Editor::open(def(999, Specifics::Trigger), "x".into(), true, None, false).is_none());
+        assert!(Editor::open(def(999, Specifics::Trigger), "x".into(), true, Setup::default()).is_none());
     }
 
     #[test]
     fn furni_picks_toggle_within_the_limit_and_skip_wall_items() {
-        let mut e = Editor::open(def(1, Specifics::Trigger), "x".into(), true, None, false).unwrap();
+        let mut e = Editor::open(def(1, Specifics::Trigger), "x".into(), true, Setup::default()).unwrap();
         assert!(e.stuff_selected(6));
         assert!(e.stuff_selected(7));
         assert!(!e.stuff_selected(-8));
@@ -354,7 +365,7 @@ mod tests {
 
     #[test]
     fn actions_carry_their_delay_and_ask_non_owners() {
-        let e = Editor::open(def(11, Specifics::Action { delay_in_pulses: 6 }), "x".into(), true, None, false).unwrap();
+        let e = Editor::open(def(11, Specifics::Action { delay_in_pulses: 6 }), "x".into(), true, Setup::default()).unwrap();
         assert_eq!(e.save(false, false), SaveStep::Confirm(Confirmation::NonOwner));
         let SaveStep::Send(update) = e.save(true, false) else { panic!() };
         assert_eq!(update.extra, UpdateExtra::Delay(6));
@@ -362,14 +373,13 @@ mod tests {
 
     #[test]
     fn inverted_selectors_without_filter_need_confirmation() {
-        let e = Editor::open(def(5, Specifics::Selector { filter: false, invert: true }), "x".into(), true, None, false).unwrap();
+        let e = Editor::open(def(5, Specifics::Selector { filter: false, invert: true }), "x".into(), true, Setup::default()).unwrap();
         assert_eq!(e.save(true, true), SaveStep::Confirm(Confirmation::Danger));
         let c = Editor::open(
             def(2, Specifics::Condition { quantifier_code: 0, quantifier_type: QuantifierType::None, invert: false }),
             "x".into(),
             true,
-            None,
-            false,
+            Setup::default(),
         )
         .unwrap();
         let SaveStep::Send(update) = c.save(true, false) else { panic!() };
@@ -382,7 +392,7 @@ mod tests {
         d.int_params = vec![3];
         d.default_int_params = vec![1];
         d.variable_ids = vec!["7".into()];
-        let e = Editor::open(d.clone(), "x".into(), true, None, false).unwrap();
+        let e = Editor::open(d.clone(), "x".into(), true, Setup::default()).unwrap();
         let mut entry = e.update().unwrap();
         entry.stuff_ids = vec![8];
         entry.extra = UpdateExtra::Delay(2);
@@ -402,7 +412,7 @@ mod tests {
 
     #[test]
     fn clearing_picks_and_matching_elements_use_the_element_code() {
-        let mut e = Editor::open(def(18, Specifics::Action { delay_in_pulses: 0 }), "x".into(), true, None, false).unwrap();
+        let mut e = Editor::open(def(18, Specifics::Action { delay_in_pulses: 0 }), "x".into(), true, Setup::default()).unwrap();
         assert!(e.has_picks());
         e.clear_picks();
         assert!(!e.has_picks());

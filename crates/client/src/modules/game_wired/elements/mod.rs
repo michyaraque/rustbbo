@@ -83,6 +83,8 @@ const MESSAGE_TOO_LONG: &str = "wiredfurni.chatmsgtoolong";
 pub struct EditContext<'a> {
     pub variables: Option<&'a [WiredVariable]>,
     pub context_visible: bool,
+    pub can_write: bool,
+    pub guilds: &'a [proto::messages::GroupEntry],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -253,6 +255,16 @@ impl Element {
             }
             Self::Custom(custom) => custom.pressed(form, control),
             _ => custom::Request::None,
+        }
+    }
+
+    pub fn wants_guilds(&self) -> bool {
+        matches!(self, Self::Custom(custom) if custom.wants_guilds())
+    }
+
+    pub fn guilds(&mut self, form: &mut Form, guilds: &[proto::messages::GroupEntry]) {
+        if let Self::Custom(custom) = self {
+            custom.guilds(form, guilds);
         }
     }
 

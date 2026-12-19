@@ -127,6 +127,8 @@ pub struct Wired {
     searching: Option<ControlId>,
     pending: Option<(proto::messages::WiredDefinition, String)>,
     glows: Vec<layout::IconGlow>,
+    guilds: Vec<proto::messages::GroupEntry>,
+    guilds_requested: Option<f64>,
     requests: Vec<elements::custom::Request>,
 }
 
@@ -145,6 +147,7 @@ impl ModuleDef<Client> for Wired {
         "WiredPermissions",
         "ObjectRemove",
         "CloseConnection",
+        "GuildMemberships",
     ]);
 }
 
@@ -351,6 +354,11 @@ impl Module<Client> for Wired {
                 }
             }
             "CloseConnection" => self.close(ctx),
+            "GuildMemberships" => {
+                if let Ok(guilds) = proto::messages::parse_guild_memberships(r) {
+                    self.guild_memberships(guilds);
+                }
+            }
             _ => {}
         }
     }

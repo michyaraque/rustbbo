@@ -149,7 +149,8 @@ impl<'a, E: Env> Layouter<'a, E> {
                 if let Some(placeholder) = input.placeholder.as_ref().filter(|_| input.text.is_empty()) {
                     let field = anchor.find(&Hit::Input(id).name()).map(|f| f.rect).unwrap_or_default();
                     let caption = self.localize(&Caption::Key(placeholder.clone()));
-                    let mut hint = self.text(&Text::overflow(Caption::Raw(String::new())), &caption, field.w);
+                    let mode = if input.area.is_some() { Text::multiline(Caption::Raw(String::new())) } else { Text::overflow(Caption::Raw(String::new())) };
+                    let mut hint = self.text(&mode, &caption, field.w);
                     hint.blend = 0.5;
                     anchor.children.push(at(hint, field.x, field.y));
                 }

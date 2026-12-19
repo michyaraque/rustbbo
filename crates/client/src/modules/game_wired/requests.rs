@@ -16,6 +16,13 @@ impl Wired {
                 Request::None => {}
                 Request::Link(link) => ctx.emit(Event::ClientLink(link.into())),
                 Request::Confirm { title, body, undo } => self.ask_undo(ctx, title, body, undo),
+                Request::SynchronizeSharedAddons => {
+                    if let Some(id) = self.editor.as_ref().map(|e| e.def.id) {
+                        ctx.send("SynchronizeSharedAddons", |w| {
+                            w.int(id);
+                        });
+                    }
+                }
                 Request::CaptureHandItem => {
                     let me = ctx.state.me.as_ref().map(|m| m.id);
                     let carry = ctx
