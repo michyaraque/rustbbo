@@ -16,6 +16,7 @@ const ERASE_HUNT: &str = "wf15";
 const ACTION_HOLDER: &str = "action";
 const CONTEXT_VISIBLE: &str = "wired.variables.context_visible";
 const GUILD_REQUEST_TIMEOUT_MS: f64 = 5000.0;
+const TIMEZONES: &str = "wired.timezones";
 
 impl Wired {
     pub(super) fn close(&mut self, ctx: &mut Ctx) {
@@ -107,7 +108,9 @@ impl Wired {
         let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
         self.menu = FrameMenu::new(erase);
         let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
-        let setup = editor::Setup { variables, context_visible, can_write, guilds: self.guilds.clone() };
+        let timezones = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(TIMEZONES)).unwrap_or_default();
+        let last_timezone = self.last_timezone.clone();
+        let setup = editor::Setup { variables, context_visible, can_write, guilds: self.guilds.clone(), timezones, last_timezone };
         self.editor = Editor::open(def, name, can_write, setup);
         self.request_guilds(ctx);
         if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
@@ -147,6 +150,9 @@ impl Wired {
             Err(key) => return invalid(ctx, key),
         };
         self.update_mode = mode;
+        if editor.element.time_based() {
+            self.last_timezone = update.string_param.clone();
+        }
         update.id = target.unwrap_or(editor.def.id);
         editor.store(&update);
         editor.set_save_disabled(true);

@@ -1,7 +1,9 @@
 mod actions;
+mod actions_performed;
 mod addons;
 mod chests;
 mod conditions;
+mod time;
 mod triggers;
 mod variables;
 
@@ -79,6 +81,10 @@ pub trait Logic: Sized {
         false
     }
 
+    fn time_based(&self) -> bool {
+        false
+    }
+
     fn guilds(&mut self, _form: &mut Form, _guilds: &[proto::messages::GroupEntry]) {}
 
     fn validate(&self, _form: &Form) -> Option<String> {
@@ -133,6 +139,10 @@ macro_rules! customs {
 
             pub fn wants_guilds(&self) -> bool {
                 match self { $(Self::$name(l) => l.wants_guilds()),* }
+            }
+
+            pub fn time_based(&self) -> bool {
+                match self { $(Self::$name(l) => l.time_based()),* }
             }
 
             pub fn guilds(&mut self, form: &mut Form, guilds: &[proto::messages::GroupEntry]) {
@@ -206,6 +216,11 @@ customs! {
     LinkSpeaker => addons::LinkSpeaker,
     ActorIsGroupMember => addons::ActorIsGroupMember,
     UsersInGroup => addons::UsersInGroup,
+    PerformAction => actions_performed::PerformAction,
+    IsPerformingAction => actions_performed::IsPerformingAction,
+    UsersPerformingAction => actions_performed::UsersPerformingAction,
+    TimeMatches => time::TimeMatches,
+    DateMatches => time::DateMatches,
 }
 
 pub fn p(name: &str) -> Caption {

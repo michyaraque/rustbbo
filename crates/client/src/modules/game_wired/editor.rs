@@ -36,6 +36,8 @@ pub struct Setup {
     pub context_visible: bool,
     pub can_write: bool,
     pub guilds: Vec<proto::messages::GroupEntry>,
+    pub timezones: String,
+    pub last_timezone: String,
 }
 
 pub struct Editor {
@@ -112,6 +114,8 @@ impl Editor {
             context_visible: self.setup.context_visible,
             can_write: self.setup.can_write,
             guilds: &self.setup.guilds,
+            timezones: &self.setup.timezones,
+            last_timezone: &self.setup.last_timezone,
         };
         self.element.edit_start(&def, context, &mut self.form);
     }

@@ -129,6 +129,7 @@ pub struct Wired {
     glows: Vec<layout::IconGlow>,
     guilds: Vec<proto::messages::GroupEntry>,
     guilds_requested: Option<f64>,
+    last_timezone: String,
     requests: Vec<elements::custom::Request>,
 }
 

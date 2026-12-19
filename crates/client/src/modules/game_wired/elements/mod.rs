@@ -85,6 +85,8 @@ pub struct EditContext<'a> {
     pub context_visible: bool,
     pub can_write: bool,
     pub guilds: &'a [proto::messages::GroupEntry],
+    pub timezones: &'a str,
+    pub last_timezone: &'a str,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -256,6 +258,10 @@ impl Element {
             Self::Custom(custom) => custom.pressed(form, control),
             _ => custom::Request::None,
         }
+    }
+
+    pub fn time_based(&self) -> bool {
+        matches!(self, Self::Custom(custom) if custom.time_based())
     }
 
     pub fn wants_guilds(&self) -> bool {

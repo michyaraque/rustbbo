@@ -175,6 +175,16 @@ const BOXES: &[WiredBox] = &[
         leaderboard: false,
         variables: &[],
     },
+    WiredBox {
+        class: "wf_cnd_match_time",
+        at: (10, 10),
+        specifics: CONDITION,
+        code: 28,
+        ints: &[0, 1, 1, 0, 0, 15, 15, 8, 17],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+    },
 ];
 
 #[derive(Clone, Default)]

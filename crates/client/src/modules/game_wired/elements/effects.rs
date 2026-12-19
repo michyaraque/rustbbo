@@ -220,6 +220,7 @@ pub const EFFECTS: &[Spec] = &[
     plain(Action, 44),
     plain(Action, 56),
     custom(Trigger, 15, Kind::ClockReachTime),
+    custom(Trigger, 16, Kind::PerformAction),
     custom(Trigger, 25, Kind::TransactionCompleted),
     custom(Trigger, 26, Kind::TransactionFailed),
     Spec { width_modifier: 1.5, ..custom(Trigger, 28, Kind::RoomInitialized) },
