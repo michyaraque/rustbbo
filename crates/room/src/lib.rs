@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod animation;
+pub mod color;
 pub mod furni;
 pub mod geometry;
 pub mod heightmap;

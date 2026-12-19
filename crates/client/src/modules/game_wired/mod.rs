@@ -14,6 +14,7 @@ mod pickers;
 mod requests;
 pub mod menu;
 mod session;
+pub mod sources;
 mod style;
 mod value;
 pub mod variable_fx;

@@ -88,6 +88,24 @@ impl Wired {
         (accepted != text).then_some(accepted)
     }
 
+    fn hover_sources(&mut self, x: i32, y: i32) {
+        let hit = self.window.as_ref().and_then(|w| w.hit(x, y)).and_then(|p| Hit::from_path(&p));
+        let over = match hit {
+            Some(Hit::Source(id, option)) => Some((id, option)),
+            _ => None,
+        };
+        let Some(editor) = self.editor.as_mut() else { return };
+        for (i, control) in editor.form.controls.iter_mut().enumerate() {
+            if let Control::SourceType(t) = control {
+                let hovered = over.filter(|(id, _)| id.0 == i).map(|(_, o)| o);
+                if t.hovered != hovered {
+                    t.hovered = hovered;
+                    self.dirty = true;
+                }
+            }
+        }
+    }
+
     fn enabled(&self, id: ControlId) -> bool {
         self.editor.as_ref().is_some_and(|e| e.form.enabled_controls().contains(&id))
     }
@@ -149,6 +167,7 @@ impl Wired {
         if let Some(window) = self.window.as_mut() {
             window.hover(x, y, false);
         }
+        self.hover_sources(x, y);
     }
 
     fn drag_knob(&mut self, id: ControlId, x: i32) {
@@ -264,6 +283,11 @@ impl Wired {
                 }
             }),
             Hit::Input(id) | Hit::Number(id) | Hit::Value(id) => self.focus(ctx, id),
+            Hit::Source(id, option) => self.with_control(id, |c| {
+                if let Control::SourceType(t) = c {
+                    t.select(option);
+                }
+            }),
             Hit::Picker(id) => self.open_picker(ctx, id, false),
             Hit::ValueIcon(id) => self.open_picker(ctx, id, true),
             Hit::Left(id) | Hit::Right(id) => {

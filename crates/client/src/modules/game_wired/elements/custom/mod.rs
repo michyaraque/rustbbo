@@ -1,6 +1,7 @@
 mod actions;
 mod conditions;
 mod triggers;
+mod variables;
 
 use proto::messages::WiredDefinition;
 
@@ -10,6 +11,7 @@ use crate::wired_varpick::History;
 
 pub struct Def<'a> {
     pub def: &'a WiredDefinition,
+    pub context: super::EditContext<'a>,
 }
 
 impl Def<'_> {
@@ -23,6 +25,14 @@ impl Def<'_> {
 
     pub fn string(&self) -> &str {
         &self.def.string_param
+    }
+
+    pub fn variable(&self, i: usize) -> &str {
+        self.def.variable_ids.get(i).map_or(crate::wired_variables::NO_VARIABLE_ID, String::as_str)
+    }
+
+    pub fn variables(&self) -> &[proto::messages::WiredVariable] {
+        self.context.variables.unwrap_or(&[])
     }
 }
 
@@ -150,6 +160,8 @@ customs! {
     TriggererMatches => conditions::TriggererMatches,
     HasHandItem => conditions::HasHandItem,
     DateRangeActive => conditions::DateRangeActive,
+    RemoveVariable => variables::RemoveVariable,
+    HasVariable => variables::HasVariable,
 }
 
 pub fn p(name: &str) -> Caption {

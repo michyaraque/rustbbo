@@ -79,6 +79,12 @@ const SAYS_MAX_CHARS: usize = 1000;
 const MESSAGE_MAX_CHARS: usize = 100;
 const MESSAGE_TOO_LONG: &str = "wiredfurni.chatmsgtoolong";
 
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EditContext<'a> {
+    pub variables: Option<&'a [WiredVariable]>,
+    pub context_visible: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Element {
     None,
@@ -157,12 +163,12 @@ impl Element {
         fields.iter().enumerate().map(move |(i, f)| (f, ControlId(first.0 + i)))
     }
 
-    pub fn edit_start(&mut self, def: &WiredDefinition, variables: Option<&[WiredVariable]>, form: &mut Form) {
+    pub fn edit_start(&mut self, def: &WiredDefinition, context: EditContext, form: &mut Form) {
         let int = |i: usize| def.int_params.get(i).copied();
         match self {
             Self::None => {}
-            Self::Leaderboard(addon) => addon.edit_start(def, variables, form),
-            Self::Custom(custom) => custom.edit_start(&custom::Def { def }, form),
+            Self::Leaderboard(addon) => addon.edit_start(def, context.variables, form),
+            Self::Custom(custom) => custom.edit_start(&custom::Def { def, context }, form),
             Self::SaysSomething { input, chat_type, options } => {
                 if let Some(t) = form.input_mut(*input) {
                     t.set(&def.string_param);

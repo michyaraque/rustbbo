@@ -1,4 +1,5 @@
 use super::*;
+use super::super::form::Control;
 use proto::messages::{InputSources, Specifics, WiredContext};
 
 fn def(code: i32, ints: Vec<i32>, text: &str, specifics: Specifics) -> WiredDefinition {
@@ -40,7 +41,7 @@ fn says_something_reads_back_its_reference_layout() {
     let spec = find(WiredKind::Trigger, 0).unwrap();
     let mut form = Form::default();
     let mut element = spec.build(&mut form);
-    element.edit_start(&def(0, vec![1, 2, 0], "hello", Specifics::Trigger), None, &mut form);
+    element.edit_start(&def(0, vec![1, 2, 0], "hello", Specifics::Trigger), EditContext::default(), &mut form);
     assert_eq!(element.int_params(&form), vec![1, 2, 0]);
     assert_eq!(element.string_param(&form), "hello");
     let Element::SaysSomething { input, .. } = element else { panic!() };
@@ -59,7 +60,7 @@ fn time_elapsed_sliders_offset_their_value() {
             "",
             Specifics::Condition { quantifier_code: 0, quantifier_type: proto::messages::QuantifierType::None, invert: false },
         ),
-        None,
+        EditContext::default(),
         &mut form,
     );
     let Element::Fields { first, .. } = element else { panic!() };
@@ -72,7 +73,7 @@ fn checks_map_boolean_int_params() {
     let spec = find(WiredKind::Action, 3).unwrap();
     let mut form = Form::default();
     let mut element = spec.build(&mut form);
-    element.edit_start(&def(3, vec![1, 0, 1], "", Specifics::Action { delay_in_pulses: 0 }), None, &mut form);
+    element.edit_start(&def(3, vec![1, 0, 1], "", Specifics::Action { delay_in_pulses: 0 }), EditContext::default(), &mut form);
     assert_eq!(element.int_params(&form), vec![1, 0, 1, 0]);
 }
 
@@ -81,7 +82,7 @@ fn fields_read_and_write_their_own_int_params() {
     let spec = find(WiredKind::Addon, 1).unwrap();
     let mut form = Form::default();
     let mut element = spec.build(&mut form);
-    element.edit_start(&def(1, vec![7, 30], "", Specifics::Addon), None, &mut form);
+    element.edit_start(&def(1, vec![7, 30], "", Specifics::Addon), EditContext::default(), &mut form);
     assert_eq!(element.int_params(&form), vec![7, 30]);
     let Element::Fields { first, .. } = element else { panic!() };
     assert_eq!(form.slider(first).unwrap().value(), 30);
@@ -92,7 +93,7 @@ fn radio_defaults_apply_when_params_are_missing() {
     let spec = find(WiredKind::Action, 9).unwrap();
     let mut form = Form::default();
     let mut element = spec.build(&mut form);
-    element.edit_start(&def(9, vec![], "", Specifics::Action { delay_in_pulses: 0 }), None, &mut form);
+    element.edit_start(&def(9, vec![], "", Specifics::Action { delay_in_pulses: 0 }), EditContext::default(), &mut form);
     assert_eq!(element.int_params(&form), vec![1, 0]);
     let mut form = Form::default();
     let element = find(WiredKind::Action, 42).unwrap().build(&mut form);
@@ -104,7 +105,7 @@ fn text_fields_carry_the_string_param() {
     let spec = find(WiredKind::Action, 20).unwrap();
     let mut form = Form::default();
     let mut element = spec.build(&mut form);
-    element.edit_start(&def(20, vec![4], "be quiet", Specifics::Action { delay_in_pulses: 0 }), None, &mut form);
+    element.edit_start(&def(20, vec![4], "be quiet", Specifics::Action { delay_in_pulses: 0 }), EditContext::default(), &mut form);
     assert_eq!(element.string_param(&form), "be quiet");
     assert_eq!(element.int_params(&form), vec![4]);
 }
@@ -119,7 +120,7 @@ fn round_trip(kind: WiredKind, code: i32, ints: Vec<i32>, text: &str) -> (Vec<i3
     let spec = find(kind, code).unwrap_or_else(|| panic!("{kind:?} {code} is not registered"));
     let mut form = Form::default();
     let mut element = spec.build(&mut form);
-    element.edit_start(&def(code, ints, text, Specifics::Trigger), None, &mut form);
+    element.edit_start(&def(code, ints, text, Specifics::Trigger), EditContext::default(), &mut form);
     (element.int_params(&form), element.string_param(&form), form, element)
 }
 
@@ -185,4 +186,30 @@ fn track_ids_drop_tabs_and_hand_items_can_be_captured() {
     assert_eq!(custom.pressed(&mut form, capture), custom::Request::CaptureHandItem);
     custom.captured(&mut form, custom::Captured::HandItem(44));
     assert_eq!(custom.int_params(&form), vec![44]);
+}
+
+#[test]
+fn variable_boxes_keep_their_variable_and_switch_target() {
+    let var = |id: &str, name: &str, target: i32| proto::messages::WiredVariable {
+        id: id.into(),
+        name: name.into(),
+        target,
+        can_create_and_delete: true,
+        ..Default::default()
+    };
+    let all = vec![var("10", "points", 1), var("12", "door", 0)];
+    let spec = find(WiredKind::Action, 40).unwrap();
+    let mut form = Form::default();
+    let mut element = spec.build(&mut form);
+    let mut d = def(40, vec![1], "", Specifics::Action { delay_in_pulses: 0 });
+    d.variable_ids = vec!["10".into()];
+    element.edit_start(&d, EditContext { variables: Some(&all), context_visible: false }, &mut form);
+    assert_eq!((element.int_params(&form), element.variable_ids(&form)), (vec![1], vec!["10".to_string()]));
+    let sources = ControlId(1);
+    if let Some(Control::SourceType(t)) = form.control_mut(sources) {
+        assert_eq!(t.options, vec![0, 1]);
+        t.select(0);
+    }
+    element.changed(&mut form, Some(sources));
+    assert_eq!((element.int_params(&form), element.variable_ids(&form)), (vec![0], vec!["n".to_string()]));
 }

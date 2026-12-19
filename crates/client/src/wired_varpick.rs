@@ -117,6 +117,7 @@ pub enum PickFilter {
         persisted_only: bool,
     },
     LeaderboardFilter,
+    NotAlwaysAvailable,
     Valued(Box<PickFilter>),
 }
 
@@ -127,6 +128,7 @@ impl PickFilter {
             Self::Creatable { held, persisted_only } => {
                 v.can_create_and_delete && !held.contains(&v.id) && (!persisted_only || vars::is_persisted(v))
             }
+            Self::NotAlwaysAvailable => !v.always_available,
             Self::LeaderboardFilter => v.target == vars::TARGET_USER && vars::is_persisted(v) && !v.requires_execution_context,
             Self::Valued(inner) => v.has_value && inner.accepts(v),
         }
@@ -187,6 +189,7 @@ pub struct VariablePicker {
     illumina: bool,
     below: bool,
     filter: PickFilter,
+    all: Vec<WiredVariable>,
     filtered: Vec<WiredVariable>,
     target: i32,
     initial: String,
@@ -212,6 +215,7 @@ impl VariablePicker {
             illumina: false,
             below: false,
             filter: PickFilter::default(),
+            all: Vec::new(),
             filtered: Vec::new(),
             target: 0,
             initial: String::new(),
@@ -254,11 +258,39 @@ impl VariablePicker {
         self.initial = initial.to_string();
         self.query_changed = false;
         self.selected_by_target.clear();
-        self.filtered =
-            all.iter().filter(|v| !v.name.is_empty() && v.target == target && (!v.invisible || v.id == self.initial)).cloned().collect();
+        self.all = all.to_vec();
+        self.refilter();
         let initial = self.filtered.iter().find(|v| v.id == self.initial).cloned();
         self.select(initial);
         self.tab = self.initial_tab();
+    }
+
+    fn refilter(&mut self) {
+        let (target, initial) = (self.target, &self.initial);
+        self.filtered =
+            self.all.iter().filter(|v| !v.name.is_empty() && v.target == target && (!v.invisible || v.id == *initial)).cloned().collect();
+    }
+
+    pub fn set_target(&mut self, target: i32) -> Option<PickerEvent> {
+        if target == self.target {
+            return None;
+        }
+        if !self.below {
+            self.collapse();
+        }
+        let _ = self.update_selected();
+        self.target = target;
+        self.refilter();
+        let remembered = self.selected_by_target.get(&target).cloned().flatten();
+        let event = self.select(remembered);
+        if self.expanded {
+            self.hover.clear();
+        }
+        Some(event)
+    }
+
+    pub fn selected_id(&self) -> String {
+        self.selected.as_ref().map_or_else(|| vars::NO_VARIABLE_ID.to_string(), |v| v.id.clone())
     }
 
     fn initial_tab(&self) -> Tab {

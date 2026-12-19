@@ -408,6 +408,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 }
                 at(button, 0, 0)
             }
+            HeaderOption::SourceType(id) => self.source_selector(id, Hit::Source),
             HeaderOption::Expand(id) => {
                 let expanded = self.form.expanded(id);
                 let mut region = self.style.element("expand_collapse_region");

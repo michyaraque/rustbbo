@@ -14,6 +14,7 @@ const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;
 const ERASE_HUNT: &str = "wf15";
 const ACTION_HOLDER: &str = "action";
+const CONTEXT_VISIBLE: &str = "wired.variables.context_visible";
 
 impl Wired {
     pub(super) fn close(&mut self, ctx: &mut Ctx) {
@@ -85,7 +86,8 @@ impl Wired {
         let can_write = self.can_write(ctx);
         let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
         self.menu = FrameMenu::new(erase);
-        self.editor = Editor::open(def, name, can_write, variables);
+        let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
+        self.editor = Editor::open(def, name, can_write, variables, context_visible);
         if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
             for picker in editor.form.pickers_mut() {
                 picker.set_template(&boot.content.ui.wired_menu.picker.root);
