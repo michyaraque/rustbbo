@@ -45,13 +45,13 @@ fn chunk(w: &mut Writer, variable: &str, index: i32, now_ms: i64) {
     }
 }
 
-pub fn handle(out: &mut impl Sink, r: &mut Reader) -> Result<(), String> {
+pub fn handle(out: &mut impl Sink, r: &mut Reader, shown: bool) -> Result<(), String> {
     let (overlay, _revision) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
     let variable = r.string().unwrap_or_default();
     let count = r.int().unwrap_or(0).max(0);
     let chunks: Vec<i32> = (0..count).filter_map(|_| r.int().ok()).collect();
     if overlay == 0 && chunks.is_empty() {
-        return out.send("VariableLeaderboardSnapshot", snapshot);
+        return if shown { out.send("VariableLeaderboardSnapshot", snapshot) } else { Ok(()) };
     }
     let now_ms = jiff::Timestamp::now().as_millisecond();
     for index in chunks {
