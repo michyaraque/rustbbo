@@ -101,6 +101,7 @@ impl ModuleDef<Client> for FurniLayer {
             "ObjectRemoveMultiple",
             "ObjectDataUpdate",
             "ObjectsDataUpdate",
+            "OneWayDoorStatus",
             "WiredMovements",
             "SlideObjectBundle",
             "FurnitureLabelsAndRegions",
@@ -267,6 +268,10 @@ impl FurniLayer {
                     let data = proto::messages::StuffData::parse(r)?;
                     Self::receive(ctx, id, data);
                 }
+            }
+            "OneWayDoorStatus" => {
+                let status = proto::messages::OneWayDoorStatus::parse(r)?;
+                Self::receive(ctx, status.id, status.data());
             }
             "FurniRecolorUpdate" => {
                 for update in parse_furni_recolor_update(r)? {
