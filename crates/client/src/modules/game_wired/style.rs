@@ -14,6 +14,8 @@ pub const HEADER_BOTTOM_MARGIN_WITH_LINK: i32 = 1;
 pub const HEADER_NAME_FONT_SIZE: i32 = 12;
 pub const MINIMUM_OPTION_HEIGHT: i32 = 20;
 pub const MINIMUM_OPTION_SPACING: i32 = 4;
+pub const OPTION_EXTRA_UNDER_SPACING: i32 = 3;
+pub const OPTION_EXTRA_UNDER_LEFT_MARGIN: i32 = 25;
 pub const LR_CONTAINER_MARGIN: i32 = 9;
 pub const LR_CONTAINER_SPACING: i32 = 6;
 pub const LR_CONTAINER_TOP_BOTTOM_PADDING: i32 = 4;
@@ -32,11 +34,21 @@ pub const HEADER_NAME_TOP_SPACING: i32 = 3;
 
 pub struct WiredStyle<'a> {
     template: &'a Node,
+    value_icons: Option<&'a Node>,
 }
 
 impl<'a> WiredStyle<'a> {
     pub fn new(template: &'a Node) -> Self {
-        Self { template }
+        Self { template, value_icons: None }
+    }
+
+    pub fn with_value_icons(mut self, icons: &'a Node) -> Self {
+        self.value_icons = Some(icons);
+        self
+    }
+
+    pub fn value_icons(&self) -> Node {
+        self.value_icons.cloned().unwrap_or_default()
     }
 
     pub fn element(&self, name: &str) -> Node {

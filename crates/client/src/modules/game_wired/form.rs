@@ -1,4 +1,6 @@
 use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
+use super::value::ValueOrVariable;
+use crate::wired_varpick::VariablePicker;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ControlId(pub usize);
@@ -63,6 +65,8 @@ impl Radio {
 pub struct Checks {
     pub options: Vec<(i32, Caption)>,
     pub selected: Vec<bool>,
+    pub disabled: Vec<bool>,
+    pub under: Vec<Option<Block>>,
 }
 
 impl Checks {
@@ -70,7 +74,26 @@ impl Checks {
         let options: Vec<(i32, Caption)> =
             options.into_iter().enumerate().map(|(i, (id, c))| (if id == -1 { i as i32 } else { id }, c)).collect();
         let selected = vec![false; options.len()];
-        Self { options, selected }
+        let disabled = vec![false; options.len()];
+        let under = vec![None; options.len()];
+        Self { options, selected, disabled, under }
+    }
+
+    pub fn with_under(mut self, id: i32, block: Block) -> Self {
+        if let Some(i) = self.options.iter().position(|(o, _)| *o == id) {
+            self.under[i] = Some(block);
+        }
+        self
+    }
+
+    pub fn is_disabled(&self, id: i32) -> bool {
+        self.options.iter().position(|(o, _)| *o == id).is_some_and(|i| self.disabled[i])
+    }
+
+    pub fn set_disabled(&mut self, id: i32, disabled: bool) {
+        if let Some(i) = self.options.iter().position(|(o, _)| *o == id) {
+            self.disabled[i] = disabled;
+        }
     }
 
     pub fn get(&self, id: i32) -> bool {
@@ -133,7 +156,7 @@ impl Dropdown {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub enum Control {
     Radio(Radio),
     Checks(Checks),
@@ -144,6 +167,8 @@ pub enum Control {
     Number(NumberInput),
     Button(Caption),
     Expand(bool),
+    Variable(Box<VariablePicker>),
+    Value(Box<ValueOrVariable>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -162,6 +187,8 @@ pub enum TitleSource {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Section {
     pub title: TitleSource,
+    pub header: bool,
+    pub splitter: bool,
     pub title_y_offset: i32,
     pub left: Option<HeaderOption>,
     pub right: Vec<HeaderOption>,
@@ -369,6 +396,76 @@ impl Form {
         }
     }
 
+    pub fn variable_mut(&mut self, id: ControlId) -> Option<&mut VariablePicker> {
+        match self.control_mut(id) {
+            Some(Control::Variable(p)) => Some(p),
+            _ => None,
+        }
+    }
+
+    pub fn value(&self, id: ControlId) -> Option<&ValueOrVariable> {
+        match self.control(id) {
+            Some(Control::Value(v)) => Some(v),
+            _ => None,
+        }
+    }
+
+    pub fn value_mut(&mut self, id: ControlId) -> Option<&mut ValueOrVariable> {
+        match self.control_mut(id) {
+            Some(Control::Value(v)) => Some(v),
+            _ => None,
+        }
+    }
+
+    pub fn pickers_mut(&mut self) -> impl Iterator<Item = &mut VariablePicker> {
+        self.controls.iter_mut().filter_map(|c| match c {
+            Control::Variable(p) => Some(p.as_mut()),
+            Control::Value(v) => Some(&mut v.picker),
+            _ => None,
+        })
+    }
+
+    pub fn enabled_controls(&self) -> Vec<ControlId> {
+        let mut out = Vec::new();
+        for block in &self.blocks {
+            self.collect_enabled(block, &mut out);
+        }
+        out
+    }
+
+    fn collect_enabled(&self, block: &Block, out: &mut Vec<ControlId>) {
+        match block {
+            Block::Section(s) => {
+                if let Some(HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id)) = &s.left {
+                    out.push(*id);
+                }
+                for o in &s.right {
+                    let (HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id)) = o;
+                    out.push(*id);
+                }
+                if s.expand.is_none_or(|id| self.expanded(id)) {
+                    self.collect_enabled(&s.child, out);
+                }
+            }
+            Block::List(l) if !l.disabled => {
+                for item in &l.items {
+                    self.collect_enabled(item, out);
+                }
+            }
+            Block::Control(id) => {
+                out.push(*id);
+                if let Some(c) = self.checks(*id) {
+                    for (i, under) in c.under.iter().enumerate() {
+                        if let Some(b) = under.as_ref().filter(|_| c.selected[i] && !c.disabled[i]) {
+                            self.collect_enabled(b, out);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
     pub fn expanded(&self, id: ControlId) -> bool {
         matches!(self.control(id), Some(Control::Expand(true)))
     }
@@ -417,6 +514,8 @@ impl Form {
         };
         self.blocks.push(Block::Section(Section {
             title,
+            header: true,
+            splitter: true,
             title_y_offset,
             left,
             right: Vec::new(),
@@ -430,6 +529,8 @@ impl Form {
         let id = self.add(Control::Delay(Delay::default()));
         self.blocks.push(Block::Section(Section {
             title: TitleSource::Fixed(Caption::params("delay.seconds")),
+            header: true,
+            splitter: true,
             title_y_offset: super::style::NAMED_INPUT_OFFSET,
             left: Some(HeaderOption::Number(id)),
             right: vec![HeaderOption::DelayMode(id)],
@@ -443,6 +544,8 @@ impl Form {
 pub fn section(title: Caption, child: Block) -> Block {
     Block::Section(Section {
         title: TitleSource::Fixed(title),
+        header: true,
+        splitter: true,
         title_y_offset: 0,
         left: None,
         right: Vec::new(),

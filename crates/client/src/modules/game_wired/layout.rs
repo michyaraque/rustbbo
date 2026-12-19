@@ -61,11 +61,13 @@ pub struct Layouter<'a, E: Env> {
     pub(super) env: &'a mut E,
     pub(super) form: &'a Form,
     pub(super) focus: Option<ControlId>,
+    pub(super) enabled: Vec<ControlId>,
 }
 
 impl<'a, E: Env> Layouter<'a, E> {
     pub fn new(style: WiredStyle<'a>, env: &'a mut E, form: &'a Form, focus: Option<ControlId>) -> Self {
-        Self { style, env, form, focus }
+        let enabled = form.enabled_controls();
+        Self { style, env, form, focus, enabled }
     }
 
     pub fn localize(&self, caption: &Caption) -> String {
@@ -243,7 +245,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         frame
     }
 
-    fn block(&mut self, block: &Block, e: i32) -> Node {
+    pub(super) fn block(&mut self, block: &Block, e: i32) -> Node {
         match block {
             Block::Header { name, button } => self.header(name, *button, e),
             Block::Section(section) => self.section(section, e),
@@ -324,6 +326,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let t = e - 2 * s::SECTION_LEFT_RIGHT_MARGIN;
         let mut splitter = self.style.splitter();
         splitter.resize(e, splitter.rect.h);
+        splitter.visible = sec.splitter;
         let collapsed = sec.expand.is_some_and(|id| !self.form.expanded(id));
         let child = if collapsed { None } else { Some(self.block(&sec.child, t)) };
         let mut right: Vec<Node> = sec.right.iter().map(|o| self.header_option(o)).collect();
@@ -354,7 +357,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             }
         };
         let left_w = row(&mut left_items, s::GENERIC_HORIZONTAL_SPACING);
-        let header = container(t, r.max(a), vec![container(left_w, a, left_items), right_list]);
+        let mut header = container(t, r.max(a), vec![container(left_w, a, left_items), right_list]);
+        header.visible = sec.header;
         let mut content = vec![header];
         content.extend(child);
         let content_h = stack(&mut content, s::SECTION_SPACING);

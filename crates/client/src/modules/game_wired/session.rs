@@ -1,4 +1,4 @@
-use proto::messages::{WiredDefinition, WiredKind, parse_wired_definition};
+use proto::messages::{WiredDefinition, WiredKind, WiredVariable, parse_wired_definition};
 use proto::wire::Reader;
 use ui::layout::localize;
 use ui::window::Window;
@@ -8,6 +8,7 @@ use super::frame_menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
 use crate::host::{Ctx, Event};
 use crate::modules::game_wired::menu::MenuLink;
+use crate::wired_variables::{Answer, Listener};
 
 const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;
@@ -26,6 +27,10 @@ impl Wired {
         self.menu_window = None;
         self.knob = None;
         self.drag = None;
+        self.popup = None;
+        if self.searching.take().is_some() && ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
+            ctx.state.focus = None;
+        }
         super::highlight::apply(None, &mut ctx.state.furni_filters);
         if self.focused.take().is_some() && ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
             ctx.state.focus = None;
@@ -50,17 +55,42 @@ impl Wired {
         }
         let name = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.name.to_string()));
         let name = element_name(name.as_deref(), def.stuff_type_id);
-        self.edit(ctx, def, name);
+        let Some(hash) = def.context.room_variables_hash else { return self.edit(ctx, def, name, None) };
+        self.pending = None;
+        let now = ctx.time() * 1000.0;
+        match ctx.state.wired_variables.get_all(Listener::Editor, true, hash, now) {
+            Answer::Now(list) => {
+                let list = list.to_vec();
+                self.edit(ctx, def, name, Some(list));
+            }
+            Answer::Later(request) => {
+                if let Some(request) = request {
+                    crate::wired_variables::send(ctx, request);
+                }
+                self.pending = Some((def, name));
+            }
+        }
     }
 
-    fn edit(&mut self, ctx: &mut Ctx, def: WiredDefinition, name: String) {
+    pub(super) fn variables_ready(&mut self, ctx: &mut Ctx) {
+        let Some((def, name)) = self.pending.take() else { return };
+        let list = ctx.state.wired_variables.sorted().to_vec();
+        self.edit(ctx, def, name, Some(list));
+    }
+
+    fn edit(&mut self, ctx: &mut Ctx, def: WiredDefinition, name: String, variables: Option<Vec<WiredVariable>>) {
         if self.editor.is_some() {
             self.close(ctx);
         }
         let can_write = self.can_write(ctx);
         let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
         self.menu = FrameMenu::new(erase);
-        self.editor = Editor::open(def, name, can_write);
+        self.editor = Editor::open(def, name, can_write, variables);
+        if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
+            for picker in editor.form.pickers_mut() {
+                picker.set_template(&boot.content.ui.wired_menu.picker.root);
+            }
+        }
         self.dirty = true;
     }
 
@@ -87,6 +117,7 @@ impl Wired {
 
     fn send(&mut self, ctx: &mut Ctx, mode: UpdateMode, target: Option<i32>) {
         let Some(editor) = self.editor.as_mut() else { return };
+        editor.finalize(&mut ctx.state.wired_variable_history);
         let mut update = match editor.update() {
             Ok(update) => update,
             Err(key) => return invalid(ctx, key),
@@ -121,9 +152,9 @@ impl Wired {
 
     fn reopen(&mut self, ctx: &mut Ctx, change: impl FnOnce(&mut WiredDefinition)) {
         let Some(editor) = self.editor.as_ref() else { return };
-        let (mut def, name) = (editor.def.clone(), editor.name.clone());
+        let (mut def, name, variables) = (editor.def.clone(), editor.name.clone(), editor.variables.clone());
         change(&mut def);
-        self.edit(ctx, def, name);
+        self.edit(ctx, def, name, variables);
     }
 
     pub(super) fn menu_action(&mut self, ctx: &mut Ctx, action: MenuAction) {

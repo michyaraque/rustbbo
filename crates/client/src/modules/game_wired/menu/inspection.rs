@@ -505,7 +505,7 @@ impl InspectionTab {
 
     pub fn open_create_bubble(&mut self, node: &mut Node, all: &[WiredVariable], room: i32, history: &History) {
         let held = self.data.as_ref().map(|d| d.values.iter().map(|(id, _)| id.clone()).collect()).unwrap_or_default();
-        self.var_picker.init(all, PickFilter { held, persisted_only: false }, "", self.picker.selected_type());
+        self.var_picker.init(all, PickFilter::Creatable { held, persisted_only: false }, "", self.picker.selected_type());
         self.var_picker.set_history(room, history);
         disable(node, "create_var_btn", true);
         set_visible(node, "create_var_bubble", true);

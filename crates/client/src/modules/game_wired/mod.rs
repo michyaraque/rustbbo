@@ -10,9 +10,11 @@ mod highlight;
 mod hit;
 mod input;
 mod layout;
+mod pickers;
 pub mod menu;
 mod session;
 mod style;
+mod value;
 pub mod variable_fx;
 mod widgets;
 mod views;
@@ -117,6 +119,9 @@ pub struct Wired {
     menu_window: Option<Window>,
     clipboard: HashMap<(WiredKind, i32), WiredUpdate>,
     update_mode: UpdateMode,
+    popup: Option<ControlId>,
+    searching: Option<ControlId>,
+    pending: Option<(proto::messages::WiredDefinition, String)>,
 }
 
 impl ModuleDef<Client> for Wired {
@@ -199,7 +204,8 @@ impl Wired {
         let rebuild = self.dirty || self.window.is_none();
         let mut env = ClientEnv { ui, text: &mut state.text, assets: &mut state.assets, texts: &boot.gamedata.texts, pending: false };
         if rebuild {
-            let root = Layouter::new(WiredStyle::new(&ui.wired_style.root), &mut env, &editor.form, self.focused)
+            let style = WiredStyle::new(&ui.wired_style.root).with_value_icons(&ui.wired_value_icons.root);
+            let root = Layouter::new(style, &mut env, &editor.form, self.focused)
                 .frame(&editor.form.blocks, editor.width_modifier());
             let origin = match (self.window.as_ref(), self.saved_position) {
                 (Some(w), _) => w.origin,
@@ -224,6 +230,9 @@ impl Wired {
             [self.window.as_mut(), self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten()
         {
             painter.window(window, &mut state.ui);
+        }
+        if let Some(popup) = self.popup_picker().and_then(|p| p.popup.as_mut()) {
+            painter.window(popup, &mut state.ui);
         }
         if let Some(c) = self.confirm.as_mut() {
             if !c.placed {
@@ -262,6 +271,11 @@ impl Module<Client> for Wired {
         self.sync_leaderboard_edit(ctx);
         if self.dirty {
             highlight::apply(self.editor.as_ref().map(Editor::picks).as_ref(), &mut ctx.state.furni_filters);
+        }
+        if let Some(text) = ctx.state.focus.as_ref().filter(|f| f.is(NAME, pickers::SEARCH)).map(|f| f.text.clone()) {
+            self.searched(ctx, &text);
+        } else {
+            self.searching = None;
         }
         let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, FIELD)).map(|f| f.text.clone());
         match typed {
@@ -318,7 +332,11 @@ impl Module<Client> for Wired {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::RoomLeft => self.close(ctx),
+            Event::RoomLeft => {
+                self.pending = None;
+                self.close(ctx);
+            }
+            Event::WiredVariablesReady => self.variables_ready(ctx),
             Event::Selected(Some(target)) => {
                 let id = match target {
                     Target::Furni(id) => id,
@@ -337,8 +355,10 @@ impl Module<Client> for Wired {
                 self.drag = None;
                 self.knob = None;
             }
-            Event::Hover { x, y } => self.hover(x as i32, y as i32),
+            Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Submit { ref focus } if focus.is(NAME, pickers::SEARCH) => self.search_submitted(ctx),
+            Event::Cancel { ref focus } if focus.is(NAME, pickers::SEARCH) => self.hide_picker(ctx),
             _ => {}
         }
     }

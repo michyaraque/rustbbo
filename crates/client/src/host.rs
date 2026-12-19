@@ -341,6 +341,7 @@ pub struct State {
     pub exit: Option<Exit>,
     pub leaderboard_edit: Option<crate::leaderboard_edit::LeaderboardEdit>,
     pub wired_variables: crate::wired_variables::Synchronizer,
+    pub wired_variable_history: crate::wired_varpick::History,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,
 }

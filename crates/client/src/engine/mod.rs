@@ -102,6 +102,7 @@ impl Engine {
             exit: None,
             leaderboard_edit: None,
             wired_variables: Default::default(),
+            wired_variable_history: Default::default(),
             avatar_effects: Default::default(),
             builders_club: Default::default(),
         };

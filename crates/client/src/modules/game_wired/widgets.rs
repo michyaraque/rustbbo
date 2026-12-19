@@ -2,12 +2,17 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 
 use super::controls::{Invalid, NumberInput, SliderBar};
-use super::form::{Caption, Control, ControlId, Dropdown, Radio, Text};
+use super::form::{Caption, Checks, Control, ControlId, Dropdown, Radio, Text};
 use super::hit::Hit;
 use super::layout::{Env, Layouter, at, container, row, stack};
 use super::style as s;
+use super::value::ValueOrVariable;
 
 const NUMBER_WIDTH: i32 = 40;
+const VALUE_ICON_WIDTH: i32 = 19;
+const VALUE_ICONS_WIDTH: i32 = 40;
+const VARIABLE_ICON: &str = "icon_variable_reference_png";
+const VARIABLE_ICON_TOOLTIP: &str = "wiredfurni.params.variables.reference_value.popup";
 
 struct OptionStyle {
     text_y: i32,
@@ -17,7 +22,7 @@ struct OptionStyle {
 const RADIO_OPTION: OptionStyle = OptionStyle { text_y: 0, spacing: s::RADIO_BUTTON_SPACING };
 const CHECKBOX_OPTION: OptionStyle = OptionStyle { text_y: s::CHECKBOX_Y_OFFSET, spacing: s::CHECKBOX_SPACING };
 
-impl<E: Env> Layouter<'_, E> {
+impl<'a, E: Env> Layouter<'a, E> {
     pub(super) fn number_width(&self, width: i32) -> i32 {
         let anchor = self.style.text_input();
         width + anchor.rect.w - anchor.find("field").map_or(0, |f| f.rect.w)
@@ -42,15 +47,23 @@ impl<E: Env> Layouter<'_, E> {
         }
         if let Some(invalid) = &n.invalid {
             let message = self.invalid_message(invalid);
-            anchor.color = Some(s::INVALID_INPUT_BACKGROUND_COLOR);
-            if let Some(text) = anchor.find_mut("error_text") {
-                text.caption = message;
-            }
-            if let Some(warning) = anchor.find_mut("warning_display") {
-                warning.visible = true;
-            }
+            self.show_error(&mut anchor, message);
         }
         at(anchor, 0, 0)
+    }
+
+    fn show_error(&mut self, anchor: &mut Node, message: String) {
+        anchor.color = Some(s::INVALID_INPUT_BACKGROUND_COLOR);
+        if let Some(text) = anchor.find_mut("error_text") {
+            text.caption = message;
+        }
+        if let Some(warning) = anchor.find_mut("warning_display") {
+            warning.visible = true;
+            let (x, y) = (warning.rect.x, warning.rect.y);
+            self.env.fit(warning);
+            warning.rect.x = x;
+            warning.rect.y = y;
+        }
     }
 
     fn invalid_message(&self, invalid: &Invalid) -> String {
@@ -75,25 +88,13 @@ impl<E: Env> Layouter<'_, E> {
     pub(super) fn control(&mut self, id: ControlId, e: i32) -> Node {
         match self.form.control(id) {
             Some(Control::Radio(radio)) => self.radio(id, radio, e),
-            Some(Control::Checks(checks)) => {
-                let options: Vec<(i32, String, bool)> =
-                    checks.options.iter().zip(&checks.selected).map(|((o, c), on)| (*o, self.localize(c), *on)).collect();
-                let count = options.len();
-                let mut boxes: Vec<Node> = options
-                    .iter()
-                    .enumerate()
-                    .map(|(i, (option, caption, on))| {
-                        let mut checkbox = self.style.checkbox();
-                        checkbox.name = Hit::Check(id, *option).name().into();
-                        if *on {
-                            checkbox.state = State::Selected;
-                        }
-                        self.option(checkbox, None, caption, &CHECKBOX_OPTION, e, i + 1 == count)
-                    })
-                    .collect();
-                let h = stack(&mut boxes, 0);
-                container(e, h, boxes)
+            Some(Control::Checks(checks)) => self.checks(id, checks, e),
+            Some(Control::Variable(picker)) => {
+                let mut node = picker.inline(e);
+                node.name = Hit::Picker(id).name().into();
+                at(node, 0, 0)
             }
+            Some(Control::Value(value)) => self.value_input(id, value, e),
             Some(Control::Input(input)) => {
                 let mut anchor = self.style.text_input();
                 let h = anchor.rect.h;
@@ -156,6 +157,77 @@ impl<E: Env> Layouter<'_, E> {
             }
             None => Node::default(),
         }
+    }
+
+    fn checks(&mut self, id: ControlId, checks: &'a Checks, e: i32) -> Node {
+        let count = checks.options.len();
+        let mut boxes: Vec<Node> = Vec::with_capacity(count);
+        for (i, (option, caption)) in checks.options.iter().enumerate() {
+            let mut checkbox = self.style.checkbox();
+            checkbox.name = Hit::Check(id, *option).name().into();
+            if checks.selected[i] {
+                checkbox.state = State::Selected;
+            }
+            let caption = self.localize(caption);
+            let mut rows = vec![self.option_line(checkbox, None, &caption, &CHECKBOX_OPTION, e)];
+            if let Some(block) = checks.under[i].as_ref() {
+                let mut under = at(self.block(block, e - s::OPTION_EXTRA_UNDER_LEFT_MARGIN), s::OPTION_EXTRA_UNDER_LEFT_MARGIN, 0);
+                if !checks.selected[i] {
+                    crate::windows::disable_section(&mut under, true);
+                }
+                rows.push(under);
+            }
+            let mut node = self.option_box(rows, e, i + 1 == count);
+            if checks.disabled[i] {
+                crate::windows::disable_section(&mut node, true);
+            }
+            boxes.push(node);
+        }
+        let h = stack(&mut boxes, 0);
+        container(e, h, boxes)
+    }
+
+    fn value_input(&mut self, id: ControlId, value: &ValueOrVariable, e: i32) -> Node {
+        let mut anchor = self.style.text_input();
+        let margin = anchor.rect.w - anchor.find("field").map_or(0, |f| f.rect.w);
+        let h = anchor.rect.h;
+        anchor.resize(e, h);
+        anchor.name = Hit::anchor(id).into();
+        let focused = self.focus == Some(id);
+        if let Some(field) = anchor.find_mut("field") {
+            field.name = Hit::Value(id).name().into();
+            field.caption = value.text().to_string();
+            field.rect.w = (e - margin - VALUE_ICON_WIDTH).max(0);
+            if focused {
+                field.vars.insert("caret".into(), "true".into());
+            }
+        }
+        let mut icons = self.style.value_icons();
+        icons.rect.x = e - VALUE_ICONS_WIDTH;
+        icons.rect.y = 0;
+        icons.rect.h = h;
+        if let Some(target) = icons.find_mut("target_type_region") {
+            target.visible = false;
+            target.rect.h = h;
+        }
+        let (bw, bh) = self.env.image_size(VARIABLE_ICON).unwrap_or((0, 0));
+        if let Some(region) = icons.find_mut("variable_region") {
+            region.name = Hit::ValueIcon(id).name().into();
+            region.rect.h = h;
+            region.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), self.localize(&Caption::key(VARIABLE_ICON_TOOLTIP)).into());
+            let rw = region.rect.w;
+            if let Some(bitmap) = region.find_mut("variable_bitmap") {
+                bitmap.vars.insert("asset_uri".into(), VARIABLE_ICON.into());
+                bitmap.rect = Rect::new((rw - bw) / 2, (h - bh) / 2, bw, bh);
+            }
+        }
+        anchor.children.push(icons);
+        if let Some(error) = value.error().filter(|_| self.enabled.contains(&id)) {
+            let (key, fallback) = error.key();
+            let message = self.env.text(key).unwrap_or_else(|| fallback.to_string());
+            self.show_error(&mut anchor, message);
+        }
+        at(anchor, 0, 0)
     }
 
     fn dropdown(&mut self, id: ControlId, dropdown: &Dropdown, e: i32) -> Node {
@@ -226,7 +298,18 @@ impl<E: Env> Layouter<'_, E> {
         node
     }
 
-    fn option(&mut self, mut button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32, last: bool) -> Node {
+    fn option(&mut self, button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32, last: bool) -> Node {
+        let line = self.option_line(button, icon, caption, style, e);
+        self.option_box(vec![line], e, last)
+    }
+
+    fn option_box(&mut self, mut rows: Vec<Node>, e: i32, last: bool) -> Node {
+        let t = stack(&mut rows, s::OPTION_EXTRA_UNDER_SPACING);
+        let h = if last { t } else { (t + s::MINIMUM_OPTION_SPACING).max(s::MINIMUM_OPTION_HEIGHT) };
+        container(e, h, vec![container(e, t, rows)])
+    }
+
+    fn option_line(&mut self, mut button: Node, icon: Option<Node>, caption: &str, style: &OptionStyle, e: i32) -> Node {
         let OptionStyle { text_y, spacing } = *style;
         let mut items = Vec::new();
         button.rect.x = 0;
@@ -245,9 +328,7 @@ impl<E: Env> Layouter<'_, E> {
             t = t.max(text.rect.h + text.rect.y);
             items.push(text);
         }
-        let line = container(e, t, items);
-        let h = if last { t } else { (t + s::MINIMUM_OPTION_SPACING).max(s::MINIMUM_OPTION_HEIGHT) };
-        container(e, h, vec![line])
+        container(e, t, items)
     }
 
     fn slider_bar(&mut self, id: ControlId, bar: SliderBar, e: i32) -> Node {

@@ -27,8 +27,10 @@ impl Wired {
             Some(Control::Slider(s)) => s.number.as_ref().map(|n| n.text.clone()).unwrap_or_default(),
             Some(Control::Delay(d)) => d.number.text.clone(),
             Some(Control::Number(n)) => n.text.clone(),
+            Some(Control::Value(v)) => v.text().to_string(),
             _ => return,
         };
+        self.searching = None;
         self.focused = Some(id);
         ctx.state.focus = Some(Focus::new(NAME, FIELD, text));
         self.dirty = true;
@@ -70,11 +72,22 @@ impl Wired {
                 n.edit(&filtered);
                 filtered
             }
+            Control::Value(v) => {
+                if v.text() == text {
+                    return None;
+                }
+                v.typed(text);
+                text.to_string()
+            }
             _ => return None,
         };
         editor.element.changed(&mut editor.form, Some(id));
         self.dirty = true;
         (accepted != text).then_some(accepted)
+    }
+
+    fn enabled(&self, id: ControlId) -> bool {
+        self.editor.as_ref().is_some_and(|e| e.form.enabled_controls().contains(&id))
     }
 
     fn close_menu(&mut self) {
@@ -91,11 +104,16 @@ impl Wired {
             return;
         }
         self.close_menu();
+        if self.picker_press(ctx, x, y) {
+            return;
+        }
         let Some(window) = self.window.as_ref() else { return };
         if !window.accepts(&ctx.state.ui, x, y) {
             return;
         }
-        if let Some(Hit::Knob(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p)) {
+        if let Some(Hit::Knob(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p))
+            && self.enabled(id)
+        {
             self.knob = Some(id);
             return;
         }
@@ -104,7 +122,7 @@ impl Wired {
         }
     }
 
-    pub(super) fn hover(&mut self, x: i32, y: i32) {
+    pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         if let (Some((dx, dy)), Some(window)) = (self.drag, self.window.as_mut()) {
             window.origin = (x - dx, y - dy);
         }
@@ -118,6 +136,7 @@ impl Wired {
         if let Some(menu) = self.mode_menu.as_mut() {
             menu.window.hover(x, y, false);
         }
+        self.picker_hover(ctx, x, y);
         if let Some(menu) = self.menu_window.as_ref() {
             let hovered = menu.hit(x, y).and_then(|p| item_at(&p));
             if hovered != self.menu.hovered {
@@ -193,7 +212,7 @@ impl Wired {
             });
             return;
         }
-        if self.menu_clicked(ctx, x, y) {
+        if self.menu_clicked(ctx, x, y) || self.picker_click(ctx, x, y) {
             return;
         }
         let Some(window) = self.window.as_ref() else { return };
@@ -201,6 +220,9 @@ impl Wired {
             return;
         }
         let Some(hit) = window.hit(x, y).and_then(|p| Hit::from_path(&p)) else { return };
+        if hit.control().is_some_and(|id| !self.enabled(id)) {
+            return;
+        }
         match hit {
             Hit::Close | Hit::Cancel => self.close(ctx),
             Hit::Menu => {
@@ -225,12 +247,16 @@ impl Wired {
                 }
             }),
             Hit::Check(id, option) => self.with_control(id, |c| {
-                if let Control::Checks(checks) = c {
+                if let Control::Checks(checks) = c
+                    && !checks.is_disabled(option)
+                {
                     let on = checks.get(option);
                     checks.set(option, !on);
                 }
             }),
-            Hit::Input(id) | Hit::Number(id) => self.focus(ctx, id),
+            Hit::Input(id) | Hit::Number(id) | Hit::Value(id) => self.focus(ctx, id),
+            Hit::Picker(id) => self.open_picker(ctx, id, false),
+            Hit::ValueIcon(id) => self.open_picker(ctx, id, true),
             Hit::Left(id) | Hit::Right(id) => {
                 let right = matches!(hit, Hit::Right(_));
                 self.with_control(id, |c| match c {
