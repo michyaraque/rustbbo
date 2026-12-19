@@ -1,0 +1,293 @@
+mod cutscene;
+mod dialog;
+mod inputs;
+mod safety;
+mod views;
+
+use std::collections::HashMap;
+
+use framework::{Manifest, Module, ModuleDef};
+use proto::messages::{UI_CUTSCENE, UI_INPUT_ACCEPTED, UI_KEYBOARD, WiredUiConfiguration, WiredUiInputResult, write_ui_input};
+use proto::wire::Reader;
+use ui::window::Window;
+
+use self::cutscene::{Click as CutsceneClick, Cutscene};
+use self::dialog::Dialog;
+use self::inputs::{Pending, hides_on_local_result, resolves_locally};
+use self::safety::SafetyWarning;
+use crate::host::{Client, Ctx, Event, Frame};
+use crate::windows::WindowPainter;
+
+const NAME: &str = "game_wired_dialogs";
+const LAST_DIALOG_KIND: i16 = UI_KEYBOARD;
+
+fn supported(kind: i16) -> bool {
+    (0..=LAST_DIALOG_KIND).contains(&kind) || kind == UI_CUTSCENE
+}
+
+enum View {
+    Dialog(Box<Dialog>),
+    Cutscene(Box<Cutscene>),
+}
+
+struct Entry {
+    view: View,
+    pending: Pending,
+}
+
+impl Entry {
+    fn window(&self) -> &Window {
+        match &self.view {
+            View::Dialog(d) => &d.window,
+            View::Cutscene(c) => &c.window,
+        }
+    }
+
+    fn window_mut(&mut self) -> &mut Window {
+        match &mut self.view {
+            View::Dialog(d) => &mut d.window,
+            View::Cutscene(c) => &mut c.window,
+        }
+    }
+
+    fn data(&self) -> &WiredUiConfiguration {
+        match &self.view {
+            View::Dialog(d) => &d.data,
+            View::Cutscene(c) => &c.data,
+        }
+    }
+
+    fn hide(&mut self) {
+        self.pending.reset();
+        self.window_mut().visible = false;
+    }
+}
+
+#[derive(Default)]
+pub struct WiredDialogs {
+    views: HashMap<i32, Entry>,
+    order: Vec<i32>,
+    requests: i32,
+    warning: Option<SafetyWarning>,
+    acknowledged: bool,
+    drag: Option<(i32, (i32, i32))>,
+    screen: (i32, i32),
+}
+
+impl ModuleDef<Client> for WiredDialogs {
+    const MANIFEST: Manifest = Manifest::new(NAME)
+        .views(views::VIEWS)
+        .describe("Wired dialogs, cutscenes and the wired UI safety warning")
+        .deps(&["game_wired"])
+        .autoload(47)
+        .layer(152)
+        .packets(&["WiredUiShow", "WiredUiHide", "WiredUiInputResult"]);
+}
+
+impl WiredDialogs {
+    fn warn(&mut self, ctx: &mut Ctx) {
+        if self.acknowledged || self.warning.is_some() {
+            return;
+        }
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let screen = ctx.state.screen.size();
+        self.warning = Some(SafetyWarning::new(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen));
+    }
+
+    fn show(&mut self, ctx: &mut Ctx, data: WiredUiConfiguration) {
+        if !supported(data.kind) || data.kind == UI_KEYBOARD {
+            return;
+        }
+        self.warn(ctx);
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let (ui, texts) = (&boot.content.ui, &boot.gamedata.texts);
+        let screen = ctx.state.screen.size();
+        let furni = data.furni_id;
+        let entry = self.views.entry(furni).or_insert_with(|| Entry {
+            view: if data.kind == UI_CUTSCENE { View::Cutscene(Box::new(Cutscene::new(ui))) } else { View::Dialog(Box::new(Dialog::new(ui))) },
+            pending: Pending::for_kind(data.kind),
+        });
+        entry.pending.reset();
+        match &mut entry.view {
+            View::Dialog(d) => d.show(ui, texts, &mut ctx.state.text, data, screen),
+            View::Cutscene(c) => c.show(ui, texts, &mut ctx.state.text, data, screen),
+        }
+        self.order.retain(|f| *f != furni);
+        self.order.push(furni);
+    }
+
+    fn input(&mut self, ctx: &mut Ctx, furni: i32, input: &str, value: &str) {
+        let Some(entry) = self.views.get_mut(&furni) else { return };
+        self.requests += 1;
+        let request = self.requests;
+        if !entry.pending.begin(entry.window().visible, request) {
+            return;
+        }
+        ctx.send("WiredUiInput", |w| write_ui_input(w, furni, request, input, value));
+        let (kind, prefix) = (entry.data().kind, entry.data().input_prefix());
+        if resolves_locally(kind, &prefix, input, &ctx.state.wired_environment.ui_inputs) {
+            if entry.pending.finish(request, true) {
+                entry.hide();
+            }
+            if hides_on_local_result(kind, input) {
+                entry.hide();
+            }
+        }
+    }
+
+    fn result(&mut self, r: WiredUiInputResult) {
+        let Some(entry) = self.views.get_mut(&r.furni_id) else { return };
+        if entry.pending.finish(r.request_id, r.result == UI_INPUT_ACCEPTED) {
+            entry.hide();
+        }
+    }
+
+    fn clear(&mut self) {
+        self.views.clear();
+        self.order.clear();
+        self.warning = None;
+        self.drag = None;
+    }
+
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        if let Some(w) = self.warning.as_ref() {
+            if let Some(path) = w.window.hit(x, y)
+                && w.acknowledged(&path)
+            {
+                self.acknowledged = true;
+                self.warning = None;
+            }
+            return true;
+        }
+        let Some(&furni) = self.order.iter().rev().find(|f| self.views.get(f).is_some_and(|e| e.window().visible && e.window().accepts(&ctx.state.ui, x, y))) else {
+            return false;
+        };
+        let Some(path) = self.views.get(&furni).and_then(|e| e.window().hit(x, y)) else { return true };
+        let action = match &self.views[&furni].view {
+            View::Dialog(d) => d.clicked(&path).map(|input| (input.to_string(), None)),
+            View::Cutscene(c) => c.clicked(&path).map(|click| match click {
+                CutsceneClick::Option(i) => (c.data.option_input_name(i), None),
+                CutsceneClick::Previous => (String::new(), Some(-1)),
+                CutsceneClick::Next => (String::new(), Some(1)),
+            }),
+        };
+        match action {
+            Some((_, Some(step))) => self.turn_page(ctx, furni, step),
+            Some((input, None)) => self.input(ctx, furni, &input, ""),
+            None => {}
+        }
+        true
+    }
+
+    fn turn_page(&mut self, ctx: &mut Ctx, furni: i32, step: i32) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let screen = ctx.state.screen.size();
+        let Some(entry) = self.views.get_mut(&furni) else { return };
+        if !entry.pending.idle() {
+            return;
+        }
+        if let View::Cutscene(c) = &mut entry.view {
+            c.page = c.page.saturating_add_signed(step as isize);
+            c.layout(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen);
+        }
+    }
+}
+
+impl Module<Client> for WiredDialogs {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        match name {
+            "WiredUiShow" => {
+                if let Ok(data) = WiredUiConfiguration::parse(r) {
+                    self.show(ctx, data);
+                }
+            }
+            "WiredUiHide" => {
+                if let Ok(furni) = r.int()
+                    && let Some(entry) = self.views.get_mut(&furni)
+                {
+                    entry.hide();
+                }
+            }
+            "WiredUiInputResult" => {
+                if let Ok(result) = WiredUiInputResult::parse(r) {
+                    self.result(result);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        match *event {
+            Event::WiredSafetyWarning => self.warn(ctx),
+            Event::Click { x, y } => {
+                self.click(ctx, x as i32, y as i32);
+            }
+            Event::Press { x, y } => {
+                let (px, py) = (x as i32, y as i32);
+                let dialog = self.order.iter().rev().copied().find(|f| {
+                    self.views.get(f).is_some_and(|e| matches!(e.view, View::Dialog(_)) && e.window().visible && e.window().accepts(&ctx.state.ui, px, py))
+                });
+                if let Some(furni) = dialog
+                    && let Some(e) = self.views.get(&furni)
+                    && e.window().drag_handle(px, py)
+                {
+                    self.drag = Some((furni, (px - e.window().origin.0, py - e.window().origin.1)));
+                }
+            }
+            Event::Release { .. } => self.drag = None,
+            Event::Hover { x, y } => {
+                let (px, py) = (x as i32, y as i32);
+                if let Some((furni, (dx, dy))) = self.drag
+                    && let Some(e) = self.views.get_mut(&furni)
+                {
+                    e.window_mut().origin = (px - dx, py - dy);
+                }
+                for e in self.views.values_mut().filter(|e| e.window().visible) {
+                    e.window_mut().hover(px, py, false);
+                }
+                if let Some(w) = self.warning.as_mut() {
+                    w.window.hover(px, py, false);
+                }
+            }
+            Event::RoomLeft => self.clear(),
+            _ => {}
+        }
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if let (Some(w), Some(boot)) = (self.warning.as_mut(), ctx.state.boot.as_ref()) {
+            w.tick(&boot.gamedata.texts, dt);
+        }
+        let screen = ctx.state.screen.size();
+        if screen != self.screen {
+            self.screen = screen;
+            let Some(boot) = ctx.state.boot.clone() else { return };
+            for e in self.views.values_mut() {
+                if let View::Cutscene(c) = &mut e.view
+                    && c.window.visible
+                {
+                    c.layout(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen);
+                }
+            }
+            if let Some(w) = self.warning.as_mut() {
+                crate::modal::fit(&mut w.window, screen);
+            }
+        }
+    }
+
+    fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let state = &mut *ctx.state;
+        let Some(boot) = state.boot.as_ref() else { return };
+        for furni in &self.order {
+            if let Some(e) = self.views.get_mut(furni)
+                && e.window().visible
+            {
+                WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(e.window_mut(), &mut state.ui);
+            }
+        }
+        if let Some(w) = self.warning.as_mut() {
+            WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut w.window, &mut state.ui);
+        }
+    }
+}

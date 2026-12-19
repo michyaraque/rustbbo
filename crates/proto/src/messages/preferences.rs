@@ -88,6 +88,7 @@ pub struct AccountPreferences {
     pub chat_size: i32,
     pub chat: ChatPreferences,
     pub online_indicator: OnlineIndicator,
+    pub keyboard_layout: i32,
 }
 
 pub fn parse_account_preferences(r: &mut Reader) -> WireResult<AccountPreferences> {
@@ -111,6 +112,7 @@ pub fn parse_account_preferences(r: &mut Reader) -> WireResult<AccountPreference
     let bubble_width = if more(r) { BubbleWidth::from_wire(r.int()?) } else { BubbleWidth::Normal };
     let scroll_speed = if more(r) { ScrollSpeed::from_wire(r.int()?) } else { ScrollSpeed::Normal };
     let online_indicator = if more(r) { OnlineIndicator::from_wire(r.int()?) } else { OnlineIndicator::Everyone };
+    let keyboard_layout = if more(r) { r.int()? } else { 0 };
     Ok(AccountPreferences {
         ui_volume,
         furni_volume,
@@ -124,6 +126,7 @@ pub fn parse_account_preferences(r: &mut Reader) -> WireResult<AccountPreference
         chat_size,
         chat: ChatPreferences { mode, bubble_width, scroll_speed },
         online_indicator,
+        keyboard_layout,
     })
 }
 
@@ -158,7 +161,7 @@ mod tests {
     fn full_preferences_read_chat_and_online_indicator() {
         let b = body(|w| {
             head(w);
-            w.bool(true).str("volter").int(2).int(1).int(2).int(0).int(2);
+            w.bool(true).str("volter").int(2).int(1).int(2).int(0).int(2).int(1).int(80);
         });
         let p = parse_account_preferences(&mut Reader::new(&b)).unwrap();
         assert_eq!(p.wired.ui_style, "volter");
@@ -169,6 +172,7 @@ mod tests {
             ChatPreferences { mode: ChatMode::LineByLine, bubble_width: BubbleWidth::Thin, scroll_speed: ScrollSpeed::Fast }
         );
         assert_eq!(p.online_indicator, OnlineIndicator::Nobody);
+        assert_eq!(p.keyboard_layout, 1);
     }
 
     #[test]

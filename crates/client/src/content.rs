@@ -207,6 +207,13 @@ pub struct WiredStyleLayouts {
     pub ubuntu: Layout,
 }
 
+pub struct WiredUiLayouts {
+    pub dialog: Layout,
+    pub keyboard: Layout,
+    pub cutscene: Layout,
+    pub safety_warning: Layout,
+}
+
 pub struct AchievementLayouts {
     pub window: Layout,
     pub category: Layout,
@@ -368,6 +375,7 @@ pub struct UiContent {
     pub font_cell: Layout,
     pub achievements: AchievementLayouts,
     pub wired_styles: WiredStyleLayouts,
+    pub wired_ui: WiredUiLayouts,
     pub wired_value_icons: Layout,
     pub wired_menu: crate::layouts::WiredMenuLayouts,
     pub friend_list: FriendListLayouts,
@@ -533,6 +541,12 @@ impl UiContent {
             ubuntu: parse(10, "wired_style_ubuntu_xml")?,
         };
         let wired_value_icons = parse(10, "value_or_variable_input_icons_xml")?;
+        let wired_ui = WiredUiLayouts {
+            dialog: parse(10, "wired_ui_dialog_xml")?,
+            keyboard: parse(10, "wired_ui_keyboard_xml")?,
+            cutscene: parse(10, "wired_ui_cutscene_xml")?,
+            safety_warning: parse(10, "wired_ui_safety_warning_xml")?,
+        };
         let wired_menu = crate::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
         let friend_list = FriendListLayouts {
             window: parse(11, "main_window_xml")?,
@@ -631,6 +645,7 @@ impl UiContent {
             font_cell,
             achievements,
             wired_styles,
+            wired_ui,
             wired_value_icons,
             wired_menu,
             friend_list,

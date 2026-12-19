@@ -7,6 +7,7 @@ pub struct Preferences {
     pub camera_follow_disabled: bool,
     pub online_indicator: OnlineIndicator,
     pub wired: WiredPreferences,
+    pub keyboard_layout: i32,
     pub avatar_actions_collapsed: bool,
 }
 
@@ -17,5 +18,6 @@ impl Preferences {
         self.camera_follow_disabled = p.room_camera_follow_disabled;
         self.online_indicator = p.online_indicator;
         self.wired = p.wired.clone();
+        self.keyboard_layout = p.keyboard_layout;
     }
 }
