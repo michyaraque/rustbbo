@@ -14,6 +14,7 @@ pub trait Sink {
     fn send(&mut self, name: &str, body: impl FnOnce(&mut Writer)) -> Result<(), String>;
 }
 
+pub const OVERLAYS: &str = "demo.overlays";
 const STACK_STEP: f64 = 0.5;
 pub const MODEL: &str = "xxxxxxxxxxxxx\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxx0000000000\rxxxx000000000\rxxxx000000000\rxxxx000000000\rxxxx111100000\rxxxx222200000\rxxxx222200000\rxxxxxxxxxxxxx\r";
 pub(super) const DOOR: (i32, i32) = (3, 5);
@@ -100,6 +101,7 @@ pub struct DemoRoom {
     pub(super) wall: Vec<(i32, String, String)>,
     pub(super) wired: super::wired::DemoWired,
     label: FurnitureLabel,
+    pub(super) overlays: bool,
     me: (i32, i32),
     facing: i32,
     posture: Posture,
@@ -148,8 +150,9 @@ impl DemoRoom {
                 text: "-- DEMO --\r'Wired label'\r\rLabels keep the line breaks of the client that wrote them and wrap long lines at the bubble's widest size.\rdemo.example/labels/a-very-long-address-without-any-spaces".into(),
                 bubble_color: LABEL_DEFAULT_COLOR,
                 visibility: LABEL_VISIBILITY_EVERYONE,
-                always_open: true,
+                always_open: false,
             },
+            overlays: false,
             stock,
             wall,
             wired,
@@ -284,6 +287,15 @@ impl DemoRoom {
         change(&mut self.label);
         let update = proto::messages::FurnitureLabelsUpdate { added_or_updated: vec![LabelEntry::Label(self.label.clone())], removed: vec![] };
         out.send("FurnitureLabelsAndRegionsUpdate", |w| update.write(w))
+    }
+
+    pub fn with_overlays(mut self, shown: bool) -> Self {
+        self.overlays = shown;
+        self.label.always_open = shown;
+        for f in self.furni.iter_mut().filter(|f| matches!(f.stuff, super::special::Stuff::HighScore { .. })) {
+            f.state = if shown { "1" } else { "0" }.into();
+        }
+        self
     }
 
     pub fn stacked(mut self, layers: usize) -> Self {

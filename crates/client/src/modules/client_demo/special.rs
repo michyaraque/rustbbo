@@ -45,7 +45,7 @@ const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("roombg_color", 12, 3, 2, "1", Stuff::Ints(&[1, 140, 200, 90])),
     ("bottle", 11, 2, 2, "3", Stuff::Legacy),
     ("conf_area_hide", 10, 8, 0, "0", Stuff::Ints(&[0, 9, 7, 2, 2, 0, 0, 0])),
-    ("highscore_classic*3", 10, 4, 2, "1", Stuff::HighScore { score_type: 2, clear_type: 2, entries: HIGH_SCORES }),
+    ("highscore_classic*3", 10, 4, 2, "0", Stuff::HighScore { score_type: 2, clear_type: 2, entries: HIGH_SCORES }),
 ];
 
 const HIGH_SCORES: &[(i32, &[&str])] = &[(1250, &["Alma"]), (980, &["Nico", "Vera"]), (640, &["Demo"])];
