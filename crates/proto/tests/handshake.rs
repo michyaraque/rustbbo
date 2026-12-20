@@ -69,7 +69,7 @@ fn read_plain(bytes: &[u8]) -> Frame {
 fn full_handshake_with_rc4_both_ways() {
     let protocol = Protocol::from_json(&format!(
         r#"{{"format":2,"release":{{"major":1,"build":"1_fixture-js-a"}},
-           "handshake":{{"subprotocol":"fixture-sub","client_type":"FLASH34","capabilities":["cap"],"rsa_modulus":["{N}"]}},
+           "handshake":{{"subprotocol":"fixture-sub","client_type":"FLASH34","capabilities":["cap_one","cap_two"],"rsa_modulus":["{N}"]}},
            "outgoing":{{"ClientHello":4000,"InitDiffieHandshake":2401,"CompleteDiffieHandshake":3663,"VersionCheck":327,
              "UniqueID":1298,"SSOTicket":3426,"Pong":522,"InfoRetrieve":1671,"EventLog":37,"GetFurnitureAliases":1627,
              "MoveAvatar":878}},
@@ -98,7 +98,10 @@ fn full_handshake_with_rc4_both_ways() {
     assert_eq!(r.str().unwrap(), "1_fixture-js-a");
     assert_eq!(r.str().unwrap(), "FLASH34");
     assert_eq!((r.int().unwrap(), r.int().unwrap()), (8, 4));
-    assert_eq!(r.remaining(), 0, "text capabilities are filtered out like the reference client");
+    assert_eq!(r.int().unwrap(), 2);
+    assert_eq!(r.str().unwrap(), "cap_one");
+    assert_eq!(r.str().unwrap(), "cap_two");
+    assert_eq!(r.remaining(), 0);
     assert_eq!(read_plain(&s.poll_transmit().unwrap()).id, 2401);
 
     s.compose("MoveAvatar", |w| {

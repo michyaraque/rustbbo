@@ -5,7 +5,7 @@ use std::time::Instant;
 use num_bigint::BigUint;
 
 use crate::crypto::{CryptoError, DiffieHellman, Random, Rc4, RsaKey, hex_decode, hex_encode, parse_decimal};
-use crate::protocol::{Capability, Protocol};
+use crate::protocol::Protocol;
 use crate::wire::{Deframer, Frame, WireError, Writer};
 
 #[derive(Debug, Clone, Default)]
@@ -164,12 +164,10 @@ impl Session {
         let hello = self.protocol.hello.clone();
         self.compose("ClientHello", |w| {
             w.str(&hello.release).str(&hello.kind).int(PLATFORM_HTML).int(DEVICE_DESKTOP);
-            let numeric: Vec<i32> =
-                hello.capabilities.iter().filter_map(|c| if let Capability::Int(i) = c { Some(*i) } else { None }).collect();
-            if !numeric.is_empty() {
-                w.int(numeric.len() as i32);
-                for i in numeric {
-                    w.int(i);
+            if !hello.capabilities.is_empty() {
+                w.int(hello.capabilities.len() as i32);
+                for capability in &hello.capabilities {
+                    w.str(capability);
                 }
             }
         })?;

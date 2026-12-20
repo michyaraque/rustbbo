@@ -6,17 +6,11 @@ use serde::Deserialize;
 
 pub const FORMAT: u32 = 2;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Capability {
-    Text(String),
-    Int(i32),
-}
-
 #[derive(Debug, Clone)]
 pub struct Hello {
     pub release: String,
     pub kind: String,
-    pub capabilities: Vec<Capability>,
+    pub capabilities: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -113,7 +107,7 @@ impl Protocol {
         Ok(Self {
             events: file.incoming.iter().map(|(name, &id)| (id, intern(name))).collect(),
             composers: file.outgoing.iter().map(|(name, &id)| (intern(name), id)).collect(),
-            hello: Hello { release: file.release.build, kind: handshake.client_type, capabilities: handshake.capabilities.into_iter().map(Capability::Text).collect() },
+            hello: Hello { release: file.release.build, kind: handshake.client_type, capabilities: handshake.capabilities },
             subprotocol,
             key: Some(key),
         })
@@ -163,7 +157,7 @@ mod tests {
         assert_eq!(p.composer_id("GetGroupBadges"), Some(959));
         assert_eq!(p.hello.release, "1_fixture-js-a");
         assert_eq!(p.hello.kind, "FLASH34");
-        assert_eq!(p.hello.capabilities, vec![Capability::Text("cap_one".into()), Capability::Text("cap_two".into())]);
+        assert_eq!(p.hello.capabilities, vec!["cap_one".to_string(), "cap_two".to_string()]);
         assert_eq!(p.subprotocol, "fixture-sub");
         assert_eq!(p.key.as_deref(), Some("AB12CD34"));
         assert!(p.exchange_enabled());

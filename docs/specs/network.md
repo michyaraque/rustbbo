@@ -10,7 +10,7 @@
 Big-endian. String = u16 byte length + UTF-8. Bool = 1 byte (non-zero true). Long = i64 BE. Frame = i32 len (bytes after len) + i16 id + body; reject len < 2 or > 262144.
 
 ## Handshake
-1. C→S ClientHello (unencrypted): str release, str type ("FLASH34"), int 8 (HTML), int 4 (desktop), then if capabilities non-empty: int count + items (strings as str, ints as int).
+1. C→S ClientHello (unencrypted): str release, str type ("FLASH34"), int 8 (HTML), int 4 (desktop), then if capabilities non-empty: int count + one str per capability (only non-empty strings are kept; anything else is dropped).
 2. If key non-empty: C→S InitDiffieHandshake (empty). Else go to 6 in plaintext.
 3. S→C InitDiffieHandshake: str encPrime, str encGenerator. Each hex → RSA public verify (PKCS#1 type 1, e=65537) → UTF-8 decimal → BigInt. Require p>2, g<p.
 4. Private key: up to 10 tries of 30 random bytes (0..254) as hex; pub = g^priv mod p decimal; stop at first with ≥64 digits, else keep longest. C→S CompleteDiffieHandshake: str lowercase hex of RSA encrypt PKCS#1 type 2 of ASCII decimal pub.
