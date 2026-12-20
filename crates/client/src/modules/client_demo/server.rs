@@ -361,7 +361,7 @@ fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !notices::command(&mut out, &text)? {
+                    if !notices::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

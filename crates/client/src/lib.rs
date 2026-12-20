@@ -40,6 +40,7 @@ pub mod pet_layouts;
 pub mod placeholders;
 pub mod placement;
 pub mod portrait;
+pub mod rich_html;
 pub mod room_preview;
 pub mod shapes;
 pub mod social;
