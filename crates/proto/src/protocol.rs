@@ -19,7 +19,7 @@ pub struct Protocol {
     composers: AHashMap<&'static str, u16>,
     pub hello: Hello,
     pub subprotocol: String,
-    pub key: Option<String>,
+    pub key: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -109,7 +109,7 @@ impl Protocol {
             composers: file.outgoing.iter().map(|(name, &id)| (intern(name), id)).collect(),
             hello: Hello { release: file.release.build, kind: handshake.client_type, capabilities: handshake.capabilities },
             subprotocol,
-            key: Some(key),
+            key,
         })
     }
 
@@ -130,7 +130,7 @@ impl Protocol {
     }
 
     pub fn exchange_enabled(&self) -> bool {
-        self.key.as_deref().is_some_and(|k| !k.is_empty())
+        !self.key.is_empty()
     }
 }
 
@@ -159,7 +159,7 @@ mod tests {
         assert_eq!(p.hello.kind, "FLASH34");
         assert_eq!(p.hello.capabilities, vec!["cap_one".to_string(), "cap_two".to_string()]);
         assert_eq!(p.subprotocol, "fixture-sub");
-        assert_eq!(p.key.as_deref(), Some("AB12CD34"));
+        assert_eq!(p.key, "AB12CD34");
         assert!(p.exchange_enabled());
         assert!(std::ptr::eq(intern("Users"), p.event_name(3154).unwrap()));
     }

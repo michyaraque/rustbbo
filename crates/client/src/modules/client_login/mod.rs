@@ -107,7 +107,7 @@ impl Module<Client> for Login {
             Ok(booted) => {
                 let mut protocol = booted.protocol;
                 if ctx.state.settings.demo {
-                    protocol.key = Some(String::new());
+                    protocol.key = String::new();
                 }
                 for include in &booted.content.includes {
                     match crate::engine::assets::decode_parts(include.name, &include.json, include.png.clone()) {

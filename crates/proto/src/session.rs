@@ -172,7 +172,7 @@ impl Session {
             }
         })?;
         if self.protocol.exchange_enabled() {
-            self.rsa = Some(RsaKey::from_hex_modulus(self.protocol.key.as_deref().unwrap_or_default())?);
+            self.rsa = Some(RsaKey::from_hex_modulus(&self.protocol.key)?);
             self.state = State::AwaitingPrime;
             self.compose("InitDiffieHandshake", |_| {})
         } else {
