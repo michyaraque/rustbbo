@@ -4,11 +4,11 @@ use ui::window::Window;
 
 use super::model::{Album, Entry, Naming, PopupMode, SetModel};
 use super::progress::ProgressBar;
-use crate::activity_points::CurrencyIcons;
+use crate::session::activity_points::CurrencyIcons;
 use crate::habbicons::store::Revisions;
 use crate::habbicons::{ImageKey, Source, Variant, placed_quad, solid_quad};
 use crate::host::{Boot, Frame, State};
-use crate::localization::Params;
+use crate::content::localization::Params;
 use crate::windows::{WindowPainter, autosize, disable_section};
 
 const ITEMLIST: &str = "_ITEMLIST";

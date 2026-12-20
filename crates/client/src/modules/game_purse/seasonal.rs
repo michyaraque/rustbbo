@@ -3,7 +3,7 @@ use ui::animation::easing;
 use ui::layout::Node;
 use ui::window::Window;
 
-use crate::activity_points::{self, icon_style, seasonal_colors};
+use crate::session::activity_points::{self, icon_style, seasonal_colors};
 
 const ENABLED: &str = "seasonalcurrencyindicator.enabled";
 const ACTIVE: &str = "seasonalcurrencyindicator.active";

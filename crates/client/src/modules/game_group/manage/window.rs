@@ -8,7 +8,7 @@ use super::editor_view;
 use super::pictures::Pictures;
 use super::view::{self, Texts};
 use crate::content::UiContent;
-use crate::dropdown::{DropPopup, populate};
+use crate::windows::dropdown::{DropPopup, populate};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
 
 pub const NAME_FIELD: &str = "name_txt";

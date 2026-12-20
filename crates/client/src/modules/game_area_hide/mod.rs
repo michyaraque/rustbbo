@@ -4,7 +4,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 
 use self::view::{AUTO_SAVE, AreaHideData, AreaHideWindow, Click};
-use crate::area_selection::Highlight;
+use crate::scene::area_selection::Highlight;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
 

@@ -5,8 +5,8 @@ use room::furni::Layer;
 
 use super::holder::{Entity, Holder, Texture};
 use crate::engine::assets::{AssetStore, Decoded};
-use crate::stacked_additions::StackBounds;
-use crate::view::Painter;
+use crate::scene::stacked_additions::StackBounds;
+use crate::scene::painter::Painter;
 
 const FURNI_STACK_GAP: i32 = 4;
 const LARGE_STACK_BOTTOM_Y: i32 = -86;

@@ -1,7 +1,7 @@
 use proto::messages::PaidNameChangeOffer;
 
 use super::texts::Texts;
-use crate::wallet::Wallet;
+use crate::session::wallet::Wallet;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Requirement {

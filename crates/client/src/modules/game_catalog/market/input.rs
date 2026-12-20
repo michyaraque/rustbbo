@@ -7,7 +7,7 @@ use super::public;
 use super::{
     MAX_FIELD, MIN_FIELD, Market, OWN_SEARCH_FIELD, PRIVATE_SEARCH_FIELD, SEARCH_FIELD, Widget, emit_confirm, env, focus,
 };
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{ConfirmAction, Ctx, Focus};
 
 const PRICE_LENGTH: usize = 10;

@@ -3,7 +3,7 @@ use std::hash::{Hash, Hasher};
 use ahash::{AHashMap, AHasher};
 use render::{ComposeKind, Composite, DrawList, OuterGlow, Quad, Region, Renderer, TexRect};
 
-use crate::wired_effects::EffectTarget;
+use crate::wired::effects::EffectTarget;
 
 pub const PENDING_PAGE: u16 = u16::MAX - 1;
 

@@ -11,7 +11,7 @@ use super::scroll::{STEP, TextScroll};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
-use crate::rich_html::{Fonts, base_style};
+use crate::windows::rich_html::{Fonts, base_style};
 use crate::windows::WindowPainter;
 
 pub const CONTENT: &str = "content";

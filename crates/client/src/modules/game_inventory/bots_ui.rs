@@ -4,7 +4,7 @@ use render::Quad;
 use super::Inventory;
 use super::view::{BOT_PREFIX, Category, Phase, Thumb};
 use crate::host::{Ctx, Placement};
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 
 const GRID: &str = "grid";
 const PREVIEW_IMAGE: &str = "preview_image";

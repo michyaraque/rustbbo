@@ -6,7 +6,7 @@ use ui::window::Window;
 use super::{NAME, texts};
 use crate::content::UiContent;
 use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 const FIELD: &str = "welcome_name";
 const CONTENT: &str = "_CONTENT";

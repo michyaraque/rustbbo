@@ -29,7 +29,7 @@ use self::results::{Rendering, apply_hotel_view_defaults, is_open};
 use self::search::{SearchCache, SearchHistory};
 use self::thumbnails::{CAMERA_PERK, ThumbnailSource};
 use self::view::NavigatorView;
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use ui::window::Window;
 

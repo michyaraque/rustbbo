@@ -293,7 +293,7 @@ impl super::Inventory {
                 self.trading.icons.remove(&key);
             }
             let Some(kind) = kind else { continue };
-            crate::group_badge::ensure(ctx, &guild.badge);
+            crate::imaging::group_badge::ensure(ctx, &guild.badge);
             let mut quads = Vec::new();
             let color = assets::gamedata::color_index(&kind.classname);
             self.images.icon_with(

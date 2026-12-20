@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::price::{Price, fill_price};
-use crate::activity_points::CurrencyIcons;
+use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
 
 pub const IMAGE_SLOT: &str = "product_image";

@@ -49,7 +49,7 @@ impl Background {
     pub fn draw(&mut self, out: &mut DrawList, assets: &mut AssetStore, white: TexRect, (w, h): (f32, f32), now: f64) {
         if self.height != h as u32 {
             self.height = h as u32;
-            self.bands = crate::shapes::bands(self.height, TOP, BOTTOM);
+            self.bands = crate::windows::shapes::bands(self.height, TOP, BOTTOM);
         }
         for &(y, band, colour) in &self.bands {
             out.push(Quad::sprite(white, 0.0, y, false).scaled(w, band).tint(colour, 255));

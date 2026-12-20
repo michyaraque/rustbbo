@@ -5,10 +5,10 @@ use ui::window::Window;
 
 use super::categories::Category;
 use super::controller::Controller;
-use crate::activity_points::icon_style;
+use crate::session::activity_points::icon_style;
 use super::progress::{ProgressBar, attach};
 use crate::content::AchievementLayouts;
-use crate::badges::{badge_description, badge_name, split_level};
+use crate::session::badges::{badge_description, badge_name, split_level};
 use crate::modules::game_inventory::badges_view::badge_url;
 
 pub const ACHIEVEMENT_COLUMNS: usize = 6;

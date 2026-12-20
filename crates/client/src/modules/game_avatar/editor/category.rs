@@ -315,7 +315,7 @@ impl CategoryData {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::figure_container::{CHEST, HAIR};
+    use crate::imaging::figure_container::{CHEST, HAIR};
 
     const DATA: &str = r#"{"figuredata":{"colors":{"palette":[
         {"id":1,"color":[{"id":10,"index":1,"club":0,"selectable":1,"content":"FFCB98"},{"id":11,"index":0,"club":2,"selectable":1,"content":"AA0000"},{"id":12,"index":2,"club":0,"selectable":0,"content":"00AA00"}]},

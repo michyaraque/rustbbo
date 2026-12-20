@@ -6,7 +6,7 @@ use proto::messages::{
 use proto::wire::Reader;
 
 use crate::host::{Client, Ctx, Event, Me};
-use crate::notification::{Notification, NotificationStyle};
+use crate::session::notification::{Notification, NotificationStyle};
 
 const MAX_FONT_MODE: i32 = 4;
 

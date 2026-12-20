@@ -5,15 +5,15 @@ use avatar::kind;
 use proto::messages::BubbleWidth;
 use render::{Blend, Clip, DrawList, Quad, TexRect};
 
-pub mod markup;
+use crate::chat::markup;
 
 use self::markup::{Look, Piece};
 use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::Compositions;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::portrait::{Faces, face_crop};
-use crate::view::nine_slice;
+use crate::imaging::portrait::{Faces, face_crop};
+use crate::scene::painter::nine_slice;
 
 const POINTER_LEFT: i32 = 28;
 const POINTER_RIGHT: i32 = 15;

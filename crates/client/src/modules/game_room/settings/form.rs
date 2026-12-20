@@ -5,7 +5,7 @@ use ui::window::Window;
 
 use super::room::{Navigation, hide_children};
 use super::save::{Field, FormValues, Tab, moderation_key, moderation_levels, tag_text, thickness_index, visitor_options};
-use crate::dropdown::{self, Menus};
+use crate::windows::dropdown::{self, Menus};
 
 const CONTENT: &str = "content_container";
 const PASSWORD_CONTAINER: &str = "password_container";

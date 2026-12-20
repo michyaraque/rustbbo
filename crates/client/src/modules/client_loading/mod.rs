@@ -8,7 +8,7 @@ use self::motion::Motion;
 use crate::engine::assets::Decoded;
 use crate::engine::text::{FontFace, Style};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::shapes;
+use crate::windows::shapes;
 
 const LOGO: &[u8] = include_bytes!("../../../branding/logo.png");
 const LOGO_KEY: &str = "loading_logo";

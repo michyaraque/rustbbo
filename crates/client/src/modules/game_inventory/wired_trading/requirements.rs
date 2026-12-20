@@ -10,7 +10,7 @@ use super::model::WiredTradingModel;
 use super::view::Texts;
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
-use crate::rich_html::RichText;
+use crate::windows::rich_html::RichText;
 
 pub const BUBBLE: &str = "trade_requirements_bubble";
 pub const BUTTON: &str = "requirements_button";

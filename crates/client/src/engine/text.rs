@@ -176,7 +176,7 @@ pub struct TextCache {
     caret_reset: f64,
     pub caret_visible: bool,
     pub white: TexRect,
-    pub field: crate::editing::FieldState,
+    pub field: crate::windows::editing::FieldState,
 }
 
 impl Default for TextCache {

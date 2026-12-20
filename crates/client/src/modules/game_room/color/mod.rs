@@ -11,7 +11,7 @@ use self::hsl::{Transitioner, WHITE, multiply_rounded};
 use room::color::hsl_to_rgb;
 use self::dimmer::{DimmerState, DimmerWidget};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::view::RoomColors;
+use crate::scene::painter::RoomColors;
 
 const BACKGROUND_COLOR_LOGIC: &str = "furniture_background_color";
 const DIMMER_LOGIC: &str = "furniture_roomdimmer";

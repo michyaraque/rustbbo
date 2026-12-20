@@ -7,14 +7,14 @@ use render::{Blend, ColorMatrix, ComposeKind, Filter, Quad};
 use room::wired_effect::Look as WiredLook;
 
 use crate::engine::compose::{CompositeKey, Compositions, Purpose};
-use crate::wired_effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
+use crate::wired::effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
 
 use super::Unit;
 use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
-use crate::portrait::StoreSource;
-use crate::view::Painter;
+use crate::imaging::portrait::StoreSource;
+use crate::scene::painter::Painter;
 use assets::gamedata::Gamedata;
 
 const FRAME_MS: f64 = 82.0;
@@ -147,7 +147,7 @@ impl AvatarPainter<'_> {
         let count = parts.len();
         let ghost = composer.tint().filter(|t| t.ink == GHOST_INK).map(|_| GREEN_TO_ALPHA);
         let wired = sprite_filter(None, &self.wired.highlight);
-        let filter = with_ghost(if self.holder { Some(crate::holder_highlight::before_existing(wired)) } else { wired }, ghost);
+        let filter = with_ghost(if self.holder { Some(crate::scene::holder_highlight::before_existing(wired)) } else { wired }, ghost);
         let composed = self.wired.alpha_multiplier != 1.0 || filter.is_some();
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();

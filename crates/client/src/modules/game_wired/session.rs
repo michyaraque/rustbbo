@@ -9,7 +9,7 @@ use super::frame_menu::{FrameMenu, MenuAction};
 use super::{ConfirmDialog, ERROR_TITLE, NAME, UpdateMode, Wired, alert, toast};
 use crate::host::{Ctx, Event};
 use crate::modules::game_wired::menu::MenuLink;
-use crate::wired_variables::{Answer, Listener};
+use crate::modules::game_wired::variables::{Answer, Listener};
 
 const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;
@@ -72,7 +72,7 @@ impl Wired {
             }
             Answer::Later(request) => {
                 if let Some(request) = request {
-                    crate::wired_variables::send(ctx, request);
+                    crate::modules::game_wired::variables::send(ctx, request);
                 }
                 self.pending = Some((def, name));
             }
@@ -111,7 +111,7 @@ impl Wired {
         let can_write = self.can_write(ctx);
         let erase = def.kind() == WiredKind::Action && def.code == RESET_ACTION_CODE;
         self.menu = FrameMenu::new(erase);
-        let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
+        let context_visible = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, CONTEXT_VISIBLE));
         let timezones = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(TIMEZONES)).unwrap_or_default();
         let last_timezone = self.last_timezone.clone();
         let darken_levels = ctx
@@ -120,7 +120,7 @@ impl Wired {
             .as_ref()
             .and_then(|b| b.gamedata.variables.get(DARKEN_LEVELS))
             .unwrap_or_else(|| DEFAULT_DARKEN_LEVELS.to_string());
-        let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
+        let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
         let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style);

@@ -1,3 +1,4 @@
+pub mod badge_glow;
 mod badge_glows;
 mod bot_view;
 mod furni;

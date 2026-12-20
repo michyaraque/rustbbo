@@ -203,7 +203,7 @@ impl SsoTokenView {
         let input_y = l.y + l.input;
         if focused {
             let ring = (left - FOCUS_RING, input_y - FOCUS_RING, inner_width() + FOCUS_RING * 2.0, INPUT_HEIGHT + FOCUS_RING * 2.0);
-            crate::shapes::outline(out, white, ring, FOCUS_RING, FOCUS_COLOR, FOCUS_ALPHA);
+            crate::windows::shapes::outline(out, white, ring, FOCUS_RING, FOCUS_COLOR, FOCUS_ALPHA);
         }
         if let Some(tex) = assets.peek_image(INPUT_FIELD.key) {
             INPUT_SLICES.draw(out, tex, left, input_y, inner_width(), INPUT_HEIGHT);

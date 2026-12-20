@@ -9,7 +9,7 @@ use proto::messages::{AvatarEffectActivated, AvatarEffectAdded, parse_avatar_eff
 use proto::wire::{Reader, WireResult};
 
 use self::widget::{Click, EffectsWidget};
-use crate::avatar_effects::Outgoing;
+use crate::modules::game_avatar::avatar_effects::Outgoing;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 

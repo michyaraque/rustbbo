@@ -10,7 +10,7 @@ use room::scene::{WallLocation, WallSpot};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
 use crate::modules::game_furni::actions::STICKIE_LOGIC;
-use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
+use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 struct Item {
     spot: WallLocation,
@@ -26,7 +26,7 @@ pub struct WallItems {
     layers: Vec<Layer>,
     glow: GlowScratch,
     last_frame: i64,
-    images: crate::furni_image::FurniImages,
+    images: crate::imaging::furni_image::FurniImages,
     mover: Vec<render::Quad>,
 }
 
@@ -239,15 +239,15 @@ impl Module<Client> for WallItems {
             let Some((sx, sy, depth)) = location.and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
-            let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
+            let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             if faded || state.area_selection.look_through() {
                 self.layers.clear();
                 self.layers.extend_from_slice(item.visual.layers());
                 if faded {
-                    crate::placement::fade(&mut self.layers);
+                    crate::scene::placement::fade(&mut self.layers);
                 } else {
-                    crate::placement::look_through(&mut self.layers);
+                    crate::scene::placement::look_through(&mut self.layers);
                 }
                 frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
                 continue;
@@ -265,7 +265,7 @@ impl Module<Client> for WallItems {
         let look = FurniState::new(spot.direction(), 0, color_index(&kind.classname));
         self.layers.clear();
         self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
-        crate::placement::fade(&mut self.layers);
+        crate::scene::placement::fade(&mut self.layers);
         frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
     }
 }

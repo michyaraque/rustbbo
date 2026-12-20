@@ -7,7 +7,7 @@ use ui::window::{Context, Window};
 
 use super::pet_view;
 use crate::host::{Ctx, Event, Frame};
-use crate::pet_image::{PetImages, PetLook, pet_figure};
+use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
 use crate::windows::WindowPainter;
 
 const DISABLE_SECONDS: f64 = 1.1;

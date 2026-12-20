@@ -1,4 +1,4 @@
-use crate::builders_club::{BuilderInsert, InsertSource};
+use crate::session::builders_club::{BuilderInsert, InsertSource};
 use crate::host::{Ctx, Event, Placement};
 
 const PLACEMENT_PAGE_ID: i32 = -1;

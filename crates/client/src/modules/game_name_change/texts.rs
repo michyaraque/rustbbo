@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
 
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 #[derive(Clone)]
 pub struct Texts(pub Arc<Gamedata>);
@@ -27,6 +27,6 @@ impl Texts {
     }
 
     pub fn activity_point_name(&self, kind: i32) -> String {
-        crate::activity_points::name(kind, &self.0)
+        crate::session::activity_points::name(kind, &self.0)
     }
 }

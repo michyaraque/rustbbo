@@ -14,8 +14,8 @@ use ui::window::Window;
 use self::dialog::{AMOUNT_INPUT, Click, IMAGE_SLOT, Limits, OfferDialog, PRICE_INPUT, RECIPIENT_MENU, SEARCH_INPUT};
 use self::rules::{DEFAULT_BULK_LIMIT, Recipient};
 use super::{Inventory, NAME};
-use crate::dropdown::DropPopup;
-use crate::furni_image::FurniLook;
+use crate::windows::dropdown::DropPopup;
+use crate::imaging::furni_image::FurniLook;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
 
@@ -275,11 +275,11 @@ impl Inventory {
         let currency = texts.get("catalog.marketplace.offer.credits").unwrap_or_default();
         let mut text = texts.get(key).unwrap_or_else(|| key.to_string());
         if amount > 1 {
-            text = crate::localization::fill(&text, "amount", &amount.to_string());
-            text = crate::localization::fill(&text, "total", &(revenue * amount).to_string());
+            text = crate::content::localization::fill(&text, "amount", &amount.to_string());
+            text = crate::content::localization::fill(&text, "total", &(revenue * amount).to_string());
         }
         for (param, value) in [("furniname", name.as_str()), ("price", &shown.to_string()), ("currency", &currency)] {
-            text = crate::localization::fill(&text, param, value);
+            text = crate::content::localization::fill(&text, param, value);
         }
         if let Some(r) = &recipient {
             text = format!("{text}\n\n{}", dialog::offered_to(texts, &r.name));

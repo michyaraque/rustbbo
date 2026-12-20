@@ -1,3 +1,4 @@
+pub mod furni_labels;
 pub mod actions;
 pub mod branding;
 pub mod context_menu;
@@ -24,10 +25,10 @@ use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, pushable};
 use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
-use crate::furni_image::FurniImages;
+use crate::imaging::furni_image::FurniImages;
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
-use crate::furni_labels::LabelLogic;
-use crate::wired_effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
+use crate::modules::game_furni::furni_labels::LabelLogic;
+use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 use room::planes::FloorHole;
 
 const FLOOR_HOLE: &str = "furniture_floor_hole";
@@ -448,7 +449,7 @@ impl Module<Client> for FurniLayer {
         badges.sort();
         badges.dedup();
         for code in badges {
-            crate::group_badge::ensure(ctx, &code);
+            crate::imaging::group_badge::ensure(ctx, &code);
         }
         let ctx_time_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
@@ -470,7 +471,7 @@ impl Module<Client> for FurniLayer {
                 continue;
             }
             let image = if f.visual.guild().is_some() {
-                crate::group_badge::furni_image(&mut state.assets, &state.social, &mut f.visual)
+                crate::imaging::group_badge::furni_image(&mut state.assets, &state.social, &mut f.visual)
             } else {
                 branding::branded_image(&mut state.assets, &mut f.visual)
             };
@@ -513,21 +514,21 @@ impl Module<Client> for FurniLayer {
             f.visual.set_invisible_hidden(hidden);
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
-            let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
+            let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             match faded {
                 Some(false) => continue,
                 Some(true) => {
                     self.layers.clear();
                     self.layers.extend_from_slice(f.visual.layers());
-                    crate::placement::fade(&mut self.layers);
+                    crate::scene::placement::fade(&mut self.layers);
                     frame.painter.draw_layers(sheet, image, at, depth, &self.layers, None, filter.as_ref());
                     continue;
                 }
                 None if see_through => {
                     self.layers.clear();
                     self.layers.extend_from_slice(f.visual.layers());
-                    crate::placement::look_through(&mut self.layers);
+                    crate::scene::placement::look_through(&mut self.layers);
                     frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
                 }
                 None => frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref()),
@@ -554,7 +555,7 @@ impl Module<Client> for FurniLayer {
             let look = FurniState::new(ghost.direction, 0, color_index(&kind.classname));
             self.layers.clear();
             self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
-            crate::placement::fade(&mut self.layers);
+            crate::scene::placement::fade(&mut self.layers);
             frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.layers, None);
         }
         let mut high_scores = std::mem::take(&mut self.high_scores);

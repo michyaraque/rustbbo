@@ -13,7 +13,7 @@ use super::pages::Direction;
 use super::{Env, FAILED_TOPIC, OPEN, SOLD, emit_confirm, not_enough_credits, row};
 use crate::engine::text::TextCache;
 use crate::host::{AlertKind, ConfirmAction, Ctx};
-use crate::layouts::MarketplaceLayouts;
+use crate::content::layouts::MarketplaceLayouts;
 use crate::modules::game_catalog::product::alert;
 
 const HOLDER: &str = "marketPlacePrivateWidget";

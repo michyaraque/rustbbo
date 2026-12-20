@@ -15,9 +15,9 @@ use ui::layout::localize;
 use self::model::{Context, Conversations, EntryKind, Item, Me, NO_CONVERSATION, Outgoing};
 use self::view::{Click, Content, MessengerView, SEPARATOR, Texts, bubble_slot, head_slot};
 use crate::host::{Client, Ctx, Event, Focus, Frame, MessengerAction};
-use crate::localization::Params;
-use crate::notification::HelpRequest;
-use crate::portrait::Faces;
+use crate::content::localization::Params;
+use crate::session::notification::HelpRequest;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_messenger";

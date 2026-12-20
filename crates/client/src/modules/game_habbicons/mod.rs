@@ -13,12 +13,12 @@ use self::hub::{HubAction, HubView};
 use self::loader::Loader;
 use self::model::{Entry, SetModel};
 use self::purchase::{PurchaseAction, PurchaseView};
-use crate::activity_points::flag;
+use crate::session::activity_points::flag;
 use crate::habbicons::sections::{display_name, localized};
 use crate::habbicons::{ENABLED, ImageKey, LINK_PREFIX, library};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::localization::Params;
-use crate::notification::{Notification, NotificationIcon, NotificationStyle};
+use crate::content::localization::Params;
+use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
 const NAME: &str = "game_habbicons";
 const NEW_HABBICON: &str = "notification.new.habbicon";
@@ -159,7 +159,7 @@ impl HabbiconsModule {
             return;
         }
         let texts = texts(ctx);
-        let icons = crate::activity_points::CurrencyIcons::new(boot.gamedata.clone());
+        let icons = crate::session::activity_points::CurrencyIcons::new(boot.gamedata.clone());
         let layout = &boot.content.ui.habbicons.purchase;
         let store = &ctx.state.habbicons.store;
         let mut view = match target {

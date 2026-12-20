@@ -10,7 +10,7 @@ use render::{DrawList, TexRect};
 use ui::edit::{Editor, FieldLayout, Key, Modifiers as EditModifiers, Outcome, Rules, Selection};
 
 use crate::content::ClientContent;
-use crate::editing::FieldId;
+use crate::windows::editing::FieldId;
 use crate::engine::assets::AssetStore;
 use crate::engine::net::Endpoint;
 use crate::engine::pick::{Hit, Target};
@@ -20,8 +20,8 @@ use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_room::RoomView;
 use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
-use crate::notification::{HelpRequest, Notification};
-use crate::view::Painter;
+use crate::session::notification::{HelpRequest, Notification};
+use crate::scene::painter::Painter;
 
 pub struct Client;
 
@@ -171,7 +171,7 @@ pub enum ConfirmAction {
     GroupManageAlertClosed,
     BuildersClubPlacement,
     ClaimIncomeReward(i8),
-    DownloadTranslation(crate::translation::Pair),
+    DownloadTranslation(crate::modules::game_chat::translate::engine::Pair),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -316,17 +316,17 @@ pub struct State {
     pub me: Option<Me>,
     pub furni: FurniRegistry,
     pub furni_filters: FurniFilters,
-    pub holder_highlights: crate::holder_highlight::HolderHighlights,
-    pub wired_effects: crate::wired_effects::WiredEffects,
+    pub holder_highlights: crate::scene::holder_highlight::HolderHighlights,
+    pub wired_effects: crate::wired::effects::WiredEffects,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_style: crate::modules::game_wired::style::StyleKind,
     pub compositions: crate::engine::compose::Compositions,
-    pub furni_labels: crate::furni_labels::FurniLabels,
-    pub area_selection: crate::area_selection::AreaSelection,
+    pub furni_labels: crate::modules::game_furni::furni_labels::FurniLabels,
+    pub area_selection: crate::scene::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
     pub placing_unit: Option<PlacingUnit>,
-    pub social: crate::social::Social,
+    pub social: crate::session::social::Social,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
     pub loading: Loading,
@@ -335,22 +335,22 @@ pub struct State {
     pub hover_tile: Option<(i32, i32)>,
     pub hover_wall: Option<room::scene::WallSpot>,
     pub pointer_captured: bool,
-    pub extensions: crate::extensions::Extensions,
+    pub extensions: crate::engine::extensions::Extensions,
     pub sound: SoundStatus,
     pub preferences: Preferences,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
-    pub wallet: crate::wallet::Wallet,
-    pub unseen: crate::unseen::UnseenItems,
+    pub wallet: crate::session::wallet::Wallet,
+    pub unseen: crate::session::unseen::UnseenItems,
     pub habbicons: crate::habbicons::Habbicons,
-    pub stacked_additions: crate::stacked_additions::StackedAdditions,
-    pub chat_block: crate::chat_block::ChatBlock,
+    pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
+    pub chat_block: crate::chat::block::ChatBlock,
     pub exit: Option<Exit>,
-    pub leaderboard_edit: Option<crate::leaderboard_edit::LeaderboardEdit>,
-    pub wired_variables: crate::wired_variables::Synchronizer,
-    pub wired_variable_history: crate::wired_varpick::History,
-    pub avatar_effects: crate::avatar_effects::AvatarEffects,
-    pub builders_club: crate::builders_club::BuildersClub,
-    pub translation: crate::translation::Translation,
+    pub leaderboard_edit: Option<crate::modules::game_wired::leaderboard_edit::LeaderboardEdit>,
+    pub wired_variables: crate::modules::game_wired::variables::Synchronizer,
+    pub wired_variable_history: crate::modules::game_wired::varpick::History,
+    pub avatar_effects: crate::modules::game_avatar::avatar_effects::AvatarEffects,
+    pub builders_club: crate::session::builders_club::BuildersClub,
+    pub translation: crate::modules::game_chat::translate::engine::Translation,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

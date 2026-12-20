@@ -2,7 +2,7 @@ use assets::gamedata::{Gamedata, Variables};
 use ui::layout::Node;
 use ui::window::Window;
 
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 const EMBED_SRC: &str = "navigator.embed.src";
 const EMBED_DIRECT: &str = "embed_src_direct_txt";

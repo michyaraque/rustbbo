@@ -1,3 +1,8 @@
+pub mod browser;
+pub mod extensions;
+pub mod input;
+pub mod keybinds;
+
 use std::time::Instant;
 pub mod assets;
 pub mod compose;
@@ -14,7 +19,7 @@ use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer};
 
 use self::assets::AssetStore;
-use crate::editing::{FieldId, FieldMemory};
+use crate::windows::editing::{FieldId, FieldMemory};
 use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
 use ui::edit::Selection;
 use net::{NetEvent, Transport};
@@ -169,8 +174,8 @@ impl Engine {
         }
     }
 
-    pub fn perform(&mut self, action: crate::keybinds::Action) {
-        use crate::keybinds::Action;
+    pub fn perform(&mut self, action: crate::engine::keybinds::Action) {
+        use crate::engine::keybinds::Action;
         match action {
             Action::Cancel => self.cancel(),
             Action::Submit => match self.state.focus.clone() {
@@ -321,7 +326,7 @@ impl Engine {
                     self.emit(Event::Authenticated { account_id });
                 }
                 Pumped::Notice(Notice::MachineId(id)) => {
-                    crate::identity::remember_machine_id(self.state.settings.cache_dir.as_deref(), &id)
+                    crate::modules::client_login::identity::remember_machine_id(self.state.settings.cache_dir.as_deref(), &id)
                 }
                 Pumped::Notice(Notice::Disconnected { reason }) => {
                     log::warn!("server disconnect reason {reason}: {}", proto::session::disconnect_reason(reason).unwrap_or_default());

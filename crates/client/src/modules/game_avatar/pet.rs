@@ -1,5 +1,5 @@
 use crate::engine::compose::Compositions;
-use crate::wired_effects::{EffectTarget, GlowScratch, GlowTarget, sprite_filter};
+use crate::wired::effects::{EffectTarget, GlowScratch, GlowTarget, sprite_filter};
 use room::wired_effect::Look as WiredLook;
 use std::fmt::Write;
 use std::hash::{BuildHasher, Hasher};
@@ -10,8 +10,8 @@ use room::pet::{POSTURE_DEFAULT, PetObject, PetVisualization};
 
 use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
-use crate::pet_image::KEY_PREFIX;
-use crate::view::Painter;
+use crate::imaging::pet_image::KEY_PREFIX;
+use crate::scene::painter::Painter;
 
 use super::SpriteBounds;
 
@@ -88,7 +88,7 @@ impl PetPainter<'_> {
         pet.visualization.set_wired_look(wired);
         pet.visualization.update(name, &loaded.library, &pet.object, self.scale, time_ms);
         let filter = sprite_filter(None, &pet.visualization.wired_look().highlight);
-        let filter = if self.holder { Some(crate::holder_highlight::after_existing(filter)) } else { filter };
+        let filter = if self.holder { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
         let base = loaded.sheet;
         let mut bounds = None;
         let body = pet.visualization.body_sprites().len();

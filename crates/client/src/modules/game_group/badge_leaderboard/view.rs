@@ -104,7 +104,7 @@ impl View {
     }
 
     pub fn set_menu(&mut self, options: Vec<String>, selection: usize) {
-        crate::dropdown::populate(&mut self.window, MENU, options, selection as i32);
+        crate::windows::dropdown::populate(&mut self.window, MENU, options, selection as i32);
     }
 
     pub fn set_pager(&mut self, previous: bool, next: bool) {

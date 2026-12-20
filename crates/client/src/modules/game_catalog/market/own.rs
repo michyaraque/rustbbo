@@ -5,7 +5,7 @@ use ui::window::Window;
 
 use super::offer::MarketOffer;
 use super::{EXPIRED, Env, OPEN, SOLD, row};
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 pub const LIST: &str = "item_list";
 pub const ROW_PREFIX: &str = "market_own_";
@@ -93,7 +93,7 @@ impl OwnWidget {
         window.caption(SEARCH_INPUT, "");
         Self::update_search_ui(window);
         let items = CATEGORIES.iter().map(|(key, fallback)| texts.get(key).unwrap_or_else(|| fallback.to_string())).collect();
-        crate::dropdown::populate(window, CATEGORY_MENU, items, category_index(OPEN) as i32);
+        crate::windows::dropdown::populate(window, CATEGORY_MENU, items, category_index(OPEN) as i32);
         widget.select_category(window, texts, OPEN);
         Some(widget)
     }

@@ -12,9 +12,9 @@ use super::images::BadgeImages;
 use super::profile_view::{self as view, Action, BADGE_SLOTS, DEFAULT_FIGURE, Header, RELATIONSHIPS};
 use super::view::Texts;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Frame};
-use crate::badges::{Details, Rarity, badge_description, badge_name, format_owner_count, rarity_label_key, rarity_tag_color, shows_owner_count};
+use crate::session::badges::{Details, Rarity, badge_description, badge_name, format_owner_count, rarity_label_key, rarity_tag_color, shows_owner_count};
 use crate::modules::game_messenger::time::friendly_key;
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const TRACKING_CATEGORY: &str = "HabboGroups";
@@ -394,9 +394,9 @@ impl Profile {
         let details = Details {
             name: badge_name(lookup, &badge.code),
             description: badge_description(lookup, &badge.code),
-            rarity: Some(Rarity { label: texts.with(crate::badges::RARITY_BADGE, &[("rarity", &rarity)]), color: rarity_tag_color(badge.rarity, uncommon) }),
+            rarity: Some(Rarity { label: texts.with(crate::session::badges::RARITY_BADGE, &[("rarity", &rarity)]), color: rarity_tag_color(badge.rarity, uncommon) }),
             owners: shows_owner_count(badge.owner_count)
-                .then(|| texts.with(crate::badges::OWNER_COUNT, &[("count", &format_owner_count(badge.owner_count))])),
+                .then(|| texts.with(crate::session::badges::OWNER_COUNT, &[("count", &format_owner_count(badge.owner_count))])),
         };
         self.hovered = Some(Hovered { slot, window: view::badge_details(&boot.content.ui.groups, &details), placed: false });
     }
@@ -477,7 +477,7 @@ impl Profile {
         if let (Some(hovered), Some(rect)) = (self.hovered.as_mut(), badge_rect) {
             if !hovered.placed {
                 crate::windows::autosize(&mut hovered.window, ui, painter.text);
-                crate::badges::fit_details(&mut hovered.window);
+                crate::session::badges::fit_details(&mut hovered.window);
                 hovered.placed = true;
             }
             let h = hovered.window.root.rect.h;

@@ -14,7 +14,7 @@ use self::view::Texts;
 use super::trading::view::{Side, TradeClick};
 use super::{Group, Inventory};
 use crate::host::{Alert, AlertKind, Ctx, Event};
-use crate::rich_html::RichText;
+use crate::windows::rich_html::RichText;
 
 pub const PACKETS: [&str; 4] = ["WiredTradeInitiate", "WiredTradeItemsUpdate", "WiredTradeCancelled", "WiredTradeCompleted"];
 const EXTERNAL_IMAGE: &str = "external_image";

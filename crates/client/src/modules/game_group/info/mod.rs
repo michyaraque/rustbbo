@@ -9,7 +9,7 @@ mod room_info;
 pub(crate) mod view;
 mod views;
 
-use crate::extensions::{Extension, Extensions};
+use crate::engine::extensions::{Extension, Extensions};
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
@@ -28,7 +28,7 @@ use self::profile::Profile;
 use self::room_info::RoomGroupInfo;
 use self::view::Texts;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 use crate::windows::{WindowPainter, drop_list};
 
 const NAME: &str = "game_group_info";
@@ -519,7 +519,7 @@ impl Groups {
 
     fn pick_type(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(popup) = self.search.menu.take() else { return false };
-        if let Some(index) = crate::dropdown::picked(&popup, x, y) {
+        if let Some(index) = crate::windows::dropdown::picked(&popup, x, y) {
             self.search.selection = index;
             let caption = self
                 .members

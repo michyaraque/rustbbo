@@ -2,7 +2,7 @@ use super::form::{Control, ControlId, Form};
 use super::hit::Hit;
 use super::{NAME, Wired};
 use crate::host::{Ctx, Focus};
-use crate::wired_varpick::{PickerEvent, VariablePicker};
+use crate::modules::game_wired::varpick::{PickerEvent, VariablePicker};
 
 pub(super) const SEARCH: &str = "search";
 

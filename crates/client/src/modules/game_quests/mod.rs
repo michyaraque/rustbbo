@@ -22,7 +22,7 @@ use self::list::{ListClick, Quest, QuestsList};
 use self::locale::Locale;
 use self::panel::Drag;
 use self::tracker::{MORE_INFO_REGION, QuestTracker, TrackerRequest};
-use crate::extensions::{Extension, Extensions};
+use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, ProgressionItem};
 use crate::windows::{self, WindowPainter};
 

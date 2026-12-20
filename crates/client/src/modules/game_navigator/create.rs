@@ -4,8 +4,8 @@ use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
 use ui::window::Window;
 
-use crate::dropdown::{Menus, populate};
-use crate::field_errors::{self, Originals};
+use crate::windows::dropdown::{Menus, populate};
+use crate::windows::field_errors::{self, Originals};
 
 pub const NAME_INPUT: &str = "room_name_input";
 pub const DESC_INPUT: &str = "room_desc_input";

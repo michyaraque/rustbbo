@@ -2,7 +2,7 @@ use std::hash::{Hash, Hasher};
 
 use ui::edit::{Editor, FieldLayout, Restrict, Rules, Selection, Unit};
 
-use crate::input::{DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP};
+use crate::engine::input::{DOUBLE_CLICK_MS, DOUBLE_CLICK_SLOP};
 
 const PENDING_FRAMES: u8 = 2;
 const MULTI_CLICKS: u32 = 3;

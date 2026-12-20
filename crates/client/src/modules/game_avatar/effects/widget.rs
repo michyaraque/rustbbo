@@ -2,8 +2,8 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::row::{RowView, row_kind};
-use crate::avatar_effects::{AvatarEffects, Effect};
-use crate::layouts::EffectsLayouts;
+use crate::modules::game_avatar::avatar_effects::{AvatarEffects, Effect};
+use crate::content::layouts::EffectsLayouts;
 
 const LIST: &str = "list";
 const ITEMLIST: &str = "_ITEMLIST";

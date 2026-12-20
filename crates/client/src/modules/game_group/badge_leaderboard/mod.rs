@@ -15,8 +15,8 @@ use self::data::{DataServer, Page};
 use self::rules::Request;
 use self::view::{Action, MENU, OWN_SLOT, View};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::localization::fill;
-use crate::portrait::{Faces, face_crop};
+use crate::content::localization::fill;
+use crate::imaging::portrait::{Faces, face_crop};
 use crate::windows::{WindowPainter, drop_list};
 
 const UNCOMMON_ENABLED: &str = "badge_rarity.uncommon";
@@ -165,7 +165,7 @@ impl BadgeLeaderboard {
 
     fn pick(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(popup) = self.menu.take() else { return false };
-        let picked = crate::dropdown::picked(&popup, x, y);
+        let picked = crate::windows::dropdown::picked(&popup, x, y);
         if let Some(index) = picked {
             let (kind, rarity) = rules::from_dropdown(index, uncommon(ctx));
             self.show(ctx, Request { kind, rarity, page: 0 });

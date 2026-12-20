@@ -268,7 +268,7 @@ impl Module<Client> for WiredDialogs {
                 }
             }
             if let Some(w) = self.warning.as_mut() {
-                crate::modal::fit(&mut w.window, screen);
+                crate::windows::modal::fit(&mut w.window, screen);
             }
         }
     }

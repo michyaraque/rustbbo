@@ -14,12 +14,12 @@ pub struct SafetyWarning {
 
 impl SafetyWarning {
     pub fn new(ui: &UiContent, texts: &Variables, cache: &mut TextCache, screen: (i32, i32)) -> Self {
-        let mut window = crate::modal::window(ui.wired_ui.safety_warning.root.clone());
+        let mut window = crate::windows::modal::window(ui.wired_ui.safety_warning.root.clone());
         if let Some(close) = window.root.find_tag_mut("close") {
             close.visible = false;
         }
         crate::windows::autosize(&mut window, ui, cache);
-        let dialog = crate::modal::dialog_mut(&mut window).expect("modal dialog");
+        let dialog = crate::windows::modal::dialog_mut(&mut window).expect("modal dialog");
         let text_bottom = dialog.find("warning_text").map_or(0, |n| n.rect.y + n.rect.h);
         let note_bottom = match dialog.find_mut("session_note") {
             Some(n) => {
@@ -39,7 +39,7 @@ impl SafetyWarning {
         let (w, h) = (dialog.rect.w, dialog.rect.h + button_bottom + BUTTON_GAP - content_h);
         dialog.resize(w, h);
         window.arrange();
-        crate::modal::fit(&mut window, screen);
+        crate::windows::modal::fit(&mut window, screen);
         window.caption(ACKNOWLEDGE, texts.get("wired.ui.safety.acknowledge").unwrap_or_default());
         Self { window }
     }

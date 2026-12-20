@@ -146,8 +146,8 @@ impl View {
         let known = paging.total_known() && paging.total_count() > 0;
         let page = paging.client_page() + 1;
         let pager = text(PAGE).unwrap_or_else(|| PAGE_DEFAULT.into());
-        let pager = crate::localization::fill(
-            &crate::localization::fill(&pager, "page", &page.to_string()),
+        let pager = crate::content::localization::fill(
+            &crate::content::localization::fill(&pager, "page", &page.to_string()),
             "pages",
             &paging.page_count().to_string(),
         );

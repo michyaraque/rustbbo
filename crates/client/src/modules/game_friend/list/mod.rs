@@ -23,8 +23,8 @@ use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, FriendListAction, MessengerAction};
-use crate::localization::Params;
-use crate::portrait::{FaceIcon, Faces, LIST_FACE_SIZE};
+use crate::content::localization::Params;
+use crate::imaging::portrait::{FaceIcon, Faces, LIST_FACE_SIZE};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_friend_list";

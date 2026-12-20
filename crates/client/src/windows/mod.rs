@@ -1,3 +1,11 @@
+pub mod dropdown;
+pub mod editing;
+pub mod field_errors;
+pub mod modal;
+pub mod placeholders;
+pub mod rich_html;
+pub mod shapes;
+
 use std::hash::{Hash, Hasher};
 
 use ahash::AHasher;
@@ -30,7 +38,7 @@ pub struct WindowPainter<'a> {
     pub out: &'a mut DrawList,
     pub bitmaps: &'a [(&'a str, &'a [Quad])],
     pub content: &'a [Quad],
-    holes: crate::placeholders::Holes,
+    holes: crate::windows::placeholders::Holes,
     placeholders: bool,
 }
 
@@ -475,7 +483,7 @@ impl<'a> WindowPainter<'a> {
                     Command::Bitmap { name, dest, effect } => {
                         if let Some(&(_, quads)) = self.bitmaps.iter().find(|(n, _)| *n == name) {
                             if quads.iter().any(|q| q.tex.page == crate::engine::compose::PENDING_PAGE) {
-                                self.holes.dig(self.out, self.text.white, dest, crate::placeholders::key(name));
+                                self.holes.dig(self.out, self.text.white, dest, crate::windows::placeholders::key(name));
                             }
                             for q in quads {
                                 let color = u32::from_be_bytes([0, q.color[0], q.color[1], q.color[2]]);
@@ -492,7 +500,7 @@ impl<'a> WindowPainter<'a> {
                     Command::Image { asset, source, dest, tiled, fit, greyscale, color, effect } => {
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             if !self.assets.is_failed(asset) {
-                                self.holes.dig(self.out, self.text.white, dest, crate::placeholders::key(asset));
+                                self.holes.dig(self.out, self.text.white, dest, crate::windows::placeholders::key(asset));
                             }
                             wanted_images.push(asset.to_string());
                             continue;
@@ -515,7 +523,7 @@ impl<'a> WindowPainter<'a> {
                                 push(self.out, finish(q), color, &effect);
                             }
                         }
-                        self.holes.shown(drawn..self.out.quads.len(), crate::placeholders::key(asset));
+                        self.holes.shown(drawn..self.out.quads.len(), crate::windows::placeholders::key(asset));
                     }
                     Command::Skeleton { rect, line } => self.holes.lines(self.out, self.text.white, rect, line),
                     Command::Fill { rect, color, effect } => {

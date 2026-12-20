@@ -121,7 +121,7 @@ fn run(cache: &Cache, inbox: &Receiver<Job>, outbox: &Sender<Done>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::translation::Language;
+    use crate::modules::game_chat::translate::engine::Language;
 
     #[test]
     fn what_the_user_sends_jumps_the_queue() {

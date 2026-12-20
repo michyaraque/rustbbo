@@ -3,7 +3,7 @@ use ui::layout::Node;
 
 use super::picker::TypePicker;
 use super::table::{Align, Cell, Column, Table, TableEvent, TableRow};
-use crate::wired_variables::{self as vars, TARGET_CONTEXT, TARGET_FURNI, TARGET_GLOBAL, TARGET_USER, TYPE_CUSTOM, TYPE_INTERNAL};
+use crate::modules::game_wired::variables::{self as vars, TARGET_CONTEXT, TARGET_FURNI, TARGET_GLOBAL, TARGET_USER, TYPE_CUSTOM, TYPE_INTERNAL};
 use super::{Env, disable, set_caption};
 
 const POLL_MS: f64 = 500.0;

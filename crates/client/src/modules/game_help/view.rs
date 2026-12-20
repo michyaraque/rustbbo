@@ -86,7 +86,7 @@ pub fn build(layout: &Node, input: &Node, localize: impl Fn(&str) -> String) -> 
             ..Node::default()
         }];
     }
-    let mut window = crate::modal::window(root);
+    let mut window = crate::windows::modal::window(root);
     window.arrange();
     (window, templates)
 }

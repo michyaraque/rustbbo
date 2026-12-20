@@ -4,7 +4,7 @@ use super::heightmap::Pointer;
 use super::import::{self, DATA, ImportClick, ImportExportDialog};
 use super::view::{self, COLORMAP, Click, MOUSE_CAPTURER, WALL_HEIGHT_LIMIT, WALL_SLIDER};
 use super::{FloorPlanEditor, NAME, thickness_setting};
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
 
 const ROW_END: char = '\r';
@@ -125,7 +125,7 @@ impl FloorPlanEditor {
         if let Some(popup) = self.popup.take() {
             let inside = popup.window.contains(x, y);
             if let (Some(index), Some(view)) = (popup.picked(x, y), self.view.as_mut()) {
-                crate::dropdown::Menus::select(view, popup.menu, index);
+                crate::windows::dropdown::Menus::select(view, popup.menu, index);
             }
             if inside {
                 return;

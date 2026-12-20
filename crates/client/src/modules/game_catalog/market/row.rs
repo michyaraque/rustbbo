@@ -2,7 +2,7 @@ use assets::gamedata::Variables;
 use ui::layout::Node;
 
 use super::offer::MarketOffer;
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 const USED_COLOR: &str = "0xcc0000";
 const UNUSED_COLOR: &str = "0x1e9b39";

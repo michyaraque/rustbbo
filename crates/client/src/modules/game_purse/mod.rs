@@ -6,11 +6,11 @@ use proto::wire::Reader;
 use ui::window::Window;
 
 use self::seasonal::{FIRST_SLOT, SeasonalIndicator};
-use crate::activity_points::{DIAMONDS, diamonds_enabled};
-use crate::extensions::{Extension, Extensions};
+use crate::session::activity_points::{DIAMONDS, diamonds_enabled};
+use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::notification::HelpRequest;
-use crate::wallet::{DUCKETS, Wallet};
+use crate::session::notification::HelpRequest;
+use crate::session::wallet::{DUCKETS, Wallet};
 use crate::windows::WindowPainter;
 
 const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";

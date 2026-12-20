@@ -3,7 +3,7 @@ use render::Quad;
 use super::actions::GuideStatus;
 use crate::content::Bundle;
 use crate::engine::assets::AssetStore;
-use crate::view::Painter;
+use crate::scene::painter::Painter;
 
 const TICK_MS: f64 = 41.0;
 const SMALL_LIMIT: i32 = 48;

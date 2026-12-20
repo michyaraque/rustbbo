@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use client::engine::Engine;
 use client::host::{Event, Exit, Settings};
-use client::keybinds;
+use client::engine::keybinds;
 use client::modules;
 use render::Renderer;
 use winit::application::ApplicationHandler;
@@ -410,7 +410,7 @@ struct App {
     last: Instant,
     due: Instant,
     cursor: (f32, f32),
-    pointer: client::input::PointerInput,
+    pointer: client::engine::input::PointerInput,
     ctrl: bool,
     shortcut: bool,
     cursor_icon: winit::window::CursorIcon,

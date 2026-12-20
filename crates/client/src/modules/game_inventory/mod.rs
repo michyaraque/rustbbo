@@ -27,7 +27,7 @@ use ui::layout::localize;
 use ui::window::Window;
 
 use self::badges::Badges;
-use crate::badges::{badge_description, badge_name, rarity_label_key, rarity_tag_color};
+use crate::session::badges::{badge_description, badge_name, rarity_label_key, rarity_tag_color};
 use self::badges_view::{BadgeDetails, BadgeThumb};
 use self::bots::Bots;
 use self::filter::FurniFilter;
@@ -35,12 +35,12 @@ use self::model::{Group, group};
 use self::pets::Pets;
 use self::trading::session::POST_IT;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
-use crate::furni_image::{FurniImages, FurniLook};
-use crate::placement::PlacementSession;
-use crate::room_preview::{Placement as PreviewPlacement, RoomPreview, Subject};
+use crate::imaging::furni_image::{FurniImages, FurniLook};
+use crate::scene::placement::PlacementSession;
+use crate::scene::preview::{Placement as PreviewPlacement, RoomPreview, Subject};
 use room::furni::GuildData;
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
-use crate::unseen::UnseenCategory;
+use crate::session::unseen::UnseenCategory;
 use crate::windows::{WindowPainter, drop_list};
 
 const NAME: &str = "game_inventory";
@@ -102,7 +102,7 @@ pub struct Inventory {
     placeholders: Vec<(String, Vec<Quad>)>,
     pet_thumbs: AHashMap<i32, Vec<Quad>>,
     pet_assets: AHashMap<i32, Vec<String>>,
-    pet_images: crate::pet_image::PetImages,
+    pet_images: crate::imaging::pet_image::PetImages,
     trading: trading::Trading,
     wired: wired_trading::WiredTrading,
     selling: selling::Selling,
@@ -441,7 +441,7 @@ impl Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let valid =
-            if wall { ctx.state.hover_wall.is_some() } else { crate::placement::floor_ghost(ctx.state).is_some() };
+            if wall { ctx.state.hover_wall.is_some() } else { crate::scene::placement::floor_ghost(ctx.state).is_some() };
         let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
         let (Some(kind), false) = (kind, valid) else { return };
         let (mx, my) = ctx.state.ui.mouse;
@@ -454,7 +454,7 @@ impl Inventory {
 
     fn pick_popup(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some((menu, popup)) = self.popup.take() else { return false };
-        let picked = crate::dropdown::picked(&popup, x, y);
+        let picked = crate::windows::dropdown::picked(&popup, x, y);
         if let Some(index) = picked
             && self.view.as_mut().is_some_and(|v| v.select(menu, index))
         {
@@ -675,7 +675,7 @@ impl Inventory {
             _ => {}
         }
         let Some(Placement::Inventory { item, wall: false, .. }) = ctx.state.placing else { return };
-        let Some(ghost) = crate::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y)) else {
+        let Some(ghost) = crate::scene::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y)) else {
             return;
         };
         ctx.state.placing = None;
@@ -688,7 +688,7 @@ impl Inventory {
     fn draw_images(&mut self, ctx: &mut Ctx) {
         let selected_guild = self.groups.get(self.selected).map(|group| GuildData::from_values(&group.first().data.values));
         if let Some(guild) = selected_guild.as_ref() {
-            crate::group_badge::ensure(ctx, &guild.badge);
+            crate::imaging::group_badge::ensure(ctx, &guild.badge);
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
@@ -700,7 +700,7 @@ impl Inventory {
         for &i in &visible {
             let Some(group) = self.groups.get(i) else { continue };
             let guild = GuildData::from_values(&group.first().data.values);
-            crate::group_badge::ensure(ctx, &guild.badge);
+            crate::imaging::group_badge::ensure(ctx, &guild.badge);
             let key = (group.type_id, group.wall, guild.clone());
             let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) };
             if self.icons.contains_key(&key) {
@@ -752,7 +752,7 @@ impl Inventory {
             let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement };
             let badge = selected_guild
                 .as_ref()
-                .and_then(|guild| crate::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false));
+                .and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false));
             self.room.paint_with_badge(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, badge, &mut self.preview);
         }
     }

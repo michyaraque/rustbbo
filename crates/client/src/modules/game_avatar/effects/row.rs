@@ -1,7 +1,7 @@
 use ui::layout::Node;
 
-use crate::avatar_effects::Effect;
-use crate::layouts::EffectsLayouts;
+use crate::modules::game_avatar::avatar_effects::Effect;
+use crate::content::layouts::EffectsLayouts;
 
 pub const ROW_PREFIX: &str = "effect_row_";
 const DAY: i32 = 3600 * 24;

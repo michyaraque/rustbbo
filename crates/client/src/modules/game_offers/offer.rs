@@ -1,6 +1,6 @@
 use proto::messages::TargetedOfferData;
 
-use crate::wallet::Wallet;
+use crate::session::wallet::Wallet;
 
 const EXPIRATION_MARGIN_SECONDS: f64 = 10.0;
 const MINUTE: i64 = 60;

@@ -3,7 +3,7 @@ use proto::messages::{parse_wired_highlight, parse_wired_transparency, parse_wir
 use proto::wire::{Reader, WireResult};
 
 use crate::host::{Client, Ctx, Event, State};
-use crate::wired_effects::{Change, EffectTarget};
+use crate::wired::effects::{Change, EffectTarget};
 
 #[derive(Default)]
 pub struct WiredEffectsModule;

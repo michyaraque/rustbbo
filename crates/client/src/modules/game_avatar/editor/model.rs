@@ -709,7 +709,7 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::figure_container::{CHEST, HAIR, HEAD};
+    use crate::imaging::figure_container::{CHEST, HAIR, HEAD};
 
     const DATA: &str = r#"{"figuredata":{"colors":{"palette":[
         {"id":1,"color":[{"id":1,"index":0,"club":0,"selectable":1,"content":"FFCB98"},{"id":7,"index":1,"club":0,"selectable":1,"content":"F5DA88"},{"id":8,"index":2,"club":2,"selectable":1,"content":"AA0000"}]},

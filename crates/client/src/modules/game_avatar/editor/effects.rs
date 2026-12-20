@@ -6,7 +6,7 @@ use super::model::Editor;
 use super::figure::NO_EFFECT;
 use super::images::REMOVE_ICON;
 use super::view::PART_PREFIX;
-use crate::avatar_effects::AvatarEffects;
+use crate::modules::game_avatar::avatar_effects::AvatarEffects;
 
 const DAY: i32 = 3600 * 24;
 const BAR_FILL: u32 = 0x20BF20;

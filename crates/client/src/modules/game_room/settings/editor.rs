@@ -27,7 +27,7 @@ pub enum SettingsClick {
 }
 
 pub fn classify(form: &SettingsForm, path: &[String]) -> Option<SettingsClick> {
-    use crate::dropdown::Menus;
+    use crate::windows::dropdown::Menus;
     if let Some(menu) = form.menu_at(path) {
         return Some(SettingsClick::Menu(menu));
     }
@@ -141,7 +141,7 @@ pub struct Editor {
     pub form: SettingsForm,
     pub lists: UserLists,
     pub saved_flat: i32,
-    pub errors: crate::field_errors::Originals,
+    pub errors: crate::windows::field_errors::Originals,
     pub dirty: bool,
 }
 
@@ -155,11 +155,11 @@ impl Editor {
     }
 
     pub fn clear_errors(&mut self) {
-        crate::field_errors::clear(&mut self.form.window.root, &mut self.errors);
+        crate::windows::field_errors::clear(&mut self.form.window.root, &mut self.errors);
     }
 
     pub fn show_error(&mut self, template: &Node, field: Field, message: String, width: i32) {
-        crate::field_errors::display(&mut self.form.window.root, template, field.input(), message, width, &mut self.errors);
+        crate::windows::field_errors::display(&mut self.form.window.root, template, field.input(), message, width, &mut self.errors);
     }
 
     pub fn build_save(&mut self, vip: bool) -> Result<SaveRoomSettings, FieldError> {

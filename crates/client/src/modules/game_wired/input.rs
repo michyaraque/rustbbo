@@ -123,7 +123,7 @@ impl Wired {
             Some(HeaderButton::ViewLogs) => ctx.emit(crate::host::Event::ClientLink("wiredmenu/logs".into())),
             Some(HeaderButton::ApiDocs) => {
                 if let Some(link) = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(API_DOCS_LINK)) {
-                    crate::browser::open(&link);
+                    crate::engine::browser::open(&link);
                 }
             }
             None => {}
@@ -261,7 +261,7 @@ impl Wired {
         if let Some(menu) = self.mode_menu.take() {
             let control = menu.control;
             if menu.window.contains(x, y) {
-                let Some(index) = crate::dropdown::picked(&menu.window, x, y) else {
+                let Some(index) = crate::windows::dropdown::picked(&menu.window, x, y) else {
                     self.collapse_dropdown(control);
                     return;
                 };

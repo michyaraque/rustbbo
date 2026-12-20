@@ -3,8 +3,8 @@ use ui::layout::Node;
 use super::super::super::controls::TextInput;
 use super::super::super::form::{Block, Caption, Control, ControlId, Form, List, Radio, RadioItem, Text, collapsible, section};
 use super::{Def, Logic, Request, p, radio, radio_value, set_radio, usage_info};
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::{History, PickFilter, VariablePicker};
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
 const NAME_LENGTH: usize = 32;
 const NAME_RESTRICT: &str = "a-zA-Z_0-9 ";

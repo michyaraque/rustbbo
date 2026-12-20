@@ -27,9 +27,9 @@ use self::info::{AvatarInfo, Peer, ROOM_CONTROLLER, RoomContext};
 use self::peer::{Action, Flags};
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
-use crate::notification::HelpRequest;
+use crate::session::notification::HelpRequest;
 use crate::windows::WindowPainter;
-use crate::wired_access::inspect_unit_link;
+use crate::wired::access::inspect_unit_link;
 
 const MAX_HAND_ITEM: u32 = 999_999;
 const SIGN_ICONS: [&str; 7] =

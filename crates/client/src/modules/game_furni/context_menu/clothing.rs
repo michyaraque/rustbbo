@@ -1,7 +1,7 @@
 use avatar::figure::{FigureData, SetGender};
 use avatar::kind::PartKind;
 
-use crate::figure_container::{EditorFigure, Gender};
+use crate::imaging::figure_container::{EditorFigure, Gender};
 
 pub const FIGURE_PURCHASABLE_SET: i32 = 23;
 const PENDING_TIMEOUT_MS: f64 = 5000.0;

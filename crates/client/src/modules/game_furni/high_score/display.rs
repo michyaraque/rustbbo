@@ -33,8 +33,8 @@ pub fn fill(window: &mut Window, table: &HighScore, text: impl Fn(&str) -> Strin
     let time = table::is_time(table.score_type);
     let root = &mut window.root;
     if table.clear_type != INVALID && table.score_type != INVALID {
-        let title = crate::localization::fill(&text(CAPTION), "cleartype", &text(&table::clear_type_key(table.clear_type)));
-        let title = crate::localization::fill(&title, "scoretype", &text(&table::score_type_key(table.score_type)));
+        let title = crate::content::localization::fill(&text(CAPTION), "cleartype", &text(&table::clear_type_key(table.clear_type)));
+        let title = crate::content::localization::fill(&title, "scoretype", &text(&table::score_type_key(table.score_type)));
         if let Some(label) = root.find_mut(TITLE).and_then(|t| t.children.first_mut()) {
             label.caption = title;
         }

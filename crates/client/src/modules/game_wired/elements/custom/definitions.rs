@@ -7,8 +7,8 @@ use super::super::super::form::{
 };
 use super::super::super::sources::{self, SourceTypes};
 use super::{Def, Logic, Request, checked, checks, dropdown_value, p, radio, radio_value, set_checked, set_radio, usage_info};
-use crate::wired_variables::{NO_VARIABLE_ID, locale_compare};
-use crate::wired_varpick::{History, PickFilter, VariablePicker};
+use crate::modules::game_wired::variables::{NO_VARIABLE_ID, locale_compare};
+use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
 const NAME_LENGTH: usize = 40;
 const SPLITTER: char = '\t';

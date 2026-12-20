@@ -5,7 +5,7 @@ use super::colors::ColorGrid;
 use super::editor::BadgeEditor;
 use super::layers::{LAYER_COUNT, LayerOptions, grid_part, grid_part_index};
 use super::pictures::{PartPicture, Pictures};
-use crate::layouts::GroupManageLayouts;
+use crate::content::layouts::GroupManageLayouts;
 
 pub const LAYER_PREFIX: &str = "badge_layer_";
 pub const COLOR_PREFIX: &str = "color_";

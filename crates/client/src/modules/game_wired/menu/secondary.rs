@@ -5,12 +5,12 @@ use super::holder::{HolderAction, HolderView, VALUE_INPUT as HOLDER_VALUE};
 use super::logs::{self, LogsAction};
 use super::owners::OwnersAction;
 use super::paged::{Nav, PAGE_INPUT};
-use crate::wired_variables::Listener;
-use crate::wired_varpick::{PickerEvent, VariablePicker};
+use crate::modules::game_wired::variables::Listener;
+use crate::modules::game_wired::varpick::{PickerEvent, VariablePicker};
 use super::{Env, NAME, WiredMenu};
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Ctx, Focus};
-use crate::notification::{Notification, NotificationStyle};
+use crate::session::notification::{Notification, NotificationStyle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Win {

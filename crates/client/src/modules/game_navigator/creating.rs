@@ -1,6 +1,6 @@
 use super::create::{Access, CreateClick, CreateRoomView, CreateTemplates, DESC_INPUT, NAME_INPUT};
 use super::{CLUB_BUY_DISABLED, NAME, Navigator, text};
-use crate::dropdown::{DropPopup, Menus};
+use crate::windows::dropdown::{DropPopup, Menus};
 use crate::host::{Ctx, Focus, Frame};
 use crate::windows::WindowPainter;
 

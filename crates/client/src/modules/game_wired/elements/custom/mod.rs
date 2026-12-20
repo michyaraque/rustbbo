@@ -25,7 +25,7 @@ pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
 use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
-use crate::wired_varpick::History;
+use crate::modules::game_wired::varpick::History;
 
 pub struct Def<'a> {
     pub def: &'a WiredDefinition,
@@ -46,7 +46,7 @@ impl Def<'_> {
     }
 
     pub fn variable(&self, i: usize) -> &str {
-        self.def.variable_ids.get(i).map_or(crate::wired_variables::NO_VARIABLE_ID, String::as_str)
+        self.def.variable_ids.get(i).map_or(crate::modules::game_wired::variables::NO_VARIABLE_ID, String::as_str)
     }
 
     pub fn variables(&self) -> &[proto::messages::WiredVariable] {

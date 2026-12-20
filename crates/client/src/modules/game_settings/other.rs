@@ -4,7 +4,7 @@ use ui::window::Window;
 
 use super::config::Config;
 use super::preferences::Preferences;
-use crate::dropdown::{self, Menus};
+use crate::windows::dropdown::{self, Menus};
 
 pub const ONLINE_INDICATOR: &str = "online_indicator_preference";
 const OPTIONS: &str = "other_settings_options";

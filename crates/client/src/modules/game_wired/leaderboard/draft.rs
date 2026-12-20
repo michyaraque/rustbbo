@@ -1,7 +1,7 @@
 use proto::messages::{LeaderboardDescriptor, LeaderboardVariable};
 
 use super::board::NULL_VARIABLE_ID;
-use crate::leaderboard_edit::LeaderboardDraft;
+use crate::modules::game_wired::leaderboard_edit::LeaderboardDraft;
 
 pub fn descriptor(draft: &LeaderboardDraft) -> LeaderboardDescriptor {
     let choices: Vec<LeaderboardVariable> =

@@ -4,7 +4,7 @@ use ui::window::{Context, Window};
 
 use super::hscroll::{self, HPart, HRange};
 use super::tools::DrawMode;
-use crate::dropdown::Menus;
+use crate::windows::dropdown::Menus;
 
 pub const HEIGHTMAP_BITMAP: &str = "heightmap_bitmap";
 pub const PREVIEW_BITMAP: &str = "preview_bitmap";

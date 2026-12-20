@@ -8,7 +8,7 @@ use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
-use crate::chat_bubble::ChatKind;
+use crate::modules::game_chat::bubble::ChatKind;
 use crate::modules::game_chat::system;
 use proto::wire::Reader;
 use render::DrawList;
@@ -234,7 +234,7 @@ impl Module<Client> for ChatHistory {
             composer: &mut self.composer,
             gamedata: &boot.gamedata,
             compositions: &mut state.compositions,
-            font_scale: crate::chat_bubble::font_scale(state.chat_style.font_mode),
+            font_scale: crate::modules::game_chat::bubble::font_scale(state.chat_style.font_mode),
         };
         painter.measure(&mut self.buffer, &mut self.scratch);
         let bh = self.buffer.total_height();

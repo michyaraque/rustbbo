@@ -3,7 +3,7 @@ use proto::messages::{UI_CONFIRMATION, UI_NOTIFICATION, UI_WARNING, WiredUiConfi
 use ui::window::{Context, Window};
 
 use super::inputs::{CLOSE, PRIMARY, SECONDARY};
-use crate::chat_bubble::markup::{Piece, parse};
+use crate::chat::markup::{Piece, parse};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 

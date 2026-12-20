@@ -14,9 +14,9 @@ use self::store::{MAX_OPEN, Store, cascade, next_index, open_link};
 use super::ClientEnv;
 use super::style::StyleKind;
 use crate::engine::assets::AssetStore;
-use crate::furni_image::FurniImages;
+use crate::imaging::furni_image::FurniImages;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::rich_html::RichText;
+use crate::windows::rich_html::RichText;
 use crate::windows::WindowPainter;
 
 const VAULT_LINK: &str = "habboUI/open/vault";

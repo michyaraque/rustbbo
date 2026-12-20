@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use avatar::figure::FigureEntry;
 
-use crate::chat_bubble::ChatKind;
+use crate::modules::game_chat::bubble::ChatKind;
 
 pub const MAX_HISTORY_ENTRIES: usize = 1000;
 pub const ENTRY_VERTICAL_OVERLAP: i32 = 8;

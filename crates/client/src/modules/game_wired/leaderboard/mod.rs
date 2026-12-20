@@ -22,8 +22,8 @@ use self::board::{Leaderboards, Subscription, resolve_selection};
 use self::overlay::{Body, Overlay};
 use self::view::{Action, View};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::leaderboard_edit::LeaderboardEdit;
-use crate::portrait::{Faces, face_crop};
+use crate::modules::game_wired::leaderboard_edit::LeaderboardEdit;
+use crate::imaging::portrait::{Faces, face_crop};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired_leaderboard";

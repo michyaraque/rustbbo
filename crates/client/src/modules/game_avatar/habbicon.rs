@@ -5,8 +5,8 @@ use crate::habbicons::bitmap::{OUTLINE_THICKNESS, SHADOW_PADDING};
 use crate::habbicons::library::{Library, Runtime, Step};
 use crate::habbicons::sections::seeded_color;
 use crate::habbicons::{ImageKey, Source, Variant};
-use crate::stacked_additions::StackY;
-use crate::view::Painter;
+use crate::scene::stacked_additions::StackY;
+use crate::scene::painter::Painter;
 
 const VISIBLE_MS: f64 = 3000.0;
 const INTRO_MS: f64 = 180.0;

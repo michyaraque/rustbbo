@@ -6,7 +6,7 @@ use super::category::{CategoryData, ItemKind};
 use super::model::{Editor, GridContent, Side};
 use super::parts::{PartsTab, TAB_BOY, TAB_GIRL, Tab, TabImage};
 use super::wardrobe::{collection_colors, collection_text_color};
-use crate::layouts::AvatarEditorLayouts;
+use crate::content::layouts::AvatarEditorLayouts;
 
 const MAIN_CONTENT: &str = "maincontent";
 const CONTENT_AREA: &str = "contentArea";

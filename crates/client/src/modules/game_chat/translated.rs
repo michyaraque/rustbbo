@@ -2,7 +2,7 @@ use assets::image::Rgba;
 use render::Quad;
 
 use crate::engine::assets::{AssetStore, Decoded};
-use crate::translation::{Ticket, Translation};
+use crate::modules::game_chat::translate::engine::{Ticket, Translation};
 
 const ICON_KEY: &str = "chat_translated_icon";
 const ICON: [&str; 9] = [

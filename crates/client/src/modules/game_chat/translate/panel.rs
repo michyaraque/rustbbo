@@ -1,8 +1,8 @@
 use ui::window::Window;
 
 use super::texts::Texts;
-use crate::dropdown::{self, DropPopup, Menus};
-use crate::translation::{Language, Model, Settings, Translation};
+use crate::windows::dropdown::{self, DropPopup, Menus};
+use crate::modules::game_chat::translate::engine::{Language, Model, Settings, Translation};
 
 pub const VIEW: &str = "translate_panel";
 const READ_MENU: &str = "read_language";

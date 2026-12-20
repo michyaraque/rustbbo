@@ -12,8 +12,8 @@ use render::Quad;
 
 use self::bar::{BarState, BottomBar, Features};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
-use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
-use crate::unseen::UnseenCategory;
+use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
+use crate::session::unseen::UnseenCategory;
 use crate::windows::WindowPainter;
 
 const ME_ICON: &str = "icon_me_menu";

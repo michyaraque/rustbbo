@@ -3,7 +3,7 @@ use super::palette::Palette;
 use super::sources::SourceTypes;
 use super::style::{Metrics, StyleKind};
 use super::value::ValueOrVariable;
-use crate::wired_varpick::VariablePicker;
+use crate::modules::game_wired::varpick::VariablePicker;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ControlId(pub usize);

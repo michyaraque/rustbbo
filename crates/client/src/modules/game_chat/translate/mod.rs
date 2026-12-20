@@ -1,4 +1,5 @@
 mod button;
+pub mod engine;
 mod panel;
 mod texts;
 mod views;
@@ -8,10 +9,10 @@ use framework::{Manifest, Module, ModuleDef};
 use self::button::GlobeButton;
 use self::panel::{Click, Panel};
 use self::texts::Texts;
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
-use crate::notification::{Notification, NotificationStyle};
-use crate::translation::Model;
+use crate::session::notification::{Notification, NotificationStyle};
+use crate::modules::game_chat::translate::engine::Model;
 use crate::windows::WindowPainter;
 
 const PANEL_GAP: i32 = 4;

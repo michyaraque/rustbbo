@@ -1,3 +1,8 @@
+pub mod help;
+pub mod layouts;
+pub mod localization;
+pub mod pets;
+
 use ahash::AHashMap;
 use assets::fetch::Http;
 use assets::gamedata::{Gamedata, Variables};
@@ -14,9 +19,9 @@ use ui::paint::Theme;
 use ui::skin::{Descriptions, Skin};
 use ui::text::TextStyles;
 
-pub use crate::chat_skins::{BubbleSkin, ChatSkins, StyleFlags};
+pub use crate::chat::skins::{BubbleSkin, ChatSkins, StyleFlags};
 use crate::engine::text::FontFace;
-use crate::help_content::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
+use crate::content::help::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
 use crate::views::{Library, ViewLayouts};
 use serde::Deserialize;
 
@@ -249,7 +254,7 @@ pub struct CatalogLayouts {
     pub colour_cell: Layout,
     pub earnings: Layout,
     pub pages: Vec<(&'static str, Layout)>,
-    pub market: crate::layouts::MarketplaceLayouts,
+    pub market: crate::content::layouts::MarketplaceLayouts,
 }
 
 pub struct QuestLayouts {
@@ -358,7 +363,7 @@ pub struct UiContent {
     pub find_tab: Layout,
     pub friend_controls: Layout,
     pub hotel_view: Layout,
-    pub landing: crate::layouts::LandingLayouts,
+    pub landing: crate::content::layouts::LandingLayouts,
     pub friend_facebook: Layout,
     pub purse: Layout,
     pub purse_seasonal: Layout,
@@ -369,7 +374,7 @@ pub struct UiContent {
     pub inventory: Layout,
     pub inventory_thumb: Layout,
     pub inventory_trading: [Layout; 3],
-    pub selling: crate::layouts::SellingLayouts,
+    pub selling: crate::content::layouts::SellingLayouts,
     pub room_info: Layout,
     pub room_tag: Layout,
     pub room_property: Layout,
@@ -386,24 +391,24 @@ pub struct UiContent {
     pub wired_styles: WiredStyleLayouts,
     pub wired_ui: WiredUiLayouts,
     pub wired_value_icons: Layout,
-    pub wired_menu: crate::layouts::WiredMenuLayouts,
+    pub wired_menu: crate::content::layouts::WiredMenuLayouts,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
-    pub settings: crate::layouts::SettingsLayouts,
-    pub room_settings: crate::layouts::RoomSettingsLayouts,
-    pub create_room: crate::layouts::CreateRoomLayouts,
-    pub offers: crate::layouts::OfferLayouts,
+    pub settings: crate::content::layouts::SettingsLayouts,
+    pub room_settings: crate::content::layouts::RoomSettingsLayouts,
+    pub create_room: crate::content::layouts::CreateRoomLayouts,
+    pub offers: crate::content::layouts::OfferLayouts,
     pub notifications: NotificationLayouts,
     pub help: HelpLayouts,
-    pub avatar_editor: crate::layouts::AvatarEditorLayouts,
-    pub habbicons: crate::layouts::HabbiconLayouts,
-    pub pages: crate::layouts::PagesLayouts,
-    pub floor_plan: crate::layouts::FloorPlanLayouts,
+    pub avatar_editor: crate::content::layouts::AvatarEditorLayouts,
+    pub habbicons: crate::content::layouts::HabbiconLayouts,
+    pub pages: crate::content::layouts::PagesLayouts,
+    pub floor_plan: crate::content::layouts::FloorPlanLayouts,
     pub badge_leaderboard: Layout,
-    pub name_change: crate::layouts::NameChangeLayouts,
-    pub pets: crate::pet_layouts::PetLayouts,
-    pub group_manage: crate::layouts::GroupManageLayouts,
-    pub effects: crate::layouts::EffectsLayouts,
+    pub name_change: crate::content::layouts::NameChangeLayouts,
+    pub pets: crate::content::pets::PetLayouts,
+    pub group_manage: crate::content::layouts::GroupManageLayouts,
+    pub effects: crate::content::layouts::EffectsLayouts,
 }
 
 impl UiContent {
@@ -424,7 +429,7 @@ impl UiContent {
             Bundle::load(http, root, "messenger-com")?,
             Bundle::load(http, root, NOTIFICATIONS_BUNDLE)?,
             Bundle::load(http, root, HELP_BUNDLE)?,
-            Bundle::load(http, root, crate::layouts::AVATAR_EDITOR_BUNDLE)?,
+            Bundle::load(http, root, crate::content::layouts::AVATAR_EDITOR_BUNDLE)?,
         ];
         let reference_groups = if root.starts_with("http") {
             bundles.push(Bundle::load(http, REFERENCE_CLIENT_ASSETS, GROUPS_BUNDLE)?);
@@ -470,13 +475,13 @@ impl UiContent {
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
         let (friend_controls, friend_facebook) = (parse(3, "new_controls_piece_xml")?, parse(3, "facebook_piece_xml")?);
         let hotel_view = parse(3, "landing_view_default_dynamic_layout_xml")?;
-        let landing = crate::layouts::LandingLayouts::load(|name| parse(3, name))?;
+        let landing = crate::content::layouts::LandingLayouts::load(|name| parse(3, name))?;
         let event_info = parse(4, "iro_event_info_xml")?;
         let navigator = parse(5, "navigator_frame_2_xml")?;
         let (inventory, inventory_thumb) = (parse(6, "inventory_xml")?, parse(6, "inventory_thumb_xml")?);
         let inventory_trading =
             [parse(6, "inventory_trading_xml")?, parse(6, "inventory_trading_minimized_xml")?, parse(6, "inventory_trading_wired_xml")?];
-        let selling = crate::layouts::SellingLayouts::load(|name| parse(6, name))?;
+        let selling = crate::content::layouts::SellingLayouts::load(|name| parse(6, name))?;
         let (room_info, room_tag, room_property) =
             (parse(5, "room_info_popup_bubble_xml")?, parse(5, "tag_xml")?, parse(5, "property_xml")?);
         let catalog = CatalogLayouts {
@@ -505,7 +510,7 @@ impl UiContent {
                     parse(7, &format!("layout_{code}")).map_err(|e| log::warn!("catalog layout {code}: {e}")).ok().map(|l| (code, l))
                 })
                 .collect(),
-            market: crate::layouts::MarketplaceLayouts::load(|name| parse(7, name))?,
+            market: crate::content::layouts::MarketplaceLayouts::load(|name| parse(7, name))?,
         };
         let quests = QuestLayouts {
             list: parse(8, "Quests")?,
@@ -534,7 +539,7 @@ impl UiContent {
             group_entry: parse(groups_bundle, "group_entry")?,
             no_groups: parse(groups_bundle, "no_groups")?,
         };
-        let group_manage = crate::layouts::GroupManageLayouts::load(|name| parse(group_info_bundle, name))?;
+        let group_manage = crate::content::layouts::GroupManageLayouts::load(|name| parse(group_info_bundle, name))?;
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
         let unseen_counter = parse(0, "unseen_item_counter_xml")?;
@@ -564,7 +569,7 @@ impl UiContent {
             cutscene: parse(10, "wired_ui_cutscene_xml")?,
             safety_warning: parse(10, "wired_ui_safety_warning_xml")?,
         };
-        let wired_menu = crate::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
+        let wired_menu = crate::content::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
         let friend_list = FriendListLayouts {
             window: parse(11, "main_window_xml")?,
             tab_content: parse(11, "tab_content_xml")?,
@@ -583,27 +588,27 @@ impl UiContent {
             input: parse(0, "illumina_input_xml")?,
             timestamp: parse(0, "updating_timestamp_xml")?,
         };
-        let settings = crate::layouts::SettingsLayouts::load(|name| parse(2, name))?;
-        let room_settings = crate::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
-        let create_room = crate::layouts::CreateRoomLayouts::load(|name| parse(4, name))?;
-        let offers = crate::layouts::OfferLayouts::load(|name| parse(7, name))?;
+        let settings = crate::content::layouts::SettingsLayouts::load(|name| parse(2, name))?;
+        let room_settings = crate::content::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
+        let create_room = crate::content::layouts::CreateRoomLayouts::load(|name| parse(4, name))?;
+        let offers = crate::content::layouts::OfferLayouts::load(|name| parse(7, name))?;
         let notices = bundles.iter().position(|b| b.url("layout_notification_xml").is_some()).unwrap_or_default();
         let help = bundles.iter().position(|b| b.url("topics_flow_help_xml").is_some()).unwrap_or_default();
         let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
         let notifications = NotificationLayouts::load(&|name| parse(notices, name), config)?;
         let help = HelpLayouts::load(&|name| parse(help, name))?;
         let editor = bundles.iter().position(|b| b.url("AvatarEditorContent").is_some()).unwrap_or_default();
-        let avatar_editor = crate::layouts::AvatarEditorLayouts::load(|name| parse(editor, name))?;
-        let habbicons = crate::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
-        let pages = crate::layouts::PagesLayouts::load(|name| parse(0, name), |name| bundles[0].text(http, name))?;
-        let floor_plan = crate::layouts::FloorPlanLayouts::load(|name| parse(0, name))?;
+        let avatar_editor = crate::content::layouts::AvatarEditorLayouts::load(|name| parse(editor, name))?;
+        let habbicons = crate::content::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
+        let pages = crate::content::layouts::PagesLayouts::load(|name| parse(0, name), |name| bundles[0].text(http, name))?;
+        let floor_plan = crate::content::layouts::FloorPlanLayouts::load(|name| parse(0, name))?;
         let leaderboard = bundles.iter().position(|b| b.url("badge_leaderboard_view").is_some()).unwrap_or(groups_bundle);
         let badge_leaderboard = parse(leaderboard, "badge_leaderboard_view")?;
         let welcome = bundles.iter().position(|b| b.url("welcome_name_change_xml").is_some()).unwrap_or_default();
-        let name_change = crate::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
-        let pets = crate::pet_layouts::PetLayouts::load(|name| parse(1, name))?;
-        let effects = crate::layouts::EffectsLayouts::load(|name| parse(1, name))?;
-        bundles.push(Bundle::load(http, root, crate::pet_layouts::OBJECT_LIBRARY)?);
+        let name_change = crate::content::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
+        let pets = crate::content::pets::PetLayouts::load(|name| parse(1, name))?;
+        let effects = crate::content::layouts::EffectsLayouts::load(|name| parse(1, name))?;
+        bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {

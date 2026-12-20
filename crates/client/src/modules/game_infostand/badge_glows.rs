@@ -2,7 +2,7 @@ use render::{DrawList, Quad};
 use ui::window::Window;
 
 use super::user_view::BADGE_SLOTS;
-use crate::badge_glow::{BadgeGlow, GlowImage, Phase};
+use crate::modules::game_infostand::badge_glow::{BadgeGlow, GlowImage, Phase};
 use crate::host::State;
 
 pub const NODES: [&str; BADGE_SLOTS] = ["badge_0", "badge_1", "badge_2", "badge_3", "badge_4"];

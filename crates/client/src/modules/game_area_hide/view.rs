@@ -1,7 +1,7 @@
 use assets::gamedata::Variables;
 use ui::window::{Context, Window};
 
-use crate::area_selection::Area;
+use crate::scene::area_selection::Area;
 use crate::content::UiContent;
 
 const DISABLED_BLEND: f32 = 0.5;

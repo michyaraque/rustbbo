@@ -5,7 +5,7 @@ use ui::window::Window;
 use super::config::{CommonSettings, LandingConfig};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
-use crate::layouts::LandingLayouts;
+use crate::content::layouts::LandingLayouts;
 
 const COLORABLE: &str = "COLORABLE";
 const ACTION_PREFIX: &str = "landing_action_";

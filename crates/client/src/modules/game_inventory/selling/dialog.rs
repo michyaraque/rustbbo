@@ -4,7 +4,7 @@ use ui::skin::State;
 use ui::window::Window;
 
 use super::rules::{self, Recipient};
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 pub const IMAGE_SLOT: &str = "sell_furni_image";
 pub const PRICE_INPUT: &str = "price_input";

@@ -6,7 +6,7 @@ use room::scene::PlaneShape;
 use super::RoomView;
 use crate::content::ClientContent;
 use crate::engine::assets::AssetStore;
-use crate::view::{Painter, PlaneFill, multiply};
+use crate::scene::painter::{Painter, PlaneFill, multiply};
 
 pub struct PlanePainter<'a> {
     pub view: &'a RoomView,

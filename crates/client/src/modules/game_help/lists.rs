@@ -10,7 +10,7 @@ use super::report::{ROOM_REPORT_CATEGORY, ROOM_REPORT_TOPIC_ID};
 use super::view::{self, AVATAR_PREFIX, REASON_PREFIX, REPORTED_AVATAR, ROOM_REPORT, TOPIC_PREFIX};
 use super::{HEAD, Help};
 use crate::host::Ctx;
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 use crate::windows;
 
 impl Help {
@@ -23,7 +23,7 @@ impl Help {
 
     pub(super) fn populate_users(&mut self, ctx: &mut Ctx) -> bool {
         let caption = Self::text(ctx, "help.emergency.main.step.two.room.name");
-        let rows = self.report.users(&self.users, &self.chats, |room| crate::localization::fill(&caption, "room_name", room));
+        let rows = self.report.users(&self.users, &self.chats, |room| crate::content::localization::fill(&caption, "room_name", room));
         let Some(dialog) = self.dialog.as_mut() else { return false };
         view::fill_users(&mut dialog.window, &dialog.templates.user, &rows);
         self.faces_ready = false;
@@ -61,7 +61,7 @@ impl Help {
 
     pub(super) fn topic_caption(&self, ctx: &Ctx, id: i32) -> String {
         let name = self.users.get(self.report.user_id).map_or(self.report.user_name.clone(), |u| u.name.clone());
-        crate::localization::fill(&Self::text(ctx, &format!("help.cfh.topic.{id}")), "name", &name)
+        crate::content::localization::fill(&Self::text(ctx, &format!("help.cfh.topic.{id}")), "name", &name)
     }
 
     pub(super) fn populate_topics(&mut self, ctx: &mut Ctx, category: usize) {

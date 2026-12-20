@@ -7,7 +7,7 @@ use super::super::layout::{Env, Layouter, at, container, stack};
 use super::super::style::{StyleKind, WiredStyle};
 use super::nodes::{self, NodeCell};
 use super::store::Reward;
-use crate::rich_html::{RichText, link_style};
+use crate::windows::rich_html::{RichText, link_style};
 
 pub const OK: &str = "reward_ok";
 pub const CLOSE: &str = "header_button_close";

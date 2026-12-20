@@ -21,7 +21,7 @@ use self::stack::{Desktop, Stack};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::notification::{Notification, NotificationIcon};
+use crate::session::notification::{Notification, NotificationIcon};
 use crate::windows::{self, WindowPainter};
 
 const WIRED_LAYOUT: &str = "layout_notification_wired_xml";
@@ -243,7 +243,7 @@ impl Module<Client> for Notifications {
         for popup in &mut self.popups {
             if !popup.placed {
                 windows::autosize(&mut popup.window, ui, &mut state.text);
-                crate::modal::fit(&mut popup.window, screen);
+                crate::windows::modal::fit(&mut popup.window, screen);
                 popup.placed = true;
             }
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut popup.window, &mut state.ui);

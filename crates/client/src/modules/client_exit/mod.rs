@@ -51,7 +51,7 @@ impl ExitConfirm {
             state.exit = Some(Exit::Quit);
             return;
         };
-        self.window = Some(crate::modal::window(dialog.root));
+        self.window = Some(crate::windows::modal::window(dialog.root));
         self.screen = (0, 0);
     }
 }
@@ -84,7 +84,7 @@ impl Module<Client> for ExitConfirm {
         let screen = state.screen.size();
         if screen != self.screen {
             self.screen = screen;
-            crate::modal::fit(window, screen);
+            crate::windows::modal::fit(window, screen);
         }
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
         state.ui.activate(window.id());

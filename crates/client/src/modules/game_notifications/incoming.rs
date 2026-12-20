@@ -6,10 +6,10 @@ use proto::messages::{
 use proto::wire::Reader;
 
 use crate::host::{Alert, AlertKind};
-use crate::localization::fill;
-use crate::badges::badge_name;
+use crate::content::localization::fill;
+use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
-use crate::notification::{Notification, NotificationIcon, NotificationStyle};
+use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
 pub const PACKETS: [&str; 22] = [
     "MOTDNotification",

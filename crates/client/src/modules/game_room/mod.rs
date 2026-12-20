@@ -170,7 +170,7 @@ impl Room {
                     ctx.state.placing,
                     Some(Placement::Inventory { wall: true, .. } | Placement::Builder { wall: true, .. })
                 );
-                let ghost = |(tx, ty): (i32, i32)| crate::placement::floor_ghost(ctx.state).is_some_and(|g| (g.x, g.y) == (tx, ty));
+                let ghost = |(tx, ty): (i32, i32)| crate::scene::placement::floor_ghost(ctx.state).is_some_and(|g| (g.x, g.y) == (tx, ty));
                 let placeable = match ctx.state.placing {
                     _ if wall => ctx.state.hover_wall.is_some(),
                     Some(Placement::Pet(_) | Placement::Bot(_)) => floor.is_some(),
@@ -349,7 +349,7 @@ impl Module<Client> for Room {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
-            Event::Drag { .. } if ctx.state.area_selection.phase() == crate::area_selection::Phase::Selecting => {}
+            Event::Drag { .. } if ctx.state.area_selection.phase() == crate::scene::area_selection::Phase::Selecting => {}
             Event::Drag { dx, dy } => {
                 self.camera[0] += dx;
                 self.camera[1] += dy;

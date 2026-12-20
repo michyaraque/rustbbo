@@ -12,7 +12,7 @@ use super::visual::VisualConfigs;
 
 const FADE_IN_DURATION_MS: f64 = 150.0;
 const FADE_OUT_DURATION_MS: f64 = 350.0;
-pub use crate::stacked_additions::STACK_SPACING;
+pub use crate::scene::stacked_additions::STACK_SPACING;
 
 pub struct Visualizer {
     renderer: Renderer,

@@ -10,7 +10,7 @@ use super::view::{
 };
 use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
 use crate::host::Ctx;
-use crate::room_preview::RoomPreview;
+use crate::scene::preview::RoomPreview;
 
 const BUILDER_ICON: &str = "icon_193.png";
 

@@ -275,9 +275,9 @@ pub fn fill_relationships(window: &mut Window, info: &RelationshipStatusInfo, te
     window.arrange();
 }
 
-pub fn badge_details(layouts: &GroupLayouts, details: &crate::badges::Details) -> Window {
+pub fn badge_details(layouts: &GroupLayouts, details: &crate::session::badges::Details) -> Window {
     let mut window = Window::new(layouts.profile_badge_details.root.clone());
-    crate::badges::fill_details(&mut window, details);
+    crate::session::badges::fill_details(&mut window, details);
     window
 }
 

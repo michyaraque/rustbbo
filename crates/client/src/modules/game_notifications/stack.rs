@@ -123,7 +123,7 @@ impl Stack {
 mod tests {
     use super::*;
     use crate::modules::game_notifications::config::ViewConfig;
-    use crate::notification::NotificationStyle;
+    use crate::session::notification::NotificationStyle;
     use ui::layout::Node;
     use ui::skin::Rect;
     use ui::window::Window;

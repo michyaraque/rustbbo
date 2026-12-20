@@ -1,4 +1,4 @@
-use crate::translation::{Language, Model, Pair};
+use crate::modules::game_chat::translate::engine::{Language, Model, Pair};
 
 pub struct Texts {
     pub title: &'static str,

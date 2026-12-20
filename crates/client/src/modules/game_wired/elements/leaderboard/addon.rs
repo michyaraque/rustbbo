@@ -7,15 +7,15 @@ use super::codec::{
 };
 use super::config::{Config, Filter, NULL_VARIABLE_ID, OPERAND_LITERAL, OPERAND_VARIABLE};
 use super::names;
-use crate::leaderboard_edit::{LeaderboardDraft, LeaderboardEdit};
+use crate::modules::game_wired::leaderboard_edit::{LeaderboardDraft, LeaderboardEdit};
 use crate::modules::game_wired::controls::{NumberInput, TextInput};
 use crate::modules::game_wired::form::{
     Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Text, TextWidth, collapsible,
     section,
 };
 use crate::modules::game_wired::value::{OPTION_LITERAL, OPTION_VARIABLE, ValueOrVariable};
-use crate::wired_variables::{NO_VARIABLE_ID, TARGET_GLOBAL, TARGET_USER};
-use crate::wired_varpick::{History, PickFilter, VariablePicker};
+use crate::modules::game_wired::variables::{NO_VARIABLE_ID, TARGET_GLOBAL, TARGET_USER};
+use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
 const P: &str = "wiredfurni.params.variable_leaderboard.";
 const TEXT_CONNECTION: i32 = 5;

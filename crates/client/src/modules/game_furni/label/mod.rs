@@ -8,7 +8,7 @@ use proto::messages::{FurnitureLabel, LABEL_VISIBILITY_EVERYONE};
 
 use self::settings::{Click, LabelSettings};
 use self::view::LabelView;
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::windows::WindowPainter;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Focus, Frame, State};

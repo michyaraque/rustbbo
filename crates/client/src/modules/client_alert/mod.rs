@@ -55,7 +55,7 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
     let mut window =
-        if alert.kind == AlertKind::ModalAlert { crate::modal::window(root) } else { Window::new(root).in_context(Context::Popups) };
+        if alert.kind == AlertKind::ModalAlert { crate::windows::modal::window(root) } else { Window::new(root).in_context(Context::Popups) };
     window.arrange();
     window
 }
@@ -120,7 +120,7 @@ impl Module<Client> for Alerts {
                     simple::resize(&mut dialog.window, screen.1);
                 }
                 if dialog.modal {
-                    crate::modal::fit(&mut dialog.window, screen);
+                    crate::windows::modal::fit(&mut dialog.window, screen);
                 } else {
                     dialog.window.center(screen);
                 }

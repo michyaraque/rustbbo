@@ -1,7 +1,7 @@
 mod category;
 mod model;
 mod effects;
-use crate::figure_container as figure;
+use crate::imaging::figure_container as figure;
 mod images;
 mod parts;
 mod view;

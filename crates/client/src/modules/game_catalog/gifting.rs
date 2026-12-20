@@ -5,9 +5,9 @@ use avatar::figure::parse_figure;
 use super::gift::{BOX_IMAGE, GiftClick, GiftDialog, MESSAGE_FIELD, MESSAGE_MAX, NAME_FIELD, NAME_MAX, Sender, Target};
 use super::product::alert;
 use super::{Catalog, NAME};
-use crate::furni_image::{FurniLook, Wrapped};
+use crate::imaging::furni_image::{FurniLook, Wrapped};
 use crate::host::{AlertKind, Ctx, Focus, tab_next};
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 
 const MODERATOR: i32 = 5;
 

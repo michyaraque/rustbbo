@@ -22,7 +22,7 @@ use self::info::InfoView;
 use self::room::Navigation;
 use self::save::Field;
 use self::editor::{Editor, FILTER};
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 

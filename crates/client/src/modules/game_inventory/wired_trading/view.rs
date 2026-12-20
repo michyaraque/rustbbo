@@ -20,7 +20,7 @@ impl<F: Fn(&str) -> Option<String>> Texts<F> {
     pub fn with(&self, key: &str, params: &[(&str, &str)]) -> String {
         let mut text = self.text(key);
         for (name, value) in params {
-            text = crate::localization::fill(&text, name, value);
+            text = crate::content::localization::fill(&text, name, value);
         }
         text
     }

@@ -282,7 +282,7 @@ impl Editor {
         self.update().map_or_else(SaveStep::Invalid, SaveStep::Send)
     }
 
-    pub fn finalize(&mut self, history: &mut crate::wired_varpick::History) {
+    pub fn finalize(&mut self, history: &mut crate::modules::game_wired::varpick::History) {
         self.element.finalize(&mut self.form, history);
     }
 

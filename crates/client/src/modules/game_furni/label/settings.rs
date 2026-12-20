@@ -3,7 +3,7 @@ use proto::messages::{FurnitureLabel, LABEL_VISIBILITY_EVERYONE, LABEL_VISIBILIT
 use ui::window::{Context, Window};
 
 use crate::content::UiContent;
-use crate::dropdown::{self, DropPopup, Menus};
+use crate::windows::dropdown::{self, DropPopup, Menus};
 
 pub const COLORS: [i32; 8] = [4278912, 2651759, 4157508, 8416562, 8409402, 8404554, 6834048, 5592405];
 const COLOR_NAMES: [&str; 8] = ["blue", "teal", "green", "gold", "orange", "red", "purple", "charcoal"];

@@ -28,7 +28,7 @@ use self::import::ImportExportDialog;
 use self::plan::FloorPlan;
 use self::preview::Preview;
 use self::view::{EditorView, Pane};
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame};
 
 const NAME: &str = "game_floor_plan";

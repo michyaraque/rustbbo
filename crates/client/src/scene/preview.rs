@@ -6,10 +6,10 @@ use room::heightmap::FloorMap;
 use room::materials::PlaneLayer;
 
 use crate::engine::assets::AssetStore;
-use crate::furni_image::FurniLook;
+use crate::imaging::furni_image::FurniLook;
 use crate::host::Boot;
 use crate::modules::game_room::{PlanePainter, RoomView};
-use crate::view::Painter;
+use crate::scene::painter::Painter;
 use proto::messages::StuffValues;
 
 const MODEL: &str = "xxxxxxxxx\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rxxxxxxxxx";

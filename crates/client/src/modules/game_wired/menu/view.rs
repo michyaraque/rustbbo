@@ -14,11 +14,11 @@ use super::overview::{OverviewAction, OverviewTab};
 use super::preview::{FULL_BODY, Previewer, Subject};
 use super::settings::{SettingsAction, SettingsTab};
 use super::table::{Table, TableEvent};
-use crate::wired_variables::Listener;
-use crate::wired_varpick::PickerEvent;
+use crate::modules::game_wired::variables::Listener;
+use crate::modules::game_wired::varpick::PickerEvent;
 use super::{Env, NOTIFICATION_ICON, notify, set_caption, set_visible};
 use crate::content::UiContent;
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{ConfirmAction, Frame, State};
 use crate::windows::WindowPainter;
 
@@ -615,7 +615,7 @@ impl View {
                     }
                     None => {}
                 }
-                if path.iter().any(|p| p == "input_field_region" || p == crate::wired_varpick::INPUT)
+                if path.iter().any(|p| p == "input_field_region" || p == crate::modules::game_wired::varpick::INPUT)
                     && let Some(anchor) = self.window.rect_of("var_picker_container")
                 {
                     let texts = |k: &str| env.loc(k);
@@ -897,7 +897,7 @@ impl View {
         self.inspection.var_picker.rebuild_popup(&texts);
     }
 
-    pub fn picker(&mut self) -> &mut crate::wired_varpick::VariablePicker {
+    pub fn picker(&mut self) -> &mut crate::modules::game_wired::varpick::VariablePicker {
         &mut self.inspection.var_picker
     }
 
@@ -919,9 +919,9 @@ impl View {
 }
 
 impl View {
-    pub fn highlights(&self) -> (crate::holder_highlight::HolderHighlights, Vec<(super::bubbles::Holder, String)>) {
+    pub fn highlights(&self) -> (crate::scene::holder_highlight::HolderHighlights, Vec<(super::bubbles::Holder, String)>) {
         use super::bubbles::Holder;
-        let mut out = crate::holder_highlight::HolderHighlights::default();
+        let mut out = crate::scene::holder_highlight::HolderHighlights::default();
         let mut values = Vec::new();
         let mut add = |holder: Holder| match holder {
             Holder::Floor(id) => {
@@ -942,7 +942,7 @@ impl View {
             }
         }
         for &id in &self.inspection.highlighted {
-            if let Some(holder) = Holder::of(crate::wired_variables::TARGET_FURNI, id) {
+            if let Some(holder) = Holder::of(crate::modules::game_wired::variables::TARGET_FURNI, id) {
                 add(holder);
             }
         }

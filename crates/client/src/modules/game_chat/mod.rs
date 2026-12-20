@@ -1,3 +1,4 @@
+pub mod bubble;
 mod commands;
 mod flow;
 pub mod history;
@@ -20,11 +21,10 @@ use proto::messages::Chat as ChatMessage;
 use proto::messages::FloodControl;
 use proto::wire::Reader;
 
-use crate::chat_bubble;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
-use crate::translation::{Request, Ticket};
+use crate::modules::game_chat::translate::engine::{Request, Ticket};
 use self::translated::Translated;
 
 const HISTORY: usize = 64;
@@ -72,7 +72,7 @@ struct Shown {
     kind: &'static str,
     style: i32,
     dirty: bool,
-    layout: chat_bubble::Layout,
+    layout: bubble::Layout,
     figure: Option<Vec<FigureEntry>>,
     location: Option<DVec3>,
 }
@@ -403,7 +403,7 @@ impl Module<Client> for Chat {
         let state = &mut *ctx.state;
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let skins = &boot.content.chat;
-        let mut painter = chat_bubble::BubblePainter {
+        let mut painter = bubble::BubblePainter {
             skins,
             avatar: &boot.content.avatar,
             gamedata: &boot.gamedata,
@@ -411,10 +411,10 @@ impl Module<Client> for Chat {
             assets: &mut state.assets,
             text: &mut state.text,
             out: &mut frame.overlay,
-            font_scale: chat_bubble::font_scale(state.chat_style.font_mode),
+            font_scale: bubble::font_scale(state.chat_style.font_mode),
         };
-        let max_height = (chat_bubble::MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
-        let max_width = chat_bubble::max_width(state.preferences.chat.bubble_width);
+        let max_height = (bubble::MAX_HEIGHT as f64 * painter.font_scale).trunc() as f32;
+        let max_width = bubble::max_width(state.preferences.chat.bubble_width);
         let now = ctx_now;
         for slot in self.stage.slots_mut() {
             let Some(shown) = slot.payload.as_mut() else { continue };
@@ -422,7 +422,7 @@ impl Module<Client> for Chat {
             if !changed {
                 continue;
             }
-            let bubble = chat_bubble::Bubble {
+            let bubble = bubble::Bubble {
                 name: &shown.name,
                 text: shown.text.shown(),
                 style: shown.style,
@@ -450,7 +450,7 @@ impl Module<Client> for Chat {
             let line = &*line;
             let unit = state.units.get(line.index);
             let figure = unit.map(|u| u.figure.as_slice());
-            let bubble = chat_bubble::Bubble {
+            let bubble = bubble::Bubble {
                 name: unit.map_or("", |u| u.info.name.as_str()),
                 text: line.text.shown(),
                 style: line.style,

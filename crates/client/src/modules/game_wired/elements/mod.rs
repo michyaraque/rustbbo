@@ -244,7 +244,7 @@ impl Element {
         custom::Request::None
     }
 
-    pub fn finalize(&mut self, form: &mut Form, history: &mut crate::wired_varpick::History) {
+    pub fn finalize(&mut self, form: &mut Form, history: &mut crate::modules::game_wired::varpick::History) {
         match self {
             Self::Leaderboard(addon) => addon.finalize(form, history),
             Self::Custom(custom) => custom.finalize(form, history),
@@ -311,7 +311,7 @@ impl Element {
         }
     }
 
-    pub fn leaderboard_edit(&self) -> Option<crate::leaderboard_edit::LeaderboardEdit> {
+    pub fn leaderboard_edit(&self) -> Option<crate::modules::game_wired::leaderboard_edit::LeaderboardEdit> {
         match self {
             Self::Leaderboard(addon) => addon.edit(),
             _ => None,

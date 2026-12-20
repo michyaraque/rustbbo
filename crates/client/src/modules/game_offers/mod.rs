@@ -8,8 +8,8 @@ use proto::wire::Reader;
 
 use self::offer::{Offer, TrackingState, time_left};
 use self::view::{Kind, OfferClick, OfferView, Texts};
-use crate::activity_points::{CurrencyIcons, flag};
-use crate::extensions::{Extension, Extensions};
+use crate::session::activity_points::{CurrencyIcons, flag};
+use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
 

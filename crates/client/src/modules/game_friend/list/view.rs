@@ -3,7 +3,7 @@ use ui::skin::State;
 
 use super::model::{Category, FriendEntry, Friends, OFFLINE, ONLINE, PAGE_SIZE, Request, RequestState, Requests, Search, TabId, Tabs};
 use crate::content::FriendListLayouts;
-use crate::localization::Params;
+use crate::content::localization::Params;
 
 const SELECTED_BG: u32 = 4290306812 & 0xFF_FFFF;
 const FRIEND_TEXT: u32 = 4278190080 & 0xFF_FFFF;

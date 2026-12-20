@@ -6,7 +6,7 @@ use proto::messages::GroupEditorData;
 
 use super::badge::{self, Piece};
 use crate::engine::assets::Decoded;
-use crate::group_badge::{key, small_key};
+use crate::imaging::group_badge::{key, small_key};
 use crate::host::Ctx;
 
 const BADGE_URL: &str = "group.badge.url";

@@ -17,7 +17,7 @@ use ui::window::Window;
 
 use super::price::Price;
 use super::tree::{Row, RowStyle};
-use crate::activity_points::CurrencyIcons;
+use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
 
 const NORMAL_FRAME: u32 = 0x418DB0;

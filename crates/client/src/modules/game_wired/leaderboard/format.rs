@@ -91,7 +91,7 @@ pub fn format_time(ms: i64, now_ms: i64, text: &impl Fn(&str) -> Option<String>,
     if (0..HOUR_MS).contains(&elapsed) {
         let minutes = (elapsed / MINUTE_MS).max(1);
         let template = text(MINUTES_AGO).unwrap_or_else(|| MINUTES_AGO_DEFAULT.into());
-        return crate::localization::fill(&template, "minutes", &minutes.to_string());
+        return crate::content::localization::fill(&template, "minutes", &minutes.to_string());
     }
     let (Some(at), Some(now)) = (moment(ms), moment(now_ms)) else { return EMPTY.into() };
     if (at.year, at.month, at.day) == (now.year, now.month, now.day) {

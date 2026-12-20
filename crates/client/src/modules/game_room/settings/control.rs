@@ -8,11 +8,11 @@ use super::editor::{self, RowTemplates, SettingsClick};
 use super::users::UserList;
 use super::{Focused, NAME, RoomSettings};
 use crate::content::UiContent;
-use crate::dropdown::{DropPopup, Menus};
+use crate::windows::dropdown::{DropPopup, Menus};
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
-use crate::localization::fill;
-use crate::notification::HelpRequest;
+use crate::content::localization::fill;
+use crate::session::notification::HelpRequest;
 
 pub const WHEEL_STEP: i32 = 20;
 

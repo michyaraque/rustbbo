@@ -6,7 +6,7 @@ use super::{FloorPlanEditor, sprites};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::host::{Ctx, Frame};
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 fn texture(assets: &mut AssetStore, ui: &UiContent, name: &str) -> Option<TexRect> {

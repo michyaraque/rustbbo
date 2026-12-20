@@ -4,6 +4,7 @@ pub mod effects;
 mod elements;
 pub mod environment;
 pub mod leaderboard;
+pub mod leaderboard_edit;
 mod form;
 mod frame_menu;
 mod glow;
@@ -22,6 +23,8 @@ pub mod style;
 pub mod dialogs;
 mod value;
 pub mod variable_fx;
+pub mod variables;
+pub mod varpick;
 mod widgets;
 mod views;
 
@@ -48,8 +51,8 @@ use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
-use crate::notification::{Notification, NotificationStyle};
-use crate::portrait::Faces;
+use crate::session::notification::{Notification, NotificationStyle};
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired";

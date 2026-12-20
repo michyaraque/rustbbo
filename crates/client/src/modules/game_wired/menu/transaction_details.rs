@@ -6,7 +6,7 @@ use ui::window::{Context, Window};
 
 use super::Env;
 use crate::content::UiContent;
-use crate::furni_image::FurniImages;
+use crate::imaging::furni_image::FurniImages;
 use crate::host::{Frame, State};
 use crate::windows::WindowPainter;
 

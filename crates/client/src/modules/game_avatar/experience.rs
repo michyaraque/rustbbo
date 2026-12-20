@@ -7,7 +7,7 @@ use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
 use crate::engine::text::{self, Antialias, FontFace, Style, TextCache};
-use crate::view::Painter;
+use crate::scene::painter::Painter;
 
 pub const BUBBLE_ASSET: &str = "pet_experience_bubble_png";
 const VISIBLE_MS: f64 = 1000.0;

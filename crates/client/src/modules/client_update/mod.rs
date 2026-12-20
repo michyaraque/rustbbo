@@ -99,7 +99,7 @@ impl Module<Client> for UpdateNotice {
                 if answer == Answer::Download
                     && let Some(release) = self.release.as_ref()
                 {
-                    crate::browser::open(&release.html_url);
+                    crate::engine::browser::open(&release.html_url);
                 }
                 self.window = None;
                 self.release = None;

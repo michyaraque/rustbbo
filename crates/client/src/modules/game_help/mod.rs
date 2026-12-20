@@ -24,7 +24,7 @@ use self::registry::{ChatRegistry, MessageRegistry, UserRegistry};
 use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Submission, Unlawful, topic_named};
 use self::view::{Click, Templates, UserData};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
-use crate::notification::HelpRequest;
+use crate::session::notification::HelpRequest;
 use crate::windows::{self, WindowPainter};
 
 const NAME: &str = "game_help";
@@ -579,7 +579,7 @@ impl Module<Client> for Help {
         let Some(dialog) = self.dialog.as_mut() else { return };
         if !dialog.placed || dialog.window.root.rect.w != screen.0 || dialog.window.root.rect.h != screen.1 {
             windows::autosize(&mut dialog.window, ui, &mut state.text);
-            crate::modal::fit(&mut dialog.window, screen);
+            crate::windows::modal::fit(&mut dialog.window, screen);
             dialog.placed = true;
         }
         let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();

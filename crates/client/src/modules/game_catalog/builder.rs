@@ -1,6 +1,6 @@
-use crate::builders_club::{BuilderInsert, InsertSource, Membership, PlaceableStatus, room_facts};
+use crate::session::builders_club::{BuilderInsert, InsertSource, Membership, PlaceableStatus, room_facts};
 use crate::host::{Ctx, Placement};
-use crate::localization::fill;
+use crate::content::localization::fill;
 use crate::modules::game_messenger::time::friendly_key;
 
 use super::Catalog;

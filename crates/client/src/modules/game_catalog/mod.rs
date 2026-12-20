@@ -39,10 +39,10 @@ use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
-use crate::activity_points::CurrencyIcons;
-use crate::furni_image::{FurniImages, FurniLook};
+use crate::session::activity_points::CurrencyIcons;
+use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
-use crate::room_preview::{Placement, RoomPreview, Subject};
+use crate::scene::preview::{Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_catalog";
@@ -106,7 +106,7 @@ pub struct Catalog {
     market: market::Market,
     mode: CatalogType,
     parked: Box<mode::Pane>,
-    placement: crate::placement::PlacementSession,
+    placement: crate::scene::placement::PlacementSession,
     grabbed: Option<usize>,
     builder_seen: Option<(u32, i64)>,
     position: Option<(i32, i32)>,

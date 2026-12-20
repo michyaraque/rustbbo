@@ -6,7 +6,7 @@ use proto::messages::{
 use super::pet::{self, Action, Breeding, Mode};
 use super::{AvatarMenu, Kind, MAX_HAND_ITEM, MODERATOR, flag, view};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
-use crate::wired_access::inspect_unit_link;
+use crate::wired::access::inspect_unit_link;
 
 const ROOM_CONTROLLER: i32 = 1;
 const COMPOST_TITLE: &str = "${monsterplant.confirm.title.compost}";

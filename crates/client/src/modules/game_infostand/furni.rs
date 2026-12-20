@@ -2,11 +2,11 @@ use assets::gamedata::color_index;
 use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
-use crate::furni_image::{FurniImages, FurniLook};
+use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::{Ctx, Event, Frame};
 use crate::modules::game_furni::actions;
 use crate::windows::WindowPainter;
-use crate::wired_access::inspect_furni_link;
+use crate::wired::access::inspect_furni_link;
 
 use super::furni_purchase::{MAX_CLUB_FURNI_ID, MAX_TEMP_FURNI_ID, MIN_CLUB_FURNI_ID, MIN_TEMP_FURNI_ID, Offers, Owner, PurchaseButtons, open_owner, place_more};
 use super::place;
@@ -223,7 +223,7 @@ impl FurniStand {
             window.show("expiration_text", true);
         }
         let flag = |key: &str| boot.gamedata.variables.get(key).is_some_and(|v| matches!(v.as_str(), "1" | "true"));
-        let can_place = ctx.state.builders_club.can_place(crate::builders_club::room_facts(ctx.state), ctx.time());
+        let can_place = ctx.state.builders_club.can_place(crate::session::builders_club::room_facts(ctx.state), ctx.time());
         let purchase = PurchaseButtons::of(data.is_owner, rented, data.offers, can_place, flag(PLACE_MORE));
         for (name, visible) in PURCHASE.into_iter().zip(purchase.visible()) {
             window.show(name, visible);
@@ -377,7 +377,7 @@ impl FurniStand {
         if let Some(Target::Furni(id)) = self.target {
             let code = ctx.state.furni.floor.get(&id).and_then(|f| f.visual.guild()).map(|guild| guild.badge.clone());
             if let Some(code) = code {
-                crate::group_badge::ensure(ctx, &code);
+                crate::imaging::group_badge::ensure(ctx, &code);
             }
         }
         let state = &mut *ctx.state;
@@ -388,7 +388,7 @@ impl FurniStand {
                 Some(f) => {
                     let guild = f.visual.guild();
                     let badge = guild.and_then(|guild| {
-                        crate::group_badge::image_for(&state.assets, &state.social, &guild.badge, false)
+                        crate::imaging::group_badge::image_for(&state.assets, &state.social, &guild.badge, false)
                     });
                     (
                         Some(FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id }),

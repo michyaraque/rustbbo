@@ -20,7 +20,7 @@ use self::kit::{Action, Env};
 use self::view::LandingView;
 use self::widget::AVATAR_IMAGE;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const SOUTH_EAST: u8 = 2;

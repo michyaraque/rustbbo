@@ -12,8 +12,8 @@ use super::row;
 use crate::engine::assets::{AssetStore, Decoded};
 use crate::engine::text::TextCache;
 use crate::host::Boot;
-use crate::layouts::MarketplaceLayouts;
-use crate::localization::fill;
+use crate::content::layouts::MarketplaceLayouts;
+use crate::content::localization::fill;
 
 pub const ROOT: &str = "marketPlaceWidget";
 pub const LIST: &str = "offer_list";
@@ -176,8 +176,8 @@ impl PublicWidget {
         self.dont_get = true;
         window.select(COMBINE, self.combine_uniques);
         let sorts: Vec<String> = category.sorts().iter().map(|t| texts.get(&format!("catalog.marketplace.sort.{t}")).unwrap_or_default()).collect();
-        crate::dropdown::populate(window, SORT_MENU, sorts, 0);
-        crate::dropdown::populate(window, SOURCE_MENU, SOURCES.iter().map(|s| s.to_string()).collect(), self.source.index());
+        crate::windows::dropdown::populate(window, SORT_MENU, sorts, 0);
+        crate::windows::dropdown::populate(window, SOURCE_MENU, SOURCES.iter().map(|s| s.to_string()).collect(), self.source.index());
         self.dont_get = was;
         window.arrange();
         (!self.dont_get && category.simple()).then(|| self.search(window, texts)).flatten()

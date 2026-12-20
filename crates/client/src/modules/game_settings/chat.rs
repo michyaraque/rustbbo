@@ -3,7 +3,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::config::Config;
-use crate::dropdown::{self, Menus};
+use crate::windows::dropdown::{self, Menus};
 
 pub const MODE: &str = "chat_mode";
 pub const BUBBLE_WIDTH: &str = "chat_bubble_width";

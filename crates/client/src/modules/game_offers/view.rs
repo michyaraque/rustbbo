@@ -3,9 +3,9 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::offer::Offer;
-use crate::activity_points::CurrencyIcons;
+use crate::session::activity_points::CurrencyIcons;
 use crate::modules::game_catalog::price::{Price, fill_price};
-use crate::wallet::Wallet;
+use crate::session::wallet::Wallet;
 
 const TIME_LEFT: &str = "txt_time_left";
 const TIME_LEFT_TOKEN: &str = "%timeleft%";

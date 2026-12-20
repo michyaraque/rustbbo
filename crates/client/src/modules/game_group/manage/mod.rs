@@ -19,7 +19,7 @@ use self::data::{Data, RIGHTS_ADMINS, RIGHTS_MEMBERS, Step};
 use self::dialogs::{Dialog, DialogClick};
 use self::input::Click;
 use self::window::{Manage, texts};
-use crate::dropdown::DropPopup;
+use crate::windows::dropdown::DropPopup;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, tab_next};
 use crate::windows::WindowPainter;
 

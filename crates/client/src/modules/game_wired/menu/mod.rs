@@ -35,11 +35,11 @@ use ui::layout::Node;
 
 pub use self::link::MenuLink;
 use self::link::TabId;
-use crate::wired_variables::{Answer, Listener, SyncRequest};
+use crate::modules::game_wired::variables::{Answer, Listener, SyncRequest};
 use self::view::View;
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, ToolbarIcon};
-use crate::notification::{Notification, NotificationIcon, NotificationStyle};
+use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
 const NAME: &str = "game_wired_menu";
 const UI_PICKER_ENABLED: &str = "wired.ui_picker_enabled";
@@ -67,7 +67,7 @@ impl<'a, 'b> Env<'a, 'b> {
         Self { ctx, now, epoch_ms, zone, read, write, owner_or_staff, preferences }
     }
 
-    pub fn history(&mut self) -> &mut crate::wired_varpick::History {
+    pub fn history(&mut self) -> &mut crate::modules::game_wired::varpick::History {
         &mut self.ctx.state.wired_variable_history
     }
 
@@ -100,7 +100,7 @@ impl<'a, 'b> Env<'a, 'b> {
     }
 
     pub fn loc_with_default(&self, key: &str, default: &str, params: &[(&str, &str)]) -> String {
-        params.iter().fold(self.loc_or(key, default), |text, (name, value)| crate::localization::fill(&text, name, value))
+        params.iter().fold(self.loc_or(key, default), |text, (name, value)| crate::content::localization::fill(&text, name, value))
     }
 
     pub fn variable(&self, key: &str) -> Option<String> {
@@ -160,7 +160,7 @@ pub struct WiredMenu {
     holder_preview: preview::Previewer,
     pending_owners: Option<proto::messages::VariableOwnersPage>,
     pending_holder: Option<proto::messages::PermanentVariables>,
-    menu: Option<(secondary::Win, crate::dropdown::DropPopup)>,
+    menu: Option<(secondary::Win, crate::windows::dropdown::DropPopup)>,
     field: Option<secondary::Field>,
     editing: Option<secondary::Win>,
     drag: Option<(secondary::Win, i32, i32)>,
@@ -314,7 +314,7 @@ impl WiredMenu {
                     let list = list.to_vec();
                     self.deliver(ctx, &[listener], &list);
                 }
-                Answer::Later(Some(request)) => crate::wired_variables::send(ctx, request),
+                Answer::Later(Some(request)) => crate::modules::game_wired::variables::send(ctx, request),
                 Answer::Later(None) => {}
             }
         }
@@ -351,7 +351,7 @@ impl WiredMenu {
     }
 
     fn set_ui_style(&mut self, ctx: &mut Ctx, ui_style: &str) {
-        let picker = ctx.state.boot.as_ref().is_some_and(|b| crate::activity_points::flag(&b.gamedata.variables, UI_PICKER_ENABLED));
+        let picker = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, UI_PICKER_ENABLED));
         self.style.set(ui_style, picker);
         ctx.state.wired_style = self.style.preferred;
     }
@@ -460,7 +460,7 @@ impl Module<Client> for WiredMenu {
                         let list = ctx.state.wired_variables.sorted().to_vec();
                         self.deliver(ctx, &listeners, &list);
                     }
-                    Err(request @ SyncRequest::Diffs(_)) => crate::wired_variables::send(ctx, request),
+                    Err(request @ SyncRequest::Diffs(_)) => crate::modules::game_wired::variables::send(ctx, request),
                     Err(SyncRequest::Hash) => {}
                 }
             }

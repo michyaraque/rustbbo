@@ -7,8 +7,8 @@ use super::super::super::form::{
 use super::super::super::sources::{self, SourceTypes};
 use super::super::super::value::{Init, OPTION_LITERAL, OPTION_VARIABLE, ValueOrVariable};
 use super::{Def, Logic, Request, checked, dropdown_value, p, radio, radio_value, set_checked, set_dropdown, set_radio};
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::{History, PickFilter, VariablePicker};
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
 const VARIABLE_SELECTION: &str = "wiredfurni.params.variables.variable_selection";
 pub(super) const GLOBAL_AND_CONTEXT: [i32; 2] = [sources::GLOBAL, sources::CONTEXT];
@@ -700,7 +700,7 @@ impl VariableUpdate {
         let shared = v.as_ref().is_some_and(|v| {
             v.target == sources::GLOBAL && (v.availability == AVAILABILITY_PERMANENT_SHARED || v.availability == AVAILABILITY_REFERENCE)
         });
-        let persisted = v.as_ref().is_some_and(crate::wired_variables::is_persisted);
+        let persisted = v.as_ref().is_some_and(crate::modules::game_wired::variables::is_persisted);
         if let Some(c) = form.checks_mut(self.options) {
             c.set_disabled(CREATED, !creatable && !reference && !smart);
             c.set_disabled(VALUE_CHANGED, !has_value && !smart);

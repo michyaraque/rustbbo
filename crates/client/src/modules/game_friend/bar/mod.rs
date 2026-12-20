@@ -10,7 +10,7 @@ use render::Quad;
 
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
 use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
-use crate::portrait::{FaceIcon, Faces, ICON_SIZE};
+use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 
 const CANVAS: i32 = 10;

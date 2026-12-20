@@ -3,8 +3,8 @@ use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, checks, dropdown, dropdown_value, named_number, number_value, p, set_checked, set_dropdown, set_number};
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::History;
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::History;
 
 const EASING_INSTANT: i32 = 0;
 const EASING_LINEAR: i32 = 1;

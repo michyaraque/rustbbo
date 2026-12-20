@@ -1,7 +1,7 @@
 use proto::messages::CatalogOffer;
 use ui::layout::Node;
 
-use crate::activity_points::CurrencyIcons;
+use crate::session::activity_points::CurrencyIcons;
 
 const CREDITS: i32 = -1;
 

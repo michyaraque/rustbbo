@@ -1,3 +1,4 @@
+pub mod identity;
 mod boot;
 pub mod hotel;
 
@@ -52,7 +53,7 @@ impl Login {
         if self.ticket.is_empty() && local.is_none() {
             return;
         }
-        let identity = crate::identity::load(ctx.state.settings.cache_dir.as_deref());
+        let identity = crate::modules::client_login::identity::load(ctx.state.settings.cache_dir.as_deref());
         let endpoint = Endpoint {
             url: local.clone().unwrap_or_else(|| hotel::websocket_url(&self.hotel)),
             subprotocol: boot.protocol.subprotocol.clone(),

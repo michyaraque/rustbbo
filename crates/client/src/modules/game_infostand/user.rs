@@ -11,8 +11,8 @@ use super::bot_view::{self, Kind};
 use super::place;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
 use crate::host::{Ctx, Event, Focus, Frame};
-use crate::localization::fill;
-use crate::portrait::Faces;
+use crate::content::localization::fill;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const OWNER: &str = "game_infostand";
@@ -197,8 +197,8 @@ impl UserStand {
 
     fn play_glow(&mut self, ctx: &Ctx, slot: usize) {
         let Some(code) = self.badges[slot].as_deref() else { return };
-        let uncommon = flag(ctx, crate::badges::UNCOMMON_ENABLED);
-        if let Some(color) = crate::badges::glow_color(self.rarities[slot].0, uncommon) {
+        let uncommon = flag(ctx, crate::session::badges::UNCOMMON_ENABLED);
+        if let Some(color) = crate::session::badges::glow_color(self.rarities[slot].0, uncommon) {
             let url = crate::modules::game_inventory::badges_view::badge_url(code);
             self.glows.play(slot, color, url, ctx.time() * 1000.0);
         }
@@ -350,21 +350,21 @@ impl UserStand {
             Hovered::Badge(slot) => {
                 let code = self.badges[slot].as_deref()?;
                 let (rarity, owners) = self.rarities[slot];
-                let uncommon = flag(ctx, crate::badges::UNCOMMON_ENABLED);
-                let label = lookup(crate::badges::rarity_label_key(rarity, uncommon)).unwrap_or_default();
-                let owner_text = lookup(crate::badges::OWNER_COUNT).unwrap_or_default();
-                crate::badges::Details {
-                    name: crate::badges::badge_name(lookup, code),
-                    description: crate::badges::badge_description(lookup, code),
-                    rarity: Some(crate::badges::Rarity {
-                        label: fill(&lookup(crate::badges::RARITY_BADGE).unwrap_or_default(), "rarity", &label),
-                        color: crate::badges::rarity_tag_color(rarity, uncommon),
+                let uncommon = flag(ctx, crate::session::badges::UNCOMMON_ENABLED);
+                let label = lookup(crate::session::badges::rarity_label_key(rarity, uncommon)).unwrap_or_default();
+                let owner_text = lookup(crate::session::badges::OWNER_COUNT).unwrap_or_default();
+                crate::session::badges::Details {
+                    name: crate::session::badges::badge_name(lookup, code),
+                    description: crate::session::badges::badge_description(lookup, code),
+                    rarity: Some(crate::session::badges::Rarity {
+                        label: fill(&lookup(crate::session::badges::RARITY_BADGE).unwrap_or_default(), "rarity", &label),
+                        color: crate::session::badges::rarity_tag_color(rarity, uncommon),
                     }),
-                    owners: crate::badges::shows_owner_count(owners)
-                        .then(|| fill(&owner_text, "count", &crate::badges::format_owner_count(owners))),
+                    owners: crate::session::badges::shows_owner_count(owners)
+                        .then(|| fill(&owner_text, "count", &crate::session::badges::format_owner_count(owners))),
                 }
             }
-            Hovered::Group => crate::badges::Details {
+            Hovered::Group => crate::session::badges::Details {
                 name: ctx.state.units.get(self.index)?.info.group_name.clone(),
                 description: String::new(),
                 rarity: None,
@@ -373,7 +373,7 @@ impl UserStand {
         };
         let state = &mut *ctx.state;
         let mut window = state.views.window(DETAILS_VIEW, &boot.content.ui, texts, &mut state.text, &[])?;
-        crate::badges::fill_details(&mut window, &details);
+        crate::session::badges::fill_details(&mut window, &details);
         Some(BadgeDetails { target, window, placed: false })
     }
 
@@ -456,7 +456,7 @@ impl UserStand {
         let Some(rect) = window.rect_of(&node_name(details.target)) else { return };
         if !details.placed {
             crate::windows::autosize(&mut details.window, &boot.content.ui, painter.text);
-            crate::badges::fit_details(&mut details.window);
+            crate::session::badges::fit_details(&mut details.window);
             details.placed = true;
         }
         let size = (details.window.root.rect.w, details.window.root.rect.h);

@@ -7,7 +7,7 @@ use proto::wire::Reader;
 use ui::window::Window;
 
 use self::panel::{AdLimits, Inputs, Panel};
-use crate::extensions::{Extension, Extensions};
+use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 

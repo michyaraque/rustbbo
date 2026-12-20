@@ -5,7 +5,7 @@ use super::Inventory;
 use super::pets::{Location, MONSTERPLANT, type_label};
 use super::view::{Category, Menu, PET_PREFIX, Phase, Thumb};
 use crate::host::{Ctx, Placement};
-use crate::pet_image::{self, PetLook};
+use crate::imaging::pet_image::{self, PetLook};
 
 pub const FILTER_FIELD: &str = "pet_filter";
 const GRID: &str = "grid";

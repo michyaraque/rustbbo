@@ -2,7 +2,7 @@ use assets::gamedata::Variables;
 use framework::{Manifest, Module, ModuleDef};
 
 use crate::host::{Alert, AlertKind, Client, Ctx, Event};
-use crate::localization::fill;
+use crate::content::localization::fill;
 
 const DISCONNECTED: i32 = -3;
 const MAINTENANCE_BREAK: i32 = -2;

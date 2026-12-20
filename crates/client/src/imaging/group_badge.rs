@@ -3,7 +3,7 @@ use room::furni::FurniVisualization;
 
 use crate::engine::assets::AssetStore;
 use crate::host::{Ctx, Event};
-use crate::social::Social;
+use crate::session::social::Social;
 
 const KEY_PREFIX: &str = "group_badge:";
 const SMALL_SUFFIX: &str = "_32";

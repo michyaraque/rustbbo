@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::incoming::Popup;
-use crate::help_content::NotificationLayouts;
+use crate::content::help::NotificationLayouts;
 
 const MESSAGE_PADDING: i32 = 20;
 const CLOSE_BUTTONS: [&str; 2] = ["close", "header_button_close"];
@@ -62,7 +62,7 @@ impl PopupDialog {
         if let Some(n) = root.find_mut("illustration") {
             n.vars.insert("asset_uri".into(), popup.image.clone().into());
         }
-        let mut window = crate::modal::window(root);
+        let mut window = crate::windows::modal::window(root);
         window.arrange();
         Self { window, placed: false }
     }

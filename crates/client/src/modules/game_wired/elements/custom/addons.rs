@@ -3,8 +3,8 @@ use super::super::super::form::{Block, Control, ControlId, Form, Radio, RadioIte
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, checks, number, number_value, p, radio_value, set_checked, set_number, set_radio, usage_info};
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::History;
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::History;
 
 const COMPARE_MODE_OFFSET: i32 = 4;
 const COMPARE_TYPES: usize = 3;

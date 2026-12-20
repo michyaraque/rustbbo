@@ -11,7 +11,7 @@ use render::{ComposeKind, Quad, TexRect};
 use crate::content::{AvatarContent, UiContent};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
-use crate::portrait::StoreSource;
+use crate::imaging::portrait::StoreSource;
 
 pub const DOWNLOAD_ICON: &str = "avatar_editor_avatar_editor_download_icon";
 pub const REMOVE_ICON: &str = "avatar_editor_generic_remove_selection";

@@ -3,11 +3,11 @@ use ui::layout::{Layout, Node, localize};
 use ui::window::Window;
 
 use super::model::{Entry, SetModel};
-use crate::activity_points::{CREDITS, CurrencyIcons};
+use crate::session::activity_points::{CREDITS, CurrencyIcons};
 use crate::habbicons::store::Store;
 use crate::habbicons::{ImageKey, placed_quad, solid_quad};
 use crate::host::{Boot, Frame, State};
-use crate::localization::Params;
+use crate::content::localization::Params;
 use crate::windows::{WindowPainter, disable_section};
 
 const RETRY_ENABLE_MS: f64 = 500.0;

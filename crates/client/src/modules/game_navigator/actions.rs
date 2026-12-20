@@ -6,7 +6,7 @@ use super::tracking::{search_extra, track};
 use super::view::{self, Click};
 use super::{NAME, Navigator, RANDOM_ROOM, ROOM_AD_PAGE, ROOM_REPORT_ENABLED, SEARCH_FIELD};
 use crate::host::{Ctx, Event, Focus};
-use crate::notification::HelpRequest;
+use crate::session::notification::HelpRequest;
 use crate::windows::drop_list;
 
 const INFO_REGION: &str = "info_popup_click_region";
@@ -45,7 +45,7 @@ impl Navigator {
 
     pub(super) fn pick_filter(&mut self, x: i32, y: i32) -> bool {
         let Some(popup) = self.filter_popup.take() else { return false };
-        if let (Some(index), Some(view)) = (crate::dropdown::picked(&popup, x, y), self.view.as_mut()) {
+        if let (Some(index), Some(view)) = (crate::windows::dropdown::picked(&popup, x, y), self.view.as_mut()) {
             view.set_filter(index, &self.typed);
         }
         popup.contains(x, y)

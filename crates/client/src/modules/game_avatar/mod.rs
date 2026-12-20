@@ -1,3 +1,4 @@
+pub mod avatar_effects;
 mod actions;
 mod additions;
 pub mod editor;
@@ -13,7 +14,7 @@ mod rotation;
 #[cfg(test)]
 mod tests;
 
-use crate::wired_effects::{EffectTarget, GlowScratch, WiredEffects};
+use crate::wired::effects::{EffectTarget, GlowScratch, WiredEffects};
 use ahash::AHashMap;
 use avatar::compose::{Composer, Placed, Scale};
 use avatar::effects::{EffectAnimation, Effects};
@@ -148,7 +149,7 @@ pub struct Avatars {
     effects: Option<Effects>,
     key: String,
     preview: placing::Preview,
-    icon: crate::view::Painter,
+    icon: crate::scene::painter::Painter,
     guides: overhead::Guides,
     scratch: ::render::DrawList,
 }

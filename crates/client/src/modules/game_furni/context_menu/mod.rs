@@ -17,7 +17,7 @@ use crate::widgets::context_menu::anchor::ObjectRect;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
-use crate::portrait::Faces;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_furni_context_menu";

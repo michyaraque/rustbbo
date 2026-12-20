@@ -23,7 +23,7 @@ pub fn on_tile(ctx: &mut Ctx, x: i32, y: i32) {
     if !placing(ctx, false) {
         return;
     }
-    let Some(ghost) = crate::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y)) else { return };
+    let Some(ghost) = crate::scene::placement::floor_ghost(ctx.state).filter(|g| (g.x, g.y) == (x, y)) else { return };
     place(ctx, BuilderSpot::Floor { x, y, direction: ghost.wire_direction() });
 }
 

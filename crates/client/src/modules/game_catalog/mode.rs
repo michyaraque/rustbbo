@@ -152,7 +152,7 @@ impl Catalog {
     }
 
     pub(super) fn toggle_catalog(&mut self, ctx: &mut Ctx, mode: CatalogType, force: bool, front: bool) {
-        let mode = if crate::builders_club::enabled(ctx.state) { mode } else { CatalogType::Normal };
+        let mode = if crate::session::builders_club::enabled(ctx.state) { mode } else { CatalogType::Normal };
         self.cancel_builder_insert(ctx);
         self.activate(mode);
         let shown = self.visible;
@@ -224,7 +224,7 @@ impl Catalog {
 
     pub(super) fn cancel_builder_insert(&mut self, ctx: &mut Ctx) {
         if matches!(ctx.state.placing, Some(Placement::Builder { .. }))
-            && ctx.state.builders_club.insert.as_ref().is_some_and(|i| i.source == crate::builders_club::InsertSource::Catalog)
+            && ctx.state.builders_club.insert.as_ref().is_some_and(|i| i.source == crate::session::builders_club::InsertSource::Catalog)
         {
             ctx.state.placing = None;
             ctx.state.builders_club.insert = None;

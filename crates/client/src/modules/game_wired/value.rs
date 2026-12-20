@@ -2,8 +2,8 @@ use proto::messages::WiredVariable;
 use ui::layout::Node;
 
 use super::sources::{self, SourceTypes};
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::{History, PickFilter, VariablePicker};
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 
 pub const OPTION_LITERAL: i32 = 0;
 pub const OPTION_VARIABLE: i32 = 1;
@@ -364,7 +364,7 @@ fn numeric(text: &str) -> Option<f64> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::wired_variables::TARGET_GLOBAL;
+    use crate::modules::game_wired::variables::TARGET_GLOBAL;
 
     fn var(id: &str, name: &str) -> WiredVariable {
         WiredVariable { id: id.into(), name: name.into(), target: TARGET_GLOBAL, has_value: true, ..Default::default() }

@@ -6,8 +6,8 @@ use super::{
     Captured, Def, Logic, Request, checked, dropdown, dropdown_value, hand_items, number, number_value, p, radio, radio_value,
     select_hand_item, set_checked, set_dropdown, set_number, set_radio,
 };
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::History;
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::History;
 
 fn literal_or_variable<'a>(def: &'a Def, option: i32, literal: i32) -> (&'a str, i32) {
     if option == 0 { (NO_VARIABLE_ID, literal) } else { (def.variable(0), 1) }

@@ -27,10 +27,10 @@ use self::pages::{Direction, PRIVATE_LAYOUT, private_page};
 use self::private::PrivateWidget;
 use self::public::PublicWidget;
 use super::product::alert;
-use crate::activity_points::EMERALD;
+use crate::session::activity_points::EMERALD;
 use crate::content::UiContent;
-use crate::dropdown::DropPopup;
-use crate::furni_image::FurniImages;
+use crate::windows::dropdown::DropPopup;
+use crate::imaging::furni_image::FurniImages;
 use crate::host::{AlertKind, ConfirmAction, Ctx, Event, Focus};
 
 pub use self::pages::{has_layout, insert_private_pages, is_navigable};

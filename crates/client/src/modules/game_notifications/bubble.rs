@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::config::ViewConfig;
-use crate::notification::NotificationStyle;
+use crate::session::notification::NotificationStyle;
 
 pub const MAX_HEIGHT: i32 = 70;
 const SIDE_MARGIN: i32 = 5;

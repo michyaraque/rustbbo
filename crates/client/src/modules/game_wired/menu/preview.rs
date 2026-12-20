@@ -3,10 +3,10 @@ use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::PetFigure;
 use render::Quad;
 
-use crate::furni_image::{FurniImages, FurniLook};
+use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::State;
-use crate::pet_image::{PetImages, PetLook, pet_figure};
-use crate::portrait::Faces;
+use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
+use crate::imaging::portrait::Faces;
 
 const SOUTH_EAST: u8 = 2;
 const PET_DIRECTION: i32 = 2 * 45;
@@ -65,7 +65,7 @@ impl Previewer {
                 let look = PetLook { figure: pet, direction: PET_DIRECTION, scale: PET_SCALE, full_body: true, posture: Some(PET_POSTURE) };
                 if let Some(size) = self.pets.render(&mut state.assets, &boot.gamedata, look, &mut self.quads) {
                     let (x, y) = ((center[0] - size.w as f32 / 2.0).floor(), (center[1] - size.h as f32 / 2.0).floor());
-                    crate::pet_image::place(&mut self.quads, x, y, 1.0);
+                    crate::imaging::pet_image::place(&mut self.quads, x, y, 1.0);
                 }
             }
         }

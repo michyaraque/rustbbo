@@ -5,8 +5,8 @@ use super::super::super::form::{
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, p, radio_value, set_checked, set_radio};
-use crate::wired_variables::NO_VARIABLE_ID;
-use crate::wired_varpick::History;
+use crate::modules::game_wired::variables::NO_VARIABLE_ID;
+use crate::modules::game_wired::varpick::History;
 
 const AXIS_POSITIVE: i32 = 4;
 const AXIS_NEGATIVE: i32 = 5;

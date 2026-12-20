@@ -1,7 +1,7 @@
 use proto::messages::{Chat as ChatMessage, RemainingMutePeriod, RespectNotification, UnitKind};
 use proto::wire::Reader;
 
-use crate::chat_bubble::ChatKind;
+use crate::modules::game_chat::bubble::ChatKind;
 use crate::host::State;
 
 pub const RESPECT_PACKET: &str = "RespectNotification";

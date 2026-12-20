@@ -1,7 +1,7 @@
 use proto::messages::ReplenishRespect;
 
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
-use crate::wallet::DUCKETS;
+use crate::session::wallet::DUCKETS;
 
 const COST: &str = "respect.replenish_cost_duckets";
 const DEFAULT_COST: i32 = 50;

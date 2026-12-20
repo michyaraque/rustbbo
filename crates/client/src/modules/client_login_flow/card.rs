@@ -1,6 +1,6 @@
 use render::{DrawList, TexRect};
 
-use crate::shapes::{self, Area};
+use crate::windows::shapes::{self, Area};
 
 const RADIUS: u16 = 8;
 const FILL: u32 = 0x061421;

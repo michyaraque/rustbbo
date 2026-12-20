@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use crate::content::FriendListLayouts;
-use crate::localization::Params;
+use crate::content::localization::Params;
 
 pub const MESSAGE_LIMIT: usize = 120;
 

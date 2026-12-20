@@ -7,10 +7,10 @@ use proto::messages::{GetIncomeRewardStatus, IncomeRewardClaim, IncomeRewardClai
 use proto::wire::Reader;
 
 use self::view::{Action, EarningsView, Features};
-use crate::activity_points::flag;
+use crate::session::activity_points::flag;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
-use crate::notification::{Notification, NotificationStyle};
-use crate::wallet::DUCKETS;
+use crate::session::notification::{Notification, NotificationStyle};
+use crate::session::wallet::DUCKETS;
 use crate::windows::WindowPainter;
 
 const LINK_PREFIX: &str = "habboUI";

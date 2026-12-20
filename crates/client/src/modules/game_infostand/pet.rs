@@ -6,7 +6,7 @@ use super::pet_view::{self, BAR_SLOTS, BARS, Bar, CLOSE, Content, IMAGE_SLOT};
 use super::place;
 use super::training::{self, ForPet, Skill, Training};
 use crate::host::{Ctx, Event, Frame};
-use crate::pet_image::{PetImages, PetLook, pet_figure};
+use crate::imaging::pet_image::{PetImages, PetLook, pet_figure};
 use crate::windows::WindowPainter;
 
 const UPDATE_INTERVAL: f64 = 3.0;

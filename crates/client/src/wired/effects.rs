@@ -8,7 +8,7 @@ use assets::furni::Ink;
 use room::furni::Layer;
 
 use crate::engine::compose::{CompositeKey, Compositions, Purpose};
-use crate::view::Painter;
+use crate::scene::painter::Painter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum EffectTarget {
