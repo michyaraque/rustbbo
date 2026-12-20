@@ -185,6 +185,7 @@ pub fn icon_slot(root: &mut Node, asset: &str) {
         icon.kind = "static_bitmap".into();
         icon.vars.insert("asset_uri".into(), asset.into());
         icon.vars.insert("pivot_point".into(), "center".into());
+        icon.vars.insert("square_icon".into(), "true".into());
     }
 }
 
