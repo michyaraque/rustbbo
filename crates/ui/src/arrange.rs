@@ -1,5 +1,5 @@
 use crate::layout::Node;
-use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN};
+use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, PARENT_CONTEXT, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::State;
 
@@ -54,6 +54,19 @@ fn auto_hide_scrollbar(node: &mut Node) {
     let height = list.rect.h;
     list.resize(width, height);
     arrange(list);
+}
+
+pub(crate) fn recenter_vertically(node: &mut Node, index: usize, before_h: i32) {
+    let parent_h = node.rect.h;
+    let child = &mut node.children[index];
+    if child.rect.h == before_h || child.params & V_CENTER != V_CENTER {
+        return;
+    }
+    child.rect.y = if parent_h < child.rect.h && child.params & PARENT_CONTEXT != 0 {
+        0
+    } else {
+        parent_h.div_euclid(2) - child.rect.h.div_euclid(2)
+    };
 }
 
 pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
