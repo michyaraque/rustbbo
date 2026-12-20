@@ -360,13 +360,13 @@ impl Node {
         match self.params & H_CENTER {
             H_MOVE => self.rect.x += dw,
             H_STRETCH => w += dw,
-            H_CENTER if dw != 0 => self.rect.x = self.centered(parent.0, w),
+            H_CENTER => self.rect.x = self.centered(parent.0, w),
             _ => {}
         }
         match self.params & V_CENTER {
             V_MOVE => self.rect.y += dh,
             V_STRETCH => h += dh,
-            V_CENTER if dh != 0 => self.rect.y = self.centered(parent.1, h),
+            V_CENTER => self.rect.y = self.centered(parent.1, h),
             _ => {}
         }
         self.resize(w, h);
