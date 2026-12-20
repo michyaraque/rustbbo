@@ -46,6 +46,7 @@ pub mod social;
 pub mod keybinds;
 pub mod stacked_additions;
 pub mod chat_block;
+pub mod translation;
 pub mod unseen;
 pub mod view;
 pub mod views;

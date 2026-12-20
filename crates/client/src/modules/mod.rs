@@ -108,6 +108,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_chat::Chat>()
         .register::<game_chat::history::ChatHistory>()
         .register::<game_chat::typing::ChatTyping>()
+        .register::<game_chat::translate::ChatTranslate>()
         .register::<game_group::info::Groups>()
         .register::<game_group::manage::GroupManage>()
         .register::<game_group::badge_leaderboard::BadgeLeaderboard>()

@@ -171,6 +171,7 @@ pub enum ConfirmAction {
     GroupManageAlertClosed,
     BuildersClubPlacement,
     ClaimIncomeReward(i8),
+    DownloadTranslation(crate::translation::Pair),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -348,6 +349,7 @@ pub struct State {
     pub wired_variable_history: crate::wired_varpick::History,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,
+    pub translation: crate::translation::Translation,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -577,6 +579,7 @@ pub struct HudLayout {
     pub room_tools_right: i32,
     pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
     pub bounce: Option<(ToolbarIcon, i32)>,
+    pub chat_extra: Option<ui::skin::Rect>,
 }
 
 #[derive(Debug, Clone)]

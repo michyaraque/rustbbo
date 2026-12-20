@@ -36,6 +36,9 @@ text = { path = "../text" }
 jiff = "1.1.1"
 sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
 arboard = { version = "3.7.0", default-features = false }
+fxtranslate = { version = "0.5.1", features = ["download"] }
+whatlang = "0.18.0"
+ureq = "3.6.0"
 
 [build-dependencies]
 winresource = "0.1.34"
