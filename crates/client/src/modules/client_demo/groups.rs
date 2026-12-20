@@ -1,5 +1,5 @@
 use proto::messages::{
-    BadgePart, BadgeSetting, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers,
+    BadgePart, BadgeSetting, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers, GuildFurniContextMenuInfo,
     GroupType, MemberRank, MembershipStatus, RoomGroup, write_group_badges,
 };
 use proto::wire::Reader;
@@ -25,8 +25,9 @@ const NAMES: [&str; 18] = [
     "Oscar", "Paula",
 ];
 
-pub const HANDLED: [&str; 13] = [
+pub const HANDLED: [&str; 14] = [
     "GetGroupDetails",
+    "GetGuildFurniContextMenuInfo",
     "JoinGroup",
     "GetGuildMembers",
     "GetMemberGuildItemCount",
@@ -297,6 +298,20 @@ impl DemoGroups {
             "RejectMembershipRequest" => {
                 let (group, user) = (int(r), int(r));
                 self.remove(out, group, user, false)
+            }
+            "GetGuildFurniContextMenuInfo" => {
+                let (object_id, id) = (int(r), int(r));
+                let Some(group) = self.find(id) else { return Ok(()) };
+                let details = group.view();
+                let info = GuildFurniContextMenuInfo {
+                    object_id,
+                    guild_id: id,
+                    guild_name: details.name,
+                    home_room_id: details.room_id,
+                    user_is_member: details.status == MembershipStatus::Member,
+                    has_readable_forum: details.has_board,
+                };
+                out.send("GuildFurniContextMenuInfo", |w| info.write(w))
             }
             "GetGuildEditorData" => out.send("GuildEditorData", |w| editor_data().write(w)),
             "GetGroupBadges" => {

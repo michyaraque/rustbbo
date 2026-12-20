@@ -1,0 +1,160 @@
+<ui-bubble theme="classic" class="absolute bubble bubble1" params="mouse_dragging_trigger bound_to_parent_rect on_resize_align_bottom" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">
+  <div id="border" class="bubble" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <ui-region id="profile_link" params="input_event_processor use_parent_graphic_context">
+      <span id="name" class="u-bold text" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">group_title</span>
+    </ui-region>
+    <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-itemlist-vertical id="buttons" params="relative_horizontal_scale_center use_parent_graphic_context expand_to_accommodate_children reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+      <div id="join" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button1" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text1" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.furniture.button.join.group}</span>
+        </ui-container-button>
+      </div>
+      <div id="home_room" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button2" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text2" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.furniture.button.go.to.group.home.room}</span>
+        </ui-container-button>
+      </div>
+      <div id="open_forum" class="skin-3 container" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button name="button" class="skin-3 container-button container-button3" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span name="label" class="u-regular text text3" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${widget.furniture.button.open_group_forum}</span>
+        </ui-container-button>
+      </div>
+    </ui-itemlist-vertical>
+    <ui-region id="minimize" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <ui-icon id="icon" class="skin-7" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+</ui-bubble>
+
+<style>
+.bubble {
+  --color: #6e6b6700;
+}
+
+.text {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.container {
+  --color: #00000000;
+}
+
+.container-button {
+  --color: #2d2a2700;
+}
+
+.bubble1 {
+  width: 115px;
+  height: 140px;
+}
+
+#border {
+  width: 107px;
+  height: 130px;
+}
+
+#profile_link {
+  top: 7px;
+  width: 107px;
+  height: 16px;
+}
+
+#name {
+  left: 22px;
+  width: 62px;
+  height: 16px;
+}
+
+.background1 {
+  left: 2px;
+  top: 27px;
+  width: 103px;
+  height: 1px;
+  background-color: #000000ff;
+}
+
+#buttons {
+  left: 2px;
+  top: 28px;
+  width: 103px;
+  height: 80px;
+}
+
+#join {
+  left: 1px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button1 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text1 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#home_room {
+  left: 1px;
+  top: 27px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button2 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text2 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#open_forum {
+  left: 1px;
+  top: 54px;
+  width: 101px;
+  height: 26px;
+}
+
+.container-button3 {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+}
+
+.text3 {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#minimize {
+  left: 4px;
+  top: 108px;
+  width: 100px;
+  height: 18px;
+}
+
+#icon {
+  left: 45px;
+  top: 7px;
+  width: 13px;
+  height: 10px;
+}
+</style>

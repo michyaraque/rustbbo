@@ -6,13 +6,13 @@ mod views;
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{FigureSetIds, UpdateFigureData};
+use proto::messages::{FigureSetIds, GetGroupDetails, GetGuildFurniContextMenuInfo, GuildFurniContextMenuInfo, UpdateFigureData};
 use proto::wire::Reader;
 use render::Quad;
 
 use self::clothing::{FIGURE_PURCHASABLE_SET, Pending};
 use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
-use self::menu::{Click, MENU_OFFSET, UsableMenu};
+use self::menu::{Click, Guild, Kind, MENU_OFFSET, UsableMenu};
 use crate::context_anchor::ObjectRect;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
@@ -22,6 +22,9 @@ use crate::windows::WindowPainter;
 
 const NAME: &str = "game_furni_context_menu";
 const SOUTH_EAST: u8 = 2;
+const GUILD_LOGIC: &str = "furniture_guild_customized";
+const GUILD_ID_STUFF_INDEX: usize = 1;
+const FORUM_LINK: &str = "groupforum";
 
 #[derive(Default)]
 pub struct FurniContextMenu {
@@ -39,7 +42,7 @@ impl ModuleDef<Client> for FurniContextMenu {
         .describe("Furni context menus and the clothing furni confirmation")
         .deps(&["game_furni", "game_room"])
         .autoload(44)
-        .packets(&["FigureSetIds"])
+        .packets(&["FigureSetIds", "GuildFurniContextMenuInfo"])
         .layer(92);
 }
 
@@ -56,6 +59,26 @@ fn furni_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
     Some((ObjectRect { top: center[1] as f64 + (sy + top as f64) * zoom, height: (bottom - top) as f64 * zoom }, location))
 }
 
+fn request_guild_info(ctx: &mut Ctx, id: i32) {
+    let Some(furni) = ctx.state.furni.floor.get(&id) else { return };
+    let guild_id = furni.object.data.values.strings().get(GUILD_ID_STUFF_INDEX).and_then(|v| v.parse().ok()).unwrap_or(0);
+    ctx.post(&GetGuildFurniContextMenuInfo { object_id: id, guild_id });
+}
+
+fn guild_action(ctx: &mut Ctx, guild: Guild, click: Click) {
+    match click {
+        Click::Join => ctx.send("JoinGroup", |w| {
+            w.int(guild.guild_id);
+        }),
+        Click::HomeRoom => ctx.send("GetGuestRoom", |w| {
+            w.int(guild.home_room_id).int(0).int(1);
+        }),
+        Click::OpenForum => ctx.emit(Event::ClientLink(format!("{FORUM_LINK}/{}", guild.guild_id))),
+        Click::Profile => ctx.post(&GetGroupDetails { group_id: guild.guild_id, open: true }),
+        Click::Use | Click::Minimize | Click::Maximize | Click::Other => {}
+    }
+}
+
 fn owns(state: &State, id: i32) -> bool {
     let owner = state.furni.floor.get(&id).map(|f| f.object.owner_id);
     owner.is_some_and(|o| state.me.as_ref().is_some_and(|m| m.id == o))
@@ -64,14 +87,35 @@ fn owns(state: &State, id: i32) -> bool {
 impl FurniContextMenu {
     fn open_menu(&mut self, ctx: &mut Ctx, id: i32) {
         self.menu = None;
-        if actions::logic_of(ctx.state, id) != Some(CLOTHING_LOGIC) {
-            return;
+        match actions::logic_of(ctx.state, id) {
+            Some(CLOTHING_LOGIC) => {}
+            Some(GUILD_LOGIC) => return request_guild_info(ctx, id),
+            _ => return,
         }
         let now = ctx.time() * 1000.0;
         let Some(boot) = ctx.state.boot.as_ref() else { return };
         let ui = &boot.content.ui;
         let name = boot.gamedata.texts.get(menu::NAME_KEY);
         let mut built = UsableMenu::new(&ui.usable_menu.root, &ui.minimized_menu.root, id, name, now);
+        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        self.menu = Some(built);
+    }
+
+    fn guild_info(&mut self, ctx: &mut Ctx, info: GuildFurniContextMenuInfo) {
+        if !ctx.state.furni.floor.contains_key(&info.object_id) {
+            return;
+        }
+        let now = ctx.time() * 1000.0;
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let ui = &boot.content.ui;
+        let tool_tip = boot.gamedata.texts.get(menu::PROFILE_TOOL_TIP_KEY).unwrap_or_else(|| menu::PROFILE_TOOL_TIP_DEFAULT.into());
+        let guild = Guild {
+            guild_id: info.guild_id,
+            home_room_id: info.home_room_id,
+            user_is_member: info.user_is_member,
+            has_readable_forum: info.has_readable_forum,
+        };
+        let mut built = UsableMenu::guild(&ui.guild_furni_menu.root, &ui.minimized_menu.root, info.object_id, info.guild_name, tool_tip, guild, now);
         crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
@@ -122,11 +166,19 @@ impl FurniContextMenu {
         let minimized = self.minimized;
         let Some(menu) = self.menu.as_mut() else { return };
         let Some(path) = menu.active(minimized).hit(x, y) else { return };
-        match menu::classify(&path, minimized) {
+        let click = menu::classify(&path, minimized);
+        match click {
             Click::Use => {
                 let id = menu.furni_id;
                 self.menu = None;
                 actions::use_object(ctx, Target::Furni(id));
+            }
+            Click::Join | Click::HomeRoom | Click::OpenForum | Click::Profile => {
+                let kind = menu.kind;
+                self.menu = None;
+                if let Kind::Guild(guild) = kind {
+                    guild_action(ctx, guild, click);
+                }
             }
             Click::Minimize => self.minimized = true,
             Click::Maximize => self.minimized = false,
@@ -210,6 +262,11 @@ impl Module<Client> for FurniContextMenu {
             && let Ok(ids) = FigureSetIds::parse(r)
         {
             self.figure_set_ids(ctx, ids);
+        }
+        if name == "GuildFurniContextMenuInfo"
+            && let Ok(info) = GuildFurniContextMenuInfo::parse(r)
+        {
+            self.guild_info(ctx, info);
         }
     }
 

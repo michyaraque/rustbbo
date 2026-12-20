@@ -22,7 +22,7 @@ const GUILD_STOCK: [(&str, usize); 7] = [
     ("gld_hangflag2", 1),
     ("army_c15_groupflag", 1),
 ];
-const GUILD_VALUES: [&str; 5] = ["0", "7", "b01014s01024", "FFD601", "E8E8E8"];
+pub(super) const GUILD_VALUES: [&str; 5] = ["0", "7", "b01014s01024", "FFD601", "E8E8E8"];
 const WALL_STOCK: [(&str, usize); 3] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2)];
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
 const RECYCLABLE: [&str; 2] = ["chair_norja*4", "plant_big_cactus"];

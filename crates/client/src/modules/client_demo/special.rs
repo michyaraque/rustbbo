@@ -53,6 +53,7 @@ const FLOOR: &[(&str, i32, i32, i32, &str, Stuff)] = &[
     ("bottle", 11, 2, 2, "3", Stuff::Legacy),
     ("conf_area_hide", 10, 8, 0, "0", Stuff::Ints(&[0, 9, 7, 2, 2, 0, 0, 0])),
     ("highscore_classic*3", 10, 4, 2, "0", Stuff::HighScore { score_type: 2, clear_type: 2, entries: HIGH_SCORES }),
+    ("gld_pennant", 12, 6, 2, "0", Stuff::Strings(&super::stock::GUILD_VALUES)),
 ];
 
 const HIGH_SCORES: &[(i32, &[&str])] = &[(1250, &["Alma"]), (980, &["Nico", "Vera"]), (640, &["Demo"])];

@@ -1,4 +1,5 @@
 use crate::wire::{Reader, WireResult, Writer};
+use super::users::Outgoing;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GroupType {
@@ -397,6 +398,46 @@ impl GroupEditorData {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuildFurniContextMenuInfo {
+    pub object_id: i32,
+    pub guild_id: i32,
+    pub guild_name: String,
+    pub home_room_id: i32,
+    pub user_is_member: bool,
+    pub has_readable_forum: bool,
+}
+
+impl GuildFurniContextMenuInfo {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self {
+            object_id: r.int()?,
+            guild_id: r.int()?,
+            guild_name: r.string()?,
+            home_room_id: r.int()?,
+            user_is_member: r.bool()?,
+            has_readable_forum: r.bool()?,
+        })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.object_id).int(self.guild_id).str(&self.guild_name).int(self.home_room_id).bool(self.user_is_member).bool(self.has_readable_forum);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetGuildFurniContextMenuInfo {
+    pub object_id: i32,
+    pub guild_id: i32,
+}
+
+impl Outgoing for GetGuildFurniContextMenuInfo {
+    const NAME: &'static str = "GetGuildFurniContextMenuInfo";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.object_id).int(self.guild_id);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -485,5 +526,12 @@ mod tests {
         assert_eq!(GroupEditorData::parse(&mut Reader::new(&body(|w| data.write(w)))).unwrap(), data);
         let badges = vec![(4, "b0101".to_string()), (5, "b0202".to_string())];
         assert_eq!(parse_group_badges(&mut Reader::new(&body(|w| write_group_badges(w, &badges)))).unwrap(), badges);
+    }
+
+    #[test]
+    fn guild_furni_context_menu_info_round_trips() {
+        let info = GuildFurniContextMenuInfo { object_id: 41, guild_id: 12, guild_name: "Pixel Club".into(), home_room_id: 3, user_is_member: false, has_readable_forum: true };
+        let bytes = body(|w| info.write(w));
+        assert_eq!(GuildFurniContextMenuInfo::parse(&mut Reader::new(&bytes)).unwrap(), info);
     }
 }
