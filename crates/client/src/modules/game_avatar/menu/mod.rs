@@ -414,7 +414,7 @@ impl AvatarMenu {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let Some(path) = self.window.as_ref().and_then(|w| w.hit(x, y)) else { return };
+        let Some(path) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)).and_then(|w| w.hit(x, y)) else { return };
         if matches!(self.kind, Kind::User | Kind::Own) && path.iter().any(|p| p == "profile_link") {
             if let Some(id) = self.unit.and_then(|i| ctx.state.units.get(i)).map(|u| u.info.web_id) {
                 ctx.post(&GetExtendedProfile { user_id: id, open: true });

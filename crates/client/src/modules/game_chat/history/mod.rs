@@ -13,7 +13,7 @@ use crate::modules::game_chat::system;
 use proto::wire::Reader;
 use render::DrawList;
 use ui::skin::Rect;
-use ui::window::Pointer;
+use ui::window::{Context, Pointer, WindowId};
 
 use self::buffer::{ChatLine, EntryKind, HistoryBuffer, time_stamp};
 use self::paint::{HistoryPainter, SCROLLBAR_BACK, TRAY_BAR, TRAY_HANDLE_CLOSE, clip_from};
@@ -47,6 +47,7 @@ pub struct ChatHistory {
     added: bool,
     ignore: Option<(u64, i32, String)>,
     ignore_rect: Option<Rect>,
+    window: Option<WindowId>,
 }
 
 impl ModuleDef<Client> for ChatHistory {
@@ -55,7 +56,7 @@ impl ModuleDef<Client> for ChatHistory {
         .deps(&["game_chat"])
         .autoload(41)
         .packets(&["Chat", "Shout", "Whisper", "GetGuestRoomResult", system::RESPECT_PACKET, system::MUTE_PACKET])
-        .layer(89);
+        .layer(95);
 }
 
 fn now_stamp() -> String {
@@ -254,6 +255,7 @@ impl Module<Client> for ChatHistory {
         if width <= 0 {
             return;
         }
+        let quads = out.quads.len();
         painter.background(out, width, vh);
         if self.view.active {
             let start = out.quads.len();
@@ -278,7 +280,8 @@ impl Module<Client> for ChatHistory {
             clip_from(out, start, width.min(state.screen.width as i32), vh);
         }
         painter.chrome(out, width, vh, self.handle.y);
-        state.ui.claim_rect(Rect::new(0, 0, width + self.bar_w, vh), Pointer::Arrow);
+        let id = *self.window.get_or_insert_with(WindowId::next);
+        state.ui.claim_window(id, Context::Tray, Rect::new(0, 0, width + self.bar_w, vh), Some(Pointer::Arrow), quads..out.quads.len());
         state.ui.claim_rect(self.handle, Pointer::Hand);
     }
 }

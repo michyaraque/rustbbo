@@ -33,6 +33,7 @@ pub(crate) fn reaches(id: WindowId, x: i32, y: i32) -> bool {
 pub enum Context {
     Room,
     Widgets,
+    Tray,
     #[default]
     Desktop,
     Popups,
@@ -159,6 +160,10 @@ impl Frame {
 
     pub fn topmost(&self, id: WindowId, x: i32, y: i32) -> bool {
         self.claims.iter().rev().find(|c| c.rect.contains(x, y)).is_none_or(|c| c.window.as_ref().is_some_and(|w| w.id == id))
+    }
+
+    pub fn topmost_rect(&self, rect: Rect, x: i32, y: i32) -> bool {
+        self.claims.iter().rev().find(|c| c.rect.contains(x, y)).is_none_or(|c| c.window.is_none() && c.rect == rect)
     }
 
     pub fn hidden_by_others(&self, id: WindowId) -> bool {

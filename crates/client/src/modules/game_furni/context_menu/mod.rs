@@ -165,7 +165,8 @@ impl FurniContextMenu {
         }
         let minimized = self.minimized;
         let Some(menu) = self.menu.as_mut() else { return };
-        let Some(path) = menu.active(minimized).hit(x, y) else { return };
+        let window = menu.active(minimized);
+        let Some(path) = window.hit(x, y).filter(|_| window.accepts(&ctx.state.ui, x, y)) else { return };
         let click = menu::classify(&path, minimized);
         match click {
             Click::Use => {
@@ -302,7 +303,7 @@ impl Module<Client> for FurniContextMenu {
                 let minimized = self.minimized;
                 if let Some(menu) = self.menu.as_mut() {
                     let window = menu.active(minimized);
-                    let over = window.contains(x, y);
+                    let over = window.accepts(&ctx.state.ui, x, y);
                     window.hover(x, y, false);
                     menu::paint_states(window);
                     menu.mouse_over = over;

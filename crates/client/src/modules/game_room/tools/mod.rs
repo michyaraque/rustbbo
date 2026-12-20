@@ -160,6 +160,9 @@ impl RoomTools {
             }
             return;
         }
+        if !self.reachable(ctx, x, y) {
+            return;
+        }
         let Some(window) = self.window.as_ref() else { return };
         let Some(item) = window.hit(x, y).and_then(|p| p.last().cloned()) else { return };
         match item.as_str() {
@@ -190,6 +193,14 @@ impl RoomTools {
             BACK | FORWARD | LIST => {}
             other => log::info!("room tools: {other} is not ported yet"),
         }
+    }
+
+    fn background(&self) -> Option<ui::skin::Rect> {
+        self.window.as_ref()?.rect_of(if self.collapsed { "side_bar_expand" } else { "window_bg" })
+    }
+
+    fn reachable(&self, ctx: &Ctx, x: i32, y: i32) -> bool {
+        self.background().is_none_or(|bg| ctx.state.ui.topmost_rect(bg, x, y))
     }
 
     fn right(&self) -> i32 {
@@ -253,8 +264,10 @@ impl Module<Client> for RoomTools {
                 if let Some(list) = self.list.as_mut() {
                     list.window.hover(x, y, false);
                 }
+                let reachable = self.reachable(ctx, x, y);
                 if let Some(window) = self.window.as_mut() {
-                    window.hover(x, y, false);
+                    let (hx, hy) = if reachable { (x, y) } else { (i32::MIN, i32::MIN) };
+                    window.hover(hx, hy, false);
                 }
             }
             Event::Press { x, y } => {
@@ -304,8 +317,9 @@ impl Module<Client> for RoomTools {
         self.layout(ctx.state.screen.height as i32);
         ctx.state.hud.room_tools_right = self.right();
         let state = &mut *ctx.state;
+        let background = self.background();
         let Some(window) = self.window.as_ref() else { return };
-        if let Some(bg) = window.rect_of(if self.collapsed { "side_bar_expand" } else { "window_bg" }) {
+        if let Some(bg) = background {
             let (mx, my) = state.ui.mouse;
             state.ui.claim_rect(bg, window.pointer_at(mx, my).unwrap_or(ui::window::Pointer::Arrow));
         }
