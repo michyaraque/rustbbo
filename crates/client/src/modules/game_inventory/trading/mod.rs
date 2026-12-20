@@ -143,7 +143,7 @@ impl super::Inventory {
             return;
         }
         let Some(boot) = ctx.state.boot.as_ref() else { return };
-        let [full, minimized] = &boot.content.ui.inventory_trading;
+        let [full, minimized, _] = &boot.content.ui.inventory_trading;
         let mut full = full.root.clone();
         view::setup(&mut full);
         for name in ["info_border_highlighted", "info_text_highlighted"] {
