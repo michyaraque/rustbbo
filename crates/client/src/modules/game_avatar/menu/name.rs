@@ -3,7 +3,8 @@ use ui::layout::Node;
 use ui::window::{Context, Window};
 
 use super::anchor::{AVATAR_OFFSET, Anchor};
-use crate::context_fade::ContextFade;
+use crate::widgets::context_menu::fade::context_fade;
+use ui::animation::DelayedFade;
 
 pub const PET_OFFSET: i32 = 4;
 const HEIGHT: i32 = 39;
@@ -18,7 +19,7 @@ pub struct NameTag {
     pub user_id: i32,
     pub clearance: i32,
     pub anchor: Anchor,
-    fade: ContextFade,
+    fade: DelayedFade,
 }
 
 pub struct Shown<'a> {
@@ -38,7 +39,7 @@ impl NameTag {
         resize_height(&mut window, HEIGHT);
         super::view::relationship_icon(&mut window, shown.relationship);
         let clearance = if shown.kind == UnitKind::Pet { PET_OFFSET } else { AVATAR_OFFSET };
-        let fade = ContextFade::new(now_ms, !shown.own);
+        let fade = context_fade(now_ms, !shown.own);
         Self { window, index: shown.index, user_id: shown.user_id, clearance, anchor: Anchor::default(), fade }
     }
 

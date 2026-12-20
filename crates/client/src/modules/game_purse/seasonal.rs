@@ -1,4 +1,5 @@
 use assets::gamedata::Gamedata;
+use ui::animation::easing;
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -52,7 +53,7 @@ struct Overlay {
 }
 
 fn lerp(t: f32, from: f32, to: f32) -> f32 {
-    t * (to - from) + from
+    easing::lerp(f64::from(from), f64::from(to), f64::from(t)) as f32
 }
 
 fn find_tag_mut<'a>(node: &'a mut Node, tag: &str) -> Option<&'a mut Node> {

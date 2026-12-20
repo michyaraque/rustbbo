@@ -1,6 +1,6 @@
 use ahash::AHashMap;
 
-use crate::animated_scalar::AnimatedScalar;
+use ui::animation::AnimatedScalar;
 
 pub const STACK_SPACING: i32 = 4;
 

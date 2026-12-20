@@ -1,3 +1,5 @@
+use ui::animation::Tween;
+
 use super::smooth::{SmoothScroller, Step};
 
 const SPRINGBACK_DURATION_MS: f64 = 180.0;
@@ -10,24 +12,6 @@ const WHEEL_SCROLL_STEP: f64 = 200.0;
 const WHEEL_FPS: f64 = 60.0;
 const THUMB_MIN: i32 = 5;
 const THUMB_INSET: i32 = 2;
-
-#[derive(Debug, Clone, Copy)]
-struct Tween {
-    from: i32,
-    to: i32,
-    elapsed: f64,
-    duration: f64,
-}
-
-impl Tween {
-    fn advance(&mut self, dt: f64) -> (i32, bool) {
-        self.elapsed += dt;
-        let t = (self.elapsed / self.duration).min(1.0);
-        let eased = 1.0 - (1.0 - t).powi(3);
-        let value = (self.from as f64 + (self.to - self.from) as f64 * eased).round() as i32;
-        if t >= 1.0 { (self.to, true) } else { (value, false) }
-    }
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Drag {
@@ -93,12 +77,8 @@ impl ScrollView {
         if self.active && self.most_recent {
             self.springback = None;
             let target = bh - self.viewport_h + self.most_recent_padding;
-            self.autoscroll = (target != self.top_y).then_some(Tween {
-                from: self.top_y,
-                to: target,
-                elapsed: 0.0,
-                duration: AUTO_SCROLL_TO_LATEST_DURATION_MS,
-            });
+            self.autoscroll =
+                (target != self.top_y).then(|| Tween::new(self.top_y.into(), target.into(), AUTO_SCROLL_TO_LATEST_DURATION_MS));
         }
     }
 
@@ -121,14 +101,14 @@ impl ScrollView {
     pub fn update(&mut self, dt_ms: f64, now_ms: f64, bh: i32) {
         if let Some(tween) = self.autoscroll.as_mut() {
             let (value, done) = tween.advance(dt_ms);
-            self.set_top(value);
+            self.set_top(value.round() as i32);
             if done {
                 self.autoscroll = None;
             }
         }
         if let Some(tween) = self.springback.as_mut() {
             let (value, done) = tween.advance(dt_ms);
-            self.set_top(value);
+            self.set_top(value.round() as i32);
             if done {
                 self.springback = None;
             }
@@ -188,12 +168,8 @@ impl ScrollView {
     pub fn start_springback_if_needed(&mut self, bh: i32) {
         self.sync_most_recent(bh);
         self.autoscroll = None;
-        self.springback = self.springback_target(bh).filter(|&t| t != self.top_y).map(|to| Tween {
-            from: self.top_y,
-            to,
-            elapsed: 0.0,
-            duration: SPRINGBACK_DURATION_MS,
-        });
+        self.springback =
+            self.springback_target(bh).filter(|&t| t != self.top_y).map(|to| Tween::new(self.top_y.into(), to.into(), SPRINGBACK_DURATION_MS));
     }
 
     fn sync_most_recent(&mut self, bh: i32) {

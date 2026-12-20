@@ -13,7 +13,7 @@ use render::Quad;
 use self::clothing::{FIGURE_PURCHASABLE_SET, Pending};
 use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
 use self::menu::{Click, Guild, Kind, MENU_OFFSET, UsableMenu};
-use crate::context_anchor::ObjectRect;
+use crate::widgets::context_menu::anchor::ObjectRect;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};

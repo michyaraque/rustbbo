@@ -1,19 +1,15 @@
 #![forbid(unsafe_code)]
 
 pub mod activity_points;
-pub mod animated_scalar;
 pub mod area_selection;
 pub mod avatar_effects;
 pub mod badge_glow;
 pub mod badges;
 pub mod browser;
 pub mod builders_club;
-pub mod button_menu;
 pub mod chat_bubble;
 pub mod chat_skins;
 pub mod content;
-pub mod context_anchor;
-pub mod context_fade;
 pub mod dropdown;
 pub mod editing;
 pub mod engine;
@@ -34,7 +30,6 @@ pub mod leaderboard_edit;
 pub mod localization;
 pub mod modal;
 pub mod modules;
-pub mod motion;
 pub mod notification;
 pub mod pet_image;
 pub mod pet_layouts;
@@ -53,6 +48,7 @@ pub mod unseen;
 pub mod view;
 pub mod views;
 pub mod wallet;
+pub mod widgets;
 pub mod windows;
 pub mod wired_access;
 pub mod wired_varpick;

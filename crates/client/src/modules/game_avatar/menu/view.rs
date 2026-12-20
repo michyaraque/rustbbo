@@ -3,7 +3,7 @@ use ui::skin::State;
 use ui::window::{Context, Window};
 
 use super::own::Button;
-use crate::button_menu;
+use crate::widgets::context_menu::buttons;
 
 const CONTENT: &str = "_CONTENT";
 const SIGNS_GRID: &str = "signs_grid";
@@ -87,8 +87,8 @@ pub fn shows_vip_icon(window: &Window, item: &str) -> bool {
 }
 
 pub fn paint_states(window: &mut Window) {
-    button_menu::paint_items(window, button_menu::BUTTONS);
-    button_menu::paint_items(window, SIGNS_GRID);
+    buttons::paint_items(window, buttons::BUTTONS);
+    buttons::paint_items(window, SIGNS_GRID);
     let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == State::Hovering);
     if let Some(name) = window.node_mut("name") {
         name.vars.insert("text_color".into(), if hovered { NAME_HOVER } else { NAME_DEFAULT }.into());

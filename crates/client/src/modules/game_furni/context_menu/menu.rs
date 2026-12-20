@@ -1,9 +1,10 @@
 use ui::layout::Node;
 use ui::window::{Context, Window};
 
-use crate::button_menu::{self, BUTTONS};
-use crate::context_anchor::Anchor;
-use crate::context_fade::ContextFade;
+use crate::widgets::context_menu::buttons::{self, BUTTONS};
+use crate::widgets::context_menu::anchor::Anchor;
+use crate::widgets::context_menu::fade::context_fade;
+use ui::animation::DelayedFade;
 
 pub const MENU_OFFSET: i32 = 4;
 const MINIMIZE: &str = "minimize";
@@ -52,7 +53,7 @@ pub struct UsableMenu {
     pub window: Window,
     pub minimized: Window,
     pub anchor: Anchor,
-    pub fade: ContextFade,
+    pub fade: DelayedFade,
     pub mouse_over: bool,
 }
 
@@ -63,7 +64,7 @@ impl UsableMenu {
             window.caption("furni_name", name);
         }
         let minimized = Window::new(minimized.clone()).in_context(Context::Widgets);
-        Self { furni_id, kind: Kind::Usable, window, minimized, anchor: Anchor::default(), fade: ContextFade::new(now_ms, true), mouse_over: false }
+        Self { furni_id, kind: Kind::Usable, window, minimized, anchor: Anchor::default(), fade: context_fade(now_ms, true), mouse_over: false }
     }
 
     pub fn guild(template: &Node, minimized: &Node, furni_id: i32, name: String, tool_tip: String, guild: Guild, now_ms: f64) -> Self {
@@ -73,8 +74,8 @@ impl UsableMenu {
             link.vars.insert(TOOL_TIP_CAPTION.into(), tool_tip.into());
             link.vars.insert(TOOL_TIP_DELAY.into(), PROFILE_TOOL_TIP_DELAY.into());
         }
-        button_menu::show_button(&mut window, JOIN, !guild.user_is_member, true);
-        button_menu::show_button(&mut window, OPEN_FORUM, guild.has_readable_forum, true);
+        buttons::show_button(&mut window, JOIN, !guild.user_is_member, true);
+        buttons::show_button(&mut window, OPEN_FORUM, guild.has_readable_forum, true);
         let minimized = Window::new(minimized.clone()).in_context(Context::Widgets);
         Self {
             furni_id,
@@ -82,7 +83,7 @@ impl UsableMenu {
             window,
             minimized,
             anchor: Anchor::default(),
-            fade: ContextFade::new(now_ms, false),
+            fade: context_fade(now_ms, false),
             mouse_over: false,
         }
     }
@@ -94,7 +95,7 @@ impl UsableMenu {
 
 pub fn classify(path: &[String], minimized: bool) -> Click {
     let on = |name: &str| path.iter().any(|p| p == name);
-    match button_menu::clicked_button(path) {
+    match buttons::clicked_button(path) {
         _ if minimized && on(MINIMIZE) => Click::Maximize,
         _ if on(MINIMIZE) => Click::Minimize,
         Some(USE) => Click::Use,
@@ -107,7 +108,7 @@ pub fn classify(path: &[String], minimized: bool) -> Click {
 }
 
 pub fn paint_states(window: &mut Window) {
-    button_menu::paint_items(window, BUTTONS);
+    buttons::paint_items(window, BUTTONS);
 }
 
 #[cfg(test)]

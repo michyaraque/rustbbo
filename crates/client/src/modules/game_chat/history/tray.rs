@@ -1,3 +1,5 @@
+use ui::animation::Tween;
+
 const ANIMATION_DURATION_MS: f64 = 140.0;
 const BUBBLE_WIDTH_NORMAL: i32 = 350;
 pub const TIMESTAMP_FIXED_WIDTH: i32 = 62;
@@ -14,7 +16,7 @@ pub enum TrayChange {
 pub struct Tray {
     pub open: bool,
     pub width: i32,
-    animation: Option<(i32, i32, f64)>,
+    animation: Option<Tween>,
     opened_in_room: bool,
     closed_in_most_recent: bool,
 }
@@ -49,19 +51,15 @@ impl Tray {
     }
 
     fn animate_to(&mut self, target: i32) {
-        self.animation = (self.width != target).then_some((self.width, target, 0.0));
+        self.animation = (self.width != target).then(|| Tween::new(self.width.into(), target.into(), ANIMATION_DURATION_MS));
     }
 
     pub fn update(&mut self, dt_ms: f64) -> Option<TrayChange> {
-        let (from, to, elapsed) = self.animation.as_mut()?;
-        *elapsed += dt_ms;
-        let t = (*elapsed / ANIMATION_DURATION_MS).min(1.0);
-        let eased = 1.0 - (1.0 - t).powi(3);
-        self.width = (*from as f64 + (*to - *from) as f64 * eased).round() as i32;
-        if t < 1.0 {
+        let (width, done) = self.animation.as_mut()?.advance(dt_ms);
+        self.width = width.round() as i32;
+        if !done {
             return None;
         }
-        self.width = *to;
         self.animation = None;
         (self.width == 0).then_some(TrayChange::Closed)
     }

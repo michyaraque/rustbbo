@@ -54,7 +54,7 @@ impl Placeholders {
             self.arrived.remove(&key);
             return None;
         }
-        Some(1.0 - (1.0 - t).powi(3))
+        Some(crate::animation::easing::ease_out_cubic(f64::from(t)) as f32)
     }
 
     pub fn prune(&mut self, now: f64) {

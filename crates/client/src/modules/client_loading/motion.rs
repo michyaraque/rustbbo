@@ -1,3 +1,5 @@
+use ui::animation::easing::ease_out_cubic;
+
 const EASE_RATE: f32 = 7.0;
 const SETTLED: f32 = 0.995;
 const FADE_IN: f32 = 0.35;
@@ -16,7 +18,7 @@ pub struct Motion {
 }
 
 fn ease_out(t: f32) -> f32 {
-    1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3)
+    ease_out_cubic(f64::from(t)) as f32
 }
 
 impl Motion {

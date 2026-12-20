@@ -137,3 +137,20 @@ impl AnimatedScalar {
         (self.target - self.value).abs() <= self.settle_epsilon && self.speed.abs() <= self.settle_epsilon
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_scalar_eases_towards_its_target_and_settles() {
+        let mut s = AnimatedScalar::new(1e-5, 0.003, 1e-4, 1e-5);
+        s.snap_to(0.0, 0.0);
+        s.set_target(1.0, 0.0);
+        assert!(s.update(100.0));
+        let mid = s.value();
+        assert!(mid > 0.0 && mid < 1.0);
+        s.update(5000.0);
+        assert_eq!(s.value(), 1.0);
+    }
+}
