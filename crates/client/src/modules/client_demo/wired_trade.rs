@@ -1,5 +1,5 @@
 use proto::messages::{
-    ChestItemType, TRADE_REQUIREMENT_ANY, TRADE_REQUIREMENT_FURNI, TRADE_REQUIREMENT_RULES, TRADE_RULES_NO_MULTIPLIER, StuffData, TradeItem,
+    ChestItemType, TRADE_REQUIREMENT_ANY, TRADE_REQUIREMENT_COIN, TRADE_RULES_AUTO_MULTIPLIER, TRADE_REQUIREMENT_FURNI, TRADE_REQUIREMENT_RULES, TRADE_RULES_NO_MULTIPLIER, StuffData, TradeItem,
     TradeOffer, TradeRequirement, TradeRequirementNode, TradeRequirementRule, TradeRules, TradeRulesDefinition, TradingItemList,
     WiredTradeInitiate, WiredTradeItemsUpdate,
 };
@@ -9,6 +9,10 @@ use super::room::{DemoRoom, Sink};
 
 const TRADE_COMMAND: &str = ":wiredtrade";
 const PAY_COMMAND: &str = ":wiredpay";
+const BUY_COMMAND: &str = ":wiredbuy";
+const BUY_PRICE: i32 = 50;
+const BUY_TEXT: &str = "Demo pass 7 days";
+const BUY_MAX_TIMES: i32 = 10;
 const ME: i32 = 1;
 const WIRED: i32 = 0;
 const TIMEOUT_SECONDS: i32 = 90;
@@ -68,6 +72,25 @@ impl DemoWiredTrade {
                         kind: TRADE_RULES_NO_MULTIPLIER,
                         multiplier: 1,
                         auto_multiplier_max: 1,
+                    }),
+                }
+            }
+            BUY_COMMAND => {
+                self.reward = None;
+                TradeRequirement {
+                    kind: TRADE_REQUIREMENT_RULES,
+                    you_get_text: BUY_TEXT.into(),
+                    layout_type: "generic".into(),
+                    rules: Some(TradeRules {
+                        definition: TradeRulesDefinition {
+                            you_give: Some(vec![TradeRequirementRule {
+                                nodes: vec![TradeRequirementNode { kind: TRADE_REQUIREMENT_COIN, amount: BUY_PRICE, item_type: None }],
+                            }]),
+                            you_get: None,
+                        },
+                        kind: TRADE_RULES_AUTO_MULTIPLIER,
+                        multiplier: 1,
+                        auto_multiplier_max: BUY_MAX_TIMES,
                     }),
                 }
             }

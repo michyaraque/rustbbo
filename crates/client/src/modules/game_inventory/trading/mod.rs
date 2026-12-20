@@ -70,6 +70,10 @@ impl Trading {
         self.icons.clear();
     }
 
+    pub(super) fn add_slots(&mut self, slots: &[(String, (i32, bool, GuildData))]) {
+        self.slots.extend(slots.iter().cloned());
+    }
+
     pub(super) fn show_parties(&mut self, own: &model::Party, other: &model::Party) {
         self.slots = [(Side::Own, own), (Side::Other, other)]
             .into_iter()

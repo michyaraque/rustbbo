@@ -994,6 +994,8 @@ impl Module<Client> for Inventory {
         }
         let state = &mut *ctx.state;
         let Some(mut view) = self.view.take() else { return };
+        view.window.keep_inside(state.ui.desktop);
+        self.wired.draw_text(&view.window, &mut state.text);
         let mut slots: Vec<(&str, &[Quad])> = match category {
             Category::Furni => {
                 let mut slots: Vec<(&str, &[Quad])> = self
@@ -1015,6 +1017,7 @@ impl Module<Client> for Inventory {
         slots.extend(self.trading.slot_bitmaps());
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
+            .with_content(self.wired.text_quads())
             .window(&mut view.window, &mut state.ui);
         self.view = Some(view);
         if let Some((_, popup)) = self.popup.as_mut() {
