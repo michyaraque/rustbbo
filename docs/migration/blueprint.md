@@ -201,7 +201,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] user profiles (extended profile)
 - [x] report user (help and moderation)
 - [x] public rooms (cafeteria and others): background image and room ads load (furniture_bg and furniture_bb mapped, map stuff data kept, ad images fetched); not verified on the live hotel
-- [x] chat input: focus on click or typing, italic 0x999999 placeholder until focused, blinking caret, hand pointer over the styles button
+- [x] chat input: focus on click or typing, italic 0x999999 placeholder until focused, blinking caret, hand pointer over the styles button; Shift+Enter shouts unless a whisper, shout or speak prefix sets the mode (RoomChatInputView.sendChatFromInputField)
 - [x] chat input flood control: FloodControl hides the input behind the red chat.input.alert.flood countdown (1 s release timer, restarted with its first length), no sending or typing status while blocked; RemainingMutePeriod shows the widget.chatbubble.mutetime system bubble
 - [x] typing made the whole text blink for a frame (new runs were only drawn after their upload)
 - [ ] temporary performance overlay (client_stats: fps, frame and gpu ms, vram, ram, cpu, quads, adapter): remove when no longer needed

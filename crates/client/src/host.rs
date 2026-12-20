@@ -55,7 +55,7 @@ pub enum Event {
     Wheel { steps: i32, x: f32, y: f32 },
     Zoom { level: i32 },
     Drag { dx: f32, dy: f32 },
-    Text(String),
+    Text { line: String, shift: bool },
     Submit { focus: Focus },
     FocusNext { owner: &'static str, field: &'static str, backward: bool },
     Cancel { focus: Focus },

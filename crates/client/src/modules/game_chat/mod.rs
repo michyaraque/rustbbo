@@ -111,9 +111,9 @@ impl ModuleDef<Client> for Chat {
 }
 
 impl Chat {
-    fn say(&mut self, ctx: &mut Ctx, text: &str) {
+    fn say(&mut self, ctx: &mut Ctx, text: &str, shift: bool) {
         let style = chat_style(ctx);
-        let out = with_modes(ctx, |m| m.split(text));
+        let out = with_modes(ctx, |m| m.split(text, shift));
         ctx.state.input = out.keep;
         let request = match out.text.starts_with(COMMAND_PREFIX) {
             true => Request::Skip,
@@ -365,7 +365,7 @@ impl Module<Client> for Chat {
                     ctx.emit(Event::Selected(Some(Target::Unit(index))));
                 }
             }
-            Event::Text(text) if !text.trim().is_empty() => match commands::parse(text.trim(), ctx.state.me.as_ref().is_some_and(|m| m.has_vip())) {
+            Event::Text { line: text, shift } if !text.trim().is_empty() => match commands::parse(text.trim(), ctx.state.me.as_ref().is_some_and(|m| m.has_vip())) {
                 Some(commands::Command::Expression(kind)) => ctx.send("AvatarExpression", |w| {
                     w.int(kind);
                 }),
@@ -373,7 +373,7 @@ impl Module<Client> for Chat {
                     ctx.send("AvatarExpression", |w| {
                         w.int(kind);
                     });
-                    self.say(ctx, text.trim());
+                    self.say(ctx, text.trim(), *shift);
                 }
                 Some(commands::Command::Sign(sign)) => ctx.send("Sign", |w| {
                     w.int(sign);
@@ -391,7 +391,7 @@ impl Module<Client> for Chat {
                         ctx.emit(Event::OpenFloorPlanEditor);
                     }
                 }
-                None => self.say(ctx, text.trim()),
+                None => self.say(ctx, text.trim(), *shift),
             },
             _ => {}
         }

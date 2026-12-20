@@ -177,7 +177,8 @@ impl Engine {
                 None if self.state.chat_block.blocked() => {}
                 None => {
                     let line = std::mem::take(&mut self.state.input);
-                    self.emit(Event::Text(line));
+                    let shift = self.state.modifiers.shift;
+                    self.emit(Event::Text { line, shift });
                 }
             },
             Action::FocusNext => {
