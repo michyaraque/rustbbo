@@ -330,7 +330,7 @@ impl Node {
             return;
         }
         for c in &mut self.children {
-            c.follow_parent(dw, dh);
+            c.follow_parent(dw, dh, (width, height));
         }
     }
 
@@ -355,21 +355,29 @@ impl Node {
         }
     }
 
-    pub fn follow_parent(&mut self, dw: i32, dh: i32) {
+    pub fn follow_parent(&mut self, dw: i32, dh: i32, parent: (i32, i32)) {
         let (mut w, mut h) = (self.rect.w, self.rect.h);
         match self.params & H_CENTER {
             H_MOVE => self.rect.x += dw,
             H_STRETCH => w += dw,
-            H_CENTER => self.rect.x += dw / 2,
+            H_CENTER if dw != 0 => self.rect.x = self.centered(parent.0, w),
             _ => {}
         }
         match self.params & V_CENTER {
             V_MOVE => self.rect.y += dh,
             V_STRETCH => h += dh,
-            V_CENTER => self.rect.y += dh / 2,
+            V_CENTER if dh != 0 => self.rect.y = self.centered(parent.1, h),
             _ => {}
         }
         self.resize(w, h);
+    }
+
+    pub(crate) fn centered(&self, parent: i32, size: i32) -> i32 {
+        if parent < size && self.params & crate::param::PARENT_CONTEXT != 0 {
+            0
+        } else {
+            parent.div_euclid(2) - size.div_euclid(2)
+        }
     }
 }
 

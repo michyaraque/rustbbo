@@ -470,9 +470,10 @@ fn fit_image(window: &mut Window, height: i32) -> bool {
     image.resize(width, wanted);
     if image.params & ui::param::REFLECT_V != 0 {
         container.rect.h += delta;
+        let size = (container.rect.w, container.rect.h);
         for (i, sibling) in container.children.iter_mut().enumerate() {
             if i != at {
-                sibling.follow_parent(0, delta);
+                sibling.follow_parent(0, delta, size);
             }
         }
     }

@@ -1,5 +1,5 @@
 use crate::layout::Node;
-use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, PARENT_CONTEXT, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN, V_CENTER};
+use crate::param::{EXPAND_TO_CHILDREN, H_CENTER, REFLECT_H, REFLECT_V, RESIZE_TO_CHILDREN, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::State;
 
@@ -56,17 +56,15 @@ fn auto_hide_scrollbar(node: &mut Node) {
     arrange(list);
 }
 
-pub(crate) fn recenter_vertically(node: &mut Node, index: usize, before_h: i32) {
-    let parent_h = node.rect.h;
+pub(crate) fn recenter(node: &mut Node, index: usize, before: (i32, i32)) {
+    let (parent_w, parent_h) = (node.rect.w, node.rect.h);
     let child = &mut node.children[index];
-    if child.rect.h == before_h || child.params & V_CENTER != V_CENTER {
-        return;
+    if child.rect.w != before.0 && child.params & H_CENTER == H_CENTER {
+        child.rect.x = child.centered(parent_w, child.rect.w);
     }
-    child.rect.y = if parent_h < child.rect.h && child.params & PARENT_CONTEXT != 0 {
-        0
-    } else {
-        parent_h.div_euclid(2) - child.rect.h.div_euclid(2)
-    };
+    if child.rect.h != before.1 && child.params & V_CENTER == V_CENTER {
+        child.rect.y = child.centered(parent_h, child.rect.h);
+    }
 }
 
 pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
@@ -78,9 +76,10 @@ pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
     }
     node.rect.w += dw;
     node.rect.h += dh;
+    let (node_w, node_h) = (node.rect.w, node.rect.h);
     for (j, sibling) in node.children.iter_mut().enumerate() {
         if j != index {
-            sibling.follow_parent(dw, dh);
+            sibling.follow_parent(dw, dh, (node_w, node_h));
         }
     }
 }

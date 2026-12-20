@@ -227,7 +227,7 @@ impl Window {
             for i in 0..node.children.len() {
                 let before = (node.children[i].rect.w, node.children[i].rect.h);
                 walk(&mut node.children[i], styles, measure);
-                arrange::recenter_vertically(node, i, before.1);
+                arrange::recenter(node, i, before);
                 arrange::reflect(node, i, before);
             }
             fit_button(node);

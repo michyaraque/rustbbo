@@ -127,9 +127,9 @@ impl StyleSelector {
             grid.rect.w = width;
             grid.children = styles;
         }
-        let height = root.rect.h;
+        let (width, height) = (root.rect.w + grown, root.rect.h);
         for child in root.children.iter_mut().filter(|c| &*c.name != "itemgrid") {
-            child.follow_parent(grown, 0);
+            child.follow_parent(grown, 0, (width, height));
         }
         root.rect.w += grown;
         root.rect.h = height;
