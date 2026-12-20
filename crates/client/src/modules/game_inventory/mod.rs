@@ -33,8 +33,10 @@ use self::bots::Bots;
 use self::filter::FurniFilter;
 use self::model::{Group, group};
 use self::pets::Pets;
+use self::trading::session::POST_IT;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
 use crate::furni_image::{FurniImages, FurniLook};
+use crate::placement::PlacementSession;
 use crate::room_preview::{Placement as PreviewPlacement, RoomPreview, Subject};
 use room::furni::GuildData;
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
@@ -76,6 +78,8 @@ pub struct Inventory {
     groups: Vec<Group>,
     shown: Vec<usize>,
     selected: usize,
+    item_index: Option<usize>,
+    placement: PlacementSession,
     filter: FurniFilter,
     type_ids: Vec<String>,
     furni_text: String,
@@ -296,13 +300,71 @@ impl Inventory {
     }
 
     fn place(&mut self, ctx: &mut Ctx) {
-        let Some(group) = self.groups.get(self.selected) else { return };
-        if ctx.state.room.is_none() {
-            return;
+        self.request_placement(ctx, false, true);
+    }
+
+    fn select_group(&mut self, index: usize) {
+        if index != self.selected {
+            self.item_index = None;
         }
-        let item = group.peek();
+        self.selected = index;
+    }
+
+    fn request_placement(&mut self, ctx: &mut Ctx, dragged: bool, from_last: bool) -> bool {
+        if self.groups.get(self.selected).is_none() || self.unlocked_count(self.selected) == 0 {
+            return false;
+        }
+        let group = &self.groups[self.selected];
+        if self.item_index.is_none() && from_last {
+            self.item_index = Some(group.count().max(1) as usize - 1);
+        }
+        let Some(index) = self.item_index.map(|i| i.min(group.items.len() - 1)) else { return false };
+        self.item_index = Some(index);
+        let item = &group.items[index];
+        if matches!(item.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE) {
+            if dragged {
+                return false;
+            }
+            let id = item.id;
+            ctx.send("RequestRoomPropertySet", |w| {
+                w.int(id);
+            });
+            return true;
+        }
+        if ctx.state.room.is_none() {
+            return false;
+        }
         ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall });
+        self.placement.begin();
         self.visible = false;
+        true
+    }
+
+    fn placed(&mut self, ctx: &mut Ctx) {
+        let Some(group) = self.groups.get(self.selected) else { return };
+        let next = if group.category == POST_IT {
+            (group.count() > 1).then_some(0)
+        } else {
+            let current = self.item_index.unwrap_or(0).min(group.items.len());
+            (0..current).rev().find(|&i| !self.is_locked(group.items[i].ref_id))
+        };
+        let failed = match next {
+            Some(index) => {
+                self.item_index = Some(index);
+                !self.request_placement(ctx, false, false)
+            }
+            None => true,
+        };
+        if failed {
+            self.item_index = None;
+            ctx.state.placing = None;
+        }
+    }
+
+    fn placement_ended(&mut self, ctx: &Ctx) {
+        if self.placement.finished(matches!(ctx.state.placing, Some(Placement::Inventory { .. }))) {
+            self.visible = true;
+        }
     }
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -319,11 +381,11 @@ impl Inventory {
         }
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Select(i)) => {
-                self.selected = i;
+                self.select_group(i);
                 self.pressed = Some(i);
                 self.rebuild_thumbs();
             }
-            Some(Click::Preview) => self.place(ctx),
+            Some(Click::Preview) if !self.groups.get(self.selected).is_some_and(|g| matches!(g.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE)) => self.place(ctx),
             Some(Click::Pet(id)) => {
                 self.pets.selected = Some(id);
                 self.pets.pressed = Some(id);
@@ -355,9 +417,9 @@ impl Inventory {
         if let Some(index) = self.pressed
             && !self.trade_dragging_blocked()
             && outside(&self.view, Category::Furni, &thumb_name(index))
+            && self.request_placement(ctx, true, true)
         {
             self.pressed = None;
-            self.place(ctx);
         }
         if let Some(id) = self.pets.pressed
             && outside(&self.view, Category::Pets, &pets_ui::thumb(id))
@@ -467,10 +529,10 @@ impl Inventory {
         match view.window.hit(x, y).and_then(|p| classify(&p)) {
             Some(Click::Close) => self.hide(ctx),
             Some(Click::Select(i)) => {
-                self.selected = i;
+                self.select_group(i);
                 self.rebuild_thumbs();
             }
-            Some(Click::Place) => self.place(ctx),
+            Some(Click::Place | Click::Preview) => self.place(ctx),
             Some(Click::Sell) => {
                 if self.sell_allowed(ctx) {
                     self.sell_selected(ctx);
@@ -496,7 +558,7 @@ impl Inventory {
                     self.place_bot(ctx, id);
                 }
             }
-            Some(Click::Preview | Click::Pet(_) | Click::PetPreview | Click::Bot(_) | Click::BotPreview) | None => {}
+            Some(Click::Pet(_) | Click::PetPreview | Click::Bot(_) | Click::BotPreview) | None => {}
         }
     }
 
@@ -584,11 +646,12 @@ impl Inventory {
             ctx.send("PlacePostIt", |w| {
                 w.int(item).str(&location);
             });
-            return;
+        } else {
+            ctx.send("PlaceObject", |w| {
+                w.str(&format!("{item} {location}"));
+            });
         }
-        ctx.send("PlaceObject", |w| {
-            w.str(&format!("{item} {location}"));
-        });
+        self.placed(ctx);
     }
 
     fn place_on_tile(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -619,6 +682,7 @@ impl Inventory {
         ctx.send("PlaceObject", |w| {
             w.str(&format!("{item} {x} {y} {}", ghost.wire_direction()));
         });
+        self.placed(ctx);
     }
 
     fn draw_images(&mut self, ctx: &mut Ctx) {
@@ -958,6 +1022,7 @@ impl Module<Client> for Inventory {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.placement_ended(ctx);
         self.draw_mover(ctx, frame);
         self.trade_close_check(ctx);
         self.observe_selling(ctx);

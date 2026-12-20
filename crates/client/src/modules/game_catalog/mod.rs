@@ -106,7 +106,7 @@ pub struct Catalog {
     market: market::Market,
     mode: CatalogType,
     parked: Box<mode::Pane>,
-    placing_hidden: bool,
+    placement: crate::placement::PlacementSession,
     grabbed: Option<usize>,
     builder_seen: Option<(u32, i64)>,
     position: Option<(i32, i32)>,

@@ -1,7 +1,7 @@
 pub(super) mod frame;
 pub(super) mod model;
 pub(super) mod offer;
-mod session;
+pub(super) mod session;
 pub(super) mod view;
 
 use ahash::{AHashMap, AHashSet};

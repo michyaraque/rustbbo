@@ -229,7 +229,7 @@ impl Catalog {
             ctx.state.placing = None;
             ctx.state.builders_club.insert = None;
         }
-        self.placing_hidden = false;
+        self.placement.forget();
     }
 
     pub(super) fn receive_index(&mut self, ctx: &mut Ctx, index: CatalogIndex) {

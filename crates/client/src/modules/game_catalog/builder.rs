@@ -195,7 +195,7 @@ impl Catalog {
         ctx.state.builders_club.insert = Some(BuilderInsert { source: InsertSource::Catalog, page_id, offer_id, extra, keep });
         ctx.state.placing = Some(Placement::Builder { offer_id, type_id, wall });
         self.visible = false;
-        self.placing_hidden = true;
+        self.placement.begin();
     }
 
     pub(super) fn drag_offer_out(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -213,10 +213,9 @@ impl Catalog {
     }
 
     fn builder_placement_ended(&mut self, ctx: &mut Ctx) {
-        if !self.placing_hidden || matches!(ctx.state.placing, Some(Placement::Builder { .. })) {
+        if !self.placement.finished(matches!(ctx.state.placing, Some(Placement::Builder { .. }))) {
             return;
         }
-        self.placing_hidden = false;
         ctx.state.builders_club.insert = None;
         self.toggle_catalog(ctx, CatalogType::Builder, false, true);
     }

@@ -35,3 +35,44 @@ pub fn fade(layers: &mut [Layer]) {
         l.alpha = (l.alpha as f32 * GHOST_ALPHA).round() as u8;
     }
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PlacementSession {
+    active: bool,
+}
+
+impl PlacementSession {
+    pub fn begin(&mut self) {
+        self.active = true;
+    }
+
+    pub fn forget(&mut self) {
+        self.active = false;
+    }
+
+    pub fn finished(&mut self, still_placing: bool) -> bool {
+        let finished = self.active && !still_placing;
+        if finished {
+            self.active = false;
+        }
+        finished
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_session_finishes_once_when_its_placement_is_gone() {
+        let mut session = PlacementSession::default();
+        assert!(!session.finished(false));
+        session.begin();
+        assert!(!session.finished(true));
+        assert!(session.finished(false));
+        assert!(!session.finished(false));
+        session.begin();
+        session.forget();
+        assert!(!session.finished(false));
+    }
+}
