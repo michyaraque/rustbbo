@@ -309,6 +309,7 @@ pub struct State {
     pub input: String,
     pub input_selection: Selection,
     pub stats: Stats,
+    pub debug: bool,
     pub hits: Vec<Hit>,
     pub selected: Option<Target>,
     pub ui: ui::window::Frame,

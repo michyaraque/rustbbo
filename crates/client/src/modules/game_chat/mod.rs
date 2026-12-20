@@ -380,6 +380,7 @@ impl Module<Client> for Chat {
                 }),
                 Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
                 Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
+                Some(commands::Command::Debug) => ctx.state.debug = !ctx.state.debug,
                 Some(commands::Command::WiredMenu(link)) => {
                     if let Some(link) = crate::modules::game_wired::menu::MenuLink::parse(link) {
                         ctx.emit(Event::WiredMenu(link));

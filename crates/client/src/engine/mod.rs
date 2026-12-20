@@ -66,6 +66,7 @@ impl Engine {
             input: String::new(),
             input_selection: Default::default(),
             stats: Default::default(),
+            debug: false,
             hits: Vec::new(),
             selected: None,
             ui: Default::default(),
