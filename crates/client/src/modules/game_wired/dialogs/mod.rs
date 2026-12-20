@@ -255,10 +255,7 @@ impl Module<Client> for WiredDialogs {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
-        if let (Some(w), Some(boot)) = (self.warning.as_mut(), ctx.state.boot.as_ref()) {
-            w.tick(&boot.gamedata.texts, dt);
-        }
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let screen = ctx.state.screen.size();
         if screen != self.screen {
             self.screen = screen;

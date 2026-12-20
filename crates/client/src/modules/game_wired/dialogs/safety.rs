@@ -1,23 +1,15 @@
 use assets::gamedata::Variables;
-use ui::skin::State;
 use ui::window::Window;
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 
-pub const COUNTDOWN: i32 = 5;
 const NOTE_GAP: i32 = 10;
 const BUTTON_GAP: i32 = 12;
 const ACKNOWLEDGE: &str = "acknowledge";
 
-pub fn remaining(elapsed: f32) -> i32 {
-    COUNTDOWN - (elapsed.max(0.0) as i32).min(COUNTDOWN)
-}
-
 pub struct SafetyWarning {
     pub window: Window,
-    pub elapsed: f32,
-    shown: i32,
 }
 
 impl SafetyWarning {
@@ -48,40 +40,11 @@ impl SafetyWarning {
         dialog.resize(w, h);
         window.arrange();
         crate::modal::fit(&mut window, screen);
-        let mut warning = Self { window, elapsed: 0.0, shown: -1 };
-        warning.tick(texts, 0.0);
-        warning
-    }
-
-    pub fn tick(&mut self, texts: &Variables, dt: f32) {
-        self.elapsed += dt;
-        let left = remaining(self.elapsed);
-        if left == self.shown {
-            return;
-        }
-        self.shown = left;
-        let caption = if left > 0 {
-            texts.get("wired.ui.safety.countdown").unwrap_or_default().replace("%seconds%", &left.to_string())
-        } else {
-            texts.get("wired.ui.safety.acknowledge").unwrap_or_default()
-        };
-        self.window.caption(ACKNOWLEDGE, caption);
-        if let Some(b) = self.window.root.find_mut(ACKNOWLEDGE) {
-            b.state = if left > 0 { State::Disabled } else { State::Default };
-        }
+        window.caption(ACKNOWLEDGE, texts.get("wired.ui.safety.acknowledge").unwrap_or_default());
+        Self { window }
     }
 
     pub fn acknowledged(&self, path: &[String]) -> bool {
-        remaining(self.elapsed) == 0 && path.iter().any(|p| p == ACKNOWLEDGE)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_countdown_runs_five_seconds() {
-        assert_eq!((remaining(0.0), remaining(0.9), remaining(1.0), remaining(4.99), remaining(5.0), remaining(60.0)), (5, 5, 4, 1, 0, 0));
+        path.iter().any(|p| p == ACKNOWLEDGE)
     }
 }
