@@ -220,6 +220,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             "static_bitmap" | "bitmap" | "display_object_wrapper" => {
                 let local = Effect { etching: local.etching.or_else(|| bitmap_etching(node)), ..local };
                 match node.var("asset_uri") {
+                    Some("") => {}
                     Some(asset) => out.push(Command::Image {
                         asset,
                         source: None,
