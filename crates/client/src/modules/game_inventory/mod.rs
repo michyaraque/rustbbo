@@ -10,6 +10,7 @@ mod pets;
 mod pets_ui;
 mod selling;
 mod trading;
+mod wired_trading;
 mod view;
 mod views;
 
@@ -99,6 +100,7 @@ pub struct Inventory {
     pet_assets: AHashMap<i32, Vec<String>>,
     pet_images: crate::pet_image::PetImages,
     trading: trading::Trading,
+    wired: wired_trading::WiredTrading,
     selling: selling::Selling,
     info: furni_info::FurniInfo,
     image_evictions: Option<u64>,
@@ -135,6 +137,10 @@ impl ModuleDef<Client> for Inventory {
             "TradingCompleted",
             "TradingOtherNotAllowed",
             "TradingYouAreNotAllowed",
+            "WiredTradeInitiate",
+            "WiredTradeItemsUpdate",
+            "WiredTradeCancelled",
+            "WiredTradeCompleted",
             "UnseenItems",
             "MarketplaceConfiguration",
             "MarketplaceCanMakeOfferResult",
@@ -746,6 +752,7 @@ fn linked_category(link: &str) -> Option<Category> {
 impl Module<Client> for Inventory {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.tick_trading(ctx, dt);
+        self.tick_wired(ctx, dt);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -877,6 +884,7 @@ impl Module<Client> for Inventory {
                 }
             }
             name if trading::PACKETS.contains(&name) => self.trade_packet(ctx, name, r),
+            name if wired_trading::PACKETS.contains(&name) => self.wired_trade_packet(ctx, name, r),
             "GetGuestRoomResult" => {
                 if let Ok(result) = parse_guest_room_result(r)
                     && !result.forward
