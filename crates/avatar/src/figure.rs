@@ -112,6 +112,49 @@ fn num(v: Option<&Value>) -> Option<i64> {
     }
 }
 
+fn color_rgb(v: Option<&Value>) -> u32 {
+    match v {
+        Some(Value::String(s)) => parse_hex_to_uint32(s.trim()),
+        Some(Value::Number(n)) => match (n.as_u64(), n.as_f64()) {
+            (Some(u), _) => parse_hex_to_uint32(&u.to_string()),
+            (None, Some(f)) => parse_hex_to_uint32(&number_text(f)),
+            _ => 0,
+        },
+        _ => 0,
+    }
+}
+
+fn number_text(f: f64) -> String {
+    if f.abs() < 1e21 {
+        return format!("{f}");
+    }
+    let e = format!("{f:e}");
+    match e.split_once('e') {
+        Some((m, x)) if !x.starts_with('-') => format!("{m}e+{x}"),
+        _ => e,
+    }
+}
+
+fn parse_hex_to_uint32(text: &str) -> u32 {
+    let (negative, rest) = match text.as_bytes().first() {
+        Some(b'-') => (true, &text[1..]),
+        Some(b'+') => (false, &text[1..]),
+        _ => (false, text),
+    };
+    let rest = rest.strip_prefix("0x").or_else(|| rest.strip_prefix("0X")).unwrap_or(rest);
+    let digits = rest.find(|c: char| !c.is_ascii_hexdigit()).map_or(rest, |end| &rest[..end]);
+    if digits.is_empty() {
+        return 0;
+    }
+    let significant = digits.trim_start_matches('0');
+    if significant.len() > 32 {
+        return 0;
+    }
+    let value = u128::from_str_radix(if significant.is_empty() { "0" } else { significant }, 16).unwrap_or(0) as f64;
+    let value = if negative { -value } else { value };
+    value.rem_euclid(4_294_967_296.0) as u32
+}
+
 impl FigureData {
     pub fn parse_json(text: &str) -> Result<Self, serde_json::Error> {
         let root: Value = serde_json::from_str(text)?;
@@ -127,7 +170,7 @@ impl FigureData {
                         index: num(c.get("index")).unwrap_or(0) as i32,
                         club: num(c.get("club")).unwrap_or(0) as i32,
                         selectable: num(c.get("selectable")).unwrap_or(0) != 0,
-                        rgb: u32::from_str_radix(c.get("content")?.as_str()?.trim(), 16).ok()?,
+                        rgb: color_rgb(c.get("content")),
                     })
                 })
                 .collect();
@@ -383,5 +426,15 @@ mod tests {
         .unwrap();
         let names: Vec<&str> = multi.libraries(crate::kind!("ea"), 7).map(|l| multi.name(l)).collect();
         assert_eq!(names, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn numeric_colour_contents_read_like_the_reference() {
+        let data = FigureData::parse_json(
+            r#"{"figuredata":{"colors":{"palette":[{"id":3,"color":[{"id":1,"content":"AbCdEf"},{"id":2,"content":123456},{"id":3,"content":1234E5},{"id":4,"content":7.5e40},{"id":5}]}]},"sets":{"settype":[]}}}"#,
+        )
+        .unwrap();
+        let colors: Vec<u32> = (1..=5).map(|id| data.color(3, id).unwrap()).collect();
+        assert_eq!(colors, vec![0xABCDEF, 0x123456, 0x23400000, 7, 0]);
     }
 }
