@@ -6,6 +6,6 @@ pub mod scalar;
 pub mod tween;
 
 pub use color::AnimatedColor;
-pub use fade::DelayedFade;
-pub use scalar::AnimatedScalar;
+pub use fade::{DelayedFade, Fading};
+pub use scalar::{AnimatedScalar, Dynamics};
 pub use tween::Tween;

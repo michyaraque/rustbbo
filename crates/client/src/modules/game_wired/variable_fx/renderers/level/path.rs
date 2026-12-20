@@ -31,7 +31,7 @@ pub struct PathAnimator {
 
 impl Default for PathAnimator {
     fn default() -> Self {
-        Self { path: AnimatedScalar::new(8e-6, 0.02, 1e-4, 6e-6), target: PathSample::new(0.0, 0.0, false, None) }
+        Self { path: AnimatedScalar::new(Dynamics { acceleration: 8e-6, max_speed: 0.02, settle_epsilon: 1e-4, deceleration: 6e-6 }), target: PathSample::new(0.0, 0.0, false, None) }
     }
 }
 

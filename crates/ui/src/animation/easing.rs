@@ -18,7 +18,7 @@ pub fn ease_out_bounce(t: f64) -> f64 {
         k * t * t + 0.9375
     } else {
         let t = t - 0.955;
-        k * t * t + 0.984375
+        k * t * t + 0.984_375
     }
 }
 

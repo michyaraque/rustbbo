@@ -31,9 +31,8 @@ use crate::session::badges::{badge_description, badge_name, rarity_label_key, ra
 use self::badges_view::{BadgeDetails, BadgeThumb};
 use self::bots::Bots;
 use self::filter::FurniFilter;
-use self::model::{Group, group};
+use self::model::{Group, GroupKey, group};
 use self::pets::Pets;
-use self::trading::session::POST_IT;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::scene::placement::PlacementSession;
@@ -78,6 +77,7 @@ pub struct Inventory {
     groups: Vec<Group>,
     shown: Vec<usize>,
     selected: usize,
+    selected_key: Option<GroupKey>,
     item_index: Option<usize>,
     placement: PlacementSession,
     filter: FurniFilter,
@@ -249,7 +249,15 @@ impl Inventory {
         let kinds: AHashSet<(i32, bool, GuildData)> =
             self.groups.iter().map(|g| (g.type_id, g.wall, GuildData::from_values(&g.first().data.values))).collect();
         self.icons.retain(|k, _| kinds.contains(k));
-        self.selected = self.selected.min(self.groups.len().saturating_sub(1));
+        let kept = self.selected_key.as_ref().and_then(|key| self.groups.iter().position(|g| g.key() == *key));
+        match kept {
+            Some(index) => self.selected = index,
+            None => {
+                self.selected = self.selected.min(self.groups.len().saturating_sub(1));
+                self.item_index = None;
+            }
+        }
+        self.selected_key = self.groups.get(self.selected).map(Group::key);
         self.apply_furni_filter(ctx);
     }
 
@@ -308,6 +316,7 @@ impl Inventory {
             self.item_index = None;
         }
         self.selected = index;
+        self.selected_key = self.groups.get(index).map(Group::key);
     }
 
     fn request_placement(&mut self, ctx: &mut Ctx, dragged: bool, from_last: bool) -> bool {
@@ -342,12 +351,7 @@ impl Inventory {
 
     fn placed(&mut self, ctx: &mut Ctx) {
         let Some(group) = self.groups.get(self.selected) else { return };
-        let next = if group.category == POST_IT {
-            (group.count() > 1).then_some(0)
-        } else {
-            let current = self.item_index.unwrap_or(0).min(group.items.len());
-            (0..current).rev().find(|&i| !self.is_locked(group.items[i].ref_id))
-        };
+        let next = group.next_to_place(self.item_index.unwrap_or(0), |item| self.is_locked(item.ref_id));
         let failed = match next {
             Some(index) => {
                 self.item_index = Some(index);

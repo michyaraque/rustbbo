@@ -3,7 +3,7 @@ use std::rc::Rc;
 
 use ahash::AHashSet;
 
-use super::animation::AnimatedScalar;
+use super::animation::{AnimatedScalar, Dynamics};
 use super::assets::FxAssets;
 use super::logic::{ModelData, ModelEntry};
 use super::model::{ConfigData, Context, StatusData};
@@ -389,7 +389,7 @@ impl Stack {
             created_at,
             stack_order,
             sprite: Sprite::default(),
-            y: AnimatedScalar::new(0.003, 0.35, 0.01, 0.004),
+            y: AnimatedScalar::new(Dynamics { acceleration: 0.003, max_speed: 0.35, settle_epsilon: 0.01, deceleration: 0.004 }),
             contributes: true,
             initialized: false,
             target_y: 0.0,

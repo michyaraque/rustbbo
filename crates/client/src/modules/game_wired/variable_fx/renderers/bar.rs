@@ -1,4 +1,4 @@
-use super::super::animation::{AnimatedPaintColor, AnimatedScalar, ColorSource};
+use super::super::animation::{AnimatedPaintColor, AnimatedScalar, ColorSource, Dynamics};
 use super::super::bitmap::Bitmap;
 use super::super::model::{Context, Frame};
 
@@ -40,7 +40,7 @@ impl<K: BarKind> Bar<K> {
         Self {
             kind,
             ctx,
-            progress: AnimatedScalar::new(1e-5, 0.003, 1e-4, 8e-6),
+            progress: AnimatedScalar::new(Dynamics { acceleration: 1e-5, max_speed: 0.003, settle_epsilon: 1e-4, deceleration: 8e-6 }),
             fill: AnimatedPaintColor::new(FILL_COLOR_TRANSITION_MS),
             frame: Frame::default(),
             initialized: false,

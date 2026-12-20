@@ -11,6 +11,14 @@ fn sign(v: f64) -> f64 {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Dynamics {
+    pub acceleration: f64,
+    pub max_speed: f64,
+    pub settle_epsilon: f64,
+    pub deceleration: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AnimatedScalar {
     acceleration: f64,
     deceleration: f64,
@@ -23,7 +31,8 @@ pub struct AnimatedScalar {
 }
 
 impl AnimatedScalar {
-    pub fn new(acceleration: f64, max_speed: f64, settle_epsilon: f64, deceleration: f64) -> Self {
+    pub fn new(dynamics: Dynamics) -> Self {
+        let Dynamics { acceleration, max_speed, settle_epsilon, deceleration } = dynamics;
         Self {
             acceleration: acceleration.max(0.0),
             deceleration: deceleration.max(0.0),
@@ -144,7 +153,7 @@ mod tests {
 
     #[test]
     fn a_scalar_eases_towards_its_target_and_settles() {
-        let mut s = AnimatedScalar::new(1e-5, 0.003, 1e-4, 1e-5);
+        let mut s = AnimatedScalar::new(Dynamics { acceleration: 1e-5, max_speed: 0.003, settle_epsilon: 1e-4, deceleration: 1e-5 });
         s.snap_to(0.0, 0.0);
         s.set_target(1.0, 0.0);
         assert!(s.update(100.0));

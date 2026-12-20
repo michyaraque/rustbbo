@@ -11,6 +11,14 @@ const GUILD_FURNI: i32 = 17;
 const ALWAYS_GROUPED: [i32; 3] = [19, 24, 25];
 
 #[derive(Debug, Clone, PartialEq)]
+pub struct GroupKey {
+    type_id: i32,
+    wall: bool,
+    poster_state: Option<String>,
+    guild: Option<StuffValues>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
 pub struct Group {
     pub type_id: i32,
     pub wall: bool,
@@ -32,6 +40,23 @@ impl Group {
 
     pub fn first(&self) -> &InventoryItem {
         &self.items[0]
+    }
+
+    pub fn key(&self) -> GroupKey {
+        let first = self.first();
+        GroupKey {
+            type_id: self.type_id,
+            wall: self.wall,
+            poster_state: (first.category == POSTER).then(|| first.data.state.clone()),
+            guild: (first.category == GUILD_FURNI).then(|| first.data.values.clone()),
+        }
+    }
+
+    pub fn next_to_place(&self, current: usize, locked: impl Fn(&InventoryItem) -> bool) -> Option<usize> {
+        if self.category == POSTIT {
+            return (self.count() > 1).then_some(0);
+        }
+        (0..current.min(self.items.len())).rev().find(|&i| !locked(&self.items[i]))
     }
 
     pub fn peek(&self) -> &InventoryItem {
@@ -153,5 +178,33 @@ mod tests {
         let groups = group(&[guild(1, "0", "FFD601"), guild(2, "1", "FFD601"), guild(3, "0", "1F8BD8")]);
         assert_eq!(groups.len(), 2);
         assert_eq!(groups[0].count(), 2);
+    }
+
+    #[test]
+    fn the_next_item_to_place_walks_down_past_locked_items() {
+        let items: Vec<InventoryItem> = (0..4).map(|i| item(i, 7, true)).collect();
+        let stack = &group(&items)[0];
+        assert_eq!(stack.next_to_place(3, |_| false), Some(2));
+        assert_eq!(stack.next_to_place(3, |i| i.id == 2), Some(1));
+        assert_eq!(stack.next_to_place(0, |_| false), None);
+        assert_eq!(stack.next_to_place(9, |_| false), Some(3));
+    }
+
+    #[test]
+    fn post_its_always_continue_from_the_first_stack_while_some_are_left() {
+        let mut note = item(1, 9, true);
+        note.category = POSTIT;
+        note.data.state = "3".into();
+        assert_eq!(group(&[note.clone()])[0].next_to_place(0, |_| false), Some(0));
+        note.data.state = "1".into();
+        assert_eq!(group(&[note])[0].next_to_place(0, |_| false), None);
+    }
+
+    #[test]
+    fn groups_keep_their_key_when_items_change() {
+        let items: Vec<InventoryItem> = (0..3).map(|i| item(i, 7, true)).collect();
+        let before = group(&items)[0].key();
+        assert_eq!(group(&items[1..])[0].key(), before);
+        assert_ne!(group(&[item(9, 8, true)])[0].key(), before);
     }
 }

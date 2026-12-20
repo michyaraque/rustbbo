@@ -110,6 +110,12 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         mark_internal(internal);
     }
     shell.resize(node.rect.w, node.rect.h);
+    if &*node.kind == "frame"
+        && node.var(HELP_PAGE).is_none_or(str::is_empty)
+        && let Some(help) = shell.find_mut(HELP_BUTTON)
+    {
+        help.visible = false;
+    }
     let mut originals = std::mem::take(&mut node.children);
     if let Some(selector) = shell.children.iter_mut().find_map(|c| c.find_tag_mut(SELECTOR)) {
         let (tabs, rest): (Vec<Node>, Vec<Node>) =
@@ -131,12 +137,6 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         None => shell.children.extend(originals),
     }
     node.children = shell.children;
-    if &*node.kind == "frame"
-        && node.var(HELP_PAGE).is_none_or(str::is_empty)
-        && let Some(help) = node.find_mut(HELP_BUTTON)
-    {
-        help.visible = false;
-    }
     if let Some(first) = node.items.first().cloned()
         && let Some(title) = node.find_mut("_DROPLIST_TITLETEXT")
         && title.caption.is_empty()
@@ -199,5 +199,26 @@ mod tests {
         };
         assert!(!frame(""));
         assert!(frame(r#"<variables><var key="help_page" value="navigator" type="String"/></variables>"#));
+    }
+
+    #[test]
+    fn a_frame_hides_its_own_help_button_and_not_a_nested_one() {
+        let descriptions = Descriptions::parse(DESCRIPTIONS).unwrap();
+        let mut templates = Templates::default();
+        templates
+            .insert(
+                "frame_layout",
+                r#"<layout width="64" height="64"><window><container name="content_area" x="0" y="30" width="64" height="30" tags="_CONTENT"/><container name="header_button_help" x="40" y="2" width="19" height="20"/></window></layout>"#,
+            )
+            .unwrap();
+        let xml = r#"<layout><window><frame x="0" y="0" width="200" height="100" params="0" style="3"><children>
+            <frame x="0" y="0" width="100" height="60" params="0" style="3"><variables><var key="help_page" value="inner" type="String"/></variables></frame>
+            </children></frame></window></layout>"#;
+        let mut root = Layout::parse(xml, |_| None).unwrap().root;
+        expand(&mut root, &descriptions, &templates);
+        let own = root.children.iter().find(|c| &*c.name == HELP_BUTTON).unwrap();
+        let content = root.find("content_area").unwrap();
+        assert!(!own.visible);
+        assert!(content.find(HELP_BUTTON).unwrap().visible);
     }
 }

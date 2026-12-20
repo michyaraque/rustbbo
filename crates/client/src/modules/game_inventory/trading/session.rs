@@ -9,7 +9,7 @@ use crate::host::{Ctx, Focus};
 use crate::modules::game_inventory::view::Category;
 use crate::modules::game_inventory::{Inventory, NAME};
 
-pub(in crate::modules::game_inventory) const POST_IT: i32 = 5;
+const POST_IT: i32 = 5;
 const EXTERNAL_IMAGE: &str = "external_image";
 const OFFER_BUTTON: &str = "offertotrade_btn";
 const PLACE_BUTTON: &str = "placeinroom_btn";

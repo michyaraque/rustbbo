@@ -1,4 +1,4 @@
-use ui::animation::{AnimatedColor, AnimatedScalar};
+use ui::animation::{AnimatedColor, AnimatedScalar, Dynamics};
 use ui::layout::Node;
 
 const ACCELERATION_PER_MS: f64 = 1e-5;
@@ -21,7 +21,7 @@ impl ProgressBar {
     pub fn new(container: &Node) -> Self {
         let mut color = AnimatedColor::new(COLOR_TRANSITION_MS);
         color.snap_to(INCOMPLETE_COLOR, 0.0);
-        let ratio = AnimatedScalar::new(ACCELERATION_PER_MS, MAX_SPEED_PER_MS, VALUE_EPSILON, ACCELERATION_PER_MS);
+        let ratio = AnimatedScalar::new(Dynamics { acceleration: ACCELERATION_PER_MS, max_speed: MAX_SPEED_PER_MS, settle_epsilon: VALUE_EPSILON, deceleration: ACCELERATION_PER_MS });
         Self { ratio, color, time_ms: 0.0, max_width: container.rect.w }
     }
 

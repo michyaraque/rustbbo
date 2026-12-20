@@ -1,7 +1,7 @@
 use super::color::{Extra, band_rgb, target_paint_color};
 use super::ids::ColorType;
 
-pub use ui::animation::{AnimatedColor, AnimatedScalar};
+pub use ui::animation::{AnimatedColor, AnimatedScalar, Dynamics};
 
 #[derive(Debug, Clone, Copy)]
 pub struct ColorSource<'a> {
@@ -124,7 +124,7 @@ mod tests {
 
     #[test]
     fn scalar_accelerates_then_settles_on_the_target() {
-        let mut s = AnimatedScalar::new(1e-5, 0.003, 1e-4, 8e-6);
+        let mut s = AnimatedScalar::new(Dynamics { acceleration: 1e-5, max_speed: 0.003, settle_epsilon: 1e-4, deceleration: 8e-6 });
         s.snap_to(0.0, 0.0);
         s.set_target(1.0, 0.0);
         assert!(s.needs_update(61.0));

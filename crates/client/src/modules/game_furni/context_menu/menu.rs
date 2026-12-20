@@ -4,7 +4,7 @@ use ui::window::{Context, Window};
 use crate::widgets::context_menu::buttons::{self, BUTTONS};
 use crate::widgets::context_menu::anchor::Anchor;
 use crate::widgets::context_menu::fade::context_fade;
-use ui::animation::DelayedFade;
+use ui::animation::{DelayedFade, Fading};
 
 pub const MENU_OFFSET: i32 = 4;
 const MINIMIZE: &str = "minimize";
@@ -64,7 +64,7 @@ impl UsableMenu {
             window.caption("furni_name", name);
         }
         let minimized = Window::new(minimized.clone()).in_context(Context::Widgets);
-        Self { furni_id, kind: Kind::Usable, window, minimized, anchor: Anchor::default(), fade: context_fade(now_ms, true), mouse_over: false }
+        Self { furni_id, kind: Kind::Usable, window, minimized, anchor: Anchor::default(), fade: context_fade(now_ms, Fading::Fades), mouse_over: false }
     }
 
     pub fn guild(template: &Node, minimized: &Node, furni_id: i32, name: String, tool_tip: String, guild: Guild, now_ms: f64) -> Self {
@@ -83,7 +83,7 @@ impl UsableMenu {
             window,
             minimized,
             anchor: Anchor::default(),
-            fade: context_fade(now_ms, false),
+            fade: context_fade(now_ms, Fading::Stays),
             mouse_over: false,
         }
     }
@@ -116,7 +116,7 @@ mod tests {
     use super::*;
 
     fn path(names: &[&str]) -> Vec<String> {
-        names.iter().map(|n| n.to_string()).collect()
+        names.iter().map(ToString::to_string).collect()
     }
 
     #[test]

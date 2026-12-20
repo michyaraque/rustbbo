@@ -78,7 +78,7 @@ mod tests {
         let mut t = Tray::default();
         assert_eq!(t.toggle(false, false), Some(TrayChange::Opened { scroll_to_bottom: true }));
         assert_eq!(t.update(70.0), None);
-        assert_eq!(t.width, (OPENED_WIDTH as f64 * 0.875).round() as i32);
+        assert_eq!(t.width, (f64::from(OPENED_WIDTH) * 0.875).round() as i32);
         t.update(100.0);
         assert_eq!(t.width, 413);
         assert_eq!(t.toggle(false, true), Some(TrayChange::Closing { most_recent: false }));

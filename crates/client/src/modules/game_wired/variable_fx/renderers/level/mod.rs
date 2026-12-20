@@ -4,7 +4,7 @@ use std::rc::Rc;
 use ahash::AHashMap;
 use proto::messages::{FxExtra, fx_extra};
 
-use super::super::animation::AnimatedScalar;
+use super::super::animation::{AnimatedScalar, Dynamics};
 use super::super::bitmap::{Bitmap, Blend, Rect};
 use super::super::color::{format_rgb, js_int, paint_color, parse_number, target_paint_color};
 use super::super::composer::Composer;

@@ -1,6 +1,6 @@
 use ahash::AHashMap;
 
-use ui::animation::AnimatedScalar;
+use ui::animation::{AnimatedScalar, Dynamics};
 
 pub const STACK_SPACING: i32 = 4;
 
@@ -68,7 +68,7 @@ pub struct StackY {
 
 impl Default for StackY {
     fn default() -> Self {
-        Self { y: AnimatedScalar::new(0.003, 0.35, 0.01, 0.004), target: 0.0, initialized: false }
+        Self { y: AnimatedScalar::new(Dynamics { acceleration: 0.003, max_speed: 0.35, settle_epsilon: 0.01, deceleration: 0.004 }), target: 0.0, initialized: false }
     }
 }
 
