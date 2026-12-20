@@ -8,6 +8,7 @@ pub mod badge_glow;
 pub mod badges;
 pub mod browser;
 pub mod builders_club;
+pub mod button_menu;
 pub mod chat_bubble;
 pub mod chat_skins;
 pub mod content;

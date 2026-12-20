@@ -3,14 +3,10 @@ use ui::skin::State;
 use ui::window::{Context, Window};
 
 use super::own::Button;
+use crate::button_menu;
 
 const CONTENT: &str = "_CONTENT";
 const SIGNS_GRID: &str = "signs_grid";
-const LABEL_ENABLED: &str = "0xffffff";
-const LABEL_DISABLED: &str = "0x585553";
-const BUTTON_DEFAULT: u32 = 0x2D2A27;
-const BUTTON_HOVER: u32 = 0x48A4CD;
-const BUTTON_HOVER_MODERATE: u32 = 0x993300;
 const NAME_DEFAULT: &str = "0xffffff";
 const NAME_HOVER: &str = "0x91c2ff";
 const RELATIONSHIP_ASSETS: [&str; 4] =
@@ -86,63 +82,15 @@ pub fn apply_buttons(window: &mut Window, shown: &[Button]) {
     }
 }
 
-fn paint_button(button: &mut ui::layout::Node) {
-    let moderate = button.has_tag("moderate");
-    button.color = Some(match button.state {
-        State::Hovering | State::Pressed if moderate => BUTTON_HOVER_MODERATE,
-        State::Hovering | State::Pressed => BUTTON_HOVER,
-        _ => BUTTON_DEFAULT,
-    });
-    let vip = button.children.iter().any(|c| &*c.name == "icon_vip" && c.visible);
-    let label = if button.state == State::Disabled || vip { LABEL_DISABLED } else { LABEL_ENABLED };
-    if let Some(text) = button.find_mut("label") {
-        text.vars.insert("text_color".into(), label.into());
-    }
-}
-
 pub fn shows_vip_icon(window: &Window, item: &str) -> bool {
     window.root.find(item).and_then(|n| n.find("icon_vip")).is_some_and(|i| i.visible)
 }
 
-pub fn is_disabled(window: &Window, item: &str) -> bool {
-    window.root.find(item).and_then(|n| n.children.iter().find(|c| &*c.name == "button")).is_some_and(|b| b.state == State::Disabled)
-}
-
 pub fn paint_states(window: &mut Window) {
-    if let Some(list) = window.node_mut("buttons") {
-        for item in &mut list.children {
-            let Some(button) = item.children.first_mut() else { continue };
-            paint_button(button);
-        }
-    }
-    if let Some(grid) = window.node_mut(SIGNS_GRID) {
-        for item in &mut grid.children {
-            if let Some(button) = item.children.iter_mut().find(|c| &*c.name == "button") {
-                paint_button(button);
-            }
-        }
-    }
+    button_menu::paint_items(window, button_menu::BUTTONS);
+    button_menu::paint_items(window, SIGNS_GRID);
     let hovered = window.node_mut("profile_link").is_some_and(|n| n.state == State::Hovering);
     if let Some(name) = window.node_mut("name") {
         name.vars.insert("text_color".into(), if hovered { NAME_HOVER } else { NAME_DEFAULT }.into());
-    }
-}
-
-pub fn clicked_button(path: &[String]) -> Option<String> {
-    let at = path.iter().rposition(|p| p == "button")?;
-    at.checked_sub(1).map(|i| path[i].clone())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_clicked_item_is_the_parent_of_its_button() {
-        let path: Vec<String> = ["", "border", "buttons", "friend", "button", "label"].iter().map(|s| s.to_string()).collect();
-        assert_eq!(clicked_button(&path).as_deref(), Some("friend"));
-        let grid: Vec<String> = ["buttons", "relationship_grid", "relationship_heart", "button"].iter().map(|s| s.to_string()).collect();
-        assert_eq!(clicked_button(&grid).as_deref(), Some("relationship_heart"));
-        assert_eq!(clicked_button(&["buttons".to_string()]), None);
     }
 }

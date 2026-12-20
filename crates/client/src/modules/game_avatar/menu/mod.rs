@@ -285,7 +285,7 @@ impl AvatarMenu {
 
     fn act_own(&mut self, ctx: &mut Ctx, button: &str) {
         let Some(window) = self.window.as_ref() else { return };
-        if view::is_disabled(window, button) {
+        if crate::button_menu::is_disabled(window, button) {
             return;
         }
         let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
@@ -427,7 +427,7 @@ impl AvatarMenu {
             self.close(ctx);
             return;
         }
-        let Some(button) = view::clicked_button(&path) else { return };
+        let Some(button) = crate::button_menu::clicked_button(&path).map(str::to_string) else { return };
         match self.kind {
             Kind::Own => self.act_own(ctx, &button),
             Kind::User => {
@@ -441,7 +441,7 @@ impl AvatarMenu {
                 }
             }
             Kind::Pet | Kind::OwnPet => {
-                let disabled = self.window.as_ref().is_some_and(|w| view::is_disabled(w, &button));
+                let disabled = self.window.as_ref().is_some_and(|w| crate::button_menu::is_disabled(w, &button));
                 if let Some(action) = pet::action(&button).filter(|_| !disabled) {
                     self.act_pet(ctx, action);
                 }

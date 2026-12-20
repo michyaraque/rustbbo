@@ -1,14 +1,11 @@
 use ui::layout::Node;
-use ui::skin::State;
 use ui::window::{Context, Window};
 
+use crate::button_menu::{self, BUTTONS};
 use crate::context_anchor::Anchor;
 use crate::context_fade::ContextFade;
 
 pub const MENU_OFFSET: i32 = 4;
-const BUTTON_DEFAULT: u32 = 0x2D2A27;
-const BUTTON_HOVER: u32 = 0x48A4CD;
-const BUTTONS: &str = "buttons";
 const MINIMIZE: &str = "minimize";
 const USE: &str = "use";
 const JOIN: &str = "join";
@@ -76,8 +73,8 @@ impl UsableMenu {
             link.vars.insert(TOOL_TIP_CAPTION.into(), tool_tip.into());
             link.vars.insert(TOOL_TIP_DELAY.into(), PROFILE_TOOL_TIP_DELAY.into());
         }
-        window.show(JOIN, !guild.user_is_member);
-        window.show(OPEN_FORUM, guild.has_readable_forum);
+        button_menu::show_button(&mut window, JOIN, !guild.user_is_member, true);
+        button_menu::show_button(&mut window, OPEN_FORUM, guild.has_readable_forum, true);
         let minimized = Window::new(minimized.clone()).in_context(Context::Widgets);
         Self {
             furni_id,
@@ -97,27 +94,20 @@ impl UsableMenu {
 
 pub fn classify(path: &[String], minimized: bool) -> Click {
     let on = |name: &str| path.iter().any(|p| p == name);
-    match () {
+    match button_menu::clicked_button(path) {
         _ if minimized && on(MINIMIZE) => Click::Maximize,
         _ if on(MINIMIZE) => Click::Minimize,
-        _ if on("button") && on(USE) => Click::Use,
-        _ if on("button") && on(JOIN) => Click::Join,
-        _ if on("button") && on(HOME_ROOM) => Click::HomeRoom,
-        _ if on("button") && on(OPEN_FORUM) => Click::OpenForum,
+        Some(USE) => Click::Use,
+        Some(JOIN) => Click::Join,
+        Some(HOME_ROOM) => Click::HomeRoom,
+        Some(OPEN_FORUM) => Click::OpenForum,
         _ if on(PROFILE_LINK) => Click::Profile,
         _ => Click::Other,
     }
 }
 
 pub fn paint_states(window: &mut Window) {
-    let Some(list) = window.node_mut(BUTTONS) else { return };
-    for item in &mut list.children {
-        let Some(button) = item.children.iter_mut().find(|c| &*c.name == "button") else { continue };
-        button.color = Some(match button.state {
-            State::Hovering | State::Pressed => BUTTON_HOVER,
-            _ => BUTTON_DEFAULT,
-        });
-    }
+    button_menu::paint_items(window, BUTTONS);
 }
 
 #[cfg(test)]
