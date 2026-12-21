@@ -1,11 +1,21 @@
-use assets::gamedata::Gamedata;
+use assets::gamedata::{Gamedata, Variables};
 use proto::messages::NotEnoughBalance;
 
 use super::activity_points;
+use crate::engine::browser;
 use crate::host::{Alert, AlertKind, Event};
 
 pub const DUCKETS: i32 = 0;
 const CURRENCY_NAME: &str = "%currencyname%";
+const SHOP_PAGE: &str = "web.shop.relativeUrl";
+const SITE: &str = "url.prefix";
+
+pub fn open_shop(variables: &Variables) {
+    let url = browser::resolve(&variables.get(SITE).unwrap_or_default(), &variables.get(SHOP_PAGE).unwrap_or_default());
+    if url.starts_with("http") {
+        browser::open(&url);
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Shortage {

@@ -1,9 +1,11 @@
+use proto::messages::SecondsUntil;
 use ui::layout::Node;
 use ui::window::Window;
 
 use super::config::{LandingConfig, parse_int, property};
 use super::elements::{self, Outcome};
-use super::kit::{Kit, accommodate, colorize};
+use super::kit::{Kit, Request, accommodate, colorize};
+use super::timer::Timer;
 
 const CONTENT_AREA_START_X: i32 = 230;
 const BITMAP: &str = "bitmap";
@@ -13,6 +15,7 @@ pub struct GenericWidget {
     pub node: Node,
     bitmap_uri: Option<String>,
     fitted: Option<(i32, i32)>,
+    timers: Vec<Timer>,
 }
 
 fn conf_key(slot: usize, code: &str, key: &str) -> String {
@@ -23,26 +26,29 @@ fn child_index(node: &Node, name: &str) -> Option<usize> {
     node.children.iter().position(|c| &*c.name == name)
 }
 
-fn configure_column(kit: &mut Kit, root: &mut Node, slot: usize, code: &str) -> Result<(), String> {
+fn configure_column(kit: &mut Kit, root: &mut Node, slot: usize, code: &str) -> Result<Vec<Timer>, String> {
+    let mut timers = Vec::new();
     let conf = property(kit.variables, &conf_key(slot, code, "conf"));
     if conf.is_empty() {
-        return Ok(());
+        return Ok(timers);
     }
     let wide = LandingConfig::is_wide_slot(slot);
     let pane = kit.config.pane_width(slot);
-    for entry in conf.split(';') {
-        match elements::build(kit, entry, wide, pane) {
-            Outcome::Built(element) if element.floating => root.children.push(element.node),
+    for (index, entry) in conf.split(';').enumerate() {
+        match elements::build(kit, index, entry, wide, pane) {
             Outcome::Built(element) => {
-                if let Some(content) = root.find_mut(CONTENT) {
+                timers.extend(element.timer);
+                if element.floating {
+                    root.children.push(element.node);
+                } else if let Some(content) = root.find_mut(CONTENT) {
                     content.children.push(element.node);
                 }
             }
             Outcome::Unported(name) => return Err(name),
-            Outcome::Stop => return Ok(()),
+            Outcome::Stop => return Ok(timers),
         }
     }
-    Ok(())
+    Ok(timers)
 }
 
 fn relocate(root: &mut Node, index: Option<usize>, apply: impl FnOnce(&mut Node)) {
@@ -89,7 +95,7 @@ fn configure_layout(root: &mut Node, layout: &str, wide: bool, pane: i32) -> Opt
 impl GenericWidget {
     pub fn build(kit: &mut Kit, slot: usize, code: &str) -> Result<Self, String> {
         let mut root = kit.layouts().generic.root.clone();
-        configure_column(kit, &mut root, slot, code)?;
+        let timers = configure_column(kit, &mut root, slot, code)?;
         let mut window = Window::new(root);
         window.arrange();
         let mut root = window.root;
@@ -97,7 +103,30 @@ impl GenericWidget {
         let layout = property(kit.variables, &conf_key(slot, code, "layout"));
         let bitmap_uri = configure_layout(&mut root, &layout, LandingConfig::is_wide_slot(slot), kit.config.pane_width(slot));
         colorize(&mut root, &kit.config.common);
-        Ok(Self { node: root, bitmap_uri, fitted: None })
+        Ok(Self { node: root, bitmap_uri, fitted: None, timers })
+    }
+
+    pub fn refresh(&self, requests: &mut Vec<Request>) {
+        requests.extend(self.timers.first().map(|timer| Request::SecondsUntil(timer.time().to_string())));
+    }
+
+    pub fn on_seconds_until(&mut self, reply: &SecondsUntil, now: f64) {
+        for timer in &mut self.timers {
+            timer.on_seconds_until(reply, now);
+        }
+    }
+
+    pub fn prepare(&mut self, kit: &mut Kit) -> bool {
+        let (mut changed, now) = (false, kit.now);
+        for timer in self.timers.iter_mut().filter(|timer| timer.outdated(now)) {
+            let mut node = timer.node(kit);
+            if let Some(current) = self.node.find_mut(&timer.name) {
+                (node.rect.x, node.rect.y) = (current.rect.x, current.rect.y);
+                *current = node;
+                changed = true;
+            }
+        }
+        changed
     }
 
     pub fn bitmap_uri(&self) -> Option<&str> {
@@ -152,7 +181,7 @@ mod tests {
     fn a_loaded_bitmap_resizes_the_widget_to_its_children() {
         let mut root = widget();
         configure_layout(&mut root, "bitmap.uri,u;bitmap.x,50;bitmap.y,0;container.height,250", true, 500);
-        let mut generic = GenericWidget { node: root, bitmap_uri: Some("u".into()), fitted: None };
+        let mut generic = GenericWidget { node: root, bitmap_uri: Some("u".into()), fitted: None, timers: Vec::new() };
         generic.fit_bitmap((160, 220));
         assert_eq!(generic.node.rect, Rect::new(0, 0, 480, 220));
         assert_eq!(generic.bitmap_uri(), None);

@@ -13,6 +13,17 @@ pub fn open_page(ctx: &mut Ctx, url: &str) {
     open(url);
 }
 
+pub fn resolve(site: &str, url: &str) -> String {
+    if url.is_empty() || url.starts_with("http") {
+        return url.to_string();
+    }
+    let path = url.strip_prefix('/').unwrap_or(url);
+    match site.strip_suffix('/').unwrap_or(site) {
+        "" => path.to_string(),
+        site => format!("{site}/{path}"),
+    }
+}
+
 pub fn open(url: &str) {
     #[cfg(windows)]
     let mut command = {
@@ -34,5 +45,18 @@ pub fn open(url: &str) {
     };
     if let Err(e) = command.spawn() {
         log::warn!("could not open {url}: {e}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn relative_addresses_resolve_against_the_site() {
+        assert_eq!(resolve("https://site.test/", "/shop"), "https://site.test/shop");
+        assert_eq!(resolve("https://site.test", "shop"), "https://site.test/shop");
+        assert_eq!(resolve("https://site.test", "https://other.test/a"), "https://other.test/a");
+        assert_eq!(resolve("https://site.test", ""), "");
     }
 }

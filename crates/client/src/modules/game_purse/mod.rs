@@ -13,7 +13,7 @@ use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::club::open_center;
 use crate::session::notification::HelpRequest;
-use crate::session::wallet::{DUCKETS, Wallet};
+use crate::session::wallet::{self, DUCKETS, Wallet};
 use crate::windows::WindowPainter;
 
 const DUCKETS_INFO: &str = "ducket_info";
@@ -33,7 +33,7 @@ enum PurseClick {
     Diamonds,
     Earnings,
     Club,
-    Unported,
+    Credits,
 }
 
 fn classify(path: &[String]) -> Option<PurseClick> {
@@ -45,7 +45,7 @@ fn classify(path: &[String]) -> Option<PurseClick> {
         "diamond_count_button" => Some(PurseClick::Diamonds),
         "earnings_button" => Some(PurseClick::Earnings),
         "hc_join_button" => Some(PurseClick::Club),
-        "credit_count_button" => Some(PurseClick::Unported),
+        "credit_count_button" => Some(PurseClick::Credits),
         _ => None,
     })
 }
@@ -218,7 +218,11 @@ impl Module<Client> for Purse {
                 Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
                 Some(PurseClick::Club) => ctx.emit(open_center()),
                 Some(PurseClick::Earnings) => ctx.emit(Event::ClientLink(VAULT_LINK.into())),
-                Some(other) => log::info!("purse: {other:?} is not ported yet"),
+                Some(PurseClick::Credits) => {
+                    if let Some(boot) = ctx.state.boot.as_ref() {
+                        wallet::open_shop(&boot.gamedata.variables);
+                    }
+                }
                 None => {}
             },
             _ => {}

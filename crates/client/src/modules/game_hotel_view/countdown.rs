@@ -1,0 +1,71 @@
+use ui::layout::Node;
+
+use super::kit::Kit;
+
+pub const DIGITS: usize = 3;
+const COUNTER: &str = "counter";
+const SEPARATOR: &str = "separator";
+const VALUE: &str = "value";
+const UNIT: &str = "unit";
+const UNIT_KEY_PREFIX: &str = "countdown_clock_unit_";
+
+struct Unit {
+    key: &'static str,
+    seconds: i32,
+    limit: i32,
+}
+
+const UNITS: [Unit; 5] = [
+    Unit { key: "weeks", seconds: 604_800, limit: 100 },
+    Unit { key: "days", seconds: 86_400, limit: 7 },
+    Unit { key: "hours", seconds: 3_600, limit: 24 },
+    Unit { key: "minutes", seconds: 60, limit: 60 },
+    Unit { key: "seconds", seconds: 1, limit: 60 },
+];
+
+fn first_unit(seconds: i32) -> usize {
+    let last = UNITS.len() - DIGITS;
+    UNITS[..last].iter().position(|unit| seconds >= unit.seconds).unwrap_or(last)
+}
+
+fn readings(seconds: i32) -> impl Iterator<Item = (i32, &'static str)> {
+    UNITS.iter().skip(first_unit(seconds)).take(DIGITS).map(move |unit| (seconds / unit.seconds % unit.limit, unit.key))
+}
+
+pub fn clock(kit: &Kit, seconds: i32) -> Node {
+    let template = &kit.layouts().countdown.root;
+    let mut clock = Node { children: Vec::with_capacity(DIGITS * 2 - 1), ..template.clone() };
+    let (Some(counter), Some(separator)) = (template.find(COUNTER), template.find(SEPARATOR)) else { return clock };
+    for (index, (value, unit)) in readings(seconds).enumerate() {
+        if index > 0 {
+            clock.children.push(separator.clone());
+        }
+        let mut counter = counter.clone();
+        if let Some(label) = counter.find_mut(VALUE) {
+            label.caption = format!("{value:02}");
+        }
+        if let Some(label) = counter.find_mut(UNIT) {
+            label.caption = kit.localize(&format!("{UNIT_KEY_PREFIX}{unit}"));
+        }
+        clock.children.push(counter);
+    }
+    clock
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(seconds: i32) -> Vec<(i32, &'static str)> {
+        readings(seconds).collect()
+    }
+
+    #[test]
+    fn the_largest_unit_reached_comes_first() {
+        assert_eq!(read(0), [(0, "hours"), (0, "minutes"), (0, "seconds")]);
+        assert_eq!(read(3_725), [(1, "hours"), (2, "minutes"), (5, "seconds")]);
+        assert_eq!(read(86_399), [(23, "hours"), (59, "minutes"), (59, "seconds")]);
+        assert_eq!(read(90_061), [(1, "days"), (1, "hours"), (1, "minutes")]);
+        assert_eq!(read(694_861), [(1, "weeks"), (1, "days"), (1, "hours")]);
+    }
+}

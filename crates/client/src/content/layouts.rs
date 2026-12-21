@@ -228,10 +228,16 @@ pub struct LandingLayouts {
     pub spacing: Layout,
     pub button: Layout,
     pub link: Layout,
+    pub timer: Layout,
+    pub countdown: Layout,
+    pub bonus_rare: Layout,
 }
 
 impl LandingLayouts {
-    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+    pub fn load(
+        parse: impl Fn(&str) -> Result<Layout, String>,
+        windows: impl Fn(&str) -> Result<Layout, String>,
+    ) -> Result<Self, String> {
         Ok(Self {
             grid: parse("dynamic_widget_grid_xml")?,
             separator: parse("dynamic_widget_grid_separator_xml")?,
@@ -246,6 +252,9 @@ impl LandingLayouts {
             spacing: parse("element_spacing_xml")?,
             button: parse("element_button_xml")?,
             link: parse("element_link_xml")?,
+            timer: parse("element_timer_xml")?,
+            countdown: windows("clock_base_xml")?,
+            bonus_rare: parse("bonus_rare_promo_xml")?,
         })
     }
 }

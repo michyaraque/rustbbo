@@ -2,6 +2,8 @@ use framework::View;
 
 pub const VIEWS: &[View] = framework::views![
     "avatar_image",
+    "bonus_rare_promo",
+    "clock_base",
     "dynamic_widget_grid",
     "dynamic_widget_grid_separator",
     "element_bodytext",
@@ -10,6 +12,7 @@ pub const VIEWS: &[View] = framework::views![
     "element_link",
     "element_spacing",
     "element_subcaption",
+    "element_timer",
     "element_title",
     "generic_widget",
     "landing_view_default_dynamic_layout",

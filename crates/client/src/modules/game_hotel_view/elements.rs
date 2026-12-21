@@ -1,22 +1,17 @@
 use ui::layout::Node;
 
-use super::config::parse_int;
-use crate::session::club::CENTER_LINK;
+use super::config::{parse_int, property};
 use super::kit::{Action, Kit, position_after_and_stretch};
+use super::timer::Timer;
+use crate::session::club::CENTER_LINK;
 
-const UNPORTED: [&str; 19] = [
-    "promotedroombutton",
-    "gotoroombutton",
-    "requestbadgebutton",
-    "requestbadgebuttonsecond",
-    "requestbadgebuttonthird",
-    "requestbadgebuttonfourth",
-    "requestbadgebuttonfifth",
-    "credithabbletbutton",
+const TIMER_PREFIX: &str = "landing_timer_";
+const ROOM_CATEGORY: &str = "landing.view.roomcategory";
+const COMPETITION_CATEGORY: &str = "landing.view.community.roomcategory";
+
+const UNPORTED: [&str; 9] = [
     "communitygoaltimer",
-    "customtimer",
     "gotohomeroombutton",
-    "gotocompetitionroombutton",
     "rewardbadge",
     "image",
     "submitcompetitionroom",
@@ -37,6 +32,12 @@ enum Kind {
     Link,
     InternalLinkButton,
     BuyVipButton,
+    CreditsButton,
+    PromotedRoomButton,
+    GoToRoomButton,
+    CompetitionRoomButton,
+    RequestBadgeButton,
+    Timer,
 }
 
 impl Kind {
@@ -51,6 +52,16 @@ impl Kind {
             "link" => Self::Link,
             "internallinkbutton" => Self::InternalLinkButton,
             "buyvipbutton" => Self::BuyVipButton,
+            "credithabbletbutton" => Self::CreditsButton,
+            "promotedroombutton" => Self::PromotedRoomButton,
+            "gotoroombutton" => Self::GoToRoomButton,
+            "gotocompetitionroombutton" => Self::CompetitionRoomButton,
+            "requestbadgebutton"
+            | "requestbadgebuttonsecond"
+            | "requestbadgebuttonthird"
+            | "requestbadgebuttonfourth"
+            | "requestbadgebuttonfifth" => Self::RequestBadgeButton,
+            "customtimer" => Self::Timer,
             _ => return None,
         })
     }
@@ -59,6 +70,13 @@ impl Kind {
 pub struct Element {
     pub node: Node,
     pub floating: bool,
+    pub timer: Option<Timer>,
+}
+
+impl Element {
+    fn listed(node: Node) -> Self {
+        Self { node, floating: false, timer: None }
+    }
 }
 
 pub enum Outcome {
@@ -99,7 +117,7 @@ fn title(kit: &mut Kit, params: &[&str], wide: bool, pane: i32) -> Element {
     if floating {
         node.resize(pane, node.rect.h);
     }
-    Element { node, floating }
+    Element { node, floating, timer: None }
 }
 
 fn button(kit: &mut Kit, params: &[&str], action: Option<Action>) -> Node {
@@ -120,13 +138,26 @@ fn link(kit: &mut Kit, params: &[&str]) -> Node {
     kit.autosize(node)
 }
 
-pub fn build(kit: &mut Kit, entry: &str, wide: bool, pane: i32) -> Outcome {
+fn timer(kit: &mut Kit, params: &[&str], index: usize) -> Element {
+    let mut timer = Timer::new(format!("{TIMER_PREFIX}{index}").into(), params);
+    let mut node = timer.node(kit);
+    if let Some((x, y)) = timer.floating {
+        (node.rect.x, node.rect.y) = (x, y);
+    }
+    Element { node, floating: timer.floating.is_some(), timer: Some(timer) }
+}
+
+fn promoted_room(category: String) -> Option<Action> {
+    (!category.is_empty()).then_some(Action::PromotedRoom(category))
+}
+
+pub fn build(kit: &mut Kit, index: usize, entry: &str, wide: bool, pane: i32) -> Outcome {
     let params: Vec<&str> = entry.split(',').collect();
     let name = arg(&params, 0);
     let Some(kind) = Kind::of(name) else {
         return if UNPORTED.contains(&name) { Outcome::Unported(name.to_string()) } else { Outcome::Stop };
     };
-    let listed = |node: Node| Outcome::Built(Box::new(Element { node, floating: false }));
+    let listed = |node: Node| Outcome::Built(Box::new(Element::listed(node)));
     match kind {
         Kind::Caption => listed(text(kit, kit.layouts().caption.root.clone(), &params)),
         Kind::Subcaption => listed(text(kit, kit.layouts().subcaption.root.clone(), &params)),
@@ -149,6 +180,24 @@ pub fn build(kit: &mut Kit, entry: &str, wide: bool, pane: i32) -> Outcome {
             listed(button(kit, &params, action))
         }
         Kind::BuyVipButton => listed(button(kit, &params, Some(Action::ClientLink(CENTER_LINK.into())))),
+        Kind::CreditsButton => listed(button(kit, &params, Some(Action::Credits))),
+        Kind::PromotedRoomButton => {
+            let action = promoted_room(arg(&params, 2).to_string());
+            listed(button(kit, &params, action))
+        }
+        Kind::GoToRoomButton => {
+            let action = promoted_room(property(kit.variables, ROOM_CATEGORY));
+            listed(button(kit, &params, action))
+        }
+        Kind::CompetitionRoomButton => {
+            let action = promoted_room(property(kit.variables, COMPETITION_CATEGORY));
+            listed(button(kit, &params, action))
+        }
+        Kind::RequestBadgeButton => {
+            let node = button(kit, &params, Some(Action::RequestBadge(arg(&params, 2).to_string())));
+            Outcome::Built(Box::new(Element { floating: arg(&params, 3) == "true", ..Element::listed(node) }))
+        }
+        Kind::Timer => Outcome::Built(Box::new(timer(kit, &params, index))),
         Kind::Link => listed(link(kit, &params)),
     }
 }

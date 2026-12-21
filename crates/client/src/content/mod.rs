@@ -493,7 +493,7 @@ impl UiContent {
             (parse(3, "new_bar_xml")?, parse(3, "new_friend_entity_xml")?, parse(3, "add_friends_tab_xml")?);
         let (friend_controls, friend_facebook) = (parse(3, "new_controls_piece_xml")?, parse(3, "facebook_piece_xml")?);
         let hotel_view = parse(3, "landing_view_default_dynamic_layout_xml")?;
-        let landing = crate::content::layouts::LandingLayouts::load(|name| parse(3, name))?;
+        let landing = crate::content::layouts::LandingLayouts::load(|name| parse(3, name), |name| parse(0, name))?;
         let event_info = parse(4, "iro_event_info_xml")?;
         let navigator = parse(5, "navigator_frame_2_xml")?;
         let (inventory, inventory_thumb) = (parse(6, "inventory_xml")?, parse(6, "inventory_thumb_xml")?);

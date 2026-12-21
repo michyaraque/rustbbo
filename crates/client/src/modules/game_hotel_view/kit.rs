@@ -1,4 +1,5 @@
 use assets::gamedata::Variables;
+use assets::products::Products;
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -15,6 +16,16 @@ pub enum Action {
     Catalog(String),
     WebLink(String),
     ClientLink(String),
+    Credits,
+    PromotedRoom(String),
+    RequestBadge(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Request {
+    TimingCode(String),
+    SecondsUntil(String),
+    BonusRare,
 }
 
 #[derive(Debug, Default)]
@@ -38,21 +49,25 @@ pub struct Env<'a> {
     pub ui: &'a UiContent,
     pub variables: &'a Variables,
     pub texts: &'a Variables,
+    pub products: &'a Products,
     pub text: &'a mut TextCache,
+    pub now: f64,
 }
 
 pub struct Kit<'a> {
     pub ui: &'a UiContent,
     pub variables: &'a Variables,
     pub texts: &'a Variables,
+    pub products: &'a Products,
     pub text: &'a mut TextCache,
+    pub now: f64,
     pub config: &'a LandingConfig,
     pub actions: &'a mut Actions,
 }
 
 impl<'a> Kit<'a> {
     pub fn new(env: Env<'a>, config: &'a LandingConfig, actions: &'a mut Actions) -> Self {
-        Self { ui: env.ui, variables: env.variables, texts: env.texts, text: env.text, config, actions }
+        Self { ui: env.ui, variables: env.variables, texts: env.texts, products: env.products, text: env.text, now: env.now, config, actions }
     }
 
     pub fn layouts(&self) -> &LandingLayouts {

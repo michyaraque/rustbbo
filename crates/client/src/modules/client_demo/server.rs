@@ -230,6 +230,8 @@ fn serve(
                         w.str(&scheduling).str(&code);
                     })?;
                 }
+                "GetSecondsUntil" => landing::seconds_until(&mut out, &r.string().unwrap_or_default())?,
+                "GetBonusRareInfo" => landing::bonus_rare(&mut out)?,
                 "GetQuests" => quests.send_list(&mut out)?,
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,

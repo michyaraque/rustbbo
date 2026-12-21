@@ -1,10 +1,14 @@
+mod bonus_rare;
 mod compose;
 mod config;
+mod content;
+mod countdown;
 mod elements;
 mod generic;
 mod grid;
 mod kit;
 mod movers;
+mod timer;
 mod view;
 mod widget;
 mod views;
@@ -12,20 +16,23 @@ mod views;
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{CurrentTimingCode, GetCurrentTimingCode, NavigatorSettings};
+use proto::messages::{
+    BonusRareInfo, CurrentTimingCode, ForwardToRandomPromotedRoom, GetBonusRareInfo, GetCurrentTimingCode, GetSecondsUntil, NavigatorSettings,
+    RequestBadge, SecondsUntil,
+};
 use proto::wire::Reader;
 use render::Quad;
 
-use self::kit::{Action, Env};
+use self::kit::{Action, Env, Request};
 use self::view::LandingView;
 use self::widget::AVATAR_IMAGE;
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
+use crate::engine::browser;
+use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::portrait::Faces;
+use crate::session::wallet;
 use crate::windows::WindowPainter;
 
 const SOUTH_EAST: u8 = 2;
-const EXTERNAL_LINK_TITLE: &str = "${catalog.alert.external.link.title}";
-const EXTERNAL_LINK_DESCRIPTION: &str = "${catalog.alert.external.link.desc}";
 
 #[derive(Default)]
 pub struct HotelView {
@@ -34,13 +41,14 @@ pub struct HotelView {
     ready: bool,
     composer: Composer,
     avatar: Vec<Quad>,
+    pointer: (i32, i32),
 }
 
 impl ModuleDef<Client> for HotelView {
     const MANIFEST: Manifest = Manifest::new("game_hotel_view").views(views::VIEWS)
         .describe("Hotel view shown outside rooms")
         .autoload(36)
-        .packets(&["NavigatorSettings", "CurrentTimingCode"])
+        .packets(&["NavigatorSettings", "CurrentTimingCode", "SecondsUntil", "BonusRareInfo"])
         .layer(1);
 }
 
@@ -50,8 +58,16 @@ impl HotelView {
         self.active = true;
         let view = self.view.get_or_insert_with(|| LandingView::new(&boot.content.ui.hotel_view.root, &boot.gamedata.variables));
         view.activate();
-        for scheduling in view.requests() {
-            ctx.post(&GetCurrentTimingCode(scheduling));
+        Self::send(ctx, view.take_requests());
+    }
+
+    fn send(ctx: &mut Ctx, requests: Vec<Request>) {
+        for request in requests {
+            match request {
+                Request::TimingCode(scheduling) => ctx.post(&GetCurrentTimingCode(scheduling)),
+                Request::SecondsUntil(time) => ctx.post(&GetSecondsUntil(time)),
+                Request::BonusRare => ctx.post(&GetBonusRareInfo),
+            }
         }
     }
 
@@ -59,14 +75,14 @@ impl HotelView {
         match action {
             Action::Catalog(page) => ctx.emit(Event::OpenCatalogPage(page)),
             Action::ClientLink(link) => ctx.emit(Event::ClientLink(link)),
-            Action::WebLink(url) => {
-                ctx.emit(Event::Alert(Alert {
-                    kind: AlertKind::Alert,
-                    title: EXTERNAL_LINK_TITLE.into(),
-                    summary: EXTERNAL_LINK_DESCRIPTION.into(),
-                }));
-                log::info!("landing view: opening web pages is not ported, {url} not opened");
+            Action::WebLink(url) => browser::open_page(ctx, &url),
+            Action::Credits => {
+                if let Some(boot) = ctx.state.boot.as_ref() {
+                    wallet::open_shop(&boot.gamedata.variables);
+                }
             }
+            Action::PromotedRoom(category) => ctx.post(&ForwardToRandomPromotedRoom(category)),
+            Action::RequestBadge(code) => ctx.post(&RequestBadge(code)),
         }
     }
 
@@ -106,6 +122,17 @@ impl Module<Client> for HotelView {
                 };
                 view.on_timing_code(&boot.gamedata.variables, &timing.scheduling, &timing.code);
             }
+            "SecondsUntil" => {
+                let now = ctx.time();
+                if let (Ok(reply), Some(view)) = (SecondsUntil::parse(r), self.view.as_mut()) {
+                    view.on_seconds_until(&reply, now);
+                }
+            }
+            "BonusRareInfo" => {
+                if let (Ok(info), Some(view)) = (BonusRareInfo::parse(r), self.view.as_mut()) {
+                    view.on_bonus_rare(&info);
+                }
+            }
             _ => {}
         }
     }
@@ -121,6 +148,7 @@ impl Module<Client> for HotelView {
             Event::RoomEntered { .. } => self.active = false,
             Event::RoomLeft => self.activate(ctx),
             Event::Hover { x, y } if self.active => {
+                self.pointer = (x as i32, y as i32);
                 if let Some(window) = self.view.as_mut().and_then(|v| v.window.as_mut()) {
                     window.hover(x as i32, y as i32, false);
                 }
@@ -142,20 +170,31 @@ impl Module<Client> for HotelView {
             return;
         }
         self.draw_avatar(ctx);
+        let now = ctx.time();
         let state = &mut *ctx.state;
         let (Some(boot), Some(view)) = (state.boot.clone(), self.view.as_mut()) else { return };
         let assets = &state.assets;
         view.fit_images(|uri| assets.peek_image(uri).map(|t| (t.w as i32, t.h as i32)));
         let screen = state.screen.size();
-        let env = Env { ui: &boot.content.ui, variables: &boot.gamedata.variables, texts: &boot.gamedata.texts, text: &mut state.text };
-        view.prepare(env, screen);
+        let env = Env {
+            ui: &boot.content.ui,
+            variables: &boot.gamedata.variables,
+            texts: &boot.gamedata.texts,
+            products: &boot.content.products,
+            text: &mut state.text,
+            now,
+        };
+        view.prepare(env, screen, self.pointer);
+        let requests = view.take_requests();
         let Some(window) = view.window.as_mut() else { return };
         let slots = [(AVATAR_IMAGE, self.avatar.as_slice())];
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .without_placeholders()
             .window(window, &mut state.ui);
-        if !self.ready && view.settled(|uri| assets_settled(&state.assets, uri)) {
+        let settled = !self.ready && view.settled(|uri| assets_settled(&state.assets, uri));
+        Self::send(ctx, requests);
+        if settled {
             self.ready = true;
             ctx.emit(Event::HotelViewReady);
         }

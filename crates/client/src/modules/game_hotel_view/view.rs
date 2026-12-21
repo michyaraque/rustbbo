@@ -1,11 +1,12 @@
 use assets::gamedata::Variables;
+use proto::messages::{BonusRareInfo, SecondsUntil};
 use ui::layout::Node;
 use ui::window::{Context, Window};
 
 use super::compose::{self, CONTENT, Parts};
 use super::config::{GRID_SLOTS, LandingConfig, SLOTS, property};
 use super::grid::GridLayout;
-use super::kit::{Actions, Env, Kit};
+use super::kit::{Actions, Env, Kit, Request};
 use super::movers::{Bounds, Movers};
 use super::widget::{FIXED, Widget};
 
@@ -27,6 +28,7 @@ const BACKGROUNDS: [&str; 9] = [
 pub struct LandingView {
     pub config: LandingConfig,
     pub actions: Actions,
+    requests: Vec<Request>,
     background: Node,
     scheduling: String,
     timing_code: String,
@@ -83,6 +85,7 @@ impl LandingView {
         Self {
             config,
             actions: Actions::default(),
+            requests: Vec::new(),
             background,
             scheduling: property(variables, TIMING_VARIABLE),
             timing_code: String::new(),
@@ -104,14 +107,25 @@ impl LandingView {
         self.fixed.iter_mut().map(|(_, w)| w).chain(self.slots.iter_mut().flatten())
     }
 
-    pub fn requests(&self) -> Vec<String> {
-        let widgets = self.fixed.iter().map(|(_, w)| w).chain(self.slots.iter().flatten());
-        widgets.filter_map(|w| w.scheduling().map(str::to_string)).chain([self.scheduling.clone()]).collect()
+    pub fn take_requests(&mut self) -> Vec<Request> {
+        std::mem::take(&mut self.requests)
     }
 
     pub fn activate(&mut self) {
+        for widget in self.fixed.iter().map(|(_, w)| w).chain(self.slots.iter().flatten()) {
+            widget.refresh(&mut self.requests);
+        }
+        self.requests.push(Request::TimingCode(self.scheduling.clone()));
         self.resize = true;
         self.dirty = true;
+    }
+
+    pub fn on_seconds_until(&mut self, reply: &SecondsUntil, now: f64) {
+        self.widgets_mut().for_each(|widget| widget.on_seconds_until(reply, now));
+    }
+
+    pub fn on_bonus_rare(&mut self, info: &BonusRareInfo) {
+        self.widgets_mut().for_each(|widget| widget.on_bonus_rare(info));
     }
 
     pub fn on_timing_code(&mut self, variables: &Variables, scheduling: &str, code: &str) {
@@ -182,15 +196,15 @@ impl LandingView {
         }
     }
 
-    pub fn prepare(&mut self, env: Env, screen: (i32, i32)) {
+    pub fn prepare(&mut self, env: Env, screen: (i32, i32), pointer: (i32, i32)) {
         if screen != self.screen {
             self.screen = screen;
             self.resize = true;
         }
-        let Self { config, actions, background, fixed, slots, separators, grid, movers, window, movers_path, dirty, resize, .. } = self;
+        let Self { config, actions, requests, background, fixed, slots, separators, grid, movers, window, movers_path, dirty, resize, .. } = self;
         let mut kit = Kit::new(env, config, actions);
         for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
-            *dirty |= widget.prepare(&mut kit);
+            *dirty |= widget.prepare(&mut kit, requests);
         }
         let separators =
             separators.get_or_insert_with(|| kit.config.separators.clone().map(|t| t.map(|t| compose::separator(&mut kit, &t))));
@@ -202,7 +216,9 @@ impl LandingView {
         let parts = Parts { background, fixed, slots, separators, movers };
         let root = compose::compose(&kit, &parts, &placement, screen);
         *movers_path = compose::movers_path(&root);
-        *window = Some(Window::new(root).in_context(Context::Widgets));
+        let mut composed = Window::new(root).in_context(Context::Widgets);
+        composed.hover(pointer.0, pointer.1, false);
+        *window = Some(composed);
         *dirty = false;
     }
 }

@@ -1,0 +1,47 @@
+<ui-itemlist-horizontal theme="classic" class="absolute itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context">
+  <div id="counter" params="use_parent_graphic_context">
+    <img src="illumina_light_clock_background_png" class="static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    <span id="value" class="skin-100 weight-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">00</span>
+    <span id="unit" class="skin-100" tags="COLORABLE" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">hrs</span>
+  </div>
+  <span id="separator" class="skin-100 weight-bold" tags="COLORABLE" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">:</span>
+</ui-itemlist-horizontal>
+
+<style>
+.itemlist-horizontal1 {
+  width: 36px;
+  height: 37px;
+}
+
+#counter {
+  width: 27px;
+  height: 37px;
+}
+
+.static-bitmap1 {
+  width: 27px;
+  height: 23px;
+}
+
+#value {
+  top: 2px;
+  width: 27px;
+  height: 18px;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+#unit {
+  top: 23px;
+  width: 27px;
+  height: 14px;
+  font-size: 9px;
+}
+
+#separator {
+  left: 27px;
+  width: 9px;
+  height: 20px;
+  font-size: 15px;
+}
+</style>

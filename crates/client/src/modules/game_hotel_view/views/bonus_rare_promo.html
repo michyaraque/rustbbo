@@ -1,0 +1,146 @@
+<div theme="classic" class="absolute skin-105 container1" params="use_parent_graphic_context">
+  <ui-border class="skin-105 border1" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true">
+      <div id="teaser_image_container" class="skin-3" params="use_parent_graphic_context">
+        <canvas id="preview" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+        <img id="promo_image" class="skin-3" params="" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+      <div id="mid_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+        <span id="header" class="u-headline-medium" tags="COLORABLE" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${landing.view.bonus.rare.header}</span>
+        <div id="progress_bar_cont" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_move">
+          <img id="bar_l" src="achievement_ach_progressbar1" params="use_parent_graphic_context"/>
+          <img id="bar_c" src="achievement_ach_progressbar2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+          <img id="bar_r" src="achievement_ach_progressbar3" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right"/>
+          <ui-background id="bar_a_bkg" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden/>
+          <img id="bar_a_c" src="achievement_ach_progressbar4" params="use_parent_graphic_context"/>
+          <img id="bar_a_r" src="achievement_ach_progressbar5" params="use_parent_graphic_context"/>
+          <span id="status" class="weight-bold" params="on_resize_align_center input_event_processor use_parent_graphic_context relative_horizontal_scale_move" antialias_type="advanced" auto_size="left" etching_color="0x50000000" etching_position="bottom-right" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${landing.view.bonus.rare.status}</span>
+        </div>
+      </div>
+      <div id="button_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+        <button id="buy_button" class="skin-100" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">${landing.view.bonus.rare.open.credits.page}</button>
+      </div>
+    </ui-itemlist-horizontal>
+  </ui-border>
+</div>
+
+<style>
+.container1 {
+  width: 602px;
+  height: 75px;
+}
+
+.border1 {
+  left: 1px;
+  top: 5px;
+  width: 600px;
+  height: 63px;
+  opacity: 0.2;
+}
+
+.itemlist-horizontal1 {
+  width: 600px;
+  height: 63px;
+}
+
+#teaser_image_container {
+  width: 96px;
+  height: 63px;
+}
+
+#preview {
+  left: 27px;
+  top: 12px;
+  width: 44px;
+  height: 38px;
+}
+
+#promo_image {
+  left: 8px;
+  top: -9px;
+  width: 80px;
+  height: 80px;
+}
+
+#mid_container {
+  left: 96px;
+  width: 304px;
+  height: 53px;
+}
+
+#header {
+  left: 29px;
+  top: 5px;
+  width: 246px;
+  height: 21px;
+}
+
+#progress_bar_cont {
+  left: 2px;
+  top: 30px;
+  width: 302px;
+  height: 23px;
+}
+
+#bar_l {
+  width: 4px;
+  height: 23px;
+}
+
+#bar_c {
+  left: 4px;
+  width: 291px;
+  height: 23px;
+}
+
+#bar_r {
+  left: 295px;
+  width: 4px;
+  height: 23px;
+}
+
+#bar_a_bkg {
+  left: 4px;
+  top: 3px;
+  width: 292px;
+  height: 17px;
+  background-color: #ffff00ff;
+}
+
+#bar_a_c {
+  left: 4px;
+  top: 3px;
+  width: 142px;
+  height: 17px;
+}
+
+#bar_a_r {
+  left: 145px;
+  top: 3px;
+  width: 2px;
+  height: 17px;
+}
+
+#status {
+  left: 56px;
+  top: 3px;
+  width: 178px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#button_container {
+  left: 400px;
+  width: 200px;
+  height: 56px;
+}
+
+#buy_button {
+  top: 5px;
+  width: 200px;
+  height: 51px;
+  max-width: 200px;
+}
+</style>

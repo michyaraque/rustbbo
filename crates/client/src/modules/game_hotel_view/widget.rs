@@ -1,15 +1,17 @@
 use ahash::AHashMap;
+use proto::messages::{BonusRareInfo, SecondsUntil};
 use ui::layout::Node;
 
 use super::config::property;
-use super::generic::GenericWidget;
-use super::kit::Kit;
+use super::content::{Content, ContentKind};
+use super::kit::{Kit, Request};
 
 pub const AVATAR_IMAGE: &str = "avatar_image";
 const GENERIC: &str = "generic";
 const CONTAINER: &str = "widgetcontainer";
 const AVATAR: &str = "avatarimage";
-const UNPORTED: [&str; 18] = [
+const BONUS_RARE: &str = "bonusrare";
+const UNPORTED: [&str; 17] = [
     "expiringcatalogpage",
     "expiringcatalogpagesmall",
     "communitygoal",
@@ -27,21 +29,21 @@ const UNPORTED: [&str; 18] = [
     "roomhoppernetwork",
     "safetyquizpromo",
     "promoarticle",
-    "bonusrare",
 ];
 
 pub const FIXED: [&str; 3] = [AVATAR, GENERIC, CONTAINER];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Kind {
-    Generic,
+    Content(ContentKind),
     Container,
     Avatar,
 }
 
 fn kind(name: &str) -> Option<Kind> {
     match name {
-        GENERIC => Some(Kind::Generic),
+        GENERIC => Some(Kind::Content(ContentKind::Generic)),
+        BONUS_RARE => Some(Kind::Content(ContentKind::BonusRare)),
         CONTAINER => Some(Kind::Container),
         AVATAR => Some(Kind::Avatar),
         _ if UNPORTED.contains(&name) => {
@@ -52,53 +54,59 @@ fn kind(name: &str) -> Option<Kind> {
     }
 }
 
-fn build_generic(kit: &mut Kit, slot: usize, code: &str) -> Option<GenericWidget> {
-    GenericWidget::build(kit, slot, code)
-        .map_err(|element| log::info!("landing view: generic widget {code} uses the unported element {element}"))
-        .ok()
-}
-
 pub struct ContainerWidget {
     slot: usize,
     scheduling: String,
-    widgets: AHashMap<String, Option<GenericWidget>>,
+    widgets: AHashMap<String, Option<Content>>,
     current: Option<String>,
     pending: Option<String>,
     size: (i32, i32),
 }
 
 impl ContainerWidget {
-    fn prepare(&mut self, kit: &mut Kit) -> bool {
-        let Some(code) = self.pending.take() else { return false };
+    fn switch(&mut self, kit: &mut Kit, code: String, requests: &mut Vec<Request>) {
         self.current = None;
-        if !code.is_empty() {
-            if !self.widgets.contains_key(&code) {
-                let inner = match kind(&property(kit.variables, &format!("landing.view.{code}.widget"))) {
-                    Some(Kind::Generic) => build_generic(kit, self.slot, &code),
-                    _ => None,
-                };
-                self.widgets.insert(code.clone(), inner);
-            }
-            if let Some(Some(inner)) = self.widgets.get(&code) {
-                self.size = (inner.node.rect.w, inner.node.rect.h);
-                self.current = Some(code);
-            }
+        if code.is_empty() {
+            return;
         }
-        true
+        let slot = self.slot;
+        let content = self.widgets.entry(code.clone()).or_insert_with(|| {
+            match kind(&property(kit.variables, &format!("landing.view.{code}.widget"))) {
+                Some(Kind::Content(kind)) => Content::build(kit, kind, slot, &code, requests),
+                _ => None,
+            }
+        });
+        if let Some(content) = content {
+            content.refresh(requests);
+            let rect = content.node().rect;
+            self.size = (rect.w, rect.h);
+            self.current = Some(code);
+        }
     }
 
-    fn current(&self) -> Option<&GenericWidget> {
-        self.current.as_ref().and_then(|c| self.widgets.get(c)).and_then(Option::as_ref)
+    fn prepare(&mut self, kit: &mut Kit, requests: &mut Vec<Request>) -> bool {
+        let switched = self.pending.take().map(|code| self.switch(kit, code, requests)).is_some();
+        self.current_mut().is_some_and(|content| content.prepare(kit)) || switched
     }
 
-    fn current_mut(&mut self) -> Option<&mut GenericWidget> {
+    fn current(&self) -> Option<&Content> {
+        self.current.as_ref().and_then(|code| self.widgets.get(code)).and_then(Option::as_ref)
+    }
+
+    fn current_mut(&mut self) -> Option<&mut Content> {
         let code = self.current.as_ref()?;
         self.widgets.get_mut(code).and_then(Option::as_mut)
     }
 }
 
+pub enum Built {
+    Pending,
+    Failed,
+    Ready(Content),
+}
+
 pub enum Widget {
-    Generic { slot: usize, code: String, built: Option<Option<Box<GenericWidget>>> },
+    Content { kind: ContentKind, slot: usize, code: String, built: Built },
     Container(ContainerWidget),
     Avatar { size: Option<(i32, i32)> },
 }
@@ -106,7 +114,7 @@ pub enum Widget {
 impl Widget {
     pub fn create(name: &str, slot: usize, code: String, scheduling: String) -> Option<Self> {
         Some(match kind(name)? {
-            Kind::Generic => Self::Generic { slot, code, built: None },
+            Kind::Content(kind) => Self::Content { kind, slot, code, built: Built::Pending },
             Kind::Container => {
                 Self::Container(ContainerWidget { slot, scheduling, widgets: AHashMap::new(), current: None, pending: None, size: (0, 0) })
             }
@@ -114,10 +122,11 @@ impl Widget {
         })
     }
 
-    pub fn scheduling(&self) -> Option<&str> {
+    pub fn refresh(&self, requests: &mut Vec<Request>) {
         match self {
-            Self::Container(c) => Some(&c.scheduling),
-            _ => None,
+            Self::Content { built: Built::Ready(content), .. } => content.refresh(requests),
+            Self::Container(c) => requests.push(Request::TimingCode(c.scheduling.clone())),
+            _ => {}
         }
     }
 
@@ -129,36 +138,58 @@ impl Widget {
         }
     }
 
-    pub fn prepare(&mut self, kit: &mut Kit) -> bool {
+    fn for_each_content(&mut self, apply: impl FnMut(&mut Content)) {
         match self {
-            Self::Generic { slot, code, built } if built.is_none() => {
-                *built = Some(build_generic(kit, *slot, code).map(Box::new));
+            Self::Content { built: Built::Ready(content), .. } => std::iter::once(content).for_each(apply),
+            Self::Container(c) => c.widgets.values_mut().flatten().for_each(apply),
+            _ => {}
+        }
+    }
+
+    pub fn on_seconds_until(&mut self, reply: &SecondsUntil, now: f64) {
+        self.for_each_content(|content| content.on_seconds_until(reply, now));
+    }
+
+    pub fn on_bonus_rare(&mut self, info: &BonusRareInfo) {
+        self.for_each_content(|content| content.on_bonus_rare(info));
+    }
+
+    pub fn prepare(&mut self, kit: &mut Kit, requests: &mut Vec<Request>) -> bool {
+        match self {
+            Self::Content { kind, slot, code, built: built @ Built::Pending } => {
+                *built = Content::build(kit, *kind, *slot, code, requests).map_or(Built::Failed, |content| {
+                    content.refresh(requests);
+                    Built::Ready(content)
+                });
                 true
             }
-            Self::Container(c) => c.prepare(kit),
+            Self::Content { built: Built::Ready(content), .. } => content.prepare(kit),
+            Self::Container(c) => c.prepare(kit, requests),
             _ => false,
         }
     }
 
-    fn generic_mut(&mut self) -> Option<&mut GenericWidget> {
+    fn content(&self) -> Option<&Content> {
         match self {
-            Self::Generic { built: Some(Some(g)), .. } => Some(g),
-            Self::Container(c) => c.current_mut(),
+            Self::Content { built: Built::Ready(content), .. } => Some(content),
+            Self::Container(c) => c.current(),
             _ => None,
         }
     }
 
     pub fn bitmap_uri(&self) -> Option<&str> {
-        match self {
-            Self::Generic { built: Some(Some(g)), .. } => g.bitmap_uri(),
-            Self::Container(c) => c.current().and_then(GenericWidget::bitmap_uri),
-            _ => None,
-        }
+        self.content().and_then(Content::bitmap_uri)
     }
 
     pub fn fit_bitmap(&mut self, size: (i32, i32)) {
-        if let Some(generic) = self.generic_mut() {
-            generic.fit_bitmap(size);
+        match self {
+            Self::Content { built: Built::Ready(content), .. } => content.fit_bitmap(size),
+            Self::Container(c) => {
+                if let Some(content) = c.current_mut() {
+                    content.fit_bitmap(size);
+                }
+            }
+            _ => {}
         }
     }
 
@@ -175,15 +206,14 @@ impl Widget {
     pub fn node(&self, kit: &Kit) -> Option<Node> {
         let layouts = kit.layouts();
         match self {
-            Self::Generic { built: Some(Some(g)), .. } => Some(g.node.clone()),
-            Self::Generic { .. } => None,
+            Self::Content { .. } => self.content().map(|content| content.node().clone()),
             Self::Container(c) => {
                 let mut node = layouts.container.root.clone();
                 if c.size != (0, 0) {
                     node.rect.w = c.size.0;
                     node.rect.h = c.size.1;
                 }
-                node.children.extend(c.current().map(|g| g.node.clone()));
+                node.children.extend(c.current().map(|content| content.node().clone()));
                 Some(node)
             }
             Self::Avatar { size } => {
