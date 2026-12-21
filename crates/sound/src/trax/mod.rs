@@ -1,5 +1,6 @@
 mod data;
 mod mixer;
+pub mod packs;
 mod sample;
 mod sequence;
 

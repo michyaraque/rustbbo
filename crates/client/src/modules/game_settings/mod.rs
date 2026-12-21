@@ -25,7 +25,7 @@ use crate::windows::WindowPainter;
 
 const SETTINGS_SLOT: usize = 1;
 const PANEL_RIGHT: i32 = 200;
-const SAVED_VOLUME_SETTERS: usize = 3;
+const SAVED_VOLUME_SETTERS: usize = 4;
 
 enum Panel {
     Sound(SoundView),

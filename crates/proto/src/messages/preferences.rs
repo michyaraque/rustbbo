@@ -89,6 +89,7 @@ pub struct AccountPreferences {
     pub chat: ChatPreferences,
     pub online_indicator: OnlineIndicator,
     pub keyboard_layout: i32,
+    pub sample_volume: i32,
 }
 
 pub fn parse_account_preferences(r: &mut Reader) -> WireResult<AccountPreferences> {
@@ -113,6 +114,7 @@ pub fn parse_account_preferences(r: &mut Reader) -> WireResult<AccountPreference
     let scroll_speed = if more(r) { ScrollSpeed::from_wire(r.int()?) } else { ScrollSpeed::Normal };
     let online_indicator = if more(r) { OnlineIndicator::from_wire(r.int()?) } else { OnlineIndicator::Everyone };
     let keyboard_layout = if more(r) { r.int()? } else { 0 };
+    let sample_volume = if more(r) { r.int()? } else { -1 };
     Ok(AccountPreferences {
         ui_volume,
         furni_volume,
@@ -127,6 +129,7 @@ pub fn parse_account_preferences(r: &mut Reader) -> WireResult<AccountPreference
         chat: ChatPreferences { mode, bubble_width, scroll_speed },
         online_indicator,
         keyboard_layout,
+        sample_volume,
     })
 }
 
@@ -154,7 +157,7 @@ mod tests {
         assert_eq!((p.ui_volume, p.furni_volume, p.trax_volume, p.chat_style), (40, 50, 60, 7));
         assert!(p.room_invites_ignored && p.room_camera_follow_disabled && p.wired.whisper_disabled);
         assert_eq!(p.chat, ChatPreferences::default());
-        assert_eq!(p.online_indicator, OnlineIndicator::Everyone);
+        assert_eq!((p.online_indicator, p.sample_volume), (OnlineIndicator::Everyone, -1));
     }
 
     #[test]
@@ -172,7 +175,7 @@ mod tests {
             ChatPreferences { mode: ChatMode::LineByLine, bubble_width: BubbleWidth::Thin, scroll_speed: ScrollSpeed::Fast }
         );
         assert_eq!(p.online_indicator, OnlineIndicator::Nobody);
-        assert_eq!(p.keyboard_layout, 1);
+        assert_eq!((p.keyboard_layout, p.sample_volume), (1, 80));
     }
 
     #[test]

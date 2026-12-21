@@ -14,16 +14,18 @@ pub enum VolumeKind {
     Ui,
     Furni,
     Trax,
+    Wired,
 }
 
 impl VolumeKind {
-    const ALL: [VolumeKind; 3] = [Self::Ui, Self::Furni, Self::Trax];
+    const ALL: [VolumeKind; 4] = [Self::Ui, Self::Furni, Self::Trax, Self::Wired];
 
     fn container(self) -> &'static str {
         match self {
             Self::Ui => "ui_volume_container",
             Self::Furni => "furni_volume_container",
             Self::Trax => "trax_volume_container",
+            Self::Wired => "wired_volume_container",
         }
     }
 
@@ -52,25 +54,25 @@ pub struct SliderDrag {
 
 pub struct SoundView {
     pub window: Window,
-    values: [f64; 3],
+    values: [f64; 4],
 }
 
 impl SoundView {
     pub fn new(template: &Node, volumes: Volumes) -> Self {
         let mut window = Window::new(template.clone());
         window.show(GRAPHICS, false);
-        let mut view = Self { window, values: [0.0; 3] };
+        let mut view = Self { window, values: [0.0; 4] };
         view.update_settings(volumes);
         view
     }
 
     pub fn volumes(&self) -> Volumes {
-        let [generic, furni, trax] = self.values.map(|v| v as f32);
-        Volumes { generic, furni, trax }
+        let [generic, furni, trax, samples] = self.values.map(|v| v as f32);
+        Volumes { generic, furni, trax, samples }
     }
 
     pub fn update_settings(&mut self, volumes: Volumes) {
-        self.values = [volumes.generic as f64, volumes.furni as f64, volumes.trax as f64];
+        self.values = [volumes.generic as f64, volumes.furni as f64, volumes.trax as f64, volumes.samples as f64];
         for kind in VolumeKind::ALL {
             self.set_value(kind, self.values[kind.index()]);
         }
@@ -174,8 +176,8 @@ mod tests {
 
     #[test]
     fn sliders_follow_the_volumes_over_the_reference_width() {
-        let v = view(Volumes { generic: 0.0, furni: 0.5, trax: 1.0 });
-        assert_eq!((x(&v, VolumeKind::Ui), x(&v, VolumeKind::Furni), x(&v, VolumeKind::Trax)), (0, 66, 132));
+        let v = view(Volumes { generic: 0.0, furni: 0.5, trax: 1.0, samples: 0.25 });
+        assert_eq!(VolumeKind::ALL.map(|kind| x(&v, kind)), [0, 66, 132, 33]);
         assert_eq!(icon(&v, VolumeKind::Ui, "sounds_on_icon"), "toolbar_memenu_settings_sounds_on_white");
         assert_eq!(icon(&v, VolumeKind::Ui, "sounds_off_icon"), "toolbar_memenu_settings_sounds_off_color");
         assert_eq!(icon(&v, VolumeKind::Trax, "sounds_on_icon"), "toolbar_memenu_settings_sounds_on_color");
@@ -183,7 +185,7 @@ mod tests {
 
     #[test]
     fn dragging_is_bound_to_the_movement_area() {
-        let mut v = view(Volumes { generic: 1.0, furni: 1.0, trax: 1.0 });
+        let mut v = view(Volumes { generic: 1.0, furni: 1.0, trax: 1.0, samples: 1.0 });
         let drag = SliderDrag { kind: VolumeKind::Furni, grab: 200, start: 132 };
         assert_eq!(v.drag(&drag, 202).furni, 1.0);
         let volumes = v.drag(&drag, 167);

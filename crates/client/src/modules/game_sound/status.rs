@@ -56,11 +56,12 @@ pub struct Volumes {
     pub generic: f32,
     pub furni: f32,
     pub trax: f32,
+    pub samples: f32,
 }
 
 impl Default for Volumes {
     fn default() -> Self {
-        Self { generic: 0.0, furni: 1.0, trax: 1.0 }
+        Self { generic: 0.0, furni: 1.0, trax: 1.0, samples: 1.0 }
     }
 }
 
@@ -106,6 +107,8 @@ pub enum SoundRequest {
     ForceNoFadeout(SongPriority),
     RequestUserSongDisks,
     RequestPlayList,
+    PreviewSample(i32),
+    StopSamplePreview,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

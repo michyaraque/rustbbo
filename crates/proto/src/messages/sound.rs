@@ -149,16 +149,33 @@ pub struct SoundSettings {
     pub trax: i32,
     pub furni: i32,
     pub ui: i32,
+    pub samples: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlaySoundSample {
+    pub room_id: i32,
+    pub sample_id: i32,
+}
+
+impl PlaySoundSample {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { room_id: r.int()?, sample_id: r.int()? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.room_id).int(self.sample_id);
+    }
 }
 
 impl SoundSettings {
     pub fn write(&self, w: &mut Writer) {
-        w.int(self.ui).int(self.furni).int(self.trax);
+        w.int(self.ui).int(self.furni).int(self.trax).int(self.samples);
     }
 
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
-        let (ui, furni, trax) = (r.int()?, r.int()?, r.int()?);
-        Ok(Self { trax, furni, ui })
+        let (ui, furni, trax, samples) = (r.int()?, r.int()?, r.int()?, r.int()?);
+        Ok(Self { trax, furni, ui, samples })
     }
 }
 
@@ -224,11 +241,11 @@ mod tests {
 
     #[test]
     fn sound_settings_are_written_ui_furni_trax() {
-        let b = body(|w| SoundSettings { trax: 10, furni: 20, ui: 30 }.write(w));
+        let b = body(|w| SoundSettings { trax: 10, furni: 20, ui: 30, samples: 40 }.write(w));
         assert_eq!(
             b,
             body(|w| {
-                w.int(30).int(20).int(10);
+                w.int(30).int(20).int(10).int(40);
             })
         );
     }

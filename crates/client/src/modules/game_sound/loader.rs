@@ -15,6 +15,7 @@ pub enum Job {
     Generic(String),
     Furni(i32),
     Trax(i32),
+    Sample(i32),
 }
 
 impl Job {
@@ -23,6 +24,7 @@ impl Job {
             Self::Generic(name) => format!("generic:{name}"),
             Self::Furni(id) => format!("furni:{id}"),
             Self::Trax(id) => format!("trax:{id}"),
+            Self::Sample(id) => format!("sample:{id}"),
         }
     }
 
@@ -32,6 +34,7 @@ impl Job {
             "generic" => Some(Self::Generic(rest.to_string())),
             "furni" => rest.parse().ok().map(Self::Furni),
             "trax" => rest.parse().ok().map(Self::Trax),
+            "sample" => rest.parse().ok().map(Self::Sample),
             _ => None,
         }
     }
@@ -70,7 +73,7 @@ mod tests {
 
     #[test]
     fn job_keys_round_trip() {
-        for job in [Job::Generic("sound_respect_received".into()), Job::Furni(14), Job::Trax(-2)] {
+        for job in [Job::Generic("sound_respect_received".into()), Job::Furni(14), Job::Trax(-2), Job::Sample(737)] {
             assert_eq!(Job::from_key(&job.key()), Some(job));
         }
     }

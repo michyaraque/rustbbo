@@ -4,11 +4,12 @@ mod loader;
 mod logic;
 mod music;
 mod status;
+mod trax_samples;
 
 use assets::gamedata::{Variables, base_class};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    FloorObject, JukeboxSongDisks, NowPlaying, PlayList, PlayListEntry, SoundSettings, StuffData, parse_account_preferences,
+    FloorObject, JukeboxSongDisks, NowPlaying, PlayList, PlayListEntry, PlaySoundSample, SoundSettings, StuffData, parse_account_preferences,
     parse_object_data_update, parse_object_remove, parse_objects, parse_song_infos, parse_user_song_disks, write_song_ids,
 };
 use proto::wire::{Reader, WireResult};
@@ -20,6 +21,7 @@ use generic::Generic;
 use loader::{Fetched, Job, Loader};
 use logic::{RoomLogic, RoomSound};
 use music::{Music, Query, RoomPlaylist};
+use trax_samples::{ANY_ROOM, Play, TraxSamples};
 pub use status::{Cue, Playing, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, Volumes};
 
 const DOWNLOAD_URL: &str = "flash.dynamic.download.url";
@@ -41,6 +43,7 @@ pub struct SoundManager {
     furni: FurniSamples,
     logic: RoomLogic,
     music: Music,
+    samples: TraxSamples,
     clock: f64,
     finished: Vec<VoiceId>,
     first_balance: Option<i32>,
@@ -58,6 +61,7 @@ impl ModuleDef<Client> for SoundManager {
         "JukeboxPlayListFull",
         "PlayList",
         "PlayListSongAdded",
+        "PlaySoundSample",
         "Objects",
         "ObjectAdd",
         "ObjectUpdate",
@@ -73,6 +77,10 @@ impl ModuleDef<Client> for SoundManager {
 pub fn sample_url(variables: &Variables, id: i32) -> Option<String> {
     let url = format!("{}{}", variables.get(DOWNLOAD_URL)?, variables.get(SAMPLES_TEMPLATE)?);
     Some(url.replacen(TYPE_ID, &id.to_string(), 1))
+}
+
+fn active_room(ctx: &Ctx) -> i32 {
+    ctx.state.room.as_ref().map_or(0, |r| r.room_id)
 }
 
 fn js_int(text: &str) -> Option<i32> {
@@ -109,6 +117,7 @@ impl SoundManager {
                     generic: ui as f32 / PERCENT,
                     furni: p.furni_volume as f32 / PERCENT,
                     trax: p.trax_volume as f32 / PERCENT,
+                    samples: if p.sample_volume < 0 { self.volumes.samples } else { (p.sample_volume as f32 / PERCENT).min(1.0) },
                 });
             }
             "TraxSongInfo" => {
@@ -149,6 +158,10 @@ impl SoundManager {
                     self.music.on_play_list_song_added(entry, audio);
                 }
                 self.playlist_dirty = true;
+            }
+            "PlaySoundSample" => {
+                let PlaySoundSample { room_id, sample_id } = PlaySoundSample::parse(r)?;
+                self.play_sample(ctx, sample_id, room_id, false);
             }
             "Objects" => {
                 self.logic.clear();
@@ -204,12 +217,20 @@ impl SoundManager {
         self.generic.play(cue, loops, self.clock, self.volumes.generic, loader, audio);
     }
 
+    fn play_sample(&mut self, ctx: &Ctx, sample: i32, room: i32, preview: bool) {
+        let (Some(audio), Some(loader)) = (self.audio.as_mut(), self.loader.as_mut()) else { return };
+        let variables = ctx.state.boot.as_ref().map(|b| &b.gamedata.variables);
+        let play = Play { sample, room, active_room: active_room(ctx), now_ms: self.clock, preview };
+        self.samples.play(play, |id| variables.and_then(|v| sample_url(v, id)), loader, audio);
+    }
+
     fn update_volume_setting(&mut self, volumes: Volumes) {
-        self.volumes = if self.muted { Volumes { generic: 0.0, furni: 0.0, trax: 0.0 } } else { volumes };
+        self.volumes = if self.muted { Volumes { generic: 0.0, furni: 0.0, trax: 0.0, samples: volumes.samples } } else { volumes };
         self.music.generic_volume = self.volumes.generic;
         if let Some(audio) = self.audio.as_mut() {
             self.music.update_volume(self.volumes.trax, audio);
             self.furni.update_volume(self.volumes.furni, audio);
+            self.samples.set_volume(if self.muted { 0.0 } else { self.volumes.samples }, audio);
         }
     }
 
@@ -219,6 +240,7 @@ impl SoundManager {
             trax: (v.trax * PERCENT).floor() as i32,
             furni: (v.furni * PERCENT).floor() as i32,
             ui: (v.generic * PERCENT).floor() as i32,
+            samples: (v.samples * PERCENT) as i32,
         };
         ctx.send("SetSoundSettings", |w| settings.write(w));
     }
@@ -254,6 +276,12 @@ impl SoundManager {
             SoundRequest::ForceNoFadeout(priority) => self.music.force_no_fadeout(priority.level()),
             SoundRequest::RequestUserSongDisks => self.music.request_user_song_disks(),
             SoundRequest::RequestPlayList => self.music.request_play_list(),
+            SoundRequest::PreviewSample(sample) => self.play_sample(ctx, sample, ANY_ROOM, true),
+            SoundRequest::StopSamplePreview => {
+                if let Some(audio) = self.audio.as_mut() {
+                    self.samples.stop_preview(audio);
+                }
+            }
         }
     }
 
@@ -299,6 +327,7 @@ impl SoundManager {
                 Job::Generic(name) => self.generic.loaded(&name, pcm, self.volumes.generic, audio),
                 Job::Furni(id) => self.furni.sample_loaded(id, pcm.as_deref()),
                 Job::Trax(id) => self.music.sample_arrived(id, pcm),
+                Job::Sample(id) => self.samples.loaded(id, pcm, active_room(ctx), self.clock, audio),
             }
         }
         let variables = ctx.state.boot.as_ref().map(|b| &b.gamedata.variables);
@@ -361,6 +390,7 @@ impl Module<Client> for SoundManager {
         if let Some(audio) = self.audio.as_mut() {
             self.music.dispose(audio);
             self.furni.clear(audio);
+            self.samples.clear(audio);
         }
         self.audio = None;
         self.loader = None;
@@ -379,6 +409,9 @@ impl Module<Client> for SoundManager {
             Event::RoomEntered { .. } | Event::RoomLeft => {
                 self.logic.clear();
                 self.room_sounds(ctx);
+                if let Some(audio) = self.audio.as_mut() {
+                    self.samples.room_disposed(audio);
+                }
             }
             Event::Sound(request) => self.request(ctx, request),
             _ => {}
@@ -408,9 +441,11 @@ impl Module<Client> for SoundManager {
         if let Some(audio) = self.audio.as_mut() {
             self.music.update(dt_ms, audio);
             self.furni.update(dt_ms, audio);
+            self.samples.update(active_room(ctx), audio);
             audio.update(dt as f64, &mut self.finished);
             for voice in std::mem::take(&mut self.finished) {
                 self.music.voice_finished(voice, audio);
+                self.samples.voice_finished(voice);
             }
         }
         self.fetched(ctx);
