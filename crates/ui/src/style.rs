@@ -5,12 +5,14 @@ pub enum DynamicStyle {
     LiftedHover,
     BrightnessAndShadowUnder,
     Button,
+    RewardTrackItem,
 }
 
-const NAMES: [(DynamicStyle, &str); 3] = [
+const NAMES: [(DynamicStyle, &str); 4] = [
     (DynamicStyle::LiftedHover, "lifted_hover"),
     (DynamicStyle::BrightnessAndShadowUnder, "brightness_and_shadow_under"),
     (DynamicStyle::Button, "button"),
+    (DynamicStyle::RewardTrackItem, "reward_track_item"),
 ];
 
 impl DynamicStyle {
@@ -80,6 +82,10 @@ impl Effect {
             (BrightnessAndShadowUnder, Background, Disabled) => Effect { mul: [0.5, 0.5, 0.5, 0.7], ..n },
             (Button, Icon, Hovering) => Effect { add: [15; 3], ..n },
             (Button, Icon, Pressed) => Effect { dy: 1, mul: [0.8, 0.8, 0.8, 1.0], ..n },
+            (RewardTrackItem, Icon, Hovering) => Effect { mul: [1.1, 1.1, 1.1, 1.0], add: [15; 3], etching: etch(0x4800_0000, 0, 1), ..n },
+            (RewardTrackItem, Icon, Pressed) => Effect { dy: 1, mul: [0.8, 0.8, 0.8, 1.0], etching: etch(0x8000_0000, 0, -1), ..n },
+            (RewardTrackItem, Icon, Disabled) => Effect { mul: [0.75, 0.75, 0.75, 0.8], ..n },
+            (RewardTrackItem, Icon, _) => Effect { etching: etch(0x4800_0000, 0, 1), ..n },
             _ => n,
         }
     }

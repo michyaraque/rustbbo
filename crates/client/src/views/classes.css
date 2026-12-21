@@ -455,6 +455,10 @@
   --text-style: button_shiny_bold;
 }
 
+.button-shiny-bold-white {
+  --text-style: button_shiny_bold_white;
+}
+
 .button-shiny-regular {
   --text-style: button_shiny_regular;
 }
@@ -479,6 +483,10 @@
   --dynamic-style: lifted_hover;
 }
 
+.dynamic-reward-track-item {
+  --dynamic-style: reward_track_item;
+}
+
 .fill {
   --background: true;
 }
@@ -501,6 +509,10 @@
 
 .id-heading-2 {
   --text-style: id_heading_2;
+}
+
+.id-link-regular {
+  --text-style: id_link_regular;
 }
 
 .id-link-strong {

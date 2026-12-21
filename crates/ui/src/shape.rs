@@ -1,4 +1,5 @@
 use crate::layout::Node;
+use crate::shade::shaded;
 use crate::skin::Rect;
 
 const DEFAULT_STROKE: u32 = 0xFF00_0000;
@@ -142,12 +143,37 @@ fn rhombus(spans: &mut Spans, l: i32, t: i32, r: i32, b: i32, th: i32) {
     }
 }
 
+fn ellipse(rect: Rect, color: u32, out: &mut Vec<Span>) {
+    if rect.w <= 0 || rect.h <= 0 {
+        return;
+    }
+    let (half_width, half_height) = (f64::from(rect.w) / 2.0, f64::from(rect.h) / 2.0);
+    let center = f64::from(rect.x) + half_width;
+    for row in 0..rect.h {
+        let offset = (f64::from(row) + 0.5 - half_height) / half_height;
+        let reach = half_width * (1.0 - offset * offset).max(0.0).sqrt();
+        let (left, right) = (center - reach, center + reach);
+        let (inner_left, inner_right) = (left.ceil() as i32, right.floor() as i32);
+        let mut push = |x: i32, w: i32, coverage: f64| {
+            if w > 0 && coverage > 0.0 {
+                out.push(Span { rect: Rect::new(x, rect.y + row, w, 1), color: color & 0xFF_FFFF, alpha: alpha(color) * coverage as f32 });
+            }
+        };
+        push(inner_left - 1, 1, f64::from(inner_left) - left);
+        push(inner_left, inner_right - inner_left, 1.0);
+        push(inner_right, 1, right - f64::from(inner_right));
+    }
+}
+
 pub fn shape(node: &Node, rect: Rect, color: u32, out: &mut Vec<Span>) {
     if rect.w <= 0 || rect.h <= 0 {
         return;
     }
     let th = thickness(number(node, "stroke_thickness"));
-    let stroke = node.var("stroke_color").and_then(argb).unwrap_or(DEFAULT_STROKE);
+    let stroke = match node.var("stroke_hsv_shade").and_then(|v| v.parse::<f64>().ok()).filter(|shade| *shade != 0.0) {
+        Some(shade) => shaded(color, shade),
+        None => node.var("stroke_color").and_then(argb).unwrap_or(DEFAULT_STROKE),
+    };
     let radius = number(node, "radius");
     let (l, t, r, b) = (rect.x, rect.y, rect.x + rect.w, rect.y + rect.h);
     match node.var("shape").unwrap_or("rectangle") {
@@ -156,6 +182,12 @@ pub fn shape(node: &Node, rect: Rect, color: u32, out: &mut Vec<Span>) {
             if th > 0 {
                 round_stroke(&mut Spans { out, color: stroke }, l, t, r, b, radius, th);
             }
+        }
+        "ellipse" => {
+            if th > 0 {
+                ellipse(rect, stroke, out);
+            }
+            ellipse(Rect::new(l + th, t + th, rect.w - 2 * th, rect.h - 2 * th), color, out);
         }
         "rhombus" => {
             rhombus(&mut Spans { out, color }, l, t, r, b, 0);
@@ -211,6 +243,18 @@ mod tests {
         assert_eq!(middle.rect.w, 20);
         let area: i32 = spans.iter().map(|s| s.rect.w * s.rect.h).sum();
         assert!(area < 240 && area > 200);
+    }
+
+    #[test]
+    fn ellipses_curve_and_shaded_strokes_follow_the_fill() {
+        let mut spans = Vec::new();
+        let mut circle = node("ellipse", "0", "1");
+        circle.vars.insert("stroke_hsv_shade".into(), "0.2".into());
+        shape(&circle, Rect::new(0, 0, 10, 10), 0xFFFFFF, &mut spans);
+        assert_eq!(spans[0].color, 0xCCCCCC);
+        let area: f32 = spans.iter().filter(|s| s.color == 0xCCCCCC).map(|s| s.rect.w as f32 * s.alpha).sum();
+        assert!((area - 78.5).abs() < 3.0, "area {area}");
+        assert!(spans.iter().any(|s| s.color == 0xFFFFFF && s.rect == Rect::new(2, 5, 6, 1)));
     }
 
     #[test]

@@ -1,11 +1,13 @@
 pub mod dropdown;
 pub mod editing;
 pub mod field_errors;
+pub mod lists;
 pub mod modal;
 pub mod placeholders;
 pub mod rich_html;
 pub mod shapes;
 
+use std::borrow::Cow;
 use std::hash::{Hash, Hasher};
 
 use ahash::AHasher;
@@ -133,6 +135,15 @@ pub(crate) fn wrap_lines<'t>(cache: &mut TextCache, style: Style, text: &'t str,
     lines
 }
 
+fn shortened<'t>(text: Cow<'t, str>, mark: &str, limit: f32, mut width: impl FnMut(&str) -> f32) -> Cow<'t, str> {
+    if width(&text) <= limit {
+        return text;
+    }
+    let ends: Vec<usize> = text.char_indices().map(|(at, _)| at).collect();
+    let fitting = ends.iter().rposition(|&end| width(&text[..end]) <= limit).unwrap_or(0);
+    ends[..fitting].iter().rev().map(|&end| format!("{}{mark}", &text[..end])).find(|short| width(short) <= limit).map_or(text, Cow::Owned)
+}
+
 fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, spec: &TextSpec) {
     if spec.caret {
         return draw_field(cache, out, rect, text, spec);
@@ -152,7 +163,10 @@ fn draw_text(cache: &mut TextCache, out: &mut DrawList, rect: Rect, text: &str, 
         }
         return;
     }
-    let text = ui::wrap::single_line(text);
+    let mut text = ui::wrap::single_line(text);
+    if let Some(mark) = spec.overflow {
+        text = shortened(text, mark, rect.w as f32, |s| cache.width(style, s));
+    }
     let width = cache.width(style, &text);
     let x = line_x(rect, spec.align, width);
     draw_line(cache, out, style, spec, (x, rect.y as f32 + GUTTER), &text);
@@ -699,6 +713,13 @@ mod tests {
         assert_eq!(list.children[0].state, ui::skin::State::Selected);
         assert_eq!(list.children[1].state, ui::skin::State::Disabled);
         assert!(list.children.iter().all(|c| c.blend == 1.0 && c.tags.iter().all(|t| &**t != CHOSEN)));
+    }
+
+    #[test]
+    fn overflowing_text_ends_with_its_mark() {
+        let width = |s: &str| s.chars().count() as f32;
+        assert_eq!(shortened("short".into(), "...", 5.0, width), "short");
+        assert_eq!(shortened("a longer name".into(), "...", 8.0, width), "a lon...");
     }
 
     #[test]

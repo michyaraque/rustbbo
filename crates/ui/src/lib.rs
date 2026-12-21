@@ -15,6 +15,7 @@ pub mod param;
 pub mod placeholder;
 pub mod rich;
 pub mod scrollbar;
+pub mod shade;
 pub mod shape;
 pub mod skin;
 pub mod spec;
