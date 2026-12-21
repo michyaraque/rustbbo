@@ -501,3 +501,19 @@ fn receive_ui_input_keeps_its_inputs_and_rejects_duplicates() {
     let (_, _, form, element) = round_trip(WiredKind::Trigger, 33, Vec::new(), "keyboard.key_q\tkeyboard.key_q");
     assert_eq!(element.validate(&form).as_deref(), Some("wired.ui.input.invalid_selection"));
 }
+
+#[test]
+fn cinematic_fx_reads_back_timed_and_staying_effects() {
+    for ints in [vec![5, 2000, 60, 1], vec![1, 0, 50, 0], vec![8, 1500, 0, 0]] {
+        let (params, _, _, _) = round_trip(WiredKind::Action, 75, ints.clone(), "");
+        assert_eq!(params, ints);
+    }
+}
+
+#[test]
+fn cinematic_speech_reads_back_its_lifetime_and_completion() {
+    let ints = [1, 1, 5000, 1, 0, 1000, 0, 0, 5, -10, 1, 9];
+    let (params, ids) = variable_round_trip(WiredKind::Action, 80, &ints, &["n", "n"]);
+    assert_eq!(params, ints);
+    assert_eq!(ids, vec!["n".to_string(), "n".to_string()]);
+}

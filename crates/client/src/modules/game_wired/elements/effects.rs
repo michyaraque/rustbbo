@@ -278,4 +278,6 @@ pub const EFFECTS: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Action, 73, Kind::CinematicFollow) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 86, Kind::CinematicCloseSpeech) },
     Spec { force_hide_pick_furni: true, ..custom(Action, 79, Kind::CinematicDarkness) },
+    custom(Action, 75, Kind::CinematicFx),
+    Spec { width_modifier: 1.5, scrolling: true, ..custom(Action, 80, Kind::CinematicSpeech) },
 ];

@@ -39,7 +39,7 @@ pub struct MessageField {
 }
 
 impl MessageField {
-    fn build(form: &mut Form, height: i32, max_lines: usize, max_chars: usize, filter: Option<TextFilter>) -> (Self, Block) {
+    pub(super) fn build(form: &mut Form, height: i32, max_lines: usize, max_chars: usize, filter: Option<TextFilter>) -> (Self, Block) {
         let mut area = TextInput::new(max_chars);
         area.area = Some(height);
         area.max_lines = max_lines;
@@ -50,18 +50,18 @@ impl MessageField {
         (Self { input, popout, placeholders: Vec::new() }, row)
     }
 
-    fn start(&mut self, def: &Def, form: &mut Form, message: &str) {
+    pub(super) fn start(&mut self, def: &Def, form: &mut Form, message: &str) {
         if let Some(area) = form.input_mut(self.input) {
             area.set_area(message);
         }
         self.placeholders = def.def.context.text_placeholders.as_ref().map(|t| t.placeholder_names.clone()).unwrap_or_default();
     }
 
-    fn text(&self, form: &Form) -> String {
+    pub(super) fn text(&self, form: &Form) -> String {
         form.input(self.input).map(TextInput::area_text).unwrap_or_default()
     }
 
-    fn pressed(&self, form: &Form, control: ControlId) -> Request {
+    pub(super) fn pressed(&self, form: &Form, control: ControlId) -> Request {
         if control != self.popout {
             return Request::None;
         }
@@ -81,7 +81,7 @@ fn collapsed(form: &mut Form, title: Caption, child: Block) -> Block {
     collapsible(title, child, open)
 }
 
-fn usage_info(form: &mut Form, key: &str) -> Block {
+pub(super) fn usage_info(form: &mut Form, key: &str) -> Block {
     let info = Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
     collapsed(form, p("general_box_info"), Block::Text(info))
 }

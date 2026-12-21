@@ -241,9 +241,9 @@ impl Logic for VariableValue {
     }
 }
 
-const NO_OPERAND: [i32; 3] = [103, 60, 110];
+pub(super) const NO_OPERAND: [i32; 3] = [103, 60, 110];
 
-fn operations() -> Vec<DropdownOption> {
+pub(super) fn operations() -> Vec<DropdownOption> {
     let op = |id: i32| Caption::key(format!("wiredfurni.params.variables.operation.{id}"));
     let mut options: Vec<DropdownOption> = (0..7).map(|i| DropdownOption::new(i, op(i))).collect();
     let advanced = [40, 41, 50, 60, 100, 101, 102, 103, 104, 105, 110, 115, 116, 117, 118, 111, 112, 113, 114, 119, 120, 121, 122];

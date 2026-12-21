@@ -300,6 +300,8 @@ customs! {
     CinematicFollow => cinematics::CinematicFollow,
     CinematicCloseSpeech => cinematics::CinematicCloseSpeech,
     CinematicDarkness => cinematics::CinematicDarkness,
+    CinematicFx => cinematics::CinematicFx,
+    CinematicSpeech => cinematics::CinematicSpeech,
     UserClicksContextMenu => ui::UserClicksContextMenu,
     PerformAction => actions_performed::PerformAction,
     IsPerformingAction => actions_performed::IsPerformingAction,
