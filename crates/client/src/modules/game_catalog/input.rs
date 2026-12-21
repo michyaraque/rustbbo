@@ -4,7 +4,7 @@ use ui::skin::State;
 
 use super::amount::TrophyStep;
 use super::confirm::{self, Answer, Confirmation, Purchase};
-use super::gift;
+use super::{gift, gifting};
 use super::price::Price;
 use super::product::alert;
 use super::product::{furni_of, product_name};
@@ -162,7 +162,10 @@ impl Catalog {
                 self.navigate(ctx, page);
             }
             Some(Click::Buy) => self.buy(ctx, false),
-            Some(Click::Gift) if view.window.root.find("gift_button").is_some_and(|b| b.state != State::Disabled) => self.buy(ctx, true),
+            Some(Click::Gift) if view.window.root.find("gift_button").is_some_and(|b| b.state != State::Disabled) => {
+                gifting::log_event(ctx, "click", gifting::BUY_AS_GIFT);
+                self.buy(ctx, true);
+            }
             Some(Click::Rotate(left)) => self.rotate(ctx, left),
             Some(Click::VoucherField) => ctx.state.focus = Some(Focus::new(NAME, VOUCHER_FIELD, self.voucher.clone())),
             Some(Click::Redeem) => {
@@ -195,6 +198,7 @@ impl Catalog {
         self.drag_offer_out(ctx, x, y);
         if let Some(g) = self.gift.as_mut() {
             g.window.hover(x, y, false);
+            g.hover_suggestion(x, y);
         }
         if let Some(c) = self.confirmation.as_mut() {
             c.window.hover(x, y, false);

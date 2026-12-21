@@ -15,6 +15,7 @@ mod product;
 mod recolor;
 mod room_ad;
 mod search;
+mod suggestions;
 mod tree;
 mod trophy;
 mod view;
@@ -97,6 +98,7 @@ pub struct Catalog {
     ruleset: Option<BundleDiscountRuleset>,
     wrapping: Option<GiftWrappingConfiguration>,
     gift: Option<GiftDialog>,
+    gift_receiver: Option<String>,
     gift_box: Vec<Quad>,
     gift_head: Vec<Quad>,
     composer: Composer,
@@ -181,7 +183,7 @@ impl Catalog {
             let placement = if is_wall(offer) { Placement::Wall } else { Placement::Floor };
             let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
             let values = self.recolor.as_ref().and_then(|r| r.preview.as_ref());
-            let subject = Subject { look, values, direction: self.direction, placement };
+            let subject = Subject { look, values, direction: self.direction, placement, extra: 0 };
             let white = ctx.state.screen.white;
             self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.canvas);
             if self.rotatable.is_none() && placement == Placement::Floor {
@@ -438,6 +440,8 @@ impl Module<Client> for Catalog {
             }
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle_catalog(ctx, CatalogType::Normal, false, true),
             Event::Toolbar(ToolbarIcon::Builder) => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
+            Event::GiveGift { ref receiver } => self.give_gift_to(ctx, receiver.as_deref()),
+            Event::KeyUp { code } if ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, gift::NAME_FIELD)) => self.gift_name_key(ctx, code),
             Event::OpenCatalogPage(ref name) => self.open_catalog_page(ctx, name, CatalogType::Normal),
             Event::ExtendRoomAd(ref extension) => {
                 self.room_ads.extend(ctx, extension);

@@ -1,8 +1,10 @@
 mod behaviour;
 mod branding;
 pub mod floating;
+pub mod gift;
 mod guild;
 mod logic;
+mod particles;
 pub mod pushable;
 #[cfg(test)]
 mod tests;

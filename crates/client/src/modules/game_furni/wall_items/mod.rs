@@ -10,6 +10,7 @@ use room::scene::{WallLocation, WallSpot};
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
 use crate::modules::game_furni::actions::STICKIE_LOGIC;
+use crate::modules::game_furni::pickup;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 
 struct Item {
@@ -100,8 +101,9 @@ impl WallItems {
             "ItemUpdate" => self.add(ctx, WallItem::parse(r)?),
             "ItemRemove" => {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
-                let _picker = r.int()?;
+                let picker_id = r.int()?;
                 let capture = r.bool()?;
+                pickup::wall_item(ctx, &mut self.images, id, picker_id);
                 self.items.remove(&id);
                 let ready = ctx.state.furni.wall.remove(&id).is_some_and(|w| w.ready);
                 if ready || !capture {

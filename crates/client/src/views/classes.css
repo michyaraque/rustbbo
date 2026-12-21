@@ -507,6 +507,10 @@
   --text-style: id_link_strong;
 }
 
+.id-regular {
+  --text-style: id_regular;
+}
+
 .il-border {
   --text-style: il_border;
 }

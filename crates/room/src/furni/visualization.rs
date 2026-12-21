@@ -8,7 +8,8 @@ use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::guild::GuildData;
 use super::logic::Logic;
-use super::{FurniState, Layer, SpriteTag, Z_MULTIPLIER};
+use super::particles::Particles;
+use super::{FurniState, Layer, SpriteTag, Z_MULTIPLIER, gift};
 use crate::wired_effect::Look as WiredLook;
 use crate::animation::{
     AnimationState, Change, Playback, UpdateClock, XorShiftDice, advance_frames, change_animation, has_animation, is_transition_from,
@@ -19,6 +20,7 @@ const LAYER_NAMES: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
 const SHADOW_ALPHA: u8 = 48;
 const DEFAULT_ANIMATION: i32 = 0;
 const FRAME_INCREASE: i32 = 1;
+const FIREWORKS_RIBBON_LAYER: usize = 2;
 const INVISIBLE_TAG: &str = "invisible";
 const BADGE_TAG: &str = "BADGE";
 
@@ -54,6 +56,8 @@ pub struct FurniVisualization {
     wired_pending: WiredLook,
     wired: WiredLook,
     settle: Option<i32>,
+    particles: Particles,
+    lifted: Option<(usize, f64)>,
 }
 
 impl FurniVisualization {
@@ -90,6 +94,8 @@ impl FurniVisualization {
             wired_pending: WiredLook::default(),
             wired: WiredLook::default(),
             settle: None,
+            particles: Particles::default(),
+            lifted: None,
         }
     }
 
@@ -132,6 +138,10 @@ impl FurniVisualization {
             self.look.wrapping = wrapping;
             self.object_revision += 1;
         }
+    }
+
+    pub fn gift_wrapping(&self) -> Option<(i32, i32)> {
+        self.look.wrapping.filter(|_| matches!(self.behaviour, Some(Behaviour::GiftWrapped | Behaviour::GiftWrappedFireworks)))
     }
 
     pub fn receive(&mut self, state: i32, values: StuffValues) {
@@ -237,6 +247,9 @@ impl FurniVisualization {
             self.guild_badge_changed = false;
             full = true;
         }
+        if matches!(behaviour, Behaviour::GiftWrappedFireworks) {
+            full |= self.particles.step(model, &mut self.dice);
+        }
         let changed = if behaviour.is_animated() { self.update_animation(model, scale) } else { 0 };
         if full || changed != 0 {
             self.update_sprites(kind, library, model, scale, full, changed);
@@ -257,9 +270,13 @@ impl FurniVisualization {
         self.size_value = size_value(model, scale);
         if self.look.state != self.state {
             self.set_animation(model, self.look.state);
+            self.particles.start(model, self.look.state);
             self.state = self.look.state;
         } else if replay && self.behaviour.is_some_and(|b| b.resetting()) {
             self.set_animation(model, self.state);
+        }
+        if matches!(self.behaviour, Some(Behaviour::GiftWrappedFireworks)) {
+            self.particles.select(model, scale);
         }
         true
     }
@@ -326,6 +343,10 @@ impl FurniVisualization {
                 let (packet, ribbon) = self.look.wrapping.unwrap_or((0, 0));
                 return if layer <= 1 { packet } else { ribbon };
             }
+            Behaviour::GiftWrappedFireworks if self.look.state <= DEFAULT_ANIMATION && layer <= FIREWORKS_RIBBON_LAYER => {
+                let (packet, ribbon) = gift::fireworks_wrapping(self.look.wrapping.unwrap_or_default());
+                return if layer < FIREWORKS_RIBBON_LAYER { packet } else { ribbon };
+            }
             Behaviour::Static => return 0,
             _ => {}
         }
@@ -350,6 +371,7 @@ impl FurniVisualization {
             self.slots.clear();
             self.slots.resize(count + 1, None);
         }
+        self.lifted = (0..count).find_map(|layer| Some((layer, self.particles.sprite_offset(model, layer)?)));
         for layer in 0..count {
             if full || (layer < 64 && changed & (1 << layer) != 0) {
                 self.slots[layer] = self.sprite(kind, library, size, scale, size_value, layer);
@@ -359,7 +381,10 @@ impl FurniVisualization {
             self.slots[count] = self.shadow(kind, library, size_value, count);
         }
         self.layers.clear();
-        self.layers.extend(self.slots.iter().flatten().copied());
+        let (sprites, shadow) = self.slots.split_at(count);
+        self.layers.extend(sprites.iter().enumerate().filter(|&(layer, _)| !self.particles.hides(model, layer)).filter_map(|(_, sprite)| *sprite));
+        self.particles.draw(model, library, sprites, &mut self.layers);
+        self.layers.extend(shadow.iter().flatten());
     }
 
     fn asset_name(&mut self, kind: &str, size_value: i32, letter: &str, frame: i32) {
@@ -396,6 +421,9 @@ impl FurniVisualization {
                 y += oy as f64;
             }
             z -= oz as f64;
+        }
+        if let Some((_, lift)) = self.lifted.filter(|(lifted, _)| *lifted == layer) {
+            y = lift;
         }
         (x, y, z)
     }

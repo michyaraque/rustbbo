@@ -117,6 +117,7 @@ fn serve(
     wired_menu.set_stock(&room.stock);
     let mut wired_trade = DemoWiredTrade::default();
     let mut chests = std::mem::take(&mut room.chests);
+    let mut presents = std::mem::take(&mut room.presents);
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
@@ -167,6 +168,7 @@ fn serve(
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
                     progression::send_login(&mut out)?;
+                    presents.send_login(&mut out)?;
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
@@ -183,6 +185,7 @@ fn serve(
                 name if super::chests::HANDLED.contains(&name) => chests.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoWiredTrade::handles(name) => wired_trade.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
+                name if super::presents::HANDLED.contains(&name) => presents.handle(&mut out, &mut room, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
@@ -338,7 +341,7 @@ fn serve(
                         out.send("OpenChest", |w| {
                             w.int(id);
                         })?;
-                    } else if !room.wired.use_furni(&mut out, id)? {
+                    } else if !presents.use_furni(&mut out, id)? && !room.wired.use_furni(&mut out, id)? {
                         room.use_furni(&mut out, id)?;
                     }
                 }

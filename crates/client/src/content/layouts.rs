@@ -326,3 +326,45 @@ impl EffectsLayouts {
         })
     }
 }
+
+pub struct GiftLayouts {
+    pub present: Layout,
+    pub present_opened: Layout,
+    pub ecotron_box: Layout,
+    pub furnimatic_box: Layout,
+    pub pet_package: Layout,
+    pub pet_package_unknown: Layout,
+    pub credit_redeem: Layout,
+}
+
+impl GiftLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            present: parse("packagecard_new")?,
+            present_opened: parse("packagecard_new_opened")?,
+            ecotron_box: parse("ecotronbox_card")?,
+            furnimatic_box: parse("ecotronbox_card_furnimatic")?,
+            pet_package: parse("petpackage")?,
+            pet_package_unknown: parse("petpackage_new")?,
+            credit_redeem: parse("credit_redeem")?,
+        })
+    }
+}
+
+pub struct MysteryBoxLayouts {
+    pub menu: Layout,
+    pub waiting: Layout,
+    pub reward: Layout,
+    pub tracker: Layout,
+}
+
+impl MysteryBoxLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            menu: parse("mysterybox_menu")?,
+            waiting: parse("mystery_box_open_dialog")?,
+            reward: parse("mystery_box_reward")?,
+            tracker: parse("mystery_box_toolbar_extension")?,
+        })
+    }
+}

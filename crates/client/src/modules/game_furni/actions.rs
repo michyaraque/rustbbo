@@ -1,5 +1,6 @@
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
+use crate::modules::game_furni::widget::FurniWidget;
 
 const FLOOR: i32 = 2;
 const WALL: i32 = 1;
@@ -23,6 +24,11 @@ fn wall_logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
     let f = state.furni.wall.get(&id)?;
     let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
     Some(&model.logic_type)
+}
+
+pub fn is_owner(state: &State, furni_id: i32) -> bool {
+    let owner_id = state.furni.floor.get(&furni_id).map(|furni| furni.object.owner_id);
+    state.me.as_ref().is_some_and(|me| me.id > 0 && Some(me.id) == owner_id)
 }
 
 pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) {
@@ -53,6 +59,14 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
 }
 
 pub fn use_object(ctx: &mut Ctx, target: Target) {
+    if let Target::Furni(id) = target
+        && let Some(widget) = logic_of(ctx.state, id).and_then(FurniWidget::of_logic)
+    {
+        ctx.emit(Event::FurniWidget { furni_id: id, widget });
+        if !widget.also_uses_the_furni() {
+            return;
+        }
+    }
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => ctx.emit(Event::AreaHideRequested { furni_id: id }),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(CLOTHING_LOGIC) => ctx.emit(Event::ClothingFurniUsed { furni_id: id }),

@@ -1,7 +1,7 @@
 use assets::gamedata::Gamedata;
 use glam::DVec3;
 use render::{DrawList, Quad, TexRect};
-use room::furni::{FurniState, Layer, Visualizer};
+use room::furni::{FurniState, Layer, Visualizer, gift};
 use room::heightmap::FloorMap;
 use room::materials::PlaneLayer;
 
@@ -31,6 +31,7 @@ pub struct Subject<'a> {
     pub values: Option<&'a StuffValues>,
     pub direction: i32,
     pub placement: Placement,
+    pub extra: i32,
 }
 
 pub struct RoomPreview {
@@ -148,7 +149,7 @@ impl RoomPreview {
                     content.kind,
                     &content.loaded.library,
                     SCALE,
-                    &FurniState::new(subject.direction, state, color),
+                    &FurniState { wrapping: Some(gift::wrapping(subject.extra)), ..FurniState::new(subject.direction, state, color) },
                     subject.values,
                     badge_size,
                     &mut self.layers,

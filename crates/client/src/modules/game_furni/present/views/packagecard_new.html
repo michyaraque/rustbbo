@@ -1,0 +1,234 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger expand_to_accommodate_children mouse_dragging_target" title="${widget.furni.present.window.title}" margin_bottom="3" margin_left="3" margin_right="3" margin_top="36">
+  <div class="skin-3 container container1" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-itemlist id="element_list" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+      <div id="warning" class="skin-3" params="resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context reflect_horizontal_resize_to_parent">
+        <ui-border id="warning_background_border" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context expand_to_accommodate_children">
+          <ui-itemlist class="skin-3 itemlist1" params="relative_horizontal_scale_center relative_vertical_scale_center resize_to_accommodate_children use_parent_graphic_context">
+            <div id="top-spacer" class="skin-3" params="use_parent_graphic_context"/>
+            <ui-border id="warning_foreground_border" class="skin-3" params="resize_to_accommodate_children on_resize_align_center on_resize_align_middle use_parent_graphic_context">
+              <span id="warning_text" class="skin-3 weight-bold id-regular wrap" params="relative_vertical_scale_center resize_to_accommodate_children on_resize_align_middle use_parent_graphic_context" auto_size="left" etching_position="left" leading="0" max_lines="4" mouse_wheel_enabled="false" multiline="true" spacing="0">${gift.trusted.banner.text}</span>
+              <div id="warning_icon_container" class="skin-3" params="relative_vertical_scale_center on_resize_align_middle use_parent_graphic_context">
+                <img id="warning_icon" src="catalogue_ui2_checkmark_m" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context"/>
+              </div>
+            </ui-border>
+            <div id="bottom-spacer" class="skin-3" params="use_parent_graphic_context"/>
+          </ui-itemlist>
+        </ui-border>
+      </div>
+      <div id="gift_card_container" class="skin-3 container" params="on_resize_align_center use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+        <img id="gift_card" src="catalogue_giftcard_blank" params="use_parent_graphic_context"/>
+        <div id="avatar_image_container" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context">
+          <ui-region id="avatar_image_region" title="${widget.furni.present.sender.profile_tooltip}" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle input_event_processor use_parent_graphic_context" tool_tip_delay="100">
+            <canvas id="avatar_image" params="use_parent_graphic_context"/>
+            <div id="staff_image" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context">
+              <img id="staff_image_background" src="catalogue_giftcard_icon_bgstar" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true"/>
+              <img id="staff_image_foreground" src="catalogue_giftcard_staff_icon" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context relative_vertical_scale_strech"/>
+            </div>
+          </ui-region>
+        </div>
+        <span id="message_text" class="u-regular wrap" leading="4" max_chars="140" max_lines="5" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+        <a id="message_from" title="${widget.furni.present.sender.profile_tooltip}" class="u-italic" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+      </div>
+      <ui-itemlist id="button_list" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="10">
+        <ui-button-thick id="open_gift_button" class="skin-5" params="relative_horizontal_scale_center resize_to_accommodate_children input_event_processor use_parent_graphic_context">${widget.furni.present.open_gift}</ui-button-thick>
+        <button id="give_gift_button" class="skin-3" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.furni.present.give_gift}</button>
+      </ui-itemlist>
+      <div id="separator" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context"/>
+    </ui-itemlist>
+  </div>
+</ui-window>
+
+<style>
+.container {
+  --color: #e9e9e900;
+}
+
+.frame1 {
+  left: 27px;
+  top: 15px;
+  width: 334px;
+  height: 355px;
+  min-width: 275px;
+  min-height: 150px;
+  max-height: 360px;
+  --color: #418db0ff;
+}
+
+.container1 {
+  width: 326px;
+  height: 312px;
+  min-width: 326px;
+  max-width: 380px;
+  max-height: 345px;
+}
+
+#element_list {
+  left: 10px;
+  top: 10px;
+  width: 306px;
+  height: 302px;
+  min-width: 306px;
+  max-width: 306px;
+}
+
+#warning {
+  width: 306px;
+  height: 56px;
+  --color: #b1004c00;
+}
+
+#warning_background_border {
+  width: 306px;
+  height: 56px;
+  background-color: #00000000;
+}
+
+.itemlist1 {
+  left: 3px;
+  width: 300px;
+  height: 56px;
+}
+
+#top-spacer {
+  width: 300px;
+  height: 3px;
+}
+
+#warning_foreground_border {
+  top: 3px;
+  width: 300px;
+  height: 50px;
+  --color: #186e0900;
+}
+
+#warning_text {
+  left: 65px;
+  top: 10px;
+  width: 235px;
+  height: 30px;
+  min-width: 235px;
+  max-width: 235px;
+  min-height: 30px;
+  max-height: 80px;
+}
+
+#warning_icon_container {
+  width: 70px;
+  height: 50px;
+  max-width: 70px;
+}
+
+#warning_icon {
+  left: 20px;
+  top: 13px;
+  width: 30px;
+  height: 24px;
+}
+
+#bottom-spacer {
+  top: 53px;
+  width: 300px;
+  height: 3px;
+}
+
+#gift_card_container {
+  top: 66px;
+  width: 306px;
+  height: 149px;
+}
+
+#gift_card {
+  width: 306px;
+  height: 149px;
+}
+
+#avatar_image_container {
+  left: 6px;
+  top: 2px;
+  width: 60px;
+  height: 140px;
+  min-width: 60px;
+  max-width: 60px;
+  min-height: 140px;
+  max-height: 140px;
+}
+
+#avatar_image_region {
+  width: 60px;
+  height: 140px;
+}
+
+#avatar_image {
+  left: 11px;
+  top: 74px;
+  width: 37px;
+  height: 48px;
+}
+
+#staff_image {
+  left: 3px;
+  top: 20px;
+  width: 54px;
+  height: 54px;
+}
+
+#staff_image_background {
+  width: 54px;
+  height: 54px;
+}
+
+#staff_image_foreground {
+  left: 10px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
+}
+
+#message_text {
+  left: 95px;
+  top: 31px;
+  width: 190px;
+  height: 100px;
+}
+
+#message_from {
+  left: 95px;
+  top: 120px;
+  width: 190px;
+  height: 4px;
+}
+
+#button_list {
+  top: 225px;
+  width: 306px;
+  height: 66px;
+  min-width: 330px;
+  max-width: 306px;
+}
+
+#open_gift_button {
+  left: 50px;
+  width: 206px;
+  height: 28px;
+  min-width: 206px;
+  max-width: 328px;
+  min-height: 28px;
+  --color: #00aa0000;
+}
+
+#give_gift_button {
+  left: 50px;
+  top: 38px;
+  width: 206px;
+  height: 28px;
+  min-width: 206px;
+  max-width: 330px;
+  min-height: 28px;
+}
+
+#separator {
+  top: 301px;
+  width: 306px;
+  height: 1px;
+}
+</style>

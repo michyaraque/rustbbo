@@ -9,6 +9,7 @@ use ui::animation::{DelayedFade, Fading};
 pub const MENU_OFFSET: i32 = 4;
 const MINIMIZE: &str = "minimize";
 const USE: &str = "use";
+const USE_LABEL: &str = "label";
 const JOIN: &str = "join";
 const HOME_ROOM: &str = "home_room";
 const OPEN_FORUM: &str = "open_forum";
@@ -19,6 +20,8 @@ const TOOL_TIP_DELAY: &str = "tool_tip_delay";
 const PROFILE_TOOL_TIP_DELAY: &str = "100";
 pub const PROFILE_TOOL_TIP_KEY: &str = "infostand.profile.link.tooltip";
 pub const PROFILE_TOOL_TIP_DEFAULT: &str = "Click to view profile";
+pub const OPEN_BOX_KEY: &str = "mysterybox.context.owner.use";
+pub const USE_KEY_KEY: &str = "mysterybox.context.other.use";
 pub const NAME_KEY: &str = "furni.generic_usable.name";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +68,12 @@ impl UsableMenu {
         }
         let minimized = Window::new(minimized.clone()).in_context(Context::Widgets);
         Self { furni_id, kind: Kind::Usable, window, minimized, anchor: Anchor::default(), fade: context_fade(now_ms, Fading::Fades), mouse_over: false }
+    }
+
+    pub fn mystery_box(template: &Node, minimized: &Node, furni_id: i32, use_caption: String, now_ms: f64) -> Self {
+        let mut menu = Self::new(template, minimized, furni_id, None, now_ms);
+        menu.window.caption(USE_LABEL, use_caption);
+        menu
     }
 
     pub fn guild(template: &Node, minimized: &Node, furni_id: i32, name: String, tool_tip: String, guild: Guild, now_ms: f64) -> Self {

@@ -1,0 +1,55 @@
+<div theme="classic" id="ecotronbox_container" class="absolute" params="mouse_dragging_trigger mouse_dragging_target">
+  <img id="ecotronbox_card_bg" src="${image.library.url}Giftcards/ecotronbox_card_bg.png" params="route_input_events_to_parent use_parent_graphic_context"/>
+  <canvas id="ecotronbox_card_preview" params="use_parent_graphic_context"/>
+  <ui-button-thick id="ecotronbox_card_btn_open" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${widget.furni.ecotronbox.open}</ui-button-thick>
+  <button id="ecotronbox_card_btn_close" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.close}</button>
+  <span id="ecotronbox_card_msg" class="wrap" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${widget.furni.ecotronbox.title}</span>
+  <span id="ecotronbox_card_date" class="wrap" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+</div>
+
+<style>
+#ecotronbox_container {
+  width: 257px;
+  height: 114px;
+}
+
+#ecotronbox_card_bg {
+  width: 257px;
+  height: 114px;
+}
+
+#ecotronbox_card_preview {
+  left: 7px;
+  top: 38px;
+  width: 39px;
+  height: 39px;
+}
+
+#ecotronbox_card_btn_open {
+  left: 47px;
+  top: 90px;
+  width: 191px;
+  height: 22px;
+}
+
+#ecotronbox_card_btn_close {
+  left: 200px;
+  top: 90px;
+  width: 85px;
+  height: 22px;
+}
+
+#ecotronbox_card_msg {
+  left: 49px;
+  top: 39px;
+  width: 139px;
+  height: 45px;
+}
+
+#ecotronbox_card_date {
+  left: 12px;
+  top: 9px;
+  width: 104px;
+  height: 12px;
+}
+</style>

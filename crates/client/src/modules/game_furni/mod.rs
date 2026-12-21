@@ -3,14 +3,23 @@ pub mod actions;
 pub mod branding;
 mod chest_icons;
 pub mod context_menu;
+pub mod credit;
+mod dialog;
+pub mod ecotron_box;
 pub mod high_score;
 pub mod label;
 pub mod moving;
+pub mod mystery_box;
+pub mod pet_package;
+mod pickup;
+mod picture;
+pub mod present;
 mod recolor;
 pub mod stickies;
 #[cfg(test)]
 mod tests;
 pub mod wall_items;
+pub mod widget;
 
 use ahash::AHashMap;
 use assets::furni::Visualization;
@@ -23,7 +32,7 @@ use proto::messages::{
     parse_wired_movements,
 };
 use proto::wire::{Reader, WireResult};
-use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, pushable};
+use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, gift, pushable};
 use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
@@ -95,7 +104,8 @@ pub struct FurniRegistry {
 pub struct FurniLayer {
     visualizer: Visualizer,
     layers: Vec<Layer>,
-    removals: Vec<(f64, i32, bool)>,
+    removals: Vec<(f64, ObjectRemove)>,
+    opening_presents: Vec<i32>,
     glow: GlowScratch,
     images: FurniImages,
     mover: Vec<render::Quad>,
@@ -109,6 +119,7 @@ impl ModuleDef<Client> for FurniLayer {
     const MANIFEST: Manifest = Manifest::new("game_furni")
         .describe("Floor furniture in rooms")
         .deps(&["game_room"])
+        .later(&["game_furni_present", "game_furni_ecotron_box", "game_furni_pet_package", "game_furni_credit", "game_furni_mystery_box"])
         .packets(&[
             "FurnitureAliases",
             "ConfigurationItemStates",
@@ -142,6 +153,7 @@ impl FurniLayer {
         let (state, values) = (object.data.state_number(), object.data.values.clone());
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
             f.visual.set_direction(object.direction);
+            f.visual.set_wrapping(Some(gift::wrapping(object.extra)));
             f.visual.receive(state, values);
             let location = object_location(&object);
             if f.pushable {
@@ -159,6 +171,7 @@ impl FurniLayer {
             return;
         }
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
+        visual.set_wrapping(Some(gift::wrapping(object.extra)));
         visual.receive(state, values);
         let motion = MovingObject::at(object_location(&object));
         floor.insert(
@@ -191,6 +204,16 @@ impl FurniLayer {
         state.furni.revision += 1;
     }
 
+    fn remove_picked(&mut self, ctx: &mut Ctx, removed: &ObjectRemove) {
+        let opened = self.opening_presents.iter().position(|&id| id == removed.id);
+        if let Some(index) = opened {
+            self.opening_presents.swap_remove(index);
+        } else if !removed.expired {
+            pickup::floor_item(ctx, &mut self.images, removed.id, removed.picker_id);
+        }
+        Self::remove(ctx.state, removed.id, removed.by_invisible_furni_manager);
+    }
+
     fn handle(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) -> WireResult<()> {
         match name {
             "ConfigurationItemStates" => {
@@ -219,17 +242,17 @@ impl FurniLayer {
             "ObjectRemove" => {
                 let m = ObjectRemove::parse(r)?;
                 if m.delay_ms > 0 {
-                    self.removals.push((ctx.time() * 1000.0 + m.delay_ms as f64, m.id, m.by_invisible_furni_manager));
+                    self.removals.push((ctx.time() * 1000.0 + m.delay_ms as f64, m));
                 } else {
-                    Self::remove(ctx.state, m.id, m.by_invisible_furni_manager);
+                    self.remove_picked(ctx, &m);
                 }
             }
             "ObjectRemoveMultiple" => {
                 let ids: Vec<i32> = (0..r.int()?.max(0)).map(|_| r.int()).collect::<WireResult<_>>()?;
-                let _picker = r.int()?;
-                let capture = r.bool()?;
+                let picker_id = r.int()?;
+                let by_invisible_furni_manager = r.bool()?;
                 for id in ids {
-                    Self::remove(ctx.state, id, capture);
+                    self.remove_picked(ctx, &ObjectRemove { id, expired: false, picker_id, delay_ms: 0, by_invisible_furni_manager });
                 }
             }
             "FurnitureLabelsAndRegions" => {
@@ -427,7 +450,9 @@ impl Module<Client> for FurniLayer {
                 ctx.state.furni.placing = None;
                 ctx.state.furni.revision += 1;
                 self.removals.clear();
+                self.opening_presents.clear();
             }
+            Event::PresentOpening { furni_id } => self.opening_presents.push(furni_id),
             Event::Wheel { steps, x, y } if steps != 0 && ctx.state.modifiers.none() && !ctx.state.over_ui(x, y) => {
                 Self::rotate_preview(ctx.state, steps > 0);
             }
@@ -437,14 +462,11 @@ impl Module<Client> for FurniLayer {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now = ctx.time() * 1000.0;
-        let state = &mut *ctx.state;
-        self.removals.retain(|&(due, id, capture)| {
-            if due <= now {
-                Self::remove(state, id, capture);
-            }
-            due > now
-        });
-        Self::sync_move(state);
+        while let Some(index) = self.removals.iter().position(|(due, _)| *due <= now) {
+            let (_, removed) = self.removals.remove(index);
+            self.remove_picked(ctx, &removed);
+        }
+        Self::sync_move(ctx.state);
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
@@ -566,13 +588,14 @@ impl Module<Client> for FurniLayer {
             frame.overlay.quads.extend_from_slice(&self.mover);
             state.ui.float(start..frame.overlay.quads.len());
         }
-        if let Some(type_id) = state.placing.and_then(Placement::insert).filter(|i| !i.wall).map(|i| i.type_id)
+        if let Some(insert) = state.placing.and_then(Placement::insert).filter(|i| !i.wall)
             && let Some(ghost) = state.furni.placing.as_ref().filter(|p| p.valid)
-            && let Some(kind) = boot.gamedata.furnidata.floor(type_id)
+            && let Some(kind) = boot.gamedata.furnidata.floor(insert.type_id)
             && let Some(content) = state.assets.furni(&kind.classname, &boot.gamedata)
             && let (Some(sheet), Some((sx, sy, depth))) = (content.loaded.sheet, view.screen(ghost.location))
         {
-            let look = FurniState::new(ghost.direction, 0, color_index(&kind.classname));
+            let wrapping = Some(gift::wrapping(insert.extra));
+            let look = FurniState { wrapping, ..FurniState::new(ghost.direction, 0, color_index(&kind.classname)) };
             self.layers.clear();
             self.visualizer.layers(content.kind, &content.loaded.library, scale, &look, &mut self.layers);
             crate::scene::placement::fade(&mut self.layers);

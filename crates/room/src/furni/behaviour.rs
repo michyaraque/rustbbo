@@ -54,6 +54,7 @@ impl Pending {
 pub enum Behaviour {
     Static,
     GiftWrapped,
+    GiftWrappedFireworks,
     Animated { resetting: bool },
     CounterClock,
     ScoreBoard,
@@ -77,6 +78,7 @@ impl Behaviour {
     pub fn of(visualization: Visualization) -> Self {
         match visualization {
             Visualization::GiftWrapped => Self::GiftWrapped,
+            Visualization::GiftWrappedFireworks => Self::GiftWrappedFireworks,
             Visualization::ResettingAnimated => Self::Animated { resetting: true },
             Visualization::CounterClock => Self::CounterClock,
             Visualization::ScoreBoard => Self::ScoreBoard,

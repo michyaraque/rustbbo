@@ -108,6 +108,15 @@ impl DemoRoom {
         Ok(())
     }
 
+    pub fn receive_as(&mut self, out: &mut impl Sink, kind: &FurniType, wall: bool, id: i32) -> Result<(), String> {
+        out.send("FurniListAddOrUpdate", |w| {
+            w.int(1);
+            item(id, kind, wall, false).write(w);
+        })?;
+        self.stock.push(Stocked { id, kind: kind.clone(), wall, guild: false });
+        Ok(())
+    }
+
     pub fn place_from_stock(&mut self, out: &mut impl Sink, command: &str) -> Result<(), String> {
         if let Some((id, location)) = command.split_once(' ').filter(|(_, rest)| rest.starts_with(WALL_LOCATION)) {
             return self.hang_from_stock(out, id.parse().unwrap_or(-1), location);

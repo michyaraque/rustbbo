@@ -68,6 +68,14 @@ impl UnseenItems {
         self.items.iter().any(|(c, ids)| *c == category.id() && ids.contains(&id))
     }
 
+    pub fn remove(&mut self, category: UnseenCategory, id: i32) -> bool {
+        let Some((_, ids)) = self.items.iter_mut().find(|(c, _)| *c == category.id()) else { return false };
+        let Some(index) = ids.iter().position(|unseen| *unseen == id) else { return false };
+        ids.remove(index);
+        self.revision = self.revision.wrapping_add(1);
+        true
+    }
+
     pub fn reset_category(&mut self, category: UnseenCategory) -> bool {
         if self.count(category) == 0 {
             return false;
@@ -91,6 +99,8 @@ mod tests {
         assert_eq!(unseen.inventory_count(), 3);
         assert_eq!(unseen.count(UnseenCategory::Games), 1);
         assert!(unseen.is_unseen(UnseenCategory::OwnedFurni, 2));
+        assert!(unseen.remove(UnseenCategory::Badge, 7) && !unseen.remove(UnseenCategory::Badge, 7));
+        unseen.add(UnseenCategory::Badge.id(), &[7]);
         let before = unseen.revision();
         assert!(unseen.reset_category(UnseenCategory::OwnedFurni));
         assert!(!unseen.reset_category(UnseenCategory::Pet));

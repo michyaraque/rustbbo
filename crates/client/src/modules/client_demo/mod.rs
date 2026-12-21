@@ -21,6 +21,7 @@ mod navigator;
 mod notices;
 mod path;
 mod pets;
+mod presents;
 mod profiles;
 mod progression;
 mod quests;
@@ -89,6 +90,8 @@ impl Module<Client> for Demo {
         let wired_ui_config = boot.gamedata.variables.get(room::WIRED_UI_CONFIG).unwrap_or_default();
         let mut room =
             room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers).with_wired_ui(&wired_ui).with_wired_ui_config(&wired_ui_config);
+        let gifts = boot.gamedata.variables.get(presents::GIFTS).is_some_and(|v| v == "true");
+        room = room.with_presents(furnidata, if gifts { presents::Collection::Complete } else { presents::Collection::Sample });
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();

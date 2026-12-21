@@ -12,6 +12,7 @@ pub enum Extension {
     QuestTracker(u32),
     SeasonalCurrency(i32),
     TargetedOffer,
+    MysteryBox,
 }
 
 impl Extension {

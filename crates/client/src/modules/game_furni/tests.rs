@@ -75,6 +75,8 @@ mod moves {
             directions: directions.to_vec(),
             sizes: Vec::new(),
             sound_sample: None,
+            credits: None,
+            particle_systems: Vec::new(),
         }
     }
 
