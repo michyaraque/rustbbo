@@ -69,6 +69,11 @@ impl ChatHistory {
         ctx.time() * 1000.0
     }
 
+    fn covered(&self, ctx: &Ctx, x: i32, y: i32) -> bool {
+        let ui = &ctx.state.ui;
+        ui.under_window(x, y) && self.window.is_none_or(|id| !ui.topmost(id, x, y)) && !ui.topmost_rect(self.handle, x, y)
+    }
+
     fn visible_width(&self) -> i32 {
         self.tray.width
     }
@@ -185,7 +190,7 @@ impl Module<Client> for ChatHistory {
             Event::ToggleChatHistory if ctx.state.room.is_some() => self.toggle(),
             Event::Confirmed(ConfirmAction::IgnoreUser(id)) => ctx.post(&IgnoreUser(id)),
             _ if !self.view.active || self.tray.width <= 0 => {}
-            Event::Press { x, y } | Event::Click { x, y } | Event::Wheel { x, y, .. } if ctx.state.ui.under_window(x as i32, y as i32) => {}
+            Event::Press { x, y } | Event::Click { x, y } | Event::Wheel { x, y, .. } if self.covered(ctx, x as i32, y as i32) => {}
             Event::Press { x, y } => {
                 let (x, y) = (x as i32, y as i32);
                 if self.thumb.contains(x, y) {
