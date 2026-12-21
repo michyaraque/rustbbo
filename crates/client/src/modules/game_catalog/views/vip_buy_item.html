@@ -1,0 +1,92 @@
+<ui-border theme="classic" class="absolute skin-2 border border1" params="use_parent_graphic_context">
+  <ui-border class="skin-2 border2" params="use_parent_graphic_context"/>
+  <ui-border class="skin-2 border border3" params="use_parent_graphic_context">
+    <span id="item_header" class="u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">catalog.club.item.header</span>
+    <canvas id="vip_icon" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="vip_icon_medium"/>
+  </ui-border>
+  <div id="item_price" params="use_parent_graphic_context"/>
+  <ui-button-thick id="item_buy" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${catalog.club.button.buy}</ui-button-thick>
+  <ui-button-thick id="item_gift" class="skin-5 button-thick" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${catalog.purchase_confirmation.gift}</ui-button-thick>
+</ui-border>
+
+<style>
+.border {
+  --color: #96969600;
+}
+
+.button-thick {
+  --color: #00aa0000;
+}
+
+.border1 {
+  width: 320px;
+  height: 75px;
+  min-width: 320px;
+  max-width: 320px;
+  min-height: 75px;
+}
+
+.border2 {
+  left: 1px;
+  top: 1px;
+  width: 320px;
+  height: 73px;
+  min-width: 320px;
+  max-width: 320px;
+  --color: #dfdfdf00;
+}
+
+.border3 {
+  left: 5px;
+  top: 5px;
+  width: 310px;
+  height: 25px;
+  min-width: 310px;
+  max-width: 310px;
+}
+
+#item_header {
+  left: 60px;
+  top: 2px;
+  width: 187px;
+  height: 19px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#vip_icon {
+  left: 6px;
+  top: 4px;
+  width: 33px;
+  height: 17px;
+}
+
+#item_price {
+  left: 5px;
+  top: 41px;
+  width: 112px;
+  height: 26px;
+}
+
+#item_buy {
+  left: 225px;
+  top: 37px;
+  width: 90px;
+  height: 30px;
+  min-width: 90px;
+  max-width: 90px;
+  min-height: 30px;
+  max-height: 30px;
+}
+
+#item_gift {
+  left: 130px;
+  top: 37px;
+  width: 90px;
+  height: 30px;
+  min-width: 90px;
+  max-width: 90px;
+  min-height: 30px;
+  max-height: 30px;
+}
+</style>

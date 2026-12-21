@@ -1,0 +1,75 @@
+<div theme="classic" id="ctlg_vip_buy" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="vipBuyWidget" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-itemlist-vertical class="skin-3 itemlist-vertical1" tags="own_items_grid" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="4">
+      <span id="vip_title" class="skin-3 weight-bold wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog.vip.buy.title}</span>
+      <ui-formatted-text id="vip_info" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog.vip.buy.info}</ui-formatted-text>
+    </ui-itemlist-vertical>
+    <img id="ctlg_teaserimg_1" src="${image.library.url}catalogue/hc_catalog_teaser.gif" params="use_parent_graphic_context" pivot_point="top center" stretched_x="false" stretched_y="false"/>
+    <ui-itemlist-vertical id="item_list_vip" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech" spacing="4"/>
+    <div id="hccenter_link_container" class="skin-3" params="input_event_processor relative_vertical_scale_move on_resize_align_right on_resize_align_bottom">
+      <ui-html id="hccenter_link" class="skin-3 wrap" params="input_event_processor on_resize_align_right" auto_size="center" editable="false" leading="0" link_target="internal" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0"/>
+    </div>
+  </div>
+</div>
+
+<style>
+#ctlg_vip_buy {
+  width: 360px;
+  height: 460px;
+  background-color: #ffffff21;
+}
+
+#vipBuyWidget {
+  width: 360px;
+  height: 460px;
+  --color: #f1f1f1ff;
+}
+
+.itemlist-vertical1 {
+  left: 161px;
+  top: 3px;
+  width: 198px;
+  height: 165px;
+}
+
+#vip_title {
+  width: 178px;
+  height: 17px;
+}
+
+#vip_info {
+  top: 21px;
+  width: 178px;
+  height: 17px;
+}
+
+#ctlg_teaserimg_1 {
+  left: 3px;
+  top: 3px;
+  width: 152px;
+  height: 291px;
+}
+
+#item_list_vip {
+  left: 19px;
+  top: 170px;
+  width: 336px;
+  height: 257px;
+}
+
+#hccenter_link_container {
+  left: 19px;
+  top: 428px;
+  width: 316px;
+  height: 32px;
+  min-width: 316px;
+  max-width: 316px;
+}
+
+#hccenter_link {
+  width: 316px;
+  height: 32px;
+  min-width: 316px;
+  max-width: 316px;
+}
+</style>

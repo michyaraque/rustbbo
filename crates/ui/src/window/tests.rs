@@ -257,3 +257,18 @@ fn hover_keeps_states_the_owner_manages() {
     assert_eq!(window.root.children[0].state, State::Pressed);
     assert_eq!(window.root.children[1].state, State::Default);
 }
+
+#[test]
+fn bottom_aligned_texts_grow_upwards() {
+    let xml = r#"<layout><window><container x="0" y="0" width="90" height="30" params="0" style="0" name="root"><children>
+        <text x="0" y="15" width="4" height="4" params="1048592" style="0" name="bottom" caption="Price"><variables>
+          <var key="auto_size" value="left" type="String"/></variables></text>
+        <text x="0" y="15" width="4" height="4" params="16" style="0" name="top" caption="Price"><variables>
+          <var key="auto_size" value="left" type="String"/></variables></text>
+    </children></container></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (31, 13));
+    let rect = |name: &str| w.root.find(name).unwrap().rect;
+    assert_eq!((rect("bottom").y, rect("bottom").h), (2, 17));
+    assert_eq!((rect("top").y, rect("top").h), (15, 17));
+}

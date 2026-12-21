@@ -1,0 +1,63 @@
+<div theme="classic" id="ctlg_loyalty_vip_buy" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="loyaltyVipBuyWidget" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-itemlist-vertical class="skin-3 itemlist-vertical1" tags="own_items_grid" params="use_parent_graphic_context" spacing="4">
+      <ui-formatted-text id="vip_title" class="skin-3 weight-bold wrap" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog.vip.buy.title}</ui-formatted-text>
+      <ui-formatted-text id="vip_info" class="skin-3 wrap" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog.vip.buy.info}</ui-formatted-text>
+    </ui-itemlist-vertical>
+    <img id="ctlg_teaserimg_1" src="${image.library.url}catalogue/hc_catalog_teaser.gif" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-itemlist-vertical id="item_list_vip" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" spacing="4"/>
+    <span id="vip_link" class="skin-3 underline" params="on_resize_align_center input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0" text_color="0x38ef4">${catalog.vip.buy.link}</span>
+  </div>
+</div>
+
+<style>
+#ctlg_loyalty_vip_buy {
+  width: 360px;
+  height: 460px;
+  background-color: #ffffff21;
+}
+
+#loyaltyVipBuyWidget {
+  width: 360px;
+  height: 460px;
+}
+
+.itemlist-vertical1 {
+  left: 161px;
+  top: 3px;
+  width: 188px;
+  height: 165px;
+}
+
+#vip_title {
+  width: 158px;
+  height: 17px;
+}
+
+#vip_info {
+  top: 21px;
+  width: 158px;
+  height: 17px;
+}
+
+#ctlg_teaserimg_1 {
+  left: 3px;
+  top: 3px;
+  width: 152px;
+  height: 161px;
+}
+
+#item_list_vip {
+  left: 19px;
+  top: 170px;
+  width: 316px;
+  height: 257px;
+}
+
+#vip_link {
+  left: 39px;
+  top: 433px;
+  width: 286px;
+  height: 17px;
+}
+</style>

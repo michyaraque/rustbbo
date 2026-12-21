@@ -5,6 +5,7 @@ mod builders_club;
 mod catalog;
 mod chests;
 mod clothing;
+mod club;
 mod earnings;
 mod effects;
 mod floor_plan;
@@ -92,7 +93,8 @@ impl Module<Client> for Demo {
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
-        let catalog = catalog::DemoCatalog::new(furnidata, &try_page);
+        let mut catalog = catalog::DemoCatalog::new(furnidata, &try_page);
+        catalog.club = club::DemoClub::new(furnidata, &boot.gamedata.variables.get(club::STATUS).unwrap_or_default());
         match server::spawn(boot.protocol.clone(), room, catalog, trading, marketplace, landing) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");

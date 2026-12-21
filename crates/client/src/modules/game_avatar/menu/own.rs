@@ -1,6 +1,5 @@
 use crate::host::{Ctx, Event};
 
-pub const CLUB_CENTER_LINK: &str = "habboUI/open/hccenter";
 const MAX_HAND_ITEM: u32 = 999_999;
 const MAX_SIGN: i32 = 17;
 const ROOM_CONTROLLER: i32 = 1;

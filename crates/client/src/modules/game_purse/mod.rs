@@ -1,3 +1,4 @@
+mod club;
 mod seasonal;
 mod views;
 
@@ -5,15 +6,16 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::wire::Reader;
 use ui::window::Window;
 
+use self::club::ClubArea;
 use self::seasonal::{FIRST_SLOT, SeasonalIndicator};
 use crate::session::activity_points::{DIAMONDS, diamonds_enabled};
 use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::session::club::open_center;
 use crate::session::notification::HelpRequest;
 use crate::session::wallet::{DUCKETS, Wallet};
 use crate::windows::WindowPainter;
 
-const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
 const DUCKETS_INFO: &str = "ducket_info";
 const LOYALTY_POINTS_INFO: &str = "loyalty_info";
 const VAULT_LINK: &str = "habboUI/open/vault";
@@ -27,6 +29,7 @@ enum PurseClick {
     Duckets,
     Diamonds,
     Earnings,
+    Club,
     Unported,
 }
 
@@ -38,7 +41,8 @@ fn classify(path: &[String]) -> Option<PurseClick> {
         "ducket_count_button" => Some(PurseClick::Duckets),
         "diamond_count_button" => Some(PurseClick::Diamonds),
         "earnings_button" => Some(PurseClick::Earnings),
-        "hc_join_button" | "credit_count_button" => Some(PurseClick::Unported),
+        "hc_join_button" => Some(PurseClick::Club),
+        "credit_count_button" => Some(PurseClick::Unported),
         _ => None,
     })
 }
@@ -49,6 +53,7 @@ pub struct Purse {
     dirty: bool,
     seasonal: Vec<SeasonalIndicator>,
     earnings_unseen: bool,
+    club: ClubArea,
 }
 
 impl ModuleDef<Client> for Purse {
@@ -76,6 +81,7 @@ impl Purse {
             list.children.retain(|c| &*c.name != "diamond_count_button");
         }
         window.show(EARNINGS_UNSEEN, self.earnings_unseen);
+        self.club.changed(&mut window, &boot.gamedata.texts, &ctx.state.club.membership, ctx.time());
         window.arrange();
         self.window = Some(window);
         self.dirty = true;
@@ -104,13 +110,13 @@ impl Purse {
         }
     }
 
-    fn refresh(&mut self, wallet: &Wallet, club: String) {
+    fn refresh(&mut self, wallet: &Wallet) {
         let (credits, duckets, diamonds) = (wallet.credits, wallet.points(DUCKETS), wallet.points(DIAMONDS));
         let Some(window) = self.window.as_mut() else { return };
         window.caption("credit_count", credits.to_string());
         window.caption("ducket_count", duckets.to_string());
         window.caption("diamond_count", diamonds.to_string());
-        window.caption("days", club);
+        self.club.show(window);
         window.arrange();
         self.dirty = false;
     }
@@ -149,6 +155,9 @@ impl Module<Client> for Purse {
         for indicator in &mut self.seasonal {
             indicator.update(dt);
         }
+        if let Some(window) = self.window.as_mut() {
+            self.club.animate(window, dt);
+        }
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -156,6 +165,13 @@ impl Module<Client> for Purse {
             self.earnings_unseen = showing;
             if let Some(window) = self.window.as_mut() {
                 window.show(EARNINGS_UNSEEN, showing);
+            }
+            return;
+        }
+        if let Event::ClubChanged = event {
+            if let (Some(window), Some(boot)) = (self.window.as_mut(), ctx.state.boot.as_ref()) {
+                self.club.changed(window, &boot.gamedata.texts, &ctx.state.club.membership, ctx.time());
+                self.dirty = true;
             }
             return;
         }
@@ -182,6 +198,7 @@ impl Module<Client> for Purse {
                 Some(PurseClick::Help) => ctx.emit(Event::Help(HelpRequest::Toggle)),
                 Some(PurseClick::Duckets) => ctx.emit(Event::OpenCatalogPage(DUCKETS_INFO.into())),
                 Some(PurseClick::Diamonds) => ctx.emit(Event::OpenCatalogPage(LOYALTY_POINTS_INFO.into())),
+                Some(PurseClick::Club) => ctx.emit(open_center()),
                 Some(PurseClick::Earnings) => ctx.emit(Event::ClientLink(VAULT_LINK.into())),
                 Some(other) => log::info!("purse: {other:?} is not ported yet"),
                 None => {}
@@ -197,7 +214,7 @@ impl Module<Client> for Purse {
             self.create(ctx);
         }
         if self.dirty {
-            self.refresh(&ctx.state.wallet, boot.gamedata.texts.get(ZERO_CLUB).unwrap_or_else(|| "Get".into()));
+            self.refresh(&ctx.state.wallet);
             if let Some(window) = self.window.as_mut() {
                 crate::windows::autosize(window, ui, &mut ctx.state.text);
             }
@@ -226,6 +243,7 @@ mod tests {
         assert_eq!(classify(&path(&["purse", "grid_purse", "logout_button"])), Some(PurseClick::Logout));
         assert_eq!(classify(&path(&["purse", "help_button", "label"])), Some(PurseClick::Help));
         assert_eq!(classify(&path(&["purse", "ducket_count_button", "ducket_count"])), Some(PurseClick::Duckets));
+        assert_eq!(classify(&path(&["purse", "hc_join_button", "days"])), Some(PurseClick::Club));
         assert_eq!(classify(&path(&["purse", "grid_purse"])), None);
     }
 }

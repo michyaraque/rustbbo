@@ -14,6 +14,11 @@ const BADGE_POINTS: u32 = 0x89D3C8;
 const DUCKETS: i32 = 0;
 const FEATURED_ITEMS: usize = 4;
 const COLOUR_GRID_INSET: i32 = 6;
+const CLUB_LEVEL: i32 = 1;
+const VIP_LEVEL: i32 = 2;
+const CLUB_ICON: i32 = 11;
+const VIP_ICON: i32 = 12;
+const CLUB_ICON_SHIFT: i32 = 3;
 pub const TROPHY_WIDGET: &str = "trophyWidget";
 const PALETTE: &str = "palette";
 const HIDDEN_PAGE_PARTS: [&str; 8] = [
@@ -111,6 +116,18 @@ pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node, builder: b
     page
 }
 
+fn show_club_level(icon: &mut Node, level: i32) {
+    icon.visible = matches!(level, CLUB_LEVEL | VIP_LEVEL);
+    match level {
+        CLUB_LEVEL => {
+            icon.style = CLUB_ICON;
+            icon.rect.x += CLUB_ICON_SHIFT;
+        }
+        VIP_LEVEL => icon.style = VIP_ICON,
+        _ => {}
+    }
+}
+
 fn badge_color(price: &Price) -> u32 {
     match (price.points, price.points_type) {
         (0, _) => BADGE_CREDITS,
@@ -192,6 +209,9 @@ impl CatalogView {
         }
         if let Some(hilight) = node.find_tag_mut("ITEM_HILIGHT") {
             hilight.visible = card.selected;
+        }
+        if let Some(icon) = node.find_mut("clubLevelIcon") {
+            show_club_level(icon, card.club_level);
         }
         if let Some(outline) = node.find_mut("border_outline") {
             outline.color = Some(SELECTED_OUTLINE);

@@ -1,3 +1,4 @@
+pub mod club;
 pub mod help;
 pub mod layouts;
 pub mod localization;
@@ -254,6 +255,7 @@ pub struct CatalogLayouts {
     pub earnings: Layout,
     pub pages: Vec<(&'static str, Layout)>,
     pub market: crate::content::layouts::MarketplaceLayouts,
+    pub club: crate::content::club::ClubPageLayouts,
 }
 
 pub struct QuestLayouts {
@@ -283,7 +285,7 @@ pub struct GroupLayouts {
     pub no_groups: Layout,
 }
 
-pub const CATALOG_PAGE_LAYOUTS: [&str; 18] = [
+pub const CATALOG_PAGE_LAYOUTS: [&str; 22] = [
     "info_duckets",
     "info_loyalty",
     "info_rentables",
@@ -302,6 +304,10 @@ pub const CATALOG_PAGE_LAYOUTS: [&str; 18] = [
     "builders_club_addons",
     "builders_club_loyalty",
     "recolorable_furniture",
+    "club_buy",
+    "vip_buy",
+    "loyalty_vip_buy",
+    "club_gifts",
 ];
 
 pub struct FriendListLayouts {
@@ -414,6 +420,7 @@ pub struct UiContent {
     pub pets: crate::content::pets::PetLayouts,
     pub group_manage: crate::content::layouts::GroupManageLayouts,
     pub effects: crate::content::layouts::EffectsLayouts,
+    pub club: crate::content::club::ClubLayouts,
 }
 
 impl UiContent {
@@ -511,6 +518,7 @@ impl UiContent {
                 })
                 .collect(),
             market: crate::content::layouts::MarketplaceLayouts::load(|name| parse(7, name))?,
+            club: crate::content::club::ClubPageLayouts::load(|name| parse(7, name))?,
         };
         let quests = QuestLayouts {
             list: parse(8, "Quests")?,
@@ -611,6 +619,12 @@ impl UiContent {
         let name_change = crate::content::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
         let pets = crate::content::pets::PetLayouts::load(|name| parse(1, name))?;
         let effects = crate::content::layouts::EffectsLayouts::load(|name| parse(1, name))?;
+        let club = crate::content::club::ClubLayouts::load(&crate::content::club::Sources {
+            catalog: &|name| parse(7, name),
+            toolbar: &|name| parse(2, name),
+            notifications: &|name| parse(notices, name),
+            room_ui: &|name| parse(1, name),
+        })?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
@@ -696,6 +710,7 @@ impl UiContent {
             pets,
             group_manage,
             effects,
+            club,
         })
     }
 

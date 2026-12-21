@@ -1,0 +1,56 @@
+<ui-border theme="classic" class="absolute skin-9 border1" params="mouse_dragging_trigger use_parent_graphic_context">
+  ${notifications.title.club_gift}
+  <ui-icon id="club_icon" class="skin-14" params="use_parent_graphic_context"/>
+  <span id="info_text" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${notifications.text.club_gift}</span>
+  <button id="open_catalog_button" class="skin-4" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context on_resize_align_right">${notifications.button.show_gift_list}</button>
+  <ui-region id="cancel_link_region" class="skin-6 overflow-visible" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <span id="cancel_link" class="skin-1 underline text" params="" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${notifications.button.later}</span>
+  </ui-region>
+</ui-border>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.border1 {
+  width: 192px;
+  height: 82px;
+  --color: #68666100;
+}
+
+#club_icon {
+  left: 6px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+}
+
+#info_text {
+  left: 25px;
+  top: 7px;
+  width: 174px;
+  height: 36px;
+}
+
+#open_catalog_button {
+  left: -32px;
+  top: 44px;
+  width: 216px;
+  height: 28px;
+}
+
+#cancel_link_region {
+  left: 8px;
+  top: 49px;
+  width: 147px;
+  height: 18px;
+}
+
+#cancel_link {
+  width: 147px;
+  height: 17px;
+}
+</style>

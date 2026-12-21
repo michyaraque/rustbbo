@@ -68,7 +68,7 @@ pub struct CatalogProduct {
 }
 
 impl CatalogProduct {
-    fn parse(r: &mut Reader) -> WireResult<Self> {
+    pub(crate) fn parse(r: &mut Reader) -> WireResult<Self> {
         let kind = r.string()?;
         if kind == BADGE {
             return Ok(Self { kind, class_id: 0, extra: r.string()?, count: 1, limited: None });
@@ -78,7 +78,7 @@ impl CatalogProduct {
         Ok(Self { kind, class_id, extra, count, limited })
     }
 
-    fn write(&self, w: &mut Writer) {
+    pub(crate) fn write(&self, w: &mut Writer) {
         w.str(&self.kind);
         if self.kind == BADGE {
             w.str(&self.extra);

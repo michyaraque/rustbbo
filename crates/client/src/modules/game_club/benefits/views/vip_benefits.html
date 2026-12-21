@@ -1,0 +1,56 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${vip.benefits.caption}" help_page="habboclub" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <img src="${image.library.url}directVipBuy/hc_benefits_header.png" class="static-bitmap1" params="use_parent_graphic_context"/>
+  <img src="${image.library.url}directVipBuy/hc_benefits_teaser.png" class="static-bitmap2" params="use_parent_graphic_context"/>
+  <span class="u-bold text1" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${vip.benefits.title}</span>
+  <ui-html class="u-regular wrap html1" params="input_event_processor" editable="false" leading="3" multiline="true" selectable="false" spacing="0" white_list_words="false">${vip.benefits.description}</ui-html>
+  <ui-html class="u-regular wrap html2" params="input_event_processor" editable="false" leading="3" multiline="true" selectable="false" spacing="0" white_list_words="false">${vip.benefits.details}</ui-html>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 457px;
+  height: 450px;
+  --color: #418db000;
+}
+
+.static-bitmap1 {
+  left: 1px;
+  width: 455px;
+  height: 42px;
+}
+
+.static-bitmap2 {
+  left: 24px;
+  top: 91px;
+  width: 237px;
+  height: 253px;
+}
+
+.text1 {
+  top: 55px;
+  width: 457px;
+  height: 30px;
+  font-size: 24px;
+}
+
+.html1 {
+  left: 275px;
+  top: 98px;
+  width: 163px;
+  height: 269px;
+  min-width: 163px;
+  max-width: 163px;
+  min-height: 269px;
+  max-height: 269px;
+}
+
+.html2 {
+  left: 27px;
+  top: 351px;
+  width: 403px;
+  height: 50px;
+  min-width: 403px;
+  max-width: 403px;
+  font-size: 10px;
+}
+</style>

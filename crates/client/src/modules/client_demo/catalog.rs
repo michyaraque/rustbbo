@@ -287,6 +287,7 @@ const EXTRAS: &[PageDef] = &[
     },
 ];
 
+const CLUB_ONLY: [(&str, i32); 2] = [("plant_yukka", 1), ("plant_fruittree", 2)];
 const ROOM_AD_OFFER: (i32, i32) = (39, 3501);
 
 struct Item {
@@ -338,6 +339,7 @@ pub struct DemoCatalog {
     wrapping: Arc<GiftWrappingConfiguration>,
     pub credits: i32,
     pub builders: super::builders_club::DemoBuildersClub,
+    pub club: super::club::DemoClub,
 }
 
 fn furni<'a>(furnidata: &'a Furnidata, class: &str) -> Option<(&'a FurniType, bool)> {
@@ -381,7 +383,8 @@ impl DemoCatalog {
                             let id = if kind.offer_id == NO_OFFER { def.id * 100 + i as i32 } else { kind.offer_id };
                             let item = Item { kind: kind.clone(), wall, count: 1 };
                             let name = def.names.get(i).copied().unwrap_or(class);
-                            add(offer(id, name, (credits, points), vec![item.product()]), vec![item]);
+                            let club_level = CLUB_ONLY.iter().find(|(c, _)| *c == class).map_or(0, |(_, level)| *level);
+                            add(CatalogOffer { club_level, ..offer(id, name, (credits, points), vec![item.product()]) }, vec![item]);
                         }
                     }
                 }
@@ -432,6 +435,9 @@ impl DemoCatalog {
             }
             tabs.push(node(true, tab.icon, -1, tab.name, tab.title, Vec::new(), children));
         }
+        tabs.push(super::club::tab());
+        pages.extend(super::club::pages());
+        offers.extend(super::club::offers().into_iter().map(|(page, data)| Offer { page, data, items: Vec::new() }));
         let index =
             CatalogIndex { root: node(true, 0, -1, "root", "", Vec::new(), tabs), new_additions: false, catalog_type: CATALOG_TYPE.into() };
         let ids = |classes: &[&str]| classes.iter().filter_map(|c| furnidata.find_floor(c).map(|f| f.id)).collect();
@@ -446,6 +452,7 @@ impl DemoCatalog {
         Self { index: index.into(), pages: pages.into(), offers: offers.into(), wrapping: wrapping.into(),
             credits: 1337,
             builders: super::builders_club::DemoBuildersClub::new(furnidata, try_page),
+            club: super::club::DemoClub::new(furnidata, ""),
         }
     }
 
@@ -539,6 +546,9 @@ impl DemoCatalog {
             room.receive(out, kind, *wall, *count)?;
         }
         out.send("PurchaseOK", |w| data.write_purchased(w))?;
+        if let Some(months) = super::club::months(offer_id) {
+            self.club.extend(out, months)?;
+        }
         self.send_balance(out)
     }
 }

@@ -1,0 +1,94 @@
+<ui-border theme="classic" class="absolute border1" params="use_parent_graphic_context">
+  <label id="gift_name" class="skin-3 u-bold" params="use_parent_graphic_context">lorem ipsum</label>
+  <label id="gift_desc" class="skin-3 u-small" params="use_parent_graphic_context">lorem ipsum</label>
+  <span id="months_required" class="skin-3 u-small" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  <button id="select_button" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${catalog.club_gift.select}</button>
+  <div id="image_container" class="fill" params="use_parent_graphic_context">
+    <canvas id="image" params="use_parent_graphic_context"/>
+    <span id="bundleCounter" class="skin-3" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+    <ui-border id="multiContainer" class="skin-2" params="use_parent_graphic_context expand_to_accommodate_children">
+      <span id="multiCounter" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+    </ui-border>
+  </div>
+  <ui-icon id="vip_icon" class="skin-12" params="use_parent_graphic_context"/>
+</ui-border>
+
+<style>
+.border1 {
+  width: 320px;
+  height: 58px;
+  --color: #e3e3e300;
+}
+
+#gift_name {
+  left: 58px;
+  top: 8px;
+  width: 71px;
+  height: 17px;
+}
+
+#gift_desc {
+  left: 58px;
+  top: 22px;
+  width: 60px;
+  height: 15px;
+}
+
+#months_required {
+  left: 58px;
+  top: 36px;
+  width: 236px;
+  height: 15px;
+}
+
+#select_button {
+  left: 167px;
+  top: 32px;
+  width: 148px;
+  height: 22px;
+}
+
+#image_container {
+  left: 7px;
+  top: 6px;
+  width: 52px;
+  height: 46px;
+}
+
+#image {
+  width: 52px;
+  height: 46px;
+}
+
+#bundleCounter {
+  left: 18px;
+  top: 18px;
+  width: 10px;
+  height: 15px;
+  font-size: 10px;
+  color: #cccc66;
+}
+
+#multiContainer {
+  left: 10px;
+  top: 2px;
+  width: 17px;
+  height: 17px;
+  --color: #ff330000;
+}
+
+#multiCounter {
+  left: 3px;
+  width: 10px;
+  height: 16px;
+  font-size: 11px;
+  color: #cccc66;
+}
+
+#vip_icon {
+  left: 5px;
+  top: 5px;
+  width: 20px;
+  height: 20px;
+}
+</style>

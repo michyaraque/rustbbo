@@ -578,7 +578,7 @@ impl Groups {
             if path.iter().any(|p| matches!(p.as_str(), "header_button_close" | "cancel_link_region")) {
                 self.club.close();
             } else if path.iter().any(|p| matches!(p.as_str(), "join_button" | "more_info_link_region")) {
-                log::info!("club required: opening the club center is not ported yet");
+                ctx.emit(crate::session::club::open_center());
                 self.club.close();
             }
             return;

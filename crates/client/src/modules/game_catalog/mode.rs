@@ -14,6 +14,7 @@ const BUILDER: &str = "BUILDERS_CLUB";
 const LINK_ID: &str = "catalog";
 const LINK_OPEN: &str = "open";
 const LINK_WAREHOUSE: &str = "warehouse";
+const LINK_CLUB: &str = "club_buy";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CatalogType {
@@ -74,6 +75,7 @@ pub(super) struct Pane {
 pub enum Link {
     Open(Option<String>),
     Warehouse(Option<String>),
+    BuyClub,
 }
 
 pub fn parse_link(link: &str) -> Option<Link> {
@@ -85,6 +87,7 @@ pub fn parse_link(link: &str) -> Option<Link> {
     match kind {
         LINK_OPEN => Some(Link::Open(page)),
         LINK_WAREHOUSE => Some(Link::Warehouse(page)),
+        LINK_CLUB => Some(Link::BuyClub),
         _ => None,
     }
 }
@@ -218,6 +221,7 @@ impl Catalog {
             Some(Link::Open(None)) => self.toggle_catalog(ctx, CatalogType::Normal, true, true),
             Some(Link::Warehouse(Some(page))) => self.open_catalog_page(ctx, &page, CatalogType::Builder),
             Some(Link::Warehouse(None)) => self.toggle_catalog(ctx, CatalogType::Builder, true, true),
+            Some(Link::BuyClub) => ctx.emit(crate::session::club::open_center()),
             None => {}
         }
     }
@@ -277,7 +281,7 @@ mod tests {
         assert_eq!(parse_link("catalog/open"), Some(Link::Open(None)));
         assert_eq!(parse_link("catalog/warehouse"), Some(Link::Warehouse(None)));
         assert_eq!(parse_link("catalog/warehouse/bc_try"), Some(Link::Warehouse(Some("bc_try".into()))));
-        assert_eq!(parse_link("catalog/club_buy"), None);
+        assert_eq!(parse_link("catalog/club_buy"), Some(Link::BuyClub));
         assert_eq!(parse_link("inventory/open"), None);
         assert_eq!(CatalogType::parse(CatalogType::Builder.wire()), Some(CatalogType::Builder));
     }

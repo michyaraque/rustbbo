@@ -130,7 +130,7 @@ impl Catalog {
                 .collect();
             view.show_front_page(&items, &text(1));
         } else {
-            let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), selected: false }).collect();
+            let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), club_level: o.club_level, selected: false }).collect();
             view.show_page(code, &cards, image(1), &text(1));
             view.localize(code, &page.texts, &page.images, |name| format!("{base}{name}.gif"));
         }
@@ -155,6 +155,9 @@ impl Catalog {
         }
         if let Some(view) = self.view.as_mut() {
             self.market.open(ctx, &layout, page_id, &mut view.window);
+            if self.mode == super::mode::CatalogType::Normal {
+                self.club.open(ctx, &layout, page_id, &mut view.window);
+            }
         }
         if let Some(view) = self.view.as_mut().filter(|v| v.has(super::room_ad::WIDGET)) {
             self.room_ads.open(ctx, &mut view.window);

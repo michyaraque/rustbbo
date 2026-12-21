@@ -16,6 +16,7 @@ pub mod game_area_hide;
 pub mod game_avatar;
 pub mod game_catalog;
 pub mod game_chat;
+pub mod game_club;
 pub mod game_floor_plan;
 pub mod game_friend;
 pub mod game_furni;
@@ -87,6 +88,13 @@ pub fn register(modules: &mut Modules) {
         .register::<game_catalog::builders_club::BuildersClubModule>()
         .register::<game_catalog::earnings::Earnings>()
         .register::<game_offers::Offers>()
+        .register::<game_club::Club>()
+        .register::<game_club::center::ClubCenter>()
+        .register::<game_club::extension::Extension>()
+        .register::<game_club::promotions::ClubPromotions>()
+        .register::<game_club::gift_notification::GiftNotification>()
+        .register::<game_club::benefits::Benefits>()
+        .register::<game_club::required::ClubRequired>()
         .register::<game_inventory::Inventory>()
         .register::<game_achievements::Achievements>()
         .register::<game_quests::Quests>()

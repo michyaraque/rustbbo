@@ -2,7 +2,7 @@ use crate::arrange::{self, viewport};
 pub use crate::desktop::{Context, Frame, Pointer, WindowId};
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
+use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
@@ -275,7 +275,11 @@ impl Window {
             let width = width.max(min);
             let width = if max > 0 { width.min(max) } else { width };
             let old = node.rect.w;
-            node.rect.h = if &*node.name == BUTTON_TEXT && width != old { height } else { node.rect.h.max(height) };
+            let previous = node.rect.h;
+            node.rect.h = if &*node.name == BUTTON_TEXT && width != old { height } else { previous.max(height) };
+            if node.params & ALIGN_MIDDLE == ALIGN_BOTTOM {
+                node.rect.y -= node.rect.h - previous;
+            }
             let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
             let anchor = match node.params & ALIGN_CENTER {
                 ALIGN_CENTER => Some("center"),

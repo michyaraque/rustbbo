@@ -115,7 +115,7 @@ impl GroupManage {
             Click::Next => m.go_to(ctx, Step::limited(m.step.id() + 1), data),
             Click::Previous => m.go_to(ctx, Step::limited(m.step.id() - 1), data),
             Click::Buy => m.create_guild(ctx, data),
-            Click::Vip => log::info!("group management: the club center is not ported yet"),
+            Click::Vip => ctx.emit(crate::session::club::open_center()),
             Click::CreateRoom => ctx.emit(Event::StartRoomCreation),
             Click::Members => {
                 if let Some(d) = m.data.as_ref().filter(|d| d.exists) {
@@ -206,7 +206,7 @@ impl GroupManage {
         let club_confirm = ["join_button", "more_info_link_region"];
         if let Some(click) = dialog_click(&mut self.club, ctx, (x, y), &club_confirm, &["header_button_close", "cancel_link_region"]) {
             if click == Some(DialogClick::Confirm) {
-                log::info!("group management: the club center is not ported yet");
+                ctx.emit(crate::session::club::open_center());
             }
             return;
         }
