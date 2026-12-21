@@ -4,7 +4,7 @@ use ui::window::Window;
 use super::entry;
 use super::locale::Locale;
 use super::nodes;
-use super::panel;
+use crate::windows::panel;
 use crate::content::QuestLayouts;
 
 const QUEST_LIST_SPACING: &str = "10";

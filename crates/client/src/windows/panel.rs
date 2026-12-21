@@ -35,7 +35,7 @@ pub fn clicked(window: &Window, frame: &Frame, x: i32, y: i32) -> Option<Vec<Str
     if !window.accepts(frame, x, y) {
         return None;
     }
-    Some(window.hit(x, y).unwrap_or_default())
+    Some(window.hit(x, y).filter(|_| !window.is_disabled_at(x, y)).unwrap_or_default())
 }
 
 pub fn has(path: &[String], name: &str) -> bool {

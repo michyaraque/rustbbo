@@ -1,3 +1,4 @@
+use super::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -49,6 +50,52 @@ pub struct RewardTrack {
     pub premium_complete: bool,
     pub tasks: Vec<RewardTrackTask>,
     pub prizes: Vec<RewardTrackPrize>,
+}
+
+impl RewardTrackTask {
+    pub fn has_progress(&self) -> bool {
+        self.progress > 0
+    }
+
+    pub fn is_complete(&self) -> bool {
+        self.levels.iter().all(|level| self.progress >= level.required)
+    }
+
+    pub fn active_level_index(&self) -> Option<usize> {
+        self.levels.iter().position(|level| self.progress < level.required).or_else(|| self.levels.len().checked_sub(1))
+    }
+
+    pub fn active_level(&self) -> Option<&RewardTrackLevel> {
+        self.levels.get(self.active_level_index()?)
+    }
+
+    pub fn ratio(&self, level: &RewardTrackLevel) -> f64 {
+        if level.required <= 0 { 1.0 } else { (f64::from(self.progress) / f64::from(level.required)).clamp(0.0, 1.0) }
+    }
+}
+
+impl RewardTrackPrize {
+    pub fn is_locked(&self, track: &RewardTrack) -> bool {
+        self.premium && !track.premium
+    }
+
+    pub fn is_reached(&self, track: &RewardTrack) -> bool {
+        track.points >= self.required_points
+    }
+
+    pub fn is_claimable(&self, track: &RewardTrack) -> bool {
+        !self.claimed && !self.is_locked(track) && self.is_reached(track)
+    }
+}
+
+impl RewardTrack {
+    pub fn completed_tasks(&self) -> usize {
+        self.tasks.iter().filter(|task| task.is_complete()).count()
+    }
+
+    pub fn claimed_prizes(&self) -> usize {
+        self.prizes.iter().filter(|prize| prize.claimed).count()
+    }
 }
 
 fn list<T>(r: &mut Reader, parse: impl Fn(&mut Reader) -> WireResult<T>) -> WireResult<Vec<T>> {
@@ -189,6 +236,10 @@ impl RewardTrackClaimResult {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         Ok(Self { track: r.string()?, prize: r.string()?, result: r.int()? })
     }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.track).str(&self.prize).int(self.result);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,11 +255,70 @@ impl RewardTrackPremiumResult {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         Ok(Self { track: r.string()?, result: r.int()?, points: r.int()? })
     }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.track).int(self.result).int(self.points);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClaimRewardTrackPrize {
+    pub track: String,
+    pub prize: String,
+}
+
+impl ClaimRewardTrackPrize {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { track: r.string()?, prize: r.string()? })
+    }
+}
+
+impl Outgoing for ClaimRewardTrackPrize {
+    const NAME: &'static str = "ClaimRewardTrackPrize";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.track).str(&self.prize);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PurchaseRewardTrackPremium {
+    pub track: String,
+}
+
+impl PurchaseRewardTrackPremium {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { track: r.string()? })
+    }
+}
+
+impl Outgoing for PurchaseRewardTrackPremium {
+    const NAME: &'static str = "PurchaseRewardTrackPremium";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.track);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn body(f: impl Fn(&mut Writer)) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut w = Writer::begin(&mut bytes, 1);
+        f(&mut w);
+        w.finish();
+        bytes[6..].to_vec()
+    }
+
+    #[test]
+    fn the_active_level_is_the_first_unfinished_one() {
+        let level = |required| RewardTrackLevel { required, points: 10, premium: false };
+        let task = |progress| RewardTrackTask { progress, levels: vec![level(1), level(4)], ..RewardTrackTask::default() };
+        assert_eq!([0, 1, 4].map(|progress| task(progress).active_level_index()), [Some(0), Some(1), Some(1)]);
+        assert_eq!([0, 1, 4].map(|progress| task(progress).is_complete()), [false, false, true]);
+        assert_eq!((task(1).ratio(&level(4)), task(9).ratio(&level(4)), task(0).ratio(&level(0))), (0.25, 1.0, 1.0));
+        assert_eq!(RewardTrackTask::default().active_level_index(), None);
+    }
 
     #[test]
     fn tracks_survive_a_round_trip() {
@@ -230,12 +340,18 @@ mod tests {
             prizes: vec![prize],
             ..RewardTrack::default()
         };
+        let bytes = body(|w| ClaimRewardTrackPrize { track: "spring".into(), prize: "chair".into() }.write(w));
+        let claim = ClaimRewardTrackPrize::parse(&mut Reader::new(&bytes)).unwrap();
+        assert_eq!((claim.track.as_str(), claim.prize.as_str()), ("spring", "chair"));
+        let bytes = body(|w| PurchaseRewardTrackPremium { track: "spring".into() }.write(w));
+        assert_eq!(PurchaseRewardTrackPremium::parse(&mut Reader::new(&bytes)).unwrap().track, "spring");
+        let result = RewardTrackClaimResult { track: "spring".into(), prize: "chair".into(), result: 2 };
+        assert_eq!(RewardTrackClaimResult::parse(&mut Reader::new(&body(|w| result.write(w)))).unwrap(), result);
+        let result = RewardTrackPremiumResult { track: "spring".into(), result: 0, points: 40 };
+        assert_eq!(RewardTrackPremiumResult::parse(&mut Reader::new(&body(|w| result.write(w)))).unwrap(), result);
         let sent = RewardTracks { disabled: false, tracks: vec![track, RewardTrack::default()], reload: true };
-        let mut bytes = Vec::new();
-        let mut w = Writer::begin(&mut bytes, 1);
-        sent.write(&mut w);
-        w.finish();
-        let mut r = Reader::new(&bytes[6..]);
+        let bytes = body(|w| sent.write(w));
+        let mut r = Reader::new(&bytes);
         assert_eq!(RewardTracks::parse(&mut r).unwrap(), sent);
         assert_eq!(r.remaining(), 0);
     }

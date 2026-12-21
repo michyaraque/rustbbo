@@ -17,6 +17,7 @@ use super::clothing::{self, DemoClothing};
 use super::earnings::{self, DemoEarnings};
 use super::effects::{self, DemoEffects};
 use super::floor_plan::{self, DemoFloorPlan};
+use super::forums::{self, DemoForums};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
 use super::landing::{self, DemoLanding};
@@ -28,7 +29,7 @@ use super::navigator;
 use super::notices;
 use super::pets::DemoPets;
 use super::profiles::{self, DemoProfiles};
-use super::progression;
+use super::progression::{self, DemoProgression};
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_ads;
@@ -130,6 +131,8 @@ fn serve(
     let mut names = super::names::DemoNames::default();
     let mut earnings = DemoEarnings::default();
     let mut camera = DemoCamera::default();
+    let mut progression = DemoProgression::default();
+    let mut forums = DemoForums::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -169,11 +172,13 @@ fn serve(
                     habbicons.send_login(&mut out)?;
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
-                    progression::send_login(&mut out)?;
+                    progression.send_login(&mut out)?;
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 super::variable_leaderboard::REQUEST => super::variable_leaderboard::handle(&mut out, &mut r, room.overlays)?,
+                name if progression::HANDLED.contains(&name) => progression.handle(&mut out, name, &mut r)?,
+                name if forums::HANDLED.contains(&name) => forums.handle(&mut out, name, &mut r)?,
                 name if earnings::HANDLED.contains(&name) => earnings.handle(&mut out, name, &mut r)?,
                 name if super::club::HANDLED.contains(&name) => catalog.club.handle(&mut out, &mut room, name, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
@@ -222,7 +227,6 @@ fn serve(
                         w.str(&scheduling).str(&code);
                     })?;
                 }
-                "GetUnreadForumsCount" => progression::send_unread_forums(&mut out)?,
                 "GetQuests" => quests.send_list(&mut out)?,
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
@@ -404,7 +408,7 @@ fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? {
+                    if !progression.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

@@ -239,8 +239,10 @@ pub struct UserData<'a> {
 
 pub fn set_user_data(window: &mut Window, data: UserData) {
     let room = data.kind == ReportKind::Room;
-    window.show("reported_user_avatar", !room && data.avatar);
-    window.show("user_info_title", !room);
+    let forum = matches!(data.kind, ReportKind::ForumThread | ReportKind::ForumMessage);
+    window.show("reported_user_avatar", !room && !forum && data.avatar);
+    window.show("user_info_title", !room && !forum);
+    window.show("reported_user_name", !forum);
     window.caption("reported_user_name", data.name);
 }
 

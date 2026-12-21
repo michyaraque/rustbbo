@@ -1,0 +1,54 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech 0x4">
+  <canvas id="bitmap" class="skin-3" tags="BITMAP" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <ui-widget id="badge_image_widget" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+  <img id="unknown_image" src="collectables_icon_curator_stamp_small" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden/>
+  <ui-widget id="pet_image_widget" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context force_clipping" hidden pet_image:direction="south" pet_image:shrink_on_overflow="true" widget_type="pet_image"/>
+  <ui-icon id="icon" class="skin-41" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden/>
+</div>
+
+<style>
+.container1 {
+  width: 40px;
+  height: 40px;
+}
+
+#bitmap {
+  left: -3px;
+  width: 46px;
+  height: 40px;
+  min-width: 46px;
+  max-width: 46px;
+}
+
+#badge_image_widget {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+#unknown_image {
+  left: 11px;
+  top: 11px;
+  width: 18px;
+  height: 18px;
+}
+
+#pet_image_widget {
+  left: -4px;
+  top: -2px;
+  width: 48px;
+  height: 44px;
+  min-width: 48px;
+  max-width: 48px;
+  min-height: 48px;
+  max-height: 48px;
+}
+
+#icon {
+  width: 40px;
+  height: 40px;
+}
+</style>

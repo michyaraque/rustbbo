@@ -99,6 +99,69 @@ impl Outgoing for CallForHelpFromIM {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallForHelpFromForumThread {
+    pub group_id: i32,
+    pub thread_id: i32,
+    pub topic_id: i32,
+    pub message: String,
+    pub name: String,
+    pub email: String,
+}
+
+impl CallForHelpFromForumThread {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self {
+            group_id: r.int()?,
+            thread_id: r.int()?,
+            topic_id: r.int()?,
+            message: r.string()?,
+            name: r.string()?,
+            email: r.string()?,
+        })
+    }
+}
+
+impl Outgoing for CallForHelpFromForumThread {
+    const NAME: &'static str = "CallForHelpFromForumThread";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.group_id).int(self.thread_id).int(self.topic_id).str(&self.message).str(&self.name).str(&self.email);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CallForHelpFromForumMessage {
+    pub group_id: i32,
+    pub thread_id: i32,
+    pub message_id: i32,
+    pub topic_id: i32,
+    pub message: String,
+    pub name: String,
+    pub email: String,
+}
+
+impl CallForHelpFromForumMessage {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self {
+            group_id: r.int()?,
+            thread_id: r.int()?,
+            message_id: r.int()?,
+            topic_id: r.int()?,
+            message: r.string()?,
+            name: r.string()?,
+            email: r.string()?,
+        })
+    }
+}
+
+impl Outgoing for CallForHelpFromForumMessage {
+    const NAME: &'static str = "CallForHelpFromForumMessage";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.group_id).int(self.thread_id).int(self.message_id).int(self.topic_id);
+        w.str(&self.message).str(&self.name).str(&self.email);
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ChatReviewSessionCreate {
     pub reported_user_id: i32,
@@ -219,6 +282,16 @@ mod tests {
             email: String::new(),
         };
         assert_eq!(CallForHelp::parse(&mut Reader::new(&body(|w| call.write(w)))).unwrap(), call);
+    }
+
+    #[test]
+    fn forum_reports_survive_a_round_trip() {
+        let (message, name, email) = ("a long enough message".to_owned(), String::new(), String::new());
+        let thread = CallForHelpFromForumThread { group_id: 4, thread_id: 5, topic_id: 3, message, name, email };
+        assert_eq!(CallForHelpFromForumThread::parse(&mut Reader::new(&body(|w| thread.write(w)))).unwrap(), thread);
+        let (message, name, email) = ("a long enough message".to_owned(), "Someone".to_owned(), "someone@example.test".to_owned());
+        let post = CallForHelpFromForumMessage { group_id: 4, thread_id: 5, message_id: 6, topic_id: 3, message, name, email };
+        assert_eq!(CallForHelpFromForumMessage::parse(&mut Reader::new(&body(|w| post.write(w)))).unwrap(), post);
     }
 
     #[test]

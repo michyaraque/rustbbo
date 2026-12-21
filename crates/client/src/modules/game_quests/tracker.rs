@@ -171,7 +171,7 @@ impl QuestTracker {
         }
         nodes::asset(root, "quest_pic_bitmap", &locale.quest_image(&q));
         let percent = (100.0 * q.completed_steps as f64 / q.total_steps as f64).ceil() as i32;
-        self.progress.refresh(percent, 100, q.id, 0);
+        self.progress.refresh(percent, 100, q.id.into(), 0);
         self.apply_progress(locale);
     }
 

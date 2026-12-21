@@ -7,6 +7,7 @@ const ITEMLIST: &str = "_ITEMLIST";
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const ITEMGRID: &str = "_ITEMGRID";
 const SCROLLBAR: &str = "_SCROLLBAR";
+const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
 const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
 const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
 
@@ -43,7 +44,7 @@ fn auto_hide_scrollbar(node: &mut Node) {
         _ => return,
     };
     let Some(bar) = node.children.iter().position(|c| c.has_tag(SCROLLBAR)) else { return };
-    let enabled = node.children[bar].state != State::Disabled;
+    let enabled = node.children[bar].state != State::Disabled || node.var(AUTO_HIDE_SCROLL_BAR) == Some("false");
     if enabled == node.children[bar].visible {
         return;
     }
@@ -117,7 +118,8 @@ pub(crate) fn arrange(node: &mut Node) {
                 c.rect.x = x;
                 x += c.rect.w + spacing;
             }
-            if &*node.kind == "itemlist_horizontal" {
+            let keeps_width = node.background && node.var(RESIZE_ON_ITEM_UPDATE) != Some("true");
+            if &*node.kind == "itemlist_horizontal" && !keeps_width {
                 node.rect.w = (x - spacing).max(0);
             }
         }

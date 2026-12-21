@@ -1,0 +1,41 @@
+<ui-window theme="classic" id="dailytasks_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target force_clipping" title="${dailytasks.unclaimed}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <ui-itemlist id="main_cont" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="4">
+    <div id="spacing" class="skin-3" params="use_parent_graphic_context"/>
+    <ui-scrollable-itemlist-vertical id="tasks_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" spacing="8"/>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+#dailytasks_frame {
+  left: 43px;
+  top: 37px;
+  width: 452px;
+  height: 426px;
+  min-width: 452px;
+  max-width: 452px;
+  --color: #418db0ff;
+}
+
+#main_cont {
+  width: 452px;
+  height: 383px;
+  min-width: 452px;
+  max-width: 452px;
+}
+
+#spacing {
+  width: 452px;
+  height: 6px;
+}
+
+#tasks_list {
+  left: 13px;
+  top: 10px;
+  width: 426px;
+  height: 373px;
+  min-width: 426px;
+  max-width: 426px;
+  min-height: 373px;
+  max-height: 500px;
+}
+</style>

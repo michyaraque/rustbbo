@@ -75,7 +75,6 @@ pub fn command(out: &mut impl Sink, text: &str) -> Result<bool, String> {
                 w.str("ACH_Login1").str("identity").bool(false).int(0).int(0);
             })?;
         }
-        ":progress" => super::progression::advance(out)?,
         ":motd" => out.send("MOTDNotification", |w| write_motd(w, &MOTD))?,
         ":alert" => out.send("Moderator", |w| {
             w.str("This is an invented moderation message for the demo hotel.").str("");

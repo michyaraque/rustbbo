@@ -182,6 +182,10 @@ impl ForumData {
         self.post_thread_error.is_empty()
     }
 
+    pub fn can_report(&self) -> bool {
+        self.report_error.is_empty()
+    }
+
     pub fn can_moderate(&self) -> bool {
         self.moderate_error.is_empty()
     }

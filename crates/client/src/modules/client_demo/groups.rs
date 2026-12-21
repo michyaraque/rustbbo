@@ -16,7 +16,7 @@ const PAGE_SIZE: usize = 14;
 const LEVEL_ADMINS: i32 = 1;
 const LEVEL_PENDING: i32 = 2;
 const LEVEL_BLOCKED: i32 = 3;
-const FIGURES: [&str; 3] = [
+pub(super) const FIGURES: [&str; 3] = [
     "hr-515-33.hd-600-1.ch-635-70.lg-716-66-62.sh-735-68",
     "hr-893-45.hd-180-2.ch-210-66.lg-270-82.sh-290-80",
     "hr-545-40.hd-600-10.ch-665-73.lg-695-73.sh-725-62",
@@ -79,7 +79,7 @@ pub(super) fn details(id: i32, name: &str, kind: GroupType, badge: &str, room: (
         open_details: false,
         members_can_decorate: true,
         pending_member_count: 0,
-        has_board: false,
+        has_board: true,
     }
 }
 

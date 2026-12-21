@@ -224,7 +224,7 @@ impl Incoming<'_> {
         Some(params.iter().fold(text.unwrap_or(text_key), |t, (k, v)| fill(&t, k, v)))
     }
 
-    fn dialog(&self, dialog: &NotificationDialog) -> Outcome {
+    pub fn dialog(&self, dialog: &NotificationDialog) -> Outcome {
         if dialog.kind == CFH_CREATED {
             return simple("${help.cfh.sent.title}", "", returns(dialog.get("message").unwrap_or_default()));
         }

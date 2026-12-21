@@ -52,6 +52,10 @@ fn centred(parent: i32, size: i32, params: u32) -> i32 {
     if parent < size && params & PARENT_CONTEXT != 0 { 0 } else { parent.div_euclid(2) - size.div_euclid(2) }
 }
 
+fn keeps_width(node: &Node) -> bool {
+    &*node.kind != "label" && matches!(node.var("auto_size"), Some("center" | "right"))
+}
+
 const TEXT_GUTTER: i32 = 4;
 
 fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32) -> bool {
@@ -238,7 +242,8 @@ impl Window {
                 let before = (node.children[i].rect.w, node.children[i].rect.h);
                 walk(&mut node.children[i], styles, measure);
                 arrange::recenter(node, i, before);
-                arrange::reflect(node, i, before);
+                let width = if keeps_width(&node.children[i]) { node.children[i].rect.w } else { before.0 };
+                arrange::reflect(node, i, (width, before.1));
             }
             fit_button(node);
             let label = &*node.kind == "label";
@@ -447,6 +452,10 @@ impl Window {
         }
         let mut path = Vec::new();
         find(&self.root, self.origin, (x, y), &mut path).then(|| path.into_iter().map(str::to_string).collect())
+    }
+
+    pub fn is_disabled_at(&self, x: i32, y: i32) -> bool {
+        found(&self.root, self.origin, (x, y)).is_some_and(|node| node.state == State::Disabled)
     }
 
     pub fn pointer_at(&self, x: i32, y: i32) -> Option<Pointer> {

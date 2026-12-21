@@ -31,6 +31,7 @@ pub struct TextSpec<'a> {
     pub restrict: Option<&'a str>,
     pub max_lines: usize,
     pub filter: Option<crate::edit::TextFilter>,
+    pub overflow: Option<&'a str>,
     pub alpha: f32,
 }
 
@@ -89,6 +90,9 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
         restrict: node.var("restrict").filter(|r| !r.is_empty()),
         max_lines: node.var("max_lines").and_then(|m| m.parse().ok()).unwrap_or(0),
         filter: node.var("text_filter").and_then(crate::edit::TextFilter::named),
+        overflow: node
+            .var("overflow_replace")
+            .filter(|mark| !mark.is_empty() && matches!(node.var("auto_size"), None | Some("none" | "right"))),
         alpha: 1.0,
     }
 }

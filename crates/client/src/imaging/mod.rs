@@ -6,4 +6,5 @@ pub mod item_overlay;
 pub mod pet_image;
 pub mod photos;
 pub mod portrait;
+pub mod product_icon;
 pub mod room_thumbnail;

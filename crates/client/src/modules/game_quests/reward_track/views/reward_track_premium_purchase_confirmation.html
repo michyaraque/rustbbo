@@ -1,0 +1,344 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${reward_track.premium.confirm.title}" margin_bottom="7" margin_left="1" margin_right="1" margin_top="25">
+  <div id="content" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent">
+    <div id="top_body" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent">
+      <ui-border id="premium_icon_panel" class="skin-15" params="use_parent_graphic_context relative_vertical_scale_strech">
+        <ui-border id="premium_icon_frame" class="skin-15" params="use_parent_graphic_context">
+          <img id="premium_icon" src="reward_track_premium_track" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </ui-border>
+        <div class="skin-3 container1" params="use_parent_graphic_context relative_vertical_scale_strech">
+          <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="relative_vertical_scale_center on_resize_align_middle" resize_on_item_update="true">
+            <span class="skin-3 weight-bold text1" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${reward_track.rewards.premium}</span>
+            <span class="skin-3 wrap text2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.rewards.premium.info}</span>
+          </ui-itemlist-vertical>
+        </div>
+      </ui-border>
+      <ui-itemlist-vertical id="benefits" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="5">
+        <div name="spacing" class="skin-3 container2" params="use_parent_graphic_context"/>
+        <span id="description_txt" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${reward_track.premium.confirm.desc}</span>
+        <div name="spacing" class="skin-3 container3" params="use_parent_graphic_context"/>
+        <ui-border id="benefit_boost_row" class="skin-15 border" params="use_parent_graphic_context">
+          <img src="reward_track_checkmark" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <span id="benefit_boost_txt" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+        </ui-border>
+        <ui-border id="benefit_rewards_row" class="skin-15 border" params="use_parent_graphic_context">
+          <img src="reward_track_checkmark" class="skin-3 static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <span id="benefit_rewards_txt" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">${reward_track.premium.confirm.benefit.rewards}</span>
+        </ui-border>
+        <ui-border id="benefit_instant_points_row" class="skin-15 border" params="use_parent_graphic_context">
+          <img src="reward_track_checkmark" class="skin-3 static-bitmap3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <span id="benefit_instant_points_txt" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0"/>
+        </ui-border>
+        <ui-border id="benefit_tasks_row" class="skin-15 border" params="use_parent_graphic_context">
+          <img src="reward_track_checkmark" class="skin-3 static-bitmap4" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <span id="benefit_tasks_txt" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">${reward_track.premium.confirm.benefit.tasks}</span>
+        </ui-border>
+        <ui-border id="benefit_levels_row" class="skin-15 border" params="use_parent_graphic_context">
+          <img src="reward_track_checkmark" class="skin-3 static-bitmap5" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+          <span id="benefit_levels_txt" class="skin-3 text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" overflow_replace="..." spacing="0">${reward_track.premium.confirm.benefit.levels}</span>
+        </ui-border>
+      </ui-itemlist-vertical>
+    </div>
+    <ui-border id="purchase_cost_box" class="skin-15" params="use_parent_graphic_context relative_vertical_scale_move">
+      <span class="skin-3 weight-bold text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.purchase.confirmation.dialog.cost}</span>
+      <ui-itemlist-horizontal id="price" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" spacing="3">
+        <span id="price_credits" class="skin-3 weight-bold text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <ui-icon id="credits_icon" class="skin-34" params="use_parent_graphic_context"/>
+        <span id="plus_txt" class="skin-3 weight-bold text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">+</span>
+        <span id="price_diamonds" class="skin-3 weight-bold text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <ui-icon id="diamonds_icon" class="skin-41" params="use_parent_graphic_context"/>
+      </ui-itemlist-horizontal>
+    </ui-border>
+  </div>
+  <ui-itemlist-horizontal id="buttons" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move expand_to_accommodate_children" spacing="146">
+    <button id="cancel_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${reward_track.premium.confirm.cancel}</button>
+    <button id="confirm_button" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${reward_track.premium.confirm.buy}</button>
+  </ui-itemlist-horizontal>
+</ui-window>
+
+<style>
+.border {
+  --color: #f3dcf700;
+}
+
+.text {
+  font-size: 11px;
+}
+
+.text-2 {
+  font-size: 13px;
+}
+
+.frame1 {
+  width: 390px;
+  height: 352px;
+  --color: #7b3fa1ff;
+}
+
+#content {
+  left: 12px;
+  top: 20px;
+  width: 366px;
+  height: 268px;
+}
+
+#top_body {
+  width: 366px;
+  height: 208px;
+}
+
+#premium_icon_panel {
+  width: 132px;
+  height: 208px;
+  --color: #f5def800;
+}
+
+#premium_icon_frame {
+  left: 13px;
+  top: 13px;
+  width: 106px;
+  height: 92px;
+  --color: #fff4ff00;
+}
+
+#premium_icon {
+  left: 20px;
+  top: 12px;
+  width: 67px;
+  height: 67px;
+}
+
+.container1 {
+  top: 115px;
+  width: 132px;
+  height: 81px;
+}
+
+.itemlist-vertical1 {
+  top: 23px;
+  width: 132px;
+  height: 35px;
+}
+
+.text1 {
+  left: 8px;
+  width: 116px;
+  height: 19px;
+  font-size: 14px;
+  color: #5d2c82;
+}
+
+.text2 {
+  left: 8px;
+  top: 19px;
+  width: 116px;
+  height: 16px;
+  font-size: 11px;
+  color: #4d3559;
+}
+
+#benefits {
+  left: 146px;
+  top: 3px;
+  width: 220px;
+  height: 205px;
+}
+
+.container2 {
+  width: 30px;
+  height: 10px;
+}
+
+#description_txt {
+  top: 15px;
+  width: 220px;
+  height: 30px;
+  color: #2d1f35;
+}
+
+.container3 {
+  top: 50px;
+  width: 30px;
+  height: 10px;
+}
+
+#benefit_boost_row {
+  top: 65px;
+  width: 220px;
+  height: 24px;
+}
+
+.static-bitmap1 {
+  left: 7px;
+  top: 5px;
+  width: 17px;
+  height: 15px;
+}
+
+#benefit_boost_txt {
+  left: 30px;
+  top: 4px;
+  width: 181px;
+  height: 17px;
+}
+
+#benefit_rewards_row {
+  top: 94px;
+  width: 220px;
+  height: 24px;
+}
+
+.static-bitmap2 {
+  left: 7px;
+  top: 5px;
+  width: 17px;
+  height: 15px;
+}
+
+#benefit_rewards_txt {
+  left: 30px;
+  top: 4px;
+  width: 181px;
+  height: 17px;
+}
+
+#benefit_instant_points_row {
+  top: 123px;
+  width: 220px;
+  height: 24px;
+}
+
+.static-bitmap3 {
+  left: 7px;
+  top: 5px;
+  width: 17px;
+  height: 15px;
+}
+
+#benefit_instant_points_txt {
+  left: 30px;
+  top: 4px;
+  width: 181px;
+  height: 17px;
+}
+
+#benefit_tasks_row {
+  top: 152px;
+  width: 220px;
+  height: 24px;
+}
+
+.static-bitmap4 {
+  left: 7px;
+  top: 5px;
+  width: 17px;
+  height: 15px;
+}
+
+#benefit_tasks_txt {
+  left: 30px;
+  top: 4px;
+  width: 181px;
+  height: 17px;
+}
+
+#benefit_levels_row {
+  top: 181px;
+  width: 220px;
+  height: 24px;
+}
+
+.static-bitmap5 {
+  left: 7px;
+  top: 5px;
+  width: 17px;
+  height: 15px;
+}
+
+#benefit_levels_txt {
+  left: 30px;
+  top: 4px;
+  width: 181px;
+  height: 17px;
+}
+
+#purchase_cost_box {
+  top: 220px;
+  width: 366px;
+  height: 38px;
+  --color: #f7e7ff00;
+}
+
+.text3 {
+  left: 10px;
+  top: 10px;
+  width: 241px;
+  height: 17px;
+  color: #57356b;
+}
+
+#price {
+  left: 264px;
+  top: 8px;
+  width: 87px;
+  height: 22px;
+}
+
+#price_credits {
+  top: 2px;
+  width: 10px;
+  height: 18px;
+}
+
+#credits_icon {
+  left: 13px;
+  width: 22px;
+  height: 22px;
+}
+
+#plus_txt {
+  left: 38px;
+  top: 2px;
+  width: 11px;
+  height: 18px;
+}
+
+#price_diamonds {
+  left: 52px;
+  top: 2px;
+  width: 10px;
+  height: 18px;
+}
+
+#diamonds_icon {
+  left: 65px;
+  width: 22px;
+  height: 22px;
+}
+
+#buttons {
+  left: 12px;
+  top: 289px;
+  width: 366px;
+  height: 27px;
+}
+
+#cancel_button {
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+}
+
+#confirm_button {
+  left: 256px;
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+  --color: #b265ce00;
+}
+</style>

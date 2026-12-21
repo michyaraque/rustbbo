@@ -77,4 +77,6 @@ pub enum HelpRequest {
     ReportInstantMessages { user_id: i32 },
     ReportRoom { room_id: i32, name: String },
     ReportPhoto { user_id: i32, user_name: String, extra_data_id: String, room_object_id: i32 },
+    ReportForumThread { group_id: i32, thread_id: i32 },
+    ReportForumMessage { group_id: i32, thread_id: i32, message_id: i32 },
 }

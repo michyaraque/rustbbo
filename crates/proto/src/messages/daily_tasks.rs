@@ -1,3 +1,4 @@
+use super::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -104,6 +105,32 @@ impl DailyTaskUpdate {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetDailyTasks;
+
+impl Outgoing for GetDailyTasks {
+    const NAME: &'static str = "GetDailyTasks";
+    fn write(&self, _: &mut Writer) {}
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClaimDailyTask {
+    pub id: i64,
+}
+
+impl ClaimDailyTask {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { id: r.long()? })
+    }
+}
+
+impl Outgoing for ClaimDailyTask {
+    const NAME: &'static str = "ClaimDailyTask";
+    fn write(&self, w: &mut Writer) {
+        w.long(self.id);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -135,5 +162,8 @@ mod tests {
         let update = DailyTaskUpdate { id: 7, repeats: 1, status: DailyTaskStatus::Claimed, seconds_left: -1 };
         let bytes = body(|w| update.write(w));
         assert_eq!(DailyTaskUpdate::parse(&mut Reader::new(&bytes)).unwrap(), update);
+        let claim = ClaimDailyTask { id: 1 << 40 };
+        let bytes = body(|w| claim.write(w));
+        assert_eq!(ClaimDailyTask::parse(&mut Reader::new(&bytes)).unwrap(), claim);
     }
 }

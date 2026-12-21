@@ -82,6 +82,7 @@ pub struct Painter<'a, S: Skins> {
 struct Inherited {
     clip: Option<Rect>,
     forced: Option<Rect>,
+    viewport: Option<Rect>,
     effect: Effect,
     style: Option<(DynamicStyle, State)>,
     loading: bool,
@@ -150,9 +151,13 @@ impl<'a, S: Skins> Painter<'a, S> {
         let unblended = effect;
         let effect = effect.fade(node.blend);
         let rect = Rect::new(origin.0 + node.rect.x + effect.dx, origin.1 + node.rect.y + effect.dy, node.rect.w, node.rect.h);
+        let own_context = node.params & PARENT_CONTEXT == 0;
+        if own_context && inherited.viewport.is_some_and(|view| view.intersect(rect).is_empty()) {
+            return;
+        }
+        let viewport = if crate::arrange::viewport(node) { Some(rect) } else { inherited.viewport.filter(|_| !own_context) };
         let local = Effect { dx: 0, dy: 0, ..effect };
         let sized_by_text = matches!(&*node.kind, "text" | "label" | "input" | "password" | "formatted_text" | "html" | "link");
-        let own_context = node.params & PARENT_CONTEXT == 0;
         let outer = match (own_context, node.params & FORCE_CLIPPING != 0) {
             (false, _) => inherited.clip,
             (true, true) => inherited.forced,
@@ -263,7 +268,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "display_object_wrapper"
             );
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
-        let passed = Inherited { clip, forced, effect: Effect { etching: None, ..inherited_effect }, style, loading };
+        let passed = Inherited { clip, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };
         for child in &node.children {
             if child.params & PARENT_CONTEXT != 0 {
                 self.paint_node(child, (rect.x, rect.y), passed, out, layers);
@@ -304,6 +309,31 @@ mod tests {
     fn html_tags_become_plain_text() {
         assert_eq!(plain_html("<b>3 items</b> for <b>\"x\"</b>!<br>next"), "3 items for \"x\"!\nnext");
         assert_eq!(plain_html("a < b"), "a < b");
+    }
+
+    #[test]
+    fn own_context_children_scrolled_out_of_a_list_are_not_drawn() {
+        struct NoSkins;
+        impl Skins for NoSkins {
+            fn skin(&self, _: &str) -> Option<&Skin> {
+                None
+            }
+            fn request(&self, _: &str) {}
+        }
+        let bar = |y: i32| Node { kind: "container".into(), rect: Rect::new(0, y, 10, 5), background: true, color: Some(1), ..Node::default() };
+        let list = Node {
+            kind: "itemlist".into(),
+            rect: Rect::new(0, 0, 10, 20),
+            params: PARENT_CONTEXT,
+            tags: vec!["_ITEMLIST".into()],
+            children: vec![bar(0), bar(17), bar(20)],
+            ..Node::default()
+        };
+        let theme = Theme::default();
+        let mut out = Vec::new();
+        Painter::new(&theme, &NoSkins).paint(&list, (0, 0), &mut out);
+        let drawn: Vec<i32> = out.iter().filter_map(|c| if let Command::Fill { rect, .. } = c { Some(rect.y) } else { None }).collect();
+        assert_eq!(drawn, [0, 17]);
     }
 
     #[test]

@@ -19,6 +19,10 @@ impl Rect {
         x >= self.x && y >= self.y && x < self.x + self.w && y < self.y + self.h
     }
 
+    pub fn is_empty(self) -> bool {
+        self.w <= 0 || self.h <= 0
+    }
+
     pub fn intersect(self, other: Rect) -> Rect {
         let (x0, y0) = (self.x.max(other.x), self.y.max(other.y));
         let (x1, y1) = ((self.x + self.w).min(other.x + other.w), (self.y + self.h).min(other.y + other.h));
@@ -235,6 +239,10 @@ impl Skin {
 
     pub fn size(&self) -> (i32, i32) {
         self.resolve(None, State::Default).map_or((0, 0), |(_, l)| l.size)
+    }
+
+    pub fn described_size(&self, description: &Description) -> Option<(i32, i32)> {
+        self.resolve(Some(description), State::Default).map(|(_, layout)| layout.size)
     }
 
     pub fn layout(&self, description: Option<&Description>, state: State, target: Rect, out: &mut Vec<Piece>) {

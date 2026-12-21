@@ -1,0 +1,165 @@
+<ui-boxsizer theme="classic" id="main_box" class="absolute" params="use_parent_graphic_context" padding_horizontal="0" padding_vertical="0" spacing="1">
+  <div id="left_button_container" class="skin-3 fill" params="use_parent_graphic_context">
+    <ui-itemlist-vertical id="info_buttons" class="skin-3" params="use_parent_graphic_context">
+      <ui-region id="thread_lock" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img name="icon" src="forum_forum_locked" class="skin-3 static-bitmap1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </ui-region>
+      <ui-region id="thread_pin" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img name="icon" src="forum_forum_pinned" class="skin-3 static-bitmap2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </ui-region>
+    </ui-itemlist-vertical>
+  </div>
+  <div id="texts_container" tags="relative(1)" params="use_parent_graphic_context">
+    <ui-region id="header_region" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+      thread subject
+      <span id="header" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Some thread header</span>
+    </ui-region>
+    <ui-html id="details" class="skin-3" params="input_event_processor force_clipping" editable="false" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" selectable="false" spacing="0">By author LongLongLongName 7 days ago, last message by LongLongLongName 30 seconds ago</ui-html>
+  </div>
+  <div id="unread_texts_container" class="skin-3 fill" params="use_parent_graphic_context">
+    <ui-region id="unread_region" class="skin-3" params="input_event_processor use_parent_graphic_context">mm:ss</ui-region>
+    <span id="messages1" class="skin-3 regular text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">100 messages</span>
+    <span id="messages2" class="skin-3 regular text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">12 new</span>
+  </div>
+  <div id="button_container" class="skin-3 fill" params="input_event_processor use_parent_graphic_context">
+    <ui-itemlist-horizontal id="mod_buttons" class="skin-3" params="use_parent_graphic_context">
+      <ui-region id="delete_thread" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img name="icon" src="forum_forum_hide" class="skin-3 static-bitmap3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </ui-region>
+      <ui-region id="report_thread" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <img name="icon" src="forum_forum_report" class="skin-3 static-bitmap4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </ui-region>
+    </ui-itemlist-horizontal>
+  </div>
+</ui-boxsizer>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 10px;
+}
+
+#main_box {
+  width: 600px;
+  height: 40px;
+}
+
+#left_button_container {
+  width: 20px;
+  height: 40px;
+}
+
+#info_buttons {
+  width: 20px;
+  height: 40px;
+}
+
+#thread_lock {
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  top: 1px;
+  width: 13px;
+  height: 18px;
+}
+
+#thread_pin {
+  top: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap2 {
+  left: 3px;
+  top: 2px;
+  width: 13px;
+  height: 15px;
+}
+
+#texts_container {
+  left: 21px;
+  width: 387px;
+  height: 40px;
+  background-color: #eefeff00;
+}
+
+#header_region {
+  width: 280px;
+  height: 17px;
+}
+
+#header {
+  width: 117px;
+  height: 17px;
+}
+
+#details {
+  top: 16px;
+  width: 460px;
+  height: 16px;
+  font-size: 10px;
+}
+
+#unread_texts_container {
+  left: 409px;
+  width: 140px;
+  height: 40px;
+}
+
+#unread_region {
+  width: 140px;
+  height: 40px;
+}
+
+#messages1 {
+  width: 140px;
+  height: 15px;
+}
+
+#messages2 {
+  top: 15px;
+  width: 140px;
+  height: 20px;
+}
+
+#button_container {
+  left: 550px;
+  width: 50px;
+  height: 40px;
+}
+
+#mod_buttons {
+  width: 50px;
+  height: 40px;
+}
+
+#delete_thread {
+  width: 25px;
+  height: 40px;
+  background-color: #de4537ff;
+}
+
+.static-bitmap3 {
+  left: 5px;
+  top: 11px;
+  width: 16px;
+  height: 16px;
+}
+
+#report_thread {
+  left: 25px;
+  width: 25px;
+  height: 40px;
+  background-color: #ff9c65ff;
+}
+
+.static-bitmap4 {
+  left: 4px;
+  top: 12px;
+  width: 17px;
+  height: 15px;
+}
+</style>

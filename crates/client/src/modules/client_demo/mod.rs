@@ -11,6 +11,7 @@ mod club;
 mod earnings;
 mod effects;
 mod floor_plan;
+mod forums;
 mod group_manage;
 mod groups;
 mod habbicons;
