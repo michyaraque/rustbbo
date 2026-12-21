@@ -459,6 +459,10 @@
   --text-style: button_shiny_regular;
 }
 
+.button-shiny-regular-white {
+  --text-style: button_shiny_regular_white;
+}
+
 .button-tab {
   --text-style: button_tab;
 }

@@ -1,18 +1,544 @@
-<ui-window theme="classic" id="groups_info_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${group.window.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
-  <div id="group_cont" params="use_parent_graphic_context"/>
+<ui-window theme="classic" id="groups_info_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${group.window.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <div id="group_cont" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent 0x4000">
+    <ui-itemlist-vertical id="contents" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true">
+      <div id="identity_header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <div id="identity_header_background" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <img id="header_pattern" src="group_groups_details_header_pattern" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" stretched_x="false" stretched_y="false"/>
+        </div>
+        <ui-region id="manage_guild_region" title="${group.manage}" class="skin-3 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+          <img id="settings_icon" src="group_groups_settings_icon" class="skin-3" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-widget id="group_logo" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" badge_image:zoom_x="2" badge_image:zoom_y="2" widget_type="badge_image"/>
+        <ui-itemlist-vertical id="group_heading" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true">
+          <span id="group_name" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">group name</span>
+          <div id="spacing" class="skin-3" params="use_parent_graphic_context"/>
+          <div id="group_type_slot" class="skin-3" params="use_parent_graphic_context">
+            <ui-itemlist-horizontal id="group_type_row" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+              <span id="group_type" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <ui-region id="group_decorate_icon_region" title="${group.memberscandecorate}" params="input_event_processor use_parent_graphic_context" hidden>
+                <img id="group_decorate_icon" src="${image.library.url}guilds/group_decorate_icon.png" params="use_parent_graphic_context"/>
+              </ui-region>
+            </ui-itemlist-horizontal>
+          </div>
+          <ui-itemlist-horizontal id="created_row" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+            <span id="created_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            <ui-region id="owner_profile_region" class="skin-3 dynamic-button">
+              <span id="owner_name" class="skin-3 underline text" tags="#icon" params="reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+            </ui-region>
+          </ui-itemlist-horizontal>
+        </ui-itemlist-vertical>
+      </div>
+      <div id="body" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech 0x4000">
+        <ui-itemlist-vertical id="body_contents" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="14">
+          <span id="group_description" class="skin-3 wrap text-2" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+          <div id="action_row" class="skin-3" params="use_parent_graphic_context">
+            <button id="group_room_link_region" class="skin-5 button-shiny-regular-white" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.detail.homeroom}</button>
+            <button id="invite_friends_link_region" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.invite_friends.title}</button>
+            <ui-container-button id="join_button" class="skin-7 dynamic-button" hidden>
+              <ui-itemlist-horizontal id="join_button_contents" class="skin-3" tags="#icon" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+                <img id="join_button_icon" src="${image.library.url}guilds/grouptype_icon_5.png" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                <span id="join_button_label" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${group.join}</span>
+              </ui-itemlist-horizontal>
+            </ui-container-button>
+            <ui-container-button id="request_membership_button" class="skin-7 dynamic-button" hidden>
+              <ui-itemlist-horizontal id="request_membership_button_contents" class="skin-3" tags="#icon" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+                <img id="request_membership_button_icon" src="${image.library.url}guilds/grouptype_icon_1.png" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                <span id="request_membership_button_label" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${groups.detail.request}</span>
+              </ui-itemlist-horizontal>
+            </ui-container-button>
+            <ui-container-button id="closed_group_button" class="skin-7 dynamic-button" hidden>
+              <ui-itemlist-horizontal id="closed_group_button_contents" class="skin-3" tags="#icon" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+                <img id="closed_group_button_icon" src="${image.library.url}guilds/grouptype_icon_2.png" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                <span id="closed_group_button_label" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${groups.detail.closed}</span>
+              </ui-itemlist-horizontal>
+            </ui-container-button>
+          </div>
+          <ui-itemlist-vertical id="overview" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true">
+            <div id="cards" class="skin-3" params="use_parent_graphic_context">
+              <ui-region id="members_region" class="skin-3">
+                <ui-border id="members_background" class="skin-109" tags="#icon" params="">
+                  <img id="members_region_icon" src="group_groups_small_icon" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                  <span id="members_region_title" class="skin-3 weight-bold wrap text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.detail.members}</span>
+                  <span id="members_region_detail" class="skin-3 wrap text-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+                  <span id="members_region_arrow" class="skin-3 wrap text-4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">›</span>
+                </ui-border>
+              </ui-region>
+              <ui-region id="show_forum_link_region" class="skin-3">
+                <ui-border id="forum_background" class="skin-109" tags="#icon" params="">
+                  <img id="show_forum_link_region_icon" src="forum_forum_small_icon" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                  <span id="show_forum_link_region_title" class="skin-3 weight-bold wrap text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.detail.forum}</span>
+                  <span id="show_forum_link_region_detail" class="skin-3 wrap text-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.detail.discussions}</span>
+                  <span id="show_forum_link_region_arrow" class="skin-3 wrap text-4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">›</span>
+                </ui-border>
+              </ui-region>
+            </div>
+            <ui-region id="pending_members_region" class="skin-3 dynamic-button" hidden>
+              <span id="pending_members_txt" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+              <span id="pending_arrow" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">›</span>
+            </ui-region>
+            <div id="footer" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+              <div id="footer_separator" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+              <img id="role_icon" src="newnavigator_icon_group_owner" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+              <span id="membership_role" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+              <ui-itemlist-horizontal id="footer_actions" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" spacing="12">
+                <ui-region id="leave_button" class="skin-3 dynamic-button" params="resize_to_accommodate_children input_event_processor" hidden>
+                  <span id="leave_group_text" class="skin-3 underline text-5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${group.leave}</span>
+                </ui-region>
+                <ui-region id="delete_guild_region" class="skin-3 dynamic-button" params="resize_to_accommodate_children input_event_processor" hidden>
+                  <span id="delete_group_text" class="skin-3 underline text-5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${group.delete}</span>
+                </ui-region>
+              </ui-itemlist-horizontal>
+            </div>
+          </ui-itemlist-vertical>
+        </ui-itemlist-vertical>
+      </div>
+    </ui-itemlist-vertical>
+  </div>
 </ui-window>
 
 <style>
+.text {
+  font-size: 11px;
+  color: #c3d8df;
+}
+
+.text-2 {
+  font-size: 13px;
+  color: #303b3f;
+}
+
+.text-3 {
+  font-size: 11px;
+  color: #707973;
+}
+
+.text-4 {
+  font-size: 18px;
+  color: #647b7e;
+}
+
+.text-5 {
+  color: #8d4343;
+}
+
 #groups_info_window {
-  width: 363px;
-  height: 268px;
+  width: 430px;
+  height: 308px;
   --color: #418db0ff;
 }
 
 #group_cont {
-  left: 10px;
+  width: 428px;
+  height: 274px;
+}
+
+#contents {
+  width: 428px;
+  height: 274px;
+}
+
+#identity_header {
+  width: 428px;
+  height: 107px;
+  background-color: #486f81ff;
+}
+
+#identity_header_background {
+  left: 2px;
+  top: 2px;
+  width: 424px;
+  height: 103px;
+  background-color: #235061ff;
+}
+
+#header_pattern {
+  width: 424px;
+  height: 103px;
+  opacity: 0.4;
+}
+
+#manage_guild_region {
+  left: 394px;
   top: 10px;
-  width: 343px;
-  height: 214px;
+  width: 24px;
+  height: 24px;
+}
+
+#settings_icon {
+  left: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+}
+
+#group_logo {
+  left: 12px;
+  top: 10px;
+  width: 86px;
+  height: 86px;
+}
+
+#group_heading {
+  left: 112px;
+  top: 13px;
+  width: 280px;
+  height: 75px;
+}
+
+#group_name {
+  width: 280px;
+  height: 26px;
+  min-width: 280px;
+  max-width: 280px;
+  max-height: 120px;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+#spacing {
+  top: 26px;
+  width: 30px;
+  height: 5px;
+}
+
+#group_type_slot {
+  top: 31px;
+  width: 280px;
+  height: 27px;
+}
+
+#group_type_row {
+  width: 4px;
+  height: 18px;
+}
+
+#group_type {
+  width: 4px;
+  height: 4px;
+  color: #c3d8df;
+}
+
+#group_decorate_icon_region {
+  width: 15px;
+  height: 15px;
+}
+
+#group_decorate_icon {
+  width: 15px;
+  height: 15px;
+}
+
+#created_row {
+  top: 58px;
+  width: 9px;
+  height: 17px;
+}
+
+#created_txt {
+  width: 4px;
+  height: 4px;
+}
+
+#owner_profile_region {
+  left: 5px;
+  width: 4px;
+  height: 5px;
+}
+
+#owner_name {
+  width: 4px;
+  height: 4px;
+}
+
+#body {
+  top: 107px;
+  width: 412px;
+  height: 167px;
+}
+
+#body_contents {
+  left: 16px;
+  top: 17px;
+  width: 396px;
+  height: 150px;
+}
+
+#group_description {
+  width: 396px;
+  height: 4px;
+  min-width: 396px;
+  max-width: 396px;
+  max-height: 120px;
+}
+
+#action_row {
+  width: 396px;
+  height: 32px;
+}
+
+#group_room_link_region {
+  width: 191px;
+  height: 32px;
+  min-width: 191px;
+  max-width: 191px;
+  --color: #478c27ff;
+}
+
+#invite_friends_link_region {
+  left: 204px;
+  width: 191px;
+  height: 32px;
+  min-width: 191px;
+  max-width: 191px;
+}
+
+#join_button {
+  left: 204px;
+  width: 192px;
+  height: 32px;
+  min-width: 192px;
+  max-width: 192px;
+}
+
+#join_button_contents {
+  left: 55px;
+  top: 7px;
+  width: 82px;
+  height: 18px;
+}
+
+#join_button_icon {
+  top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#join_button_label {
+  left: 22px;
+  width: 60px;
+  height: 17px;
+}
+
+#request_membership_button {
+  left: 204px;
+  width: 192px;
+  height: 32px;
+  min-width: 192px;
+  max-width: 192px;
+}
+
+#request_membership_button_contents {
+  left: 61px;
+  top: 7px;
+  width: 71px;
+  height: 18px;
+}
+
+#request_membership_button_icon {
+  top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#request_membership_button_label {
+  left: 22px;
+  width: 49px;
+  height: 17px;
+}
+
+#closed_group_button {
+  left: 204px;
+  width: 192px;
+  height: 32px;
+  min-width: 192px;
+  max-width: 192px;
+}
+
+#closed_group_button_contents {
+  left: 65px;
+  top: 7px;
+  width: 63px;
+  height: 18px;
+}
+
+#closed_group_button_icon {
+  top: 1px;
+  width: 16px;
+  height: 16px;
+}
+
+#closed_group_button_label {
+  left: 22px;
+  width: 41px;
+  height: 17px;
+}
+
+#overview {
+  top: 46px;
+  width: 396px;
+  height: 104px;
+}
+
+#cards {
+  width: 396px;
+  height: 58px;
+}
+
+#members_region {
+  width: 192px;
+  height: 48px;
+}
+
+#members_background {
+  width: 192px;
+  height: 48px;
+  --color: #f6f6f0ff;
+}
+
+#members_region_icon {
+  left: 12px;
+  top: 15px;
+  width: 20px;
+  height: 20px;
+}
+
+#members_region_title {
+  left: 40px;
+  top: 7px;
+  width: 131px;
+  height: 18px;
+}
+
+#members_region_detail {
+  left: 40px;
+  top: 25px;
+  width: 134px;
+  height: 16px;
+}
+
+#members_region_arrow {
+  left: 174px;
+  top: 14px;
+  width: 13px;
+  height: 20px;
+}
+
+#show_forum_link_region {
+  left: 204px;
+  width: 192px;
+  height: 48px;
+}
+
+#forum_background {
+  width: 192px;
+  height: 48px;
+  --color: #f6f6f000;
+}
+
+#show_forum_link_region_icon {
+  left: 12px;
+  top: 15px;
+  width: 20px;
+  height: 20px;
+}
+
+#show_forum_link_region_title {
+  left: 40px;
+  top: 7px;
+  width: 131px;
+  height: 18px;
+}
+
+#show_forum_link_region_detail {
+  left: 40px;
+  top: 25px;
+  width: 134px;
+  height: 16px;
+}
+
+#show_forum_link_region_arrow {
+  left: 174px;
+  top: 14px;
+  width: 13px;
+  height: 20px;
+}
+
+#pending_members_region {
+  top: 58px;
+  width: 396px;
+  height: 26px;
+}
+
+#pending_members_txt {
+  top: 2px;
+  width: 360px;
+  height: 20px;
+  color: #397a91;
+}
+
+#pending_arrow {
+  left: 379px;
+  width: 15px;
+  height: 20px;
+  font-size: 18px;
+  color: #397a91;
+}
+
+#footer {
+  top: 58px;
+  width: 396px;
+  height: 46px;
+}
+
+#footer_separator {
+  top: 2px;
+  width: 396px;
+  height: 1px;
+  background-color: #cdd1caff;
+}
+
+#role_icon {
+  top: 16px;
+  width: 18px;
+  height: 18px;
+}
+
+#membership_role {
+  left: 24px;
+  top: 16px;
+  width: 232px;
+  height: 19px;
+  color: #67756c;
+}
+
+#footer_actions {
+  left: 408px;
+  top: 14px;
+  width: -12px;
+  height: 25px;
+}
+
+#leave_button {
+  width: 68px;
+  height: 25px;
+  min-height: 25px;
+}
+
+#leave_group_text {
+  top: 2px;
+  width: 68px;
+  height: 17px;
+}
+
+#delete_guild_region {
+  width: 75px;
+  height: 25px;
+  min-height: 25px;
+}
+
+#delete_group_text {
+  top: 2px;
+  width: 75px;
+  height: 17px;
 }
 </style>

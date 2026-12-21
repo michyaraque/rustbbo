@@ -3,12 +3,12 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::view::{Texts, badge_widget};
-use crate::content::GroupLayouts;
 
-const CONTAINER: &str = "group_cont";
 const DESCRIPTION_PADDING: i32 = 5;
 const LINK_STEP: i32 = 16;
 const GROUP_TYPES: usize = 3;
+const FORUM_LINK_Y: i32 = 137;
+const FORUM_LINK_BELOW_INVITE_Y: i32 = 155;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -20,7 +20,8 @@ pub enum Action {
     Delete,
     Join,
     Leave,
-    ShowGroups,
+    InviteFriends,
+    OwnerProfile,
     BuyFurni,
     Forum,
 }
@@ -36,7 +37,8 @@ pub fn classify(path: &[String]) -> Option<Action> {
             "delete_guild_region" => Action::Delete,
             "join_button" | "request_membership_button" => Action::Join,
             "leave_button" => Action::Leave,
-            "show_groups_link_region" => Action::ShowGroups,
+            "invite_friends_link_region" => Action::InviteFriends,
+            "owner_profile_region" => Action::OwnerProfile,
             "buy_furni_link_region" => Action::BuyFurni,
             "show_forum_link_region" => Action::Forum,
             _ => return None,
@@ -49,15 +51,10 @@ pub struct Permissions {
     pub moderator: bool,
 }
 
-pub fn build(layouts: &GroupLayouts) -> Window {
-    let mut root = layouts.info_window.root.clone();
-    if let Some(container) = root.find_mut(CONTAINER) {
-        container.children = vec![layouts.info.root.clone()];
+impl Permissions {
+    pub fn can_delete(&self, group: &GroupDetails) -> bool {
+        group.is_guild && self.deletion_enabled && (group.is_owner || self.moderator)
     }
-    let mut window = Window::new(root);
-    window.visible = false;
-    window.arrange();
-    window
 }
 
 fn type_slot(kind: GroupType) -> Option<usize> {
@@ -87,7 +84,12 @@ pub fn fill(
         let overflow = list_height.is_some_and(|h| description.rect.h > h);
         window.show("group_description_scrollbar", overflow);
     }
-    window.show("show_forum_link_region", group.has_board);
+    let invite = group.is_guild && (group.is_owner || group.is_admin);
+    window.show("invite_friends_link_region", invite);
+    if let Some(forum) = window.node_mut("show_forum_link_region") {
+        forum.visible = group.has_board;
+        forum.rect.y = if invite { FORUM_LINK_BELOW_INVITE_Y } else { FORUM_LINK_Y };
+    }
     window.show("show_forum_link", group.has_board);
     window.caption("created_txt", texts.with("group.created", &[("date", &group.creation_date), ("owner", &group.owner_name)]));
     window.caption("members_txt", texts.with("group.membercount", &[("totalMembers", &group.total_members.to_string())]));
@@ -118,7 +120,7 @@ pub fn fill(
         region.rect.y = manage_y;
     }
     if let Some(region) = window.node_mut("delete_guild_region") {
-        region.visible = group.is_guild && permissions.deletion_enabled && (group.is_owner || permissions.moderator);
+        region.visible = permissions.can_delete(group);
         region.rect.y = if manage { manage_y + LINK_STEP } else { base };
     }
     window.show("you_are_owner_region", group.is_guild && group.is_owner);

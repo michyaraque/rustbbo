@@ -78,6 +78,13 @@ fn percent_decode(s: &str) -> String {
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'%'
+            && let Some(c) = s.get(i + 1..i + 6).and_then(|code| code.strip_prefix('u')).and_then(|hex| u32::from_str_radix(hex, 16).ok()).and_then(char::from_u32)
+        {
+            out.extend_from_slice(c.encode_utf8(&mut [0; 4]).as_bytes());
+            i += 6;
+            continue;
+        }
+        if bytes[i] == b'%'
             && i + 2 < bytes.len()
             && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
         {
@@ -405,6 +412,12 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn captions_decode_byte_and_unicode_escapes() {
+        assert_eq!(percent_decode("%u203A a%20b%C3%A1 5%"), "\u{203A} a b\u{E1} 5%");
+        assert_eq!(percent_decode("%uZZZZ"), "%uZZZZ");
+    }
 
     #[test]
     fn colorize_recolours_internal_colorize_parts_only() {

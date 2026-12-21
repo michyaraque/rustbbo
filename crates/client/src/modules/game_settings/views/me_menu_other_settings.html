@@ -14,6 +14,10 @@
       <input type="checkbox" id="collapse_avatar_actions_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
       <label id="collapse_avatar_actions_label" class="skin-100 u-regular text" params="use_parent_graphic_context">Click through avatars</label>
     </ui-itemlist-horizontal>
+    <ui-itemlist-horizontal id="ignore_wired_ui_warning" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="5">
+      <input type="checkbox" id="ignore_wired_ui_warning_checkbox" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+      <label class="skin-100 u-regular text label3" params="use_parent_graphic_context">${memenu.settings.other.ignore.wired.ui.warning}</label>
+    </ui-itemlist-horizontal>
     <span id="online_indicator_preference_label" class="skin-100 u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" mouse_wheel_enabled="false">${memenu.settings.other.friend.online.notification.title}</span>
     <select id="online_indicator_preference" params="input_event_processor use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech"/>
     <span id="keyboard_layout_label" class="skin-100 u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" mouse_wheel_enabled="false">${memenu.settings.other.keyboard_layout}</span>
@@ -55,7 +59,7 @@
   left: 10px;
   top: 35px;
   width: 222px;
-  height: 209px;
+  height: 232px;
 }
 
 #ignore_room_invites {
@@ -111,33 +115,51 @@
   height: 17px;
 }
 
-#online_indicator_preference_label {
+#ignore_wired_ui_warning {
   top: 69px;
+  width: 222px;
+  height: 16px;
+}
+
+#ignore_wired_ui_warning_checkbox {
+  top: 1px;
+  width: 15px;
+  height: 15px;
+}
+
+.label3 {
+  left: 20px;
+  width: 202px;
+  height: 17px;
+}
+
+#online_indicator_preference_label {
+  top: 92px;
   width: 222px;
   height: 17px;
 }
 
 #online_indicator_preference {
-  top: 93px;
+  top: 116px;
   width: 222px;
   height: 24px;
 }
 
 #keyboard_layout_label {
-  top: 124px;
+  top: 147px;
   width: 222px;
   height: 17px;
 }
 
 #keyboard_layout {
-  top: 148px;
+  top: 171px;
   width: 222px;
   height: 24px;
 }
 
 #btn_reset_phone_number_collection {
   left: 10px;
-  top: 179px;
+  top: 202px;
   width: 210px;
   height: 30px;
   max-width: 210px;

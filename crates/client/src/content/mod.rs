@@ -25,8 +25,7 @@ use crate::content::help::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, Notif
 use crate::views::{Library, ViewLayouts};
 use serde::Deserialize;
 
-pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/140_classic-js-017c98ab5911/generated";
-const REFERENCE_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/134_classic-js-ed9b3b419657/generated";
+pub const DEFAULT_CLIENT_ASSETS: &str = "https://images.habbo.com/habbo-clients/classic-js/prod/147_classic-js-0922c19fdb53/generated";
 const GROUPS_BUNDLE: &str = "groups-com";
 const ARCHIVE_PREFIX: &str = "habbo-";
 
@@ -434,12 +433,6 @@ impl UiContent {
             Bundle::load(http, root, HELP_BUNDLE)?,
             Bundle::load(http, root, crate::content::layouts::AVATAR_EDITOR_BUNDLE)?,
         ];
-        let reference_groups = if root.starts_with("http") {
-            bundles.push(Bundle::load(http, REFERENCE_CLIENT_ASSETS, GROUPS_BUNDLE)?);
-            Some(bundles.len() - 1)
-        } else {
-            None
-        };
         let Skinning { descriptions, templates, skins } = source.skinning(&bundles[0])?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
         let parse = |bundle: usize, name: &str| source.layout(&bundles[bundle], name, &theme.descriptions, &templates);
@@ -530,10 +523,9 @@ impl UiContent {
             next_timer: parse(8, "NextQuestTimer")?,
         };
         let groups_bundle = bundles.iter().position(|b| b.url("group_info_window").is_some()).unwrap_or_default();
-        let group_info_bundle = reference_groups.unwrap_or(groups_bundle);
         let groups = GroupLayouts {
-            info_window: parse(group_info_bundle, "group_info_window")?,
-            info: parse(group_info_bundle, "group")?,
+            info_window: parse(groups_bundle, "group_info_window")?,
+            info: parse(groups_bundle, "group")?,
             room_info: parse(groups_bundle, "group_room_info")?,
             members_window: parse(groups_bundle, "guild_members_window")?,
             member_entry: parse(groups_bundle, "member_entry")?,
@@ -543,7 +535,7 @@ impl UiContent {
             group_entry: parse(groups_bundle, "group_entry")?,
             no_groups: parse(groups_bundle, "no_groups")?,
         };
-        let group_manage = crate::content::layouts::GroupManageLayouts::load(|name| parse(group_info_bundle, name))?;
+        let group_manage = crate::content::layouts::GroupManageLayouts::load(|name| parse(groups_bundle, name))?;
         let (alert, confirm) = (parse(0, "habbo_window_alert_xml")?, parse(0, "habbo_window_confirm_xml")?);
         let simple_alert = parse(0, "simple_alert_xml")?;
         let unseen_counter = parse(0, "unseen_item_counter_xml")?;

@@ -3,6 +3,7 @@ mod confirm;
 mod details;
 mod images;
 mod members;
+mod overview;
 mod profile;
 mod profile_view;
 mod room_info;
@@ -38,6 +39,7 @@ const MODERATOR: i32 = 5;
 const JOIN_FAIL_CLUB: i32 = 4;
 const LEVEL_ALL: i32 = 0;
 const LEVEL_PENDING: i32 = 2;
+const GUILD_BASE_SEARCH: &str = "groups";
 const ROOM_INFO_ENABLED: &str = "groupRoomInfo.enabled";
 const ROOM_INFO_ATTACH: &str = "groupRoomInfo.attach.enabled";
 const DELETION_ENABLED: &str = "group.deletion.enabled";
@@ -50,7 +52,6 @@ const TRACKING_CATEGORY: &str = "Groups";
 const MANAGER_TRACKING_CATEGORY: &str = "HabboGroups";
 const GROUP_FURNITURE_PAGE: &str = "guild_custom_furni";
 const FORUM_LINK: &str = "groupforum";
-const GUILD_BASE_SEARCH: &str = "groups";
 const LEADERBOARD_LINK: &str = "badge_leaderboard";
 const LEADERBOARD_TOTAL_BADGES: i32 = 0;
 const LEADERBOARD_DEFAULT_RARITY: i32 = -1;
@@ -226,15 +227,14 @@ impl Groups {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let showing = self.details.visible() && self.shown.as_ref().is_some_and(|g| g.group_id == group.group_id);
         if showing || group.open_details {
-            let window = self.details.window.get_or_insert_with(|| details::build(&boot.content.ui.groups));
+            let window = self.details.window.get_or_insert_with(|| overview::build(&boot.content.ui.groups));
             let badge = self.images.asset(ctx, &group.badge_code);
             let permissions = details::Permissions {
                 deletion_enabled: texts.flag(DELETION_ENABLED),
                 moderator: ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
             };
             let ui = &boot.content.ui;
-            let cache = &mut ctx.state.text;
-            details::fill(window, &group, &texts, badge.as_deref(), &permissions, |node| crate::windows::text_height(ui, cache, node));
+            overview::fill(window, &group, &texts, badge.as_deref(), permissions.can_delete(&group));
             crate::windows::autosize(window, ui, &mut ctx.state.text);
             if group.open_details {
                 window.visible = true;
@@ -293,9 +293,12 @@ impl Groups {
                 );
             }
             details::Action::Join => {
-                let window = if in_profile { self.profile.window_mut() } else { self.details.window.as_mut() };
-                if let Some(w) = window {
-                    w.enable("join_button", false);
+                if in_profile {
+                    if let Some(w) = self.profile.window_mut() {
+                        w.enable("join_button", false);
+                    }
+                } else if let Some(w) = self.details.window.as_mut() {
+                    overview::set_joining(w, true);
                 }
                 join(ctx, group.group_id);
                 event_log(ctx, TRACKING_CATEGORY, &group.group_id.to_string(), "join");
@@ -304,7 +307,10 @@ impl Groups {
                 let own = ctx.state.me.as_ref().map_or(0, |m| m.id);
                 self.request_kick(ctx, Kick { group_id: group.group_id, user_id: own, block: false });
             }
-            details::Action::ShowGroups => ctx.emit(Event::NavigatorSearch { code: GUILD_BASE_SEARCH }),
+            details::Action::InviteFriends => log::info!("group invitations are not ported yet"),
+            details::Action::OwnerProfile => ctx.send("GetExtendedProfileByName", |w| {
+                w.str(&group.owner_name);
+            }),
             details::Action::BuyFurni => ctx.emit(Event::OpenCatalogPage(GROUP_FURNITURE_PAGE.into())),
             details::Action::Forum => ctx.emit(Event::ClientLink(format!("{FORUM_LINK}/{}", group.group_id))),
         }
@@ -725,6 +731,9 @@ impl Module<Client> for Groups {
             }
             "GroupJoinFailed" => {
                 let reason = r.int().unwrap_or(0);
+                if let Some(w) = self.details.window.as_mut() {
+                    overview::set_joining(w, false);
+                }
                 if reason == JOIN_FAIL_CLUB {
                     self.show_club_required(ctx, false);
                     return;
