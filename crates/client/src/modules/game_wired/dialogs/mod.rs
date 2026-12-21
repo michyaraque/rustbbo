@@ -21,8 +21,9 @@ use self::cutscene::{Click as CutsceneClick, Cutscene};
 use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
 use self::keyboard::{Click as KeyboardClick, Keyboard};
-use self::safety::SafetyWarning;
-use crate::host::{Client, Ctx, Event, Focus, Frame};
+use self::safety::{SafetyWarning, WarningClick, WarningKind};
+use crate::host::{Client, Ctx, Event, Focus, Frame, OptOut};
+use crate::modules::game_settings::UiFlag;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired_dialogs";
@@ -102,12 +103,26 @@ impl ModuleDef<Client> for WiredDialogs {
 
 impl WiredDialogs {
     fn warn(&mut self, ctx: &mut Ctx) {
-        if self.acknowledged || self.warning.is_some() {
-            return;
+        if !self.acknowledged && self.warning.is_none() && !ctx.state.preferences.has_flag(UiFlag::WiredWarningIgnored) {
+            self.open_warning(ctx, WarningKind::Reminder);
         }
+    }
+
+    fn open_warning(&mut self, ctx: &mut Ctx, kind: WarningKind) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let screen = ctx.state.screen.size();
-        self.warning = Some(SafetyWarning::new(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen));
+        self.warning = Some(SafetyWarning::new(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen, kind));
+    }
+
+    fn click_warning(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(warning) = self.warning.as_ref() else { return };
+        let Some(click) = warning.window.hit(x, y).and_then(|path| warning.clicked(&path)) else { return };
+        match (warning.kind, click) {
+            (WarningKind::Reminder, _) => self.acknowledged = true,
+            (WarningKind::OptOut, WarningClick::Accepted) => ctx.emit(Event::WiredWarningOptOut(OptOut::Accepted)),
+            (WarningKind::OptOut, WarningClick::Cancelled) => {}
+        }
+        self.warning = None;
     }
 
     fn show(&mut self, ctx: &mut Ctx, data: WiredUiConfiguration) {
@@ -176,13 +191,8 @@ impl WiredDialogs {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
-        if let Some(w) = self.warning.as_ref() {
-            if let Some(path) = w.window.hit(x, y)
-                && w.acknowledged(&path)
-            {
-                self.acknowledged = true;
-                self.warning = None;
-            }
+        if self.warning.is_some() {
+            self.click_warning(ctx, x, y);
             return true;
         }
         let Some(&furni) = self.order.iter().rev().find(|f| self.views.get(f).is_some_and(|e| e.window().visible && e.window().accepts(&ctx.state.ui, x, y))) else {
@@ -223,6 +233,13 @@ impl WiredDialogs {
     fn keyboard(&mut self) -> Option<(i32, &mut Keyboard)> {
         self.views.iter_mut().find_map(|(furni, e)| match &mut e.view {
             View::Keyboard(k) if k.window.visible => Some((*furni, k.as_mut())),
+            _ => None,
+        })
+    }
+
+    fn cutscenes(&mut self) -> impl Iterator<Item = &mut Cutscene> {
+        self.views.values_mut().filter_map(|e| match &mut e.view {
+            View::Cutscene(c) if c.window.visible => Some(c.as_mut()),
             _ => None,
         })
     }
@@ -367,6 +384,8 @@ impl Module<Client> for WiredDialogs {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::WiredSafetyWarning => self.warn(ctx),
+            Event::WiredWarningOptOut(OptOut::Ask) => self.open_warning(ctx, WarningKind::OptOut),
+            Event::WiredWarningOptOut(OptOut::Dismiss) => self.warning = self.warning.take().filter(|w| w.kind != WarningKind::OptOut),
             Event::Click { x, y } => {
                 if !self.configuration.click(ctx, x as i32, y as i32) {
                     self.click(ctx, x as i32, y as i32);
@@ -385,6 +404,7 @@ impl Module<Client> for WiredDialogs {
                 if self.configuration.press(ctx, px, py) || self.keyboard_press(ctx, px, py) {
                     return;
                 }
+                self.cutscenes().for_each(Cutscene::press);
                 let dialog = self.order.iter().rev().copied().find(|f| {
                     self.views.get(f).is_some_and(|e| matches!(e.view, View::Dialog(_)) && e.window().visible && e.window().accepts(&ctx.state.ui, px, py))
                 });
@@ -398,6 +418,7 @@ impl Module<Client> for WiredDialogs {
             Event::Release { .. } => {
                 self.drag = None;
                 self.configuration.release();
+                self.cutscenes().for_each(Cutscene::release);
                 if let Some((_, k)) = self.keyboard() {
                     k.release_mouse();
                 }
@@ -412,7 +433,10 @@ impl Module<Client> for WiredDialogs {
                     e.window_mut().origin = (px - dx, py - dy);
                 }
                 for e in self.views.values_mut().filter(|e| e.window().visible) {
-                    e.window_mut().hover(px, py, false);
+                    match &mut e.view {
+                        View::Cutscene(c) => c.hover(px, py),
+                        _ => e.window_mut().hover(px, py, false),
+                    }
                 }
                 if let Some(w) = self.warning.as_mut() {
                     w.window.hover(px, py, false);
@@ -434,8 +458,17 @@ impl Module<Client> for WiredDialogs {
         }
     }
 
-    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.configuration.update(ctx);
+        if let Some(boot) = ctx.state.boot.clone() {
+            if let Some(w) = self.warning.as_mut() {
+                w.update(dt, &boot.gamedata.texts);
+            }
+            let layout = ctx.state.preferences.keyboard_layout;
+            if let Some((_, k)) = self.keyboard() {
+                k.set_layout(&boot.content.ui, layout);
+            }
+        }
         self.keyboard_update(ctx);
         let screen = ctx.state.screen.size();
         if screen != self.screen {

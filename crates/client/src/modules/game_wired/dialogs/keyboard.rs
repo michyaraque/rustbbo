@@ -138,6 +138,14 @@ impl Keyboard {
         self.window.visible = true;
     }
 
+    pub fn set_layout(&mut self, ui: &UiContent, layout: i32) {
+        if self.layout != layout {
+            self.reset();
+            self.layout = layout;
+            self.render(ui);
+        }
+    }
+
     fn place(&mut self, code: i32, x: i32, y: i32, w: i32) {
         if let Some(k) = self.keys.iter_mut().find(|k| k.code == code) {
             k.rect = Rect::new(x, y, w, KEY_HEIGHT);

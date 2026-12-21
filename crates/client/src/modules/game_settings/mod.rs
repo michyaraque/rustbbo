@@ -14,12 +14,12 @@ use ui::window::Window;
 use self::chat::ChatView;
 use self::config::Config;
 use self::menu::Category;
-use self::other::{OtherClick, OtherView, Toggle};
-pub use self::preferences::Preferences;
+use self::other::{KEYBOARD_LAYOUT, OtherClick, OtherView, Toggle};
+pub use self::preferences::{Preferences, UiFlag};
 use self::sound::{SliderDrag, SoundClick, SoundView};
 use crate::windows::dropdown::{DropPopup, Menus};
 use crate::engine::extensions::{Extension, Extensions};
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, OptOut};
 use crate::modules::game_sound::SoundRequest;
 use crate::windows::WindowPainter;
 
@@ -110,7 +110,7 @@ impl Settings {
                 }
             }
             Panel::Chat(view) => save_chat(ctx, &view),
-            Panel::Other(_) => {}
+            Panel::Other(_) => ctx.emit(Event::WiredWarningOptOut(OptOut::Dismiss)),
         }
         self.slider = None;
     }
@@ -127,7 +127,15 @@ impl Settings {
                 }
             }
             Panel::Other(view) => {
-                if view.select(popup.menu, index) {
+                if popup.menu == KEYBOARD_LAYOUT {
+                    if view.select(popup.menu, index) {
+                        let layout = index as i32;
+                        ctx.state.preferences.keyboard_layout = layout;
+                        ctx.send("SetKeyboardLayout", |w| {
+                            w.int(layout);
+                        });
+                    }
+                } else if view.select(popup.menu, index) {
                     let indicator = OnlineIndicator::from_wire(index as i32);
                     ctx.state.preferences.online_indicator = indicator;
                     ctx.send("SetOnlineIndicatorPreference", |w| {
@@ -158,6 +166,7 @@ impl Settings {
             Panel::Other(view) => match view.click(path) {
                 Some(OtherClick::Back) => self.close(ctx, index),
                 Some(OtherClick::Toggle(toggle, on)) => toggled(ctx, toggle, on),
+                Some(OtherClick::ConfirmWarningOptOut) => ctx.emit(Event::WiredWarningOptOut(OptOut::Ask)),
                 Some(OtherClick::ResetPhoneNumber) => ctx.send("ResetPhoneNumberState", |_| {}),
                 None => {}
             },
@@ -214,6 +223,14 @@ fn save_chat(ctx: &mut Ctx, view: &ChatView) {
     }
 }
 
+fn set_ui_flag(ctx: &mut Ctx, flag: UiFlag, on: bool) {
+    if let Some(flags) = ctx.state.preferences.set_flag(flag, on) {
+        ctx.send("SetUIFlags", |w| {
+            w.int(flags);
+        });
+    }
+}
+
 fn toggled(ctx: &mut Ctx, toggle: Toggle, on: bool) {
     let preferences = &mut ctx.state.preferences;
     match toggle {
@@ -228,6 +245,7 @@ fn toggled(ctx: &mut Ctx, toggle: Toggle, on: bool) {
             let wired = preferences.wired.clone();
             ctx.send("WiredSetPreferences", |w| wired.write(w));
         }
+        Toggle::IgnoreWiredWarning => set_ui_flag(ctx, UiFlag::WiredWarningIgnored, on),
         Toggle::CollapseAvatarActions => preferences.avatar_actions_collapsed = on,
         Toggle::DisableCameraFollow => {
             ctx.send("SetRoomCameraPreferences", |w| {
@@ -248,6 +266,14 @@ impl Module<Client> for Settings {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::ToggleSettings => self.visible = !self.visible,
+            Event::WiredWarningOptOut(OptOut::Accepted) => {
+                set_ui_flag(ctx, UiFlag::WiredWarningIgnored, true);
+                for panel in &mut self.panels {
+                    if let Panel::Other(view) = panel {
+                        view.warning_ignored();
+                    }
+                }
+            }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Release { .. } => self.slider = None,

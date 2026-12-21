@@ -2,7 +2,7 @@ use assets::gamedata::Variables;
 use proto::messages::WiredUiConfiguration;
 use ui::layout::Node;
 use ui::skin::State;
-use ui::window::{Context, Window};
+use ui::window::{Context, KEEP_STATE, Window};
 
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
@@ -24,6 +24,38 @@ const BOTTOM_GAP: i32 = 12;
 const PAGE_BUTTON_MAX: i32 = 132;
 const TEMPLATE: &str = "option_template";
 const ROW_PREFIX: &str = "cutscene_option_";
+const PREVIOUS: &str = "previous_page";
+const NEXT: &str = "next_page";
+const CHOICE_PARTS: [&str; 2] = ["choice_face", "choice_rim"];
+const LABEL: &str = "label";
+
+fn is_choice(name: &str) -> bool {
+    name.starts_with(ROW_PREFIX) || name == PREVIOUS || name == NEXT
+}
+
+fn paint_choice(choice: &mut Node, hovering: bool, pressed: bool) {
+    let state = match (hovering, pressed) {
+        (true, true) => State::Pressed,
+        (true, false) => State::Hovering,
+        _ => State::Default,
+    };
+    for part in CHOICE_PARTS {
+        if let Some(node) = choice.find_mut(part) {
+            node.state = state;
+        }
+    }
+    let height = choice.rect.h;
+    if let Some(label) = choice.find_mut(LABEL) {
+        label.rect.y = (height - label.rect.h) / 2 + i32::from(pressed);
+    }
+}
+
+fn keep_choice_states(node: &mut Node) {
+    if CHOICE_PARTS.contains(&&*node.name) {
+        node.tags.push(KEEP_STATE.into());
+    }
+    node.children.iter_mut().for_each(keep_choice_states);
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -50,11 +82,14 @@ pub struct Cutscene {
     pub data: WiredUiConfiguration,
     pub page: usize,
     template: Node,
+    over: Option<String>,
+    held: Option<String>,
 }
 
 impl Cutscene {
     pub fn new(ui: &UiContent) -> Self {
         let mut root = ui.wired_ui.cutscene.root.clone();
+        keep_choice_states(&mut root);
         let template = root.take(TEMPLATE).unwrap_or_default();
         if let Some(options) = root.find_mut("options") {
             options.children = (0..ROWS)
@@ -68,7 +103,7 @@ impl Cutscene {
         }
         let mut window = Window::new(root).in_context(Context::Widgets);
         window.visible = false;
-        Self { window, data: WiredUiConfiguration::default(), page: 0, template }
+        Self { window, data: WiredUiConfiguration::default(), page: 0, template, over: None, held: None }
     }
 
     pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, screen: (i32, i32)) {
@@ -170,7 +205,7 @@ impl Cutscene {
             let number_w = self.window.root.find("page_number").map_or(0, |n| crate::windows::text_width(ui, cache, n));
             let side = PAGE_BUTTON_MAX.min(((options_w - number_w) / 2).max(0));
             let (first_page, last_page) = (self.page == 0, self.page + 1 >= pages);
-            for (name, x, disabled) in [("previous_page", 0, first_page), ("next_page", options_w - side, last_page)] {
+            for (name, x, disabled) in [(PREVIOUS, 0, first_page), (NEXT, options_w - side, last_page)] {
                 if let Some(b) = self.window.root.find_mut(name) {
                     b.rect.x = x;
                     let h = b.rect.h;
@@ -180,6 +215,42 @@ impl Cutscene {
             }
         }
         self.window.arrange();
+        self.held = None;
+        self.over = None;
+        self.refresh_choices();
+    }
+
+    fn refresh_choices(&mut self) {
+        fn walk(node: &mut Node, over: Option<&str>, held: Option<&str>) {
+            if is_choice(&node.name) {
+                let hovering = over == Some(&*node.name) && node.state != State::Disabled;
+                let pressed = hovering && held == Some(&*node.name);
+                paint_choice(node, hovering, pressed);
+                return;
+            }
+            node.children.iter_mut().for_each(|c| walk(c, over, held));
+        }
+        walk(&mut self.window.root, self.over.as_deref(), self.held.as_deref());
+    }
+
+    pub fn hover(&mut self, x: i32, y: i32) {
+        self.window.hover(x, y, false);
+        let over = self.window.hit(x, y).and_then(|path| path.into_iter().rev().find(|name| is_choice(name)));
+        if over != self.over {
+            self.over = over;
+            self.refresh_choices();
+        }
+    }
+
+    pub fn press(&mut self) {
+        self.held = self.over.clone();
+        self.refresh_choices();
+    }
+
+    pub fn release(&mut self) {
+        if self.held.take().is_some() {
+            self.refresh_choices();
+        }
     }
 
     pub fn clicked(&self, path: &[String]) -> Option<Click> {
@@ -189,8 +260,8 @@ impl Cutscene {
             }
             let disabled = |name: &str| self.window.root.find(name).is_some_and(|n| n.state == State::Disabled);
             match p.as_str() {
-                "previous_page" if !disabled("previous_page") => return Some(Click::Previous),
-                "next_page" if !disabled("next_page") => return Some(Click::Next),
+                PREVIOUS if !disabled(PREVIOUS) => return Some(Click::Previous),
+                NEXT if !disabled(NEXT) => return Some(Click::Next),
                 _ => {}
             }
         }
@@ -201,6 +272,25 @@ impl Cutscene {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_choice_shows_its_hover_and_drops_its_label_while_pressed() {
+        let part = |name: &str| Node { name: name.into(), ..Node::default() };
+        let label = Node { name: LABEL.into(), rect: ui::skin::Rect::new(16, 10, 100, 22), ..Node::default() };
+        let mut row = Node {
+            name: format!("{ROW_PREFIX}0").into(),
+            rect: ui::skin::Rect::new(0, 0, 200, 42),
+            children: vec![part(CHOICE_PARTS[0]), part(CHOICE_PARTS[1]), label],
+            ..Node::default()
+        };
+        let look = |row: &Node| (row.children[0].state, row.children[1].state, row.children[2].rect.y);
+        paint_choice(&mut row, true, false);
+        assert_eq!(look(&row), (State::Hovering, State::Hovering, 10));
+        paint_choice(&mut row, true, true);
+        assert_eq!(look(&row), (State::Pressed, State::Pressed, 11));
+        paint_choice(&mut row, false, false);
+        assert_eq!(look(&row), (State::Default, State::Default, 10));
+    }
 
     #[test]
     fn options_page_by_four_only_beyond_five() {

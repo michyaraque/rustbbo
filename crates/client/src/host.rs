@@ -34,6 +34,13 @@ impl Host for Client {
 pub type Ctx<'a> = framework::Ctx<'a, Client>;
 pub type Modules = framework::Modules<Client>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OptOut {
+    Ask,
+    Dismiss,
+    Accepted,
+}
+
 #[derive(Debug, Clone)]
 pub enum Event {
     Connected,
@@ -94,6 +101,7 @@ pub enum Event {
     WiredUserClickHandled(proto::messages::WiredClickUserResponse),
     WiredAchievementsUpdated,
     WiredSafetyWarning,
+    WiredWarningOptOut(OptOut),
     FurnitureLabelSettings { furni_id: i32 },
     AreaHideRequested { furni_id: i32 },
     OpenCatalogOffer { offer_id: i32 },

@@ -3,13 +3,16 @@ use ui::skin::State;
 use ui::window::Window;
 
 use super::config::Config;
-use super::preferences::Preferences;
+use super::preferences::{Preferences, UiFlag};
 use crate::windows::dropdown::{self, Menus};
 
 pub const ONLINE_INDICATOR: &str = "online_indicator_preference";
+pub const KEYBOARD_LAYOUT: &str = "keyboard_layout";
 const OPTIONS: &str = "other_settings_options";
 const BACK: &str = "back_btn";
 const LAYOUT_GAP: i32 = 12;
+const WIRED_WARNING_ROW: &str = "ignore_wired_ui_warning";
+const WIRED_WARNING_ENABLED: &str = "wired.ui.safety.ignore.enabled";
 const CAMERA_ROW: &str = "disable_room_camera_follow";
 const RESET_PHONE: &str = "btn_reset_phone_number_collection";
 const CAMERA_FOLLOW_ENABLED: &str = "room.camera.follow_user";
@@ -27,16 +30,25 @@ const INDICATORS: [(&str, &str); 3] = [
     ("memenu.settings.other.friend.online.notification.2", "Nobody"),
 ];
 
+const KEYBOARD_LAYOUTS: [&str; 3] = ["qwerty", "azerty", "qwertz"];
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Toggle {
     IgnoreRoomInvites,
     DisableWiredWhisper,
     CollapseAvatarActions,
     DisableCameraFollow,
+    IgnoreWiredWarning,
 }
 
 impl Toggle {
-    const ALL: [Toggle; 4] = [Self::IgnoreRoomInvites, Self::DisableWiredWhisper, Self::CollapseAvatarActions, Self::DisableCameraFollow];
+    const ALL: [Toggle; 5] = [
+        Self::IgnoreRoomInvites,
+        Self::DisableWiredWhisper,
+        Self::CollapseAvatarActions,
+        Self::DisableCameraFollow,
+        Self::IgnoreWiredWarning,
+    ];
 
     fn checkbox(self) -> &'static str {
         match self {
@@ -44,6 +56,7 @@ impl Toggle {
             Self::DisableWiredWhisper => "disable_wired_whisper_checkbox",
             Self::CollapseAvatarActions => "collapse_avatar_actions_checkbox",
             Self::DisableCameraFollow => "disable_room_camera_follow_checkbox",
+            Self::IgnoreWiredWarning => "ignore_wired_ui_warning_checkbox",
         }
     }
 
@@ -53,6 +66,7 @@ impl Toggle {
             Self::DisableWiredWhisper => p.wired.whisper_disabled,
             Self::CollapseAvatarActions => p.avatar_actions_collapsed,
             Self::DisableCameraFollow => p.camera_follow_disabled,
+            Self::IgnoreWiredWarning => p.has_flag(UiFlag::WiredWarningIgnored),
         }
     }
 }
@@ -61,6 +75,7 @@ impl Toggle {
 pub enum OtherClick {
     Back,
     Toggle(Toggle, bool),
+    ConfirmWarningOptOut,
     ResetPhoneNumber,
 }
 
@@ -69,7 +84,7 @@ pub struct OtherView {
 }
 
 impl Menus for OtherView {
-    const MENUS: &'static [&'static str] = &[ONLINE_INDICATOR];
+    const MENUS: &'static [&'static str] = &[ONLINE_INDICATOR, KEYBOARD_LAYOUT];
 
     fn window(&self) -> &Window {
         &self.window
@@ -89,12 +104,18 @@ pub fn reset_phone_visible(config: &Config) -> bool {
 impl OtherView {
     pub fn new(template: &Node, config: &Config, preferences: &Preferences) -> Self {
         let mut window = Window::new(template.clone());
-        for toggle in [Toggle::IgnoreRoomInvites, Toggle::DisableWiredWhisper, Toggle::CollapseAvatarActions] {
+        for toggle in [Toggle::IgnoreRoomInvites, Toggle::DisableWiredWhisper, Toggle::CollapseAvatarActions, Toggle::IgnoreWiredWarning] {
             window.select(toggle.checkbox(), toggle.get(preferences));
         }
         window.caption("collapse_avatar_actions_label", config.text("memenu.settings.other.avatar.clickthrough", "Click through avatars"));
         let items = INDICATORS.iter().map(|&(key, fallback)| config.text(key, fallback)).collect();
         dropdown::populate(&mut window, ONLINE_INDICATOR, items, preferences.online_indicator.wire());
+        let layouts = KEYBOARD_LAYOUTS
+            .iter()
+            .map(|name| config.text(&format!("memenu.settings.other.keyboard_layout.{name}"), &name.to_uppercase()))
+            .collect();
+        dropdown::populate(&mut window, KEYBOARD_LAYOUT, layouts, preferences.keyboard_layout);
+        window.show(WIRED_WARNING_ROW, config.flag_unless_unset(WIRED_WARNING_ENABLED));
         let camera = config.flag(CAMERA_FOLLOW_ENABLED);
         window.show(CAMERA_ROW, camera);
         if camera {
@@ -120,6 +141,10 @@ impl OtherView {
         }
     }
 
+    pub fn warning_ignored(&mut self) {
+        self.window.select(Toggle::IgnoreWiredWarning.checkbox(), true);
+    }
+
     pub fn click(&mut self, path: &[String]) -> Option<OtherClick> {
         let last = path.last()?.as_str();
         if last == BACK {
@@ -132,6 +157,9 @@ impl OtherView {
         }
         let toggle = Toggle::ALL.into_iter().find(|t| t.checkbox() == last)?;
         let selected = self.window.root.find(last).is_some_and(|n| n.state == State::Selected);
+        if toggle == Toggle::IgnoreWiredWarning && !selected {
+            return Some(OtherClick::ConfirmWarningOptOut);
+        }
         self.window.select(last, !selected);
         Some(OtherClick::Toggle(toggle, !selected))
     }

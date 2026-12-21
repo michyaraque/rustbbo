@@ -23,6 +23,10 @@ impl<'a> Config<'a> {
         self.variables.get(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"))
     }
 
+    pub fn flag_unless_unset(&self, key: &str) -> bool {
+        self.variables.get(key).is_none() || self.flag(key)
+    }
+
     pub fn integer(&self, key: &str, default: i32) -> i32 {
         self.variables.get(key).and_then(|v| v.trim().parse().ok()).unwrap_or(default)
     }
