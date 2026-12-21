@@ -1,0 +1,92 @@
+<div theme="classic" id="ctlg_club_buy" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="clubBuyWidget" tags="EMBEDDED" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-border class="skin-2 border border1" params="use_parent_graphic_context">
+      <span id="club_header" class="skin-3 u-headline-small" params="on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${catalog.club.buy.header}</span>
+    </ui-border>
+    <ui-border id="club_remaining_bg" class="skin-2 border" params="use_parent_graphic_context relative_vertical_scale_move">
+      <span id="club_remaining" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.club.buy.remaining}</span>
+    </ui-border>
+    <span id="club_info" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.club.buy.info}</span>
+    <ui-icon id="icon_vip" class="skin-18" params="use_parent_graphic_context"/>
+    <ui-itemlist-vertical id="item_list_hc" class="skin-3" tags="own_items_grid" params="use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="4"/>
+    <ui-itemlist-vertical id="item_list_vip" class="skin-3" tags="own_items_grid" params="use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="4"/>
+    <span id="club_link" class="skin-3 underline" params="on_resize_align_center input_event_processor use_parent_graphic_context relative_vertical_scale_move" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.club.buy.link}</span>
+  </div>
+</div>
+
+<style>
+.border {
+  --color: #dfdfdf00;
+}
+
+#ctlg_club_buy {
+  width: 360px;
+  height: 460px;
+  background-color: #ffffff21;
+}
+
+#clubBuyWidget {
+  width: 360px;
+  height: 460px;
+}
+
+.border1 {
+  left: 10px;
+  width: 340px;
+  height: 22px;
+}
+
+#club_header {
+  top: 2px;
+  width: 307px;
+  height: 19px;
+}
+
+#club_remaining_bg {
+  left: 10px;
+  top: 410px;
+  width: 340px;
+  height: 25px;
+}
+
+#club_remaining {
+  left: 6px;
+  top: 5px;
+  width: 151px;
+  height: 17px;
+}
+
+#club_info {
+  left: 7px;
+  top: 30px;
+  width: 307px;
+  height: 17px;
+}
+
+#icon_vip {
+  left: 40px;
+  top: 104px;
+  width: 85px;
+  height: 40px;
+}
+
+#item_list_hc {
+  top: 155px;
+  width: 171px;
+  height: 250px;
+}
+
+#item_list_vip {
+  left: 180px;
+  top: 155px;
+  width: 171px;
+  height: 250px;
+}
+
+#club_link {
+  left: 10px;
+  top: 440px;
+  width: 340px;
+  height: 17px;
+}
+</style>

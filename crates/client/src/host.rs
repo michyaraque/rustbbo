@@ -117,6 +117,8 @@ pub enum Event {
     OpenCatalogOffer { offer_id: i32 },
     OpenBuilderCatalogOffer { offer_id: i32 },
     ToggleBuilderCatalog,
+    ClubChanged,
+    ShowClubBenefits,
     EarningsIndicator(bool),
     ClientLink(String),
     ClientLinkAbove { link: String, anchor: ui::skin::Rect },
@@ -397,6 +399,7 @@ pub struct State {
     pub wired_variable_history: crate::modules::game_wired::varpick::History,
     pub avatar_effects: crate::modules::game_avatar::avatar_effects::AvatarEffects,
     pub builders_club: crate::session::builders_club::BuildersClub,
+    pub club: crate::session::club::Club,
     pub translation: crate::modules::game_chat::translate::engine::Translation,
 }
 

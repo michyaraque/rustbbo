@@ -2,7 +2,7 @@ use proto::messages::{Badge, BadgesFragment, RelationshipStatus, RelationshipSta
 
 use super::room::Sink;
 
-const OWNED: [(&str, i32); 8] = [
+const OWNED: [(&str, i32); 9] = [
     ("ADM", 6),
     ("ACH_Login5", 0),
     ("ACH_RoomEntry3", 0),
@@ -11,6 +11,7 @@ const OWNED: [(&str, i32); 8] = [
     ("ACH_RespectGiven2", 2),
     ("FAN", 3),
     ("UK183", 4),
+    ("ACH_VipHC3", 0),
 ];
 const USER_ID: i32 = 1;
 const PEER_WORN: [&str; 3] = ["ACH_Login5", "FAN", "UK183"];

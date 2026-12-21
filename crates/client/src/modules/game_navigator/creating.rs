@@ -89,10 +89,10 @@ impl Navigator {
                 if let Some(view) = self.create.as_mut()
                     && !view.choose(index, access)
                 {
-                    log::info!("navigator: the club center is not ported yet");
+                    ctx.emit(crate::session::club::open_center());
                 }
             }
-            CreateClick::ClubPromo => log::info!("navigator: the club center is not ported yet"),
+            CreateClick::ClubPromo => ctx.emit(crate::session::club::open_center()),
             CreateClick::Menu(menu) => {
                 let Some(boot) = ctx.state.boot.clone() else { return true };
                 if let Some(view) = self.create.as_ref() {

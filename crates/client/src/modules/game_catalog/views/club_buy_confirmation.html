@@ -1,0 +1,138 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger mouse_dragging_target" title="${catalog.club.buy.confirm}" help_page="habboclub" margin_bottom="3" margin_left="3" margin_right="3" margin_top="36">
+  <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="10">
+    <div class="skin-100 container1" params="resize_to_accommodate_children use_parent_graphic_context">
+      <ui-icon id="icon" class="skin-18" params="use_parent_graphic_context">${catalog.club.buy.confirm}</ui-icon>
+      <ui-itemlist-vertical class="itemlist-vertical2" params="resize_to_accommodate_children use_parent_graphic_context" spacing="3">
+        <span id="subscription_name" class="weight-bold u-regular wrap" params="use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.vip.buy.confirm.product}</span>
+        <span id="end_date" class="u-regular wrap text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.vip.buy.confirm.end_date}</span>
+        <ui-itemlist-horizontal class="itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context">
+          <span class="u-regular text text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.purchase.confirmation.dialog.cost}</span>
+          <div id="purchase_cost_box" params="resize_to_accommodate_children use_parent_graphic_context"/>
+        </ui-itemlist-horizontal>
+      </ui-itemlist-vertical>
+    </div>
+    <div id="disclaimer" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+      <span class="skin-3 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${disclaimer.credit_spending}</span>
+      <input type="checkbox" id="spending_disclaimer" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <div class="skin-100 container2" params="resize_to_accommodate_children use_parent_graphic_context">
+      <button id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${cancel}</button>
+      <ui-button-thick id="select_button" class="skin-5" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children">${catalog.club.buy.subscribe}</ui-button-thick>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.text {
+  font-size: 14px;
+}
+
+.frame1 {
+  left: 20px;
+  top: 29px;
+  width: 369px;
+  height: 210px;
+  --color: #418db000;
+}
+
+.itemlist-vertical1 {
+  width: 362px;
+  height: 161px;
+}
+
+.container1 {
+  width: 354px;
+  height: 97px;
+}
+
+#icon {
+  left: 12px;
+  top: 20px;
+  width: 85px;
+  height: 40px;
+}
+
+.itemlist-vertical2 {
+  left: 109px;
+  top: 10px;
+  width: 245px;
+  height: 87px;
+}
+
+#subscription_name {
+  width: 245px;
+  height: 39px;
+  min-width: 245px;
+  max-width: 245px;
+  font-size: 16px;
+}
+
+#end_date {
+  top: 42px;
+  width: 207px;
+  height: 20px;
+}
+
+.itemlist-horizontal1 {
+  top: 65px;
+  width: 288px;
+  height: 22px;
+}
+
+.text1 {
+  top: 1px;
+  width: 268px;
+  height: 19px;
+}
+
+#purchase_cost_box {
+  left: 268px;
+  width: 20px;
+  height: 22px;
+}
+
+#disclaimer {
+  top: 107px;
+  width: 353px;
+  height: 17px;
+}
+
+.text2 {
+  left: 31px;
+  width: 322px;
+  height: 17px;
+}
+
+#spending_disclaimer {
+  left: 11px;
+  width: 342px;
+  height: 16px;
+}
+
+.container2 {
+  top: 134px;
+  width: 355px;
+  height: 27px;
+}
+
+#cancel_button {
+  left: 9px;
+  width: 120px;
+  height: 27px;
+  min-width: 120px;
+  max-width: 120px;
+  min-height: 27px;
+  max-height: 27px;
+}
+
+#select_button {
+  left: 235px;
+  width: 120px;
+  height: 27px;
+  min-width: 120px;
+  max-width: 120px;
+  min-height: 27px;
+  max-height: 27px;
+  --color: #00aa0000;
+}
+</style>

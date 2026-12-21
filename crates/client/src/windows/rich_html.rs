@@ -1,8 +1,10 @@
 use render::DrawList;
 use ui::html::{Parsed, RunStyle, StyleSheet};
 use ui::layout::Node;
+use ui::paint::Align;
 use ui::rich::{LineMetrics, Measure, RichLayout};
 
+use super::html_texts::line_shift;
 use crate::content::UiContent;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 
@@ -92,6 +94,18 @@ impl RichText {
         let width = width.map(|w| (w - 2.0 * GUTTER).max(1.0));
         let layout = ui::rich::layout(&runs, &base, width, &mut fonts);
         Self { layout, antialias, kerning }
+    }
+
+    pub fn aligned(mut self, align: Align, width: i32) -> Self {
+        let inner = f64::from(width) - 2.0 * GUTTER;
+        for line in &mut self.layout.lines {
+            let end = line.fragments.iter().map(|f| f.x + f.width).fold(0.0, f64::max);
+            let shift = line_shift(align, inner, end);
+            for fragment in &mut line.fragments {
+                fragment.x += shift;
+            }
+        }
+        self
     }
 
     pub fn lines(&self) -> usize {

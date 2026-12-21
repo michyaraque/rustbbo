@@ -192,7 +192,7 @@ impl AvatarEditor {
                 Request::SaveWardrobe { slot, figure, gender } => {
                     ctx.post(&SaveWardrobeOutfit { slot, figure, gender: gender.code().to_string() })
                 }
-                Request::ClubCenter => log::info!("avatar editor: the club center is not ported yet"),
+                Request::ClubCenter => ctx.emit(crate::session::club::open_center()),
                 Request::CatalogPage(page) => ctx.emit(Event::OpenCatalogPage(page)),
                 Request::SelectEffect(kind) => ctx.emit(Event::SelectAvatarEffect(kind)),
             }

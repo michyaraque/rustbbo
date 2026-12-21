@@ -12,6 +12,9 @@ pub enum Extension {
     QuestTracker(u32),
     SeasonalCurrency(i32),
     TargetedOffer,
+    ClubPromotion,
+    ClubQuests,
+    ClubGift,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -27,7 +30,15 @@ impl Listing {
         match self {
             Self::Room => true,
             Self::LandingView => {
-                matches!(extension, Extension::Purse | Extension::Settings | Extension::SeasonalCurrency(_) | Extension::TargetedOffer)
+                matches!(
+                    extension,
+                    Extension::Purse
+                        | Extension::Settings
+                        | Extension::SeasonalCurrency(_)
+                        | Extension::TargetedOffer
+                        | Extension::ClubPromotion
+                        | Extension::ClubQuests
+                )
             }
             Self::Cinematic => matches!(extension, Extension::Purse | Extension::Settings),
         }

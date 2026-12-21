@@ -342,6 +342,17 @@ impl Gamedata {
         Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
     }
 
+    pub fn furni_icon_url(&self, kind: &FurniType) -> Option<String> {
+        let template = self.variables.get("flash.dynamic.icon.download.name.template")?;
+        let param = kind.classname.split_once('*').map_or_else(String::new, |(_, color)| format!("_{color}"));
+        let base = base_class(&kind.classname);
+        let name = template
+            .replacen("%typeid%", base, 1)
+            .replacen("%revision%", &self.furnidata.revision(base).to_string(), 1)
+            .replacen("%param%", &param, 1);
+        Some(crate::fetch::absolute(&format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
+    }
+
     pub fn pet_url(&self, name: &str) -> Option<String> {
         pets::pet_url(&self.variables, name).map(hab)
     }
@@ -454,7 +465,7 @@ mod tests {
         assert_eq!(color_index("chair_norja*2"), 2);
         let g = Gamedata {
             variables: Variables::parse(
-                "flash.dynamic.download.url=//images.habbo.com/dcr/hof_furni/\nflash.dynamic.download.name.template=%revision%/%typeid%.swf\nflash.client.url=https://images.habbo.com/gordon/X/\nflash.dynamic.avatar.download.url=${flash.client.url}\nflash.dynamic.avatar.download.name.template=%libname%.swf",
+                "flash.dynamic.download.url=//images.habbo.com/dcr/hof_furni/\nflash.dynamic.download.name.template=%revision%/%typeid%.swf\nflash.dynamic.icon.download.name.template=%revision%/%typeid%%param%_icon.png\nflash.client.url=https://images.habbo.com/gordon/X/\nflash.dynamic.avatar.download.url=${flash.client.url}\nflash.dynamic.avatar.download.name.template=%libname%.swf",
             ),
             texts: Variables::default(),
             furnidata: fd,
@@ -465,6 +476,9 @@ mod tests {
         assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
         aliases.set("chair_norja", "chair_norja_v2");
         assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_v2.hab");
+        let icon = |id: i32| g.furni_icon_url(g.furnidata.floor(id).unwrap()).unwrap();
+        assert_eq!(icon(31), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_2_icon.png");
+        assert_eq!(icon(30), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_icon.png");
         assert_eq!(g.figure_url("hh_human_body", "1").unwrap(), "https://images.habbo.com/gordon/X/hh_human_body.hab");
     }
 }

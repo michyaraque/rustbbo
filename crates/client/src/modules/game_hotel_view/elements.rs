@@ -1,9 +1,10 @@
 use ui::layout::Node;
 
 use super::config::parse_int;
+use crate::session::club::CENTER_LINK;
 use super::kit::{Action, Kit, position_after_and_stretch};
 
-const UNPORTED: [&str; 20] = [
+const UNPORTED: [&str; 19] = [
     "promotedroombutton",
     "gotoroombutton",
     "requestbadgebutton",
@@ -22,7 +23,6 @@ const UNPORTED: [&str; 20] = [
     "concurrentusersmeter",
     "concurrentusersinfo",
     "dailyquest",
-    "buyvipbutton",
     "communitygoalscore",
 ];
 
@@ -36,6 +36,7 @@ enum Kind {
     CatalogButton,
     Link,
     InternalLinkButton,
+    BuyVipButton,
 }
 
 impl Kind {
@@ -49,6 +50,7 @@ impl Kind {
             "catalogbutton" => Self::CatalogButton,
             "link" => Self::Link,
             "internallinkbutton" => Self::InternalLinkButton,
+            "buyvipbutton" => Self::BuyVipButton,
             _ => return None,
         })
     }
@@ -146,6 +148,7 @@ pub fn build(kit: &mut Kit, entry: &str, wide: bool, pane: i32) -> Outcome {
             let action = (!target.is_empty()).then(|| Action::ClientLink(target.to_string()));
             listed(button(kit, &params, action))
         }
+        Kind::BuyVipButton => listed(button(kit, &params, Some(Action::ClientLink(CENTER_LINK.into())))),
         Kind::Link => listed(link(kit, &params)),
     }
 }

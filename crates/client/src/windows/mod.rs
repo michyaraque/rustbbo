@@ -1,6 +1,8 @@
+pub mod dialog;
 pub mod dropdown;
 pub mod editing;
 pub mod field_errors;
+pub mod html_texts;
 pub mod modal;
 pub mod placeholders;
 pub mod rich_html;

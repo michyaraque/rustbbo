@@ -152,7 +152,7 @@ fn serve(
                         w.bool(false).str("").int(1).int(3);
                     })?;
                     out.send("UserRights", |w| {
-                        w.int(2).int(1).bool(false);
+                        w.int(catalog.club.level()).int(1).bool(false);
                     })?;
                     out.send("NavigatorSettings", |w| {
                         w.int(1).int(landing.room_to_enter());
@@ -173,6 +173,7 @@ fn serve(
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 super::variable_leaderboard::REQUEST => super::variable_leaderboard::handle(&mut out, &mut r, room.overlays)?,
                 name if earnings::HANDLED.contains(&name) => earnings.handle(&mut out, name, &mut r)?,
+                name if super::club::HANDLED.contains(&name) => catalog.club.handle(&mut out, &mut room, name, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
@@ -400,7 +401,7 @@ fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? {
+                    if !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

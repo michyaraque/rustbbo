@@ -369,7 +369,7 @@ impl AvatarMenu {
         }
         let vip = ctx.state.me.as_ref().is_some_and(|m| m.has_vip());
         if view::shows_vip_icon(window, button) && !vip {
-            ctx.emit(Event::ClientLink(own::CLUB_CENTER_LINK.into()));
+            ctx.emit(crate::session::club::open_center());
             return;
         }
         if button == WIRED_INSPECT {

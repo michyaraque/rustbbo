@@ -1,0 +1,329 @@
+<ui-window theme="classic" id="hc_center" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${generic.hccenter}" help_page="habboclub" margin_bottom="-10" margin_left="0" margin_right="0" margin_top="32">
+  <ui-itemlist class="skin-3 itemlist1" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true">
+    <div class="skin-3 container1" params="use_parent_graphic_context">
+      <img id="coverpic" src="hc_center_hc_center_cover" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="14">
+        <ui-button-thick id="btn_buy" class="skin-6 button-shiny-bold button-thick" params="on_resize_align_middle input_event_processor expand_to_accommodate_children">${hccenter.btn.buy}</ui-button-thick>
+        <ui-button-thick id="btn_earn" class="skin-5 button-shiny-bold button-thick-2" params="on_resize_align_middle input_event_processor expand_to_accommodate_children">${hccenter.btn.earn}</ui-button-thick>
+      </ui-itemlist-horizontal>
+    </div>
+    <div id="basic" class="skin-3" params="use_parent_graphic_context">
+      <div id="hc_badge_container" class="skin-3" params="use_parent_graphic_context">
+        <canvas id="hc_badge" class="skin-3" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      </div>
+      <ui-itemgrid-vertical class="skin-3 itemgrid-vertical1" params="use_parent_graphic_context" scale_to_fit_items="true">
+        <ui-html id="status_title" class="skin-3 u-bold" editable="false" leading="0" selectable="false" spacing="0"/>
+        <ui-html id="status_info" class="skin-3 wrap" editable="false" leading="0" multiline="true" selectable="false" spacing="0"/>
+      </ui-itemgrid-vertical>
+    </div>
+    <ui-itemlist class="skin-3 itemlist2" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+      <div id="special_content" class="skin-3" params="use_parent_graphic_context">
+        <ui-border class="skin-3 border1" params="use_parent_graphic_context">
+          <span id="special_title" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${hccenter.special.title}</span>
+          <span id="special_info" class="skin-3 wrap text-2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${hccenter.special.info}</span>
+          <a id="special_infolink" class="skin-3 underline wrap text-2" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${hccenter.special.infolink}</a>
+        </ui-border>
+      </div>
+      <ui-border id="gift_content" class="skin-3 button-thick" params="use_parent_graphic_context">
+        <span id="gift_title" class="skin-3 u-bold text" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${hccenter.gift.title}</span>
+        <ui-html id="gift_info" class="skin-3 wrap text-2" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${hccenter.gift.info}</ui-html>
+        <ui-button-thick id="btn_gift" class="skin-5 button-shiny-bold button-thick-2" params="on_resize_align_middle input_event_processor expand_to_accommodate_children on_resize_align_right">${hccenter.btn.gifts.view}</ui-button-thick>
+      </ui-border>
+    </ui-itemlist>
+    <div id="footer" class="skin-3" params="use_parent_graphic_context">
+      <span id="general_title" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${hccenter.general.title}</span>
+      <ui-html id="general_info" class="skin-3 wrap" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${hccenter.general.info}</ui-html>
+      <a id="general_infolink" class="skin-3 underline wrap link" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${hccenter.general.infolink}</a>
+      <img id="hc_center_illustration" src="hc_center_hc_center_illustration" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </div>
+  </ui-itemlist>
+  <ui-widget id="avatar" class="skin-100" params="use_parent_graphic_context" room_previewer:offsety="-30" room_previewer:zoom="2" widget_type="room_previewer"/>
+  <div id="special_content_postit" class="skin-3" params="use_parent_graphic_context">
+    <img id="hc_postit_bg" src="hc_center_hc_postit_bg" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    <span id="special_time_title" class="skin-3 u-bold text-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${hccenter.special.time.title}</span>
+    <ui-html id="special_time_content" class="skin-3 text-3" editable="false" leading="0" selectable="false" spacing="0"/>
+    <span id="special_amount_title" class="skin-3 u-bold text-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${hccenter.special.amount.title}</span>
+    <ui-html id="special_amount_content" class="skin-3 text-3" editable="false" leading="0" selectable="false" spacing="0"/>
+    <a id="special_breakdown_link" class="skin-3 underline wrap link" params="input_event_processor on_resize_align_right" auto_size="right" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${hccenter.breakdown.infolink}</a>
+    <img id="special_time_icon" src="hc_center_hc_center_timer" class="skin-3" params="use_parent_graphic_context"/>
+    <img id="special_amount_icon" src="hc_center_icon_credits" class="skin-3" params="use_parent_graphic_context"/>
+  </div>
+</ui-window>
+
+<style>
+.button-thick {
+  --color: #54c32e00;
+}
+
+.button-thick-2 {
+  --color: #3399cc00;
+}
+
+.text {
+  font-size: 16px;
+  color: #ffffff;
+}
+
+.text-2 {
+  color: #ffffff;
+}
+
+.link {
+  color: #4a8eb1;
+}
+
+.text-3 {
+  font-size: 16px;
+  color: #683203;
+}
+
+#hc_center {
+  left: 58px;
+  top: 47px;
+  width: 460px;
+  height: 597px;
+  --color: #418db0ff;
+}
+
+.itemlist1 {
+  width: 460px;
+  height: 559px;
+}
+
+.container1 {
+  width: 459px;
+  height: 137px;
+}
+
+#coverpic {
+  top: 1px;
+  width: 459px;
+  height: 137px;
+}
+
+.itemlist-horizontal1 {
+  left: 21px;
+  top: 85px;
+  width: 261px;
+  height: 33px;
+}
+
+#btn_buy {
+  top: -2px;
+  width: 121px;
+  height: 33px;
+}
+
+#btn_earn {
+  left: 135px;
+  top: -2px;
+  width: 126px;
+  height: 33px;
+}
+
+#basic {
+  top: 137px;
+  width: 460px;
+  height: 75px;
+}
+
+#hc_badge_container {
+  left: 19px;
+  top: 11px;
+  width: 50px;
+  height: 50px;
+}
+
+#hc_badge {
+  width: 50px;
+  height: 50px;
+}
+
+.itemgrid-vertical1 {
+  left: 72px;
+  top: 7px;
+  width: 360px;
+  height: 62px;
+}
+
+#status_title {
+  width: 290px;
+  height: 16px;
+}
+
+#status_info {
+  top: 16px;
+  width: 285px;
+  height: 45px;
+}
+
+.itemlist2 {
+  left: 20px;
+  top: 212px;
+  width: 420px;
+  height: 208px;
+}
+
+#special_content {
+  width: 420px;
+  height: 134px;
+}
+
+.border1 {
+  width: 412px;
+  height: 128px;
+  --color: #53a3cb00;
+}
+
+#special_title {
+  left: 16px;
+  top: 16px;
+  width: 180px;
+  height: 22px;
+}
+
+#special_info {
+  left: 16px;
+  top: 36px;
+  width: 180px;
+  height: 56px;
+}
+
+#special_infolink {
+  left: 16px;
+  top: 100px;
+  width: 190px;
+  height: 19px;
+}
+
+#gift_content {
+  top: 134px;
+  width: 412px;
+  height: 74px;
+}
+
+#gift_title {
+  left: 16px;
+  top: 16px;
+  width: 250px;
+  height: 22px;
+}
+
+#gift_info {
+  left: 16px;
+  top: 36px;
+  width: 250px;
+  height: 32px;
+}
+
+#btn_gift {
+  left: 233px;
+  top: 22px;
+  width: 154px;
+  height: 33px;
+}
+
+#footer {
+  top: 420px;
+  width: 460px;
+  height: 139px;
+}
+
+#general_title {
+  left: 36px;
+  top: 6px;
+  width: 190px;
+  height: 22px;
+  font-size: 16px;
+  color: #4a8eb1;
+}
+
+#general_info {
+  left: 36px;
+  top: 28px;
+  width: 174px;
+  height: 97px;
+}
+
+#general_infolink {
+  left: 36px;
+  top: 118px;
+  width: 174px;
+  height: 26px;
+}
+
+#hc_center_illustration {
+  left: 256px;
+  top: 10px;
+  width: 200px;
+  height: 130px;
+}
+
+#avatar {
+  left: 360px;
+  top: 14px;
+  width: 90px;
+  height: 130px;
+}
+
+#special_content_postit {
+  left: 218px;
+  top: 204px;
+  width: 222px;
+  height: 150px;
+}
+
+#hc_postit_bg {
+  width: 222px;
+  height: 150px;
+}
+
+#special_time_title {
+  left: 13px;
+  top: 16px;
+  width: 190px;
+  height: 22px;
+}
+
+#special_time_content {
+  left: 47px;
+  top: 41px;
+  width: 153px;
+  height: 22px;
+}
+
+#special_amount_title {
+  left: 13px;
+  top: 68px;
+  width: 190px;
+  height: 22px;
+}
+
+#special_amount_content {
+  left: 47px;
+  top: 95px;
+  width: 153px;
+  height: 22px;
+}
+
+#special_breakdown_link {
+  left: 17px;
+  top: 120px;
+  width: 190px;
+  height: 17px;
+}
+
+#special_time_icon {
+  left: 7px;
+  top: 41px;
+  width: 24px;
+  height: 24px;
+}
+
+#special_amount_icon {
+  left: 17px;
+  top: 94px;
+  width: 24px;
+  height: 24px;
+}
+</style>

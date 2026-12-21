@@ -1,0 +1,47 @@
+<ui-border theme="classic" class="absolute skin-2 border border1" params="use_parent_graphic_context">
+  <ui-border class="skin-2 border2" params="use_parent_graphic_context"/>
+  <ui-border class="skin-2 border border3" params="use_parent_graphic_context">
+    <span id="item_header" class="skin-3" params="on_resize_align_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.club.info.header}</span>
+  </ui-border>
+  <span id="info_content" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.club.info.content}</span>
+</ui-border>
+
+<style>
+.border {
+  --color: #9b944800;
+}
+
+.border1 {
+  width: 151px;
+  height: 139px;
+}
+
+.border2 {
+  left: 1px;
+  top: 1px;
+  width: 149px;
+  height: 137px;
+  --color: #ebeada00;
+}
+
+.border3 {
+  left: 5px;
+  top: 5px;
+  width: 141px;
+  height: 25px;
+}
+
+#item_header {
+  top: 5px;
+  width: 141px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#info_content {
+  left: 9px;
+  top: 44px;
+  width: 134px;
+  height: 30px;
+}
+</style>

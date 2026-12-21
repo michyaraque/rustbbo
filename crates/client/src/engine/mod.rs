@@ -115,6 +115,7 @@ impl Engine {
             wired_variable_history: Default::default(),
             avatar_effects: Default::default(),
             builders_club: Default::default(),
+            club: Default::default(),
             translation: Default::default(),
         };
         let mut modules = Modules::new();

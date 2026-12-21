@@ -143,6 +143,7 @@ pub struct RowView {
 
 pub struct OfferCard {
     pub price: Price,
+    pub club_level: i32,
     pub selected: bool,
 }
 

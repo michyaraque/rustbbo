@@ -1,4 +1,5 @@
-use assets::gamedata::color_index;
+use assets::gamedata::{Gamedata, color_index};
+use proto::messages::ClubOffer;
 
 use ui::skin::State;
 
@@ -10,7 +11,10 @@ use super::product::alert;
 use super::product::{furni_of, product_name};
 use super::view::{Click, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
+use super::club::Request;
+use super::mode::CatalogType;
 use crate::session::activity_points::CurrencyIcons;
+use crate::session::club::open_center;
 
 const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
@@ -18,10 +22,19 @@ use crate::host::{AlertKind, Ctx, Focus};
 
 const LAYOUT_CONTAINER: &str = "layoutContainer";
 
+fn turn_into_gifting(gamedata: &Gamedata, confirmation: &mut Confirmation) {
+    let local = |key: &str| gamedata.texts.get(key).unwrap_or_default();
+    confirmation.turn_into_gifting(&local(GIFT_BUTTON), &local(GIFT_TITLE));
+}
+
 impl Catalog {
     pub(super) fn buy(&mut self, ctx: &mut Ctx, gift: bool) {
         let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.clone()) else { return };
         let Some(offer) = page.offers.get(index) else { return };
+        if offer.club_level > ctx.state.me.as_ref().map_or(0, |m| m.club_level) {
+            ctx.emit(open_center());
+            return;
+        }
         if let Some(problem) = self.room_ads.missing(offer.id) {
             ctx.emit(alert(AlertKind::Alert, "${roomad.error.title}", problem));
             return;
@@ -49,12 +62,34 @@ impl Catalog {
             screen,
         );
         if gift {
-            let texts = &boot.gamedata.texts;
-            let local = |key: &str| texts.get(key).unwrap_or_default();
-            confirmation.turn_into_gifting(&local(GIFT_BUTTON), &local(GIFT_TITLE));
+            turn_into_gifting(&boot.gamedata, &mut confirmation);
         }
         self.confirmation = Some(confirmation);
     }
+
+    fn gift_club_offer(&mut self, ctx: &mut Ctx, offer: &ClubOffer) {
+        let (Some(page), Some(boot)) = (self.page.as_ref(), ctx.state.boot.clone()) else { return };
+        let purchase = Purchase {
+            page_id: page.page_id,
+            offer_id: offer.id,
+            extra: String::new(),
+            quantity: 1,
+            class: String::new(),
+            color: 0,
+        };
+        let mut confirmation = Confirmation::new(
+            &boot.content.ui.catalog,
+            purchase,
+            &offer.product_code,
+            Price { credits: offer.credits, points: offer.points, points_type: offer.points_type },
+            None,
+            &CurrencyIcons::new(boot.gamedata.clone()),
+            ctx.state.screen.size(),
+        );
+        turn_into_gifting(&boot.gamedata, &mut confirmation);
+        self.confirmation = Some(confirmation);
+    }
+
     pub(super) fn answer(&mut self, ctx: &mut Ctx, answer: Answer) {
         let Some(confirmation) = self.confirmation.as_mut() else { return };
         match answer {
@@ -86,7 +121,7 @@ impl Catalog {
             }
             return;
         }
-        if self.market.press(ctx, x, y) {
+        if self.club.press(ctx, x, y) || self.market.press(ctx, x, y) {
             return;
         }
         let Some(view) = self.view.as_ref().filter(|_| self.visible) else { return };
@@ -123,6 +158,11 @@ impl Catalog {
             }
             return;
         }
+        let club_window = self.view.as_mut().filter(|_| self.mode == CatalogType::Normal).map(|v| &mut v.window);
+        if self.club.click_overlay(ctx, x, y, club_window) {
+            self.dirty = true;
+            return;
+        }
         if let Some(view) = self.view.as_mut() {
             let handled = self.market.click_overlay(ctx, x, y, &mut view.window);
             self.dirty |= std::mem::take(&mut self.market.changed);
@@ -148,6 +188,14 @@ impl Catalog {
             && self.market.click(ctx, &mut view.window, &path)
         {
             self.dirty |= std::mem::take(&mut self.market.changed);
+            return;
+        }
+        if self.mode == CatalogType::Normal
+            && let Some(request) = self.club.click(ctx, &view.window, x, y)
+        {
+            if let Request::Gift(offer) = request {
+                self.gift_club_offer(ctx, &offer);
+            }
             return;
         }
         let Some(view) = self.view.as_ref() else { return };
@@ -200,6 +248,7 @@ impl Catalog {
             c.window.hover(x, y, false);
         }
         self.market.hover(x, y);
+        self.club.hover(x, y);
         self.room_ads.hover(x, y);
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if let Some((dx, dy)) = self.drag {

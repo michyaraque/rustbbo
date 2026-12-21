@@ -3,6 +3,7 @@ mod browse;
 mod builder;
 pub mod builders_club;
 mod bundle;
+mod club;
 mod confirm;
 pub mod earnings;
 mod gift;
@@ -35,12 +36,13 @@ use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
 use self::gift::GiftDialog;
 use self::mode::{CatalogType, Requested};
-use self::product::{alert, furni_of, is_badge, is_wall, not_enough, product_furni};
+use self::product::{alert, furni_of, is_badge, is_wall, product_furni};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
 use crate::session::activity_points::CurrencyIcons;
+use crate::session::wallet::not_enough;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::scene::preview::{Placement, RoomPreview, Subject};
@@ -106,6 +108,7 @@ pub struct Catalog {
     trophy_image: Vec<Quad>,
     market: market::Market,
     room_ads: room_ad::RoomAds,
+    club: club::ClubPages,
     mode: CatalogType,
     parked: Box<mode::Pane>,
     placement: crate::scene::placement::PlacementSession,
@@ -145,6 +148,8 @@ impl ModuleDef<Client> for Catalog {
             "PrivateMarketplaceOffersSent",
             "PrivateMarketplaceBuyOfferResult",
             "PrivateMarketplaceCancelOffersResult",
+            "ClubOffers",
+            "ClubGiftInfo",
         ]);
 }
 
@@ -202,7 +207,7 @@ impl Catalog {
             self.images.oriented(&mut ctx.state.assets, gamedata, look, TROPHY_DIRECTION, center, &mut self.trophy_image);
         }
         self.product_image.clear();
-        if let Some(c) = self.confirmation.as_ref()
+        if let Some(c) = self.confirmation.as_ref().filter(|c| !c.purchase.class.is_empty())
             && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
         {
             let p = &c.purchase;
@@ -252,6 +257,7 @@ impl Catalog {
         self.draw_gift_images(ctx);
         if let Some(view) = self.view.as_ref().filter(|_| self.mode == CatalogType::Normal) {
             self.market.prepare(ctx, &view.window);
+            self.club.prepare(ctx, &view.window);
         }
         let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)).map(|f| f.text.clone());
         if let Some(view) = self.view.as_mut() {
@@ -276,8 +282,12 @@ impl Catalog {
             slots.push((CANVAS, &self.canvas));
             slots.push((TEASER, &self.trophy_image));
             slots.extend(self.market.slots());
+            let club = &mut self.club;
+            let texts: &[Quad] = if self.mode == CatalogType::Normal { club.html.quads(&view.window, &mut state.text) } else { &[] };
+            slots.extend(club.icons.slots());
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
+                .with_content(texts)
                 .window(&mut view.window, &mut state.ui);
             if let Some(popup) = self.room_ads.popup_mut() {
                 WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
@@ -410,6 +420,14 @@ impl Module<Client> for Catalog {
                 }
                 self.dirty |= std::mem::take(&mut self.market.changed);
             }
+            name if club::PACKETS.contains(&name) => {
+                self.club.packet(ctx, name, r);
+                self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+                    if let Some(view) = c.view.as_mut() {
+                        c.dirty |= c.club.received(ctx, name, &mut view.window);
+                    }
+                });
+            }
             "CatalogPublished" => {
                 for mode in [CatalogType::Normal, CatalogType::Builder] {
                     let mut reopen = false;
@@ -490,6 +508,7 @@ impl Module<Client> for Catalog {
             }
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Release { .. } => {
+                self.club.release();
                 self.drag = None;
                 self.grabbed = None;
             }
@@ -514,7 +533,7 @@ impl Module<Client> for Catalog {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let open = self.visible || self.other_visible();
-        if !open && self.confirmation.is_none() && self.gift.is_none() && !self.market.has_overlays() {
+        if !open && self.confirmation.is_none() && self.gift.is_none() && !self.market.has_overlays() && !self.club.has_overlays() {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -525,6 +544,7 @@ impl Module<Client> for Catalog {
         }
         self.draw_window(ctx, frame);
         self.market.draw_overlays(ctx, frame);
+        self.club.draw_overlays(ctx, frame);
         let state = &mut *ctx.state;
         if let Some(c) = self.confirmation.as_mut() {
             crate::windows::autosize(&mut c.window, ui, &mut state.text);
