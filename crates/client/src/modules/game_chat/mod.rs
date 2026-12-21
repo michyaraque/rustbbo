@@ -401,6 +401,7 @@ impl Module<Client> for Chat {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let ctx_now = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
+        let shown = state.cinematic.shows_chat();
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else { return };
         let skins = &boot.content.chat;
         let mut painter = bubble::BubblePainter {
@@ -495,6 +496,9 @@ impl Module<Client> for Chat {
         }
         self.targets.clear();
         self.toggles.clear();
+        if !shown {
+            return;
+        }
         for slot in self.stage.slots() {
             let Some(shown) = slot.payload.as_ref().filter(|_| slot.motion.visible) else { continue };
             let unit = state.units.get(shown.index);

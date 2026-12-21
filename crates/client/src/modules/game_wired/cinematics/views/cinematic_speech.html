@@ -1,0 +1,80 @@
+<ui-region theme="classic" id="cinematic_speech" class="absolute">
+  <ui-display-object-wrapper id="frame" params=""/>
+  <span id="speaker_name" class="skin-3 weight-bold nowrap" params="bound_to_parent_rect"/>
+  <div id="portrait" params="">
+    <ui-widget id="avatar" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" hidden avatar_image:cropped="true" avatar_image:only_head="true" widget_type="avatar_image"/>
+    <ui-widget id="pet" class="skin-3" params="use_parent_graphic_context" hidden pet_image:scale="32" pet_image:shrink_on_overflow="true" widget_type="pet_image"/>
+    <canvas id="furni" params="use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <span id="speech_text" class="skin-3 wrap" params="" leading="3" mouse_wheel_enabled="false" multiline="true"/>
+  <ui-region id="next" params="input_event_processor use_parent_graphic_context" hidden>
+    <span id="next_text" class="skin-3 underline nowrap" params="bound_to_parent_rect" text_align="right">${cinematic.speech.next}</span>
+  </ui-region>
+</ui-region>
+
+<style>
+#cinematic_speech {
+  width: 420px;
+  height: 150px;
+}
+
+#frame {
+  width: 420px;
+  height: 150px;
+}
+
+#speaker_name {
+  left: 22px;
+  top: 3px;
+  width: 370px;
+  height: 24px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#portrait {
+  left: 16px;
+  top: 40px;
+  width: 56px;
+  height: 56px;
+}
+
+#avatar {
+  width: 56px;
+  height: 56px;
+}
+
+#pet {
+  width: 56px;
+  height: 56px;
+}
+
+#furni {
+  width: 56px;
+  height: 56px;
+}
+
+#speech_text {
+  left: 88px;
+  top: 38px;
+  width: 310px;
+  height: 78px;
+  font-size: 20px;
+  color: #24282c;
+}
+
+#next {
+  left: 338px;
+  top: 112px;
+  width: 60px;
+  height: 26px;
+}
+
+#next_text {
+  top: 2px;
+  width: 60px;
+  height: 22px;
+  font-size: 16px;
+  color: #24282c;
+}
+</style>

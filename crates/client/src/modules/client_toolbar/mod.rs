@@ -13,6 +13,7 @@ use proto::wire::Reader;
 use render::Quad;
 
 use self::bar::{BarState, BottomBar, Features};
+use crate::engine::extensions::Listing;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::session::unseen::UnseenCategory;
@@ -161,7 +162,11 @@ impl Module<Client> for Toolbar {
         let state = &mut *ctx.state;
         let (Some(bar), Some(boot)) = (self.bar.as_mut(), state.boot.as_ref()) else { return };
         bar.place(state.screen.width as i32, state.screen.height as i32);
-        state.extensions.set_landing_view(state.room.is_none());
+        state.extensions.set_listing(match (&state.room, state.cinematic.controls_camera()) {
+            (None, _) => Listing::LandingView,
+            (Some(_), true) => Listing::Cinematic,
+            (Some(_), false) => Listing::Room,
+        });
         state.hud.toolbar_right = bar.bar.bounds().x + bar.bar.bounds().w;
         state.hud.toolbar_area = bar.area();
         for icon in ToolbarIcon::ALL {

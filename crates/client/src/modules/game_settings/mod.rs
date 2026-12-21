@@ -14,7 +14,7 @@ use ui::window::Window;
 use self::chat::ChatView;
 use self::config::Config;
 use self::menu::Category;
-use self::other::{KEYBOARD_LAYOUT, OtherClick, OtherView, Toggle};
+use self::other::{KEYBOARD_LAYOUT, Lock, OtherClick, OtherView, Toggle};
 pub use self::preferences::{Preferences, UiFlag};
 use self::sound::{SliderDrag, SoundClick, SoundView};
 use crate::windows::dropdown::{DropPopup, Menus};
@@ -247,6 +247,7 @@ fn toggled(ctx: &mut Ctx, toggle: Toggle, on: bool) {
         }
         Toggle::IgnoreWiredWarning => set_ui_flag(ctx, UiFlag::WiredWarningIgnored, on),
         Toggle::CollapseAvatarActions => preferences.avatar_actions_collapsed = on,
+        Toggle::DisableCameraFollow if ctx.state.cinematic.controls_camera() => {}
         Toggle::DisableCameraFollow => {
             ctx.send("SetRoomCameraPreferences", |w| {
                 w.bool(on);
@@ -304,7 +305,11 @@ impl Module<Client> for Settings {
             menu.anchored = true;
             painter.window(menu, &mut state.ui);
         }
+        let lock = if state.cinematic.controls_camera() { Lock::Cinematic } else { Lock::Free };
         for panel in &mut self.panels {
+            if let Panel::Other(view) = panel {
+                view.lock_camera(lock);
+            }
             painter.window(panel.window_mut(), &mut state.ui);
         }
         if let Some(popup) = self.popup.as_mut() {

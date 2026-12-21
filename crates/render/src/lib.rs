@@ -6,6 +6,7 @@ pub mod filter;
 mod gpu_timer;
 mod quad;
 mod retained;
+mod scene;
 mod zoom_proxy;
 
 use atlas::Atlas;
@@ -20,6 +21,8 @@ pub use filter::{ColorMatrix, Filter, InnerGlow};
 use quad::GREYSCALE;
 pub use quad::{Blend, Clip, DrawList, FilterId, ZoomProxy, Quad, intern};
 pub use retained::Retained;
+use scene::ScenePass;
+pub use scene::{Darkness, Scene, SceneFilter, Spotlight};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -72,11 +75,19 @@ struct Batch {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+struct SceneCut {
+    at: usize,
+    filter: SceneFilter,
+    lit: (u32, u32),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Shown {
     size: (u32, u32),
     zoom: u32,
     proxy: Option<([f32; 2], f32)>,
     composite_at: Option<usize>,
+    scene: Option<SceneCut>,
     atlas: u64,
     clear: wgpu::Color,
 }
@@ -103,10 +114,12 @@ pub struct Renderer {
     shown_proxy_batches: Vec<Batch>,
     shown: Option<Shown>,
     composite_at: Option<usize>,
+    scene_cut: Option<SceneCut>,
     white: TexRect,
     timer: Option<gpu_timer::GpuTimer>,
     compositor: Compositor,
     proxy: zoom_proxy::ZoomProxyPass,
+    scene: ScenePass,
     proxy_batches: Vec<Batch>,
     pub clear_color: wgpu::Color,
 }
@@ -275,6 +288,7 @@ impl Renderer {
         });
         let compositor = Compositor::new(&device, compose_pipelines, &globals_layout, &filters);
         let proxy = zoom_proxy::ZoomProxyPass::new(&device, format, &globals_layout, &filters);
+        let scene = ScenePass::new(&device, format);
         let instance_capacity = 4096;
         let instances = Self::instance_buffer(&device, instance_capacity);
         let mut atlas = Atlas::new(&device, page_layout);
@@ -302,10 +316,12 @@ impl Renderer {
             shown_proxy_batches: Vec::new(),
             shown: None,
             composite_at: None,
+            scene_cut: None,
             timer,
             white,
             compositor,
             proxy,
+            scene,
             proxy_batches: Vec::new(),
             clear_color: wgpu::Color::BLACK,
         }
@@ -402,26 +418,40 @@ impl Renderer {
                 }
             }
         }
-        let mut composite_at = None;
+        let filtered = Some(&list.scene).filter(|s| s.filter.is_active() && s.quads.end <= list.quads.len());
+        let (mut composite_at, mut scene_at) = (None, None);
         for (index, q) in list.quads.iter().enumerate() {
-            let split = match proxy {
-                Some(h) if h.quads.contains(&index) => continue,
-                Some(h) if index >= h.quads.end && composite_at.is_none() => {
-                    composite_at = Some(self.batches.len());
-                    true
-                }
-                _ => false,
-            };
+            if proxy.is_some_and(|h| h.quads.contains(&index)) {
+                continue;
+            }
+            let mut split = false;
+            if proxy.is_some_and(|h| index >= h.quads.end) && composite_at.is_none() {
+                composite_at = Some(self.batches.len());
+                split = true;
+            }
+            if filtered.is_some_and(|s| index >= s.quads.end) && scene_at.is_none() {
+                scene_at = Some(self.batches.len());
+                split = true;
+            }
             if self.atlas.contains(q.tex.page) {
                 self.stage(q, page_size, split, false);
             }
         }
         self.composite_at = proxy.map(|_| composite_at.unwrap_or(self.batches.len()));
+        self.scene_cut = filtered.map(|scene| {
+            let first = self.staging.len() as u32;
+            for q in scene.lit(&list.quads).filter(|q| self.atlas.contains(q.tex.page)) {
+                let q = proxy.map_or(q, |h| scene::scaled_about(q, h.pivot, h.scale));
+                self.staging.push(Instance::of(&q, page_size, 0));
+            }
+            SceneCut { at: scene_at.unwrap_or(self.batches.len()), filter: scene.filter, lit: (first, self.staging.len() as u32) }
+        });
         let shown = Shown {
             size,
             zoom,
             proxy: proxy.map(|h| (h.pivot, h.scale)),
             composite_at: self.composite_at,
+            scene: self.scene_cut,
             atlas: self.atlas.generation(),
             clear: self.clear_color,
         };
@@ -454,6 +484,13 @@ impl Renderer {
             Some(h) => self.proxy.prepare(&self.device, &self.queue, size, zoom, h.pivot, h.scale),
             None => self.proxy.release(),
         }
+        match &self.scene_cut {
+            Some(cut) => {
+                let mask = if cut.lit.0 < cut.lit.1 { scene::Mask::Used } else { scene::Mask::Unused };
+                self.scene.prepare(&self.device, &self.queue, size, zoom, &cut.filter, mask);
+            }
+            None => self.scene.release(),
+        }
         true
     }
 
@@ -484,6 +521,9 @@ impl Renderer {
                 }
             }
         }
+        if let Some(cut) = self.scene_cut {
+            self.draw_scene(&mut encoder, cut);
+        }
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("room"),
@@ -498,18 +538,16 @@ impl Renderer {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            for (index, b) in self.batches.iter().enumerate() {
-                if composite_at == Some(index) {
-                    self.proxy.composite(&mut pass);
+            let end = self.batches.len();
+            match &self.scene_cut {
+                None => self.draw_room(&mut pass, end),
+                Some(cut) => {
+                    if self.scene.room_target().is_none() {
+                        self.draw_room(&mut pass, cut.at);
+                    }
+                    self.scene.composite(&mut pass, &cut.filter);
+                    self.draw_batches(&mut pass, cut.at..end);
                 }
-                pass.set_bind_group(0, &self.globals_bg, &[]);
-                pass.set_bind_group(1, self.atlas.bind_group(), &[]);
-                pass.set_vertex_buffer(0, self.instances.slice(..));
-                pass.set_pipeline(self.pipeline(b.blend));
-                pass.draw(0..6, b.range.clone());
-            }
-            if composite_at == Some(self.batches.len()) {
-                self.proxy.composite(&mut pass);
             }
         }
         let timed = self.timer.as_ref().is_some_and(|t| t.writes().is_some());
@@ -522,6 +560,59 @@ impl Renderer {
         }
         if self.staging.capacity() > 65536 && self.staging.len() < 4096 {
             self.staging.shrink_to(4096);
+        }
+    }
+
+    fn begin_pass<'e>(encoder: &'e mut wgpu::CommandEncoder, view: &wgpu::TextureView, clear: wgpu::Color) -> wgpu::RenderPass<'e> {
+        encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("scene"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view,
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear), store: wgpu::StoreOp::Store },
+            })],
+            depth_stencil_attachment: None,
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        })
+    }
+
+    fn draw_scene(&self, encoder: &mut wgpu::CommandEncoder, cut: SceneCut) {
+        if let Some(view) = self.scene.room_target() {
+            self.draw_room(&mut Self::begin_pass(encoder, view, self.clear_color), cut.at);
+            self.scene.blur(encoder);
+        }
+        if let Some(view) = self.scene.mask_target() {
+            let mut pass = Self::begin_pass(encoder, view, wgpu::Color::BLACK);
+            self.bind_quads(&mut pass);
+            pass.set_pipeline(&self.normal);
+            pass.draw(0..6, cut.lit.0..cut.lit.1);
+        }
+    }
+
+    fn bind_quads(&self, pass: &mut wgpu::RenderPass) {
+        pass.set_bind_group(0, &self.globals_bg, &[]);
+        pass.set_bind_group(1, self.atlas.bind_group(), &[]);
+        pass.set_vertex_buffer(0, self.instances.slice(..));
+    }
+
+    fn draw_room(&self, pass: &mut wgpu::RenderPass, end: usize) {
+        let Some(at) = self.composite_at.filter(|&at| at <= end) else { return self.draw_batches(pass, 0..end) };
+        self.draw_batches(pass, 0..at);
+        self.proxy.composite(pass);
+        self.draw_batches(pass, at..end);
+    }
+
+    fn draw_batches(&self, pass: &mut wgpu::RenderPass, range: std::ops::Range<usize>) {
+        if range.is_empty() {
+            return;
+        }
+        self.bind_quads(pass);
+        for batch in &self.batches[range] {
+            pass.set_pipeline(self.pipeline(batch.blend));
+            pass.draw(0..6, batch.range.clone());
         }
     }
 
@@ -623,6 +714,62 @@ mod tests {
         let px = at(1, 1);
         assert!(px.iter().zip([128u8, 128, 128, 255]).all(|(&a, b)| a.abs_diff(b) <= 1), "{px:?}");
         assert_eq!(at(0, 0), &[0, 0, 0, 255]);
+    }
+
+    fn scene(renderer: &Renderer, filter: SceneFilter) -> DrawList {
+        let mut list = DrawList::default();
+        let solid = |x: f32, w: f32, rgb: u32| Quad::sprite(renderer.white(), x, 0.0, false).scaled(w, 32.0).tint(rgb, 255);
+        list.push(solid(0.0, 16.0, 0xFFFFFF));
+        list.push(solid(16.0, 16.0, 0x0000FF));
+        list.scene.quads = 0..2;
+        list.scene.filter = filter;
+        list.push(solid(30.0, 2.0, 0x00FF00));
+        list
+    }
+
+    fn pixel(rgba: &[u8], x: usize, y: usize) -> [u8; 3] {
+        let at = (y * 32 + x) * 4;
+        [rgba[at], rgba[at + 1], rgba[at + 2]]
+    }
+
+    #[test]
+    fn a_scene_blur_mixes_the_room_and_leaves_the_overlay_sharp() {
+        let Some(mut renderer) = headless() else { return };
+        let list = scene(&renderer, SceneFilter { blur: 20.0, darkness: None });
+        let rgba = renderer.render_to_rgba((32, 32), 1, &list);
+        assert_eq!(pixel(&rgba, 31, 16), [0, 255, 0]);
+        let edge = pixel(&rgba, 16, 16);
+        assert!((60..200).contains(&edge[0]), "{edge:?}");
+        let slight = scene(&renderer, SceneFilter { blur: 0.4, darkness: None });
+        let rgba = renderer.render_to_rgba((32, 32), 1, &slight);
+        assert_eq!(pixel(&rgba, 4, 16), [255, 255, 255]);
+    }
+
+    #[test]
+    fn darkness_keeps_the_spotlight_and_the_lit_quads() {
+        let Some(mut renderer) = headless() else { return };
+        let light = Spotlight { center: [8.0, 16.0], radii: [6.0, 6.0], inner: 224.0 };
+        let filter = SceneFilter { blur: 0.0, darkness: Some(Darkness { opacity: 1.0, light: Some(light) }) };
+        let mut list = scene(&renderer, filter);
+        let rgba = renderer.render_to_rgba((32, 32), 1, &list);
+        assert_eq!(pixel(&rgba, 8, 16), [255, 255, 255]);
+        assert_eq!(pixel(&rgba, 20, 16), [0, 0, 0]);
+        assert_eq!(pixel(&rgba, 31, 16), [0, 255, 0]);
+        list.scene.lights = vec![0, 255];
+        let rgba = renderer.render_to_rgba((32, 32), 1, &list);
+        assert_eq!(pixel(&rgba, 1, 1), [0, 0, 0]);
+        assert_eq!(pixel(&rgba, 20, 16), [0, 0, 255]);
+    }
+
+    #[test]
+    fn a_blurred_room_behind_the_zoom_proxy_is_drawn_once() {
+        let Some(mut renderer) = headless() else { return };
+        let mut list = scene(&renderer, SceneFilter { blur: 20.0, darkness: None });
+        list.proxy = Some(ZoomProxy { quads: 0..2, pivot: [0.0, 0.0], scale: 0.5 });
+        let rgba = renderer.render_to_rgba((32, 32), 1, &list);
+        let edge = pixel(&rgba, 8, 8);
+        assert!((40..220).contains(&edge[0]), "{edge:?}");
+        assert!(pixel(&rgba, 28, 28).iter().all(|&v| v <= 2));
     }
 
     #[test]

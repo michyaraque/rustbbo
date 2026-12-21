@@ -250,6 +250,7 @@ pub struct Screen {
     pub room_scale: f32,
     pub room_level: i32,
     pub white: TexRect,
+    pub pan: [f32; 2],
     pub camera: [f32; 2],
     pub fullscreen: bool,
     pub monitor: Option<(u32, u32)>,
@@ -265,6 +266,7 @@ impl Default for Screen {
             room_scale: 1.0,
             room_level: NORMAL_ROOM_LEVEL,
             white: TexRect::default(),
+            pan: [0.0, 0.0],
             camera: [0.0, 0.0],
             fullscreen: false,
             monitor: None,
@@ -292,6 +294,16 @@ impl Screen {
     pub fn set_room_scale(&mut self, scale: f32) {
         self.room_scale = scale;
         self.room_zoom = (scale as u32).max(1);
+    }
+
+    pub fn place_camera(&mut self, shake: [f32; 2]) {
+        self.camera = [(self.pan[0] + shake[0]).round(), (self.pan[1] + shake[1]).round()];
+    }
+
+    pub fn scale_about_center(&mut self, scale: f32) {
+        let factor = scale / self.room_scale;
+        self.pan = self.pan.map(|v| v * factor);
+        self.set_room_scale(scale);
     }
 
     pub fn size(&self) -> (i32, i32) {
@@ -350,6 +362,7 @@ pub struct State {
     pub furni_filters: FurniFilters,
     pub holder_highlights: crate::scene::holder_highlight::HolderHighlights,
     pub wired_effects: crate::wired::effects::WiredEffects,
+    pub cinematic: crate::wired::cinematic::Cinematic,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_style: crate::modules::game_wired::style::StyleKind,
     pub compositions: crate::engine::compose::Compositions,

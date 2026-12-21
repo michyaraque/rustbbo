@@ -6,8 +6,10 @@ use render::{ComposeKind, DrawList, Quad, TexRect};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
+use crate::engine::pick::Target;
 use crate::engine::text::{self, Antialias, FontFace, Style, TextCache};
 use crate::scene::painter::Painter;
+use crate::wired::cinematic::Cinematic;
 
 pub const BUBBLE_ASSET: &str = "pet_experience_bubble_png";
 const VISIBLE_MS: f64 = 1000.0;
@@ -59,7 +61,14 @@ impl Bubble<'_> {
     }
 }
 
-pub fn paint_all(units: &mut super::Units, view: &crate::modules::game_room::RoomView, center: [f32; 2], time_ms: f64, bubble: &mut Bubble) {
+pub fn paint_all(
+    units: &mut super::Units,
+    view: &crate::modules::game_room::RoomView,
+    center: [f32; 2],
+    cinematic: &Cinematic,
+    time_ms: f64,
+    bubble: &mut Bubble,
+) {
     for u in units.map.values_mut() {
         let Some(pet) = u.pet.as_mut().filter(|p| p.object.experience_timestamp > 0.0) else { continue };
         let Some(alpha) = alpha(time_ms - pet.object.experience_timestamp) else {
@@ -67,8 +76,10 @@ pub fn paint_all(units: &mut super::Units, view: &crate::modules::game_room::Roo
             continue;
         };
         let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
+        bubble.painter.set_light(cinematic.light(Target::Unit(u.info.index), [sx, sy]));
         bubble.paint(u.info.index, pet.object.gained_experience, alpha, [sx as f32 + center[0], sy as f32 + center[1]], depth);
     }
+    bubble.painter.set_light(0);
 }
 
 #[cfg(test)]

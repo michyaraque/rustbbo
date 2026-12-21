@@ -1,3 +1,4 @@
+mod cinematic;
 mod context;
 mod context_menu;
 mod definition;
@@ -13,6 +14,7 @@ mod ui;
 mod variable_fx;
 mod visual;
 
+pub use cinematic::*;
 pub use context::*;
 pub use context_menu::*;
 pub use definition::*;

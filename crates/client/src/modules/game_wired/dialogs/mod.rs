@@ -17,7 +17,7 @@ use proto::wire::Reader;
 use ui::window::Window;
 
 use self::configuration::Configuration;
-use self::cutscene::{Click as CutsceneClick, Cutscene};
+use self::cutscene::{Click as CutsceneClick, Cutscene, Room};
 use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
 use self::keyboard::{Click as KeyboardClick, Keyboard};
@@ -87,7 +87,7 @@ pub struct WiredDialogs {
     warning: Option<SafetyWarning>,
     acknowledged: bool,
     drag: Option<(i32, (i32, i32))>,
-    screen: (i32, i32),
+    room: Room,
     configuration: Configuration,
 }
 
@@ -147,7 +147,10 @@ impl WiredDialogs {
         entry.pending.reset();
         match &mut entry.view {
             View::Dialog(d) => d.show(ui, texts, &mut ctx.state.text, data, screen),
-            View::Cutscene(c) => c.show(ui, texts, &mut ctx.state.text, data, screen),
+            View::Cutscene(c) => {
+                let room = Room::of(ctx.state);
+                c.show(ui, texts, &mut ctx.state.text, data, room);
+            }
             View::Keyboard(k) => {
                 k.show(ui, texts, data, ctx.state.preferences.keyboard_layout, screen);
                 ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
@@ -330,14 +333,14 @@ impl WiredDialogs {
 
     fn turn_page(&mut self, ctx: &mut Ctx, furni: i32, step: i32) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let screen = ctx.state.screen.size();
+        let room = Room::of(ctx.state);
         let Some(entry) = self.views.get_mut(&furni) else { return };
         if !entry.pending.idle() {
             return;
         }
         if let View::Cutscene(c) = &mut entry.view {
             c.page = c.page.saturating_add_signed(step as isize);
-            c.layout(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen);
+            c.layout(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, room);
         }
     }
 }
@@ -470,19 +473,19 @@ impl Module<Client> for WiredDialogs {
             }
         }
         self.keyboard_update(ctx);
-        let screen = ctx.state.screen.size();
-        if screen != self.screen {
-            self.screen = screen;
+        let room = Room::of(ctx.state);
+        if room != self.room {
+            self.room = room;
             let Some(boot) = ctx.state.boot.clone() else { return };
             for e in self.views.values_mut() {
                 if let View::Cutscene(c) = &mut e.view
                     && c.window.visible
                 {
-                    c.layout(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, screen);
+                    c.layout(&boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, room);
                 }
             }
             if let Some(w) = self.warning.as_mut() {
-                crate::windows::modal::fit(&mut w.window, screen);
+                crate::windows::modal::fit(&mut w.window, room.screen);
             }
         }
     }

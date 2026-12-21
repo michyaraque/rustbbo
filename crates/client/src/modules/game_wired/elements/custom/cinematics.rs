@@ -371,13 +371,13 @@ wired_ui_option!(OpenWiredUI, "wiredfurni.params.open_ui.option", "wired.ui.repl
 wired_ui_option!(CloseWiredUI, "wiredfurni.params.close_ui.option", "wired.ui.window_id", true);
 
 const FX_TYPES: [i32; 9] = [0, 1, 2, 3, 4, 5, 6, 8, 9];
-const FX_DARKEN: i32 = 1;
-const FX_BLUR: i32 = 2;
+const FX_POISON: i32 = 1;
+const FX_DIZZY: i32 = 2;
 const FX_FLASH: i32 = 3;
-const FX_SHAKE: i32 = 5;
-const FX_GRAYSCALE: i32 = 6;
+const FX_SHOCK: i32 = 5;
+const FX_LOW_HEALTH: i32 = 6;
 const FX_CLEAR: i32 = 8;
-const FX_INVERT: i32 = 9;
+const FX_BLUR: i32 = 9;
 const FX_TIMED: i32 = 0;
 const FX_STAY: i32 = 1;
 const FX_MIN_DURATION: i32 = 1000;
@@ -394,14 +394,14 @@ pub struct CinematicFx {
 
 impl CinematicFx {
     fn stays(&self, form: &Form) -> bool {
-        [FX_DARKEN, FX_BLUR, FX_GRAYSCALE, FX_INVERT].contains(&dropdown_value(form, self.effect))
+        [FX_POISON, FX_DIZZY, FX_LOW_HEALTH, FX_BLUR].contains(&dropdown_value(form, self.effect))
     }
 
     fn effect_changed(&self, form: &mut Form) {
         let effect = dropdown_value(form, self.effect);
-        form.set_visible(self.warning, [FX_BLUR, FX_FLASH, FX_INVERT].contains(&effect));
+        form.set_visible(self.warning, [FX_DIZZY, FX_FLASH, FX_BLUR].contains(&effect));
         form.set_visible(self.strength, effect != FX_CLEAR);
-        form.set_visible(self.shake, effect == FX_SHAKE);
+        form.set_visible(self.shake, effect == FX_SHOCK);
         let stays = self.stays(form);
         if let Some(r) = form.radio_mut(self.mode) {
             if r.selected == FX_STAY && !stays {

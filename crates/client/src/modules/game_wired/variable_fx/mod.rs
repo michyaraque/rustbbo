@@ -363,10 +363,16 @@ impl Module<Client> for VariableFx {
                 continue;
             };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            let target = match entity {
+                Entity::Furni(id) => Target::Furni(id),
+                Entity::Unit(index) => Target::Unit(index),
+            };
+            frame.painter.set_light(state.cinematic.light(target, [sx, sy]));
             let bounds = paint(holder, entity, at, anchor, depth, &mut uploader, &mut frame.painter);
             if let (Entity::Unit(index), Some(bounds)) = (entity, bounds) {
                 state.stacked_additions.set_variable_fx_bounds(index, bounds);
             }
         }
+        frame.painter.set_light(0);
     }
 }

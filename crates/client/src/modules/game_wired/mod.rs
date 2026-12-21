@@ -1,4 +1,5 @@
 pub mod chests;
+pub mod cinematics;
 mod controls;
 mod editor;
 pub mod effects;

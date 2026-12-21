@@ -79,7 +79,15 @@ pub enum OtherClick {
     ResetPhoneNumber,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lock {
+    #[default]
+    Free,
+    Cinematic,
+}
+
 pub struct OtherView {
+    camera: Lock,
     pub window: Window,
 }
 
@@ -122,9 +130,18 @@ impl OtherView {
             window.select(Toggle::DisableCameraFollow.checkbox(), preferences.camera_follow_disabled);
         }
         window.show(RESET_PHONE, reset_phone_visible(config));
-        let mut view = Self { window };
+        let mut view = Self { window, camera: Lock::default() };
         view.update_settings_layout();
         view
+    }
+
+    pub fn lock_camera(&mut self, locked: Lock) {
+        if self.camera != locked
+            && let Some(row) = self.window.node_mut(CAMERA_ROW)
+        {
+            crate::windows::disable_choices(row, locked == Lock::Cinematic);
+            self.camera = locked;
+        }
     }
 
     pub fn update_settings_layout(&mut self) {

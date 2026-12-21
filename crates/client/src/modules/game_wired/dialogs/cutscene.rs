@@ -77,6 +77,19 @@ pub fn shown_on_page(options: usize, page: usize) -> (usize, usize) {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Room {
+    pub screen: (i32, i32),
+    pub bar: i32,
+}
+
+impl Room {
+    pub fn of(state: &crate::host::State) -> Self {
+        let screen = state.screen.size();
+        Self { screen, bar: state.cinematic.bottom_bar(screen.1) }
+    }
+}
+
 pub struct Cutscene {
     pub window: Window,
     pub data: WiredUiConfiguration,
@@ -106,15 +119,15 @@ impl Cutscene {
         Self { window, data: WiredUiConfiguration::default(), page: 0, template, over: None, held: None }
     }
 
-    pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, screen: (i32, i32)) {
+    pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, room: Room) {
         self.data = data;
         self.page = 0;
-        self.layout(ui, texts, cache, screen);
+        self.layout(ui, texts, cache, room);
         self.window.visible = true;
     }
 
-    pub fn layout(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, screen: (i32, i32)) {
-        let top = BOTTOM_GAP;
+    pub fn layout(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, Room { screen, bar }: Room) {
+        let top = bar + BOTTOM_GAP;
         let bottom = screen.1 - MIN_BOTTOM_SPACE.max(top);
         let width = MAX_WIDTH.min(screen.0 - SCREEN_MARGIN);
         self.render(ui, texts, cache, width, bottom - top);

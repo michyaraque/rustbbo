@@ -141,6 +141,11 @@ impl WiredMenuLayouts {
     }
 }
 
+pub struct CinematicLayouts {
+    pub camera: Layout,
+    pub speech: Layout,
+}
+
 pub struct ChestLayouts {
     pub window: Layout,
     pub furni: Layout,

@@ -77,6 +77,8 @@ pub struct WallFurni {
 pub struct WallAnchor {
     pub x: f64,
     pub y: f64,
+    pub left: i32,
+    pub right: i32,
     pub top: i32,
     pub bottom: i32,
 }
@@ -529,6 +531,7 @@ impl Module<Client> for FurniLayer {
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
             let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            frame.painter.set_light(state.cinematic.light(Target::Furni(id), [sx, sy]));
             match faded {
                 Some(false) => continue,
                 Some(true) => {
@@ -555,6 +558,7 @@ impl Module<Client> for FurniLayer {
             let set = LayerSet { layers: f.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Floor(id), f.visual.wired_look(), set);
         }
+        frame.painter.set_light(0);
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
         self.mover.clear();
         if let Some(m) = state.furni.moving.as_ref().filter(|m| !m.valid)

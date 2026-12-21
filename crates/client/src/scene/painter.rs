@@ -1,5 +1,5 @@
 use assets::furni::Ink;
-use render::{Blend, DrawList, Filter, Quad, TexRect};
+use render::{Blend, DrawList, Filter, Quad, SceneFilter, TexRect};
 
 use crate::engine::pick::{Hit, Target};
 use room::furni::{Layer, SpriteTag};
@@ -37,6 +37,9 @@ const WHITE: u32 = 0xFFFFFF;
 #[derive(Default)]
 pub struct Painter {
     items: Vec<(f64, Quad)>,
+    lights: Vec<u8>,
+    light: u8,
+    scene: SceneFilter,
     order: Vec<(f64, u32)>,
     hits: Vec<(f64, Hit)>,
     colors: RoomColors,
@@ -46,6 +49,9 @@ pub struct Painter {
 impl Painter {
     pub fn clear(&mut self) {
         self.items.clear();
+        self.lights.clear();
+        self.light = 0;
+        self.scene = SceneFilter::default();
         self.hits.clear();
         self.filters.clear();
         self.colors = RoomColors::default();
@@ -53,6 +59,19 @@ impl Painter {
 
     pub fn set_colors(&mut self, colors: RoomColors) {
         self.colors = colors;
+    }
+
+    pub fn set_scene(&mut self, scene: SceneFilter) {
+        self.scene = scene;
+    }
+
+    pub fn set_light(&mut self, light: u8) {
+        self.light = light;
+    }
+
+    fn add(&mut self, sort: f64, quad: Quad) {
+        self.items.push((sort, quad));
+        self.lights.push(self.light);
     }
 
     pub fn hit(&mut self, sort: f64, target: Target, quad: &Quad) {
@@ -90,7 +109,7 @@ impl Painter {
             opacity: 1.0,
         }
         .tint(multiply(fill.color, self.colors.planes), 255);
-        self.items.push((shape.sort, quad));
+        self.add(shape.sort, quad);
     }
 
     pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer], target: Option<Target>) {
@@ -146,17 +165,17 @@ impl Painter {
             if let (Some(t), false) = (target, l.ignore_mouse) {
                 self.tagged_hit(depth + l.relative_depth, t, &quad, l.tag);
             }
-            self.items.push((depth + l.relative_depth, quad));
+            self.add(depth + l.relative_depth, quad);
         }
     }
 
     pub fn push(&mut self, sort: f64, quad: Quad) {
-        self.items.push((sort, quad));
+        self.add(sort, quad);
     }
 
     pub fn push_filtered(&mut self, sort: f64, quad: Quad, filter: Option<&Filter>) {
         let filter = filter.map(|f| render::intern(&mut self.filters, f));
-        self.items.push((sort, quad.filter(filter)));
+        self.add(sort, quad.filter(filter));
     }
 
     pub fn finish(&mut self, list: &mut DrawList, pivot: [f32; 2], scale: f32) {
@@ -182,7 +201,16 @@ impl Painter {
             }
             q
         }));
+        if self.scene.is_active() {
+            list.scene.quads = start..list.quads.len();
+            list.scene.filter = self.scene;
+            list.scene.lights.clear();
+            if self.lights.iter().any(|&light| light > 0) {
+                list.scene.lights.extend(self.order.iter().map(|&(_, i)| self.lights[i as usize]));
+            }
+        }
         self.items.clear();
+        self.lights.clear();
         if proxied {
             list.proxy = Some(render::ZoomProxy { quads: start..list.quads.len(), pivot, scale });
         }
@@ -230,5 +258,19 @@ mod tests {
         let mut again = DrawList::default();
         painter.finish(&mut again, [0.0, 0.0], 1.0);
         assert!(again.quads.is_empty());
+    }
+
+    #[test]
+    fn lights_follow_their_sprites_through_the_sort() {
+        let mut painter = Painter::default();
+        painter.push(1.0, quad(0.0));
+        painter.set_light(200);
+        painter.push(5.0, quad(1.0));
+        painter.set_light(0);
+        painter.push(3.0, quad(2.0));
+        painter.set_scene(SceneFilter { blur: 2.0, darkness: None });
+        let mut list = DrawList::default();
+        painter.finish(&mut list, [0.0, 0.0], 1.0);
+        assert_eq!((list.scene.quads.clone(), list.scene.lights.clone()), (0..3, vec![200, 0, 0]));
     }
 }

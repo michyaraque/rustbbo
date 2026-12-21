@@ -79,6 +79,7 @@ impl Engine {
             furni: Default::default(),
             furni_filters: Default::default(),
             holder_highlights: Default::default(),
+            cinematic: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),
             wired_style: Default::default(),
@@ -182,7 +183,7 @@ impl Engine {
             Action::Cancel => self.cancel(),
             Action::Submit => match self.state.focus.clone() {
                 Some(focus) => self.emit(Event::Submit { focus }),
-                None if self.state.chat_block.blocked() => {}
+                None if self.state.chat_block.blocked() || !self.state.cinematic.shows_chat_input() => {}
                 None => {
                     let line = std::mem::take(&mut self.state.input);
                     let shift = self.state.modifiers.shift;

@@ -242,13 +242,16 @@ impl Module<Client> for WallItems {
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             if let Some(furni) = state.furni.wall.get_mut(&id) {
                 let layers = item.visual.layers();
+                let left = layers.iter().map(|l| l.x).min().unwrap_or(0);
+                let right = layers.iter().map(|l| l.x + l.frame.w as i32).max().unwrap_or(0);
                 let top = layers.iter().map(|l| l.y).min().unwrap_or(0);
                 let bottom = layers.iter().map(|l| l.y + l.frame.h as i32).max().unwrap_or(0);
-                furni.anchor = Some(crate::modules::game_furni::WallAnchor { x: sx, y: sy, top, bottom });
+                furni.anchor = Some(crate::modules::game_furni::WallAnchor { x: sx, y: sy, left, right, top, bottom });
             }
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            frame.painter.set_light(state.cinematic.light(Target::WallItem(id), [sx, sy]));
             if faded || state.area_selection.look_through() {
                 self.layers.clear();
                 self.layers.extend_from_slice(item.visual.layers());
@@ -264,6 +267,7 @@ impl Module<Client> for WallItems {
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);
         }
+        frame.painter.set_light(0);
         let wall_insert = state.placing.and_then(Placement::insert).filter(|i| i.wall).map(|i| i.type_id);
         let (Some(type_id), Some(spot)) = (wall_insert, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };

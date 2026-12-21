@@ -249,7 +249,7 @@ impl Module<Client> for RoomTools {
             self.achievements = !ctx.state.wired_environment.enabled_achievements.is_empty();
             return;
         }
-        if ctx.state.room.is_none() {
+        if ctx.state.room.is_none() || ctx.state.cinematic.is_running() {
             return;
         }
         match *event {
@@ -288,7 +288,7 @@ impl Module<Client> for RoomTools {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        if ctx.state.room.is_none() {
+        if ctx.state.room.is_none() || ctx.state.cinematic.is_running() {
             ctx.state.hud.room_tools_right = 0;
             return;
         }

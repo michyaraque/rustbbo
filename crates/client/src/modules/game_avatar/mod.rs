@@ -9,7 +9,7 @@ pub mod menu;
 mod overhead;
 mod pet;
 mod placing;
-mod render;
+pub mod render;
 mod rotation;
 #[cfg(test)]
 mod tests;
@@ -598,16 +598,18 @@ impl Module<Client> for Avatars {
         for u in state.units.map.values_mut().filter(|u| u.habbicon.current.is_some()) {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            bubble.painter.set_light(state.cinematic.light(Target::Unit(u.info.index), [sx, sy]));
             let body = u.body + u.habbicon.spin_offset(time_ms);
             let stack_target = state.stacked_additions.above_variable_fx(u.info.index);
             bubble.paint(&mut u.habbicon, body, u.posture.as_deref(), at, depth, stack_target, time_ms);
         }
+        bubble.painter.set_light(0);
         let mut additions = additions::AdditionPainter {
             assets: &mut state.assets,
             library: &boot.content.avatar.render_lib,
             painter: &mut frame.painter,
         };
-        overhead::paint(&state.units, view, center, &mut additions);
+        overhead::paint(&state.units, view, center, &state.cinematic, &mut additions);
         let mut bubble = experience::Bubble {
             painter: &mut frame.painter,
             text: &mut state.text,
@@ -617,7 +619,7 @@ impl Module<Client> for Avatars {
             white: state.screen.white,
             scratch: &mut self.scratch,
         };
-        experience::paint_all(&mut state.units, view, center, time_ms, &mut bubble);
+        experience::paint_all(&mut state.units, view, center, &state.cinematic, time_ms, &mut bubble);
         let mut painter = render::AvatarPainter {
             effects,
             content: &boot.content.avatar,
@@ -636,6 +638,7 @@ impl Module<Client> for Avatars {
         for u in state.units.map.values_mut() {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
+            painter.painter.set_light(state.cinematic.light(Target::Unit(u.info.index), [sx, sy]));
             let wired = state.wired_effects.look(EffectTarget::Unit(u.info.index)).unwrap_or_default();
             u.bounds = match &mut u.pet {
                 Some(pet) => PetPainter {
@@ -660,6 +663,7 @@ impl Module<Client> for Avatars {
                 u.bounds = Some(u.bounds.map_or(stack, |b| b.union(stack)));
             }
         }
+        painter.painter.set_light(0);
         let placing = state.placing_unit.as_ref().filter(|_| placing_unit(state.placing));
         let Some(unit) = self.preview.sync(placing) else { return };
         let tile = state

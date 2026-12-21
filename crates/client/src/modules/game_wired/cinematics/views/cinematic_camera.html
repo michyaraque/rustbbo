@@ -1,0 +1,70 @@
+<div theme="classic" id="cinematic_camera" class="absolute" params="use_parent_graphic_context bound_to_parent_rect relative_horizontal_scale_strech relative_vertical_scale_strech">
+  <ui-display-object-wrapper id="cinematic_effects" params="bound_to_parent_rect relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <ui-display-object-wrapper id="cinematic_bars" params="bound_to_parent_rect relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+  <canvas id="cinematic_indicator_icon" params="bound_to_parent_rect"/>
+  <span id="cinematic_indicator" class="bold text" params="bound_to_parent_rect" text_align="left"/>
+  <ui-region id="cinematic_skip" hidden>
+    <ui-border id="cinematic_skip_background" class="skin-2" params="relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <canvas id="cinematic_skip_icon" params="bound_to_parent_rect"/>
+    <span id="cinematic_skip_text" class="bold underline text" params="bound_to_parent_rect" auto_size="left"/>
+  </ui-region>
+</div>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+#cinematic_camera {
+  width: 200px;
+  height: 100px;
+}
+
+#cinematic_effects {
+  width: 200px;
+  height: 100px;
+}
+
+#cinematic_bars {
+  width: 200px;
+  height: 100px;
+}
+
+#cinematic_indicator_icon {
+  left: 14px;
+  width: 32px;
+  height: 26px;
+}
+
+#cinematic_indicator {
+  left: 54px;
+  width: 135px;
+  height: 18px;
+}
+
+#cinematic_skip {
+  width: 80px;
+  height: 23px;
+}
+
+#cinematic_skip_background {
+  width: 80px;
+  height: 23px;
+  --color: #00000000;
+  opacity: 0.7;
+}
+
+#cinematic_skip_icon {
+  left: 6px;
+  top: 4px;
+  width: 18px;
+  height: 16px;
+}
+
+#cinematic_skip_text {
+  left: 26px;
+  top: 4px;
+  width: 40px;
+  height: 18px;
+}
+</style>

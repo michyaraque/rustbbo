@@ -37,8 +37,8 @@ struct TileCursor {
 
 #[derive(Default)]
 pub struct Room {
-    camera: [f32; 2],
     manual: bool,
+    directed: bool,
     layers: Vec<room::materials::PlaneLayer>,
     hover: Option<(i32, i32)>,
     tile_cursor: Option<TileCursor>,
@@ -75,14 +75,17 @@ impl Room {
     }
 
     fn animate_zoom(&mut self, ctx: &mut Ctx, dt: f32) {
+        if ctx.state.cinematic.zooming {
+            self.zoom.stop();
+        }
         let screen = &mut ctx.state.screen;
         let current = screen.room_scale;
         if let Some(step) = self.zoom.update(current, dt * 1000.0) {
             if ctx.state.room.as_ref().is_some_and(|v| v.is_ready()) {
-                let center = [(screen.width / 2) as f32 + self.camera[0], (screen.height / 2) as f32 + self.camera[1]];
+                let center = [(screen.width / 2) as f32 + screen.pan[0], (screen.height / 2) as f32 + screen.pan[1]];
                 let pivot = step.pivot.unwrap_or([(screen.width / 2) as f32, (screen.height / 2) as f32]);
                 let shift = zoom::pan_shift(center, pivot, current, step.scale);
-                self.camera = [self.camera[0] + shift[0], self.camera[1] + shift[1]];
+                screen.pan = [screen.pan[0] + shift[0], screen.pan[1] + shift[1]];
                 self.manual |= step.pivot.is_some();
             }
             screen.set_room_scale(step.scale);
@@ -198,7 +201,7 @@ impl Room {
             log::info!("entering room {} ({})", m.room_id, m.model);
             ctx.state.room = Some(RoomView::new(m.room_id, m.model));
             self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
-            self.camera = [0.0, 0.0];
+            ctx.state.screen.pan = [0.0, 0.0];
             self.manual = false;
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
             return Ok(());
@@ -257,7 +260,7 @@ impl Room {
 pub fn hit_at(state: &crate::host::State, x: f32, y: f32) -> Option<&crate::engine::pick::Hit> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
-    state.hits.iter().find(|h| masks.test(h, px, py))
+    state.hits.iter().find(|h| masks.test(h, px, py) && state.cinematic.clickable(h.target))
 }
 
 pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
@@ -277,7 +280,7 @@ pub fn object_at(state: &State, x: f32, y: f32, click: bool) -> Option<Target> {
     let masks = state.assets.masks.as_ref()?;
     let op = operation(state.placing);
     let users_through = click && state.modifiers.none() && state.preferences.avatar_actions_collapsed && op == Operation::Idle;
-    state.hits.iter().filter(|h| masks.test(h, px, py)).map(|h| h.target).find(|&t| match t {
+    state.hits.iter().filter(|h| masks.test(h, px, py)).map(|h| h.target).filter(|&t| state.cinematic.clickable(t)).find(|&t| match t {
         Target::Unit(index) => {
             op == Operation::Idle && !(users_through && state.units.get(index).is_some_and(|u| u.info.kind == proto::messages::UnitKind::User))
         }
@@ -311,7 +314,7 @@ fn pointer_wanted(state: &crate::host::State) -> bool {
     let (x, y) = state.ui.mouse;
     let (px, py) = state.screen.unzoom(x as f32, y as f32);
     let Some(masks) = state.assets.masks.as_ref() else { return false };
-    match state.hits.iter().find(|h| masks.test(h, px, py)).map(|h| h.target) {
+    match state.hits.iter().find(|h| masks.test(h, px, py) && state.cinematic.clickable(h.target)).map(|h| h.target) {
         Some(Target::Unit(_)) => true,
         Some(Target::Furni(id)) => state.furni.floor.get(&id).is_some_and(|f| {
             let library = state.assets.peek(assets::gamedata::base_class(&f.class));
@@ -335,14 +338,18 @@ impl Module<Client> for Room {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.hover_tile = self.hover;
         self.animate_zoom(ctx, dt);
+        let directed = ctx.state.cinematic.controls_camera();
+        if std::mem::replace(&mut self.directed, directed) && !directed {
+            self.manual = ctx.state.preferences.camera_follow_disabled;
+        }
         if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
-            if !self.manual {
-                let screen = &ctx.state.screen;
+            let screen = &mut ctx.state.screen;
+            if !self.manual && !directed {
                 let visible = (screen.width as f32 / screen.room_scale, screen.height as f32 / screen.room_scale);
                 let c = view.framing(visible);
-                self.camera = [-c[0], -c[1]];
+                screen.pan = [-c[0], -c[1]];
             }
-            ctx.state.screen.camera = [self.camera[0].round(), self.camera[1].round()];
+            screen.place_camera([0.0, 0.0]);
         }
     }
 
@@ -350,16 +357,22 @@ impl Module<Client> for Room {
         match *event {
             Event::Drag { .. } | Event::Click { .. } if ctx.state.pointer_captured => {}
             Event::Drag { .. } if ctx.state.area_selection.phase() == crate::scene::area_selection::Phase::Selecting => {}
+            Event::Drag { .. } if ctx.state.cinematic.controls_camera() => {}
             Event::Drag { dx, dy } => {
-                self.camera[0] += dx;
-                self.camera[1] += dy;
+                let pan = &mut ctx.state.screen.pan;
+                *pan = [pan[0] + dx, pan[1] + dy];
                 self.manual = true;
             }
             Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
+            Event::Wheel { .. } | Event::Zoom { .. } if !ctx.state.cinematic.allows_zoom() => {}
             Event::Wheel { steps, x, y } if ctx.state.modifiers.only_ctrl() => {
+                ctx.state.cinematic.zoom_by_hand();
                 self.zoom.zoom_by(ctx.state.screen.room_scale, steps, Some([x, y]));
             }
-            Event::Zoom { level } => self.zoom.animate(zoom::scale_of_level(level), None),
+            Event::Zoom { level } => {
+                ctx.state.cinematic.zoom_by_hand();
+                self.zoom.animate(zoom::scale_of_level(level), None);
+            }
             Event::Hover { x, y } if ctx.state.over_ui(x, y) => {
                 self.hover = None;
                 self.tile_cursor = None;

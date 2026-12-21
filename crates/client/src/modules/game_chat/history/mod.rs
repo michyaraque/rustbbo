@@ -164,6 +164,9 @@ impl Module<Client> for ChatHistory {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         let dt_ms = dt as f64 * 1000.0;
+        if ctx.state.cinematic.is_running() && self.tray.open {
+            self.toggle();
+        }
         if self.tray.open || self.tray.is_animating() {
             self.view.update(dt_ms, Self::now_ms(ctx), self.buffer.total_height());
         }
@@ -187,7 +190,7 @@ impl Module<Client> for ChatHistory {
                 self.view.active = false;
                 self.view.deactivate_scrolling();
             }
-            Event::ToggleChatHistory if ctx.state.room.is_some() => self.toggle(),
+            Event::ToggleChatHistory if ctx.state.room.is_some() && !ctx.state.cinematic.is_running() => self.toggle(),
             Event::Confirmed(ConfirmAction::IgnoreUser(id)) => ctx.post(&IgnoreUser(id)),
             _ if !self.view.active || self.tray.width <= 0 => {}
             Event::Press { x, y } | Event::Click { x, y } | Event::Wheel { x, y, .. } if self.covered(ctx, x as i32, y as i32) => {}
@@ -225,7 +228,7 @@ impl Module<Client> for ChatHistory {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        if ctx.state.room.is_none() || (self.tray.width <= 0 && !self.tray.open) {
+        if ctx.state.room.is_none() || ctx.state.cinematic.is_running() || (self.tray.width <= 0 && !self.tray.open) {
             return;
         }
         let state = &mut *ctx.state;

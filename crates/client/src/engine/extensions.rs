@@ -14,16 +14,30 @@ pub enum Extension {
     TargetedOffer,
 }
 
-impl Extension {
-    fn listed_on_landing_view(self) -> bool {
-        matches!(self, Self::Purse | Self::Settings | Self::SeasonalCurrency(_) | Self::TargetedOffer)
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Listing {
+    #[default]
+    Room,
+    LandingView,
+    Cinematic,
+}
+
+impl Listing {
+    fn shows(self, extension: Extension) -> bool {
+        match self {
+            Self::Room => true,
+            Self::LandingView => {
+                matches!(extension, Extension::Purse | Extension::Settings | Extension::SeasonalCurrency(_) | Extension::TargetedOffer)
+            }
+            Self::Cinematic => matches!(extension, Extension::Purse | Extension::Settings),
+        }
     }
 }
 
 #[derive(Debug, Clone, Default)]
 pub struct Extensions {
     attached: Vec<(Extension, i32)>,
-    landing_view: bool,
+    listing: Listing,
 }
 
 impl Extensions {
@@ -55,17 +69,21 @@ impl Extensions {
         self.attached.retain(|(e, _)| *e != id);
     }
 
-    pub fn set_landing_view(&mut self, on: bool) {
-        self.landing_view = on;
+    pub fn set_listing(&mut self, listing: Listing) {
+        self.listing = listing;
     }
 
     fn listed(&self) -> impl Iterator<Item = &(Extension, i32)> {
-        self.attached.iter().filter(|(e, _)| !self.landing_view || e.listed_on_landing_view())
+        self.attached.iter().filter(|(e, _)| self.listing.shows(*e))
+    }
+
+    fn first_top(&self) -> i32 {
+        let raised = self.listing != Listing::Cinematic && self.listed().any(|(e, _)| *e == Extension::Purse);
+        MARGIN + if raised { PURSE_OFFSET } else { 0 }
     }
 
     pub fn top(&self, id: Extension) -> Option<i32> {
-        let purse = self.listed().any(|(e, _)| *e == Extension::Purse);
-        let mut y = MARGIN + if purse { PURSE_OFFSET } else { 0 };
+        let mut y = self.first_top();
         for &(e, height) in self.listed() {
             if e == id {
                 return Some(y);
@@ -76,8 +94,7 @@ impl Extensions {
     }
 
     pub fn screen_height(&self) -> i32 {
-        let purse = self.listed().any(|(e, _)| *e == Extension::Purse);
-        let top = MARGIN + if purse { PURSE_OFFSET } else { 0 };
+        let top = self.first_top();
         let (count, heights) = self.listed().fold((0, 0), |(n, h), (_, height)| (n + 1, h + height));
         top + heights + SPACING * (count - 1).max(0)
     }
@@ -103,9 +120,19 @@ mod tests {
         assert_eq!(x.top(Extension::RoomEvent), Some(74 + 134));
         x.detach(Extension::QuestTracker(0));
         assert_eq!(x.top(Extension::RoomEvent), Some(74));
-        x.set_landing_view(true);
+        x.set_listing(Listing::LandingView);
         assert_eq!(x.top(Extension::RoomEvent), None);
         assert_eq!(x.top(Extension::Purse), Some(-5));
+    }
+
+    #[test]
+    fn a_cinematic_keeps_only_the_purse_and_the_settings() {
+        let mut x = Extensions::default();
+        x.attach(Extension::Purse, 20);
+        x.attach(Extension::SeasonalCurrency(5), 30);
+        x.attach(Extension::Settings, 40);
+        x.set_listing(Listing::Cinematic);
+        assert_eq!((x.top(Extension::SeasonalCurrency(5)), x.top(Extension::Settings)), (None, Some(25)));
     }
 
     #[test]
@@ -129,7 +156,7 @@ mod tests {
         x.attach_at(Extension::Settings, 36, 1);
         assert_eq!(x.top(Extension::Settings), Some(74));
         assert_eq!(x.top(Extension::RoomEvent), Some(74 + 38));
-        x.set_landing_view(true);
+        x.set_listing(Listing::LandingView);
         assert_eq!(x.top(Extension::Settings), Some(74));
     }
 }

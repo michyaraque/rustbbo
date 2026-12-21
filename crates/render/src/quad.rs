@@ -3,6 +3,7 @@ use std::hash::{Hash, Hasher};
 use crate::atlas::TexRect;
 use crate::filter::Filter;
 use crate::retained::Retained;
+use crate::scene::Scene;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum Blend {
@@ -156,6 +157,7 @@ pub struct ZoomProxy {
 pub struct DrawList {
     pub quads: Vec<Quad>,
     pub proxy: Option<ZoomProxy>,
+    pub scene: Scene,
     pub retained: Retained,
     filters: Vec<Filter>,
 }
@@ -164,6 +166,7 @@ impl DrawList {
     pub fn clear(&mut self) {
         self.quads.clear();
         self.proxy = None;
+        self.scene.clear();
         self.filters.clear();
         self.retained.sweep();
     }

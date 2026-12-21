@@ -14,6 +14,7 @@ impl Module<Client> for Walk {
         if let Event::TileClicked { x, y } = *event
             && ctx.state.placing.is_none()
             && !ctx.state.area_selection.move_blocked()
+            && ctx.state.cinematic.allows_walking()
         {
             ctx.send("MoveAvatar", |w| {
                 w.int(x).int(y);

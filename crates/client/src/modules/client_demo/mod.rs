@@ -4,6 +4,7 @@ mod badges;
 mod builders_club;
 mod catalog;
 mod chests;
+mod cinematics;
 mod clothing;
 mod earnings;
 mod effects;

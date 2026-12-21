@@ -46,6 +46,7 @@ fn chat_origin(width: i32, height: i32, hud: HudLayout) -> (i32, i32) {
 pub struct Hud {
     chat_input: Option<Window>,
     placeholder: String,
+    draft: String,
     block_template: String,
     selector: Option<StyleSelector>,
     styles_enabled: bool,
@@ -251,6 +252,7 @@ impl Hud {
 impl Module<Client> for Hud {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::Click { .. } if !ctx.state.cinematic.shows_chat_input() => {}
             Event::Click { x, y } if ctx.state.room.is_some() => self.click(ctx, x as i32, y as i32),
             Event::Hover { x, y } => {
                 if let Some(selector) = self.selector.as_mut().filter(|s| s.open) {
@@ -288,6 +290,13 @@ impl Module<Client> for Hud {
         if self.chat_input.is_none() {
             self.build(ctx);
         }
+        if !ctx.state.cinematic.shows_chat_input() {
+            ctx.state.input.clone_from(&self.draft);
+            self.focused = false;
+            self.selector = None;
+            return;
+        }
+        self.draft.clone_from(&ctx.state.input);
         let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.clone() else { return };

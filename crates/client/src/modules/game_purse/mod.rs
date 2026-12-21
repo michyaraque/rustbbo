@@ -17,6 +17,9 @@ const ZERO_CLUB: &str = "purse.clubdays.zero.amount.text";
 const DUCKETS_INFO: &str = "ducket_info";
 const LOYALTY_POINTS_INFO: &str = "loyalty_info";
 const VAULT_LINK: &str = "habboUI/open/vault";
+const CONTENTS: &str = "purse_contents";
+const SETTINGS_BUTTON: &str = "settings_button";
+const CINEMATIC_SETTINGS: &str = "cinematic_settings_button";
 const EARNINGS_UNSEEN: &str = "earnings_unseen_indicator";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,7 +36,7 @@ enum PurseClick {
 fn classify(path: &[String]) -> Option<PurseClick> {
     path.iter().rev().find_map(|name| match name.as_str() {
         "help_button" => Some(PurseClick::Help),
-        "settings_button" => Some(PurseClick::Settings),
+        SETTINGS_BUTTON | CINEMATIC_SETTINGS => Some(PurseClick::Settings),
         "logout_button" => Some(PurseClick::Logout),
         "ducket_count_button" => Some(PurseClick::Duckets),
         "diamond_count_button" => Some(PurseClick::Diamonds),
@@ -76,6 +79,12 @@ impl Purse {
             list.children.retain(|c| &*c.name != "diamond_count_button");
         }
         window.show(EARNINGS_UNSEEN, self.earnings_unseen);
+        if let Some(mut button) = window.root.find(SETTINGS_BUTTON).cloned() {
+            button.name = CINEMATIC_SETTINGS.into();
+            (button.rect.x, button.rect.y) = (window.root.rect.w - button.rect.w, 0);
+            button.visible = false;
+            window.root.children.push(button);
+        }
         window.arrange();
         self.window = Some(window);
         self.dirty = true;
@@ -90,6 +99,15 @@ impl Purse {
             .collect();
     }
 
+    fn show_cinematic(window: &mut Window, shown: bool) {
+        window.show(CONTENTS, !shown);
+        window.show(CINEMATIC_SETTINGS, shown);
+        let sized = if shown { CINEMATIC_SETTINGS } else { CONTENTS };
+        if let Some(height) = window.root.find(sized).map(|n| n.rect.h) {
+            window.root.rect.h = height;
+        }
+    }
+
     fn draw_seasonal(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
@@ -97,7 +115,7 @@ impl Purse {
         for (index, indicator) in self.seasonal.iter_mut().enumerate() {
             let id = Extension::SeasonalCurrency(indicator.kind);
             state.extensions.attach_at(id, indicator.window.root.rect.h, FIRST_SLOT + index);
-            let top = state.extensions.top(id).unwrap_or_default();
+            let Some(top) = state.extensions.top(id) else { continue };
             indicator.window.origin = (Extensions::left(state.screen.width), top);
             indicator.window.anchored = true;
             painter.window(&mut indicator.window, &mut state.ui);
@@ -204,6 +222,7 @@ impl Module<Client> for Purse {
         }
         let state = &mut *ctx.state;
         let Some(window) = self.window.as_mut() else { return };
+        Self::show_cinematic(window, state.cinematic.controls_camera());
         state.extensions.attach(Extension::Purse, window.root.rect.h);
         let top = state.extensions.top(Extension::Purse).unwrap_or_default();
         window.origin = (Extensions::left(state.screen.width), top);

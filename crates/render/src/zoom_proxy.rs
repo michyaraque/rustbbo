@@ -172,7 +172,7 @@ impl ZoomProxyPass {
         self.target.as_ref().map(|t| &t.view)
     }
 
-    pub(crate) fn composite<'a>(&'a self, pass: &mut wgpu::RenderPass<'a>) {
+    pub(crate) fn composite(&self, pass: &mut wgpu::RenderPass) {
         let Some(target) = &self.target else { return };
         pass.set_pipeline(&self.pipeline);
         pass.set_bind_group(0, &target.bind_group, &[]);
