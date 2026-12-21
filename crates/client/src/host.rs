@@ -53,6 +53,8 @@ pub enum Event {
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
     Wheel { steps: i32, x: f32, y: f32 },
+    KeyDown { code: i32 },
+    KeyUp { code: i32 },
     Zoom { level: i32 },
     Drag { dx: f32, dy: f32 },
     Text { line: String, shift: bool },

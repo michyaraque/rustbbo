@@ -104,6 +104,23 @@ fn script_key(arg: &str) -> Option<Step> {
     named_edit_key(name).map(|key| Step::Key(key, mods))
 }
 
+fn key_code(key: &Key) -> Option<i32> {
+    match key {
+        Key::Named(NamedKey::Enter) => Some(13),
+        Key::Named(NamedKey::Space) => Some(32),
+        Key::Named(NamedKey::ArrowLeft) => Some(37),
+        Key::Named(NamedKey::ArrowUp) => Some(38),
+        Key::Named(NamedKey::ArrowRight) => Some(39),
+        Key::Named(NamedKey::ArrowDown) => Some(40),
+        Key::Character(c) => {
+            let mut chars = c.chars();
+            let ch = chars.next().filter(|_| chars.next().is_none())?.to_ascii_uppercase();
+            (ch.is_ascii_uppercase() || ch.is_ascii_digit()).then_some(ch as i32)
+        }
+        _ => None,
+    }
+}
+
 fn bound_key(key: &Key) -> Option<keybinds::Key> {
     match key {
         Key::Named(NamedKey::Escape) => Some(keybinds::Key::Escape),
@@ -674,7 +691,15 @@ impl ApplicationHandler for App {
                 }
                 _ => {}
             },
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Released, .. }, .. } => {
+                if let Some(code) = key_code(&logical_key) {
+                    self.engine.emit(Event::KeyUp { code });
+                }
+            }
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => {
+                if let Some(code) = key_code(&logical_key) {
+                    self.engine.emit(Event::KeyDown { code });
+                }
                 let mods = keybinds::Mods { ctrl: self.ctrl, shortcut: self.shortcut };
                 match bound_key(&logical_key).and_then(|key| self.keybinds.action(key, mods)) {
                     Some(keybinds::Action::Paste) => {

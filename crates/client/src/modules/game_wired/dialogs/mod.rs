@@ -2,6 +2,7 @@ mod configuration;
 mod cutscene;
 mod dialog;
 mod inputs;
+mod keyboard;
 pub mod keyboard_layout;
 mod safety;
 mod views;
@@ -19,11 +20,13 @@ use self::configuration::Configuration;
 use self::cutscene::{Click as CutsceneClick, Cutscene};
 use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
+use self::keyboard::{Click as KeyboardClick, Keyboard};
 use self::safety::SafetyWarning;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired_dialogs";
+const KEYBOARD_FOCUS: &str = "keyboard_focus";
 const LAST_DIALOG_KIND: i16 = UI_KEYBOARD;
 
 fn supported(kind: i16) -> bool {
@@ -33,6 +36,7 @@ fn supported(kind: i16) -> bool {
 enum View {
     Dialog(Box<Dialog>),
     Cutscene(Box<Cutscene>),
+    Keyboard(Box<Keyboard>),
 }
 
 struct Entry {
@@ -45,6 +49,7 @@ impl Entry {
         match &self.view {
             View::Dialog(d) => &d.window,
             View::Cutscene(c) => &c.window,
+            View::Keyboard(k) => &k.window,
         }
     }
 
@@ -52,6 +57,7 @@ impl Entry {
         match &mut self.view {
             View::Dialog(d) => &mut d.window,
             View::Cutscene(c) => &mut c.window,
+            View::Keyboard(k) => &mut k.window,
         }
     }
 
@@ -59,11 +65,15 @@ impl Entry {
         match &self.view {
             View::Dialog(d) => &d.data,
             View::Cutscene(c) => &c.data,
+            View::Keyboard(k) => &k.data,
         }
     }
 
     fn hide(&mut self) {
         self.pending.reset();
+        if let View::Keyboard(k) = &mut self.view {
+            k.reset();
+        }
         self.window_mut().visible = false;
     }
 }
@@ -101,22 +111,32 @@ impl WiredDialogs {
     }
 
     fn show(&mut self, ctx: &mut Ctx, data: WiredUiConfiguration) {
-        if !supported(data.kind) || data.kind == UI_KEYBOARD {
+        if !supported(data.kind) {
             return;
         }
-        self.warn(ctx);
+        if data.kind != UI_KEYBOARD {
+            self.warn(ctx);
+        }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let (ui, texts) = (&boot.content.ui, &boot.gamedata.texts);
         let screen = ctx.state.screen.size();
         let furni = data.furni_id;
         let entry = self.views.entry(furni).or_insert_with(|| Entry {
-            view: if data.kind == UI_CUTSCENE { View::Cutscene(Box::new(Cutscene::new(ui))) } else { View::Dialog(Box::new(Dialog::new(ui))) },
+            view: match data.kind {
+                UI_CUTSCENE => View::Cutscene(Box::new(Cutscene::new(ui))),
+                UI_KEYBOARD => View::Keyboard(Box::new(Keyboard::new(ui))),
+                _ => View::Dialog(Box::new(Dialog::new(ui))),
+            },
             pending: Pending::for_kind(data.kind),
         });
         entry.pending.reset();
         match &mut entry.view {
             View::Dialog(d) => d.show(ui, texts, &mut ctx.state.text, data, screen),
             View::Cutscene(c) => c.show(ui, texts, &mut ctx.state.text, data, screen),
+            View::Keyboard(k) => {
+                k.show(ui, texts, data, ctx.state.preferences.keyboard_layout, screen);
+                ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
+            }
         }
         self.order.retain(|f| *f != furni);
         self.order.push(furni);
@@ -176,6 +196,17 @@ impl WiredDialogs {
                 CutsceneClick::Previous => (String::new(), Some(-1)),
                 CutsceneClick::Next => (String::new(), Some(1)),
             }),
+            View::Keyboard(_) => {
+                if let Some(View::Keyboard(k)) = self.views.get_mut(&furni).map(|e| &mut e.view)
+                    && let Some(KeyboardClick::Transparency) = k.clicked(&path)
+                {
+                    k.toggle_transparency();
+                    if let Some(boot) = ctx.state.boot.clone() {
+                        k.render(&boot.content.ui);
+                    }
+                }
+                None
+            }
         };
         match action {
             Some((_, Some(step))) => self.turn_page(ctx, furni, step),
@@ -183,6 +214,101 @@ impl WiredDialogs {
             None => {}
         }
         true
+    }
+
+    fn keyboard_focused(ctx: &Ctx) -> bool {
+        ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, KEYBOARD_FOCUS))
+    }
+
+    fn keyboard(&mut self) -> Option<(i32, &mut Keyboard)> {
+        self.views.iter_mut().find_map(|(furni, e)| match &mut e.view {
+            View::Keyboard(k) if k.window.visible => Some((*furni, k.as_mut())),
+            _ => None,
+        })
+    }
+
+    fn rerender(&mut self, ctx: &Ctx) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        if let Some((_, k)) = self.keyboard() {
+            k.render(&boot.content.ui);
+        }
+    }
+
+    fn key_down(&mut self, ctx: &mut Ctx, code: i32) {
+        if !Self::keyboard_focused(ctx) {
+            return;
+        }
+        let now = ctx.time() * 1000.0;
+        let Some((furni, k)) = self.keyboard() else { return };
+        if let Some(input) = k.key_down(code, now) {
+            self.input(ctx, furni, &input, "");
+        }
+        self.rerender(ctx);
+    }
+
+    fn key_up(&mut self, ctx: &mut Ctx, code: i32) {
+        let focused = Self::keyboard_focused(ctx);
+        let Some((_, k)) = self.keyboard() else { return };
+        if k.key_up(code) && focused {
+            k.handed_to_chat = true;
+            ctx.state.focus = None;
+        }
+        self.rerender(ctx);
+    }
+
+    fn keyboard_press(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        let now = ctx.time() * 1000.0;
+        let accepts = |w: &Window| w.visible && w.accepts(&ctx.state.ui, x, y);
+        let Some((furni, k)) = self.keyboard() else { return false };
+        if !accepts(&k.window) {
+            k.handed_to_chat = false;
+            if Self::keyboard_focused(ctx) {
+                ctx.state.focus = None;
+            }
+            k.reset();
+            return false;
+        }
+        let path = k.window.hit(x, y).unwrap_or_default();
+        let pressed = match k.clicked(&path) {
+            Some(KeyboardClick::Key(code)) => k.press(code, false, now),
+            _ => None,
+        };
+        let drag = k.window.drag_handle(x, y).then(|| (x - k.window.origin.0, y - k.window.origin.1));
+        k.handed_to_chat = false;
+        ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
+        if let Some(offset) = drag {
+            self.drag = Some((furni, offset));
+        }
+        if let Some(input) = pressed {
+            self.input(ctx, furni, &input, "");
+        }
+        self.rerender(ctx);
+        true
+    }
+
+    fn keyboard_update(&mut self, ctx: &mut Ctx) {
+        let focused = Self::keyboard_focused(ctx);
+        if focused && let Some(f) = ctx.state.focus.as_mut().filter(|f| !f.text.is_empty()) {
+            f.text.clear();
+            f.selection = ui::edit::Selection::at(0);
+        }
+        let now = ctx.time() * 1000.0;
+        let Some((furni, k)) = self.keyboard() else {
+            if focused {
+                ctx.state.focus = None;
+            }
+            return;
+        };
+        if !focused {
+            if k.holding() {
+                k.reset();
+                self.rerender(ctx);
+            }
+            return;
+        }
+        if let Some(input) = k.repeat(now) {
+            self.input(ctx, furni, &input, "");
+        }
     }
 
     fn turn_page(&mut self, ctx: &mut Ctx, furni: i32, step: i32) {
@@ -256,7 +382,7 @@ impl Module<Client> for WiredDialogs {
             Event::Cancel { ref focus } => self.configuration.cancel(ctx, focus),
             Event::Press { x, y } => {
                 let (px, py) = (x as i32, y as i32);
-                if self.configuration.press(ctx, px, py) {
+                if self.configuration.press(ctx, px, py) || self.keyboard_press(ctx, px, py) {
                     return;
                 }
                 let dialog = self.order.iter().rev().copied().find(|f| {
@@ -272,6 +398,10 @@ impl Module<Client> for WiredDialogs {
             Event::Release { .. } => {
                 self.drag = None;
                 self.configuration.release();
+                if let Some((_, k)) = self.keyboard() {
+                    k.release_mouse();
+                }
+                self.rerender(ctx);
             }
             Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
@@ -288,6 +418,14 @@ impl Module<Client> for WiredDialogs {
                     w.window.hover(px, py, false);
                 }
             }
+            Event::KeyDown { code } => self.key_down(ctx, code),
+            Event::KeyUp { code } => self.key_up(ctx, code),
+            Event::Text { .. } => {
+                if let Some((_, k)) = self.keyboard().filter(|(_, k)| k.handed_to_chat) {
+                    k.handed_to_chat = false;
+                    ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
+                }
+            }
             Event::RoomLeft => {
                 self.clear();
                 self.configuration.clear(ctx);
@@ -298,6 +436,7 @@ impl Module<Client> for WiredDialogs {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.configuration.update(ctx);
+        self.keyboard_update(ctx);
         let screen = ctx.state.screen.size();
         if screen != self.screen {
             self.screen = screen;
