@@ -3,7 +3,7 @@ use ui::param::{H_SCALE_TRIGGER, INPUT_PROCESSOR, SCALE_TARGET, V_SCALE_TRIGGER}
 use ui::skin::{Rect, State};
 
 use super::form::{
-    Block, Caption, Control, ControlId, DropdownWidth, Form, HeaderButton, HeaderOption, List, Section, Text, TextMode, TextWidth,
+    Block, Caption, Control, ControlId, Detached, DropdownWidth, Form, HeaderButton, HeaderOption, List, Section, Text, TextMode, TextWidth,
     TitleSource,
 };
 use super::hit::Hit;
@@ -25,6 +25,17 @@ const INNER_BORDER: &str = "inner_border";
 const INNER_BORDER_PADDING: (i32, i32) = (9, 8);
 const CONTENT: &str = "_CONTENT";
 const SCALER: &str = "_SCALER";
+
+pub const SCROLL_VIEW: &str = "wired_scroll_view";
+pub const ITEMLIST: &str = "_ITEMLIST";
+const SCROLLBAR_WIDTH: i32 = 9;
+const SCROLLBAR_MARGIN: i32 = 3;
+
+pub fn arrange_subtree(node: &mut Node) {
+    let mut window = ui::window::Window::new(std::mem::take(node));
+    window.arrange();
+    *node = window.root;
+}
 
 pub(super) fn container(w: i32, h: i32, children: Vec<Node>) -> Node {
     Node { rect: Rect::new(0, 0, w, h), children, ..Node::default() }
@@ -97,6 +108,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 }
                 text
             }
+            Caption::Joined(parts) => parts.iter().map(|p| self.localize(p)).collect::<Vec<_>>().join(" "),
             Caption::Params { key, params } => {
                 let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
                 for (name, value) in params {
@@ -252,14 +264,93 @@ impl<'a, E: Env> Layouter<'a, E> {
         container(total, h, items)
     }
 
-    pub fn frame(&mut self, blocks: &[Block], width_modifier: f32) -> Node {
-        let mut frame = self.style.frame();
-        let [left, top, right, bottom] = margins(&frame);
+    pub fn frame(&mut self, blocks: &[Block], width_modifier: f32, scroll: Option<i32>) -> Node {
+        let frame = self.style.frame();
         let width = (frame.rect.w as f32 * width_modifier) as i32;
+        self.sized_frame(frame, blocks, width, scroll)
+    }
+
+    pub fn detached(&mut self, detached: &Detached) -> Node {
+        let mut frame = self.style.frame();
+        let title = self.localize(&detached.title);
+        frame.set_caption(&title);
+        if let Some(menu) = frame.find_mut(&Hit::Menu.name()) {
+            menu.visible = false;
+        }
+        self.sized_frame(frame, &detached.blocks, detached.width, None)
+    }
+
+    fn scroll_content(&mut self, middle: &[&Block], width: i32, header: bool, footer: bool) -> Vec<Node> {
+        let spacing = self.style.m.section_spacing;
+        let mut nodes = Vec::new();
+        if header {
+            nodes.push(container(width, spacing, Vec::new()));
+        }
+        for (i, block) in middle.iter().enumerate() {
+            if i > 0 {
+                nodes.push(container(width, spacing, Vec::new()));
+            }
+            nodes.push(self.block(block, width));
+        }
+        if footer {
+            nodes.push(container(width, spacing, Vec::new()));
+        }
+        nodes
+    }
+
+    fn scrolled_items(&mut self, shown: &[&Block], inner: i32, max_height: i32) -> (Vec<Node>, Option<i32>) {
+        let spacing = self.style.m.section_spacing;
+        let header = shown.first().filter(|b| matches!(b, Block::Header { .. })).copied();
+        let footer = shown.last().filter(|b| matches!(b, Block::Footer { .. })).copied();
+        let start = usize::from(header.is_some());
+        let end = shown.len() - usize::from(footer.is_some() && shown.len() > start);
+        let mut items = Vec::new();
+        let mut fixed = 0;
+        let mut header_height = None;
+        if let Some(h) = header {
+            let node = self.block(h, inner);
+            header_height = Some(node.rect.h);
+            fixed += node.rect.h + spacing;
+            items.push(node);
+        }
+        let footer_node = footer.filter(|_| end < shown.len()).map(|f| self.block(f, inner));
+        if let Some(f) = &footer_node {
+            fixed += f.rect.h + spacing;
+        }
+        let max = (max_height - fixed).max(0);
+        let marks = (self.glows.len(), self.headers.len());
+        let middle = &shown[start..end];
+        let mut content = self.scroll_content(middle, inner, header.is_some(), footer_node.is_some());
+        let mut height = stack(&mut content, 0);
+        let scrolls = height > max;
+        if scrolls {
+            self.glows.truncate(marks.0);
+            self.headers.truncate(marks.1);
+            content = self.scroll_content(middle, inner - SCROLLBAR_WIDTH - SCROLLBAR_MARGIN, header.is_some(), footer_node.is_some());
+            height = stack(&mut content, 0);
+        }
+        let mut view = self.style.scroll_list();
+        view.name = SCROLL_VIEW.into();
+        view.resize(if scrolls { inner - SCROLLBAR_MARGIN } else { inner }, height.min(max));
+        if let Some(list) = view.find_tag_mut(ITEMLIST) {
+            list.vars.insert("spacing".into(), "0".into());
+            list.children = content;
+        }
+        arrange_subtree(&mut view);
+        items.push(view);
+        items.extend(footer_node);
+        (items, header_height)
+    }
+
+    fn sized_frame(&mut self, mut frame: Node, blocks: &[Block], width: i32, scroll: Option<i32>) -> Node {
+        let [left, top, right, bottom] = margins(&frame);
         let inner = width - left - right;
         let shown: Vec<&Block> = blocks.iter().filter(|b| !self.form.is_hidden(b)).collect();
-        let (mut items, header_height) =
-            if self.style.m.use_inner_border { self.inner_border_items(&shown, inner) } else { self.spaced_items(&shown, inner) };
+        let (mut items, header_height) = match scroll {
+            _ if self.style.m.use_inner_border => self.inner_border_items(&shown, inner),
+            Some(max) => self.scrolled_items(&shown, inner, max),
+            None => self.spaced_items(&shown, inner),
+        };
         let spacing = if self.style.m.use_inner_border { self.style.m.generic_horizontal_spacing } else { 0 };
         let height = stack(&mut items, spacing);
         frame.color = Some(self.style.m.frame_color);
@@ -548,6 +639,10 @@ impl<'a, E: Env> Layouter<'a, E> {
                 at(button, 0, 0)
             }
             HeaderOption::SourceType(id) => self.source_selector(id, Hit::Source),
+            HeaderOption::Text(ref caption) => {
+                let caption = self.localize(caption);
+                self.text(&Text::stretch(Caption::Raw(String::new())), &caption, 0)
+            }
             HeaderOption::Expand(id) => {
                 let expanded = self.form.expanded(id);
                 let mut region = self.style.element("expand_collapse_region");

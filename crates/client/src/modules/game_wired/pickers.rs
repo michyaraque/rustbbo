@@ -27,7 +27,7 @@ impl Wired {
 
     pub(super) fn open_picker(&mut self, ctx: &mut Ctx, id: ControlId, below: bool) {
         let name = if below { Hit::anchor(id) } else { Hit::Picker(id).name() };
-        let Some(anchor) = self.window.as_ref().and_then(|w| w.rect_of(&name)) else { return };
+        let Some(anchor) = self.window_with(&name).and_then(|w| w.rect_of(&name)) else { return };
         if self.popup.is_some_and(|open| open != id) {
             self.hide_picker(ctx);
         }
@@ -100,7 +100,7 @@ impl Wired {
         if self.popup_picker().is_some_and(|p| p.contains(x, y)) {
             return true;
         }
-        let on_anchor = self.window.as_ref().and_then(|w| w.rect_of(&Hit::anchor(id))).is_some_and(|r| r.contains(x, y));
+        let on_anchor = self.window_with(&Hit::anchor(id)).and_then(|w| w.rect_of(&Hit::anchor(id))).is_some_and(|r| r.contains(x, y));
         if on_anchor {
             return false;
         }

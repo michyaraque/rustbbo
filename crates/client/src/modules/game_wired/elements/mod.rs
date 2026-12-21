@@ -73,6 +73,7 @@ pub struct Spec {
     pub force_hide_pick_furni: bool,
     pub force_furni_selection: bool,
     pub no_delay: bool,
+    pub scrolling: bool,
 }
 
 const SAYS_CHAT_TYPE_ALL: i32 = 2;
@@ -260,6 +261,22 @@ impl Element {
             }
             Self::Custom(custom) => custom.pressed(form, control),
             _ => custom::Request::None,
+        }
+    }
+
+    pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
+        if let Self::Custom(custom) = self {
+            custom.user_sources(form, sources);
+        }
+    }
+
+    pub fn detached_closed(&mut self, form: &mut Form, detached: super::form::DetachedId) -> custom::Request {
+        match self {
+            Self::Custom(custom) => custom.detached_closed(form, detached),
+            _ => {
+                form.show_detached(detached, false);
+                custom::Request::None
+            }
         }
     }
 

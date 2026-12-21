@@ -239,18 +239,28 @@ pub const HEADER_NAME_TOP_SPACING: i32 = 3;
 pub struct WiredStyle<'a> {
     template: &'a Node,
     value_icons: Option<&'a Node>,
+    scroll_list: Option<&'a Node>,
     pub kind: StyleKind,
     pub m: &'static Metrics,
 }
 
 impl<'a> WiredStyle<'a> {
     pub fn new(kind: StyleKind, template: &'a Node) -> Self {
-        Self { template, value_icons: None, kind, m: kind.metrics() }
+        Self { template, value_icons: None, scroll_list: None, kind, m: kind.metrics() }
     }
 
     pub fn with_value_icons(mut self, icons: &'a Node) -> Self {
         self.value_icons = Some(icons);
         self
+    }
+
+    pub fn with_scroll_list(mut self, list: &'a Node) -> Self {
+        self.scroll_list = Some(list);
+        self
+    }
+
+    pub fn scroll_list(&self) -> Node {
+        self.scroll_list.cloned().unwrap_or_default()
     }
 
     pub fn value_icons(&self) -> Node {

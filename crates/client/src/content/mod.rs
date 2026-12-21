@@ -392,6 +392,7 @@ pub struct UiContent {
     pub wired_styles: WiredStyleLayouts,
     pub wired_ui: WiredUiLayouts,
     pub wired_value_icons: Layout,
+    pub wired_scroll_list: Layout,
     pub wired_menu: crate::content::layouts::WiredMenuLayouts,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
@@ -565,6 +566,7 @@ impl UiContent {
             ubuntu: parse(10, "wired_style_ubuntu_xml")?,
         };
         let wired_value_icons = parse(10, "value_or_variable_input_icons_xml")?;
+        let wired_scroll_list = parse(10, "vertical_scroll_list_view_xml")?;
         let wired_ui = WiredUiLayouts {
             dialog: parse(10, "wired_ui_dialog_xml")?,
             keyboard: parse(10, "wired_ui_keyboard_xml")?,
@@ -674,6 +676,7 @@ impl UiContent {
             wired_styles,
             wired_ui,
             wired_value_icons,
+            wired_scroll_list,
             wired_menu,
             friend_list,
             messenger,

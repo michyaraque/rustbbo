@@ -2,6 +2,7 @@ mod actions;
 mod actions_performed;
 mod addons;
 mod chests;
+mod context_menu;
 mod cinematics;
 mod definitions;
 mod conditions;
@@ -24,7 +25,7 @@ use proto::messages::WiredDefinition;
 pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
-use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
+use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
 use crate::modules::game_wired::varpick::History;
 
 pub struct Def<'a> {
@@ -94,6 +95,13 @@ pub trait Logic: Sized {
         Request::None
     }
 
+    fn detached_closed(&mut self, form: &mut Form, detached: DetachedId) -> Request {
+        form.show_detached(detached, false);
+        Request::None
+    }
+
+    fn user_sources(&self, _form: &Form, _sources: &mut Vec<i32>) {}
+
     fn captured(&mut self, _form: &mut Form, _value: Captured) {}
 
     fn wants_guilds(&self) -> bool {
@@ -162,6 +170,14 @@ macro_rules! customs {
 
             pub fn pressed(&mut self, form: &mut Form, control: ControlId) -> Request {
                 match self { $(Self::$name(l) => l.pressed(form, control)),* }
+            }
+
+            pub fn detached_closed(&mut self, form: &mut Form, detached: DetachedId) -> Request {
+                match self { $(Self::$name(l) => l.detached_closed(form, detached)),* }
+            }
+
+            pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
+                match self { $(Self::$name(l) => l.user_sources(form, sources)),* }
             }
 
             pub fn captured(&mut self, form: &mut Form, value: Captured) {
@@ -313,6 +329,7 @@ customs! {
     BotTalk => messages::BotTalk,
     BotTalkDirectToAvatar => messages::BotTalkDirectToAvatar,
     SendLinkMessage => messages::SendLinkMessage,
+    ContextMenuAddon => context_menu::ContextMenuAddon,
 }
 
 pub fn p(name: &str) -> Caption {

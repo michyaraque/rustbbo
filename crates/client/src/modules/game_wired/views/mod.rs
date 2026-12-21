@@ -3,6 +3,7 @@ use framework::View;
 pub const VIEWS: &[View] = framework::views![
     "avatar_image_view",
     "value_or_variable_input_icons",
+    "vertical_scroll_list_view",
     "wired_style_illumina",
     "wired_style_ubuntu",
     "wired_style_volter",

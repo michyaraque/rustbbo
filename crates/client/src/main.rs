@@ -390,6 +390,10 @@ struct Gpu {
 const TICK: Duration = Duration::from_micros(16_667);
 const VSYNC_LEAD: u32 = 8;
 
+fn monitor_size(window: &Window) -> Option<(u32, u32)> {
+    window.current_monitor().map(|m| m.size()).filter(|s| s.width > 0 && s.height > 0).map(|s| (s.width, s.height))
+}
+
 fn refresh_interval(window: &Window) -> Duration {
     let millihertz = window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|&mhz| mhz > 0);
     millihertz.map_or(TICK, |mhz| Duration::from_nanos(1_000_000_000_000 / mhz as u64))
@@ -575,6 +579,7 @@ impl ApplicationHandler for App {
         if self.gpu.is_none() {
             let gpu = Self::create_gpu(event_loop);
             self.engine.state.screen.zoom = (gpu.window.scale_factor().floor() as u32).max(1);
+            self.engine.state.screen.monitor = monitor_size(&gpu.window);
             self.engine.state.stats.adapter = gpu.adapter.clone();
             gpu.window.set_window_icon(app_icon());
             gpu.window.request_redraw();
@@ -602,11 +607,13 @@ impl ApplicationHandler for App {
                     gpu.surface.configure(&gpu.renderer.device, &gpu.config);
                     gpu.renderer.invalidate();
                     gpu.interval = refresh_interval(&gpu.window);
+                    self.engine.state.screen.monitor = monitor_size(&gpu.window);
                 }
             }
             WindowEvent::Moved(_) => {
                 if let Some(gpu) = self.gpu.as_mut() {
                     gpu.interval = refresh_interval(&gpu.window);
+                    self.engine.state.screen.monitor = monitor_size(&gpu.window);
                 }
             }
             WindowEvent::RedrawRequested if self.minimized || self.occluded => {}

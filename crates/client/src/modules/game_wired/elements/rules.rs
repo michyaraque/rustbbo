@@ -176,6 +176,7 @@ pub const RULES: &[Spec] = &[
     custom(Addon, 1004, Kind::AddonImport),
     custom(Addon, 2001, Kind::AchievementEnabler),
     Spec { force_furni_selection: true, ..custom(Addon, 2003, Kind::LinkSpeaker) },
+    Spec { width_modifier: 1.2, scrolling: true, ..custom(Addon, 2004, Kind::ContextMenuAddon) },
     negated(custom(Condition, 10, Kind::ActorIsGroupMember), 21),
     custom(Selector, 15, Kind::UsersInGroup),
     negated(plain(Condition, 48), 51),

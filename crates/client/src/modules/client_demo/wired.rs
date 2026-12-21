@@ -39,6 +39,11 @@ fn leaderboard_context(tile: (i32, i32)) -> LeaderboardContext {
     LeaderboardContext { overlay_instance_id: 0, tile, total_candidate_count: LEADERBOARD_VARIABLES.len() as i32, choices }
 }
 
+const CONTEXT_MENU_INTS: [i32; 50] = [
+    1, 1, 2, 1, 5, 0, 10, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0,
+    -10, 1, 1, 1, 0, 1, 0, 0,
+];
+
 const CONDITION: Specifics = Specifics::Condition { quantifier_code: 0, quantifier_type: QuantifierType::None, invert: false };
 
 const BOXES: &[WiredBox] = &[
@@ -243,6 +248,17 @@ const BOXES: &[WiredBox] = &[
         leaderboard: false,
         variables: &[],
         text: "",
+    },
+    WiredBox {
+        class: "wf_xtra_context_menu_item",
+        at: (13, 8),
+        specifics: Specifics::Addon,
+        code: 2004,
+        ints: &CONTEXT_MENU_INTS,
+        picks: false,
+        leaderboard: false,
+        variables: &["10", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n"],
+        text: "wave_hello\tWave hello",
     },
 ];
 

@@ -163,6 +163,10 @@ impl Editor {
         self.spec.width_modifier
     }
 
+    pub fn scrolling(&self) -> bool {
+        self.spec.scrolling
+    }
+
     pub fn selection_mode(&self) -> bool {
         self.def.input_sources.allow_furni_selection() || self.spec.furni_selection()
     }
@@ -315,7 +319,11 @@ impl Editor {
             stuff_ids2: self.picks2.clone(),
             extra,
             furni_sources: self.def.furni_sources.clone(),
-            user_sources: self.def.user_sources.clone(),
+            user_sources: {
+                let mut sources = self.def.user_sources.clone();
+                self.element.user_sources(&self.form, &mut sources);
+                sources
+            },
         })
     }
 

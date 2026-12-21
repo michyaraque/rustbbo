@@ -62,6 +62,32 @@ const FIELD: &str = "field";
 const ERROR_TITLE: &str = "wiredfurni.error.title";
 const ERROR_TITLE_FALLBACK: &str = "Update failed";
 const PRODUCT_DONATED: i32 = 6;
+const SCROLL_HEIGHT_DIVISOR: f32 = 1.8;
+const WHEEL_STEP: i32 = 20;
+
+fn scroll_list(window: &Window) -> Option<&Node> {
+    window.root.find(layout::SCROLL_VIEW).and_then(|v| v.find_tag(layout::ITEMLIST))
+}
+
+fn scroll_by(window: &mut Window, x: i32, y: i32, delta: i32) {
+    if !window.rect_of(layout::SCROLL_VIEW).is_some_and(|r| r.contains(x, y)) {
+        return;
+    }
+    let current = scroll_offset(window);
+    set_scroll_offset(window, current + delta);
+}
+
+fn scroll_offset(window: &Window) -> i32 {
+    scroll_list(window).map_or(0, |l| l.scroll)
+}
+
+fn set_scroll_offset(window: &mut Window, scroll: i32) {
+    let Some(view) = window.root.find_mut(layout::SCROLL_VIEW) else { return };
+    if let Some(list) = view.find_tag_mut(layout::ITEMLIST) {
+        list.scroll = scroll.clamp(0, (list.extent - list.rect.h).max(0));
+    }
+    layout::arrange_subtree(view);
+}
 const BADGE_DONATED: i32 = 7;
 
 struct ClientEnv<'a> {
@@ -119,6 +145,12 @@ struct ConfirmDialog {
     undo: Option<(ControlId, i32)>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Surface {
+    Main,
+    Detached(usize),
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 enum UpdateMode {
     #[default]
@@ -134,7 +166,9 @@ pub struct Wired {
     dirty: bool,
     saved_position: Option<(i32, i32)>,
     focused: Option<ControlId>,
-    drag: Option<(i32, i32)>,
+    drag: Option<(Surface, (i32, i32))>,
+    detached: Vec<Option<Window>>,
+    detached_origins: Vec<Option<(i32, i32)>>,
     knob: Option<ControlId>,
     mode_menu: Option<ModeMenu>,
     confirm: Option<ConfirmDialog>,
@@ -233,6 +267,7 @@ impl Wired {
         let ui = &boot.content.ui;
         let state = &mut *ctx.state;
         let screen = state.screen.size();
+        let screen_resolution = state.screen.resolution();
         let rebuild = self.dirty || self.window.is_none();
         let avatars: Vec<(ControlId, String)> = editor
             .form
@@ -255,18 +290,45 @@ impl Wired {
         let mut extras = None;
         if rebuild {
             let kind = editor.form.style;
-            let style = WiredStyle::new(kind, kind.template(&ui.wired_styles)).with_value_icons(&ui.wired_value_icons.root);
+            let style = WiredStyle::new(kind, kind.template(&ui.wired_styles))
+                .with_value_icons(&ui.wired_value_icons.root)
+                .with_scroll_list(&ui.wired_scroll_list.root);
             let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
-            let root = layouter.frame(&editor.form.blocks, editor.width_modifier());
-            extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
+            let scroll = editor.scrolling().then(|| (screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32);
+            let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), scroll);
             let origin = match (self.window.as_ref(), self.saved_position) {
                 (Some(w), _) => w.origin,
                 (None, Some(saved)) => saved,
                 (None, None) => ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2),
             };
+            let scrolled = self.window.as_ref().map_or(0, scroll_offset);
             let mut window = Window::new(root);
             window.origin = origin;
+            if scrolled > 0 {
+                set_scroll_offset(&mut window, scrolled);
+            }
             self.window = Some(window);
+            let count = editor.form.detached.len();
+            self.detached.resize_with(count, || None);
+            self.detached_origins.resize(count, None);
+            for (i, d) in editor.form.detached.iter().enumerate() {
+                if !d.visible {
+                    if let Some(w) = self.detached[i].take() {
+                        self.detached_origins[i] = Some(w.origin);
+                    }
+                    continue;
+                }
+                let root = layouter.detached(d);
+                let origin = match (self.detached[i].as_ref(), self.detached_origins[i]) {
+                    (Some(w), _) => w.origin,
+                    (None, Some(saved)) => saved,
+                    (None, None) => ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2),
+                };
+                let mut window = Window::new(root);
+                window.origin = origin;
+                self.detached[i] = Some(window);
+            }
+            extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
         }
         if self.menu_open && (rebuild || self.menu_window.is_none()) {
             let anchor = self.window.as_ref().and_then(|w| w.rect_of(&Hit::Menu.name()));
@@ -310,8 +372,12 @@ impl Wired {
         }
         let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
-        for window in
-            [self.window.as_mut(), self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten()
+        let detached = self.detached.iter_mut().flatten();
+        for window in [self.window.as_mut()]
+            .into_iter()
+            .flatten()
+            .chain(detached)
+            .chain([self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten())
         {
             painter.window(window, &mut state.ui);
         }
@@ -330,6 +396,37 @@ impl Wired {
 }
 
 impl Wired {
+    fn surface(&self, surface: Surface) -> Option<&Window> {
+        match surface {
+            Surface::Main => self.window.as_ref(),
+            Surface::Detached(i) => self.detached.get(i)?.as_ref(),
+        }
+    }
+
+    fn surface_mut(&mut self, surface: Surface) -> Option<&mut Window> {
+        match surface {
+            Surface::Main => self.window.as_mut(),
+            Surface::Detached(i) => self.detached.get_mut(i)?.as_mut(),
+        }
+    }
+
+    fn surfaces(&self) -> impl Iterator<Item = Surface> + '_ {
+        let detached = (0..self.detached.len()).rev().filter(|i| self.detached[*i].is_some()).map(Surface::Detached);
+        detached.chain(self.window.is_some().then_some(Surface::Main))
+    }
+
+    fn surface_at(&self, frame: &ui::window::Frame, x: i32, y: i32) -> Option<Surface> {
+        self.surfaces().find(|s| self.surface(*s).is_some_and(|w| w.accepts(frame, x, y)))
+    }
+
+    fn surface_under(&self, x: i32, y: i32) -> Option<Surface> {
+        self.surfaces().find(|s| self.surface(*s).is_some_and(|w| w.contains(x, y)))
+    }
+
+    fn window_with(&self, name: &str) -> Option<&Window> {
+        self.surfaces().filter_map(|s| self.surface(s)).find(|w| w.rect_of(name).is_some())
+    }
+
     fn sync_leaderboard_edit(&mut self, ctx: &mut Ctx) {
         let dragged = ctx.state.leaderboard_edit.as_mut().and_then(|e| e.dragged.take());
         let Some(editor) = self.editor.as_mut() else {
@@ -447,6 +544,14 @@ impl Module<Client> for Wired {
             }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Wheel { steps, x, y } => {
+                let (x, y) = (x as i32, y as i32);
+                if let Some(surface) = self.surface_under(x, y)
+                    && let Some(window) = self.surface_mut(surface)
+                {
+                    scroll_by(window, x, y, -steps * WHEEL_STEP);
+                }
+            }
             Event::Submit { ref focus } if focus.is(NAME, pickers::SEARCH) => self.search_submitted(ctx),
             Event::Submit { ref focus } if focus.is(NAME, FIELD) && self.focused_area() => {
                 if let Some(f) = ctx.state.focus.as_mut() {

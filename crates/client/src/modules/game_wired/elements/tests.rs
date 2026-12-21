@@ -459,3 +459,36 @@ fn bot_change_figure_keeps_the_name_and_previews_the_captured_figure() {
     custom.captured(&mut form, custom::Captured::Figure("hd-200-1".into()));
     assert_eq!(element.string_param(&form), "Robot\thd-200-1");
 }
+
+const CONTEXT_MENU_INTS: [i32; 50] = [
+    1, 1, 2, 1, 5, 0, 10, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0, -10, 0, 0, 1, 1, 0, 0,
+    -10, 1, 1, 1, 0, 1, 4, 2,
+];
+
+fn context_menu(text: &str) -> (Vec<i32>, Vec<String>, String, Option<String>) {
+    let all = demo_variables();
+    let spec = find(WiredKind::Addon, 2004).expect("context menu addon");
+    let mut form = Form::default();
+    let mut element = spec.build(&mut form);
+    let mut d = def(2004, CONTEXT_MENU_INTS.to_vec(), text, Specifics::Addon);
+    d.variable_ids = ["10", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n"].iter().map(|s| s.to_string()).collect();
+    element.edit_start(&d, EditContext { variables: Some(&all), ..EditContext::default() }, &mut form);
+    (element.int_params(&form), element.variable_ids(&form), element.string_param(&form), element.validate(&form))
+}
+
+#[test]
+fn context_menu_addon_reads_back_its_conditions_and_restrictions() {
+    let (params, ids, text, error) = context_menu("wave_hello\tWave hello");
+    assert_eq!(params, CONTEXT_MENU_INTS);
+    assert_eq!(ids[0], "10");
+    assert_eq!(ids.len(), 12);
+    assert_eq!(text, "wave_hello\tWave hello");
+    assert_eq!(error, None);
+}
+
+#[test]
+fn context_menu_addon_rejects_bad_ids_and_texts() {
+    assert_eq!(context_menu("bad-id\tWave").3.as_deref(), Some("wiredfurni.error.context_menu.invalid_id"));
+    assert_eq!(context_menu("wave\t  ").3.as_deref(), Some("wiredfurni.error.context_menu.invalid_text"));
+    assert_eq!(context_menu("\t").3, None);
+}

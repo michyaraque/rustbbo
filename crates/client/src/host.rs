@@ -229,6 +229,7 @@ pub struct Screen {
     pub white: TexRect,
     pub camera: [f32; 2],
     pub fullscreen: bool,
+    pub monitor: Option<(u32, u32)>,
 }
 
 impl Default for Screen {
@@ -243,6 +244,7 @@ impl Default for Screen {
             white: TexRect::default(),
             camera: [0.0, 0.0],
             fullscreen: false,
+            monitor: None,
         }
     }
 }
@@ -251,7 +253,14 @@ pub const ROOM_ZOOM_SCALES: [f32; 6] = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0];
 pub const MAX_ROOM_LEVEL: i32 = ROOM_ZOOM_SCALES.len() as i32 - 1;
 pub const NORMAL_ROOM_LEVEL: i32 = 1;
 
+const DEFAULT_RESOLUTION: (i32, i32) = (1920, 1080);
+
 impl Screen {
+    pub fn resolution(&self) -> (i32, i32) {
+        let zoom = self.zoom.max(1);
+        self.monitor.map_or(DEFAULT_RESOLUTION, |(w, h)| ((w / zoom) as i32, (h / zoom) as i32))
+    }
+
     pub fn set_room_level(&mut self, level: i32) {
         self.room_level = level.clamp(0, MAX_ROOM_LEVEL);
         self.set_room_scale(ROOM_ZOOM_SCALES[self.room_level as usize]);

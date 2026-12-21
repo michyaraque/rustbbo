@@ -20,6 +20,7 @@ pub enum Caption {
     Raw(String),
     Params { key: String, params: Vec<(&'static str, String)> },
     Replaced { key: String, replacements: Vec<(String, String)> },
+    Joined(Vec<Caption>),
 }
 
 impl Caption {
@@ -265,6 +266,7 @@ pub enum HeaderOption {
     DelayMode(ControlId),
     Expand(ControlId),
     SourceType(ControlId),
+    Text(Caption),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -357,15 +359,16 @@ pub struct List {
     pub disabled: bool,
     pub padding: i32,
     pub items: Vec<Block>,
+    pub key: Option<ControlId>,
 }
 
 impl List {
     pub fn vertical(items: Vec<Block>) -> Self {
-        Self { vertical: true, center: false, spacing: None, disabled: false, padding: 0, items }
+        Self { vertical: true, center: false, spacing: None, disabled: false, padding: 0, items, key: None }
     }
 
     pub fn row(items: Vec<Block>) -> Self {
-        Self { vertical: false, center: true, spacing: None, disabled: false, padding: 0, items }
+        Self { vertical: false, center: true, spacing: None, disabled: false, padding: 0, items, key: None }
     }
 
     pub fn line(items: Vec<Block>) -> Self {
@@ -374,6 +377,11 @@ impl List {
 
     pub fn padded(mut self, padding: i32) -> Self {
         self.padding = padding;
+        self
+    }
+
+    pub fn keyed(mut self, key: ControlId) -> Self {
+        self.key = Some(key);
         self
     }
 
@@ -414,11 +422,23 @@ pub enum Block {
     Spacer,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DetachedId(pub usize);
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Detached {
+    pub title: Caption,
+    pub blocks: Vec<Block>,
+    pub width: i32,
+    pub visible: bool,
+}
+
 #[derive(Debug, Default)]
 pub struct Form {
     pub style: StyleKind,
     pub blocks: Vec<Block>,
     pub controls: Vec<Control>,
+    pub detached: Vec<Detached>,
     hidden: Vec<ControlId>,
     disabled: Vec<ControlId>,
 }
@@ -435,6 +455,17 @@ impl Form {
     pub fn add(&mut self, control: Control) -> ControlId {
         self.controls.push(control);
         ControlId(self.controls.len() - 1)
+    }
+
+    pub fn detach(&mut self, title: Caption, width: i32, blocks: Vec<Block>) -> DetachedId {
+        self.detached.push(Detached { title, blocks, width, visible: false });
+        DetachedId(self.detached.len() - 1)
+    }
+
+    pub fn show_detached(&mut self, id: DetachedId, visible: bool) {
+        if let Some(d) = self.detached.get_mut(id.0) {
+            d.visible = visible;
+        }
     }
 
     pub fn set_visible(&mut self, id: ControlId, visible: bool) {
@@ -462,6 +493,7 @@ impl Form {
             },
             Block::Center(child) => Self::primary(child),
             Block::Text(t) => t.key,
+            Block::List(l) => l.key,
             _ => None,
         }
     }
@@ -639,7 +671,8 @@ impl Form {
 
     pub fn enabled_controls(&self) -> Vec<ControlId> {
         let mut out = Vec::new();
-        for block in &self.blocks {
+        let detached = self.detached.iter().filter(|d| d.visible).flat_map(|d| &d.blocks);
+        for block in self.blocks.iter().chain(detached) {
             self.collect_enabled(block, &mut out);
         }
         out
@@ -653,7 +686,10 @@ impl Form {
             Block::Section(s) => {
                 for o in s.left.iter().chain(&s.right) {
                     let (HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id) | HeaderOption::SourceType(id)) =
-                        o;
+                        o
+                    else {
+                        continue;
+                    };
                     if !self.source_types(*id).is_some_and(|t| t.disabled) {
                         out.push(*id);
                     }

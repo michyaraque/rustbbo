@@ -3,7 +3,7 @@ use super::hit::Hit;
 use super::layout::slider_reference;
 use super::frame_menu::item_at;
 use super::style::WiredStyle;
-use super::{FIELD, ModeMenu, NAME, Wired};
+use super::{FIELD, ModeMenu, NAME, Surface, Wired};
 use crate::host::{Ctx, Focus};
 
 const MODE_MENU_WIDTH: i32 = 90;
@@ -91,7 +91,7 @@ impl Wired {
     }
 
     fn hover_sources(&mut self, x: i32, y: i32) {
-        let hit = self.window.as_ref().and_then(|w| w.hit(x, y)).and_then(|p| Hit::from_path(&p));
+        let hit = self.surface_under(x, y).and_then(|s| self.surface(s)).and_then(|w| w.hit(x, y)).and_then(|p| Hit::from_path(&p));
         let over = match hit {
             Some(Hit::Source(id, option)) => Some((id, option)),
             _ => None,
@@ -163,10 +163,8 @@ impl Wired {
         if self.picker_press(ctx, x, y) {
             return;
         }
-        let Some(window) = self.window.as_ref() else { return };
-        if !window.accepts(&ctx.state.ui, x, y) {
-            return;
-        }
+        let Some(surface) = self.surface_at(&ctx.state.ui, x, y) else { return };
+        let Some(window) = self.surface(surface) else { return };
         if let Some(Hit::Knob(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p))
             && self.enabled(id)
         {
@@ -174,12 +172,14 @@ impl Wired {
             return;
         }
         if window.drag_handle(x, y) {
-            self.drag = Some((x - window.origin.0, y - window.origin.1));
+            self.drag = Some((surface, (x - window.origin.0, y - window.origin.1)));
         }
     }
 
     pub(super) fn hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        if let (Some((dx, dy)), Some(window)) = (self.drag, self.window.as_mut()) {
+        if let Some((surface, (dx, dy))) = self.drag
+            && let Some(window) = self.surface_mut(surface)
+        {
             window.origin = (x - dx, y - dy);
         }
         if let Some(id) = self.knob {
@@ -203,11 +203,14 @@ impl Wired {
         if let Some(window) = self.window.as_mut() {
             window.hover(x, y, false);
         }
+        for window in self.detached.iter_mut().flatten() {
+            window.hover(x, y, false);
+        }
         self.hover_sources(x, y);
     }
 
     fn drag_knob(&mut self, id: ControlId, x: i32) {
-        let Some(window) = self.window.as_ref() else { return };
+        let Some(window) = self.window_with(&Hit::Knob(id).name()) else { return };
         let Some((area, reference)) = slider_reference(&window.root, id) else { return };
         let local = (x - window.origin.0 - area.x).clamp(0, reference.max(0));
         self.with_control(id, |control| match control {
@@ -289,12 +292,18 @@ impl Wired {
         if self.menu_clicked(ctx, x, y) || self.picker_click(ctx, x, y) {
             return;
         }
-        let Some(window) = self.window.as_ref() else { return };
-        if !window.accepts(&ctx.state.ui, x, y) {
-            return;
-        }
+        let Some(surface) = self.surface_at(&ctx.state.ui, x, y) else { return };
+        let Some(window) = self.surface(surface) else { return };
         let Some(hit) = window.hit(x, y).and_then(|p| Hit::from_path(&p)) else { return };
         if hit.control().is_some_and(|id| !self.enabled(id)) {
+            return;
+        }
+        if let (Surface::Detached(index), Hit::Close) = (surface, hit) {
+            if let Some(editor) = self.editor.as_mut() {
+                let request = editor.element.detached_closed(&mut editor.form, super::form::DetachedId(index));
+                self.requests.push(request);
+                self.dirty = true;
+            }
             return;
         }
         match hit {
@@ -380,7 +389,7 @@ impl Wired {
     }
 
     fn open_dropdown(&mut self, ctx: &mut Ctx, id: ControlId) {
-        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window.as_ref(), self.editor.as_ref()) else {
+        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window_with(&Hit::Dropdown(id).name()), self.editor.as_ref()) else {
             return;
         };
         let Some(dropdown) = editor.form.dropdown(id).filter(|d| !d.disabled) else { return };
@@ -392,7 +401,7 @@ impl Wired {
     }
 
     fn open_mode_menu(&mut self, ctx: &mut Ctx, id: ControlId) {
-        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window.as_ref(), self.editor.as_ref()) else {
+        let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window_with(&Hit::Mode(id).name()), self.editor.as_ref()) else {
             return;
         };
         let Some(delay) = editor.form.delay(id) else { return };

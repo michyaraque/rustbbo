@@ -27,6 +27,8 @@ impl Wired {
         if let Some(window) = self.window.take() {
             self.saved_position = Some(window.origin);
         }
+        self.detached.clear();
+        self.detached_origins.clear();
         self.editor = None;
         self.mode_menu = None;
         self.confirm = None;
