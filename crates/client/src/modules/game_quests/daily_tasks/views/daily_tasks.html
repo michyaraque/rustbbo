@@ -1,0 +1,327 @@
+<ui-window theme="classic" id="dailytasks_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target force_clipping" title="${dailytasks.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <ui-itemlist-vertical id="main_cont" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" spacing="5">
+    <div id="spacer" class="skin-3" params="use_parent_graphic_context"/>
+    <div id="extra_cont" class="skin-3" params="use_parent_graphic_context">
+      <button id="unclaimed_btn" title="${dailytasks.unclaimed.tooltip}" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${dailytasks.unclaimed}</button>
+    </div>
+    <ui-scrollable-itemlist-vertical id="tasks_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" spacing="8">
+      <ui-border id="task_template" class="skin-4" params="use_parent_graphic_context">
+        <div id="left_cont" class="skin-3" params="use_parent_graphic_context">
+          <ui-border id="task_name_cont" class="skin-4" params="use_parent_graphic_context">
+            <span id="task_title_txt" class="skin-3 weight-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Quest name</span>
+            <ui-region id="info_hover_region" params="input_event_processor use_parent_graphic_context" tool_tip_delay="100">
+              <span class="skin-3 weight-bold underline text text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">?</span>
+            </ui-region>
+          </ui-border>
+          <canvas id="task_bitmap" class="skin-3" params="use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <img id="task_static_bitmap" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <span id="task_desc_txt" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Search around hotel and locate this very valuable dino egg jhg jhg jhg jh gjhg jhg jhg jhg jh gjhg jhg jhg jhg jhg jhgjhgjh gjhg jh gjhg jh gjhg jhg jhg jhg jhg jhg</span>
+          <div id="completion_cont" class="skin-3" params="use_parent_graphic_context">
+            <img src="common_icon_task_completed_s" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+            <span class="skin-3 weight-bold text2" params="use_parent_graphic_context on_resize_align_right" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${dailytasks.task.complete}</span>
+          </div>
+        </div>
+        <div id="right_cont" class="skin-3" params="use_parent_graphic_context">
+          <ui-border id="reward_title_border" class="skin-2" params="use_parent_graphic_context">
+            <span id="reward_title_text" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${dailytasks.reward}</span>
+          </ui-border>
+          <ui-itemlist-horizontal id="rewards_list" class="skin-3" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="4">
+            <div id="reward_template" class="skin-3" params="use_parent_graphic_context">
+              <ui-widget id="reward_display_widget" class="skin-3" params="use_parent_graphic_context" widget_type="product_icon"/>
+              <canvas id="reward_bitmap" class="skin-3" params="use_parent_graphic_context" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+              <ui-border id="reward_amount_border" class="skin-3" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech">
+                <span id="reward_amount_text" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" margin_left="3" margin_right="3" margin_top="-1" mouse_wheel_enabled="false" spacing="0">x10</span>
+              </ui-border>
+            </div>
+          </ui-itemlist-horizontal>
+          <div id="right_bottom_cont" class="skin-3" params="use_parent_graphic_context">
+            <div id="claim_button_container" class="skin-3" params="use_parent_graphic_context">
+              <button id="claim_button" class="skin-5 button" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+              <span id="claim_txt" class="skin-3 weight-bold" params="on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${dailytasks.claim}</span>
+            </div>
+            <div id="progress_bar_wrapper" class="skin-3" params="use_parent_graphic_context" hidden/>
+          </div>
+        </div>
+      </ui-border>
+    </ui-scrollable-itemlist-vertical>
+    <div id="hc_info_cont" class="skin-3" params="use_parent_graphic_context">
+      <span id="hc_info_text" class="skin-3 wrap" params="on_resize_align_middle use_parent_graphic_context" auto_size="center" etching_position="right" leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" spacing="0">You get double duckets as you are an HC member!</span>
+      <ui-button-thick id="get_hc_btn" class="skin-5 button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${generic.get_hc}</ui-button-thick>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.text {
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.button {
+  --color: #01a10100;
+}
+
+#dailytasks_frame {
+  left: 43px;
+  top: 37px;
+  width: 428px;
+  height: 553px;
+  min-width: 428px;
+  max-width: 452px;
+  --color: #418db0ff;
+}
+
+#main_cont {
+  width: 452px;
+  height: 453px;
+  min-width: 452px;
+  max-width: 452px;
+}
+
+#spacer {
+  width: 30px;
+  height: 0;
+}
+
+#extra_cont {
+  top: 5px;
+  width: 428px;
+  height: 30px;
+}
+
+#unclaimed_btn {
+  left: 279px;
+  width: 133px;
+  height: 30px;
+}
+
+#tasks_list {
+  left: 13px;
+  top: 40px;
+  width: 426px;
+  height: 373px;
+  min-width: 426px;
+  max-width: 426px;
+}
+
+#task_template {
+  width: 402px;
+  height: 119px;
+  --color: #c6e0b400;
+}
+
+#left_cont {
+  left: 6px;
+  top: 6px;
+  width: 274px;
+  height: 113px;
+}
+
+#task_name_cont {
+  width: 274px;
+  height: 28px;
+  --color: #4bb24500;
+}
+
+#task_title_txt {
+  left: 20px;
+  top: 5px;
+  width: 79px;
+  height: 18px;
+}
+
+#info_hover_region {
+  left: 254px;
+  top: 4px;
+  width: 14px;
+  height: 22px;
+  --color: #feeeee00;
+}
+
+.text1 {
+  left: 1px;
+  width: 12px;
+  height: 22px;
+}
+
+#task_bitmap {
+  top: 28px;
+  width: 76px;
+  height: 76px;
+  min-width: 76px;
+  max-width: 76px;
+  min-height: 76px;
+  max-height: 76px;
+}
+
+#task_static_bitmap {
+  top: 28px;
+  width: 76px;
+  height: 76px;
+  min-width: 76px;
+  max-width: 76px;
+  min-height: 76px;
+  max-height: 76px;
+}
+
+#task_desc_txt {
+  left: 76px;
+  top: 36px;
+  width: 198px;
+  height: 55px;
+  min-width: 198px;
+  max-width: 198px;
+  min-height: 55px;
+  max-height: 55px;
+}
+
+#completion_cont {
+  left: 76px;
+  top: 83px;
+  width: 198px;
+  height: 29px;
+}
+
+.static-bitmap1 {
+  left: 178px;
+  top: 3px;
+  width: 20px;
+  height: 22px;
+}
+
+.text2 {
+  left: 32px;
+  top: 6px;
+  width: 143px;
+  height: 17px;
+  color: #24850b;
+}
+
+#right_cont {
+  left: 286px;
+  top: 6px;
+  width: 110px;
+  height: 113px;
+}
+
+#reward_title_border {
+  width: 110px;
+  height: 28px;
+  --color: #a6ce9200;
+}
+
+#reward_title_text {
+  top: 6px;
+  width: 110px;
+  height: 17px;
+  opacity: 0.65;
+}
+
+#rewards_list {
+  left: 32px;
+  top: 28px;
+  width: 44px;
+  height: 50px;
+}
+
+#reward_template {
+  width: 44px;
+  height: 50px;
+  min-width: 44px;
+  max-width: 44px;
+  min-height: 50px;
+  max-height: 50px;
+}
+
+#reward_display_widget {
+  left: 2px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+#reward_bitmap {
+  width: 44px;
+  height: 50px;
+  min-width: 44px;
+  max-width: 44px;
+  min-height: 50px;
+  max-height: 50px;
+}
+
+#reward_amount_border {
+  left: 8px;
+  top: 36px;
+  width: 28px;
+  height: 14px;
+  min-height: 14px;
+  max-height: 14px;
+  --color: #7c7c7c00;
+  opacity: 0.9;
+}
+
+#reward_amount_text {
+  width: 28px;
+  height: 15px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+#right_bottom_cont {
+  top: 84px;
+  width: 110px;
+  height: 29px;
+}
+
+#claim_button_container {
+  width: 110px;
+  height: 23px;
+}
+
+#claim_button {
+  width: 110px;
+  height: 23px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#claim_txt {
+  left: 3px;
+  top: 3px;
+  width: 91px;
+  height: 17px;
+  color: #ffffff;
+}
+
+#progress_bar_wrapper {
+  width: 110px;
+  height: 23px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 23px;
+  max-height: 23px;
+}
+
+#hc_info_cont {
+  top: 418px;
+  width: 428px;
+  height: 35px;
+}
+
+#hc_info_text {
+  left: 12px;
+  top: 7px;
+  width: 289px;
+  height: 17px;
+}
+
+#get_hc_btn {
+  left: 305px;
+  width: 107px;
+  height: 30px;
+}
+</style>

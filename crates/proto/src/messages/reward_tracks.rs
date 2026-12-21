@@ -1,3 +1,4 @@
+use super::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -189,6 +190,10 @@ impl RewardTrackClaimResult {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         Ok(Self { track: r.string()?, prize: r.string()?, result: r.int()? })
     }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.track).str(&self.prize).int(self.result);
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -204,11 +209,60 @@ impl RewardTrackPremiumResult {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         Ok(Self { track: r.string()?, result: r.int()?, points: r.int()? })
     }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.track).int(self.result).int(self.points);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClaimRewardTrackPrize {
+    pub track: String,
+    pub prize: String,
+}
+
+impl ClaimRewardTrackPrize {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { track: r.string()?, prize: r.string()? })
+    }
+}
+
+impl Outgoing for ClaimRewardTrackPrize {
+    const NAME: &'static str = "ClaimRewardTrackPrize";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.track).str(&self.prize);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PurchaseRewardTrackPremium {
+    pub track: String,
+}
+
+impl PurchaseRewardTrackPremium {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { track: r.string()? })
+    }
+}
+
+impl Outgoing for PurchaseRewardTrackPremium {
+    const NAME: &'static str = "PurchaseRewardTrackPremium";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.track);
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn body(f: impl Fn(&mut Writer)) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        let mut w = Writer::begin(&mut bytes, 1);
+        f(&mut w);
+        w.finish();
+        bytes[6..].to_vec()
+    }
 
     #[test]
     fn tracks_survive_a_round_trip() {
@@ -230,12 +284,18 @@ mod tests {
             prizes: vec![prize],
             ..RewardTrack::default()
         };
+        let bytes = body(|w| ClaimRewardTrackPrize { track: "spring".into(), prize: "chair".into() }.write(w));
+        let claim = ClaimRewardTrackPrize::parse(&mut Reader::new(&bytes)).unwrap();
+        assert_eq!((claim.track.as_str(), claim.prize.as_str()), ("spring", "chair"));
+        let bytes = body(|w| PurchaseRewardTrackPremium { track: "spring".into() }.write(w));
+        assert_eq!(PurchaseRewardTrackPremium::parse(&mut Reader::new(&bytes)).unwrap().track, "spring");
+        let result = RewardTrackClaimResult { track: "spring".into(), prize: "chair".into(), result: 2 };
+        assert_eq!(RewardTrackClaimResult::parse(&mut Reader::new(&body(|w| result.write(w)))).unwrap(), result);
+        let result = RewardTrackPremiumResult { track: "spring".into(), result: 0, points: 40 };
+        assert_eq!(RewardTrackPremiumResult::parse(&mut Reader::new(&body(|w| result.write(w)))).unwrap(), result);
         let sent = RewardTracks { disabled: false, tracks: vec![track, RewardTrack::default()], reload: true };
-        let mut bytes = Vec::new();
-        let mut w = Writer::begin(&mut bytes, 1);
-        sent.write(&mut w);
-        w.finish();
-        let mut r = Reader::new(&bytes[6..]);
+        let bytes = body(|w| sent.write(w));
+        let mut r = Reader::new(&bytes);
         assert_eq!(RewardTracks::parse(&mut r).unwrap(), sent);
         assert_eq!(r.remaining(), 0);
     }

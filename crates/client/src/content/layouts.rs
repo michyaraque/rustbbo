@@ -309,6 +309,50 @@ impl GroupManageLayouts {
     }
 }
 
+pub struct DailyTaskLayouts {
+    pub window: Layout,
+    pub unclaimed: Layout,
+}
+
+impl DailyTaskLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { window: parse("daily_tasks_xml")?, unclaimed: parse("dailytasks_unclaimed_xml")? })
+    }
+}
+
+pub struct RewardTrackLayouts {
+    pub window: Layout,
+    pub confirmation: Layout,
+}
+
+impl RewardTrackLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self { window: parse("reward_track_main_xml")?, confirmation: parse("reward_track_premium_purchase_confirmation_xml")? })
+    }
+}
+
+pub struct ForumLayouts {
+    pub window: Layout,
+    pub forum_item: Layout,
+    pub thread_item: Layout,
+    pub message_item: Layout,
+    pub compose: Layout,
+    pub settings: Layout,
+}
+
+impl ForumLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            window: parse("groupforum_main_view_xml")?,
+            forum_item: parse("groupforum_forum_list_item_xml")?,
+            thread_item: parse("groupforum_thread_list_item_xml")?,
+            message_item: parse("groupforum_message_list_item_xml")?,
+            compose: parse("groupforum_compose_message_xml")?,
+            settings: parse("groupforum_forum_settings_xml")?,
+        })
+    }
+}
+
 pub struct EffectsLayouts {
     pub widget: Layout,
     pub selected: Layout,

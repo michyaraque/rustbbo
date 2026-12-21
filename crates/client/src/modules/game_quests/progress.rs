@@ -9,15 +9,22 @@ const STEP_DIVISOR: f64 = 32.0;
 const FRAME: [&str; 3] = ["bar_l", "bar_c", "bar_r"];
 const TEXT: &str = "progress_txt";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Reading {
+    Amount,
+    Percentage,
+}
+
 #[derive(Debug, Clone)]
 pub struct ProgressBar {
     width: i32,
+    reading: Reading,
     key: &'static str,
     has_frame: bool,
     current: i32,
     max: i32,
     score_at_start: i32,
-    item_id: i32,
+    item_id: i64,
     start_width: f64,
     current_width: f64,
     update: bool,
@@ -27,6 +34,7 @@ impl ProgressBar {
     pub fn new(width: i32, key: &'static str, has_frame: bool) -> Self {
         Self {
             width,
+            reading: Reading::Amount,
             key,
             has_frame,
             current: 0,
@@ -37,6 +45,15 @@ impl ProgressBar {
             current_width: 0.0,
             update: false,
         }
+    }
+
+    pub fn reading(mut self, reading: Reading) -> Self {
+        self.reading = reading;
+        self
+    }
+
+    pub fn is_moving(&self) -> bool {
+        self.update
     }
 
     pub fn attach(template: &Node, parent: &mut Node, at: (i32, i32), width: i32) {
@@ -50,7 +67,7 @@ impl ProgressBar {
         parent.children.push(bar);
     }
 
-    pub fn refresh(&mut self, amount: i32, max: i32, item_id: i32, score_at_start: i32) {
+    pub fn refresh(&mut self, amount: i32, max: i32, item_id: i64, score_at_start: i32) {
         let changed = item_id != self.item_id || max != self.max;
         self.max = max;
         self.current = amount;
@@ -115,7 +132,11 @@ impl ProgressBar {
         }
         self.update = self.current_width != target;
         let shown = if self.update { ((self.current_width / self.width as f64) * self.max as f64).round() as i32 } else { self.current };
-        let progress = (shown + self.score_at_start).to_string();
+        let progress = match self.reading {
+            Reading::Amount => shown + self.score_at_start,
+            Reading::Percentage => (i64::from(shown) * 100 / i64::from(self.max.max(1))) as i32,
+        };
+        let progress = progress.to_string();
         let limit = (self.max + self.score_at_start).to_string();
         let text = locale.with(self.key, self.key, &[("progress", &progress), ("limit", &limit)]);
         nodes::caption(root, TEXT, &text);
