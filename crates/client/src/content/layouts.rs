@@ -326,3 +326,27 @@ impl EffectsLayouts {
         })
     }
 }
+
+pub struct CameraLayouts {
+    pub finder: Layout,
+    pub lab: Layout,
+    pub filter_button: Layout,
+    pub type_button: Layout,
+    pub purchase: Layout,
+    pub thumbnail: Layout,
+    pub photo: Layout,
+}
+
+impl CameraLayouts {
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            finder: parse("camera_interface_xml")?,
+            lab: parse("camera_editor_xml")?,
+            filter_button: parse("camera_filterbutton_xml")?,
+            type_button: parse("camera_typebutton_xml")?,
+            purchase: parse("photo_purchase_confirmation_xml")?,
+            thumbnail: parse("iro_room_thumbnail_camera_xml")?,
+            photo: parse("stories_image_widget_xml")?,
+        })
+    }
+}

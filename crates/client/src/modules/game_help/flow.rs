@@ -53,6 +53,7 @@ pub enum ReportKind {
     Default,
     Room,
     InstantMessage,
+    Photo,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,7 +77,7 @@ pub fn back_visible(current: Container, kind: ReportKind) -> bool {
     match (current, kind) {
         (Container::Start, _) => false,
         (_, ReportKind::InstantMessage) => current != Container::Chat,
-        (_, ReportKind::Room) => current != Container::Reason,
+        (_, ReportKind::Room | ReportKind::Photo) => current != Container::Reason,
         _ => true,
     }
 }
@@ -101,6 +102,7 @@ mod tests {
         assert!(back_visible(Container::Reason, ReportKind::Default));
         assert!(!back_visible(Container::Reason, ReportKind::Room));
         assert!(back_visible(Container::Message, ReportKind::Room));
+        assert!(!back_visible(Container::Reason, ReportKind::Photo));
         assert!(!back_visible(Container::Chat, ReportKind::InstantMessage));
         assert!(back_visible(Container::Reason, ReportKind::InstantMessage));
         assert!(Container::Chat.needs_continue() && !Container::Summary.needs_continue());

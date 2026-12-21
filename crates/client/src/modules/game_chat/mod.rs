@@ -30,6 +30,7 @@ use self::translated::Translated;
 const HISTORY: usize = 64;
 const FLOOD_CONTROL: &str = "FloodControl";
 const GUILD_ADMIN: i32 = 3;
+const OPEN_CAMERA_LINK: &str = "camera/open";
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
 const INCOMING_WAIT_MS: f64 = 400.0;
 const OUTGOING_WAIT_MS: f64 = 3000.0;
@@ -380,6 +381,7 @@ impl Module<Client> for Chat {
                 }),
                 Some(commands::Command::Zoom(level)) => ctx.emit(Event::Zoom { level }),
                 Some(commands::Command::Fullscreen) => ctx.state.screen.fullscreen = !ctx.state.screen.fullscreen,
+                Some(commands::Command::Camera) => ctx.emit(Event::ClientLink(OPEN_CAMERA_LINK.into())),
                 Some(commands::Command::Debug) => ctx.state.debug = !ctx.state.debug,
                 Some(commands::Command::WiredMenu(link)) => {
                     if let Some(link) = crate::modules::game_wired::menu::MenuLink::parse(link) {

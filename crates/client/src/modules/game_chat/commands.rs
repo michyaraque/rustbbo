@@ -9,6 +9,7 @@ pub enum Command {
     WiredMenu(&'static str),
     PlayTest,
     FloorPlanEditor,
+    Camera,
 }
 
 const WAVE: i32 = 1;
@@ -31,6 +32,7 @@ pub fn parse(text: &str, vip: bool) -> Option<Command> {
         "_b" => Some(Command::Expression(RESPECT)),
         ":sign" => arg.parse().ok().map(Command::Sign),
         ":zoom" => Some(Command::Zoom(arg.parse().unwrap_or(1))),
+        ":cam" | ":camera" => Some(Command::Camera),
         ":fs" | ":fullscreen" => Some(Command::Fullscreen),
         ":debug" => Some(Command::Debug),
         ":wf" | ":wired" => Some(Command::WiredMenu("wiredmenu/open")),
@@ -56,6 +58,7 @@ mod tests {
         assert_eq!(parse(":SIGN 7", false), Some(Command::Sign(7)));
         assert_eq!(parse(":zoom", false), Some(Command::Zoom(1)));
         assert_eq!(parse(":zoom 2", false), Some(Command::Zoom(2)));
+        assert_eq!(parse(":cam", false), Some(Command::Camera));
         assert_eq!(parse(":fs", false), Some(Command::Fullscreen));
         assert_eq!(parse(":DEBUG", false), Some(Command::Debug));
         assert_eq!(parse(":WIRED", false), Some(Command::WiredMenu("wiredmenu/open")));

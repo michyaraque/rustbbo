@@ -83,6 +83,7 @@ impl Engine {
             wired_environment: Default::default(),
             wired_style: Default::default(),
             compositions: Default::default(),
+            capture: Default::default(),
             furni_labels: Default::default(),
             area_selection: Default::default(),
             wired_permissions: Default::default(),
@@ -408,6 +409,7 @@ impl Engine {
         self.state.ui.end();
         self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
+        self.state.capture.collect(&self.frame.painter);
         self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_scale);
         self.frame.painter.take_hits(&mut self.state.hits);
         self.list.append(&mut self.frame.overlay);
@@ -415,6 +417,7 @@ impl Engine {
         self.state.text.patch(&mut self.list);
         self.state.compositions.bake(renderer);
         self.state.compositions.patch(&mut self.list);
+        self.state.capture.run(renderer, &self.list, &self.state.screen);
         self.state.stats.record(Phase::Compose, start);
         self.state.stats.rank_modules(self.modules.costs());
         let stats = &mut self.state.stats;

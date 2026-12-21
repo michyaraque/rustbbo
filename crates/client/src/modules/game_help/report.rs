@@ -1,4 +1,4 @@
-use proto::messages::{CallForHelp, CallForHelpFromIM, CfhCategory, CfhTopic, ChatReviewSessionCreate, ReportedChat};
+use proto::messages::{CallForHelp, CallForHelpFromIM, CallForHelpFromPhoto, CfhCategory, CfhTopic, ChatReviewSessionCreate, ReportedChat};
 
 use super::flow::ReportKind;
 use super::registry::{ChatRegistry, MessageRegistry, UserRegistry};
@@ -23,6 +23,13 @@ pub struct Report {
     pub topic: Option<CfhTopic>,
     pub category: String,
     pub message: String,
+    pub photo: ReportedPhoto,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReportedPhoto {
+    pub extra_data_id: String,
+    pub room_object_id: i32,
 }
 
 impl Default for Report {
@@ -36,6 +43,7 @@ impl Default for Report {
             topic: None,
             category: String::new(),
             message: String::new(),
+            photo: ReportedPhoto::default(),
         }
     }
 }
@@ -45,6 +53,7 @@ pub enum Submission {
     Call(CallForHelp),
     InstantMessages(CallForHelpFromIM),
     ChatReview(ChatReviewSessionCreate),
+    Photo(CallForHelpFromPhoto),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -168,6 +177,15 @@ impl Report {
                     .collect(),
                 name,
                 email,
+            }),
+            ReportKind::Photo => Submission::Photo(CallForHelpFromPhoto {
+                extra_data_id: self.photo.extra_data_id.clone(),
+                room_id: self.room_id,
+                reported_user_id: self.user_id,
+                topic_id: topic.id,
+                room_object_id: self.photo.room_object_id,
+                reporter_name: name,
+                reporter_email: email,
             }),
             ReportKind::Room => Submission::Call(CallForHelp {
                 message,

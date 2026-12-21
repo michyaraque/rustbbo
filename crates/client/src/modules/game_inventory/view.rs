@@ -8,6 +8,8 @@ const CONTENT: &str = "contentArea";
 const ALWAYS_SHOWN_TABS: [&str; 3] = ["furni", "pets", "badges"];
 const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
+pub const NEXT_ITEM: &str = "nextItemButton";
+pub const VIEW_ITEM: &str = "viewItemButton";
 const HIDDEN: [&str; 12] = [
     "goto_room_btn",
     "offertotrade_cnt",
@@ -15,8 +17,8 @@ const HIDDEN: [&str; 12] = [
     "use_btn",
     "extendrent_btn",
     "buyrenteditem_btn",
-    "nextItemButton",
-    "viewItemButton",
+    NEXT_ITEM,
+    VIEW_ITEM,
     "rarity_item_overlay_widget",
     "unique_limited_item_overlay_widget",
     "item_grid_pages",
@@ -134,6 +136,8 @@ pub enum Click {
     Bot(i32),
     BotPlace,
     BotPreview,
+    NextItem,
+    ViewItem,
 }
 
 fn has(path: &[String], name: &str) -> bool {
@@ -171,6 +175,12 @@ pub fn classify(path: &[String]) -> Option<Click> {
             }
             if has(path, "sell_btn") {
                 return Some(Click::Sell);
+            }
+            if has(path, NEXT_ITEM) {
+                return Some(Click::NextItem);
+            }
+            if has(path, VIEW_ITEM) {
+                return Some(Click::ViewItem);
             }
             path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
         }
@@ -407,11 +417,22 @@ impl InventoryView {
         self.window.arrange();
     }
 
-    pub fn set_preview(&mut self, name: String, description: String) {
+    pub fn set_preview(&mut self, name: String, description: String, subject: PreviewSubject) {
+        for button in [NEXT_ITEM, VIEW_ITEM] {
+            if let Some(node) = self.tab_node_mut(Category::Furni, button) {
+                node.visible = subject == PreviewSubject::Photo;
+            }
+        }
         self.window.caption("furni_name", name);
         self.window.caption("furni_description", description);
         self.window.arrange();
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreviewSubject {
+    Furni,
+    Photo,
 }
 
 #[cfg(test)]

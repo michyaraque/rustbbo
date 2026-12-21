@@ -1,0 +1,288 @@
+<div theme="classic" id="bgBorder" class="absolute skin-3" params="mouse_dragging_trigger mouse_dragging_target">
+  ${camera.interface.title}
+  <ui-border id="slot_container" class="skin-7" params="use_parent_graphic_context" hidden>
+    <ui-boxsizer class="skin-3 boxsizer1" params="use_parent_graphic_context" padding_horizontal="0" padding_vertical="0" spacing="6">
+      <ui-region id="cameraButton_0" class="skin-3 dynamic-brightness-and-shadow-under">
+        <canvas id="cameraSlot_0" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="cameraButton_1" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <canvas id="cameraSlot_1" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="cameraButton_2" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <canvas id="cameraSlot_2" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="cameraButton_3" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <canvas id="cameraSlot_3" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-region id="cameraButton_4" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <canvas id="cameraSlot_4" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </ui-boxsizer>
+    <img id="photo_border" src="camera_photo_border" class="skin-3" params="" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    <ui-region id="delete_photo_button" class="skin-3" params="input_event_processor expand_to_accommodate_children" hidden>
+      <img src="camera_cam_close_x" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </ui-border>
+  <canvas id="image" class="skin-3" params="use_parent_graphic_context 0x4"/>
+  <canvas id="flash" class="skin-3" params="use_parent_graphic_context 0x4"/>
+  <img id="custom_frame" src="camera_cam_bg" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <span id="photo_date" class="skin-3 text" params="use_parent_graphic_context on_resize_align_right" hidden auto_size="left" etching_color="0xff" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">6/4/2014 14:02</span>
+  <span id="photo_roomname" class="skin-3 text" params="use_parent_graphic_context on_resize_align_right" hidden auto_size="right" etching_color="0xff" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">My awesome room</span>
+  <img id="camera_crosshair" src="camera_viewfinder" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <ui-region id="button_release" title="${camera.take.photo.button.tooltip}" class="skin-100" params="input_event_processor expand_to_accommodate_children">
+    <img id="release_bitmap" src="camera_camera_btn" class="skin-100" tags="#bg" params="" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <img id="buyButtonBg" src="tools_black_pixel" class="overflow-visible" params="use_parent_graphic_context"/>
+  <ui-button-thick id="button_editor" title="${camera.editor.button.tooltip}" class="skin-6 overflow-visible dynamic-brightness-and-shadow-under" params="on_resize_align_center input_event_processor expand_to_accommodate_children">${camera.editor.button.text}</ui-button-thick>
+  <ui-region id="chooseSlotButton_0" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <img id="slotImage_0" src="camera_arrow_gray" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="chooseSlotButton_1" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <img id="slotImage_1" src="camera_arrow_gray" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="chooseSlotButton_2" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <img id="slotImage_2" src="camera_arrow_gray" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="chooseSlotButton_3" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <img id="slotImage_3" src="camera_arrow_gray" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="chooseSlotButton_4" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <img id="slotImage_4" src="camera_arrow_gray" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-header class="skin-3 header1" params="mouse_dragging_trigger use_parent_graphic_context">${camera.interface.title}</ui-header>
+</div>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+#bgBorder {
+  width: 340px;
+  height: 536px;
+  --color: #55555500;
+}
+
+#slot_container {
+  left: 6px;
+  top: 453px;
+  width: 328px;
+  height: 82px;
+}
+
+.boxsizer1 {
+  left: 7px;
+  top: 15px;
+  width: 340px;
+  height: 58px;
+}
+
+#cameraButton_0 {
+  width: 58px;
+  height: 58px;
+}
+
+#cameraSlot_0 {
+  width: 58px;
+  height: 58px;
+}
+
+#cameraButton_1 {
+  left: 64px;
+  width: 58px;
+  height: 58px;
+}
+
+#cameraSlot_1 {
+  width: 58px;
+  height: 58px;
+}
+
+#cameraButton_2 {
+  left: 128px;
+  width: 58px;
+  height: 58px;
+}
+
+#cameraSlot_2 {
+  width: 58px;
+  height: 58px;
+}
+
+#cameraButton_3 {
+  left: 192px;
+  width: 58px;
+  height: 58px;
+}
+
+#cameraSlot_3 {
+  width: 58px;
+  height: 58px;
+}
+
+#cameraButton_4 {
+  left: 256px;
+  width: 58px;
+  height: 58px;
+}
+
+#cameraSlot_4 {
+  width: 58px;
+  height: 58px;
+}
+
+#photo_border {
+  top: -25px;
+  width: 62px;
+  height: 62px;
+}
+
+#delete_photo_button {
+  width: 19px;
+  height: 21px;
+}
+
+.static-bitmap1 {
+  width: 19px;
+  height: 21px;
+}
+
+#image {
+  left: 9px;
+  top: 36px;
+  width: 320px;
+  height: 320px;
+}
+
+#flash {
+  left: 9px;
+  top: 35px;
+  width: 320px;
+  height: 320px;
+}
+
+#custom_frame {
+  width: 340px;
+  height: 462px;
+}
+
+#photo_date {
+  left: 242px;
+  top: 55px;
+  width: 88px;
+  height: 17px;
+}
+
+#photo_roomname {
+  left: 220px;
+  top: 69px;
+  width: 110px;
+  height: 17px;
+}
+
+#camera_crosshair {
+  left: 10px;
+  top: 38px;
+  width: 318px;
+  height: 318px;
+}
+
+#button_release {
+  left: 120px;
+  top: 362px;
+  width: 98px;
+  height: 95px;
+}
+
+#release_bitmap {
+  left: 3px;
+  top: 1px;
+  width: 94px;
+  height: 94px;
+}
+
+#buyButtonBg {
+  left: 11px;
+  top: 298px;
+  width: 318px;
+  height: 58px;
+  background-color: #ff000000;
+  opacity: 0.5;
+}
+
+#button_editor {
+  left: 92px;
+  top: 308px;
+  width: 157px;
+  height: 40px;
+  --color: #009e0000;
+}
+
+#chooseSlotButton_0 {
+  left: 350px;
+  top: 42px;
+  width: 9px;
+  height: 10px;
+}
+
+#slotImage_0 {
+  width: 9px;
+  height: 10px;
+}
+
+#chooseSlotButton_1 {
+  left: 350px;
+  top: 109px;
+  width: 9px;
+  height: 10px;
+}
+
+#slotImage_1 {
+  width: 9px;
+  height: 10px;
+}
+
+#chooseSlotButton_2 {
+  left: 350px;
+  top: 177px;
+  width: 9px;
+  height: 10px;
+}
+
+#slotImage_2 {
+  width: 9px;
+  height: 10px;
+}
+
+#chooseSlotButton_3 {
+  left: 350px;
+  top: 244px;
+  width: 9px;
+  height: 10px;
+}
+
+#slotImage_3 {
+  width: 9px;
+  height: 10px;
+}
+
+#chooseSlotButton_4 {
+  left: 350px;
+  top: 310px;
+  width: 9px;
+  height: 10px;
+}
+
+#slotImage_4 {
+  width: 9px;
+  height: 10px;
+}
+
+.header1 {
+  left: 9px;
+  top: 5px;
+  width: 323px;
+  height: 28px;
+  --color: #66666600;
+}
+</style>

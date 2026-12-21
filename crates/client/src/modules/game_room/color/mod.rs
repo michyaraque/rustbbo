@@ -193,6 +193,7 @@ impl Module<Client> for RoomColor {
         frame.painter.set_colors(RoomColors {
             planes: self.plane_color,
             sprites: if self.lighting { self.view_color } else { WHITE },
+            background: self.background_color,
             backdrop,
             colorizer,
         });

@@ -78,6 +78,9 @@ pub enum Event {
     FocusNext { owner: &'static str, field: &'static str, backward: bool },
     Cancel { focus: Focus },
     Toolbar(ToolbarIcon),
+    ToggleCamera(CameraOrigin),
+    OpenWallPhoto { id: i32 },
+    OpenInventoryPhoto { type_id: i32, data: String },
     Progression(ProgressionItem),
     OpenCatalogPage(String),
     ExtendRoomAd(Box<RoomAdExtension>),
@@ -141,6 +144,16 @@ pub enum Event {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CameraOrigin {
+    Toolbar,
+    RoomTool,
+    Chat,
+    WallPhoto,
+    EffectEditorCancel,
+    PhotoPurchaseCancel,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FriendListAction {
     Toggle,
     OpenSearch,
@@ -167,6 +180,7 @@ pub enum AlertKind {
     Confirm,
     Simple { subtitle: String },
     ConfirmThen(ConfirmAction),
+    ConfirmLabelled { action: ConfirmAction, ok: String, cancel: Option<String> },
     AlertThen(ConfirmAction),
 }
 
@@ -192,6 +206,8 @@ pub enum ConfirmAction {
     MarketplaceRelease,
     CompostPlant(i32),
     GroupManageAlertClosed,
+    RemoveWallPhoto(i32),
+    VerifyEmail,
     BuildersClubPlacement,
     ClaimIncomeReward(i8),
     DownloadTranslation(crate::modules::game_chat::translate::engine::Pair),
@@ -353,6 +369,7 @@ pub struct State {
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_style: crate::modules::game_wired::style::StyleKind,
     pub compositions: crate::engine::compose::Compositions,
+    pub capture: crate::scene::capture::RoomCapture,
     pub furni_labels: crate::modules::game_furni::furni_labels::FurniLabels,
     pub area_selection: crate::scene::area_selection::AreaSelection,
     pub wired_permissions: WiredPermissions,

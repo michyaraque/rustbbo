@@ -414,6 +414,7 @@ pub struct UiContent {
     pub pets: crate::content::pets::PetLayouts,
     pub group_manage: crate::content::layouts::GroupManageLayouts,
     pub effects: crate::content::layouts::EffectsLayouts,
+    pub camera: crate::content::layouts::CameraLayouts,
 }
 
 impl UiContent {
@@ -611,6 +612,7 @@ impl UiContent {
         let name_change = crate::content::layouts::NameChangeLayouts::load(|name| parse(editor, name), |name| parse(welcome, name))?;
         let pets = crate::content::pets::PetLayouts::load(|name| parse(1, name))?;
         let effects = crate::content::layouts::EffectsLayouts::load(|name| parse(1, name))?;
+        let camera = crate::content::layouts::CameraLayouts::load(|name| parse(1, name))?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
@@ -696,6 +698,7 @@ impl UiContent {
             pets,
             group_manage,
             effects,
+            camera,
         })
     }
 

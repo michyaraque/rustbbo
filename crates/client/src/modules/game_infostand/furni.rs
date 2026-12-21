@@ -1,12 +1,13 @@
 use assets::gamedata::{Gamedata, color_index};
 use proto::messages::{StuffData, StuffValues};
+use render::Quad;
 use ui::window::{Context, Window};
 
 use crate::content::localization::fill;
 use crate::engine::pick::Target;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::{Ctx, Event, Frame};
-use crate::modules::game_furni::actions;
+use crate::modules::game_furni::{PhotoIcon, actions};
 use crate::windows::WindowPainter;
 use crate::wired::access::inspect_furni_link;
 
@@ -29,6 +30,7 @@ const MODERATOR: i32 = 5;
 const POLICY_CONTROLLER: i32 = 1;
 const POLICY_EVERYBODY: i32 = 2;
 const IMAGE: &str = "image";
+const EXTERNAL_IMAGE: &str = "external_image";
 const IMAGE_CONTAINER: &str = "image_container";
 const MAX_IMAGE_WIDTH: i32 = 140;
 const MAX_IMAGE_HEIGHT: i32 = 200;
@@ -439,7 +441,17 @@ impl FurniStand {
             },
             _ => (None, None, None, None),
         };
-        if let Some(look) = look {
+        let photo = look.as_ref().is_some_and(|look| look.class.contains(EXTERNAL_IMAGE));
+        let icon = state.furni.photo_icon.filter(|icon| photo && self.target == Some(Target::WallItem(icon.item)));
+        if let Some(PhotoIcon { tex, .. }) = icon {
+            let (width, height) = (f32::from(tex.w), f32::from(tex.h));
+            self.quads.push(Quad::sprite(tex, -(width / 2.0).floor(), -(height / 2.0).floor(), false));
+            if fit_image(window, i32::from(tex.h)) {
+                window.arrange();
+                Self::fit(window);
+                window.arrange();
+            }
+        } else if let Some(look) = look {
             self.images.oriented_guild(
                 &mut state.assets,
                 &boot.gamedata,
@@ -451,7 +463,7 @@ impl FurniStand {
                 &mut self.quads,
             );
             let oversized = self.images.preview_size().is_some_and(|(w, h)| w > MAX_IMAGE_WIDTH || h > MAX_IMAGE_HEIGHT);
-            if self.quads.is_empty() || oversized {
+            if self.quads.is_empty() || oversized || photo {
                 self.quads.clear();
                 self.images.icon_with(
                     &mut state.assets,

@@ -1,8 +1,9 @@
+use assets::gamedata::Variables;
 use proto::messages::RoomUser;
 use ui::layout::Node;
 
 use super::confirm::{Confirm, ConfirmAction, ConfirmClick};
-use super::info::{self, Flags, InfoClick, InfoView};
+use super::info::{self, Flags, InfoClick, InfoView, Thumbnail};
 use super::save::{Field, Tab};
 use super::editor::{self, RowTemplates, SettingsClick};
 use super::users::UserList;
@@ -12,9 +13,11 @@ use crate::windows::dropdown::{DropPopup, Menus};
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Ctx, Event, Focus};
 use crate::content::localization::fill;
+use crate::imaging::room_thumbnail::ThumbnailSource;
 use crate::session::notification::HelpRequest;
 
 pub const WHEEL_STEP: i32 = 20;
+const THUMBNAIL_CAMERA_LINK: &str = "roomThumbnailCamera/open";
 
 pub fn flag(ctx: &Ctx, key: &str) -> bool {
     let value = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key));
@@ -54,14 +57,29 @@ impl RoomSettings {
             report: flag(ctx, "room.report.enabled"),
             mute_all: flag(ctx, "room_moderation.mute_all.enabled"),
             embed: flag(ctx, "embed.showInRoomInfo"),
+            thumbnail: self.thumbnail(&boot.gamedata.variables),
         };
         let texts = &boot.gamedata.texts;
         let localize = |raw: &str| ui::layout::localize(raw, |k| texts.get(k));
         let Some(view) = self.info.as_mut() else { return };
         let tag = &ui.room_settings.tag.root;
-        view.refresh(&self.nav, flags, tag, &localize, &mut measure(ui, &mut ctx.state.text));
+        view.refresh(&self.nav, &flags, tag, &localize, &mut measure(ui, &mut ctx.state.text));
         crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
-        view.refresh(&self.nav, flags, tag, &localize, &mut measure(ui, &mut ctx.state.text));
+        view.refresh(&self.nav, &flags, tag, &localize, &mut measure(ui, &mut ctx.state.text));
+    }
+
+    fn thumbnail(&self, variables: &Variables) -> Thumbnail {
+        let room = self.nav.entered.as_ref().filter(|_| self.thumbnails).map(|entered| &entered.room);
+        room.map_or(Thumbnail::Hidden, |room| Thumbnail::Shown { url: ThumbnailSource::new(variables).popup(room) })
+    }
+
+    fn add_thumbnail(&mut self, ctx: &mut Ctx) {
+        ctx.emit(Event::ClientLink(THUMBNAIL_CAMERA_LINK.into()));
+        self.info = None;
+        let variables = ctx.state.boot.as_ref().map(|boot| self.thumbnail(&boot.gamedata.variables));
+        if let Some(Thumbnail::Shown { url }) = variables {
+            ctx.state.assets.release(&url);
+        }
     }
 
     pub(super) fn toggle_info(&mut self, ctx: &mut Ctx) {
@@ -125,6 +143,7 @@ impl RoomSettings {
                     self.info = None;
                 }
             }
+            Some(InfoClick::AddThumbnail) => self.add_thumbnail(ctx),
             Some(InfoClick::Unported(what)) => log::info!("room info: {what} is not ported yet"),
             None => {}
         }

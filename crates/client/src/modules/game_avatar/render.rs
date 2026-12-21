@@ -5,6 +5,7 @@ use proto::messages::UnitKind;
 use render::filter::MAX_AFTER;
 use render::{Blend, ColorMatrix, ComposeKind, Filter, Quad};
 use room::wired_effect::Look as WiredLook;
+use ui::skin::Rect;
 
 use crate::engine::compose::{CompositeKey, Compositions, Purpose};
 use crate::wired::effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
@@ -14,6 +15,7 @@ use crate::content::AvatarContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::pick::Target;
 use crate::imaging::portrait::StoreSource;
+use crate::scene::capture::PaintedAvatar;
 use crate::scene::painter::Painter;
 use assets::gamedata::Gamedata;
 
@@ -233,6 +235,26 @@ impl AvatarPainter<'_> {
             let _ = assets.library(name, || gamedata.figure_url(name, rev));
         });
         composer.compose_scaled(&inputs, &StoreSource(self.assets), figure, pose, self.scale, parts);
+    }
+}
+
+pub fn painted(composer: &Composer, parts: &[Placed], unit: &Unit, at: [f32; 2], depth: f64, wired: &WiredLook) -> PaintedAvatar {
+    let shift = if unit.can_stand_up { (0, 0) } else { composer.avatar_shift() };
+    let canvas = composer.canvas();
+    let mut shown = CanvasRect { x: canvas.x + shift.0, y: canvas.y + shift.1, ..canvas };
+    let top = parts.iter().map(|p| p.y - shown.y).min().unwrap_or(0).clamp(0, (canvas.height - 1).max(0));
+    (shown.y, shown.height) = (shown.y + top, shown.height - top);
+    PaintedAvatar {
+        index: unit.info.index,
+        at,
+        depth,
+        canvas: Rect::new(shown.x, shown.y, shown.width, shown.height),
+        shift,
+        lift: composer.posture_offset(),
+        base_y: (unit.base_y * f64::from(Scale::Large.size()) / 2.0) as i32,
+        alpha: wired.alpha_multiplier,
+        parts: parts.to_vec(),
+        sprites: composer.sprites().to_vec(),
     }
 }
 

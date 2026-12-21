@@ -6,6 +6,7 @@ edition = "2024"
 [dependencies]
 ahash = "0.8.17"
 bytes = "1.12.2"
+flate2 = "1.1.11"
 getrandom = "0.4.4"
 num-bigint = "0.5.1"
 num-traits = "0.2.19"

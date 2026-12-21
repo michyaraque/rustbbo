@@ -15,13 +15,14 @@ const fn entry(id: i32, badge: &'static str, category: &'static str, level: i32,
     Entry { id, badge, category, level, levels, points }
 }
 
-const ENTRIES: [Entry; 14] = [
+const ENTRIES: [Entry; 15] = [
     entry(1, "Login", "identity", 5, 10, (30, 41, 50)),
     entry(2, "Motto", "identity", 2, 1, (1, 1, 1)),
     entry(3, "AvatarLooks", "identity", 2, 1, (1, 1, 1)),
     entry(4, "EmailVerification", "identity", 1, 1, (0, 0, 1)),
     entry(5, "RoomEntry", "explore", 3, 10, (20, 26, 40)),
     entry(6, "GuideEnrollmentLifetime", "explore", 1, 5, (0, 0, 1)),
+    entry(15, "CameraPhotoCount", "explore", 5, 10, (50, 60, 100)),
     entry(7, "RespectGiven", "social", 2, 10, (2, 4, 10)),
     entry(8, "RespectEarned", "social", 1, 10, (0, 0, 1)),
     entry(9, "Friendlistsize", "social", 4, 10, (10, 14, 20)),

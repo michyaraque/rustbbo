@@ -22,13 +22,14 @@ pub struct PlaneFill {
 pub struct RoomColors {
     pub planes: u32,
     pub sprites: u32,
+    pub background: u32,
     pub backdrop: Option<Quad>,
     pub colorizer: Option<Quad>,
 }
 
 impl Default for RoomColors {
     fn default() -> Self {
-        Self { planes: WHITE, sprites: WHITE, backdrop: None, colorizer: None }
+        Self { planes: WHITE, sprites: WHITE, background: 0, backdrop: None, colorizer: None }
     }
 }
 
@@ -53,6 +54,14 @@ impl Painter {
 
     pub fn set_colors(&mut self, colors: RoomColors) {
         self.colors = colors;
+    }
+
+    pub fn colors(&self) -> &RoomColors {
+        &self.colors
+    }
+
+    pub fn items(&self) -> &[(f64, Quad)] {
+        &self.items
     }
 
     pub fn hit(&mut self, sort: f64, target: Target, quad: &Quad) {

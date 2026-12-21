@@ -18,6 +18,12 @@ const NOT_ROOM_TILE: i16 = -1;
 const HEIGHT_UNITS: f64 = 256.0;
 const HEIGHT_EPSILON: f64 = 0.01;
 const SMALL_SCALE: f64 = 32.0;
+const SEED_MIN_X: i32 = 423;
+const SEED_MAX_X: i32 = 671;
+const SEED_MIN_Y: i32 = 913;
+const SEED_MAX_Y: i32 = 7509;
+const SEED_FACTOR: i32 = 7613;
+const SEED_INCREMENT: i32 = 517;
 
 struct DoorMask {
     width: f64,
@@ -117,6 +123,16 @@ impl RoomView {
 
     pub fn shapes(&self) -> &[PlaneShape] {
         &self.shapes
+    }
+
+    pub fn plane(&self, index: usize) -> Option<&PlaneData> {
+        self.planes.get(index)
+    }
+
+    pub fn plane_seed(&self, index: usize) -> i32 {
+        let (min_x, min_y, max_x, max_y) = self.parser.as_ref().map_or((0, 0, 0, 0), RoomPlanes::bounds);
+        let room = min_x * SEED_MIN_X + max_x * SEED_MAX_X + min_y * SEED_MIN_Y + max_y * SEED_MAX_Y;
+        (0..=index).fold(room, |seed, _| seed.wrapping_mul(SEED_FACTOR).wrapping_add(SEED_INCREMENT))
     }
 
     pub fn is_ready(&self) -> bool {

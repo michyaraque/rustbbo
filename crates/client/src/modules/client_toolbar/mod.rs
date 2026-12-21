@@ -8,7 +8,7 @@ mod views;
 use avatar::compose::Composer;
 use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::parse_guest_room_result;
+use proto::messages::{PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
 use render::Quad;
 
@@ -24,7 +24,10 @@ const TOGGLE: &str = "TOGGLE";
 const TRACKING_CATEGORY: &str = "Toolbar";
 const TRACKING_ACTION: &str = "client.toolbar.clicked";
 const ME_ICON_BOX: (i32, i32) = (44, 41);
-const FEATURES: Features = Features { builders_club: true, games: false, stories: false, camera: true };
+const FEATURES: Features = Features { builders_club: true, games: false, stories: false, camera: false };
+const CAMERA_PERK: &str = "CAMERA";
+const CAMERA_POSITION: &str = "camera.launch.ui.position";
+const BOTTOM_ICONS: &str = "bottom-icons";
 
 #[derive(Default)]
 pub struct Toolbar {
@@ -34,17 +37,24 @@ pub struct Toolbar {
     head: Vec<Quad>,
     head_ready: Option<u64>,
     unseen_revision: Option<(u32, u32)>,
+    camera: bool,
 }
 
 impl ModuleDef<Client> for Toolbar {
     const MANIFEST: Manifest =
-        Manifest::new("client_toolbar").views(views::VIEWS).describe("Bottom bar with the main icons").autoload(30).layer(95).packets(&["GetGuestRoomResult"]);
+        Manifest::new("client_toolbar").views(views::VIEWS).describe("Bottom bar with the main icons").autoload(30).layer(95).packets(&["GetGuestRoomResult", "PerkAllowances"]);
 }
 
 impl Toolbar {
-    fn build(ctx: &Ctx) -> Option<BottomBar> {
+    fn camera_allowed(ctx: &Ctx, perks: &PerkAllowances) -> bool {
+        let position = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(CAMERA_POSITION));
+        perks.is_allowed(CAMERA_PERK) && position.as_deref() == Some(BOTTOM_ICONS)
+    }
+
+    fn build(&self, ctx: &Ctx) -> Option<BottomBar> {
         let ui = &ctx.state.boot.as_ref()?.content.ui;
-        let mut bar = BottomBar::new(ui.bottom_border.root.clone(), ui.bottom_bar.root.clone(), FEATURES);
+        let features = Features { camera: self.camera, ..FEATURES };
+        let mut bar = BottomBar::new(ui.bottom_border.root.clone(), ui.bottom_bar.root.clone(), features);
         bar.set_state(Self::state(ctx));
         Some(bar)
     }
@@ -122,7 +132,16 @@ impl Toolbar {
 }
 
 impl Module<Client> for Toolbar {
-    fn packet(&mut self, ctx: &mut Ctx, _name: &str, r: &mut Reader) {
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        if name == "PerkAllowances" {
+            let Ok(perks) = PerkAllowances::parse(r) else { return };
+            self.camera = Self::camera_allowed(ctx, &perks);
+            if let Some(bar) = self.bar.as_mut() {
+                bar.features.camera = self.camera;
+                bar.set_state(Self::state(ctx));
+            }
+            return;
+        }
         let Some(bar) = self.bar.as_mut() else { return };
         if parse_guest_room_result(r).is_ok_and(|result| !result.forward) && ctx.state.room.is_some() {
             bar.wired_menu = ctx.state.wired_menu_button();
@@ -154,7 +173,7 @@ impl Module<Client> for Toolbar {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         if self.bar.is_none() {
-            self.bar = Self::build(ctx);
+            self.bar = self.build(ctx);
         }
         self.me_head(ctx);
         self.refresh_unseen(ctx);

@@ -1,0 +1,29 @@
+<ui-region theme="classic" id="region" class="absolute skin-3 dynamic-brightness-and-shadow-under">
+  <ui-border class="border1" tags="#bg" params="use_parent_graphic_context"/>
+  <ui-border id="active_border" class="skin-8" tags="#bg" params="use_parent_graphic_context"/>
+  <canvas id="icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+</ui-region>
+
+<style>
+#region {
+  width: 95px;
+  height: 37px;
+}
+
+.border1 {
+  width: 95px;
+  height: 47px;
+  --color: #cccccc00;
+}
+
+#active_border {
+  width: 95px;
+  height: 47px;
+}
+
+#icon {
+  left: 18px;
+  width: 60px;
+  height: 37px;
+}
+</style>

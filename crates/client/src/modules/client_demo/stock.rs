@@ -26,7 +26,7 @@ const GUILD_STOCK: [(&str, usize); 7] = [
     ("army_c15_groupflag", 1),
 ];
 pub(super) const GUILD_VALUES: [&str; 5] = ["0", "7", "b01014s01024", "FFD601", "E8E8E8"];
-const WALL_STOCK: [(&str, usize); 3] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2)];
+const WALL_STOCK: [(&str, usize); 4] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2), (super::camera::PHOTO_CLASS, 2)];
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
 const RECYCLABLE: [&str; 2] = ["chair_norja*4", "plant_big_cactus"];
 const FIRST_ID: i32 = 5000;
@@ -53,9 +53,13 @@ pub fn initial(furnidata: &Furnidata) -> Vec<Stocked> {
         .collect()
 }
 
+fn state(id: i32, f: &FurniType) -> String {
+    if *f.classname == *super::camera::PHOTO_CLASS { super::camera::photo_data(id) } else { "0".into() }
+}
+
 fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
     let data = StuffData {
-        state: "0".into(),
+        state: state(id, f),
         unique_serial: None,
         chest_name: String::new(),
         values: if guild {
@@ -160,9 +164,10 @@ impl DemoRoom {
         let Some(i) = self.stock.iter().position(|s| s.id == id && s.wall) else { return Ok(()) };
         let kind = self.stock.remove(i).kind;
         let wall_id = 2000 + self.wall.len() as i32;
-        self.wall.push((kind.id, location.to_string(), "0".to_string()));
+        let state = state(id, &kind);
+        self.wall.push((kind.id, location.to_string(), state.clone()));
         out.send("ItemAdd", |w| {
-            w.str(&wall_id.to_string()).int(kind.id).str(location).str("0").int(-1).int(2).int(1).str("Demo");
+            w.str(&wall_id.to_string()).int(kind.id).str(location).str(&state).int(-1).int(2).int(1).str("Demo");
         })?;
         out.send("FurniListRemove", |w| {
             w.int(id);

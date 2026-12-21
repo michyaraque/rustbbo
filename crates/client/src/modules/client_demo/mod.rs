@@ -2,6 +2,7 @@ mod achievements;
 mod avatar_actions;
 mod badges;
 mod builders_club;
+mod camera;
 mod catalog;
 mod chests;
 mod clothing;
@@ -65,6 +66,10 @@ impl Module<Client> for Demo {
         match habbicons::serve_assets(ctx.state.assets.http.clone(), ctx.state.settings.client_assets.clone()) {
             Ok(variables) => ctx.state.settings.variables.extend(variables),
             Err(e) => log::error!("demo habbicons: {e}"),
+        }
+        match camera::serve() {
+            Ok(variables) => ctx.state.settings.variables.extend(variables),
+            Err(e) => log::error!("demo photos: {e}"),
         }
         match thumbnails::serve() {
             Ok(variables) => ctx.state.settings.variables.extend(variables),

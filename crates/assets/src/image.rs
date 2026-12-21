@@ -10,10 +10,27 @@ pub enum ImageError {
     Layout,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rgba {
     pub width: u32,
     pub height: u32,
     pub pixels: Vec<u8>,
+}
+
+const NO_AVERAGE: u32 = 0xFF_FF_FF;
+
+pub fn average_color(image: &Rgba) -> u32 {
+    let (mut sums, mut count) = ([0u64; 3], 0u64);
+    for px in image.pixels.as_chunks::<4>().0.iter().filter(|px| px[3] > 0) {
+        for (sum, &channel) in sums.iter_mut().zip(&px[..3]) {
+            *sum += u64::from(channel) * u64::from(u8::MAX) / u64::from(px[3]);
+        }
+        count += 1;
+    }
+    match count {
+        0 => NO_AVERAGE,
+        _ => sums.iter().fold(0, |color, sum| (color << 8) | (sum / count) as u32),
+    }
 }
 
 const GIF_SIGNATURE: &[u8] = b"GIF8";
@@ -94,6 +111,13 @@ pub fn premultiply(rgba: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn averages_only_count_visible_pixels() {
+        let image = Rgba { width: 3, height: 1, pixels: vec![200, 0, 100, 255, 50, 0, 25, 128, 9, 9, 9, 0] };
+        assert_eq!(average_color(&image), 0x95_00_4A);
+        assert_eq!(average_color(&Rgba { width: 1, height: 1, pixels: vec![0; 4] }), NO_AVERAGE);
+    }
 
     #[test]
     fn halving_samples_the_pixel_under_each_target_centre() {

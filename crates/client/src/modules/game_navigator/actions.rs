@@ -1,7 +1,7 @@
 use proto::messages::{GetExtendedProfile, GetGroupDetails, GuestRoom, NavigatorSetSearchCodeViewMode};
 
 use super::popup::{PopupClick, PopupOptions, RoomInfoPopup};
-use super::thumbnails::ThumbnailSource;
+use crate::imaging::room_thumbnail::ThumbnailSource;
 use super::tracking::{search_extra, track};
 use super::view::{self, Click};
 use super::{NAME, Navigator, RANDOM_ROOM, ROOM_AD_PAGE, ROOM_REPORT_ENABLED, SEARCH_FIELD};

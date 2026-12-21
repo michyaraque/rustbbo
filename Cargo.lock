@@ -2591,6 +2591,7 @@ version = "0.8.0"
 dependencies = [
  "ahash",
  "bytes",
+ "flate2",
  "getrandom 0.4.4",
  "num-bigint",
  "num-traits",

@@ -42,7 +42,7 @@ pub struct BottomBar {
     pub bar: Window,
     pub collapsed: bool,
     pub wired_menu: bool,
-    features: Features,
+    pub features: Features,
 }
 
 fn toggles(node: &mut Node, visit: &mut impl FnMut(&mut Node)) {

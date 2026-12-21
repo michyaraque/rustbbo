@@ -33,6 +33,7 @@ fn library() -> Library {
         assets.insert(name.into(), frame(x, palette));
     }
     let palette = |id: &str| Palette {
+        source: Box::default(),
         id: id.into(),
         colors: vec![0; 256].into_boxed_slice(),
         primary: 0,

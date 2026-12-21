@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use ahash::AHashMap;
+use ahash::{AHashMap, AHashSet};
 use bytes::Bytes;
 use serde::Deserialize;
 
@@ -114,6 +114,7 @@ pub(crate) struct DocJson {
 pub struct Library {
     pub name: Box<str>,
     pub assets: AHashMap<Box<str>, AssetFrame>,
+    borrowed: AHashSet<Box<str>>,
     pub sheet: Option<Bytes>,
     pub furni: Option<FurniModel>,
     pub palettes: Vec<Palette>,
@@ -176,9 +177,13 @@ impl Library {
             frames.get(&format!("{}_{src}", doc.name)).or_else(|| frames.get(&format!("{image_base}_{src}"))).or_else(|| frames.get(src))
         };
         let mut assets = AHashMap::with_capacity(doc.assets.len() + doc.aliases.len());
+        let mut borrowed = AHashSet::new();
         for (key, def) in &doc.assets {
             let src = resolve_source(&doc.assets, key);
             let Some(f) = find(src) else { continue };
+            if src != key {
+                borrowed.insert(key.as_str().into());
+            }
             let trim = if f.trimmed { Offset { x: f.source_size.x, y: f.source_size.y } } else { Offset::default() };
             let sourced = def.source.as_deref().is_some_and(|s| !s.is_empty());
             assets.insert(
@@ -198,17 +203,26 @@ impl Library {
         }
         for (alias, def) in &doc.aliases {
             if let Some(&target) = assets.get(def.link.as_str()) {
+                if !assets.contains_key(alias.as_str()) {
+                    borrowed.insert(alias.as_str().into());
+                }
                 assets.entry(alias.as_str().into()).or_insert(AssetFrame { flip_h: def.flip_h, flip_v: def.flip_v, ..target });
             }
         }
         assets.shrink_to_fit();
         let animations = doc.animations.filter(|_| doc.furni.visualizations.is_none());
         let furni = FurniModel::from_json(doc.furni);
-        Self { name: name.into(), assets, sheet, furni, palettes: Vec::new(), animations }
+        Self { name: name.into(), assets, borrowed, sheet, furni, palettes: Vec::new(), animations }
     }
 
     pub fn asset(&self, name: &str) -> Option<&AssetFrame> {
         self.assets.get(name)
+    }
+
+    pub fn image_name(&self, at: (u16, u16), size: (u16, u16)) -> Option<&str> {
+        let own = |name: &str| !self.borrowed.contains(name);
+        let framed = self.assets.iter().filter(|(_, f)| (f.x, f.y) == at && (f.w, f.h) == size);
+        framed.map(|(name, _)| &**name).filter(|name| own(name)).min()
     }
 
     pub fn heap_bytes(&self) -> usize {
@@ -247,6 +261,8 @@ mod tests {
         assert!(m.flip_h);
         assert_eq!(m.draw_offset(), (25 - 30, -40));
         assert!(!lib.asset("chair_64_a_2_0").unwrap().flip_h, "flipH only applies with a source");
+        assert_eq!(lib.image_name((3, 4), (30, 50)), Some("chair_64_a_0_0"));
+        assert_eq!(lib.image_name((3, 5), (30, 50)), None);
         assert_eq!(lib.sheet.as_deref(), Some(&b"png"[..]));
         assert!(lib.furni.is_some());
     }

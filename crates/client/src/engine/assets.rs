@@ -3,7 +3,7 @@ use std::cell::Cell;
 use ::assets::aliases::ObjectAliases;
 use ::assets::fetch::{Decode, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
-use ::assets::image::{Rgba, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
+use ::assets::image::{Rgba, average_color, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
 use ::assets::library::{AssetFrame, Library};
 use ::assets::packing::{Packing, fit_sheet};
 use ahash::AHashMap;
@@ -74,9 +74,27 @@ impl Loaded {
     }
 }
 
+#[derive(Clone, Copy)]
+pub enum SpriteOrigin<'a> {
+    Library { key: &'a str, name: &'a str },
+    Image { key: &'a str, at: (u16, u16), average: u32 },
+}
+
+fn offset_in(sheet: TexRect, tex: TexRect) -> Option<(u16, u16)> {
+    let at = (tex.x.checked_sub(sheet.x)?, tex.y.checked_sub(sheet.y)?);
+    (sheet.page == tex.page && at.0 + tex.w <= sheet.w && at.1 + tex.h <= sheet.h).then_some(at)
+}
+
 enum Content {
     Library(Box<Loaded>),
-    Image(TexRect),
+    Image { rect: TexRect, average: u32 },
+}
+
+const MAX_AVERAGED_SIZE: u32 = 200;
+const NO_AVERAGE: u32 = 0xFF_FF_FF;
+
+fn is_small(image: &Rgba) -> bool {
+    image.width <= MAX_AVERAGED_SIZE && image.height <= MAX_AVERAGED_SIZE
 }
 
 enum Slot {
@@ -190,21 +208,21 @@ impl AssetStore {
             return None;
         }
         match self.touch(key, || None, decode_image)? {
-            Content::Image(rect) => Some(*rect),
+            Content::Image { rect, .. } => Some(*rect),
             _ => None,
         }
     }
 
     pub fn image(&mut self, key: &str, url: impl FnOnce() -> Option<String>) -> Option<TexRect> {
         match self.touch(key, url, decode_image)? {
-            Content::Image(rect) => Some(*rect),
+            Content::Image { rect, .. } => Some(*rect),
             _ => None,
         }
     }
 
     pub fn peek_image(&self, key: &str) -> Option<TexRect> {
         match self.slots.get(key) {
-            Some(Slot::Ready { content: Content::Image(rect), last_used, .. }) => {
+            Some(Slot::Ready { content: Content::Image { rect, .. }, last_used, .. }) => {
                 last_used.set(self.frame);
                 Some(*rect)
             }
@@ -229,6 +247,19 @@ impl AssetStore {
             }
             _ => None,
         }
+    }
+
+    pub fn origin_of(&self, tex: TexRect) -> Option<SpriteOrigin<'_>> {
+        self.slots.iter().find_map(|(key, slot)| match slot {
+            Slot::Ready { content: Content::Library(loaded), .. } => {
+                let at = offset_in(loaded.sheet?, tex)?;
+                loaded.library.image_name(at, (tex.w, tex.h)).map(|name| SpriteOrigin::Library { key, name })
+            }
+            Slot::Ready { content: Content::Image { rect, average }, .. } => {
+                offset_in(*rect, tex).map(|at| SpriteOrigin::Image { key, at, average: *average })
+            }
+            _ => None,
+        })
     }
 
     pub fn pin(&self, key: &str) -> bool {
@@ -286,7 +317,14 @@ impl AssetStore {
                         }
                         Decoded::Image(pixels) => {
                             let region = upload(&pixels, renderer);
-                            (Content::Image(region.as_ref().map(|r| r.rect).unwrap_or_default()), region)
+                            let rect = region.as_ref().map(|r| r.rect).unwrap_or_default();
+                            let average = if is_small(&pixels) {
+                                self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
+                                average_color(&pixels)
+                            } else {
+                                NO_AVERAGE
+                            };
+                            (Content::Image { rect, average }, region)
                         }
                     };
                     arrived += 1;
@@ -344,5 +382,18 @@ impl AssetStore {
     pub fn stats(&self) -> (usize, usize) {
         let ready = self.slots.values().filter(|s| matches!(s, Slot::Ready { .. })).count();
         (ready, self.slots.len())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn textures_are_traced_back_to_their_sheet() {
+        let sheet = TexRect { page: 1, x: 10, y: 20, w: 30, h: 30 };
+        assert_eq!(offset_in(sheet, TexRect { page: 1, x: 12, y: 25, w: 5, h: 5 }), Some((2, 5)));
+        assert_eq!(offset_in(sheet, TexRect { page: 1, x: 38, y: 25, w: 5, h: 5 }), None);
+        assert_eq!(offset_in(sheet, TexRect { page: 0, x: 12, y: 25, w: 5, h: 5 }), None);
     }
 }

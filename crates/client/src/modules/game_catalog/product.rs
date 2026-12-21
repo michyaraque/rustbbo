@@ -2,13 +2,12 @@ use assets::gamedata::{FurniType, Gamedata};
 use proto::messages::{CatalogOffer, CatalogProduct, NotEnoughBalance};
 
 use crate::host::{Alert, AlertKind, Event};
+use crate::session::wallet::{DUCKETS, Shortage};
 
 const CATALOGUE_URL: &str = "image.library.catalogue.url";
 const CATALOGUE_FALLBACK: &str = "${image.library.url}catalogue/";
 const WALL: &str = "i";
 const BADGE: &str = "b";
-const DUCKETS: i32 = 0;
-const CURRENCY_NAME: &str = "%currencyname%";
 
 pub fn catalogue_url(gamedata: &Gamedata) -> String {
     gamedata.variables.get(CATALOGUE_URL).filter(|u| !u.is_empty()).unwrap_or_else(|| CATALOGUE_FALLBACK.to_string())
@@ -20,16 +19,9 @@ pub fn alert(kind: AlertKind, title: impl Into<String>, summary: impl Into<Strin
 
 pub fn not_enough(gamedata: &Gamedata, balance: &NotEnoughBalance) -> Option<Event> {
     if balance.credits {
-        return Some(alert(AlertKind::Confirm, "${catalog.alert.notenough.title}", "${catalog.alert.notenough.credits.description}"));
+        return Some(Shortage::Credits.alert(gamedata));
     }
-    if !balance.points {
-        return None;
-    }
-    let kind = balance.points_type.unwrap_or(DUCKETS);
-    let name = crate::session::activity_points::name(kind, gamedata);
-    let text = |key: &str| gamedata.texts.get(key).unwrap_or_default().replace(CURRENCY_NAME, &name);
-    let dialog = if kind == DUCKETS { AlertKind::Confirm } else { AlertKind::Alert };
-    Some(alert(dialog, text("catalog.alert.notenough.activitypoints.title"), text("catalog.alert.notenough.activitypoints.description")))
+    balance.points.then(|| Shortage::Points(balance.points_type.unwrap_or(DUCKETS)).alert(gamedata))
 }
 
 pub fn is_wall(offer: &CatalogOffer) -> bool {
