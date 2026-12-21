@@ -4,6 +4,7 @@ use crate::scrollbar::{self, Range};
 use crate::skin::State;
 
 const ITEMLIST: &str = "_ITEMLIST";
+const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", "itemlist_horizontal"];
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const ITEMGRID: &str = "_ITEMGRID";
 const SCROLLBAR: &str = "_SCROLLBAR";
@@ -68,6 +69,9 @@ pub(crate) fn recenter(node: &mut Node, index: usize, before: (i32, i32)) {
 }
 
 pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
+    if ITEM_LISTS.contains(&&*node.kind) {
+        return;
+    }
     let child = &node.children[index];
     let dw = if child.params & REFLECT_H != 0 { child.rect.w - before.0 } else { 0 };
     let dh = if child.params & REFLECT_V != 0 && child.visible { child.rect.h - before.1 } else { 0 };
@@ -82,6 +86,11 @@ pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
             sibling.follow_parent(dw, dh, (node_w, node_h));
         }
     }
+}
+
+fn within(size: i32, (min, max): (i32, i32)) -> i32 {
+    let size = size.max(min);
+    if max > 0 { size.min(max) } else { size }
 }
 
 pub(crate) fn arrange(node: &mut Node) {
@@ -160,8 +169,8 @@ pub(crate) fn arrange(node: &mut Node) {
         let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
         let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
         if node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN && right > 0 {
-            node.rect.w = right;
-            node.rect.h = bottom;
+            node.rect.w = within(right, node.width_limits);
+            node.rect.h = within(bottom, node.height_limits);
         } else {
             node.rect.h = node.rect.h.max(bottom);
             node.rect.w = node.rect.w.max(right);
