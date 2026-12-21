@@ -362,6 +362,11 @@ impl CatalogView {
         }
     }
 
+    pub fn show_room_ad_price(&mut self, price: &Price) {
+        super::room_ad::RoomAds::show_price(&mut self.window, &self.templates.price, price, &self.currency);
+        self.window.show("gift_button", false);
+    }
+
     pub fn localize(&mut self, code: &str, texts: &[String], images: &[String], image_url: impl Fn(&str) -> String) {
         if let Some(container) = self.window.node_mut("layoutContainer") {
             localize_page(container, code, texts, images, image_url);

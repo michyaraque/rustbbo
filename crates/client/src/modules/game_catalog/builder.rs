@@ -148,7 +148,7 @@ impl Catalog {
         self.open_catalog_page(ctx, &page, CatalogType::Builder);
     }
 
-    pub(super) fn builder_buy(&mut self, ctx: &Ctx, index: usize) {
+    pub(super) fn builder_buy(&mut self, ctx: &mut Ctx, index: usize) {
         if self.page.as_ref().is_none_or(|p| index >= p.offers.len()) {
             return;
         }

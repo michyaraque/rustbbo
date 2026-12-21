@@ -2,7 +2,7 @@ use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use proto::messages::{GiftPurchase, parse_activated_badges};
+use proto::messages::{GiftPurchase, PurchaseRoomAd, parse_activated_badges, write_event_categories};
 use proto::protocol::Protocol;
 use proto::wire::{Deframer, Writer};
 use tungstenite::handshake::server::{Request, Response};
@@ -28,6 +28,7 @@ use super::pets::DemoPets;
 use super::profiles::{self, DemoProfiles};
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
+use super::room_ads;
 use super::room_settings::{self, DemoRoomSettings};
 use super::stickies::{self, DemoStickies};
 use super::trading::DemoTrading;
@@ -245,6 +246,14 @@ fn serve(
                 }
                 "RedeemVoucher" => catalog.redeem(&mut out, &r.string().unwrap_or_default())?,
                 "GetProductOffer" => catalog.send_offer(&mut out, r.int().unwrap_or(-1))?,
+                "GetUserEventCats" => out.send("UserEventCats", |w| write_event_categories(w, &room_ads::categories()))?,
+                "GetRoomAdPurchaseInfo" => out.send("RoomAdPurchaseInfo", |w| room_ads::purchase_info().write(w))?,
+                "PurchaseRoomAd" => {
+                    if let Ok(ad) = PurchaseRoomAd::parse(&mut r) {
+                        catalog.purchase(&mut out, &mut room, ad.page_id, ad.offer_id, 1)?;
+                        room_ads::publish(&mut out, &ad)?;
+                    }
+                }
                 "PurchaseFromCatalog" => {
                     let (page, offer, _, amount) =
                         (r.int().unwrap_or(-1), r.int().unwrap_or(-1), r.string().unwrap_or_default(), r.int().unwrap_or(1));

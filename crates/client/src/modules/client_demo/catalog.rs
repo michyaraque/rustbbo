@@ -287,6 +287,8 @@ const EXTRAS: &[PageDef] = &[
     },
 ];
 
+const ROOM_AD_OFFER: (i32, i32) = (39, 3501);
+
 struct Item {
     kind: FurniType,
     wall: bool,
@@ -402,6 +404,26 @@ impl DemoCatalog {
                             def.texts.iter().map(|&t| t.into()).collect()
                         },
                         offers: page_offers,
+                        offer_id: -1,
+                        season_currency_as_credits: false,
+                        front_page: Vec::new(),
+                    },
+                ));
+            }
+            if tabs.len() == 1 {
+                let (page_id, offer_id) = ROOM_AD_OFFER;
+                children.push(node(true, 1, page_id, "room_ad", "Promote a room", vec![offer_id], Vec::new()));
+                let ad = offer(offer_id, "room_ad_plus_badge", (5, 0), Vec::new());
+                offers.push(Offer { page: page_id, data: ad.clone(), items: Vec::new() });
+                pages.push((
+                    page_id,
+                    CatalogPage {
+                        page_id,
+                        catalog_type: CATALOG_TYPE.into(),
+                        layout: "roomads".into(),
+                        images: vec![HEADER.into()],
+                        texts: vec!["Tell everyone about the event in your room.".into()],
+                        offers: vec![ad],
                         offer_id: -1,
                         season_currency_as_credits: false,
                         front_page: Vec::new(),

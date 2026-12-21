@@ -1,0 +1,121 @@
+<div theme="classic" id="roomads" class="absolute skin-100" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <span id="ctlg_price_1" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+  <div id="roomAdsCatalogWidget" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <span id="ctlg_text_1" class="skin-3 u-headline-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${roomad.catalog_text}</span>
+    <select id="categories_list" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+    <label class="skin-3 u-small label1" params="use_parent_graphic_context">${roomad.catalog_name}</label>
+    <ui-border class="skin-105 border1" params="use_parent_graphic_context">
+      <input id="name_input_text" class="skin-3" always_show_selection="true" leading="0" max_chars="25" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-border>
+    <label class="skin-3 u-small label2" params="use_parent_graphic_context">${roomad.catalog_description}</label>
+    <ui-border class="skin-105 border2" params="use_parent_graphic_context relative_vertical_scale_strech">
+      <input id="desc_input_text" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" leading="0" max_chars="100" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    </ui-border>
+    <label class="skin-3 u-small label3" params="use_parent_graphic_context relative_vertical_scale_move">${roomad.catalog_roomname}</label>
+    <select id="room_drop_menu" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move"/>
+    <div id="price_container" class="skin-100" params="relative_horizontal_scale_center resize_to_accommodate_children use_parent_graphic_context relative_vertical_scale_move"/>
+    <div id="purchaseWidget" class="skin-100" tags="NO_GIFT_OPTION,ROOM_INITIATE_PURCHASE" params="use_parent_graphic_context relative_vertical_scale_move"/>
+  </div>
+</div>
+
+<style>
+#roomads {
+  width: 360px;
+  height: 460px;
+}
+
+#ctlg_price_1 {
+  left: 242px;
+  top: 395px;
+  width: 78px;
+  height: 13px;
+}
+
+#roomAdsCatalogWidget {
+  width: 360px;
+  height: 460px;
+}
+
+#ctlg_text_1 {
+  left: 10px;
+  top: 14px;
+  width: 142px;
+  height: 19px;
+}
+
+#categories_list {
+  left: 10px;
+  top: 44px;
+  width: 329px;
+  height: 24px;
+}
+
+.label1 {
+  left: 10px;
+  top: 83px;
+  width: 105px;
+  height: 15px;
+}
+
+.border1 {
+  left: 10px;
+  top: 102px;
+  width: 330px;
+  height: 33px;
+}
+
+#name_input_text {
+  left: 5px;
+  top: 5px;
+  width: 318px;
+  height: 22px;
+}
+
+.label2 {
+  left: 10px;
+  top: 149px;
+  width: 132px;
+  height: 15px;
+}
+
+.border2 {
+  left: 10px;
+  top: 168px;
+  width: 330px;
+  height: 144px;
+}
+
+#desc_input_text {
+  left: 5px;
+  top: 4px;
+  width: 320px;
+  height: 134px;
+}
+
+.label3 {
+  left: 10px;
+  top: 326px;
+  width: 130px;
+  height: 15px;
+}
+
+#room_drop_menu {
+  left: 10px;
+  top: 345px;
+  width: 330px;
+  height: 24px;
+}
+
+#price_container {
+  left: 158px;
+  top: 384px;
+  width: 44px;
+  height: 18px;
+}
+
+#purchaseWidget {
+  top: 416px;
+  width: 360px;
+  height: 30px;
+}
+</style>

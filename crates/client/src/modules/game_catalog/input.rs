@@ -19,9 +19,13 @@ use crate::host::{AlertKind, Ctx, Focus};
 const LAYOUT_CONTAINER: &str = "layoutContainer";
 
 impl Catalog {
-    pub(super) fn buy(&mut self, ctx: &Ctx, gift: bool) {
-        let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.as_ref()) else { return };
+    pub(super) fn buy(&mut self, ctx: &mut Ctx, gift: bool) {
+        let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.clone()) else { return };
         let Some(offer) = page.offers.get(index) else { return };
+        if let Some(problem) = self.room_ads.missing(offer.id) {
+            ctx.emit(alert(AlertKind::Alert, "${roomad.error.title}", problem));
+            return;
+        }
         let furni = furni_of(&boot.gamedata, offer);
         let name = product_name(furni, offer);
         let class = furni.map(|f| f.classname.to_string()).unwrap_or_default();
@@ -59,6 +63,10 @@ impl Catalog {
             Answer::Buy if !confirmation.pending => {
                 confirmation.send();
                 let p = confirmation.purchase.clone();
+                if let Some(order) = self.room_ads.order(p.page_id, p.offer_id, ctx.time() * 1000.0) {
+                    ctx.post(&order);
+                    return;
+                }
                 ctx.send("PurchaseFromCatalog", |w| {
                     w.int(p.page_id).int(p.offer_id).str(&p.extra).int(p.quantity);
                 });
@@ -123,7 +131,17 @@ impl Catalog {
             }
         }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
+        if self.room_ads.click_popup(ctx, &mut view.window, x, y) {
+            self.dirty = true;
+            return;
+        }
         if !view.window.accepts(&ctx.state.ui, x, y) {
+            return;
+        }
+        if view.has(super::room_ad::WIDGET)
+            && let Some(path) = view.window.hit(x, y)
+            && self.room_ads.click(ctx, &view.window, &path)
+        {
             return;
         }
         if let Some(path) = view.window.hit(x, y).filter(|p| p.iter().any(|n| n == LAYOUT_CONTAINER))
@@ -182,6 +200,7 @@ impl Catalog {
             c.window.hover(x, y, false);
         }
         self.market.hover(x, y);
+        self.room_ads.hover(x, y);
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if let Some((dx, dy)) = self.drag {
             view.window.origin = (x - dx, y - dy);

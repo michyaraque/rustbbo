@@ -156,6 +156,9 @@ impl Catalog {
         if let Some(view) = self.view.as_mut() {
             self.market.open(ctx, &layout, page_id, &mut view.window);
         }
+        if let Some(view) = self.view.as_mut().filter(|v| v.has(super::room_ad::WIDGET)) {
+            self.room_ads.open(ctx, &mut view.window);
+        }
         self.builder_page_shown(ctx);
         self.market.changed = false;
         self.dirty = true;

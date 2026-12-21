@@ -13,6 +13,7 @@ mod mode;
 pub(crate) mod price;
 mod product;
 mod recolor;
+mod room_ad;
 mod search;
 mod tree;
 mod trophy;
@@ -24,8 +25,8 @@ use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, parse_catalog_index, parse_catalog_page,
-    parse_not_enough_balance,
+    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, RoomAdPurchaseInfo, parse_catalog_index,
+    parse_catalog_page, parse_event_categories, parse_not_enough_balance,
 };
 use proto::wire::Reader;
 use render::Quad;
@@ -104,6 +105,7 @@ pub struct Catalog {
     recolor: Option<recolor::Recolor>,
     trophy_image: Vec<Quad>,
     market: market::Market,
+    room_ads: room_ad::RoomAds,
     mode: CatalogType,
     parked: Box<mode::Pane>,
     placement: crate::scene::placement::PlacementSession,
@@ -127,6 +129,8 @@ impl ModuleDef<Client> for Catalog {
             "BundleDiscountRuleset",
             "GiftWrappingConfiguration",
             "GiftReceiverNotFound",
+            "RoomAdPurchaseInfo",
+            "UserEventCats",
             "MarketplaceConfiguration",
             "MarketPlaceOffers",
             "MarketPlaceOwnOffers",
@@ -275,7 +279,21 @@ impl Catalog {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&mut view.window, &mut state.ui);
+            if let Some(popup) = self.room_ads.popup_mut() {
+                WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
+            }
         }
+    }
+
+    fn room_ad_info(&mut self, ctx: &mut Ctx, info: RoomAdPurchaseInfo) {
+        let (Some(view), Some(page)) = (self.view.as_mut().filter(|v| v.has(room_ad::WIDGET)), self.page.as_ref()) else { return };
+        self.room_ads.received(ctx, &mut view.window, info);
+        let index = self.room_ads.offer(&page.offers);
+        self.select(ctx, index);
+        if let (Some(view), Some(offer)) = (self.view.as_mut(), index.and_then(|i| self.page.as_ref()?.offers.get(i))) {
+            view.show_room_ad_price(&price::Price::of(offer));
+        }
+        self.dirty = true;
     }
 }
 
@@ -291,6 +309,9 @@ impl Module<Client> for Catalog {
         self.observe_quantity(ctx);
         self.observe_inscription(ctx);
         self.observe_gift(ctx);
+        if let Some(view) = self.view.as_mut().filter(|v| v.has(room_ad::WIDGET)) {
+            self.room_ads.observe(ctx, &mut view.window);
+        }
         if let Some(view) = self.view.as_mut() {
             self.market.observe(ctx, &mut view.window);
         }
@@ -337,6 +358,9 @@ impl Module<Client> for Catalog {
                 if self.close_gift(ctx) {
                     return;
                 }
+                if self.view.as_ref().is_some_and(|v| v.has(room_ad::WIDGET)) {
+                    self.room_ads.purchased(ctx);
+                }
                 if let Some(c) = self.confirmation.take()
                     && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
                     && !self.product_image.is_empty()
@@ -370,6 +394,16 @@ impl Module<Client> for Catalog {
             "BundleDiscountRuleset" => self.ruleset = BundleDiscountRuleset::parse(r).ok(),
             "GiftWrappingConfiguration" => self.wrapping = GiftWrappingConfiguration::parse(r).ok(),
             "GiftReceiverNotFound" => self.gift_receiver_not_found(ctx),
+            "UserEventCats" => {
+                if let Ok(categories) = parse_event_categories(r) {
+                    self.room_ads.set_categories(categories);
+                }
+            }
+            "RoomAdPurchaseInfo" => {
+                if let Ok(info) = RoomAdPurchaseInfo::parse(r) {
+                    self.in_mode(ctx, CatalogType::Normal, |c, ctx| c.room_ad_info(ctx, info));
+                }
+            }
             name if market::packets().contains(&name) => {
                 if let Some(view) = self.view.as_mut() {
                     self.market.packet(ctx, name, r, &mut view.window);
@@ -400,10 +434,23 @@ impl Module<Client> for Catalog {
             Event::Authenticated { .. } => {
                 ctx.send("GetGiftWrappingConfiguration", |_| {});
                 ctx.send("GetBundleDiscountRuleset", |_| {});
+                ctx.send("GetUserEventCats", |_| {});
             }
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle_catalog(ctx, CatalogType::Normal, false, true),
             Event::Toolbar(ToolbarIcon::Builder) => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
             Event::OpenCatalogPage(ref name) => self.open_catalog_page(ctx, name, CatalogType::Normal),
+            Event::ExtendRoomAd(ref extension) => {
+                self.room_ads.extend(ctx, extension);
+                self.open_catalog_page(ctx, room_ad::PAGE, CatalogType::Normal);
+                if self.view.as_ref().is_some_and(|v| v.has(room_ad::WIDGET)) {
+                    ctx.send("GetRoomAdPurchaseInfo", |_| {});
+                }
+            }
+            Event::RoomEntered { room_id } => self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+                if let Some(view) = c.view.as_mut().filter(|v| v.has(room_ad::WIDGET)) {
+                    c.room_ads.set_default_room(ctx, &mut view.window, room_id, false);
+                }
+            }),
             Event::OpenCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Normal),
             Event::OpenBuilderCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Builder),
             Event::ToggleBuilderCatalog => self.toggle_catalog(ctx, CatalogType::Builder, false, true),

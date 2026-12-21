@@ -8,7 +8,7 @@ use ui::window::Window;
 
 use self::panel::{AdLimits, Inputs, Panel};
 use crate::engine::extensions::{Extension, Extensions};
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Frame, RoomAdExtension};
 use crate::windows::WindowPainter;
 
 const ROOM_AD_PAGE: &str = "room_ad";
@@ -28,11 +28,12 @@ pub struct RoomEvent {
     owner: bool,
     expanded: bool,
     attached: bool,
+    room_name: String,
 }
 
 impl Default for RoomEvent {
     fn default() -> Self {
-        Self { window: None, event: None, owner: false, expanded: true, attached: false }
+        Self { window: None, event: None, owner: false, expanded: true, attached: false, room_name: String::new() }
     }
 }
 
@@ -148,6 +149,9 @@ impl RoomEvent {
             }
             "GetGuestRoomResult" => {
                 let Ok(result) = parse_guest_room_result(r) else { return };
+                if result.enter_room {
+                    self.room_name.clone_from(&result.room.name);
+                }
                 if !result.enter_room || result.room.group.as_ref().is_none_or(|g| g.id <= 0) {
                     return;
                 }
@@ -163,7 +167,17 @@ impl RoomEvent {
         if on("modify_link_region") {
             log::info!("room event: the event settings window is not ported yet");
         } else if on("extend_event_region") {
-            log::info!("room event: the room ad extend page is not ported yet");
+            let room_name = self.room_name.clone();
+            if let Some(event) = &self.event {
+                let extension = RoomAdExtension {
+                    name: event.data.event_name.clone(),
+                    description: event.data.event_description.clone(),
+                    room_name,
+                    expires_ms: event.expires_ms,
+                    category_id: event.data.category_id,
+                };
+                ctx.emit(Event::ExtendRoomAd(Box::new(extension)));
+            }
         } else if on("bg_region") {
             if self.event.is_some() {
                 self.expanded = !self.expanded;

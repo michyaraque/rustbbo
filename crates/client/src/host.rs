@@ -34,6 +34,15 @@ impl Host for Client {
 pub type Ctx<'a> = framework::Ctx<'a, Client>;
 pub type Modules = framework::Modules<Client>;
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct RoomAdExtension {
+    pub name: String,
+    pub description: String,
+    pub room_name: String,
+    pub expires_ms: f64,
+    pub category_id: i32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptOut {
     Ask,
@@ -71,6 +80,7 @@ pub enum Event {
     Toolbar(ToolbarIcon),
     Progression(ProgressionItem),
     OpenCatalogPage(String),
+    ExtendRoomAd(Box<RoomAdExtension>),
     NavigatorSearch { code: &'static str },
     NavigatorSearchFilter { code: &'static str, filter: String },
     RoomSessionStarted { room_id: i32 },
