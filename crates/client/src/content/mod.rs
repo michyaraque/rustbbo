@@ -417,6 +417,7 @@ pub struct UiContent {
     pub product_icon: Layout,
     pub daily_tasks: crate::content::layouts::DailyTaskLayouts,
     pub reward_track: crate::content::layouts::RewardTrackLayouts,
+    pub forums: crate::content::layouts::ForumLayouts,
 }
 
 impl UiContent {
@@ -617,6 +618,7 @@ impl UiContent {
         let product_icon = parse(0, "product_icon_xml")?;
         let daily_tasks = crate::content::layouts::DailyTaskLayouts::load(|name| parse(8, name))?;
         let reward_track = crate::content::layouts::RewardTrackLayouts::load(|name| parse(8, name))?;
+        let forums = crate::content::layouts::ForumLayouts::load(|name| parse(3, name))?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
@@ -705,6 +707,7 @@ impl UiContent {
             product_icon,
             daily_tasks,
             reward_track,
+            forums,
         })
     }
 

@@ -1,0 +1,193 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor bound_to_parent_rect mouse_dragging_target mouse_scaling_target" title="${groupforum.compose.window_title}" help_page="forums" margin_bottom="2" margin_left="6" margin_right="6" margin_top="25">
+  <div id="top_part" class="skin-2" params="input_event_processor relative_horizontal_scale_strech">
+    <ui-region id="top_click_area" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <div id="icon_background" class="skin-3" params="use_parent_graphic_context">
+      <ui-widget id="group_icon" class="skin-3" params="use_parent_graphic_context" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+    </div>
+    <span id="top_header_text" class="skin-3 overflow-visible u-headline-big" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Super-duper long group title</span>
+    <span id="top_text" class="skin-3 overflow-visible wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">Super-duper long goup description, maybe even multiline, but takes a few lines anyway</span>
+  </div>
+  <div id="thread_subject_container" class="skin-3 fill" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-region class="skin-3 region region1" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <span id="thread_subject_header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.compose.subject}</span>
+    <input id="thread_subject" class="skin-3 fill regular" params="input_event_processor relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+  </div>
+  <div id="message_text_container" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-region class="skin-3 region region2" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <span id="message_text_header" class="skin-3 regular" params="use_parent_graphic_context relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${groupforum.compose.message}</span>
+    <input id="message_text" class="skin-3 regular wrap" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" kerning="false" leading="0" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0"/>
+    <ui-html id="formatting_help" class="skin-3 id-link-regular" params="input_event_processor on_resize_align_right" auto_size="right" editable="false" leading="0" mouse_wheel_enabled="false" selectable="false" spacing="0">${groupforum.compose.formatting_help}</ui-html>
+  </div>
+  <ui-container-button id="cancel_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+    <label id="cancel_btn_label" class="skin-3 u-bold" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context">${groupforum.compose.cancel}</label>
+  </ui-container-button>
+  <ui-container-button id="post_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right">
+    <label id="send_message_label" class="skin-3 u-bold text" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context">${groupforum.compose.post}</label>
+  </ui-container-button>
+  <span id="status_text" class="skin-3 wrap" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Thread subject should not be empty!</span>
+</ui-window>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+.region {
+  background-color: #227aadff;
+}
+
+.frame1 {
+  width: 455px;
+  height: 470px;
+  min-width: 455px;
+  min-height: 455px;
+  --color: #418db0ff;
+}
+
+#top_part {
+  left: -5px;
+  top: 8px;
+  width: 453px;
+  height: 80px;
+  background-color: #0e3f52ff;
+}
+
+#top_click_area {
+  width: 453px;
+  height: 80px;
+}
+
+#icon_background {
+  width: 80px;
+  height: 80px;
+  background-color: #000000ff;
+}
+
+#group_icon {
+  left: 20px;
+  top: 20px;
+  width: 40px;
+  height: 40px;
+}
+
+#top_header_text {
+  left: 90px;
+  top: 10px;
+  width: 678px;
+  height: 30px;
+  font-size: 24px;
+  color: #ffffff;
+}
+
+#top_text {
+  left: 90px;
+  top: 40px;
+  width: 359px;
+  height: 40px;
+}
+
+#thread_subject_container {
+  top: 96px;
+  width: 444px;
+  height: 48px;
+}
+
+.region1 {
+  width: 444px;
+  height: 21px;
+}
+
+#thread_subject_header {
+  left: 1px;
+  top: 1px;
+  width: 452px;
+  height: 16px;
+  --color: #2767a700;
+  color: #eeeeee;
+}
+
+#thread_subject {
+  top: 21px;
+  width: 444px;
+  height: 22px;
+  font-family: Ubuntu;
+  font-size: 16px;
+}
+
+#message_text_container {
+  top: 145px;
+  width: 444px;
+  height: 220px;
+  --color: #eeeeee00;
+}
+
+.region2 {
+  width: 444px;
+  height: 21px;
+}
+
+#message_text_header {
+  left: 1px;
+  top: 1px;
+  width: 443px;
+  height: 16px;
+  --color: #2767a700;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #eeeeee;
+}
+
+#message_text {
+  top: 20px;
+  width: 444px;
+  height: 200px;
+  background-color: #ffffffff;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#formatting_help {
+  left: 243px;
+  top: 4px;
+  width: 197px;
+  height: 16px;
+}
+
+#cancel_btn {
+  left: 25px;
+  top: 378px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  --color: #dddddd00;
+}
+
+#cancel_btn_label {
+  top: 7px;
+  width: 163px;
+  height: 17px;
+}
+
+#post_btn {
+  left: 295px;
+  top: 378px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  --color: #0a9bc500;
+}
+
+#send_message_label {
+  top: 7px;
+  width: 152px;
+  height: 17px;
+}
+
+#status_text {
+  left: 10px;
+  top: 422px;
+  width: 424px;
+  height: 17px;
+  font-size: 11px;
+}
+</style>

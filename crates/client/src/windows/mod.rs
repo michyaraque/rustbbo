@@ -1,6 +1,7 @@
 pub mod dropdown;
 pub mod editing;
 pub mod field_errors;
+pub mod html_labels;
 pub mod lists;
 pub mod modal;
 pub mod panel;

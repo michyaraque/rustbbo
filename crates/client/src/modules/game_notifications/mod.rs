@@ -197,6 +197,13 @@ impl Module<Client> for Notifications {
         match event {
             Event::Authenticated { .. } => ctx.post(&GetMOTD),
             Event::Notify(n) => self.add(n.clone()),
+            Event::NotificationDialog(dialog) => {
+                let Some(boot) = ctx.state.boot.clone() else { return };
+                let ui = &boot.content.ui;
+                let is_asset = |name: &str| !name.contains("://") && ui.url(name).is_some();
+                let outcome = Incoming { gamedata: &boot.gamedata, own_id: 0, is_asset: &is_asset, reward_id: 0 }.dialog(dialog);
+                self.apply(ctx, outcome);
+            }
             &Event::Hover { x, y } => {
                 let ui = &ctx.state.ui;
                 for b in &mut self.stack.items {

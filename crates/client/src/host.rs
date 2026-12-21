@@ -107,6 +107,7 @@ pub enum Event {
     FriendOnline { id: i32, online: bool },
     Conversations { open: usize, unread: bool },
     Notify(Notification),
+    NotificationDialog(proto::messages::NotificationDialog),
     Help(HelpRequest),
     WiredUserClickHandled(proto::messages::WiredClickUserResponse),
     WiredAchievementsUpdated,

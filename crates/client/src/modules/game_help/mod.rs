@@ -21,7 +21,7 @@ use ui::layout::localize;
 use self::feedback::Feedback;
 use self::flow::{BackStep, Container, ReportKind};
 use self::registry::{ChatRegistry, MessageRegistry, UserRegistry};
-use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Submission, Unlawful, topic_named};
+use self::report::{ForumPost, MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Submission, Unlawful, topic_named};
 use self::view::{Click, Templates, UserData};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::session::notification::HelpRequest;
@@ -206,6 +206,9 @@ impl Help {
                 let name = entry.map_or(self.report.user_name.clone(), |e| e.name.clone());
                 view::set_user_data(&mut dialog.window, UserData { kind, name: &name, avatar: entry.is_some() });
             }
+            kind @ (ReportKind::ForumThread | ReportKind::ForumMessage) => {
+                view::set_user_data(&mut dialog.window, UserData { kind, name: "", avatar: false });
+            }
             ReportKind::Default | ReportKind::InstantMessage => {}
         }
     }
@@ -241,6 +244,19 @@ impl Help {
         self.populate_room_report(ctx);
     }
 
+    fn report_forum(&mut self, ctx: &mut Ctx, kind: ReportKind, post: ForumPost) {
+        self.report.forum = post;
+        self.report.user_id = -1;
+        self.report.user_name.clear();
+        self.report.kind = kind;
+        self.open(ctx);
+        if let Some(d) = self.dialog.as_mut() {
+            d.window.show("change_user", false);
+        }
+        self.show(ctx, Container::Reason);
+        self.populate_reasons(ctx);
+    }
+
     fn submit(&mut self, ctx: &mut Ctx, from_button: bool) {
         if self.report.message.is_empty() || self.report.topic.is_none() {
             return;
@@ -256,6 +272,8 @@ impl Help {
             Some(Submission::Call(call)) => ctx.post(&call),
             Some(Submission::InstantMessages(call)) => ctx.post(&call),
             Some(Submission::ChatReview(review)) => ctx.post(&review),
+            Some(Submission::ForumThread(call)) => ctx.post(&call),
+            Some(Submission::ForumMessage(call)) => ctx.post(&call),
             None => {}
         }
     }
@@ -528,6 +546,12 @@ impl Module<Client> for Help {
             Event::Help(HelpRequest::Toggle) => self.toggle(ctx),
             Event::Help(HelpRequest::ReportUser { user_id }) => self.report_user(ctx, *user_id),
             Event::Help(HelpRequest::ReportInstantMessages { user_id }) => self.report_instant_messages(ctx, *user_id),
+            &Event::Help(HelpRequest::ReportForumThread { group_id, thread_id }) => {
+                self.report_forum(ctx, ReportKind::ForumThread, ForumPost { group_id, thread_id, message_id: 0 });
+            }
+            &Event::Help(HelpRequest::ReportForumMessage { group_id, thread_id, message_id }) => {
+                self.report_forum(ctx, ReportKind::ForumMessage, ForumPost { group_id, thread_id, message_id });
+            }
             Event::Help(HelpRequest::ReportRoom { room_id, name }) => self.report_room(ctx, *room_id, name.clone()),
             Event::RoomLeft => self.entered = None,
             &Event::Hover { x, y } => {

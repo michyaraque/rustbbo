@@ -4,7 +4,7 @@ mod views;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{Friend, FriendChange, parse_friend_fragment, parse_friend_update};
+use proto::messages::{Friend, FriendChange, GetExtendedProfileByName, parse_friend_fragment, parse_friend_update};
 use proto::wire::Reader;
 use render::Quad;
 
@@ -13,6 +13,7 @@ use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::windows::WindowPainter;
 
+const LINK: &str = "friendbar";
 const CANVAS: i32 = 10;
 const BLINK_INTERVAL: f32 = 0.5;
 const ACTIONS: [&str; 5] = ["btn_visit", "btn_chat", "button_profile", "region_profile", "button"];
@@ -47,6 +48,25 @@ fn bar_friend(f: Friend) -> Option<BarFriend> {
         real_name: f.real_name,
         allow_follow: f.following_allowed,
     })
+}
+
+fn find_new_friends(ctx: &mut Ctx) {
+    ctx.send("FindNewFriends", |_| {});
+    ctx.send("EventLog", |w| {
+        w.str("Navigation").str("Friend Bar").str("find_friends_btn_click").str("").int(0);
+    });
+}
+
+fn follow_link(ctx: &mut Ctx, link: &str) {
+    let mut parts = link.split('/');
+    if parts.next() != Some(LINK) {
+        return;
+    }
+    match (parts.next(), parts.next()) {
+        (Some("findfriends"), _) => find_new_friends(ctx),
+        (Some("user"), Some(name)) => ctx.post(&GetExtendedProfileByName(name.to_owned())),
+        _ => {}
+    }
 }
 
 impl FriendBarModule {
@@ -127,12 +147,7 @@ impl FriendBarModule {
                     w.str("Navigation").str("Friend Bar").str("chat_btn_click").str("").int(0);
                 });
             }
-            ("button", Tab::Find(_)) => {
-                ctx.send("FindNewFriends", |_| {});
-                ctx.send("EventLog", |w| {
-                    w.str("Navigation").str("Friend Bar").str("find_friends_btn_click").str("").int(0);
-                });
-            }
+            ("button", Tab::Find(_)) => find_new_friends(ctx),
             _ => {}
         }
     }
@@ -205,6 +220,10 @@ impl Module<Client> for FriendBarModule {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::ClientLink(link) = event {
+            follow_link(ctx, link);
+            return;
+        }
         match *event {
             Event::Conversations { open, unread } => {
                 self.messenger.visible = open > 0;

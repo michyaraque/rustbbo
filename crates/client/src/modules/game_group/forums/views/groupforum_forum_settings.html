@@ -1,0 +1,394 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor bound_to_parent_rect mouse_dragging_target mouse_scaling_target" title="${groupforum.settings.window_title}" help_page="forums" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <div id="top_part" class="skin-2" params="input_event_processor relative_horizontal_scale_strech">
+    <ui-region id="top_click_area" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <div id="icon_background" class="skin-3" params="use_parent_graphic_context">
+      <ui-widget id="group_icon" class="skin-3" params="use_parent_graphic_context" widget_type="badge_image"/>
+    </div>
+    <span id="top_header_text" class="skin-3 overflow-visible u-headline-big" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">Super-duper long group title</span>
+    <span id="top_text" class="skin-3 overflow-visible wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">Super-duper long goup description, maybe even multiline, but takes a few lines anyway</span>
+  </div>
+  <ui-container-button id="cancel_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+    <label class="skin-3 u-bold label1" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context">${groupforum.settings.cancel}</label>
+  </ui-container-button>
+  <ui-container-button id="ok_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right">
+    <label class="skin-3 u-bold text label2" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context">${groupforum.settings.ok}</label>
+  </ui-container-button>
+  <div class="skin-3 container1" params="use_parent_graphic_context">
+    <label class="skin-3 label3" params="use_parent_graphic_context relative_horizontal_scale_strech">${groupforum.permissions.read_label}</label>
+    <span name="label0" class="skin-3 text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_all}</span>
+    <span name="label1" class="skin-3 text2" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_members}</span>
+    <span name="label2" class="skin-3 text3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_admins}</span>
+    <ui-selector id="read_selector" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <input type="radio" name="0" class="skin-3 radiobutton1" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="1" class="skin-3 radiobutton2" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="2" class="skin-3 radiobutton3" params="input_event_processor use_parent_graphic_context"/>
+    </ui-selector>
+  </div>
+  <div class="skin-3 container2" params="use_parent_graphic_context">
+    <label class="skin-3 label4" params="use_parent_graphic_context relative_horizontal_scale_strech">${groupforum.permissions.post_message_label}</label>
+    <span name="label0" class="skin-3 text4" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_all}</span>
+    <span name="label1" class="skin-3 text5" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_members}</span>
+    <span name="label2" class="skin-3 text6" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_admins}</span>
+    <span name="label3" class="skin-3 text7" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_owner}</span>
+    <ui-selector id="post_message_selector" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <input type="radio" name="0" class="skin-3 radiobutton4" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="1" class="skin-3 radiobutton5" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="2" class="skin-3 radiobutton6" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="3" class="skin-3 radiobutton7" params="input_event_processor use_parent_graphic_context"/>
+    </ui-selector>
+  </div>
+  <div class="skin-3 container3" params="use_parent_graphic_context">
+    <label class="skin-3 label5" params="use_parent_graphic_context relative_horizontal_scale_strech">${groupforum.permissions.post_thread_label}</label>
+    <span name="label0" class="skin-3 text8" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_all}</span>
+    <span name="label1" class="skin-3 text9" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_members}</span>
+    <span name="label2" class="skin-3 text10" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_admins}</span>
+    <span name="label3" class="skin-3 text11" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_owner}</span>
+    <ui-selector id="post_thread_selector" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <input type="radio" name="0" class="skin-3 radiobutton8" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="1" class="skin-3 radiobutton9" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="2" class="skin-3 radiobutton10" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="3" class="skin-3 radiobutton11" params="input_event_processor use_parent_graphic_context"/>
+    </ui-selector>
+  </div>
+  <div class="skin-3 container4" params="use_parent_graphic_context">
+    <label class="skin-3 label6" params="use_parent_graphic_context relative_horizontal_scale_strech">${groupforum.permissions.moderate_label}</label>
+    <span name="label2" class="skin-3 text12" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_group_admins}</span>
+    <span name="label3" class="skin-3 text13" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groupforum.permissions.option_owner}</span>
+    <ui-selector id="moderate_selector" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <input type="radio" name="2" class="skin-3 radiobutton12" params="input_event_processor use_parent_graphic_context"/>
+      <input type="radio" name="3" class="skin-3 radiobutton13" params="input_event_processor use_parent_graphic_context"/>
+    </ui-selector>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  color: #ffffff;
+}
+
+.frame1 {
+  width: 350px;
+  height: 545px;
+  min-width: 350px;
+  max-width: 350px;
+  min-height: 455px;
+  --color: #418db0ff;
+}
+
+#top_part {
+  left: -5px;
+  top: 8px;
+  width: 348px;
+  height: 80px;
+  background-color: #0e3f52ff;
+}
+
+#top_click_area {
+  width: 348px;
+  height: 80px;
+}
+
+#icon_background {
+  width: 80px;
+  height: 80px;
+  background-color: #000000ff;
+}
+
+#group_icon {
+  left: 20px;
+  top: 20px;
+  width: 40px;
+  height: 40px;
+}
+
+#top_header_text {
+  left: 90px;
+  top: 10px;
+  width: 678px;
+  height: 30px;
+  font-size: 24px;
+  color: #ffffff;
+}
+
+#top_text {
+  left: 90px;
+  top: 40px;
+  width: 254px;
+  height: 40px;
+}
+
+#cancel_btn {
+  left: 25px;
+  top: 478px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  --color: #dddddd00;
+}
+
+.label1 {
+  top: 7px;
+  width: 160px;
+  height: 17px;
+}
+
+#ok_btn {
+  left: 190px;
+  top: 478px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  --color: #0a9bc500;
+}
+
+.label2 {
+  top: 7px;
+  width: 137px;
+  height: 17px;
+}
+
+.container1 {
+  left: 3px;
+  top: 100px;
+  width: 444px;
+  height: 80px;
+}
+
+.label3 {
+  width: 200px;
+  height: 17px;
+}
+
+.text1 {
+  left: 40px;
+  top: 20px;
+  width: 404px;
+  height: 20px;
+}
+
+.text2 {
+  left: 40px;
+  top: 40px;
+  width: 404px;
+  height: 20px;
+}
+
+.text3 {
+  left: 40px;
+  top: 60px;
+  width: 404px;
+  height: 20px;
+}
+
+#read_selector {
+  left: 20px;
+  top: 20px;
+  width: 424px;
+  height: 60px;
+}
+
+.radiobutton1 {
+  top: 3px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton2 {
+  top: 23px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton3 {
+  top: 43px;
+  width: 424px;
+  height: 20px;
+}
+
+.container2 {
+  left: 3px;
+  top: 190px;
+  width: 444px;
+  height: 100px;
+}
+
+.label4 {
+  width: 256px;
+  height: 17px;
+}
+
+.text4 {
+  left: 40px;
+  top: 20px;
+  width: 404px;
+  height: 20px;
+}
+
+.text5 {
+  left: 40px;
+  top: 40px;
+  width: 404px;
+  height: 20px;
+}
+
+.text6 {
+  left: 40px;
+  top: 60px;
+  width: 404px;
+  height: 20px;
+}
+
+.text7 {
+  left: 40px;
+  top: 80px;
+  width: 404px;
+  height: 20px;
+}
+
+#post_message_selector {
+  left: 20px;
+  top: 20px;
+  width: 424px;
+  height: 80px;
+}
+
+.radiobutton4 {
+  top: 3px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton5 {
+  top: 23px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton6 {
+  top: 43px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton7 {
+  top: 63px;
+  width: 424px;
+  height: 20px;
+}
+
+.container3 {
+  left: 3px;
+  top: 300px;
+  width: 444px;
+  height: 100px;
+}
+
+.label5 {
+  width: 243px;
+  height: 17px;
+}
+
+.text8 {
+  left: 40px;
+  top: 20px;
+  width: 384px;
+  height: 20px;
+}
+
+.text9 {
+  left: 40px;
+  top: 40px;
+  width: 404px;
+  height: 20px;
+}
+
+.text10 {
+  left: 40px;
+  top: 60px;
+  width: 404px;
+  height: 20px;
+}
+
+.text11 {
+  left: 40px;
+  top: 80px;
+  width: 404px;
+  height: 20px;
+}
+
+#post_thread_selector {
+  left: 20px;
+  top: 20px;
+  width: 424px;
+  height: 80px;
+}
+
+.radiobutton8 {
+  top: 3px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton9 {
+  top: 23px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton10 {
+  top: 43px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton11 {
+  top: 63px;
+  width: 424px;
+  height: 20px;
+}
+
+.container4 {
+  left: 3px;
+  top: 410px;
+  width: 444px;
+  height: 60px;
+}
+
+.label6 {
+  width: 232px;
+  height: 17px;
+}
+
+.text12 {
+  left: 40px;
+  top: 20px;
+  width: 404px;
+  height: 20px;
+}
+
+.text13 {
+  left: 40px;
+  top: 40px;
+  width: 404px;
+  height: 20px;
+}
+
+#moderate_selector {
+  left: 20px;
+  top: 20px;
+  width: 424px;
+  height: 40px;
+}
+
+.radiobutton12 {
+  top: 3px;
+  width: 424px;
+  height: 20px;
+}
+
+.radiobutton13 {
+  top: 23px;
+  width: 424px;
+  height: 20px;
+}
+</style>

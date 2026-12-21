@@ -16,6 +16,7 @@ use super::clothing::{self, DemoClothing};
 use super::earnings::{self, DemoEarnings};
 use super::effects::{self, DemoEffects};
 use super::floor_plan::{self, DemoFloorPlan};
+use super::forums::{self, DemoForums};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
 use super::landing::{self, DemoLanding};
@@ -128,6 +129,7 @@ fn serve(
     let mut names = super::names::DemoNames::default();
     let mut earnings = DemoEarnings::default();
     let mut progression = DemoProgression::default();
+    let mut forums = DemoForums::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -173,6 +175,7 @@ fn serve(
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
                 super::variable_leaderboard::REQUEST => super::variable_leaderboard::handle(&mut out, &mut r, room.overlays)?,
                 name if progression::HANDLED.contains(&name) => progression.handle(&mut out, name, &mut r)?,
+                name if forums::HANDLED.contains(&name) => forums.handle(&mut out, name, &mut r)?,
                 name if earnings::HANDLED.contains(&name) => earnings.handle(&mut out, name, &mut r)?,
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
@@ -218,9 +221,6 @@ fn serve(
                         w.str(&scheduling).str(&code);
                     })?;
                 }
-                "GetUnreadForumsCount" => out.send("UnreadForumsCount", |w| {
-                    w.int(2);
-                })?,
                 "GetQuests" => quests.send_list(&mut out)?,
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,

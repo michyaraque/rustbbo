@@ -98,6 +98,10 @@ impl RichText {
         self.layout.lines.len()
     }
 
+    pub fn width(&self) -> i32 {
+        (self.layout.text_width + 2.0 * GUTTER).ceil() as i32
+    }
+
     pub fn height(&self) -> i32 {
         (self.layout.text_height + 2.0 * GUTTER).ceil() as i32
     }

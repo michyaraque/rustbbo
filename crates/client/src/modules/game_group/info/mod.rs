@@ -15,7 +15,7 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    ExtendedProfile, GetExtendedProfile, GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
+    ExtendedProfile, GetExtendedProfile, GetGroupDetails, GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
     parse_guest_room_result, parse_user_badges,
 };
 use proto::wire::Reader;
@@ -51,6 +51,7 @@ const WHEEL_STEP: i32 = 21;
 const TRACKING_CATEGORY: &str = "Groups";
 const MANAGER_TRACKING_CATEGORY: &str = "HabboGroups";
 const GROUP_FURNITURE_PAGE: &str = "guild_custom_furni";
+const GROUP_LINK: &str = "group/";
 const FORUM_LINK: &str = "groupforum";
 const LEADERBOARD_LINK: &str = "badge_leaderboard";
 const LEADERBOARD_TOTAL_BADGES: i32 = 0;
@@ -829,6 +830,11 @@ impl Module<Client> for Groups {
                 let Some(next) = tab_next(&[FILTER_FIELD, PAGE_FIELD], field, backward) else { return };
                 let text = if next == FILTER_FIELD { &self.search.filter } else { &self.search.page_text };
                 ctx.state.focus = Some(Focus::tabbed(NAME, next, text.clone()));
+            }
+            Event::ClientLink(link) => {
+                if let Some(group_id) = link.strip_prefix(GROUP_LINK).and_then(|id| id.parse().ok()) {
+                    ctx.post(&GetGroupDetails { group_id, open: true });
+                }
             }
             Event::GroupBadgeImage { code } => {
                 if let Some(asset) = self.images.asset(ctx, code) {

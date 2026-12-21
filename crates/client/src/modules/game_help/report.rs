@@ -1,4 +1,6 @@
-use proto::messages::{CallForHelp, CallForHelpFromIM, CfhCategory, CfhTopic, ChatReviewSessionCreate, ReportedChat};
+use proto::messages::{
+    CallForHelp, CallForHelpFromForumMessage, CallForHelpFromForumThread, CallForHelpFromIM, CfhCategory, CfhTopic, ChatReviewSessionCreate, ReportedChat,
+};
 
 use super::flow::ReportKind;
 use super::registry::{ChatRegistry, MessageRegistry, UserRegistry};
@@ -13,6 +15,13 @@ const BULLYING_TOPIC: &str = "bullying";
 pub const MIN_MESSAGE: usize = 15;
 pub const MAX_MESSAGE: usize = 253;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ForumPost {
+    pub group_id: i32,
+    pub thread_id: i32,
+    pub message_id: i32,
+}
+
 #[derive(Debug, Clone)]
 pub struct Report {
     pub kind: ReportKind,
@@ -20,6 +29,7 @@ pub struct Report {
     pub user_name: String,
     pub room_id: i32,
     pub room_name: String,
+    pub forum: ForumPost,
     pub topic: Option<CfhTopic>,
     pub category: String,
     pub message: String,
@@ -33,6 +43,7 @@ impl Default for Report {
             user_name: String::new(),
             room_id: -1,
             room_name: String::new(),
+            forum: ForumPost::default(),
             topic: None,
             category: String::new(),
             message: String::new(),
@@ -45,6 +56,8 @@ pub enum Submission {
     Call(CallForHelp),
     InstantMessages(CallForHelpFromIM),
     ChatReview(ChatReviewSessionCreate),
+    ForumThread(CallForHelpFromForumThread),
+    ForumMessage(CallForHelpFromForumMessage),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -169,6 +182,15 @@ impl Report {
                 name,
                 email,
             }),
+            ReportKind::ForumThread => {
+                let ForumPost { group_id, thread_id, .. } = self.forum;
+                Submission::ForumThread(CallForHelpFromForumThread { group_id, thread_id, topic_id: topic.id, message, name, email })
+            }
+            ReportKind::ForumMessage => {
+                let ForumPost { group_id, thread_id, message_id } = self.forum;
+                let topic_id = topic.id;
+                Submission::ForumMessage(CallForHelpFromForumMessage { group_id, thread_id, message_id, topic_id, message, name, email })
+            }
             ReportKind::Room => Submission::Call(CallForHelp {
                 message,
                 topic_id: topic.id,
