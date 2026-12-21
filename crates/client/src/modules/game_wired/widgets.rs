@@ -328,6 +328,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             let name = sources::type_name(option);
             node.name = hit(id, option).name().into();
             node.state = if active { State::Pressed } else if hovered { State::Hovering } else { State::Default };
+            node.tags.push(ui::window::KEEP_STATE.into());
             let color = match (active, hovered) {
                 (false, false) => WHITE,
                 (true, _) => room::color::lighten(sources::color(option), ACTIVE_LIGHTEN),

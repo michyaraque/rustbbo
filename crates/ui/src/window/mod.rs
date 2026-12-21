@@ -110,9 +110,11 @@ fn found(node: &Node, origin: (i32, i32), point: (i32, i32)) -> Option<&Node> {
     (inside && interactive(node)).then_some(node)
 }
 
+pub const KEEP_STATE: &str = "_KEEP_STATE";
+
 fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: State) {
     let on_path = target.is_some_and(|t| t.get(depth).is_some_and(|n| *n == *node.name));
-    if matches!(node.state, State::Disabled | State::Selected) {
+    if matches!(node.state, State::Disabled | State::Selected) || node.has_tag(KEEP_STATE) {
         return;
     }
     node.state = if on_path && target.is_some_and(|t| t.len() == depth + 1) { state } else { State::Default };

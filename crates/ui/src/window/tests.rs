@@ -236,3 +236,14 @@ fn centring_places_the_bounds_in_the_middle_of_the_desktop() {
     let b = w.bounds();
     assert_eq!((b.x, b.y, b.w, b.h), (340, 160, 420, 400));
 }
+
+#[test]
+fn hover_keeps_states_the_owner_manages() {
+    let mut kept = Node { name: "kept".into(), state: State::Pressed, rect: Rect::new(0, 0, 10, 10), ..Node::default() };
+    kept.tags.push(KEEP_STATE.into());
+    let plain = Node { name: "plain".into(), state: State::Pressed, rect: Rect::new(20, 0, 10, 10), ..Node::default() };
+    let mut window = Window::new(Node { rect: Rect::new(0, 0, 40, 10), children: vec![kept, plain], ..Node::default() });
+    window.hover(35, 5, false);
+    assert_eq!(window.root.children[0].state, State::Pressed);
+    assert_eq!(window.root.children[1].state, State::Default);
+}
