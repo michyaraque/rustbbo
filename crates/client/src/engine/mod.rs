@@ -102,6 +102,7 @@ impl Engine {
             friends: Default::default(),
             wallet: Default::default(),
             unseen: Default::default(),
+            pending: Default::default(),
             habbicons: Default::default(),
             stacked_additions: Default::default(),
             chat_block: Default::default(),

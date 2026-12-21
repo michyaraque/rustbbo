@@ -26,6 +26,7 @@ use super::navigator;
 use super::notices;
 use super::pets::DemoPets;
 use super::profiles::{self, DemoProfiles};
+use super::progression;
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_ads;
@@ -164,6 +165,7 @@ fn serve(
                     habbicons.send_login(&mut out)?;
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
+                    progression::send_login(&mut out)?;
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
@@ -212,6 +214,7 @@ fn serve(
                         w.str(&scheduling).str(&code);
                     })?;
                 }
+                "GetUnreadForumsCount" => progression::send_unread_forums(&mut out)?,
                 "GetQuests" => quests.send_list(&mut out)?,
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,

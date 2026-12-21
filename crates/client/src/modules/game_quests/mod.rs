@@ -1,4 +1,5 @@
 mod completed;
+pub mod daily_tasks;
 mod details;
 mod entry;
 mod list;
@@ -6,6 +7,7 @@ mod locale;
 mod nodes;
 mod panel;
 mod progress;
+pub mod reward_track;
 mod tracker;
 mod views;
 

@@ -21,6 +21,7 @@ mod notices;
 mod path;
 mod pets;
 mod profiles;
+mod progression;
 mod quests;
 mod rollers;
 mod room;

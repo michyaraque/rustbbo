@@ -1,6 +1,8 @@
 mod bar;
+mod counter;
 pub mod me_menu;
 pub mod prog_menu;
+mod submenu;
 mod views;
 
 use avatar::compose::Composer;
@@ -31,7 +33,7 @@ pub struct Toolbar {
     composer: Composer,
     head: Vec<Quad>,
     head_ready: Option<u64>,
-    unseen_revision: Option<u32>,
+    unseen_revision: Option<(u32, u32)>,
 }
 
 impl ModuleDef<Client> for Toolbar {
@@ -84,16 +86,18 @@ impl Toolbar {
     }
 
     fn refresh_unseen(&mut self, ctx: &mut Ctx) {
-        let revision = ctx.state.unseen.revision();
+        let revision = (ctx.state.unseen.revision(), ctx.state.pending.revision());
         if self.unseen_revision == Some(revision) {
             return;
         }
         let (Some(bar), Some(boot)) = (self.bar.as_mut(), ctx.state.boot.clone()) else { return };
         self.unseen_revision = Some(revision);
-        let unseen = &ctx.state.unseen;
+        let (unseen, pending) = (&ctx.state.unseen, &ctx.state.pending);
         let template = &boot.content.ui.unseen_counter.root;
         bar.set_unseen(ToolbarIcon::Inventory.region(), unseen.inventory_count() as i32, template);
         bar.set_unseen(ToolbarIcon::Games.region(), unseen.count(UnseenCategory::Games) as i32, template);
+        bar.set_unseen(ToolbarIcon::Progression.region(), pending.progression(), template);
+        bar.set_unseen(ToolbarIcon::MeMenu.region(), pending.me_menu(), template);
         crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
         bar.fit_counters(template);
     }

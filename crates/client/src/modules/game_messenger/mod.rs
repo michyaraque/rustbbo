@@ -14,6 +14,7 @@ use ui::layout::localize;
 
 use self::model::{Context, Conversations, EntryKind, Item, Me, NO_CONVERSATION, Outgoing};
 use self::view::{Click, Content, MessengerView, SEPARATOR, Texts, bubble_slot, head_slot};
+use crate::session::activity_points::flag;
 use crate::host::{Client, Ctx, Event, Focus, Frame, MessengerAction};
 use crate::content::localization::Params;
 use crate::session::notification::HelpRequest;
@@ -21,6 +22,7 @@ use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_messenger";
+const MINI_MAIL_ENABLED: &str = "client.minimail.embed.enabled";
 const INPUT_FIELD: &str = "input";
 const MAX_CHARS: usize = 120;
 const WHEEL_STEP: i32 = 20;
@@ -53,7 +55,7 @@ impl ModuleDef<Client> for Messenger {
         .deps(&["game_friend_list"])
         .autoload(37)
         .layer(113)
-        .packets(&["MessengerInit", "NewConsole", "ConsoleMessageHistory", "InstantMessageError", "RoomInvite"]);
+        .packets(&["MessengerInit", "NewConsole", "ConsoleMessageHistory", "InstantMessageError", "RoomInvite", "MiniMailNew", "MiniMailUnreadCount"]);
 }
 
 fn now_ms() -> i64 {
@@ -95,6 +97,10 @@ impl Texts for GameTexts<'_> {
 
 fn text(ctx: &Ctx, key: &str) -> String {
     ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| key.to_string())
+}
+
+fn mini_mail_enabled(ctx: &Ctx) -> bool {
+    ctx.state.boot.as_ref().is_some_and(|b| flag(&b.gamedata.variables, MINI_MAIL_ENABLED))
 }
 
 fn me(ctx: &Ctx) -> Me {
@@ -384,6 +390,16 @@ impl Module<Client> for Messenger {
             "MessengerInit" => {
                 self.conversations = Some(Conversations::new());
                 self.dirty = true;
+            }
+            "MiniMailNew" | "MiniMailUnreadCount" if !mini_mail_enabled(ctx) => return,
+            "MiniMailNew" => {
+                let count = ctx.state.pending.mini_mail() + 1;
+                ctx.state.pending.set_mini_mail(count);
+            }
+            "MiniMailUnreadCount" => {
+                if let Ok(count) = r.int() {
+                    ctx.state.pending.set_mini_mail(count);
+                }
             }
             "NewConsole" => {
                 let Ok(message) = ConsoleMessage::parse(r) else { return };

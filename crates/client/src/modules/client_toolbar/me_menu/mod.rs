@@ -2,15 +2,12 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::{Context, Window};
 
+use super::submenu::{self, highlight};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::windows::WindowPainter;
 
-const LEFT: i32 = 3;
-const TOOLBAR_HEIGHT: i32 = 46;
 const HIDDEN: [&str; 4] = ["guide", "minimail", "collectibles", "talents"];
-const ITEMS: [&str; 8] = ["guide", "talents", "minimail", "profile", "rooms", "clothes", "forums", "collectibles"];
-const HOVER_TEXT: &str = "0x21cff4";
-const TEXT: &str = "0xffffff";
+const ITEMS: [&str; 9] = ["guide", "talents", "minimail", "profile", "groups", "rooms", "clothes", "forums", "collectibles"];
 const OWN_ROOMS: &str = "myworld_view";
 
 #[derive(Default)]
@@ -18,6 +15,7 @@ pub struct MeMenu {
     window: Option<Window>,
     visible: bool,
     hovered: Option<&'static str>,
+    counted: Option<u32>,
 }
 
 impl ModuleDef<Client> for MeMenu {
@@ -27,14 +25,6 @@ impl ModuleDef<Client> for MeMenu {
 fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {
     let path = window.hit(x, y)?;
     ITEMS.into_iter().find(|item| path.iter().any(|p| p == item))
-}
-
-fn highlight(window: &mut Window, item: &str, on: bool) {
-    window.show(&format!("{item}_icon_color"), on);
-    window.show(&format!("{item}_icon_grey"), !on);
-    if let Some(text) = window.node_mut(item).and_then(|n| n.find_mut("field_text")) {
-        text.vars.insert("text_color".into(), if on { HOVER_TEXT } else { TEXT }.into());
-    }
 }
 
 impl MeMenu {
@@ -99,10 +89,17 @@ impl Module<Client> for MeMenu {
         if self.window.is_none() {
             self.window = Self::build(ctx);
         }
+        let Some(window) = self.window.as_mut() else { return };
+        let revision = ctx.state.pending.revision();
+        if self.counted != Some(revision) {
+            self.counted = Some(revision);
+            let pending = &ctx.state.pending;
+            let counts = [("minimail", pending.mini_mail()), ("groups", pending.group_invitations()), ("forums", pending.forums())];
+            submenu::count(ctx, window, &counts);
+        }
         let state = &mut *ctx.state;
-        let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
-        let b = window.root.rect;
-        window.origin = (LEFT - b.x, state.screen.height as i32 - TOOLBAR_HEIGHT - b.h - b.y);
+        let Some(boot) = state.boot.as_ref() else { return };
+        submenu::place(window, state.screen.height as i32);
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
     }
 }

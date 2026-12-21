@@ -2,15 +2,15 @@ use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::window::Window;
 
+use super::counter;
+
 const ICON_REGION_WIDTH: i32 = 45;
 const RIGHT_PADDING: i32 = 10;
 const EXTRA_WIDTH: i32 = 150;
 const COLLAPSED_AREA: i32 = 185;
 const BORDER_OVERHANG: i32 = 10;
 const BORDER_SINK: i32 = 3;
-const COUNTER: &str = "unseen_counter";
 const COUNTER_MARGIN: i32 = 0;
-const COUNTER_TEXT: &str = "count";
 const ME_MENU: &str = "MEMENU";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,20 +58,6 @@ fn count_visible_toggles(node: &Node) -> i32 {
     node.children.iter().map(|c| i32::from(c.visible && c.has_tag("TOGGLE")) + if c.visible { count_visible_toggles(c) } else { 0 }).sum()
 }
 
-fn fit_counters(node: &mut Node, padding: i32) {
-    let width = node.rect.w;
-    for child in &mut node.children {
-        if &*child.name == COUNTER {
-            if let Some(text) = child.find(COUNTER_TEXT) {
-                child.rect.w = text.rect.x + text.rect.w + padding;
-                child.rect.x = width - child.rect.w - COUNTER_MARGIN;
-            }
-        } else {
-            fit_counters(child, padding);
-        }
-    }
-}
-
 impl BottomBar {
     pub fn new(border: Node, bar: Node, features: Features) -> Self {
         Self { border: Window::new(border), bar: Window::new(bar), collapsed: false, wired_menu: false, features }
@@ -99,28 +85,17 @@ impl BottomBar {
 
     pub fn set_unseen(&mut self, region: &str, count: i32, template: &Node) {
         let Some(icon) = self.bar.node_mut(region) else { return };
-        let width = icon.rect.w;
-        if !icon.children.iter().any(|c| &*c.name == COUNTER) {
-            let mut counter = template.clone();
-            counter.name = COUNTER.into();
-            if region == ME_MENU {
-                counter.params &= !PARENT_CONTEXT;
-            }
-            counter.rect.x = width - counter.rect.w - COUNTER_MARGIN;
-            counter.rect.y = COUNTER_MARGIN;
-            icon.children.push(counter);
-        }
-        let Some(counter) = icon.children.iter_mut().find(|c| &*c.name == COUNTER) else { return };
-        counter.visible = count != 0;
-        if let Some(text) = counter.find_mut(COUNTER_TEXT) {
-            text.caption = if count < 0 { " ".to_string() } else { count.to_string() };
+        if region == ME_MENU {
+            let mut own_context = template.clone();
+            own_context.params &= !PARENT_CONTEXT;
+            counter::set(icon, count, &own_context, COUNTER_MARGIN);
+        } else {
+            counter::set(icon, count, template, COUNTER_MARGIN);
         }
     }
 
     pub fn fit_counters(&mut self, template: &Node) {
-        let Some(text) = template.find(COUNTER_TEXT) else { return };
-        let padding = template.rect.w - text.rect.x - text.rect.w;
-        fit_counters(&mut self.bar.root, padding);
+        counter::fit(&mut self.bar.root, template, COUNTER_MARGIN);
     }
 
     pub fn width(&self) -> i32 {
@@ -234,35 +209,5 @@ mod tests {
         assert!(!b.bar.root.find("HOME").unwrap().visible);
         assert_eq!(b.area(), 19 + 106);
         assert_eq!(b.width(), 45 * 4 + 160);
-    }
-
-    #[test]
-    fn counters_hug_their_number_and_keep_the_right_edge() {
-        const COUNTER_HTML: &str = r#"<ui-border theme="classic" id="unseen_item_container" class="absolute skin-7" params="use_parent_graphic_context on_resize_align_right">
-              <span id="count" class="skin-100" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">999</span>
-            </ui-border>
-
-            <style>
-            #unseen_item_container {
-              left: 3px;
-              width: 29px;
-              height: 18px;
-            }
-
-            #count {
-              left: 4px;
-              width: 21px;
-              height: 16px;
-            }
-            </style>"#;
-        let bar = crate::views::fixture(HTML);
-        let template = crate::views::fixture(COUNTER_HTML);
-        let features = Features { builders_club: true, games: false, stories: false, camera: false };
-        let mut b = BottomBar::new(bar.clone(), bar, features);
-        b.set_unseen("CATALOGUE", 3, &template);
-        b.bar.node_mut("count").unwrap().rect.w = 9;
-        b.fit_counters(&template);
-        let counter = b.bar.node_mut(COUNTER).unwrap().rect;
-        assert_eq!((counter.x, counter.w), (45 - 17, 17));
     }
 }

@@ -370,6 +370,7 @@ pub struct State {
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::session::wallet::Wallet,
     pub unseen: crate::session::unseen::UnseenItems,
+    pub pending: crate::session::pending::Pending,
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat::block::ChatBlock,
