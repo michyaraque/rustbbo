@@ -131,7 +131,7 @@ impl Help {
             if cropped {
                 faces.at_origin(&mut self.composer, &parse_figure(&figure), HEAD, quads);
             } else {
-                faces.canvas(&mut self.composer, &parse_figure(&figure), HEAD, 1.0, quads);
+                faces.canvas(&mut self.composer, &parse_figure(&figure), HEAD, quads);
             }
             ready &= !quads.is_empty();
         }

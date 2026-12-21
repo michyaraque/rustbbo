@@ -361,7 +361,6 @@ impl Messenger {
                 &mut self.composer,
                 &parse_figure(&figure),
                 Portrait { scale: Scale::Large, dir, head_only: false },
-                1.0,
                 &mut self.bubbles[index],
             );
         }

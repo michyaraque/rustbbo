@@ -315,6 +315,7 @@ pub struct FriendListLayouts {
     pub search_entry: Layout,
     pub invite_confirm: Layout,
     pub pagelink: Layout,
+    pub relationship_chooser: Layout,
 }
 
 pub struct RoomToolsLayouts {
@@ -580,6 +581,7 @@ impl UiContent {
             search_entry: parse(11, "search_entry_xml")?,
             invite_confirm: parse(11, "room_invite_confirm_xml")?,
             pagelink: parse(11, "pagelink_xml")?,
+            relationship_chooser: parse(11, "relationship_chooser_xml")?,
         };
         let messenger = MessengerLayouts {
             window: parse(12, "messenger_xml")?,

@@ -1,0 +1,85 @@
+<ui-border theme="classic" class="absolute skin-100 border border1" params="expand_to_accommodate_children">
+  <ui-itemlist-vertical id="items" class="skin-100" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+    <ui-region id="item_none" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+      <img name="image" src="relationship_status_none" class="skin-100 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="item_heart" class="skin-1 border" params="input_event_processor use_parent_graphic_context">
+      <img name="image" src="relationship_status_heart" class="skin-100 static-bitmap2" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="item_smile" class="skin-1 region" params="input_event_processor use_parent_graphic_context">
+      <img name="image" src="relationship_status_smile" class="skin-100 static-bitmap3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="item_bobba" class="skin-1 border" params="input_event_processor use_parent_graphic_context">
+      <img name="image" src="relationship_status_bobba" class="skin-100 static-bitmap4" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </ui-itemlist-vertical>
+</ui-border>
+
+<style>
+.border {
+  background-color: #ffffffff;
+}
+
+.region {
+  background-color: #ecececff;
+}
+
+.border1 {
+  width: 30px;
+  height: 68px;
+}
+
+#items {
+  left: 2px;
+  top: 2px;
+  width: 25px;
+  height: 63px;
+}
+
+#item_none {
+  width: 25px;
+  height: 15px;
+}
+
+.static-bitmap1 {
+  top: 1px;
+  width: 16px;
+  height: 14px;
+}
+
+#item_heart {
+  top: 16px;
+  width: 25px;
+  height: 15px;
+}
+
+.static-bitmap2 {
+  top: 1px;
+  width: 16px;
+  height: 14px;
+}
+
+#item_smile {
+  top: 32px;
+  width: 25px;
+  height: 15px;
+}
+
+.static-bitmap3 {
+  top: 1px;
+  width: 16px;
+  height: 14px;
+}
+
+#item_bobba {
+  top: 48px;
+  width: 25px;
+  height: 15px;
+}
+
+.static-bitmap4 {
+  top: 1px;
+  width: 16px;
+  height: 14px;
+}
+</style>

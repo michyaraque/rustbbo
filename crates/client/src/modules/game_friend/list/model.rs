@@ -275,6 +275,9 @@ pub struct TabFlags {
 
 pub const DEFAULT_CONTENT_HEIGHT: i32 = 200;
 pub const DEFAULT_WINDOW_WIDTH: i32 = 230;
+pub const DEFAULT_WINDOW_HEIGHT: i32 = 350;
+const MIN_CONTENT_HEIGHT: i32 = 100;
+const MIN_WINDOW_WIDTH: i32 = 147;
 
 #[derive(Debug, Clone)]
 pub struct Tabs {
@@ -315,6 +318,11 @@ impl Tabs {
     pub fn highlight(&mut self, tab: TabId) {
         let flags = &mut self.flags[tab as usize - 1];
         flags.highlighted = !flags.selected;
+    }
+
+    pub fn resize(&mut self, (width, height): (i32, i32)) {
+        self.content_height = (self.content_height + height).max(MIN_CONTENT_HEIGHT);
+        self.window_width = (self.window_width + width).max(MIN_WINDOW_WIDTH);
     }
 
     fn select(&mut self, tab: TabId) {

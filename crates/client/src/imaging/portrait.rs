@@ -43,24 +43,14 @@ impl AssetSource for StoreSource<'_> {
 pub enum FaceIcon {
     MeMenu,
     FriendBar,
-    FriendList,
 }
-
-pub const LIST_FACE_SIZE: i32 = 20;
 
 impl FaceIcon {
     fn portrait(self) -> (Portrait, (i32, i32)) {
         match self {
             FaceIcon::MeMenu => (Portrait { scale: Scale::Large, dir: 3, head_only: false }, (21, 30)),
             FaceIcon::FriendBar => (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28)),
-            FaceIcon::FriendList => {
-                (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28 - (LIST_FACE_SIZE * 2 - ICON_SIZE) / 2))
-            }
         }
-    }
-
-    fn zoom(self) -> f32 {
-        if self == FaceIcon::FriendList { 0.5 } else { 1.0 }
     }
 
     fn clip(self) -> Clip {
@@ -68,7 +58,6 @@ impl FaceIcon {
         match self {
             FaceIcon::MeMenu => Clip::Circle { cx: half, cy: half, r: CIRCLE_RADIUS },
             FaceIcon::FriendBar => Clip::Rect { x: 0.0, y: 0.0, w: ICON_SIZE as f32, h: ICON_SIZE as f32 },
-            FaceIcon::FriendList => Clip::Rect { x: 0.0, y: 0.0, w: LIST_FACE_SIZE as f32, h: LIST_FACE_SIZE as f32 },
         }
     }
 }
@@ -83,6 +72,18 @@ pub struct Crop {
     pub height: i32,
 }
 
+impl Crop {
+    pub fn bottom_rows(self, limit: i32) -> Self {
+        let cut = (self.height - limit).max(0);
+        Self { y: self.y + cut, height: self.height - cut, ..self }
+    }
+
+    pub fn centred_rows(self, size: i32) -> Self {
+        Self { y: self.y + (self.height - size) / 2, width: size, height: size, ..self }
+    }
+}
+
+const ZOOM_ENABLED: &str = "zoom.enabled";
 pub const FACE_ICON_SIZE: i32 = 50;
 const FACE_CROP: [(i32, i32); 8] = [(-100, -100), (-100, -100), (21, 28), (21, 30), (-100, -100), (-100, -100), (-100, -100), (-100, -100)];
 
@@ -188,15 +189,15 @@ impl Faces<'_> {
 
     pub fn icon(&mut self, composer: &mut Composer, figure: &[FigureEntry], icon: FaceIcon, out: &mut Vec<Quad>) -> bool {
         let (portrait, crop) = icon.portrait();
-        let complete = self.compose(composer, figure, portrait, crop, icon.zoom(), out);
+        let complete = self.compose(composer, figure, portrait, crop, out);
         for q in out.iter_mut() {
             *q = q.clip(icon.clip());
         }
         complete
     }
 
-    pub fn canvas(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, zoom: f32, out: &mut Vec<Quad>) {
-        let _ = self.compose(composer, figure, portrait, (0, 0), zoom, out);
+    pub fn canvas(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait, out: &mut Vec<Quad>) {
+        let _ = self.compose(composer, figure, portrait, (0, 0), out);
     }
 
     fn compose(
@@ -205,7 +206,6 @@ impl Faces<'_> {
         figure: &[FigureEntry],
         portrait: Portrait,
         crop: (i32, i32),
-        zoom: f32,
         out: &mut Vec<Quad>,
     ) -> bool {
         out.clear();
@@ -224,11 +224,22 @@ impl Faces<'_> {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let (x, y) = (p.x - ox - crop.0, p.y - oy - crop.1);
-            let quad = Quad::sprite(tex, (x as f32 * zoom).floor(), (y as f32 * zoom).floor(), p.mirrored)
-                .scaled(tex.w as f32 * zoom, tex.h as f32 * zoom);
-            out.push(quad.tint(p.tint.unwrap_or(0xFFFFFF), 255));
+            out.push(Quad::sprite(tex, x as f32, y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
         complete && !out.is_empty() && out.len() == parts.len()
+    }
+
+    pub fn user_face(
+        &mut self,
+        composer: &mut Composer,
+        compositions: &mut Compositions,
+        figure: &[FigureEntry],
+        area: impl FnOnce(Crop) -> Crop,
+    ) -> Option<TexRect> {
+        let zoom = self.gamedata.variables.get(ZOOM_ENABLED).is_some_and(|v| v == "1" || v == "true");
+        let (scale, factor) = if zoom { (Scale::Large, 0.5) } else { (Scale::Small, 1.0) };
+        let portrait = Portrait { scale, dir: HEAD_DIRECTION, head_only: true };
+        self.avatar_image(composer, compositions, figure, portrait, zoom, Some(area(face_crop(HEAD_DIRECTION, factor))))
     }
 
     pub fn avatar_image(
@@ -281,5 +292,19 @@ impl Faces<'_> {
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             out.push(Quad::sprite(tex, (p.x - left) as f32, (p.y - top) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn faces_are_cut_from_the_halved_head_like_the_reference() {
+        let face = face_crop(HEAD_DIRECTION, 0.5);
+        assert_eq!(face, Crop { x: 10, y: 14, width: 25, height: 25 });
+        assert_eq!(face.centred_rows(20), Crop { x: 10, y: 16, width: 20, height: 20 });
+        assert_eq!(face.bottom_rows(22), Crop { x: 10, y: 17, width: 25, height: 22 });
+        assert_eq!(face.bottom_rows(30), face);
     }
 }

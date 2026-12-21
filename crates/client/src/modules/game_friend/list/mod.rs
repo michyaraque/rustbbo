@@ -1,3 +1,4 @@
+mod chooser;
 mod dialogs;
 mod model;
 mod view;
@@ -8,7 +9,7 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    AvatarSearchResults, FriendRequest, FriendRequestQuestComplete, MessengerInit, RequestFriend, parse_accept_failures,
+    AvatarSearchResults, FriendRequest, FriendRequestQuestComplete, MessengerInit, RequestFriend, SetRelationshipStatus, parse_accept_failures,
     parse_friend_fragment, parse_friend_requests, parse_friend_update, parse_room_invite_error, write_decline, write_id_list,
 };
 use proto::wire::Reader;
@@ -16,15 +17,17 @@ use render::{Clip, Quad};
 use ui::layout::{Node, localize};
 use ui::window::Window;
 
+use self::chooser::RelationshipChooser;
 use self::dialogs::{Answer, Dialog, DialogKind};
-use self::model::{Friends, RequestState, Requests, Search, TabId, Tabs};
-use self::view::{Built, Click, Face, Field, Input, Measure, Options};
+use self::model::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, Friends, RequestState, Requests, Search, TabId, Tabs};
+use self::view::{Built, Click, Face, Field, Input, Measure, Options, Portrait};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, FriendListAction, MessengerAction};
 use crate::content::localization::Params;
-use crate::imaging::portrait::{FaceIcon, Faces, LIST_FACE_SIZE};
+use crate::imaging::group_badge;
+use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_friend_list";
@@ -38,6 +41,7 @@ const QUERY_LIMIT: usize = 25;
 const WHEEL_STEP: i32 = 20;
 const ALERT_TITLE: &str = "${friendlist.alert.title}";
 const LIST: &str = "list_content";
+const LIST_FACE_SIZE: i32 = 20;
 
 #[derive(Default)]
 pub struct FriendList {
@@ -65,6 +69,8 @@ pub struct FriendList {
     last_invite: Option<f32>,
     scroll: i32,
     hovered_row: Option<String>,
+    chooser: Option<RelationshipChooser>,
+    prepared: bool,
 }
 
 impl ModuleDef<Client> for FriendList {
@@ -209,6 +215,7 @@ impl FriendList {
 
     fn handle(&mut self, ctx: &mut Ctx, click: Click) {
         match click {
+            Click::Relationship(id) => return self.open_chooser(ctx, id),
             Click::Close => self.visible = false,
             Click::Tab(tab) => {
                 if self.requests_opened {
@@ -291,6 +298,13 @@ impl FriendList {
             Click::AskFriend(id) => self.ask(ctx, id),
         }
         self.dirty = true;
+    }
+
+    fn open_chooser(&mut self, ctx: &Ctx, id: i32) {
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let row = view::friend_row_name(id);
+        let Some(region) = self.window.as_ref().and_then(|w| w.rect_at(&[&row, view::RELATIONSHIP_REGION])) else { return };
+        self.chooser = Some(RelationshipChooser::at(&boot.content.ui.friend_list, id, (region.x, region.y)));
     }
 
     fn accept(&mut self, ctx: &mut Ctx, id: i32) {
@@ -427,6 +441,12 @@ impl FriendList {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(chooser) = self.chooser.take_if(|c| c.window.contains(x, y)) {
+            if let Some(status) = chooser.status_at(x, y) {
+                ctx.post(&SetRelationshipStatus { friend_id: chooser.friend_id, status });
+            }
+            return;
+        }
         if self.dialog_click(ctx, x, y) {
             return;
         }
@@ -440,6 +460,9 @@ impl FriendList {
     }
 
     fn double_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.chooser.as_ref().is_some_and(|c| c.window.contains(x, y)) {
+            return;
+        }
         let Some(window) = self.window.as_ref().filter(|_| self.visible) else { return };
         if !window.accepts(&ctx.state.ui, x, y) {
             return;
@@ -452,6 +475,12 @@ impl FriendList {
     }
 
     fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(chooser) = &self.chooser {
+            if chooser.window.contains(x, y) {
+                return;
+            }
+            self.chooser = None;
+        }
         if let Some(dialog) = self.dialogs.iter_mut().rev().find(|d| d.window.contains(x, y)) {
             if dialog.window.drag_handle(x, y) {
                 dialog.drag = Some((x - dialog.window.origin.0, y - dialog.window.origin.1));
@@ -475,6 +504,7 @@ impl FriendList {
         if let Some((dx, dy)) = self.drag {
             window.origin = (x - dx, y - dy);
             self.origin = Some(window.origin);
+            self.chooser = None;
         }
         window.hover(x, y, false);
         let path = window.hit(x, y).unwrap_or_default();
@@ -566,6 +596,7 @@ impl FriendList {
     }
 
     fn rebuild(&mut self, ctx: &mut Ctx) {
+        self.chooser = None;
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
         let options = Self::options(ctx);
@@ -589,7 +620,20 @@ impl FriendList {
             scroll: self.scroll,
         };
         let Built { root, faces, complete } = view::build(&ui.friend_list, input, &mut measure);
-        let mut window = Window::new(root);
+        let mut window = match self.window.take() {
+            Some(mut window) => {
+                window.replace_root(root);
+                window
+            }
+            None => Window::new(root),
+        };
+        if complete && !self.prepared {
+            self.prepared = true;
+            self.tabs.resize((DEFAULT_WINDOW_WIDTH - window.root.rect.w, DEFAULT_WINDOW_HEIGHT - window.root.rect.h));
+            self.window = Some(window);
+            return self.rebuild(ctx);
+        }
+        window.set_scalable(self.tabs.selected().is_some());
         window.origin = self.origin.unwrap_or((DEFAULT_LOCATION.0 - window.root.rect.x, DEFAULT_LOCATION.1 - window.root.rect.y));
         self.origin = Some(window.origin);
         crate::windows::autosize(&mut window, ui, &mut state.text);
@@ -606,6 +650,11 @@ impl FriendList {
         let Some(window) = self.window.as_ref() else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(view) = window.rect_of(LIST) else { return };
+        for face in &self.faces {
+            if let Portrait::GroupBadge(code) = &face.portrait {
+                group_badge::ensure(ctx, code);
+            }
+        }
         let state = &mut *ctx.state;
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
         for face in &self.faces {
@@ -615,7 +664,14 @@ impl FriendList {
                 continue;
             }
             let quads = self.face_quads.entry(face.slot.clone()).or_default();
-            faces.icon(&mut self.composer, &parse_figure(&face.figure), FaceIcon::FriendList, quads);
+            let image = match &face.portrait {
+                Portrait::Avatar(figure) => {
+                    faces.user_face(&mut self.composer, &mut state.compositions, &parse_figure(figure), |crop| crop.centred_rows(LIST_FACE_SIZE))
+                }
+                Portrait::GroupBadge(code) => group_badge::image_for(faces.assets, &state.social, code, true),
+            };
+            quads.clear();
+            quads.extend(image.map(|image| Quad::sprite(image, 0.0, 0.0, false)));
             let clip = ui::skin::Rect::new(local.x - dest.x, local.y - dest.y, local.w, local.h).intersect(ui::skin::Rect::new(
                 0,
                 0,
@@ -754,6 +810,13 @@ impl Module<Client> for FriendList {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(window, &mut state.ui);
+            if let Some(delta) = window.take_resize() {
+                self.tabs.resize(delta);
+                self.dirty = true;
+            }
+        }
+        if let Some(chooser) = self.chooser.as_mut().filter(|_| visible) {
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut chooser.window, &mut state.ui);
         }
         let main = self.window.as_ref().filter(|_| self.visible).map(|w| w.bounds());
         for dialog in &mut self.dialogs {

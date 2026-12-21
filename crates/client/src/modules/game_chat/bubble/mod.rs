@@ -1,5 +1,5 @@
 use assets::gamedata::Gamedata;
-use avatar::compose::{Composer, Portrait, Scale};
+use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use avatar::kind;
 use proto::messages::BubbleWidth;
@@ -12,14 +12,12 @@ use crate::content::{AvatarContent, BubbleSkin, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::Compositions;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::imaging::portrait::{Faces, face_crop};
+use crate::imaging::portrait::Faces;
 use crate::scene::painter::nine_slice;
 
 const POINTER_LEFT: i32 = 28;
 const POINTER_RIGHT: i32 = 15;
-const FACE_DIRECTION: u8 = 2;
 const WHISPER_ALPHA: u8 = 153;
-const ZOOM_ENABLED: &str = "zoom.enabled";
 const MAX_WIDTH_MARGIN: f32 = 15.0;
 const TEXT_GUTTER: f32 = 2.0;
 const TEXT_CLIP_EXTRA: f32 = 5.0;
@@ -351,16 +349,8 @@ impl BubblePainter<'_> {
     }
 
     fn face(&mut self, composer: &mut Composer, figure: &[FigureEntry], bubble_height: i32) -> Option<TexRect> {
-        let zoom = self.gamedata.variables.get(ZOOM_ENABLED).is_some_and(|v| v == "1" || v == "true");
-        let (scale, factor) = if zoom { (Scale::Large, 0.5) } else { (Scale::Small, 1.0) };
-        let mut crop = face_crop(FACE_DIRECTION, factor);
-        if crop.height > bubble_height {
-            crop.y += crop.height - bubble_height;
-            crop.height = bubble_height;
-        }
         let mut faces = Faces { avatar: self.avatar, gamedata: self.gamedata, assets: self.assets };
-        let portrait = Portrait { scale, dir: FACE_DIRECTION, head_only: true };
-        faces.avatar_image(composer, self.compositions, figure, portrait, zoom, Some(crop))
+        faces.user_face(composer, self.compositions, figure, |crop| crop.bottom_rows(bubble_height))
     }
 }
 

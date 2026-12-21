@@ -1,3 +1,4 @@
+use proto::messages::Friend;
 use ui::layout::Node;
 use ui::skin::State;
 
@@ -88,15 +89,33 @@ pub struct Input<'a> {
     pub scroll: i32,
 }
 
+pub enum Portrait {
+    Avatar(String),
+    GroupBadge(String),
+}
+
 pub struct Face {
     pub slot: String,
-    pub figure: String,
+    pub portrait: Portrait,
+}
+
+impl Portrait {
+    fn of(friend: &Friend) -> Self {
+        let figure = friend.figure.clone();
+        if friend.id < 0 { Self::GroupBadge(figure) } else { Self::Avatar(figure) }
+    }
 }
 
 pub trait Measure {
     fn text_width(&mut self, node: &Node) -> i32;
     fn image_size(&mut self, asset: &str) -> Option<(i32, i32)>;
     fn text(&self, key: &str) -> String;
+}
+
+pub const RELATIONSHIP_REGION: &str = "relationship_status";
+
+pub fn friend_row_name(id: i32) -> String {
+    format!("friend_{id}")
 }
 
 pub fn face_slot(id: i32) -> String {
@@ -437,8 +456,8 @@ fn friend_rows(layouts: &FriendListLayouts, input: &Input, measure: &mut impl Me
         for entry in category.filtered(&filter).skip(range.start).take(range.len()) {
             let odd = rows.len() % 2 == 1;
             rows.push(friend_row(layouts, entry, odd, input.options));
-            if !entry.friend.figure.is_empty() {
-                faces.push(Face { slot: face_slot(entry.friend.id), figure: entry.friend.figure.clone() });
+            if shows_face(&entry.friend) {
+                faces.push(Face { slot: face_slot(entry.friend.id), portrait: Portrait::of(&entry.friend) });
             }
         }
     }
@@ -508,11 +527,15 @@ fn category_row(
     row
 }
 
+fn shows_face(friend: &Friend) -> bool {
+    friend.online && !friend.figure.is_empty()
+}
+
 fn friend_row(layouts: &FriendListLayouts, entry: &FriendEntry, odd: bool, options: Options) -> Node {
     let friend = &entry.friend;
     let mut row = layouts.friend_entry.root.clone();
     hide_children(&mut row);
-    row.name = format!("friend_{}", friend.id).into();
+    row.name = friend_row_name(friend.id).into();
     row.rect.h = ROW_HEIGHT;
     row.color = Some(if entry.selected { SELECTED_BG } else { row_shading(TabId::Friends, odd) });
     if let Some(name) = show(&mut row, "name", true) {
@@ -522,14 +545,14 @@ fn friend_row(layouts: &FriendListLayouts, entry: &FriendEntry, odd: bool, optio
     let persisted = options.persisted_messages && (friend.persisted_message_user || friend.pocket_user);
     refresh_button(&mut row, "start_chat", friend.online || persisted);
     refresh_button(&mut row, "follow_friend", entry.following_allowed());
-    if let Some(region) = row.find_mut("relationship_status") {
-        region.visible = friend.relationship_status > 0 && options.relationships;
+    if let Some(region) = row.find_mut(RELATIONSHIP_REGION) {
+        region.visible = friend.id > 0 && options.relationships;
         if let Some(status) = region.find_tag_mut("bitmap") {
             status.vars.insert("asset_uri".into(), relationship_asset(friend.relationship_status).into());
         }
     }
     if let Some(face) = row.find_mut("face") {
-        face.visible = !friend.figure.is_empty();
+        face.visible = shows_face(friend);
         face.name = face_slot(friend.id).into();
     }
     show(&mut row, "user_info_region", true);
@@ -594,7 +617,7 @@ fn search_rows(layouts: &FriendListLayouts, input: &Input, measure: &mut impl Me
         rows.push(search_row(layouts, SearchRow::Hit { id: hit.id, name: &hit.name, figure: &hit.figure, chat: false, ask }, rows.len()));
     }
     for hit in results.friends.iter().chain(&results.others).filter(|h| !h.figure.is_empty()) {
-        faces.push(Face { slot: face_slot(hit.id), figure: hit.figure.clone() });
+        faces.push(Face { slot: face_slot(hit.id), portrait: Portrait::Avatar(hit.figure.clone()) });
     }
     rows
 }
@@ -650,6 +673,7 @@ pub enum Click {
     Chat(i32),
     Follow(i32),
     Profile(i32),
+    Relationship(i32),
     Minimail,
     Home,
     Invite,
@@ -690,6 +714,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
             "start_chat" => Click::Chat(id),
             "follow_friend" => Click::Follow(id),
             "user_info_region" => Click::Profile(id),
+            RELATIONSHIP_REGION => Click::Relationship(id),
             _ => Click::Friend(id),
         });
     }
@@ -735,7 +760,7 @@ pub fn tooltip(path: &[String]) -> Option<String> {
     let key = match last {
         "start_chat" => "friendlist.tip.im",
         "follow_friend" => "friendlist.tip.follow",
-        "relationship_status" => "friendlist.tip.relationship",
+        RELATIONSHIP_REGION => "friendlist.tip.relationship",
         "user_info_region" | "bg_region" => "infostand.profile.link.tooltip",
         "button_open_minimail" => "friendlist.tip.compose",
         "button_open_homepage" => "friendlist.tip.home",

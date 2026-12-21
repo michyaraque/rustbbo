@@ -4,6 +4,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
+use super::groups::{DEMO_GROUP_BADGE, DEMO_GROUP_ID, DEMO_GROUP_NAME};
 use super::room::Sink;
 
 const ME: (i32, &str, &str) = (1, "Demo", "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62");
@@ -12,6 +13,7 @@ pub(super) const FRIENDS: &[(i32, &str, bool, &str)] = &[
     (3, "Nico", true, "hr-893-45.hd-180-2.ch-210-66.lg-270-82.sh-290-80"),
     (4, "Vera", false, "hr-545-40.hd-600-10.ch-665-73.lg-695-73.sh-725-62"),
 ];
+const GROUP_FRIEND: (i32, &str, bool, &str) = (-DEMO_GROUP_ID, DEMO_GROUP_NAME, true, DEMO_GROUP_BADGE);
 const REQUESTS: &[(i32, &str, &str)] = &[(5, "Kira", "hr-890-45.hd-600-2.ch-660-82.lg-715-66.sh-725-62")];
 const STRANGERS: &[(i32, &str, &str)] =
     &[(6, "Teo", "hr-100-61.hd-180-1.ch-215-82.lg-275-82.sh-295-62"), (7, "Lena", "hr-515-45.hd-600-1.ch-630-66.lg-700-82.sh-725-80")];
@@ -19,9 +21,10 @@ const HISTORY: &[(bool, &str, i32)] = &[(false, "hey, are you around?", 720), (t
 const LIMITS: (i32, i32, i32) = (300, 300, 1100);
 const FOLLOW_HOTEL_VIEW: i32 = 2;
 
-pub const COMPOSERS: [&str; 11] = [
+pub const COMPOSERS: [&str; 12] = [
     "MessengerInit",
     "SendHabbicon",
+    "SetRelationshipStatus",
     "GetFriendRequests",
     "AcceptFriend",
     "DeclineFriend",
@@ -34,7 +37,7 @@ pub const COMPOSERS: [&str; 11] = [
 ];
 
 fn friend(id: i32, name: &str, online: bool, figure: &str) -> Friend {
-    Friend { id, name: name.into(), online, following_allowed: online, figure: figure.into(), ..Friend::default() }
+    Friend { id, name: name.into(), online, following_allowed: online && id > 0, figure: figure.into(), ..Friend::default() }
 }
 
 pub struct DemoMessenger {
@@ -46,7 +49,7 @@ pub struct DemoMessenger {
 impl Default for DemoMessenger {
     fn default() -> Self {
         Self {
-            friends: FRIENDS.iter().map(|&(id, name, online, figure)| friend(id, name, online, figure)).collect(),
+            friends: FRIENDS.iter().chain(&[GROUP_FRIEND]).map(|&(id, name, online, figure)| friend(id, name, online, figure)).collect(),
             requests: REQUESTS
                 .iter()
                 .map(|&(id, name, figure)| FriendRequest { request_id: id, requester_name: name.into(), figure: figure.into() })
@@ -133,6 +136,13 @@ impl DemoMessenger {
                 let ids = parse_id_list(r).unwrap_or_default();
                 self.friends.retain(|f| !ids.contains(&f.id));
                 let changes: Vec<FriendChange> = ids.into_iter().map(FriendChange::Removed).collect();
+                out.send("FriendListUpdate", |w| write_friend_update(w, &changes))
+            }
+            "SetRelationshipStatus" => {
+                let (id, status) = (r.int().unwrap_or(0), r.int().unwrap_or(0));
+                let Some(friend) = self.friends.iter_mut().find(|f| f.id == id) else { return Ok(()) };
+                friend.relationship_status = status as i16;
+                let changes = [FriendChange::Updated(friend.clone())];
                 out.send("FriendListUpdate", |w| write_friend_update(w, &changes))
             }
             "Search" => {
