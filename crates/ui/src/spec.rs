@@ -93,6 +93,10 @@ pub fn text_spec<'a>(node: &'a Node, styles: &'a TextStyles) -> TextSpec<'a> {
     }
 }
 
+pub fn text_margins(node: &Node) -> [i32; 4] {
+    if matches!(&*node.kind, "input" | "password") { [0; 4] } else { node.margins }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HtmlRun {
     pub text: String,

@@ -319,7 +319,7 @@ pub fn drop_list(
 pub fn text_height(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
     let spec = ui::paint::text_spec(node, &ui.theme.text);
     let style = style(&spec, 0);
-    let [left, _, right, _] = node.margins;
+    let [left, _, right, _] = ui::spec::text_margins(node);
     let width = (node.rect.w - left - right) as f32 - 2.0 * GUTTER;
     let lines = match (spec.wrap, spec.multiline) {
         (true, _) => wrap_lines(cache, style, &node.caption, width).len(),

@@ -326,8 +326,8 @@ impl GiftDialog {
     }
 
     pub fn show_head(&mut self, size: (i32, i32)) {
-        if let Some(n) = self.window.node_mut(AVATAR_IMAGE).filter(|_| self.show_face) {
-            n.resize_aligned(size.0, size.1);
+        if self.show_face {
+            self.window.root.resize_child(AVATAR_IMAGE, size.0, size.1);
         }
     }
 

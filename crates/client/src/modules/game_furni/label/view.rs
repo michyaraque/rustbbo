@@ -179,7 +179,7 @@ impl LabelView {
         input.vars.insert("caret".into(), if self.focused { "true" } else { "false" }.into());
         let (min_w, max_w) = input.width_limits;
         let (min_h, max_h) = input.height_limits;
-        let [left, top, right, bottom] = input.margins;
+        let [left, top, right, bottom] = ui::spec::text_margins(input);
         let wanted_w = crate::windows::widest_line(ui, text, input).ceil() as i32 + left + right + TEXT_FIELD_PADDING;
         let width = wanted_w.min(max_w).max(min_w);
         if wanted_w > max_w {

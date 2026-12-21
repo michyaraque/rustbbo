@@ -49,6 +49,10 @@ pub fn shows_tool_tips(node: &Node) -> bool {
     PROCESSORS.contains(&&*node.kind) && !PLAIN.contains(&&*node.kind)
 }
 
+pub fn shows_hand(node: &Node) -> bool {
+    shows_tool_tips(node)
+}
+
 pub fn processes_input(node: &Node) -> bool {
     node.params & INPUT_PROCESSOR != 0 || PROCESSORS.contains(&&*node.kind)
 }

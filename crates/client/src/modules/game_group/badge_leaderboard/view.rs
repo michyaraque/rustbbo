@@ -145,8 +145,8 @@ impl View {
     }
 
     pub fn resize_face(&mut self, name: &str, size: (i32, i32)) {
-        if let Some(canvas) = self.window.node_mut(name).filter(|c| (c.rect.w, c.rect.h) != size) {
-            canvas.resize_aligned(size.0, size.1);
+        if self.window.node_mut(name).is_some_and(|c| (c.rect.w, c.rect.h) != size) {
+            self.window.root.resize_child(name, size.0, size.1);
         }
     }
 }

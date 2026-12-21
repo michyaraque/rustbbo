@@ -7,7 +7,7 @@ const SHAPE_COLOR: u32 = 0xFFFF_FFFF;
 const PASSWORD_MASK: char = '*';
 use crate::skin::{Descriptions, Piece, Rect, Skin, State};
 use crate::spec::hex;
-pub use crate::spec::{Align, HtmlRun, TextSpec, html_runs, plain_html, text_spec};
+pub use crate::spec::{text_margins, Align, HtmlRun, TextSpec, html_runs, plain_html, text_spec};
 use crate::style::{DynamicStyle, Effect, Etching, Role};
 use crate::text::{EtchingPosition, TextStyles};
 
@@ -178,7 +178,7 @@ impl<'a, S: Skins> Painter<'a, S> {
             _ if culled => {}
             "text" | "label" | "formatted_text" | "html" | "link" if loading => {
                 let spec = text_spec(node, &self.theme.text);
-                let [left, top, right, bottom] = node.margins;
+                let [left, top, right, bottom] = text_margins(node);
                 let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
                 out.push(Command::Skeleton { rect: inner, line: spec.size as i32 + SKELETON_LEADING });
             }
@@ -200,7 +200,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 }
                 let spec = TextSpec { alpha: effect.mul[3], ..text_spec(node, &self.theme.text) };
                 if !node.caption.is_empty() || spec.caret {
-                    let [left, top, right, bottom] = node.margins;
+                    let [left, top, right, bottom] = text_margins(node);
                     let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
                     let rich = matches!(&*node.kind, "formatted_text" | "html") && node.caption.contains("<font") && !spec.wrap;
                     if rich {

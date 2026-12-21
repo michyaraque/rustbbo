@@ -212,6 +212,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let text = self.text(&link, &caption, 0);
                 let mut textual = container(text.rect.w, text.rect.h, vec![text]);
                 textual.name = Hit::Button(id).name().into();
+                textual.kind = "region".into();
                 textual.params |= ui::param::INPUT_PROCESSOR;
                 let x = ((e - textual.rect.w) as f32 / 2.0).max(0.0) as i32;
                 let h = textual.rect.h;
@@ -715,6 +716,8 @@ fn palette_node(id: ControlId, palette: &Palette) -> Node {
             };
             let mut cell = filled(x, y, CELL_SIZE, if selected { SELECTED_BORDER } else { BORDER }, vec![inner]);
             cell.name = Hit::Palette(id, i as i32).name().into();
+            cell.kind = "region".into();
+            cell.params |= ui::param::INPUT_PROCESSOR;
             cell
         })
         .collect();

@@ -159,6 +159,16 @@ fn button_captions_shrink_to_their_text_and_centre_in_the_button() {
 }
 
 #[test]
+fn only_regions_and_controls_show_the_hand() {
+    let xml = r#"<layout><window><frame x="0" y="0" width="50" height="60" params="32801" style="0" name="frame"><children>
+        <container x="0" y="0" width="50" height="20" params="1" style="0" name="panel"/>
+        <region x="0" y="20" width="50" height="20" params="1" style="0" name=""/>
+        </children></frame></window></layout>"#;
+    let w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    assert_eq!([10, 30, 50].map(|y| w.pointer_at(10, y)), [Some(Pointer::Arrow), Some(Pointer::Hand), Some(Pointer::Arrow)]);
+}
+
+#[test]
 fn regions_with_the_interactive_cursor_disabled_keep_the_arrow() {
     let xml = r#"<layout><window><container x="0" y="0" width="50" height="40" params="0" style="0" name="root"><children>
         <region x="0" y="0" width="50" height="20" params="1" style="0" name="plain"/>

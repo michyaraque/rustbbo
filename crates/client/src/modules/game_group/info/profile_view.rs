@@ -100,8 +100,8 @@ pub fn build(layouts: &GroupLayouts) -> Window {
 pub fn fit_figure(window: &mut Window, name: &str, base: ui::skin::Rect, (width, height): (i32, i32)) {
     if let Some(node) = window.node_mut(name) {
         node.rect = base;
-        node.resize_aligned(width, height);
     }
+    window.root.resize_child(name, width, height);
 }
 
 pub struct Header<'a> {

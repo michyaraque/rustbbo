@@ -1,4 +1,5 @@
 use assets::gamedata::color_index;
+use proto::messages::{StuffData, StuffValues};
 use ui::window::{Context, Window};
 
 use crate::engine::pick::Target;
@@ -31,6 +32,7 @@ const IMAGE_CONTAINER: &str = "image_container";
 const MAX_IMAGE_WIDTH: i32 = 140;
 const MAX_IMAGE_HEIGHT: i32 = 200;
 const IMAGE_DIRECTION: i32 = 180;
+const INITIAL_STATE: i32 = -1;
 const BLANK_IMAGE_HEIGHT: i32 = 40;
 const USE_BUTTON: &str = "infostand.use.button.enabled";
 const PLACE_MORE: &str = "infostand.place_more.enabled";
@@ -391,8 +393,8 @@ impl FurniStand {
                         crate::imaging::group_badge::image_for(&state.assets, &state.social, &guild.badge, false)
                     });
                     (
-                        Some(FurniLook { class: &f.class, state: f.visual.look().state, color: f.visual.look().color_id }),
-                        Some(&f.object.data.values),
+                        Some(FurniLook { class: &f.class, state: image_state(&f.object.data), color: f.visual.look().color_id }),
+                        Some(&f.object.data.values).filter(|v| **v != StuffValues::Legacy),
                         guild.cloned(),
                         badge,
                     )
@@ -401,7 +403,7 @@ impl FurniStand {
             },
             Some(Target::WallItem(id)) => match state.furni.wall.get(&id) {
                 Some(f) => (
-                    Some(FurniLook { class: &f.class, state: f.data.trim().parse().unwrap_or(0), color: color_index(&f.class) }),
+                    Some(FurniLook { class: &f.class, state: INITIAL_STATE, color: color_index(&f.class) }),
                     None,
                     None,
                     None,
@@ -455,6 +457,10 @@ impl FurniStand {
             .with_content(&self.quads)
             .window(window, &mut state.ui);
     }
+}
+
+fn image_state(data: &StuffData) -> i32 {
+    if data.values == StuffValues::Legacy { INITIAL_STATE } else { data.state_number() }
 }
 
 fn fit_image(window: &mut Window, height: i32) -> bool {

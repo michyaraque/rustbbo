@@ -530,6 +530,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             let text = self.text(&link, &caption, 0);
             let mut textual = container(text.rect.w, text.rect.h, vec![text]);
             textual.name = Hit::Snapshot.name().into();
+            textual.kind = "region".into();
             textual.params |= INPUT_PROCESSOR;
             let x = (inner as f32 / 2.0 - textual.rect.w as f32 / 2.0).max(0.0) as i32;
             let h = textual.rect.h;

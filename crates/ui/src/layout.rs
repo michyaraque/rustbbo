@@ -347,6 +347,21 @@ impl Node {
         self.realign(old);
     }
 
+    pub fn resize_child(&mut self, name: &str, width: i32, height: i32) -> bool {
+        let parent = (self.rect.w, self.rect.h);
+        let Some(child) = self.children.iter_mut().find(|c| &*c.name == name) else {
+            return self.children.iter_mut().any(|c| c.resize_child(name, width, height));
+        };
+        child.resize_aligned(width, height);
+        if child.params & H_CENTER == H_CENTER {
+            child.rect.x = child.centered(parent.0, width);
+        }
+        if child.params & V_CENTER == V_CENTER {
+            child.rect.y = child.centered(parent.1, height);
+        }
+        true
+    }
+
     pub(crate) fn realign(&mut self, old: (i32, i32)) {
         use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT};
         let (dw, dh) = (self.rect.w - old.0, self.rect.h - old.1);
@@ -412,6 +427,16 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_centred_child_stays_centred_when_it_changes_its_own_size() {
+        let child = Node { name: "figure".into(), rect: Rect::new(22, 21, 34, 84), params: H_CENTER | V_CENTER, ..Node::default() };
+        let region = Node { rect: Rect::new(17, 2, 78, 126), children: vec![child], ..Node::default() };
+        let mut root = Node { children: vec![region], ..Node::default() };
+        assert!(root.resize_child("figure", 60, 100));
+        assert_eq!(root.children[0].children[0].rect, Rect::new(9, 13, 60, 100));
+        assert!(!root.resize_child("missing", 1, 1));
+    }
 
     #[test]
     fn captions_decode_byte_and_unicode_escapes() {
