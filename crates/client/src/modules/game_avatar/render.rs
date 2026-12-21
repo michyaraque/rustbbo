@@ -86,7 +86,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     Pose {
         posture,
         gesture: unit.actions.gesture(),
-        dance: unit.dance.filter(|_| unit.posture.as_deref() != Some(super::POSTURE_WALK)),
+        dance: unit.dance,
         sign: unit.actions.sign(),
         carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
         talk: unit.actions.talking,

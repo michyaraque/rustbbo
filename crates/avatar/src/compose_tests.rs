@@ -240,3 +240,14 @@ fn lay_uses_the_action_canvas_offsets() {
     let c = composer.canvas();
     assert_eq!((c.x, c.y, c.width, c.height), (-32 + 22 - 32, -80 + 16 + 17 + 32, 128, 80));
 }
+
+#[test]
+fn a_walking_avatar_keeps_its_dance() {
+    let world = World::new();
+    let figure = parse_figure("hd-180-1");
+    let mut out = Vec::new();
+    let mut composer = Composer::default();
+    let pose = Pose { posture: Posture::Walk, dance: Some(1), ..stand(2) };
+    composer.compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, pose, &mut out);
+    assert!(composer.actions.iter().any(|a| world.actions.def(a.action).state.as_ref() == "dance"));
+}

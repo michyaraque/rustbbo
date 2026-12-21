@@ -826,6 +826,7 @@ impl Module<Client> for Groups {
             }
             Event::Confirmed(action) => self.profile.on_confirmed(ctx, *action),
             &Event::GroupCreated { group_id } => self.room.expected = group_id,
+            Event::RoomLeft => self.room.close(),
             &Event::OpenGroupMembers { group_id } => self.open_members(ctx, group_id, LEVEL_ALL),
             &Event::ShowGroupBadgeInfo { group_id } => {
                 ctx.post(&proto::messages::GetGroupDetails { group_id, open: true });
@@ -941,7 +942,7 @@ impl Module<Client> for Groups {
         {
             let state = &mut *ctx.state;
             let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-            if let Some(w) = self.room.window.as_mut() {
+            if let Some(w) = self.room.window.as_mut().filter(|_| !attach || top.is_some()) {
                 painter.window(w, &mut state.ui);
             }
             if let Some(w) = self.details.window.as_mut() {
