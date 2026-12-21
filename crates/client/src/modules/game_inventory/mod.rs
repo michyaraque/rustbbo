@@ -22,7 +22,7 @@ use proto::messages::{
     parse_furni_list, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
 };
 use proto::wire::Reader;
-use render::Quad;
+use render::{Quad, TexRect};
 use ui::layout::localize;
 use ui::window::Window;
 
@@ -34,6 +34,8 @@ use self::filter::FurniFilter;
 use self::model::{Group, GroupKey, group};
 use self::pets::Pets;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
+use crate::imaging::photos::data::{PhotoData, PhotoSource};
+use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::imaging::item_overlay;
 use crate::scene::placement::PlacementSession;
@@ -50,6 +52,9 @@ const ICON_CENTER: [f32; 2] = [20.0, 20.0];
 const OVERLAY_NUMBER_WIDTH: i32 = 24;
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
+const PREVIEW_PHOTO: i32 = 0;
+const PREVIEW_SCALE: i32 = 64;
+const PHOTO_CLASS: &str = "external_image_wallitem";
 const GRID: &str = "item_grid";
 const ICONS_PER_FRAME: usize = 6;
 const WEAR: &str = "${inventory.badges.wearbadge}";
@@ -81,6 +86,7 @@ pub struct Inventory {
     selected: usize,
     selected_key: Option<GroupKey>,
     item_index: Option<usize>,
+    photos: Thumbnails,
     placement: PlacementSession,
     filter: FurniFilter,
     type_ids: Vec<String>,
@@ -308,6 +314,42 @@ impl Inventory {
             kind.classname.to_string(),
             assets::gamedata::color_index(&kind.classname),
         ))
+    }
+
+    fn shown_item(&self) -> Option<&InventoryItem> {
+        let group = self.groups.get(self.selected)?;
+        self.item_index.and_then(|index| group.items.get(index)).or_else(|| group.items.last())
+    }
+
+    fn photo_caption(&self, class: &str) -> Option<String> {
+        let item = self.shown_item().filter(|item| item.wall && class.contains(PHOTO_CLASS))?;
+        Some(PhotoData::parse(&item.data.state).map(|photo| photo.text("m", None)).unwrap_or_default())
+    }
+
+    fn photo_thumbnail(&mut self, ctx: &mut Ctx, class: &str) -> Option<TexRect> {
+        let data = self.shown_item().filter(|item| item.wall && class.contains(PHOTO_CLASS))?.data.state.clone();
+        let boot = ctx.state.boot.as_ref()?;
+        let source = PhotoSource::configured(&boot.gamedata.variables);
+        let now_ms = ctx.time() * 1000.0;
+        let content = ctx.state.assets.furni(class, &boot.gamedata)?;
+        let slot = room::furni::thumbnail_slot(content.kind, &content.loaded.library, PREVIEW_SCALE, PREVIEW_DIRECTION);
+        let assets = &mut ctx.state.assets;
+        self.photos.update(&assets.http, &source, now_ms, |_| Some(class.into()));
+        let shown = self.photos.show(PREVIEW_PHOTO, (class, &data), slot, &source, assets);
+        self.photos.retain(assets, |id| id == PREVIEW_PHOTO);
+        shown.tex
+    }
+
+    fn show_next_item(&mut self) {
+        let count = self.groups.get(self.selected).map_or(0, |group| group.items.len());
+        let next = self.item_index.map_or(0, |index| index + 1);
+        self.item_index = next.checked_rem(count);
+    }
+
+    fn view_photo(&self, ctx: &mut Ctx) {
+        if let Some(item) = self.shown_item() {
+            ctx.emit(Event::OpenInventoryPhoto { type_id: item.type_id, data: item.data.state.clone() });
+        }
     }
 
     fn place(&mut self, ctx: &mut Ctx) {
@@ -540,6 +582,8 @@ impl Inventory {
                 self.rebuild_thumbs();
             }
             Some(Click::Place | Click::Preview) => self.place(ctx),
+            Some(Click::NextItem) => self.show_next_item(),
+            Some(Click::ViewItem) => self.view_photo(ctx),
             Some(Click::Sell) => {
                 if self.sell_allowed(ctx) {
                     self.sell_selected(ctx);
@@ -740,6 +784,7 @@ impl Inventory {
         self.visible_thumbs = visible;
         self.preview.clear();
         let Some((_, _, class, color)) = self.describe(ctx) else { return };
+        let photo = self.photo_thumbnail(ctx, &class);
         let Some(rect) = self.view.as_ref().and_then(|v| v.window.rect_of(PREVIEW_SLOT)) else { return };
         let Some(group) = self.groups.get(self.selected) else { return };
         let state = group.first().data.state.parse().unwrap_or(0);
@@ -766,7 +811,8 @@ impl Inventory {
             let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement };
             let badge = selected_guild
                 .as_ref()
-                .and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false));
+                .and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false))
+                .or(photo);
             self.room.paint_with_badge(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, badge, &mut self.preview);
         }
     }
@@ -1060,10 +1106,12 @@ impl Module<Client> for Inventory {
             self.request_marketplace(ctx);
         }
         self.sync_sell_button(ctx);
-        if let Some((name, description, _, _)) = self.describe(ctx)
+        if let Some((name, description, class, _)) = self.describe(ctx)
+            && let photo = self.photo_caption(&class)
             && let Some(view) = self.view.as_mut()
         {
-            view.set_preview(name, description);
+            let subject = if photo.is_some() { view::PreviewSubject::Photo } else { view::PreviewSubject::Furni };
+            view.set_preview(name, photo.unwrap_or(description), subject);
         }
         self.sync_furni_info(ctx);
         if let Some(view) = self.view.as_mut() {

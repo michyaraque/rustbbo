@@ -21,6 +21,7 @@ const DEFAULT_ANIMATION: i32 = 0;
 const FRAME_INCREASE: i32 = 1;
 const INVISIBLE_TAG: &str = "invisible";
 const BADGE_TAG: &str = "BADGE";
+const THUMBNAIL_TAG: &str = "THUMBNAIL";
 
 pub struct FurniVisualization {
     look: FurniState,
@@ -36,6 +37,9 @@ pub struct FurniVisualization {
     branding_changed: bool,
     guild_badge_image: Option<(u32, u32)>,
     guild_badge_changed: bool,
+    thumbnail: Option<(u16, u16)>,
+    thumbnail_changed: bool,
+    thumbnail_slot: Option<ThumbnailSlot>,
     size_value: i32,
     logic: Option<Logic>,
     behaviour: Option<Behaviour>,
@@ -54,6 +58,23 @@ pub struct FurniVisualization {
     wired_pending: WiredLook,
     wired: WiredLook,
     settle: Option<i32>,
+    photo: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThumbnailSlot {
+    pub direction: i32,
+    pub width: u16,
+    pub height: u16,
+}
+
+pub fn thumbnail_slot(kind: &str, library: &Library, scale: i32, direction_degrees: i32) -> Option<ThumbnailSlot> {
+    let size = size_data(library.furni.as_ref()?, scale)?;
+    let direction = size.direction(direction_degrees);
+    let tagged = |&layer: &usize| size.layer(direction, layer).is_some_and(|l| l.tag.as_deref() == Some(THUMBNAIL_TAG));
+    let layer = (0..size.layer_count().min(LAYER_NAMES.len())).find(tagged)?;
+    let asset = library.asset(&format!("{kind}_{scale}_{}_{direction}_{DEFAULT_ANIMATION}", LAYER_NAMES[layer] as char))?;
+    Some(ThumbnailSlot { direction: i32::from(direction), width: asset.w, height: asset.h })
 }
 
 impl FurniVisualization {
@@ -72,6 +93,9 @@ impl FurniVisualization {
             branding_changed: false,
             guild_badge_image: None,
             guild_badge_changed: false,
+            thumbnail: None,
+            thumbnail_changed: false,
+            thumbnail_slot: None,
             size_value: 0,
             logic: None,
             behaviour: None,
@@ -90,6 +114,7 @@ impl FurniVisualization {
             wired_pending: WiredLook::default(),
             wired: WiredLook::default(),
             settle: None,
+            photo: false,
         }
     }
 
@@ -178,6 +203,17 @@ impl FurniVisualization {
         }
     }
 
+    pub fn thumbnail_slot(&self) -> Option<ThumbnailSlot> {
+        self.thumbnail_slot
+    }
+
+    pub fn set_thumbnail(&mut self, size: Option<(u16, u16)>) {
+        if self.thumbnail != size {
+            self.thumbnail = size;
+            self.thumbnail_changed = true;
+        }
+    }
+
     pub fn set_invisible_hidden(&mut self, hidden: bool) {
         self.data.invisible_hidden = hidden;
     }
@@ -226,15 +262,17 @@ impl FurniVisualization {
             return false;
         }
         let behaviour = *self.behaviour.get_or_insert_with(|| Behaviour::of(model.visualization));
+        self.photo = model.visualization == Visualization::ExternalImage;
         let mut full = self.update_object(model, scale);
         if self.wired_pending != self.wired {
             full |= self.wired_pending.sprite_changed(&self.wired);
             self.wired = self.wired_pending;
         }
-        if self.seen_data != Some(self.data.clone()) || self.branding_changed || self.guild_badge_changed {
+        if self.seen_data != Some(self.data.clone()) || self.branding_changed || self.guild_badge_changed || self.thumbnail_changed {
             self.seen_data = Some(self.data.clone());
             self.branding_changed = false;
             self.guild_badge_changed = false;
+            self.thumbnail_changed = false;
             full = true;
         }
         let changed = if behaviour.is_animated() { self.update_animation(model, scale) } else { 0 };
@@ -421,6 +459,15 @@ impl FurniVisualization {
             }
         };
         let (ax, ay) = asset.draw_offset();
+        let mut asset = asset;
+        let mut pictured = false;
+        if self.photo && tag == THUMBNAIL_TAG {
+            self.thumbnail_slot = Some(ThumbnailSlot { direction: self.direction, width: asset.w, height: asset.h });
+            if let Some((w, h)) = self.thumbnail {
+                pictured = true;
+                asset = AssetFrame { x: 0, y: 0, w, h, flip_h: false, flip_v: false, uses_palette: false, ..asset };
+            }
+        }
         let (ox, oy, z) = self.offsets(behaviour, data, layer, scale, size_value);
         let base = if behaviour.hides(tag, self.look.state, &self.data) { 0 } else { data.alpha };
         let mut alpha = self.wired.layer_alpha(base);
@@ -439,7 +486,7 @@ impl FurniVisualization {
             color: behaviour.color(tag, &self.data).unwrap_or_else(|| size.color(self.look.color_id, layer)),
             ink: data.ink,
             ignore_mouse,
-            external: branded.is_some() || badge,
+            external: branded.is_some() || badge || pictured,
             shadow: false,
             tag: SpriteTag::of(tag),
         })

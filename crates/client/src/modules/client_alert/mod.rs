@@ -8,6 +8,8 @@ use ui::window::{Context, Window};
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
 
+const OK_BUTTON: &str = "_alert_button_ok";
+const CANCEL_BUTTON: &str = "_alert_button_cancel";
 const BUTTON_LIST: &str = "_alert_button_list";
 const UNUSED_BUTTONS: [&str; 2] = ["_alert_button_cancel", "_alert_button_custom"];
 const DESCRIPTION: &str = "DESCRIPTION";
@@ -54,6 +56,13 @@ fn build(template: &Node, alert: &Alert, text: impl Fn(&str) -> String) -> Windo
     {
         list.children.retain(|c| !UNUSED_BUTTONS.contains(&&*c.name));
     }
+    if let AlertKind::ConfirmLabelled { ok, cancel, .. } = &alert.kind {
+        for (name, label) in [(OK_BUTTON, Some(ok)), (CANCEL_BUTTON, cancel.as_ref())] {
+            if let (Some(button), Some(label)) = (root.find_mut(name), label) {
+                button.set_caption(&text(label));
+            }
+        }
+    }
     let mut window =
         if alert.kind == AlertKind::ModalAlert { crate::windows::modal::window(root) } else { Window::new(root).in_context(Context::Popups) };
     window.arrange();
@@ -69,12 +78,12 @@ impl Module<Client> for Alerts {
                 let texts = &boot.gamedata.texts;
                 let text = |t: &str| localize(t, |k| texts.get(k));
                 let on_ok = match alert.kind {
-                    AlertKind::ConfirmThen(action) | AlertKind::AlertThen(action) => Some(action),
+                    AlertKind::ConfirmThen(action) | AlertKind::AlertThen(action) | AlertKind::ConfirmLabelled { action, .. } => Some(action),
                     _ => None,
                 };
                 let (window, simple) = match &alert.kind {
                     AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) => (build(&ui.alert.root, alert, text), false),
-                    AlertKind::Confirm | AlertKind::ConfirmThen(_) => (build(&ui.confirm.root, alert, text), false),
+                    AlertKind::Confirm | AlertKind::ConfirmThen(_) | AlertKind::ConfirmLabelled { .. } => (build(&ui.confirm.root, alert, text), false),
                     AlertKind::Simple { subtitle } => {
                         (simple::build(&ui.simple_alert.root, &text(&alert.title), &text(subtitle), text(&alert.summary)), true)
                     }

@@ -10,6 +10,7 @@ const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
 pub const STICKIE_LOGIC: &str = "furniture_stickie";
 const ONE_WAY_DOOR_LOGIC: &str = "furniture_one_way_door";
 const RANDOM_STATE_LOGIC: &str = "furniture_randomstate";
+const EXTERNAL_IMAGE_LOGIC: &str = "furniture_external_image_wallitem";
 const WHEEL_LOGIC: &str = "furniture_habbowheel";
 pub const CLOTHING_LOGIC: &str = "furniture_purchasable_clothing";
 
@@ -48,6 +49,10 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
         Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(WHEEL_LOGIC) => ctx.send("SpinWheelOfFortune", |w| {
             w.int(id);
         }),
+        Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(EXTERNAL_IMAGE_LOGIC) => {
+            ctx.emit(Event::OpenWallPhoto { id });
+            use_object(ctx, target);
+        }
         _ => use_object(ctx, target),
     }
 }

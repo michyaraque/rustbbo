@@ -14,6 +14,7 @@ pub mod client_update;
 pub mod game_achievements;
 pub mod game_area_hide;
 pub mod game_avatar;
+pub mod game_camera;
 pub mod game_catalog;
 pub mod game_chat;
 pub mod game_club;
@@ -130,5 +131,8 @@ pub fn register(modules: &mut Modules) {
         .register::<game_name_change::NameChange>()
         .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()
-        .register::<game_help::Help>();
+        .register::<game_help::Help>()
+        .register::<game_furni::external_image::WallPhotos>()
+        .register::<game_camera::Camera>()
+        .register::<game_camera::thumbnail::RoomThumbnailCamera>();
 }

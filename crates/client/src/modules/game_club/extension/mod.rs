@@ -9,7 +9,6 @@ use proto::wire::Reader;
 use self::coins::CoinSpin;
 use self::view::{Click, ExtensionView, classify};
 use crate::host::{Client, Ctx, Event, Frame};
-use crate::session::wallet::not_enough;
 use crate::windows::WindowPainter;
 
 const LOG_CATEGORY: &str = "Catalog";
@@ -46,8 +45,8 @@ impl Extension {
 
     fn buy(&mut self, ctx: &mut Ctx) {
         let Some(offer) = self.view.as_ref().map(|v| &v.offer.offer) else { return };
-        if let Some(balance) = ctx.state.wallet.missing_for(offer.credits, 0, offer.points_type) {
-            if let Some(event) = ctx.state.boot.as_ref().and_then(|b| not_enough(&b.gamedata, &balance)) {
+        if let Some(shortage) = ctx.state.wallet.shortage(offer.credits, 0, offer.points_type) {
+            if let Some(event) = ctx.state.boot.as_ref().map(|b| shortage.alert(&b.gamedata)) {
                 ctx.emit(event);
             }
             return;

@@ -1,0 +1,337 @@
+<div theme="classic" class="absolute skin-1 container1" params="mouse_dragging_trigger mouse_dragging_target">
+  <ui-border id="photo_widget_bg" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden/>
+  <ui-border id="bgBorder" class="skin-1" params="resize_to_accommodate_children use_parent_graphic_context"/>
+  <canvas id="imageLoader" class="skin-3 overflow-visible" params="use_parent_graphic_context 0x100" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <ui-html id="moderationText" class="skin-3 id-regular wrap" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${camera.photo.moderated}</ui-html>
+  <ui-boxsizer id="buttonContainer" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context" padding_horizontal="8" padding_vertical="5" spacing="5">
+    <div id="reportButtonContainer" params="use_parent_graphic_context">
+      <button id="reportButton" class="skin-5 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+      <img src="icons_flag" class="static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <div id="removeButtonContainer" class="skin-3" params="use_parent_graphic_context">
+      <button id="removebutton" class="skin-5 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+      <img src="common_trashcan_small" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <ui-closebutton id="closebutton" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    <div class="skin-3 container2" params="use_parent_graphic_context"/>
+  </ui-boxsizer>
+  <button id="makeOwnButton" class="skin-5 button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${inventory.create_own_card}</button>
+  <div id="shareButtonContainer" class="button-2" params="use_parent_graphic_context" hidden>
+    <button id="shareButton" title="${info.share.button}" class="skin-5 button-2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+    <img src="icons_share" class="static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <ui-border id="shareArea" class="skin-2" params="resize_to_accommodate_children use_parent_graphic_context" hidden>
+    <ui-boxsizer class="skin-3 boxsizer1" params="resize_to_accommodate_children use_parent_graphic_context" padding_horizontal="8" padding_vertical="8" spacing="5" vertical="true">
+      <span class="skin-3 wrap text text1" params="use_parent_graphic_context" auto_size="left" border_color="0xffffff" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${info.share.link.info}</span>
+      <input id="urlField" class="skin-3 fill" value="http://www.jfaiowej.fjofwe/joifewjif" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+      <span class="skin-3 wrap text text2" params="use_parent_graphic_context" auto_size="left" border_color="0xffffff" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${info.share.button.info}</span>
+      <div class="skin-3 container3" params="use_parent_graphic_context">
+        <ui-region id="fbShare" class="skin-3 overflow-visible" params="input_event_processor expand_to_accommodate_children">
+          <img id="facebookIcon" src="icons_facebook" class="skin-3 overflow-visible" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region id="twitterShare" class="skin-3 overflow-visible" params="input_event_processor expand_to_accommodate_children">
+          <img id="twitterIcon" src="icons_twitter" class="skin-3 overflow-visible" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+      </div>
+      <div class="skin-3 container4" params="use_parent_graphic_context"/>
+    </ui-boxsizer>
+  </ui-border>
+  <ui-region id="senderNameButton" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+    <label id="senderName" class="skin-3 id-link-regular" params="use_parent_graphic_context on_resize_align_right" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">Sent by Joopekki-xxOO</label>
+  </ui-region>
+  <ui-display-object-wrapper id="name_copy_wrapper" class="skin-3" params=""/>
+  <label id="creationDate" class="skin-3 id-regular" params="use_parent_graphic_context" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">10.4.2014 15:44</label>
+  <ui-region id="nextButton" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+    <img src="camera_browse_ffwd" class="skin-3 static-bitmap4" params="use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+  <ui-region id="previousButton" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+    <img src="camera_browse_ffwd" class="skin-3 static-bitmap5" params="use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="-1"/>
+  </ui-region>
+  <ui-border id="captionContainer" class="skin-4" params="use_parent_graphic_context" hidden>
+    <span id="captionText" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+  </ui-border>
+</div>
+
+<style>
+.button {
+  --color: #de453700;
+}
+
+.button-2 {
+  --color: #4eaac100;
+}
+
+.text {
+  color: #ffffff;
+}
+
+.container1 {
+  width: 502px;
+  height: 455px;
+}
+
+#photo_widget_bg {
+  width: 502px;
+  height: 455px;
+}
+
+#bgBorder {
+  left: 13px;
+  top: 13px;
+  width: 340px;
+  height: 43px;
+  --color: #00000000;
+  opacity: 0.65;
+}
+
+#imageLoader {
+  width: 322px;
+  height: 322px;
+}
+
+#moderationText {
+  left: 87px;
+  top: 74px;
+  width: 129px;
+  height: 16px;
+  min-width: 308px;
+  max-width: 308px;
+}
+
+#buttonContainer {
+  left: 27px;
+  top: 68px;
+  width: 84px;
+  height: 40px;
+}
+
+#reportButtonContainer {
+  left: 8px;
+  top: 5px;
+  width: 20px;
+  height: 25px;
+}
+
+#reportButton {
+  width: 19px;
+  height: 20px;
+  min-width: 19px;
+  max-width: 19px;
+}
+
+.static-bitmap1 {
+  left: 3px;
+  top: 3px;
+  width: 14px;
+  height: 16px;
+}
+
+#removeButtonContainer {
+  left: 33px;
+  top: 5px;
+  width: 19px;
+  height: 24px;
+}
+
+#removebutton {
+  width: 19px;
+  height: 20px;
+  min-width: 19px;
+  max-width: 19px;
+}
+
+.static-bitmap2 {
+  left: 3px;
+  top: 4px;
+  width: 14px;
+  height: 11px;
+}
+
+#closebutton {
+  left: 57px;
+  top: 5px;
+  width: 19px;
+  height: 28px;
+  min-width: 19px;
+  max-width: 19px;
+  background-color: #de453700;
+}
+
+.container2 {
+  left: 81px;
+  top: 5px;
+  width: 3px;
+  height: 35px;
+}
+
+#makeOwnButton {
+  left: 84px;
+  top: 8px;
+  width: 176px;
+  height: 28px;
+}
+
+#shareButtonContainer {
+  left: 84px;
+  top: 8px;
+  width: 26px;
+  height: 28px;
+}
+
+#shareButton {
+  width: 24px;
+  height: 28px;
+}
+
+.static-bitmap3 {
+  left: 4px;
+  top: 4px;
+  width: 22px;
+  height: 20px;
+}
+
+#shareArea {
+  left: 13px;
+  top: 65px;
+  width: 218px;
+  height: 116px;
+  --color: #24231e00;
+  opacity: 0.7;
+}
+
+.boxsizer1 {
+  width: 218px;
+  height: 116px;
+}
+
+.text1 {
+  left: 8px;
+  top: 8px;
+  width: 200px;
+  height: 17px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+#urlField {
+  left: 8px;
+  top: 30px;
+  width: 200px;
+  height: 17px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+.text2 {
+  left: 8px;
+  top: 52px;
+  width: 200px;
+  height: 17px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+.container3 {
+  left: 8px;
+  top: 74px;
+  width: 200px;
+  height: 32px;
+  min-width: 200px;
+}
+
+#fbShare {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+#facebookIcon {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+#twitterShare {
+  left: 38px;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+#twitterIcon {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.container4 {
+  left: 8px;
+  top: 111px;
+  width: 210px;
+  height: 5px;
+}
+
+#senderNameButton {
+  width: 129px;
+  height: 26px;
+}
+
+#senderName {
+  top: 2px;
+  width: 129px;
+  height: 24px;
+  --color: #cccccc00;
+}
+
+#name_copy_wrapper {
+  width: 200px;
+  height: 28px;
+}
+
+#creationDate {
+  left: 38px;
+  top: 17px;
+  width: 91px;
+  height: 24px;
+}
+
+#nextButton {
+  left: 300px;
+  top: 80px;
+  width: 64px;
+  height: 64px;
+}
+
+.static-bitmap4 {
+  width: 64px;
+  height: 64px;
+}
+
+#previousButton {
+  left: 240px;
+  top: 80px;
+  width: 64px;
+  height: 64px;
+}
+
+.static-bitmap5 {
+  width: 64px;
+  height: 64px;
+}
+
+#captionContainer {
+  width: 320px;
+  height: 60px;
+}
+
+#captionText {
+  left: 5px;
+  top: 5px;
+  width: 310px;
+  height: 50px;
+}
+</style>

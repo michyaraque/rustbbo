@@ -15,7 +15,7 @@ use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
 pub use guild::GuildData;
-pub use visualization::FurniVisualization;
+pub use visualization::{FurniVisualization, ThumbnailSlot, thumbnail_slot};
 
 const LETTERS: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
 const STILL_SEED: u64 = 1;
@@ -177,6 +177,7 @@ impl Visualizer {
     ) {
         self.still.reset(look.clone(), STILL_SEED);
         self.still.set_guild_badge_image(badge);
+        self.still.set_thumbnail(badge.map(|(w, h)| (w as u16, h as u16)));
         if let Some(values) = values {
             self.still.receive(look.state, values.clone());
         }

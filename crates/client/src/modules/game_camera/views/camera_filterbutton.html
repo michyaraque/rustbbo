@@ -1,0 +1,56 @@
+<ui-region theme="classic" id="region" class="absolute skin-3" params="input_event_processor use_parent_graphic_context">
+  <img id="outline" src="camera_fx_button_outline" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <canvas id="content" class="skin-3" params="use_parent_graphic_context"/>
+  <img id="lock_indicator" src="camera_locked" class="skin-3" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <img id="active_indicator" src="camera_fx_button_active" class="skin-3" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <img id="selected_indicator" src="camera_fx_button_selected" class="skin-3" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <ui-region id="remove_effect_button" class="skin-3 dynamic-brightness-and-shadow-under" hidden>
+    <img src="camera_cam_close_x" class="skin-3 static-bitmap1" tags="#bg" params="use_parent_graphic_context" etching_color="0x48000000" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+</ui-region>
+
+<style>
+#region {
+  width: 62px;
+  height: 62px;
+}
+
+#outline {
+  width: 62px;
+  height: 62px;
+}
+
+#content {
+  left: 3px;
+  top: 3px;
+  width: 56px;
+  height: 56px;
+}
+
+#lock_indicator {
+  left: 2px;
+  width: 59px;
+  height: 60px;
+}
+
+#active_indicator {
+  width: 62px;
+  height: 62px;
+}
+
+#selected_indicator {
+  width: 62px;
+  height: 62px;
+}
+
+#remove_effect_button {
+  left: 43px;
+  width: 19px;
+  height: 19px;
+}
+
+.static-bitmap1 {
+  width: 19px;
+  height: 19px;
+}
+</style>

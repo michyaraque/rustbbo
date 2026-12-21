@@ -1,8 +1,12 @@
+mod drawing;
+
 use ahash::AHashMap;
 use glam::DVec3;
 use quick_xml::events::{BytesStart, Event};
 
 use crate::planes::PlaneKind;
+
+pub use drawing::PlaneDrawing;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct NormalRange {
@@ -30,10 +34,36 @@ struct Bitmap {
     range: NormalRange,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Repeat {
+    Cells,
+    Once,
+    Random,
+}
+
+#[derive(Debug, Clone)]
+struct Column {
+    width: i32,
+    repeat: Repeat,
+    textures: Vec<Box<str>>,
+}
+
 #[derive(Debug, Clone)]
 struct Matrix {
     range: NormalRange,
-    textures: Vec<Box<str>>,
+    repeat: Repeat,
+    bottom_aligned: bool,
+    columns: Vec<Column>,
+}
+
+impl Repeat {
+    fn parse(mode: Option<&str>) -> Self {
+        match mode {
+            Some("random") => Self::Random,
+            Some("none") => Self::Once,
+            _ => Self::Cells,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -141,14 +171,32 @@ impl RoomMaterials {
                     let (Some(kind), Some(m)) = (section, current_material.clone()) else {
                         continue;
                     };
-                    out.section_mut(kind).materials.entry(m).or_default().push(Matrix { range: range(&e), textures: Vec::new() });
+                    out.section_mut(kind).materials.entry(m).or_default().push(Matrix {
+                        range: range(&e),
+                        repeat: Repeat::parse(attr(&e, "repeatMode").as_deref()),
+                        bottom_aligned: attr(&e, "align").as_deref() == Some("bottom"),
+                        columns: Vec::new(),
+                    });
+                }
+                "materialCellColumn" => {
+                    let (Some(kind), Some(m)) = (section, current_material.clone()) else {
+                        continue;
+                    };
+                    if let Some(matrix) = out.section_mut(kind).materials.get_mut(&m).and_then(|v| v.last_mut()) {
+                        matrix.columns.push(Column {
+                            width: attr(&e, "width").and_then(|w| int(&w)).map_or(1, |w| w.max(1) as i32),
+                            repeat: Repeat::parse(attr(&e, "repeatMode").as_deref()),
+                            textures: Vec::new(),
+                        });
+                    }
                 }
                 "materialCell" => {
                     let (Some(kind), Some(m), Some(t)) = (section, current_material.clone(), attr(&e, "textureId")) else {
                         continue;
                     };
-                    if let Some(matrix) = out.section_mut(kind).materials.get_mut(&m).and_then(|v| v.last_mut()) {
-                        matrix.textures.push(t.into());
+                    let matrix = out.section_mut(kind).materials.get_mut(&m).and_then(|v| v.last_mut());
+                    if let Some(column) = matrix.and_then(|matrix| matrix.columns.last_mut()) {
+                        column.textures.push(t.into());
                     }
                 }
                 "texture" if !closing => current_texture = attr(&e, "id").map(Into::into),
@@ -183,24 +231,32 @@ impl RoomMaterials {
     pub fn layers(&self, kind: PlaneKind, type_id: &str, size: u16, normal: DVec3, out: &mut Vec<PlaneLayer>) {
         out.clear();
         let section = self.section(kind);
-        let Some(sizes) = section.types.get(type_id).or_else(|| section.types.get("default")) else {
-            return;
-        };
-        let Some((_, layers)) = sizes.iter().min_by_key(|(s, _)| (*s as i32 - size as i32).abs()) else {
-            return;
-        };
-        for layer in layers {
-            let asset = layer
-                .material
-                .as_deref()
-                .and_then(|m| section.materials.get(m))
-                .and_then(|ms| ms.iter().find(|m| m.range.contains(normal)).or(ms.first()))
-                .and_then(|m| m.textures.first())
-                .and_then(|t| section.textures.get(t))
-                .and_then(|bs| bs.iter().find(|b| b.range.contains(normal)).or(bs.first()))
-                .map(|b| b.asset.clone());
-            out.push(PlaneLayer { asset, color: layer.color, offset: layer.offset });
-        }
+        out.extend(section.visual_layers(type_id, size).iter().map(|layer| {
+            let asset = section
+                .matrix(layer, normal)
+                .and_then(|m| m.columns.iter().flat_map(|c| &c.textures).next())
+                .and_then(|t| section.bitmap(t, normal))
+                .cloned();
+            PlaneLayer { asset, color: layer.color, offset: layer.offset }
+        }));
+    }
+}
+
+impl Section {
+    fn visual_layers(&self, type_id: &str, size: u16) -> &[VisualLayer] {
+        let sizes = self.types.get(type_id).or_else(|| self.types.get("default"));
+        let nearest = sizes.and_then(|sizes| sizes.iter().min_by_key(|(s, _)| (*s as i32 - size as i32).abs()));
+        nearest.map_or(&[], |(_, layers)| layers)
+    }
+
+    fn matrix(&self, layer: &VisualLayer, normal: DVec3) -> Option<&Matrix> {
+        let matrices = self.materials.get(layer.material.as_deref()?)?;
+        matrices.iter().find(|m| m.range.contains(normal)).or(matrices.first())
+    }
+
+    fn bitmap(&self, texture: &str, normal: DVec3) -> Option<&std::sync::Arc<str>> {
+        let bitmaps = self.textures.get(texture)?;
+        bitmaps.iter().find(|b| b.range.contains(normal)).or(bitmaps.first()).map(|b| &b.asset)
     }
 }
 

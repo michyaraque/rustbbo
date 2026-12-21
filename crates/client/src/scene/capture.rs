@@ -1,0 +1,165 @@
+use std::ops::Range;
+
+use assets::image::Rgba;
+use avatar::compose::{EffectSprite, Placed};
+use room::furni::Layer;
+use render::{CaptureScene, CaptureSurface, DrawList, Quad, Renderer, TexRect};
+use ui::skin::Rect;
+
+use super::painter::{Painter, RoomColors};
+use crate::host::Screen;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Finder {
+    Camera,
+    Thumbnail,
+}
+
+const FINDERS: usize = 2;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Watch {
+    Live(Rect),
+    Frozen,
+}
+
+#[derive(Default)]
+struct Slot {
+    watch: Option<Watch>,
+    surface: Option<CaptureSurface>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintedAvatar {
+    pub index: i32,
+    pub at: [f32; 2],
+    pub depth: f64,
+    pub canvas: Rect,
+    pub shift: (i32, i32),
+    pub lift: i32,
+    pub base_y: i32,
+    pub alpha: f64,
+    pub parts: Vec<Placed>,
+    pub sprites: Vec<EffectSprite>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PaintedPhoto {
+    pub url: String,
+    pub at: [f32; 2],
+    pub depth: f64,
+    pub direction: i32,
+    pub average: u32,
+    pub layers: Vec<Layer>,
+}
+
+#[derive(Default)]
+pub struct Painted {
+    pub avatars: Vec<PaintedAvatar>,
+    pub photos: Vec<PaintedPhoto>,
+}
+
+pub struct RoomShot {
+    pub view: Rect,
+    pub image: Rgba,
+    pub sprites: Vec<(f64, Quad)>,
+    pub painted: Painted,
+    pub planes_tint: u32,
+    pub background: u32,
+    pub center: [f32; 2],
+    pub shift: [f32; 2],
+}
+
+#[derive(Default)]
+struct Scene {
+    quads: Range<usize>,
+    sprites: Vec<(f64, Quad)>,
+    colors: RoomColors,
+}
+
+#[derive(Default)]
+pub struct RoomCapture {
+    slots: [Slot; FINDERS],
+    scene: Scene,
+    aimed: Option<(Finder, Rect)>,
+    painted: Painted,
+    shot: Option<(Finder, RoomShot)>,
+}
+
+impl RoomCapture {
+    pub fn watch(&mut self, finder: Finder, view: Rect) {
+        self.slots[finder as usize].watch = Some(Watch::Live(view));
+    }
+
+    pub fn freeze(&mut self, finder: Finder) {
+        self.slots[finder as usize].watch = Some(Watch::Frozen);
+    }
+
+    pub fn picture(&self, finder: Finder) -> Option<TexRect> {
+        self.slots[finder as usize].surface.as_ref().map(CaptureSurface::rect)
+    }
+
+    pub fn shoot(&mut self, finder: Finder, view: Rect) {
+        self.aimed = Some((finder, view));
+        self.shot = None;
+    }
+
+    pub fn recording(&mut self) -> Option<&mut Painted> {
+        self.aimed.is_some().then_some(&mut self.painted)
+    }
+
+    pub fn take_shot(&mut self, finder: Finder) -> Option<RoomShot> {
+        self.shot.take_if(|(by, _)| *by == finder).map(|(_, shot)| shot)
+    }
+
+    pub fn collect(&mut self, painter: &Painter) {
+        self.scene.colors = *painter.colors();
+        let start = usize::from(self.scene.colors.backdrop.is_some());
+        self.scene.quads = start..start + painter.items().len();
+        self.scene.sprites.clear();
+        if self.aimed.is_some() {
+            self.scene.sprites.extend_from_slice(painter.items());
+        }
+    }
+
+    fn scene_at(&self, view: Rect) -> CaptureScene {
+        CaptureScene { quads: self.scene.quads.clone(), origin: [view.x as f32, view.y as f32], background: self.scene.colors.background }
+    }
+
+    pub fn run(&mut self, renderer: &mut Renderer, list: &DrawList, screen: &Screen) {
+        for index in 0..FINDERS {
+            let watch = self.slots[index].watch.take();
+            let mut surface = self.slots[index].surface.take();
+            if let Some(Watch::Live(view)) = watch {
+                let size = (view.w.max(1) as u32, view.h.max(1) as u32);
+                let mut live = surface.or_else(|| renderer.capture_surface(size.0, size.1));
+                if let Some(live) = live.as_mut() {
+                    renderer.capture(live, list, &self.scene_at(view));
+                }
+                surface = live;
+            }
+            match (watch, surface) {
+                (None, Some(unused)) => renderer.free_capture(unused),
+                (_, surface) => self.slots[index].surface = surface,
+            }
+        }
+        if let Some((finder, view)) = self.aimed.take() {
+            let size = (view.w.max(1) as u32, view.h.max(1) as u32);
+            let pixels = renderer.capture_pixels(list, &self.scene_at(view), size);
+            let center = screen.center();
+            let half = [(screen.width / 2) as f32, (screen.height / 2) as f32];
+            let shift = |axis: usize| half[axis] * (1.0 - screen.room_scale);
+            let shot = RoomShot {
+                view,
+                image: Rgba { width: size.0, height: size.1, pixels },
+                sprites: std::mem::take(&mut self.scene.sprites),
+                painted: std::mem::take(&mut self.painted),
+                planes_tint: self.scene.colors.planes,
+                background: self.scene.colors.background,
+                center,
+                shift: [shift(0), shift(1)],
+            };
+            self.shot = Some((finder, shot));
+        }
+    }
+}

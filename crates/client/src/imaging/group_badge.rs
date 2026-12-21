@@ -13,6 +13,10 @@ pub fn key(code: &str) -> String {
     format!("{KEY_PREFIX}{code}")
 }
 
+pub fn code_of(key: &str) -> Option<&str> {
+    key.strip_prefix(KEY_PREFIX).map(|code| code.strip_suffix(SMALL_SUFFIX).unwrap_or(code))
+}
+
 pub fn small_key(key: &str) -> String {
     format!("{key}{SMALL_SUFFIX}")
 }

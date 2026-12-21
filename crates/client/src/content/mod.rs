@@ -422,6 +422,7 @@ pub struct UiContent {
     pub group_manage: crate::content::layouts::GroupManageLayouts,
     pub effects: crate::content::layouts::EffectsLayouts,
     pub club: crate::content::club::ClubLayouts,
+    pub camera: crate::content::layouts::CameraLayouts,
 }
 
 impl UiContent {
@@ -630,6 +631,7 @@ impl UiContent {
             notifications: &|name| parse(notices, name),
             room_ui: &|name| parse(1, name),
         })?;
+        let camera = crate::content::layouts::CameraLayouts::load(|name| parse(1, name))?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
@@ -717,6 +719,7 @@ impl UiContent {
             group_manage,
             effects,
             club,
+            camera,
         })
     }
 

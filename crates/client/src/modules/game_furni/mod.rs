@@ -3,6 +3,7 @@ pub mod actions;
 pub mod branding;
 mod chest_icons;
 pub mod context_menu;
+pub mod external_image;
 pub mod high_score;
 pub mod label;
 pub mod moving;
@@ -91,6 +92,13 @@ pub struct FurniRegistry {
     pub revision: u64,
     pub moving: Option<moving::FurniMove>,
     pub placing: Option<moving::FurniMove>,
+    pub photo_icon: Option<PhotoIcon>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PhotoIcon {
+    pub item: i32,
+    pub tex: render::TexRect,
 }
 
 #[derive(Default)]

@@ -6,6 +6,7 @@ const DEFAULT_COLOR: u32 = 0xFFFFFF;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Palette {
     pub id: Box<str>,
+    pub source: Box<str>,
     pub colors: Box<[u32]>,
     pub primary: u32,
     pub secondary: u32,
@@ -107,6 +108,7 @@ pub fn parse_palettes(definitions: Option<&Value>, bytes: impl Fn(&str) -> Optio
         };
         out.push(Palette {
             id: id.into(),
+            source: source.into(),
             colors: colors.into_boxed_slice(),
             primary: primary & DEFAULT_COLOR,
             secondary: secondary & DEFAULT_COLOR,
@@ -137,6 +139,7 @@ mod tests {
         });
         assert_eq!(palettes.len(), 2);
         let p = &palettes[0];
+        assert_eq!(&*p.source, "palette_0");
         assert_eq!((&*p.id, p.primary, p.secondary, p.colors.len()), ("0", 0xFFFFFF, 0xFFFFFF, 256));
         let q = &palettes[1];
         assert_eq!((q.primary, q.secondary, q.breed, q.color_tag, q.master, q.tag_name()), (0xAABBCC, 0x112233, 3, 4, true, "Red"));

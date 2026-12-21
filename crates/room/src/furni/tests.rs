@@ -13,6 +13,7 @@ fn library(model: &str, names: &[&str]) -> Library {
     }
     Library {
         name: "test".into(),
+        borrowed: Default::default(),
         assets,
         sheet: None,
         furni: FurniModel::from_json(serde_json::from_str(model).unwrap()),

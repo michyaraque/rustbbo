@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod atlas;
+mod capture;
 mod compose;
 pub mod filter;
 mod gpu_timer;
@@ -14,6 +15,7 @@ pub use atlas::{Region, TexRect};
 use bytemuck::{Pod, Zeroable};
 
 pub use atlas::premultiply;
+pub use capture::{CaptureScene, CaptureSurface};
 use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
 use filter::FilterTable;
@@ -118,6 +120,7 @@ pub struct Renderer {
     white: TexRect,
     timer: Option<gpu_timer::GpuTimer>,
     compositor: Compositor,
+    capture: capture::CapturePass,
     proxy: zoom_proxy::ZoomProxyPass,
     scene: ScenePass,
     proxy_batches: Vec<Batch>,
@@ -216,6 +219,7 @@ impl Renderer {
             image: make_for("compose image", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main", wgpu::TextureFormat::Rgba8Unorm),
             silhouette: make_for("compose silhouette", wgpu::BlendState::REPLACE, "fs_silhouette", wgpu::TextureFormat::Rgba8Unorm),
         };
+        let capture_pipelines = capture::BLENDS.map(|b| make_for("capture", b.state, b.fragment, capture::FORMAT));
         let normal = make("quad normal", wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, "fs_main");
         let darken = make(
             "quad darken",
@@ -287,6 +291,7 @@ impl Renderer {
             ],
         });
         let compositor = Compositor::new(&device, compose_pipelines, &globals_layout, &filters);
+        let capture = capture::CapturePass::new(&device, capture_pipelines, &globals_layout, &filters);
         let proxy = zoom_proxy::ZoomProxyPass::new(&device, format, &globals_layout, &filters);
         let scene = ScenePass::new(&device, format);
         let instance_capacity = 4096;
@@ -320,6 +325,7 @@ impl Renderer {
             timer,
             white,
             compositor,
+            capture,
             proxy,
             scene,
             proxy_batches: Vec::new(),

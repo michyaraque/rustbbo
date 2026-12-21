@@ -655,7 +655,11 @@ impl Module<Client> for Avatars {
                 None => {
                     painter.wired = wired;
                     painter.holder = state.holder_highlights.users.contains(&u.info.index);
-                    painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms)
+                    let bounds = painter.paint(&mut self.composer, &mut self.parts, u, at, depth, time_ms);
+                    if let Some(painted) = state.capture.recording() {
+                        painted.avatars.push(render::painted(&self.composer, &self.parts, u, at, depth, &wired));
+                    }
+                    bounds
                 }
             };
             if let Some(stack) = state.stacked_additions.variable_fx_bounds(u.info.index) {

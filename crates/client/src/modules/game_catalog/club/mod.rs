@@ -20,7 +20,6 @@ use crate::engine::text::TextCache;
 use crate::host::{Ctx, Event, Frame};
 use crate::imaging::furni_image::FurniImages;
 use crate::session::activity_points::CurrencyIcons;
-use crate::session::wallet::not_enough;
 use crate::windows::WindowPainter;
 use crate::windows::dialog::Dialog;
 use crate::windows::html_texts::HtmlTexts;
@@ -261,8 +260,8 @@ impl ClubPages {
 }
 
 fn affordable(ctx: &mut Ctx, offer: &ClubOffer) -> bool {
-    let Some(balance) = ctx.state.wallet.missing_for(offer.credits, offer.points, offer.points_type) else { return true };
-    if let Some(event) = ctx.state.boot.as_ref().and_then(|b| not_enough(&b.gamedata, &balance)) {
+    let Some(shortage) = ctx.state.wallet.shortage(offer.credits, offer.points, offer.points_type) else { return true };
+    if let Some(event) = ctx.state.boot.as_ref().map(|b| shortage.alert(&b.gamedata)) {
         ctx.emit(event);
     }
     false

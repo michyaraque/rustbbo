@@ -11,6 +11,7 @@ use tungstenite::{Message, WebSocket};
 use super::achievements;
 use super::avatar_actions::DemoAvatarActions;
 use super::badges::DemoBadges;
+use super::camera::{self, DemoCamera};
 use super::catalog::DemoCatalog;
 use super::clothing::{self, DemoClothing};
 use super::earnings::{self, DemoEarnings};
@@ -128,6 +129,7 @@ fn serve(
     let mut stickies = DemoStickies::new(&room);
     let mut names = super::names::DemoNames::default();
     let mut earnings = DemoEarnings::default();
+    let mut camera = DemoCamera::default();
     loop {
         match out.socket.read() {
             Ok(Message::Binary(data)) => deframer.push(&data),
@@ -177,6 +179,7 @@ fn serve(
                 name if clothing::HANDLED.contains(&name) => clothing.handle(&mut out, name, &mut r)?,
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
+                name if camera::HANDLED.contains(&name) => camera.handle(&mut out, &mut room, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if cinematics::COMPOSERS.contains(&name) => cinematics::handle(&mut out, name, &mut r)?,

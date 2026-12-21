@@ -1,4 +1,5 @@
 pub mod area_selection;
+pub mod capture;
 pub mod holder_highlight;
 pub mod painter;
 pub mod placement;

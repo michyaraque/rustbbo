@@ -14,6 +14,9 @@ use crate::kind::PartKind;
 use crate::param::Param;
 
 pub const SCALE: i32 = 64;
+const PICTURE_LEFT: i32 = 33;
+const PICTURE_LAY: i32 = 53;
+const PICTURE_FLIP: i32 = 65;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Posture {
@@ -167,6 +170,7 @@ pub struct Placed {
     pub mirrored: bool,
     pub tint: Option<u32>,
     pub alpha: u8,
+    pub picture: (i32, i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -722,6 +726,12 @@ impl Composer {
             let w = d.frame.w as i32;
             let local = -left - reg_x(d);
             let x = if flipped { width - (local + w) } else { local };
+            let own = -d.reg.0 - PICTURE_LEFT + if apd == "lay" { PICTURE_LAY } else { 0 };
+            let picture_x = match (flipped, d.exception) {
+                (false, _) => own,
+                (true, true) => own + PICTURE_FLIP,
+                (true, false) => -own - w,
+            };
             out.push(Placed {
                 library: d.library,
                 frame: d.frame,
@@ -730,6 +740,7 @@ impl Composer {
                 mirrored: (flipped != d.exception) != d.frame.flip_h,
                 tint: d.tint,
                 alpha: d.alpha,
+                picture: (picture_x + offset.0, offset.1 - d.reg.1),
             });
         }
     }

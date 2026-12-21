@@ -18,6 +18,23 @@ pub struct FetchError {
     pub reason: String,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RequestError {
+    #[error("http status {0}")]
+    Status(u16),
+    #[error("{0}")]
+    Transport(String),
+}
+
+impl From<ureq::Error> for RequestError {
+    fn from(error: ureq::Error) -> Self {
+        match error {
+            ureq::Error::StatusCode(status) => Self::Status(status),
+            other => Self::Transport(other.to_string()),
+        }
+    }
+}
+
 pub fn absolute(url: &str) -> String {
     if url.starts_with("//") { format!("https:{url}") } else { url.to_string() }
 }
@@ -77,6 +94,15 @@ impl Http {
             d.put(&url, &body);
         }
         Ok(Bytes::from(body))
+    }
+
+    pub fn read_text(&self, url: &str) -> Result<String, RequestError> {
+        Ok(self.agent.get(absolute(url)).call()?.body_mut().with_config().limit(MAX_BODY).read_to_string()?)
+    }
+
+    pub fn post_json(&self, url: &str, body: &str) -> Result<String, RequestError> {
+        let request = self.agent.post(absolute(url)).header("Content-Type", "application/json");
+        Ok(request.send(body)?.body_mut().with_config().limit(MAX_BODY).read_to_string()?)
     }
 
     pub fn get_text(&self, url: &str) -> Result<String, FetchError> {

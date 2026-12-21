@@ -28,13 +28,23 @@ const OWNER_ROW: i32 = 10;
 const OWNER_SPACING: i32 = 2;
 const OWNER_INDENT: i32 = 5;
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Flags {
     pub can_edit: bool,
     pub custom_filter: bool,
     pub report: bool,
     pub mute_all: bool,
     pub embed: bool,
+    pub thumbnail: Thumbnail,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Thumbnail {
+    #[default]
+    Hidden,
+    Shown {
+        url: String,
+    },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +59,7 @@ pub enum InfoClick {
     OwnerName,
     FloorPlanEditor,
     ReportRoom,
+    AddThumbnail,
     Unported(&'static str),
 }
 
@@ -65,6 +76,7 @@ pub fn classify(path: &[String]) -> Option<InfoClick> {
         "room_filter_button" => Some(InfoClick::Unported("room filter")),
         "floor_plan_editor_button" => Some(InfoClick::FloorPlanEditor),
         "room_report_button" => Some(InfoClick::ReportRoom),
+        "add_thumbnail_region" => Some(InfoClick::AddThumbnail),
         "embed_info_region" => Some(InfoClick::Unported("embed info")),
         _ => None,
     })
@@ -102,7 +114,7 @@ impl InfoView {
     pub fn refresh(
         &mut self,
         nav: &Navigation,
-        flags: Flags,
+        flags: &Flags,
         tag: &Node,
         localize: &dyn Fn(&str) -> String,
         measure: &mut dyn FnMut(&Node) -> (i32, i32),
@@ -154,7 +166,13 @@ impl InfoView {
         if let (Some(txt), Some(region)) = (w.root.find("rating_txt").map(|t| t.rect), w.node_mut("rating_region")) {
             region.rect.x = txt.x + txt.w + TEXT_PAD;
         }
-        w.show("thumbnail_container", false);
+        w.show("thumbnail_container", flags.thumbnail != Thumbnail::Hidden);
+        if let Thumbnail::Shown { url } = &flags.thumbnail {
+            w.show("add_thumbnail_region", flags.can_edit);
+            if let Some(image) = w.node_mut("thumbnail_image") {
+                image.vars.insert("asset_uri".into(), url.as_str().into());
+            }
+        }
         if let Some(details) = w.node_mut("room_details") {
             let top = details.find("room_name").map_or(0, |n| n.rect.y);
             column(details, &DETAILS, top, 0);
@@ -213,7 +231,7 @@ impl InfoView {
         }
     }
 
-    fn refresh_buttons(&mut self, nav: &Navigation, flags: Flags, localize: &dyn Fn(&str) -> String) {
+    fn refresh_buttons(&mut self, nav: &Navigation, flags: &Flags, localize: &dyn Fn(&str) -> String) {
         let Some(entered) = nav.entered.as_ref() else { return };
         let w = &mut self.window;
         w.show("room_settings_button", flags.can_edit);

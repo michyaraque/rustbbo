@@ -5,7 +5,7 @@ use proto::messages::{
     FurnitureLabel, LABEL_DEFAULT_COLOR, LABEL_VISIBILITY_EVERYONE, LabelEntry, WiredEnvironment, WiredHighlight, WiredTransparency,
     WiredVisualizationState,
 };
-use assets::gamedata::Furnidata;
+use assets::gamedata::{FurniType, Furnidata};
 use proto::wire::Writer;
 use room::heightmap::FloorMap;
 
@@ -105,6 +105,7 @@ pub struct DemoRoom {
     pub(super) furni: Vec<Furni>,
     pub(super) stock: Vec<super::stock::Stocked>,
     pub(super) wall: Vec<(i32, String, String)>,
+    pub(super) photo: Option<FurniType>,
     pub(super) wired: super::wired::DemoWired,
     label: FurnitureLabel,
     pub(super) overlays: bool,
@@ -151,6 +152,7 @@ impl DemoRoom {
             .filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at.to_string(), state.to_string())))
             .chain(super::special::wall(furnidata))
             .chain(super::stickies::wall(furnidata))
+            .chain(super::camera::wall(furnidata))
             .collect();
         let stock = super::stock::initial(furnidata);
         let mut room = Self {
@@ -169,6 +171,7 @@ impl DemoRoom {
             doorbell: false,
             stock,
             wall,
+            photo: furnidata.find_wall(super::camera::PHOTO_CLASS).cloned(),
             wired,
             me: DOOR,
             facing: 2,

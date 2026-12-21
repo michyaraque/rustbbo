@@ -42,7 +42,7 @@ use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
 use crate::session::activity_points::CurrencyIcons;
-use crate::session::wallet::not_enough;
+use crate::session::wallet::Shortage;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::scene::preview::{Placement, RoomPreview, Subject};
@@ -393,8 +393,8 @@ impl Module<Client> for Catalog {
             }
             "NotEnoughBalance" => {
                 let (Ok(balance), Some(boot)) = (parse_not_enough_balance(r), ctx.state.boot.clone()) else { return };
-                if let Some(event) = not_enough(&boot.gamedata, &balance) {
-                    ctx.emit(event);
+                if let Some(shortage) = Shortage::reported(&balance) {
+                    ctx.emit(shortage.alert(&boot.gamedata));
                 }
                 if let Some(g) = self.gift.as_mut() {
                     g.enable_give(true);

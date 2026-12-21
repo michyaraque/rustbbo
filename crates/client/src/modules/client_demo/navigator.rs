@@ -2,6 +2,7 @@ use proto::messages::{DoorMode, GuestRoom};
 
 use super::room::Sink;
 
+const CAMERA_PERK: &str = "CAMERA";
 const THUMBNAIL_PERK: &str = "NAVIGATOR_ROOM_THUMBNAIL_CAMERA";
 const NO_THUMBNAIL: i32 = 4;
 const ROWS: i32 = 0;
@@ -86,7 +87,7 @@ fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
 
 pub fn init(out: &mut impl Sink) -> Result<(), String> {
     out.send("PerkAllowances", |w| {
-        w.int(1).str(THUMBNAIL_PERK).str("").bool(true);
+        w.int(2).str(THUMBNAIL_PERK).str("").bool(true).str(CAMERA_PERK).str("").bool(true);
     })?;
     out.send("NavigatorMetaData", |w| {
         w.int(TOP_LEVEL.len() as i32);

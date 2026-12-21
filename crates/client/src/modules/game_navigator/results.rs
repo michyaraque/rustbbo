@@ -1,7 +1,8 @@
 use proto::messages::{BlockAction, DoorMode, GuestRoom, ResultBlock, SearchResults, ViewMode};
 use ui::layout::Node;
 
-use super::thumbnails::{ThumbnailSource, Thumbnails};
+use super::thumbnails::Thumbnails;
+use crate::imaging::room_thumbnail::ThumbnailSource;
 
 const ROW_HEIGHT: i32 = 20;
 const CATEGORY_CHROME: i32 = 16;

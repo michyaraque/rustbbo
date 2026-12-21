@@ -9,8 +9,15 @@ use room::scene::{WallLocation, WallSpot};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Placement};
+use crate::imaging::photos::data::PhotoSource;
+use crate::imaging::photos::thumbnails::Thumbnails;
+use crate::modules::game_furni::PhotoIcon;
 use crate::modules::game_furni::actions::STICKIE_LOGIC;
+use crate::scene::capture::PaintedPhoto;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
+
+const EXTERNAL_IMAGE: &str = "external_image";
+const SMALL_SIZE: i32 = 32;
 
 struct Item {
     spot: WallLocation,
@@ -28,6 +35,9 @@ pub struct WallItems {
     last_frame: i64,
     images: crate::imaging::furni_image::FurniImages,
     mover: Vec<render::Quad>,
+    photos: Thumbnails,
+    photo_source: Option<PhotoSource>,
+    photos_revision: Option<u64>,
 }
 
 impl ModuleDef<Client> for WallItems {
@@ -201,12 +211,28 @@ impl Module<Client> for WallItems {
         let center = state.screen.center();
         let scale = view.geometry.scale() as u16;
         let hidden = state.furni.invisible_hidden;
+        let source = self.photo_source.get_or_insert_with(|| PhotoSource::configured(&boot.gamedata.variables));
+        let items = &self.items;
+        self.photos.update(&state.assets.http, source, now, |id| items.get(&id).map(|item| item.class.clone()));
+        if self.photos_revision.replace(state.furni.revision) != Some(state.furni.revision) {
+            self.photos.retain(&mut state.assets, |id| items.contains_key(&id));
+        }
+        let mut photo_icon = None;
         for (&id, item) in self.items.iter_mut() {
             let key = base_class(&item.class);
             if key.is_empty() {
                 continue;
             }
-            let image = crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual);
+            let photo = item.class.contains(EXTERNAL_IMAGE).then(|| state.furni.wall.get(&id).map(|w| &*w.data)).flatten();
+            let image = match photo {
+                Some(data) => {
+                    let slot = item.visual.thumbnail_slot();
+                    let shown = self.photos.show(id, (&item.class, data), slot, source, &mut state.assets);
+                    item.visual.set_thumbnail(shown.size);
+                    shown.tex
+                }
+                None => crate::modules::game_furni::branding::branded_image(&mut state.assets, &mut item.visual),
+            };
             let Some(content) = state.assets.furni(&item.class, &boot.gamedata) else { continue };
             let Some(sheet) = content.loaded.sheet else { continue };
             if let Some(furni) = state.furni.wall.get_mut(&id).filter(|w| !w.ready) {
@@ -263,11 +289,27 @@ impl Module<Client> for WallItems {
                 frame.painter.draw_layers(sheet, image, at, depth, &self.layers, target, filter.as_ref());
                 continue;
             }
+            if state.selected == Some(Target::WallItem(id)) && item.class.contains(EXTERNAL_IMAGE) {
+                let slot = state.assets.peek(key).and_then(|l| room::furni::thumbnail_slot(key, &l.library, SMALL_SIZE, item.visual.look().direction_degrees));
+                let tex = slot.and_then(|slot| self.photos.small(id, slot, &mut state.assets));
+                photo_icon = tex.map(|tex| PhotoIcon { item: id, tex });
+            }
+            if let (Some(painted), Some(url)) = (state.capture.recording(), self.photos.url(id)) {
+                painted.photos.push(PaintedPhoto {
+                    url: url.to_string(),
+                    at,
+                    depth,
+                    direction: item.visual.thumbnail_slot().map_or(0, |slot| slot.direction),
+                    average: self.photos.average(id),
+                    layers: item.visual.layers().to_vec(),
+                });
+            }
             frame.painter.draw_layers(sheet, image, at, depth, item.visual.layers(), target, filter.as_ref());
             let set = LayerSet { layers: item.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Wall(id), item.visual.wired_look(), set);
         }
         frame.painter.set_light(0);
+        state.furni.photo_icon = photo_icon;
         let wall_insert = state.placing.and_then(Placement::insert).filter(|i| i.wall).map(|i| i.type_id);
         let (Some(type_id), Some(spot)) = (wall_insert, state.hover_wall) else { return };
         let Some(kind) = boot.gamedata.furnidata.wall(type_id) else { return };

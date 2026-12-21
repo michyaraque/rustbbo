@@ -4,7 +4,7 @@ mod visits;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::parse_guest_room_result;
+use proto::messages::{PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
 use ui::layout::Node;
 use ui::window::Window;
@@ -12,13 +12,17 @@ use ui::window::Window;
 use self::list::HistoryList;
 use self::share::{EnteredRoom, ShareWindow};
 use self::visits::RoomVisits;
-use crate::host::{Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
+use crate::host::{CameraOrigin, Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::windows::WindowPainter;
 
 const LEFT: i32 = -5;
 const FROM_BOTTOM: i32 = 55;
 const RIGHT_INSET: i32 = 5;
-const HIDDEN: [&str; 4] = ["button_zoom", "button_achievements", LIKE, "button_camera"];
+const HIDDEN: [&str; 4] = ["button_zoom", "button_achievements", LIKE, CAMERA];
+const CAMERA: &str = "button_camera";
+const CAMERA_PERK: &str = "CAMERA";
+const CAMERA_POSITION: &str = "camera.launch.ui.position";
+const ROOM_MENU: &str = "room-menu";
 const LIKE: &str = "button_like";
 const LIKE_RATING: i32 = 1;
 const STRETCHED: [&str; 6] = ["side_bar_collapse", "button_collapse", "side_bar_expand", "button_expand", "itemlist_buttons", "window_bg"];
@@ -54,6 +58,7 @@ pub struct RoomTools {
     can_rate: bool,
     like: bool,
     liked: bool,
+    camera: bool,
 }
 
 impl ModuleDef<Client> for RoomTools {
@@ -61,7 +66,7 @@ impl ModuleDef<Client> for RoomTools {
         .describe("Zoom, settings and history at the bottom left of a room")
         .deps(&["game_room"])
         .autoload(37)
-        .packets(&["GetGuestRoomResult", "RoomRating"])
+        .packets(&["GetGuestRoomResult", "RoomRating", "PerkAllowances"])
         .layer(94);
 }
 
@@ -186,6 +191,7 @@ impl RoomTools {
                 self.liked = true;
             }
             LIKE => {}
+            CAMERA => ctx.emit(Event::ToggleCamera(CameraOrigin::RoomTool)),
             "button_share" => self.toggle_share(ctx),
             "button_chat_history" => ctx.emit(Event::ToggleChatHistory),
             "button_settings" => ctx.emit(Event::ToggleRoomInfo),
@@ -216,6 +222,12 @@ impl Module<Client> for RoomTools {
             if let (Ok(_), Ok(can_rate)) = (r.int(), r.bool()) {
                 self.can_rate = can_rate;
             }
+            return;
+        }
+        if name == "PerkAllowances" {
+            let position = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(CAMERA_POSITION)).unwrap_or_default();
+            let placed = position.trim().is_empty() || position == ROOM_MENU;
+            self.camera = placed && PerkAllowances::parse(r).is_ok_and(|perks| perks.is_allowed(CAMERA_PERK));
             return;
         }
         let Ok(result) = parse_guest_room_result(r) else { return };
@@ -311,6 +323,7 @@ impl Module<Client> for RoomTools {
             window.enable(FORWARD, self.buttons.forward);
             window.enable(LIST, self.buttons.list);
             window.show(ACHIEVEMENTS, self.achievements);
+            window.show(CAMERA, self.camera);
             window.show(LIKE, self.like);
             window.enable(LIKE, !self.liked);
         }

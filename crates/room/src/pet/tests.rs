@@ -33,6 +33,7 @@ fn library() -> Library {
         assets.insert(name.into(), frame(x, palette));
     }
     let palette = |id: &str| Palette {
+        source: Box::default(),
         id: id.into(),
         colors: vec![0; 256].into_boxed_slice(),
         primary: 0,
@@ -44,6 +45,7 @@ fn library() -> Library {
     };
     Library {
         name: "pet".into(),
+        borrowed: Default::default(),
         assets,
         sheet: None,
         furni: FurniModel::from_json(serde_json::from_str(MODEL).unwrap()),

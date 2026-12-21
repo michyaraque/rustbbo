@@ -21,7 +21,7 @@ use ui::layout::localize;
 use self::feedback::Feedback;
 use self::flow::{BackStep, Container, ReportKind};
 use self::registry::{ChatRegistry, MessageRegistry, UserRegistry};
-use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, Submission, Unlawful, topic_named};
+use self::report::{MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, ReportedPhoto, Submission, Unlawful, topic_named};
 use self::view::{Click, Templates, UserData};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::session::notification::HelpRequest;
@@ -201,12 +201,12 @@ impl Help {
             ReportKind::Room => {
                 view::set_user_data(&mut dialog.window, UserData { kind: ReportKind::Room, name: &self.report.room_name, avatar: false });
             }
-            kind @ (ReportKind::Default | ReportKind::InstantMessage) if self.report.user_id > 0 => {
+            kind @ (ReportKind::Default | ReportKind::InstantMessage | ReportKind::Photo) if self.report.user_id > 0 => {
                 let entry = self.users.get(self.report.user_id);
                 let name = entry.map_or(self.report.user_name.clone(), |e| e.name.clone());
                 view::set_user_data(&mut dialog.window, UserData { kind, name: &name, avatar: entry.is_some() });
             }
-            ReportKind::Default | ReportKind::InstantMessage => {}
+            ReportKind::Default | ReportKind::InstantMessage | ReportKind::Photo => {}
         }
     }
 
@@ -241,6 +241,20 @@ impl Help {
         self.populate_room_report(ctx);
     }
 
+    fn report_photo(&mut self, ctx: &mut Ctx, user: (i32, &str), photo: ReportedPhoto) {
+        self.report.room_id = ctx.state.room.as_ref().map_or(-1, |room| room.room_id);
+        self.report.user_id = user.0;
+        self.report.user_name = user.1.to_string();
+        self.report.photo = photo;
+        self.report.kind = ReportKind::Photo;
+        self.open(ctx);
+        if let Some(d) = self.dialog.as_mut() {
+            d.window.show("change_user", false);
+        }
+        self.show(ctx, Container::Reason);
+        self.populate_reasons(ctx);
+    }
+
     fn submit(&mut self, ctx: &mut Ctx, from_button: bool) {
         if self.report.message.is_empty() || self.report.topic.is_none() {
             return;
@@ -256,6 +270,7 @@ impl Help {
             Some(Submission::Call(call)) => ctx.post(&call),
             Some(Submission::InstantMessages(call)) => ctx.post(&call),
             Some(Submission::ChatReview(review)) => ctx.post(&review),
+            Some(Submission::Photo(call)) => ctx.post(&call),
             None => {}
         }
     }
@@ -528,6 +543,10 @@ impl Module<Client> for Help {
             Event::Help(HelpRequest::Toggle) => self.toggle(ctx),
             Event::Help(HelpRequest::ReportUser { user_id }) => self.report_user(ctx, *user_id),
             Event::Help(HelpRequest::ReportInstantMessages { user_id }) => self.report_instant_messages(ctx, *user_id),
+            Event::Help(HelpRequest::ReportPhoto { user_id, user_name, extra_data_id, room_object_id }) => {
+                let photo = ReportedPhoto { extra_data_id: extra_data_id.clone(), room_object_id: *room_object_id };
+                self.report_photo(ctx, (*user_id, user_name), photo);
+            }
             Event::Help(HelpRequest::ReportRoom { room_id, name }) => self.report_room(ctx, *room_id, name.clone()),
             Event::RoomLeft => self.entered = None,
             &Event::Hover { x, y } => {

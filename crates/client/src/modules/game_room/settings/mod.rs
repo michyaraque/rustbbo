@@ -11,7 +11,7 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    NavigatorSettings, RoomEntryInfo, RoomSettingsData, RoomSettingsSaveError, RoomUser, RoomUsers, parse_flat_categories,
+    NavigatorSettings, PerkAllowances, RoomEntryInfo, RoomSettingsData, RoomSettingsSaveError, RoomUser, RoomUsers, parse_flat_categories,
     parse_guest_room_result,
 };
 use proto::wire::Reader;
@@ -22,6 +22,7 @@ use self::info::InfoView;
 use self::room::Navigation;
 use self::save::Field;
 use self::editor::{Editor, FILTER};
+use crate::imaging::room_thumbnail::CAMERA_PERK;
 use crate::windows::dropdown::DropPopup;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::windows::WindowPainter;
@@ -55,6 +56,7 @@ pub struct RoomSettings {
     focused: Option<Focused>,
     drag: Option<(ui::window::WindowId, i32, i32)>,
     typed: Option<(Focused, String)>,
+    thumbnails: bool,
 }
 
 impl ModuleDef<Client> for RoomSettings {
@@ -82,6 +84,7 @@ impl ModuleDef<Client> for RoomSettings {
             "FlatControllerRemoved",
             "BannedUsersFromRoom",
             "UserUnbannedFromRoom",
+            "PerkAllowances",
         ])
         .layer(121);
 }
@@ -114,6 +117,7 @@ impl Module<Client> for RoomSettings {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "UserObject" => ctx.send("GetUserFlatCats", |_| {}),
+            "PerkAllowances" => self.thumbnails = PerkAllowances::parse(r).is_ok_and(|perks| perks.is_allowed(CAMERA_PERK)),
             "UserFlatCats" => self.nav.categories = parse_flat_categories(r).unwrap_or_default(),
             "NavigatorSettings" => {
                 if let Ok(s) = NavigatorSettings::parse(r) {
