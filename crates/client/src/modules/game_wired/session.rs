@@ -178,6 +178,7 @@ impl Wired {
 
     fn send(&mut self, ctx: &mut Ctx, mode: UpdateMode, target: Option<i32>) {
         let Some(editor) = self.editor.as_mut() else { return };
+        editor.refresh_sources();
         editor.finalize(&mut ctx.state.wired_variable_history);
         let mut update = match editor.update() {
             Ok(update) => update,

@@ -22,7 +22,7 @@ macro_rules! selector_filter {
 
         impl Logic for $name {
             fn build(form: &mut Form) -> Self {
-                let (value, block) = value_section(form, Some("setfilter"), (1, 1000), false);
+                let (value, block) = value_section(form, Some("setfilter"), (1, 1000), false, (0, 0));
                 form.blocks.push(block);
                 Self { value }
             }
@@ -167,7 +167,7 @@ macro_rules! chest_amount {
         impl Logic for $name {
             fn build(form: &mut Form) -> Self {
                 let comparison = comparison(form);
-                let (amount, block) = value_section(form, Some("chest_compare_amount"), (0, 1_000_000), false);
+                let (amount, block) = value_section(form, Some("chest_compare_amount"), (0, 1_000_000), false, (1, 0));
                 form.blocks.extend([section(p("comparison_selection"), Block::Control(comparison)), block]);
                 Self { comparison, amount }
             }
@@ -214,7 +214,7 @@ pub struct GiveFromChest {
 impl GiveFromChest {
     fn build_base(form: &mut Form) -> (Self, [Block; 3]) {
         let mode = radio(form, &[(0, p("rewarding_mode.0")), (1, p("rewarding_mode.1"))], 1);
-        let (amount, amount_block) = value_section(form, Some("amount_to_give"), (1, i32::MAX), false);
+        let (amount, amount_block) = value_section(form, Some("amount_to_give"), (1, i32::MAX), false, (1, 1));
         let mut area = TextInput::new(REWARD_TEXT_LENGTH);
         area.area = Some(REWARD_TEXT_HEIGHT);
         area.tooltip = Some("wiredfurni.reward_contract.reward_popup.text.tooltip".into());

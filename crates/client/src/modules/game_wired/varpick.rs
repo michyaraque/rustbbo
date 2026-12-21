@@ -418,7 +418,7 @@ impl VariablePicker {
             self.popup = Some(window);
             self.rebuild_popup(texts);
             if let Some(p) = self.popup.as_mut() {
-                let lift = p.rect_of("search_wrapper_expanded").map_or(0, |r| r.y - p.origin.1);
+                let lift = p.root.find("search_wrapper_expanded").map_or(0, |n| n.rect.y);
                 p.origin.1 -= lift;
             }
         }

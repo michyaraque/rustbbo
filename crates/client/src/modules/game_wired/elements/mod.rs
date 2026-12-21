@@ -5,6 +5,8 @@ pub mod leaderboard;
 mod rules;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(super) use tests::def as test_definition;
 
 use proto::messages::{WiredDefinition, WiredKind, WiredVariable};
 

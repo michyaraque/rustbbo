@@ -160,7 +160,7 @@ impl Addon {
         let offset_x = number(MIN_OFFSET_X, MAX_OFFSET_X);
         let altitude = number(i32::MIN, i32::MAX);
         let filter_variable = form.add(Control::Variable(Box::new(VariablePicker::new(&Node::default(), 0).with_illumina_style())));
-        let operand = form.add(Control::Value(Box::new(ValueOrVariable::new(i32::MIN, i32::MAX, PickFilter::Any).with_targets(vec![TARGET_GLOBAL], false))));
+        let operand = form.add(Control::Value(Box::new(ValueOrVariable::new(i32::MIN, i32::MAX, PickFilter::Any).with_targets(vec![TARGET_GLOBAL], false).with_source((0, 0)))));
         let Block::Section(mut operand_section) = section(key("filter.operand"), Block::Control(operand)) else { unreachable!() };
         operand_section.header = false;
         operand_section.splitter = false;

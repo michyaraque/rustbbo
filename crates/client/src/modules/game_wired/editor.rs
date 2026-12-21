@@ -4,8 +4,9 @@ use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredU
 
 use super::style::StyleKind;
 use super::elements::{self, Element, Spec};
-use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
+use super::form::{Block, Caption, Control, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
 use super::highlight::Picks;
+use super::input_sources::{self, has_advanced_sources};
 use super::trax::SoundPack;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
@@ -150,6 +151,7 @@ impl Editor {
             sound_packs: &self.setup.sound_packs,
         };
         self.element.edit_start(&def, context, &mut self.form);
+        self.start_sources();
         let button = if self.spec.kind == WiredKind::Variable && self.setup.menu_enabled {
             self.element.initial_variable_name(&def).filter(|n| !n.is_empty()).map(HeaderButton::VariableMenu)
         } else if (self.spec.kind, self.spec.code) == (WiredKind::Action, WRITE_TO_LOGS) {
@@ -161,6 +163,44 @@ impl Editor {
         };
         if let Some(Block::Header { button: slot, .. }) = self.form.blocks.first_mut() {
             *slot = button;
+        }
+    }
+
+    fn start_sources(&mut self) {
+        for control in &mut self.form.controls {
+            if let Control::Value(value) = control {
+                let target = value.target();
+                if let Some(source) = value.source.as_mut() {
+                    source.start(target);
+                }
+            }
+        }
+        self.refresh_sources();
+    }
+
+    pub fn refresh_sources(&mut self) {
+        if !has_advanced_sources(&self.def) {
+            return;
+        }
+        let picks = input_sources::Picks {
+            first: self.picks.len(),
+            second: self.picks2.len(),
+            counted: self.dual || self.hide_pick_furni_instructions(),
+        };
+        for control in &mut self.form.controls {
+            if let Control::Value(value) = control {
+                let target = value.target();
+                if let Some(source) = value.source.as_mut() {
+                    source.retarget(&mut self.def, target);
+                    source.refresh(&mut self.def, picks);
+                }
+            }
+        }
+    }
+
+    pub fn step_source(&mut self, id: ControlId, forward: bool) {
+        if let Some(source) = self.form.value(id).and_then(|v| v.source.as_ref()) {
+            source.step(&mut self.def, forward);
         }
     }
 

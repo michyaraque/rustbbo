@@ -77,7 +77,7 @@ impl Condition {
         let mode = dropdown(form, modes.iter().map(|&(id, k)| (id, Caption::key(format!("wiredfurni.predicate.{k}")))).collect());
         let comparison = dropdown(form, COMPARISONS.iter().map(|&(id, c)| (id, Caption::Raw(c.into()))).collect());
         let targets = targets_for(sources::FURNI);
-        let value = ValueOrVariable::new(i32::MIN, i32::MAX, PickFilter::NoExecutionContext).with_targets(targets.clone(), false);
+        let value = ValueOrVariable::new(i32::MIN, i32::MAX, PickFilter::NoExecutionContext).with_targets(targets.clone(), false).with_source((claimed + 1, claimed + 1));
         let value = form.add(Control::Value(Box::new(value)));
         let ok = form.add(Control::Button(Caption::key("generic.ok")));
         let Block::Section(mut choose) = section(

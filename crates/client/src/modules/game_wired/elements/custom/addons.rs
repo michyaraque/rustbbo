@@ -63,7 +63,7 @@ pub struct JumpStrength {
 
 impl Logic for JumpStrength {
     fn build(form: &mut Form) -> Self {
-        let (value, block) = value_section(form, Some("jump_strength"), (-1000, 1000), false);
+        let (value, block) = value_section(form, Some("jump_strength"), (-1000, 1000), false, (0, 0));
         form.blocks.push(block);
         Self { value }
     }

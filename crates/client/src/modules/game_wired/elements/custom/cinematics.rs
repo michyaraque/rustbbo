@@ -265,8 +265,8 @@ impl CinematicDarkness {
 impl Logic for CinematicDarkness {
     fn build(form: &mut Form) -> Self {
         let action = darkness(form, "action", &[0, 1]);
-        let (amount, amount_block) = value_section(form, Some("darkness.amount"), (0, 100), false);
-        let (radius, radius_block) = value_section(form, Some("darkness.radius"), (1, 25), false);
+        let (amount, amount_block) = value_section(form, Some("darkness.amount"), (0, 100), false, (0, 1));
+        let (radius, radius_block) = value_section(form, Some("darkness.radius"), (1, 25), false, (1, 2));
         let shape = darkness(form, "shape", &[0, 1, 2, 3]);
         let edge = darkness(form, "edge", &[0, 1, 2]);
         let transition = darkness(form, "transition", &[0, 1]);
@@ -522,7 +522,7 @@ impl Logic for CinematicSpeech {
         operations.show_more = Some(p("variables.operation.advanced"));
         operations.reinit(super::variables::operations(), -1);
         let operation = form.add(Control::Dropdown(operations));
-        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), false);
+        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), false, (1, 2));
         let when = form.add(Control::Checks(Checks::new(COMPLETIONS.iter().enumerate().map(|(i, k)| (i as i32, p(&format!("cinematic.speech.completion.{k}")))).collect())));
         let soft = form.metrics().soft_text_color;
         let completion = vertical(vec![

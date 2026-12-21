@@ -285,6 +285,7 @@ const BOXES: &[WiredBox] = &[
 ];
 
 const PLAY_TRAX_SOUND: i32 = 85;
+const CHANGE_VARIABLE: i32 = 41;
 const RECEIVE_UI_INPUT: i32 = 33;
 const UI_INPUT_PATHS: [&str; 7] =
     ["keyboard.key_q", "keyboard.key_space", "keyboard.key_left", "warning.primary", "warning.secondary", "warning.close", "cutscene.demo.1"];
@@ -295,7 +296,15 @@ pub struct DemoWired {
 }
 
 fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
-    let input_sources = if b.picks {
+    let advanced = b.code == CHANGE_VARIABLE && matches!(b.specifics, Specifics::Action { .. });
+    let input_sources = if advanced {
+        InputSources {
+            allowed_furni: vec![vec![0, 200, 201], vec![0, 200, 201]],
+            allowed_users: vec![vec![0, 200, 201], vec![0, 200, 201]],
+            default_furni: vec![0, 0],
+            default_users: vec![0, 0],
+        }
+    } else if b.picks {
         InputSources {
             allowed_furni: vec![vec![FURNI_SOURCE_FURNI_PICKS_1]],
             default_furni: vec![FURNI_SOURCE_FURNI_PICKS_1],
@@ -314,10 +323,10 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         int_params: b.ints.to_vec(),
         variable_ids: b.variables.iter().map(|v| v.to_string()).collect(),
         furni_sources: input_sources.default_furni.clone(),
-        user_sources: Vec::new(),
+        user_sources: input_sources.default_users.clone(),
         code: b.code,
         specifics: b.specifics,
-        advanced_mode: false,
+        advanced_mode: advanced,
         input_sources,
         allow_wall_furni: false,
         context: WiredContext {

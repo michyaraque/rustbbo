@@ -52,7 +52,7 @@ impl Logic for PlayTraxSound {
         let pack = first_pack();
         let icon = form.add(Control::PackIcon(pack));
         let pick_pack = form.add(Control::Button(p("trax_sound.pick_pack")));
-        let (sample, sample_block) = value_section(form, None, (1, sound::trax::packs::SAMPLES_PER_PACK), false);
+        let (sample, sample_block) = value_section(form, None, (1, sound::trax::packs::SAMPLES_PER_PACK), false, (1, 1));
         let pad = form.add(Control::Samples(SamplePad::new(pack)));
         let use_sample = form.add(Control::Button(p("trax_sound.use_sample")));
         let grid = form.add(Control::Packs(PackGrid::default()));

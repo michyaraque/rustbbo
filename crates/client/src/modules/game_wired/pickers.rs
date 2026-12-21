@@ -146,6 +146,15 @@ impl Wired {
             self.dirty = true;
             return true;
         }
+        if let Some(hit @ (Hit::Left(owner) | Hit::Right(owner))) = self.header_hit(x, y)
+            && owner == id
+        {
+            if let Some(editor) = self.editor.as_mut().filter(|e| e.form.value(id).is_some_and(|v| !v.reference_on_target())) {
+                editor.step_source(id, matches!(hit, Hit::Right(_)));
+                self.dirty = true;
+            }
+            return true;
+        }
         let texts = texts(ctx);
         let Some(p) = self.popup_picker() else { return false };
         let events = p.click_popup(x, y, &texts);

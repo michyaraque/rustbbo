@@ -35,8 +35,8 @@ pub(super) fn comparison(form: &mut Form) -> ControlId {
     radio(form, &options, COMPARISONS.len())
 }
 
-pub(super) fn value_section(form: &mut Form, title: Option<&str>, range: (i32, i32), same_holder: bool) -> (ControlId, Block) {
-    let value = ValueOrVariable::new(range.0, range.1, PickFilter::Any).with_targets(Vec::new(), same_holder);
+pub(super) fn value_section(form: &mut Form, title: Option<&str>, range: (i32, i32), same_holder: bool, source: (usize, usize)) -> (ControlId, Block) {
+    let value = ValueOrVariable::new(range.0, range.1, PickFilter::Any).with_targets(Vec::new(), same_holder).with_source(source);
     let id = form.add(Control::Value(Box::new(value)));
     let block = match title {
         Some(t) => section(p(t), Block::Control(id)),
@@ -196,7 +196,7 @@ impl Logic for VariableValue {
     fn build(form: &mut Form) -> Self {
         let selection = TargetedPicker::build(form, PickFilter::HasValue, &GLOBAL_AND_CONTEXT);
         let comparison = comparison(form);
-        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), true);
+        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), true, (1, 1));
         form.blocks.extend([section(p("comparison_selection"), Block::Control(comparison)), value_block]);
         Self { selection, comparison, value }
     }
@@ -276,7 +276,7 @@ impl Logic for ChangeVariable {
         dropdown.show_more = Some(p("variables.operation.advanced"));
         dropdown.reinit(operations(), -1);
         let operation = form.add(Control::Dropdown(dropdown));
-        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), true);
+        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), true, (1, 1));
         form.blocks.extend([section(p("variables.operation"), Block::Control(operation)), value_block]);
         Self { selection, operation, value }
     }
@@ -347,7 +347,7 @@ impl Logic for GiveVariable {
         let overwrite = form.add(Control::Checks(Checks::new(vec![(0, p("variables.value_settings.override_existing"))])));
         let filter = PickFilter::Creatable { held: Vec::new(), persisted_only: false };
         let (selection, block) = TargetedPicker::build_with(form, filter, &CONTEXT_ONLY, p("variables.variable_selection"), Some(overwrite));
-        let (value, value_block) = value_section(form, Some("variables.value_settings.initial_value"), (i32::MIN, i32::MAX), true);
+        let (value, value_block) = value_section(form, Some("variables.value_settings.initial_value"), (i32::MIN, i32::MAX), true, (1, 1));
         form.blocks.extend([block, value_block]);
         Self { selection, overwrite, value }
     }
@@ -418,7 +418,7 @@ impl Logic for VariableAge {
         let selection = TargetedPicker::build(form, PickFilter::ReadsTime, &GLOBAL_AND_CONTEXT);
         let compare_value = radio(form, &[(0, p("variables.compare_value.0")), (1, p("variables.compare_value.1"))], 2);
         let comparison = radio(form, &[(0, p("comparison.0")), (2, p("comparison.2"))], 2);
-        let (value, value_block) = value_section(form, None, (i32::MIN, i32::MAX), false);
+        let (value, value_block) = value_section(form, None, (i32::MIN, i32::MAX), false, (1, 1));
         let mut unit = Dropdown::new(DropdownWidth::Fixed(TIME_UNIT_WIDTH));
         unit.reinit((0..8).map(|i| DropdownOption::new(i, p(&format!("variables.duration.{i}")))).collect(), 0);
         let unit = form.add(Control::Dropdown(unit));
@@ -493,7 +493,7 @@ impl VariableFilter {
     fn build_for(form: &mut Form, target: i32) -> Self {
         let picker = picker(form);
         let sort = form.add(Control::Dropdown(Dropdown::new(DropdownWidth::Flexible)));
-        let (value, value_block) = value_section(form, Some("setfilter"), (1, 1000), false);
+        let (value, value_block) = value_section(form, Some("setfilter"), (1, 1000), false, (0, 0));
         form.blocks.extend([
             section(Caption::key(VARIABLE_SELECTION), Block::Control(picker)),
             section(p("variables.sort_by"), Block::Control(sort)),
@@ -574,7 +574,7 @@ impl WithVariable {
         let picker = picker(form);
         let by_value = form.add(Control::Checks(Checks::new(vec![(0, p("variables.value_settings.select_by_value"))])));
         let comparison = comparison(form);
-        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), true);
+        let (value, value_block) = value_section(form, Some("variables.reference_value"), (i32::MIN, i32::MAX), true, (0, 0));
         form.blocks.extend([
             section(p("variables.variable_selection"), Block::Control(picker)),
             section(p("choose_type"), Block::Control(by_value)),

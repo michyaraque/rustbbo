@@ -107,7 +107,7 @@ impl Logic for ProgressAchievement {
     fn build(form: &mut Form) -> Self {
         let achievement = form.add(Control::Dropdown(Dropdown::new(DropdownWidth::Flexible)));
         let mode = super::radio(form, &[(1, p("progress_achievement.mode.1")), (0, p("progress_achievement.mode.0"))], 1);
-        let (score, score_block) = value_section(form, Some("progress_achievement.score"), (0, i32::MAX), false);
+        let (score, score_block) = value_section(form, Some("progress_achievement.score"), (0, i32::MAX), false, (0, 1));
         form.blocks.extend([
             section(p("progress_achievement.name"), Block::Control(achievement)),
             section(p("progress_achievement.mode"), Block::Control(mode)),
@@ -172,7 +172,7 @@ impl Logic for ProgressRewardTrack {
         let (track, track_row) = named_input(form, "wiredfurni.params.reward_track.track_id");
         let (task, task_row) = named_input(form, "wiredfurni.params.reward_track.task_id");
         let add = form.add(Control::Checks(Checks::new(vec![(0, p("reward_track.add_to_existing_score"))])));
-        let (score, score_block) = value_section(form, Some("reward_track.score"), (1, i32::MAX), false);
+        let (score, score_block) = value_section(form, Some("reward_track.score"), (1, i32::MAX), false, (0, 1));
         form.blocks.extend([
             section(p("reward_track.progress.ids"), Block::List(List::vertical(vec![track_row, task_row]))),
             section(p("reward_track.progress.mode"), Block::Control(add)),

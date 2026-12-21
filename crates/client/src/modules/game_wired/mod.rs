@@ -10,6 +10,7 @@ mod frame_menu;
 mod glow;
 mod hierarchy;
 mod highlight;
+mod input_sources;
 mod hit;
 mod input;
 mod layout;
@@ -475,6 +476,11 @@ impl Wired {
 impl Module<Client> for Wired {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.serve_requests(ctx);
+        if self.dirty
+            && let Some(editor) = self.editor.as_mut()
+        {
+            editor.refresh_sources();
+        }
         self.sync_leaderboard_edit(ctx);
         if self.dirty {
             highlight::apply(self.editor.as_ref().map(Editor::picks).as_ref(), &mut ctx.state.furni_filters);

@@ -1,6 +1,7 @@
 use proto::messages::WiredVariable;
 use ui::layout::Node;
 
+use super::input_sources::MergedSource;
 use super::sources::{self, SourceTypes};
 use crate::modules::game_wired::variables::NO_VARIABLE_ID;
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
@@ -36,6 +37,7 @@ pub struct Init<'a> {
 pub struct ValueOrVariable {
     pub picker: VariablePicker,
     pub targets: SourceTypes,
+    pub source: Option<MergedSource>,
     filter: PickFilter,
     min: i32,
     max: i32,
@@ -61,6 +63,7 @@ impl ValueOrVariable {
         Self {
             picker: VariablePicker::new(&Node::default(), 0).with_illumina_style(),
             targets: SourceTypes::default(),
+            source: None,
             filter: PickFilter::Valued(Box::new(filter)),
             min,
             max,
@@ -89,6 +92,11 @@ impl ValueOrVariable {
     pub fn with_targets(mut self, configured: Vec<i32>, same_holder: bool) -> Self {
         self.configured = configured;
         self.same_holder_supported = same_holder;
+        self
+    }
+
+    pub fn with_source(mut self, (furni, users): (usize, usize)) -> Self {
+        self.source = Some(MergedSource::new(furni, users));
         self
     }
 

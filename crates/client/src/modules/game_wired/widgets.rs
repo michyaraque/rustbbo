@@ -4,6 +4,7 @@ use ui::skin::{Rect, State};
 use super::controls::{Invalid, NumberInput, SliderBar};
 use super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
 use super::hit::Hit;
+use super::input_sources::SourceView;
 use super::layout::{AVATAR_VIEW, Env, Layouter, at, container, row, stack};
 use super::layout::IconGlow;
 use super::palette::{BORDER, CELL_SIZE, Palette, SELECTED_BORDER, SELECTED_INNER};
@@ -26,6 +27,7 @@ fn multiply(a: u32, b: u32) -> u32 {
 const VALUE_ICON_WIDTH: i32 = 19;
 const VALUE_ICONS_WIDTH: i32 = 40;
 const VARIABLE_ICON: &str = "icon_variable_reference_png";
+const SOURCE_TITLE: &str = "wiredfurni.params.sources.merged.title.variables";
 const TARGET_TITLE: &str = "wiredfurni.params.variables.reference_value.target";
 const SAME_HOLDER_KEY: &str = "wiredfurni.params.variables.reference_value.same_holder";
 pub const SAME_HOLDER: i32 = 0;
@@ -446,7 +448,9 @@ impl<'a, E: Env> Layouter<'a, E> {
 
     fn popup_header(&mut self, id: ControlId, value: &ValueOrVariable, e: i32) -> Option<Node> {
         let mut items = Vec::new();
-        if value.targets.options.len() > 1 {
+        if let Some(view) = value.source.as_ref().and_then(|s| s.view.as_ref()) {
+            items.extend(self.source_section(id, value, view, e));
+        } else if value.targets.options.len() > 1 {
             let selector = self.source_types(id, &value.targets, Hit::Source);
             let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) };
             let caption = self.localize(&Caption::key(TARGET_TITLE));
@@ -479,6 +483,54 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         let h = stack(&mut items, self.style.m.generic_vertical_spacing);
         Some(container(e, h, items))
+    }
+
+    fn source_section(&mut self, id: ControlId, value: &ValueOrVariable, view: &SourceView, e: i32) -> [Node; 2] {
+        let m = self.style.m;
+        let width = e - 2 * m.generic_horizontal_spacing;
+        let inner = width - 2 * m.section_left_right_margin;
+        let selector = (value.targets.options.len() > 1).then(|| self.source_types(id, &value.targets, Hit::Source));
+        let selector_width = selector.as_ref().map_or(0, |s| s.rect.w);
+        let title = Text { bold: true, ..Text::multiline(Caption::Raw(String::new())) }.colored(m.soft_text_color);
+        let caption = self.localize(&Caption::key(SOURCE_TITLE));
+        let mut header = vec![self.text(&title, &caption, inner - selector_width - m.generic_horizontal_spacing)];
+        header.extend(selector.map(|s| at(s, inner - selector_width, 0)));
+        let header_height = header.iter().map(|n| n.rect.h).max().unwrap_or(0);
+        let mut content = vec![container(inner, header_height, header), self.source_control(id, view, inner)];
+        let content_height = stack(&mut content, m.section_spacing);
+        let mut section = container(width, content_height, vec![at(container(inner, content_height, content), m.section_left_right_margin, 0)]);
+        if value.reference_on_target() {
+            crate::windows::disable_section(&mut section, true);
+        }
+        let padded = at(section, m.generic_horizontal_spacing, m.generic_vertical_spacing);
+        let mut splitter = self.style.splitter();
+        splitter.resize(e, splitter.rect.h);
+        [container(e, content_height + m.generic_vertical_spacing, vec![padded]), splitter]
+    }
+
+    fn source_control(&mut self, id: ControlId, view: &SourceView, e: i32) -> Node {
+        let m = self.style.m;
+        let height = m.input_source_min_height;
+        let inner = e - 2 * m.lr_container_margin;
+        let mut left = self.style.icon_button("left");
+        left.name = Hit::Left(id).name().into();
+        let mut right = self.style.icon_button("right");
+        right.name = Hit::Right(id).name().into();
+        let width = (inner - left.rect.w - right.rect.w - 2 * m.lr_container_spacing).max(0);
+        let caption = self.localize(&view.caption);
+        let mut text = self.text(&Text::multiline(Caption::Raw(String::new())), &caption, width);
+        text.vars.insert("auto_size".into(), "center".into());
+        text.rect.y = (height - text.rect.h) / 2;
+        for button in [&mut left, &mut right] {
+            button.rect.y = (height - button.rect.h) / 2;
+            if view.fixed {
+                crate::windows::disable_section(button, true);
+            }
+        }
+        let mut items = vec![left, container(width, height, vec![text]), right];
+        row(&mut items, m.lr_container_spacing);
+        let list = at(container(inner, height, items), m.lr_container_margin, m.lr_container_top_bottom_padding);
+        container(e, height + 2 * m.lr_container_top_bottom_padding, vec![list])
     }
 
     fn dropdown(&mut self, id: ControlId, dropdown: &Dropdown, e: i32) -> Node {
