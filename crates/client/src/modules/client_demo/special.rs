@@ -9,6 +9,7 @@ pub enum Stuff {
     Strings(&'static [&'static str]),
     Ints(&'static [i32]),
     Map(Vec<(String, String)>),
+    Crackable { hits: i32, target: i32 },
     HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
 
@@ -36,6 +37,9 @@ impl Stuff {
                     w.str(key).str(value);
                 }
             }
+            Self::Crackable { hits, target } => {
+                w.int(7).str(state).int(*hits).int(*target);
+            }
             Self::HighScore { score_type, clear_type, entries } => {
                 w.int(6).str(state).int(*score_type).int(*clear_type).int(entries.len() as i32);
                 for (score, users) in entries.iter() {
@@ -49,7 +53,7 @@ impl Stuff {
     }
 
     pub fn keeps_its_data_on_use(&self) -> bool {
-        matches!(self, Self::HighScore { .. })
+        matches!(self, Self::HighScore { .. } | Self::Crackable { .. })
     }
 }
 

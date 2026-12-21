@@ -61,6 +61,7 @@ pub(super) struct Furni {
     pub(super) lay: bool,
     pub(super) stand: bool,
     pub(super) height: f64,
+    pub(super) extra: i32,
     pub(super) stuff: super::special::Stuff,
 }
 
@@ -79,6 +80,7 @@ impl Furni {
             lay: f.canlayon,
             stand: f.canstandon,
             height: f.height,
+            extra: 0,
             stuff: super::special::Stuff::Legacy,
         }
     }
@@ -120,6 +122,7 @@ pub struct DemoRoom {
     sign: Option<i32>,
     rollers: super::rollers::DemoRollers,
     pub(super) chests: super::chests::DemoChests,
+    pub(super) presents: super::presents::DemoPresents,
 }
 
 impl Grid for DemoRoom {
@@ -181,6 +184,7 @@ impl DemoRoom {
             sign: None,
             rollers: Default::default(),
             chests: Default::default(),
+            presents: Default::default(),
         };
         room.chests = super::chests::DemoChests::new(furnidata, &mut room);
         room
@@ -443,7 +447,7 @@ impl DemoRoom {
     }
 
     pub(super) fn object(w: &mut Writer, i: usize, f: &Furni) {
-        w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(0);
+        w.int(1000 + i as i32).int(f.type_id).int(f.x).int(f.y).int(f.dir).str(&f.z.to_string()).str(&f.height.to_string()).int(f.extra);
         f.stuff.write(w, &f.state);
         w.int(-1).int(2).int(1);
     }
@@ -454,6 +458,10 @@ impl DemoRoom {
 
     pub(super) fn find(&self, type_id: i32) -> Option<i32> {
         self.furni.iter().position(|f| f.type_id == type_id).map(|i| 1000 + i as i32)
+    }
+
+    pub(super) fn position(&self, id: i32) -> Option<(i32, i32)> {
+        self.furni.get(Self::index(id)).map(|f| (f.x, f.y))
     }
 
     pub(super) fn stuff_mut(&mut self, id: i32) -> Option<&mut super::special::Stuff> {

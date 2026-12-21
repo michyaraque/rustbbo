@@ -1,0 +1,57 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" title="${mysterybox.reward.text}">
+  <ui-itemlist class="skin-100 itemlist1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="4">
+    <label class="skin-100 label1" params="relative_horizontal_scale_center use_parent_graphic_context">${mysterybox.reward.title}</label>
+    <div id="bitmap_container" class="skin-100" params="relative_horizontal_scale_center use_parent_graphic_context">
+      <img src="${image.library.url}Quests/ach_receive_star.png" class="skin-100 static-bitmap1" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" fit_size_to_contents="true"/>
+      <canvas id="reward_image" class="skin-100" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <button id="close_button" class="skin-100" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${mysterybox.reward.close}</button>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 430px;
+  height: 234px;
+}
+
+.itemlist1 {
+  top: 8px;
+  width: 428px;
+  height: 185px;
+}
+
+.label1 {
+  left: 150px;
+  width: 128px;
+  height: 16px;
+}
+
+#bitmap_container {
+  left: 160px;
+  top: 20px;
+  width: 109px;
+  height: 109px;
+  min-width: 109px;
+  min-height: 109px;
+}
+
+.static-bitmap1 {
+  width: 109px;
+  height: 109px;
+}
+
+#reward_image {
+  left: 54px;
+  top: 54px;
+  width: 1px;
+  height: 1px;
+}
+
+#close_button {
+  left: 127px;
+  top: 133px;
+  width: 175px;
+  height: 52px;
+}
+</style>

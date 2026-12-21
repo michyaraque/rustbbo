@@ -1,4 +1,5 @@
 mod animation;
+mod particles;
 mod pet;
 mod visualization;
 
@@ -6,6 +7,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 pub use animation::{Animation, AnimationLayer, DirectionalOffset, Frame, Sequence, TRANSITION_FROM, TRANSITION_TO};
+pub use particles::{EmissionShape, Emitter, ParticleKind, ParticleSystem};
 pub use pet::{ANIMATION_NOT_DEFINED, PetPostures, layer_id_for_tag};
 pub use visualization::Visualization;
 
@@ -86,6 +88,8 @@ pub struct FurniModel {
     pub directions: Vec<u16>,
     pub sizes: Vec<SizeData>,
     pub sound_sample: Option<SoundSample>,
+    pub credits: Option<i32>,
+    pub particle_systems: Vec<ParticleSystem>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,6 +102,10 @@ fn sound_sample(logic: Option<&Value>) -> Option<SoundSample> {
     let sample = logic?.get("soundSample")?;
     let id = sample.get("id")?.as_f64().filter(|v| v.is_finite())?.trunc() as i32;
     Some(SoundSample { id, no_pitch: sample.get("noPitch").and_then(Value::as_bool) == Some(true) })
+}
+
+fn credits(logic: Option<&Value>) -> Option<i32> {
+    num(logic?.get("credits")).map(|value| value as i32)
 }
 
 fn num(v: Option<&Value>) -> Option<f64> {
@@ -188,6 +196,8 @@ impl FurniModel {
         let vis = json.visualization_type?;
         let visualization = Visualization::parse(&vis);
         let sound_sample = sound_sample(json.logic.as_ref());
+        let credits = credits(json.logic.as_ref());
+        let particle_systems = particles::particle_systems(json.logic.as_ref());
         let model = json.logic.as_ref().and_then(|l| l.get("model"));
         let dims = model.and_then(|m| m.get("dimensions"));
         let dim = |k| dims.and_then(|d| num(d.get(k))).unwrap_or(1.0) as f32;
@@ -209,6 +219,8 @@ impl FurniModel {
             directions,
             sizes,
             sound_sample,
+            credits,
+            particle_systems,
         })
     }
 

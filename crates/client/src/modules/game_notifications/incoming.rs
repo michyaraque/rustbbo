@@ -1,6 +1,6 @@
 use assets::gamedata::Gamedata;
 use proto::messages::{
-    Badge, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, RespectNotification, RoomMessagesPosted,
+    Badge, HotelClosed, MaintenanceStatus, ModerationMessage, NotificationDialog, PetLevelNotification, PetReceived, RespectNotification, RoomMessagesPosted,
     WiredTransactionFail, WiredTransactionSuccess, parse_achievement_level_up, parse_motd,
 };
 use proto::wire::Reader;
@@ -11,7 +11,7 @@ use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
-pub const PACKETS: [&str; 22] = [
+pub const PACKETS: [&str; 24] = [
     "MOTDNotification",
     "Broadcast",
     "NotificationDialog",
@@ -30,6 +30,8 @@ pub const PACKETS: [&str; 22] = [
     "RoomMessageNotification",
     "ActivityPointNotification",
     "PetRespectFailed",
+    "PetReceived",
+    "PetLevelNotification",
     "RoomEntryInfo",
     "OpenConnection",
     "WiredTransactionSuccess",
@@ -124,6 +126,14 @@ impl Incoming<'_> {
                         .icon(NotificationIcon::Badge(badge_url(&b.code)))
                         .link("inventory/open/badges"),
                 )
+            }),
+            "PetReceived" => PetReceived::parse(r).ok().map(|received| {
+                let key = if received.bought_as_gift { "notifications.text.petbought" } else { "notifications.text.petreceived" };
+                Outcome::Notify(Notification::new(self.text(key), NotificationStyle::PetLevel).icon(NotificationIcon::Pet(received.pet.figure)))
+            }),
+            "PetLevelNotification" => PetLevelNotification::parse(r).ok().map(|up| {
+                let text = self.with("notifications.text.petlevel", &[("pet_name", &up.name), ("level", &up.level.to_string())]);
+                Outcome::Notify(Notification::new(text, NotificationStyle::PetLevel).icon(NotificationIcon::Pet(up.figure)))
             }),
             "RespectNotification" => {
                 let Ok(n) = RespectNotification::parse(r) else { return Vec::new() };
@@ -287,7 +297,7 @@ mod tests {
             resources: Default::default(),
             pets: Default::default(),
         };
-        g.texts.extend("notification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled");
+        g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled");
         g.variables.extend("notification.items.enabled=true\nnotification.demo.toast={\"display\":\"BUBBLE\"}");
         g
     }
@@ -321,6 +331,16 @@ mod tests {
             w.int(7).int(9);
         });
         assert!(matches!(&out[1], Outcome::Notify(n) if n.text == "Now 9"));
+    }
+
+    #[test]
+    fn pets_bought_as_gifts_say_so_and_show_the_pet() {
+        let figure = proto::messages::PetFigure { type_id: 1, palette_id: 2, color: "FFFFFF".into(), breed_id: 0, custom_parts: Vec::new() };
+        let pet = proto::messages::PetData { id: 5, name: "Biscuit".into(), figure: figure.clone(), level: 1, rarity_level: 0, room: None };
+        let received = |bought_as_gift| handle("PetReceived", |w| PetReceived { bought_as_gift, pet: pet.clone() }.write(w));
+        let expected = NotificationIcon::Pet(figure);
+        assert!(matches!(&received(true)[0], Outcome::Notify(n) if n.text == "A gift pet" && n.icon == expected));
+        assert!(matches!(&received(false)[0], Outcome::Notify(n) if n.text == "A pet" && n.style == NotificationStyle::PetLevel));
     }
 
     #[test]

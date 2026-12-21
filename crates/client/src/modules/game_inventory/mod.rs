@@ -6,6 +6,7 @@ mod filter;
 mod furni_info;
 mod furni_ui;
 mod model;
+mod owned;
 mod pets;
 mod pets_ui;
 mod selling;
@@ -88,6 +89,7 @@ pub struct Inventory {
     item_index: Option<usize>,
     photos: Thumbnails,
     placement: PlacementSession,
+    single_placement: bool,
     filter: FurniFilter,
     type_ids: Vec<String>,
     furni_text: String,
@@ -388,13 +390,17 @@ impl Inventory {
         if ctx.state.room.is_none() {
             return false;
         }
-        ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall });
+        ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall, extra: item.extra });
         self.placement.begin();
+        self.single_placement = false;
         self.visible = false;
         true
     }
 
     fn placed(&mut self, ctx: &mut Ctx) {
+        if std::mem::take(&mut self.single_placement) {
+            return;
+        }
         let Some(group) = self.groups.get(self.selected) else { return };
         let next = group.next_to_place(self.item_index.unwrap_or(0), |item| self.is_locked(item.ref_id));
         let failed = match next {
@@ -686,7 +692,7 @@ impl Inventory {
     }
 
     fn place_on_wall(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
-        let Some(Placement::Inventory { item, type_id, wall: true }) = ctx.state.placing else { return };
+        let Some(Placement::Inventory { item, type_id, wall: true, .. }) = ctx.state.placing else { return };
         if ctx.state.over_ui(x, y) {
             return;
         }
@@ -808,7 +814,7 @@ impl Inventory {
             let placement = if group.wall { PreviewPlacement::Wall } else { PreviewPlacement::Floor };
             let look = FurniLook { class: &class, state, color };
             let values = (!group.wall).then_some(&group.first().data.values);
-            let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement };
+            let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement, extra: group.first().extra };
             let badge = selected_guild
                 .as_ref()
                 .and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false))
@@ -1030,6 +1036,7 @@ impl Module<Client> for Inventory {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ClientLink(link) => self.link(ctx, link),
+            &Event::PlaceOwnedItem(item) => self.place_owned(ctx, item),
             Event::Toolbar(ToolbarIcon::Inventory) => {
                 match self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id()) {
                     Some(id) if ctx.state.ui.hidden_by_others(id) => ctx.state.ui.activate(id),

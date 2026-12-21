@@ -19,11 +19,13 @@ use crate::widgets::context_menu::anchor::ObjectRect;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
+use crate::modules::game_furni::widget::FurniWidget;
 use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_furni_context_menu";
 const SOUTH_EAST: u8 = 2;
+const MYSTERY_BOX_LOGIC: &str = "furniture_mysterybox";
 const GUILD_LOGIC: &str = "furniture_guild_customized";
 const GUILD_ID_STUFF_INDEX: usize = 1;
 const FORUM_LINK: &str = "groupforum";
@@ -96,16 +98,12 @@ fn guild_action(ctx: &mut Ctx, guild: Guild, click: Click) {
     }
 }
 
-fn owns(state: &State, id: i32) -> bool {
-    let owner = state.furni.floor.get(&id).map(|f| f.object.owner_id);
-    owner.is_some_and(|o| state.me.as_ref().is_some_and(|m| m.id == o))
-}
-
 impl FurniContextMenu {
     fn open_menu(&mut self, ctx: &mut Ctx, id: i32) {
         self.menu = None;
         match actions::logic_of(ctx.state, id) {
             Some(CLOTHING_LOGIC) => {}
+            Some(MYSTERY_BOX_LOGIC) => return self.open_mystery_box_menu(ctx, id),
             Some(GUILD_LOGIC) => return request_guild_info(ctx, id),
             _ => return,
         }
@@ -114,6 +112,16 @@ impl FurniContextMenu {
         let ui = &boot.content.ui;
         let name = boot.gamedata.texts.get(menu::NAME_KEY);
         let mut built = UsableMenu::new(&ui.usable_menu.root, &ui.minimized_menu.root, id, name, now);
+        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        self.menu = Some(built);
+    }
+
+    fn open_mystery_box_menu(&mut self, ctx: &mut Ctx, id: i32) {
+        let now = ctx.time() * 1000.0;
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let ui = &boot.content.ui;
+        let caption = boot.gamedata.texts.get(if actions::is_owner(ctx.state, id) { menu::OPEN_BOX_KEY } else { menu::USE_KEY_KEY }).unwrap_or_default();
+        let mut built = UsableMenu::mystery_box(&ui.mystery_box.menu.root, &ui.minimized_menu.root, id, caption, now);
         crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
@@ -138,7 +146,7 @@ impl FurniContextMenu {
     }
 
     fn open_dialog(&mut self, ctx: &mut Ctx, id: i32) {
-        if !owns(ctx.state, id) {
+        if !actions::is_owner(ctx.state, id) {
             return;
         }
         self.menu = None;
@@ -350,6 +358,7 @@ impl Module<Client> for FurniContextMenu {
                 self.menu = None;
                 self.dialog = None;
             }
+            Event::FurniWidget { widget: FurniWidget::MysteryBox, .. } => self.menu = None,
             Event::ClothingFurniUsed { furni_id } => self.open_dialog(ctx, furni_id),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Press { x, y } => {

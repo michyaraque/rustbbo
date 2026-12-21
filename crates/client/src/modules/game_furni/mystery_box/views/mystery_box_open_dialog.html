@@ -1,0 +1,83 @@
+<ui-window theme="classic" id="title_text" class="absolute skin-100" title="Mystery Box">
+  <img src="${image.library.url}Quests/ach_receive_star.png" class="skin-100 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  <img id="reward_base" src="mysterybox_box_base" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <img id="reward_overlay" src="mysterybox_box_overlay" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <label id="subtitle_text" class="skin-100 il-heading-2" params="use_parent_graphic_context">You have started opening the box.</label>
+  <ui-border class="skin-102 border1" params="relative_horizontal_scale_center use_parent_graphic_context">
+    <img id="needed_base" src="mysterybox_key_base" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <img id="needed_overlay" src="mysterybox_key_overlay" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <label id="waiting_text" class="skin-100" params="relative_vertical_scale_center use_parent_graphic_context">Waiting for the other user to insert the key.</label>
+  </ui-border>
+  <button id="cancel_button" class="skin-101" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">Cancel opening</button>
+</ui-window>
+
+<style>
+#title_text {
+  width: 361px;
+  height: 271px;
+}
+
+.static-bitmap1 {
+  left: 7px;
+  top: 8px;
+  width: 109px;
+  height: 109px;
+}
+
+#reward_base {
+  left: 41px;
+  top: 43px;
+  width: 39px;
+  height: 39px;
+}
+
+#reward_overlay {
+  left: 41px;
+  top: 43px;
+  width: 39px;
+  height: 39px;
+}
+
+#subtitle_text {
+  left: 115px;
+  top: 34px;
+  width: 201px;
+  height: 17px;
+}
+
+.border1 {
+  left: 24px;
+  top: 123px;
+  width: 310px;
+  height: 60px;
+}
+
+#needed_base {
+  left: 14px;
+  top: 11px;
+  width: 39px;
+  height: 39px;
+}
+
+#needed_overlay {
+  left: 14px;
+  top: 11px;
+  width: 39px;
+  height: 39px;
+}
+
+#waiting_text {
+  left: 62px;
+  top: 22px;
+  width: 228px;
+  height: 16px;
+}
+
+#cancel_button {
+  left: 117px;
+  top: 186px;
+  width: 124px;
+  height: 48px;
+  --color: #bbbbbb00;
+}
+</style>

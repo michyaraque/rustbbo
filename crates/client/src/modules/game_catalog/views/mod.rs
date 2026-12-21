@@ -53,5 +53,6 @@ pub const VIEWS: &[View] = framework::views![
     "product_view_widget",
     "purchase_confirmation",
     "purchase_widget",
+    "suggestion_list_item_new",
     "vip_buy_item",
 ];

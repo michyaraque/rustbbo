@@ -7,6 +7,7 @@ pub mod pets;
 use ahash::AHashMap;
 use assets::fetch::Http;
 use assets::gamedata::{Gamedata, Variables};
+use assets::products::Products;
 use avatar::actions::Actions;
 use avatar::animation::Animations;
 use avatar::compose::Inputs;
@@ -250,6 +251,7 @@ pub struct CatalogLayouts {
     pub confirmation: Layout,
     pub gift_wrapping: Layout,
     pub gift_palette_item: Layout,
+    pub gift_suggestion: Layout,
     pub colour_grid: Layout,
     pub colour_cell: Layout,
     pub earnings: Layout,
@@ -427,6 +429,9 @@ pub struct UiContent {
     pub daily_tasks: crate::content::layouts::DailyTaskLayouts,
     pub reward_track: crate::content::layouts::RewardTrackLayouts,
     pub forums: crate::content::layouts::ForumLayouts,
+    pub gifts: crate::content::layouts::GiftLayouts,
+    pub mystery_box: crate::content::layouts::MysteryBoxLayouts,
+    pub crackable_view: Layout,
 }
 
 impl UiContent {
@@ -514,6 +519,7 @@ impl UiContent {
             confirmation: parse(7, "purchase_confirmation")?,
             gift_wrapping: parse(7, "gift_wrapping")?,
             gift_palette_item: parse(7, "gift_palette_item")?,
+            gift_suggestion: parse(7, "suggestion_list_item_new")?,
             colour_grid: parse(7, "colourGridWidget")?,
             colour_cell: parse(7, "color_chooser_cell")?,
             earnings: parse(7, "vault_view_xml")?,
@@ -640,6 +646,9 @@ impl UiContent {
         let daily_tasks = crate::content::layouts::DailyTaskLayouts::load(|name| parse(8, name))?;
         let reward_track = crate::content::layouts::RewardTrackLayouts::load(|name| parse(8, name))?;
         let forums = crate::content::layouts::ForumLayouts::load(|name| parse(3, name))?;
+        let gifts = crate::content::layouts::GiftLayouts::load(|name| parse(1, name))?;
+        let mystery_box = crate::content::layouts::MysteryBoxLayouts::load(|name| parse(1, name))?;
+        let crackable_view = parse(1, "crackable_furni_view")?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
@@ -732,6 +741,9 @@ impl UiContent {
             daily_tasks,
             reward_track,
             forums,
+            gifts,
+            mystery_box,
+            crackable_view,
         })
     }
 
@@ -799,6 +811,7 @@ pub struct ClientContent {
     pub ui: UiContent,
     pub includes: Vec<Include>,
     pub sound: Bundle,
+    pub products: Products,
 }
 
 impl ClientContent {
@@ -818,8 +831,20 @@ impl ClientContent {
             .filter_map(|n| Include::load(http, root, n).map_err(|e| log::warn!("{n}: {e}")).ok())
             .collect();
         let sound = Bundle::load(http, root, crate::modules::game_sound::generic::BUNDLE)?;
-        Ok(Self { room, materials, avatar, chat, ui, includes, sound })
+        let products = load_products(http, gamedata);
+        Ok(Self { room, materials, avatar, chat, ui, includes, sound, products })
     }
+}
+
+const PRODUCT_DATA: &str = "productdata";
+
+fn load_products(http: &Http, gamedata: &Gamedata) -> Products {
+    let Some(url) = gamedata.resources.get(PRODUCT_DATA) else { return Products::default() };
+    let parsed = http.get(url).map_err(|e| e.to_string()).and_then(|json| Products::parse(&json).map_err(|e| e.to_string()));
+    parsed.unwrap_or_else(|e| {
+        log::warn!("product data: {e}");
+        Products::default()
+    })
 }
 
 pub fn load_fonts(http: &Http, root: &str) -> Result<Vec<(FontFace, text::Font)>, String> {

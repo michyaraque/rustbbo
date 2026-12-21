@@ -15,6 +15,7 @@ pub enum Extension {
     ClubPromotion,
     ClubQuests,
     ClubGift,
+    MysteryBox,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

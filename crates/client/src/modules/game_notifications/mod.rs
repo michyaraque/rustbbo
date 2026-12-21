@@ -2,6 +2,7 @@ mod bubble;
 mod config;
 mod dialogs;
 mod incoming;
+mod pet_icon;
 mod stack;
 mod views;
 
@@ -17,10 +18,12 @@ use self::bubble::{Bubble, TEXT_TAG, icon_slot, static_icon};
 use self::config::Config;
 use self::dialogs::{Motd, PopupDialog, closes};
 use self::incoming::{Incoming, Outcome, PACKETS, ROOM_ENTRY};
+use self::pet_icon::PetIcon;
 use self::stack::{Desktop, Stack};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
+use crate::imaging::pet_image::PetImages;
 use crate::session::notification::{Notification, NotificationIcon};
 use crate::windows::{self, WindowPainter};
 
@@ -37,6 +40,7 @@ pub struct Notifications {
     motd: Option<Motd>,
     popups: Vec<PopupDialog>,
     transaction_success_id: i32,
+    pet_images: PetImages,
 }
 
 impl ModuleDef<Client> for Notifications {
@@ -89,6 +93,7 @@ fn build(
         }
         NotificationIcon::Asset(asset) | NotificationIcon::Badge(asset) => icon_slot(&mut root, asset),
         NotificationIcon::Url(url) => static_icon(&mut root, url),
+        NotificationIcon::Pet(_) => pet_icon::name_slot(&mut root),
         NotificationIcon::Style => {}
     }
     let content = localize(&n.text, &texts);
@@ -102,7 +107,13 @@ fn build(
     }
     window.arrange();
     let link = n.link.clone().or_else(|| if from_url { None } else { style.link.clone() });
-    Some(Bubble::new(window, n.style, content, link, view, n.display_ms))
+    let pet = match &n.icon {
+        NotificationIcon::Pet(figure) => Some(PetIcon::new(figure.clone())),
+        _ => None,
+    };
+    let mut bubble = Bubble::new(window, n.style, content, link, view, n.display_ms);
+    bubble.pet = pet;
+    Some(bubble)
 }
 
 fn fit_text(window: &mut Window, ui: &UiContent, text: &mut TextCache) {
@@ -236,7 +247,13 @@ impl Module<Client> for Notifications {
         let state = &mut *ctx.state;
         let screen = state.screen.size();
         for b in &mut self.stack.items {
-            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut b.window, &mut state.ui);
+            if let Some(pet) = b.pet.as_mut() {
+                pet.refresh(state, &mut self.pet_images);
+            }
+            let images = [(pet_icon::SLOT, b.pet.as_ref().map_or(&[][..], PetIcon::image))];
+            WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+                .with_bitmaps(&images)
+                .window(&mut b.window, &mut state.ui);
         }
         if let Some(motd) = self.motd.as_mut() {
             if !motd.placed {

@@ -5,8 +5,8 @@ use ui::window::{Context, Window};
 
 use crate::content::localization::fill;
 use crate::engine::pick::Target;
-use crate::imaging::furni_image::{FurniImages, FurniLook};
-use crate::host::{Ctx, Event, Frame};
+use crate::host::{Ctx, Event, Frame, State};
+use crate::imaging::furni_image::{FurniImages, FurniLook, Wrapped};
 use crate::modules::game_furni::{PhotoIcon, actions};
 use crate::windows::WindowPainter;
 use crate::wired::access::inspect_furni_link;
@@ -31,6 +31,7 @@ const POLICY_CONTROLLER: i32 = 1;
 const POLICY_EVERYBODY: i32 = 2;
 const IMAGE: &str = "image";
 const EXTERNAL_IMAGE: &str = "external_image";
+const ELEMENTS: &str = "infostand_element_list";
 const IMAGE_CONTAINER: &str = "image_container";
 const MAX_IMAGE_WIDTH: i32 = 140;
 const MAX_IMAGE_HEIGHT: i32 = 200;
@@ -44,6 +45,9 @@ const BUTTONS: [&str; 9] =
     ["move", "rotate", "pickup", "save_branding_configuration", "use", "wired_inspect", "label_settings", "recolor", "relink"];
 const FURNI_CHEST: i32 = 24;
 const COINS_CHEST: i32 = 25;
+const CRACKABLE_LOGIC: &str = "furniture_crackable";
+const HITS_TEXT: &str = "infostand.crackable_furni.hits_remaining";
+const HITS: &str = "hits_remaining";
 const HIDDEN: [&str; 14] = [
     "wired_chest_elements",
     "nft_indicator",
@@ -186,6 +190,17 @@ fn show_chest(window: &mut Window, gamedata: &Gamedata, type_id: i32, data: &Stu
     window.caption("chest_item_count", fill(&text, "amount", data.values.get("contents_count").unwrap_or("0")));
 }
 
+fn crackable_hits(state: &State, target: Target) -> Option<(i32, i32)> {
+    let Target::Furni(id) = target else { return None };
+    if actions::logic_of(state, id) != Some(CRACKABLE_LOGIC) {
+        return None;
+    }
+    Some(match state.furni.floor.get(&id)?.object.data.values {
+        StuffValues::Crackable { hits, target } => (hits, target),
+        _ => (0, 0),
+    })
+}
+
 impl FurniStand {
     pub fn open(&mut self, ctx: &mut Ctx, target: Target) {
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -193,7 +208,9 @@ impl FurniStand {
             self.close();
             return;
         };
-        let mut window = Window::new(boot.content.ui.furni_view.root.clone()).in_context(Context::Widgets);
+        let hits = crackable_hits(ctx.state, target);
+        let layout = if hits.is_some() { &boot.content.ui.crackable_view } else { &boot.content.ui.furni_view };
+        let mut window = Window::new(layout.root.clone()).in_context(Context::Widgets);
         for name in HIDDEN {
             window.show(name, false);
         }
@@ -241,6 +258,9 @@ impl FurniStand {
                 window.show("temp_icon", false);
             }
         }
+        if let Some((hits, target)) = hits {
+            window.caption(HITS, fill(&fill(&text(HITS_TEXT), "hits", &hits.to_string()), "target", &target.to_string()));
+        }
         if let Target::Furni(id) = target
             && let Some(furni) = ctx.state.furni.floor.get(&id)
         {
@@ -269,7 +289,7 @@ impl FurniStand {
         let controller = rights.level >= ROOM_CONTROLLER;
         let can_move = controller || data.is_owner || rights.room_owner || rights.any_controller;
         let can_rotate = can_move && !data.wall;
-        let can_use = boot.gamedata.variables.get(USE_BUTTON).is_some_and(|v| matches!(v.as_str(), "1" | "true"))
+        let can_use = hits.is_some() || boot.gamedata.variables.get(USE_BUTTON).is_some_and(|v| matches!(v.as_str(), "1" | "true"))
             && (data.usage_policy == POLICY_EVERYBODY || (data.usage_policy == POLICY_CONTROLLER && controller));
         let pickup = if data.stickie {
             Pickup::None
@@ -375,6 +395,7 @@ impl FurniStand {
 impl FurniStand {
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::PresentOpening { furni_id } if self.target == Some(Target::Furni(furni_id)) => self.close(),
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {
                     w.hover(x as i32, y as i32, false);
@@ -404,7 +425,18 @@ impl FurniStand {
         }
     }
 
+    fn removed(&self, state: &State) -> bool {
+        match self.target {
+            Some(Target::Furni(id)) => !state.furni.floor.contains_key(&id),
+            Some(Target::WallItem(id)) => !state.furni.wall.contains_key(&id),
+            Some(Target::Unit(_)) | None => false,
+        }
+    }
+
     pub fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if self.removed(ctx.state) {
+            self.close();
+        }
         if let Some(Target::Furni(id)) = self.target {
             let code = ctx.state.furni.floor.get(&id).and_then(|f| f.visual.guild()).map(|guild| guild.badge.clone());
             if let Some(code) = code {
@@ -441,6 +473,10 @@ impl FurniStand {
             },
             _ => (None, None, None, None),
         };
+        let gift = match self.target {
+            Some(Target::Furni(id)) => state.furni.floor.get(&id).and_then(|f| f.visual.gift_wrapping()),
+            _ => None,
+        };
         let photo = look.as_ref().is_some_and(|look| look.class.contains(EXTERNAL_IMAGE));
         let icon = state.furni.photo_icon.filter(|icon| photo && self.target == Some(Target::WallItem(icon.item)));
         if let Some(PhotoIcon { tex, .. }) = icon {
@@ -452,16 +488,22 @@ impl FurniStand {
                 window.arrange();
             }
         } else if let Some(look) = look {
-            self.images.oriented_guild(
-                &mut state.assets,
-                &boot.gamedata,
-                look,
-                IMAGE_DIRECTION,
-                values,
-                badge,
-                [0.0, 0.0],
-                &mut self.quads,
-            );
+            match gift {
+                Some(frames) => {
+                    let wrapped = Wrapped { direction: IMAGE_DIRECTION, frames, center: [0.0, 0.0] };
+                    self.images.wrapped(&mut state.assets, &boot.gamedata, look, wrapped, &mut self.quads);
+                }
+                None => self.images.oriented_guild(
+                    &mut state.assets,
+                    &boot.gamedata,
+                    look,
+                    IMAGE_DIRECTION,
+                    values,
+                    badge,
+                    [0.0, 0.0],
+                    &mut self.quads,
+                ),
+            }
             let oversized = self.images.preview_size().is_some_and(|(w, h)| w > MAX_IMAGE_WIDTH || h > MAX_IMAGE_HEIGHT);
             if self.quads.is_empty() || oversized || photo {
                 self.quads.clear();
@@ -503,7 +545,8 @@ fn image_state(data: &StuffData) -> i32 {
 }
 
 fn fit_image(window: &mut Window, height: i32) -> bool {
-    let Some(container) = window.node_mut(IMAGE_CONTAINER) else { return false };
+    let holder = if window.root.find(IMAGE_CONTAINER).is_some() { IMAGE_CONTAINER } else { ELEMENTS };
+    let Some(container) = window.node_mut(holder) else { return false };
     let Some(at) = container.children.iter().position(|c| &*c.name == IMAGE) else { return false };
     let image = &mut container.children[at];
     let wanted = height.min(MAX_IMAGE_HEIGHT).max(image.height_limits.0);

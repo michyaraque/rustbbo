@@ -126,6 +126,15 @@ const TABS: &[TabDef] = &[
                 ..PLAIN
             },
             PageDef {
+                id: 13,
+                name: "gift_shop",
+                title: "Gift Shop",
+                icon: 9,
+                description: "Something small for someone special.",
+                offers: &[("chair_norja*4", 3, 0), ("plant_yukka", 2, 0)],
+                ..PLAIN
+            },
+            PageDef {
                 id: 11,
                 name: "plants",
                 title: "Plants",

@@ -17,6 +17,7 @@ use crate::engine::pick::{Hit, Target};
 use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
+use crate::modules::game_furni::widget::{FurniWidget, OwnedItem};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_settings::Preferences;
 use crate::modules::game_sound::{SoundRequest, SoundStatus};
@@ -134,6 +135,10 @@ pub enum Event {
     OpenFloorPlanEditor,
     StartNameChange,
     ClothingFurniUsed { furni_id: i32 },
+    FurniWidget { furni_id: i32, widget: FurniWidget },
+    PresentOpening { furni_id: i32 },
+    GiveGift { receiver: Option<String> },
+    PlaceOwnedItem(OwnedItem),
     PetUpdateRequested { pet_id: i32 },
     PetTraining { open: bool },
     SendChat(String),
@@ -469,7 +474,7 @@ pub struct PlacingUnit {
 pub enum Placement {
     Move(i32),
     MoveWall(i32),
-    Inventory { item: i32, type_id: i32, wall: bool },
+    Inventory { item: i32, type_id: i32, wall: bool, extra: i32 },
     Pet(i32),
     Bot(i32),
     Builder { offer_id: i32, type_id: i32, wall: bool },
@@ -480,13 +485,14 @@ pub struct Insert {
     pub id: i32,
     pub type_id: i32,
     pub wall: bool,
+    pub extra: i32,
 }
 
 impl Placement {
     pub fn insert(self) -> Option<Insert> {
         match self {
-            Self::Inventory { item, type_id, wall } => Some(Insert { id: item, type_id, wall }),
-            Self::Builder { offer_id, type_id, wall } => Some(Insert { id: -offer_id, type_id, wall }),
+            Self::Inventory { item, type_id, wall, extra } => Some(Insert { id: item, type_id, wall, extra }),
+            Self::Builder { offer_id, type_id, wall } => Some(Insert { id: -offer_id, type_id, wall, extra: 0 }),
             _ => None,
         }
     }

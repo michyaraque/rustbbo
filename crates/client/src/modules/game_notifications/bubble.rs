@@ -2,6 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::config::ViewConfig;
+use super::pet_icon::PetIcon;
 use crate::session::notification::NotificationStyle;
 
 pub const MAX_HEIGHT: i32 = 70;
@@ -32,6 +33,7 @@ pub struct Bubble {
     margin: i32,
     target: i32,
     pub hovering: bool,
+    pub pet: Option<PetIcon>,
 }
 
 impl Bubble {
@@ -55,6 +57,7 @@ impl Bubble {
             margin: START_MARGIN,
             target: START_MARGIN,
             hovering: false,
+            pet: None,
         };
         bubble.window.root.blend = 0.0;
         bubble.window.visible = false;

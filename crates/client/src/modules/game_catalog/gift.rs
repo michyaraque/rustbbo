@@ -6,6 +6,7 @@ use ui::layout::Node;
 use ui::skin::State;
 use ui::window::Window;
 
+use super::suggestions::{Step, Suggestions, row_of};
 use crate::content::CatalogLayouts;
 
 pub const BOX_IMAGE: &str = "product_image";
@@ -37,6 +38,7 @@ pub enum GiftClick {
     Name,
     Message,
     ShowFace,
+    Suggestion(usize),
 }
 
 pub fn classify(path: &[String]) -> Option<GiftClick> {
@@ -50,7 +52,10 @@ pub fn classify(path: &[String]) -> Option<GiftClick> {
         "name_input" | "name_input_hint" | "name_border" => Some(GiftClick::Name),
         "message_input" | "message_input_hint" => Some(GiftClick::Message),
         "show_face_checkbox" => Some(GiftClick::ShowFace),
-        other => other.strip_prefix(PALETTE_PREFIX).and_then(|id| id.parse().ok()).map(GiftClick::Color),
+        other => {
+            let color = || other.strip_prefix(PALETTE_PREFIX).and_then(|id| id.parse().ok()).map(GiftClick::Color);
+            row_of(other).map(GiftClick::Suggestion).or_else(color)
+        }
     })
 }
 
@@ -90,6 +95,9 @@ pub struct GiftDialog {
     pub name: String,
     pub message: String,
     pub look: Option<BoxLook>,
+    suggestion_row: Node,
+    suggestions: Suggestions,
+    typed: String,
 }
 
 fn text(texts: &Variables, key: &str) -> String {
@@ -184,6 +192,9 @@ impl GiftDialog {
             name: String::new(),
             message: String::new(),
             look: None,
+            suggestion_row: layouts.gift_suggestion.root.clone(),
+            suggestions: Suggestions::default(),
+            typed: String::new(),
         };
         dialog.update_color_grid();
         dialog.update_preview(gamedata);
@@ -325,6 +336,54 @@ impl GiftDialog {
         }
     }
 
+    pub fn name_changed(&self) -> bool {
+        self.typed != self.name
+    }
+
+    pub fn suggest<'a>(&mut self, friends: impl Iterator<Item = &'a str>) {
+        self.typed.clone_from(&self.name);
+        let names = Suggestions::matching(friends, &self.typed);
+        self.suggestions.show(&mut self.window, &self.suggestion_row, names, &self.typed);
+    }
+
+    pub fn suggest_everyone<'a>(&mut self, friends: impl Iterator<Item = &'a str>) {
+        if self.name.is_empty() && !self.suggestions.is_open() {
+            let names = Suggestions::matching(friends, "");
+            self.suggestions.show(&mut self.window, &self.suggestion_row, names, "");
+        }
+    }
+
+    pub fn step_suggestion(&mut self, step: Step) {
+        self.suggestions.step(&mut self.window, step);
+    }
+
+    pub fn hover_suggestion(&mut self, x: i32, y: i32) {
+        let row = self.window.hit(x, y).and_then(|path| path.iter().find_map(|name| row_of(name)));
+        if let Some(row) = row {
+            self.suggestions.highlight(&mut self.window, row);
+        }
+    }
+
+    pub fn hide_suggestions(&mut self) {
+        self.suggestions.hide(&mut self.window);
+    }
+
+    pub fn pick_suggestion(&mut self, row: Option<usize>) -> bool {
+        let name = match row {
+            Some(row) => self.suggestions.name(row),
+            None => self.suggestions.chosen(),
+        };
+        let Some(name) = name.map(str::to_string) else { return false };
+        self.set_receiver(name);
+        self.hide_suggestions();
+        true
+    }
+
+    pub fn set_receiver(&mut self, name: String) {
+        self.typed.clone_from(&name);
+        self.name = name;
+    }
+
     pub fn show_head(&mut self, size: (i32, i32)) {
         if self.show_face {
             self.window.root.resize_child(AVATAR_IMAGE, size.0, size.1);
@@ -365,6 +424,7 @@ mod tests {
         assert_eq!(classify(&path(&["frame", "box_picker_container", "box_next"])), Some(GiftClick::BoxNext));
         assert_eq!(classify(&path(&["frame", "color_grid", "palette_3372", "color"])), Some(GiftClick::Color(3372)));
         assert_eq!(classify(&path(&["frame", "cancel_link_region", "cancel_link"])), Some(GiftClick::Cancel));
+        assert_eq!(classify(&path(&["frame", "suggestion_list", "suggestion_2", "name_text"])), Some(GiftClick::Suggestion(2)));
         assert_eq!(classify(&path(&["frame", "gift_card"])), None);
     }
 

@@ -272,3 +272,22 @@ fn bottom_aligned_texts_grow_upwards() {
     assert_eq!((rect("bottom").y, rect("bottom").h), (2, 17));
     assert_eq!((rect("top").y, rect("top").h), (15, 17));
 }
+
+#[test]
+fn containers_that_shrink_to_their_children_respect_their_size_limits() {
+    let child = Node { rect: Rect::new(10, 0, 80, 20), ..Node::default() };
+    let shrinking = Node {
+        rect: Rect::new(0, 0, 206, 28),
+        params: crate::param::RESIZE_TO_CHILDREN,
+        width_limits: (206, 328),
+        height_limits: (28, 0),
+        children: vec![child],
+        ..Node::default()
+    };
+    let mut window = Window::new(Node { children: vec![shrinking], ..Node::default() });
+    window.arrange();
+    assert_eq!((window.root.children[0].rect.w, window.root.children[0].rect.h), (206, 28));
+    window.root.children[0].children[0].rect.w = 400;
+    window.arrange();
+    assert_eq!(window.root.children[0].rect.w, 328);
+}

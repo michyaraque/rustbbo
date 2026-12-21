@@ -1,0 +1,61 @@
+<ui-window theme="classic" id="creditExchangeTitle" class="absolute" params="input_event_processor use_parent_graphic_context mouse_dragging_target" title="${catalog.redeem.dialog.title}">
+  <ui-border class="border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    ${catalog.redeem.dialog.title}
+    <button id="cancel" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.cancel}</button>
+    <ui-button-thick id="exchange" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.redeem.dialog.button.exchange}</ui-button-thick>
+    <span id="exchange_text" class="wrap" params="use_parent_graphic_context" mouse_wheel_enabled="false">${widgets.furniture.credit.redeem.value}</span>
+    <ui-region id="link" class="overflow-visible" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">
+      <span class="underline text1" tags="read_more" params="use_parent_graphic_context" auto_size="left" mouse_wheel_enabled="false">${catelog.redeem.dialog.readmore.description}</span>
+    </ui-region>
+  </ui-border>
+</ui-window>
+
+<style>
+#creditExchangeTitle {
+  width: 315px;
+  height: 165px;
+  --color: #418db0ff;
+}
+
+.border1 {
+  width: 303px;
+  height: 133px;
+}
+
+#cancel {
+  left: 12px;
+  top: 100px;
+  width: 80px;
+  height: 22px;
+  min-width: 80px;
+}
+
+#exchange {
+  left: 190px;
+  top: 100px;
+  width: 100px;
+  height: 22px;
+  min-width: 100px;
+}
+
+#exchange_text {
+  left: 20px;
+  top: 17px;
+  width: 265px;
+  height: 26px;
+  font-family: Volter Bold;
+}
+
+#link {
+  left: 20px;
+  top: 60px;
+  width: 158px;
+  height: 17px;
+}
+
+.text1 {
+  width: 153px;
+  height: 13px;
+  background-color: #ffffffff;
+}
+</style>

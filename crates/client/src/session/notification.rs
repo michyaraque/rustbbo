@@ -1,3 +1,5 @@
+use proto::messages::PetFigure;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationStyle {
     Info,
@@ -38,6 +40,7 @@ pub enum NotificationIcon {
     Asset(String),
     Badge(String),
     Url(String),
+    Pet(PetFigure),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

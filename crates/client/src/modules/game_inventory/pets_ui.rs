@@ -82,10 +82,10 @@ impl Inventory {
         }
     }
 
-    pub(super) fn place_pet(&mut self, ctx: &mut Ctx, id: i32, drag: bool) {
-        let Some(pet) = self.pets.get(id) else { return };
+    pub(super) fn place_pet(&mut self, ctx: &mut Ctx, id: i32, drag: bool) -> bool {
+        let Some(pet) = self.pets.get(id) else { return false };
         if pet.room.is_some() || ctx.state.room.is_none() {
-            return;
+            return false;
         }
         if Self::room_owner(ctx) {
             ctx.state.placing_unit = Some(crate::host::PlacingUnit {
@@ -95,13 +95,15 @@ impl Inventory {
             });
             ctx.state.placing = Some(Placement::Pet(id));
             self.visible = false;
-            return;
+            return true;
         }
-        if self.pets_allowed(ctx) && !drag {
+        let allowed = self.pets_allowed(ctx);
+        if allowed && !drag {
             ctx.send("PlacePet", |w| {
                 w.int(id).int(0).int(0);
             });
         }
+        allowed
     }
 
     pub(super) fn pet_button(&mut self, ctx: &mut Ctx) {
@@ -113,7 +115,9 @@ impl Inventory {
                     w.int(room).int(0).int(1);
                 });
             }
-            None => self.place_pet(ctx, pet.id, false),
+            None => {
+                self.place_pet(ctx, pet.id, false);
+            }
         }
     }
 

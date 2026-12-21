@@ -225,3 +225,32 @@ fn stickies_take_their_colour_from_the_item_data() {
     vis.update("note", &lib, 64, 41.0);
     assert_eq!(vis.layers()[0].color, 16776243);
 }
+
+const PRESENT: &str = r#"{"logicType":"furniture_present","visualizationType":"furniture_gift_wrapped_fireworks",
+    "logic":{"particleSystems":[{"size":64,"canvasId":3,"offsetY":10,"emitters":[{"id":1,"spriteId":1,"maxNumParticles":4,"particlesPerFrame":4,"fuseTime":1,
+        "simulation":{"force":300,"direction":-1,"gravity":30,"airFriction":0.2,"shape":"sphere","energy":150},
+        "particles":[{"lifeTime":30,"fade":false,"frames":["gift_64_e_0_1"]}]}]}]},
+    "visualizations":[{"size":64,"layerCount":4,"angle":45,"directions":{"0":{}},
+        "animations":{"0":{"layers":{"0":{},"1":{},"2":{},"3":{}}},
+                      "1":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":10}}}}},"1":{},"2":{},"3":{}}}}}]}"#;
+
+#[test]
+fn wrapped_presents_show_their_box_and_ribbon_until_they_burst() {
+    let names = ["gift_64_a_0_3", "gift_64_b_0_3", "gift_64_c_0_7", "gift_64_d_0_0", "gift_64_a_0_10", "gift_64_b_0_0", "gift_64_c_0_0", "gift_64_e_0_1"];
+    let lib = library(PRESENT, &names);
+    let mut vis = FurniVisualization::new(FurniState::new(0, 0, 0), 5);
+    vis.set_wrapping(Some(super::gift::wrapping(3007)));
+    vis.receive(0, StuffValues::Legacy);
+    let closed = run(&mut vis, "gift", &lib, 1);
+    let shown = |drawn: &[(String, i32, u8)]| drawn.iter().map(|(name, ..)| name.clone()).collect::<Vec<_>>();
+    assert_eq!(shown(&closed[0]), names[..4]);
+    vis.receive(1, StuffValues::Legacy);
+    let mut frames = (1..80).map(|step| {
+        vis.update("gift", &lib, 64, f64::from(step) * 41.0);
+        shown(&drawn(&vis, &lib))
+    });
+    let burst = frames.find(|names| names.iter().any(|name| name == "gift_64_e_0_1")).expect("the present bursts");
+    assert!(burst.contains(&"gift_64_a_0_10".to_string()) && !burst.contains(&"gift_64_b_0_0".to_string()), "{burst:?}");
+    let settled = frames.last().expect("the burst ends");
+    assert!(!settled.contains(&"gift_64_e_0_1".to_string()), "{settled:?}");
+}

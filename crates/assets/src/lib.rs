@@ -11,3 +11,4 @@ pub mod library;
 pub mod packing;
 pub mod palette;
 pub mod pets;
+pub mod products;
