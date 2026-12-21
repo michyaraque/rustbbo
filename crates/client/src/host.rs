@@ -356,6 +356,7 @@ pub struct State {
     pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat::block::ChatBlock,
     pub exit: Option<Exit>,
+    pub clipboard: Option<String>,
     pub leaderboard_edit: Option<crate::modules::game_wired::leaderboard_edit::LeaderboardEdit>,
     pub wired_variables: crate::modules::game_wired::variables::Synchronizer,
     pub wired_variable_history: crate::modules::game_wired::varpick::History,

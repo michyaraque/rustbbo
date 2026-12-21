@@ -107,6 +107,7 @@ impl Engine {
             chat_block: Default::default(),
             preferences: Default::default(),
             exit: None,
+            clipboard: None,
             leaderboard_edit: None,
             wired_variables: Default::default(),
             wired_variable_history: Default::default(),

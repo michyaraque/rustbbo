@@ -473,6 +473,9 @@ impl App {
     }
 
     fn finish(&mut self, event_loop: &ActiveEventLoop) -> bool {
+        if let Some(copied) = self.engine.state.clipboard.take() {
+            let _ = arboard::Clipboard::new().and_then(|mut c| c.set_text(copied));
+        }
         match self.engine.state.exit.take() {
             None => false,
             Some(Exit::Quit) => {

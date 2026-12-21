@@ -517,3 +517,13 @@ fn cinematic_speech_reads_back_its_lifetime_and_completion() {
     assert_eq!(params, ints);
     assert_eq!(ids, vec!["n".to_string(), "n".to_string()]);
 }
+
+#[test]
+fn global_placeholder_and_web_api_addons_read_back() {
+    let (params, text, _, _) = round_trip(WiredKind::Addon, 2000, vec![0, 0, 0], "score\t42 points");
+    assert_eq!((params, text.as_str()), (vec![0, 0, 0], "score\t42 points"));
+    let (params, text, _, _) = round_trip(WiredKind::Addon, 2002, vec![1], "read-key\twrite-key");
+    assert_eq!((params, text.as_str()), (vec![1], "read-key\twrite-key"));
+    let (params, _, _, _) = round_trip(WiredKind::Addon, 2002, vec![1], "read-key\t");
+    assert_eq!(params, vec![0]);
+}

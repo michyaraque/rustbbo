@@ -4,7 +4,7 @@ use ui::window::Window;
 
 use super::elements::custom::{Captured, Request};
 use super::form::{Control, ControlId};
-use super::{ConfirmDialog, Wired, alert};
+use super::{ConfirmDialog, Wired, alert, toast};
 use crate::host::{Ctx, Event};
 
 const DESCRIPTION: &str = "DESCRIPTION";
@@ -29,6 +29,17 @@ impl Wired {
                     }
                 }
                 Request::OpenMessageEditor(_) | Request::HideMessageEditor => {}
+                Request::GenerateApiKey { read } => {
+                    if let Some(id) = self.editor.as_ref().map(|e| e.def.id) {
+                        ctx.send("WiredGenerateWebApiKey", |w| {
+                            w.int(id).bool(read);
+                        });
+                    }
+                }
+                Request::Copy { text, notice } => {
+                    ctx.state.clipboard = Some(text);
+                    toast(ctx, notice);
+                }
                 Request::CaptureHandItem => {
                     let me = ctx.state.me.as_ref().map(|m| m.id);
                     let carry = ctx

@@ -207,6 +207,7 @@ impl ModuleDef<Client> for Wired {
         "ObjectRemove",
         "CloseConnection",
         "GuildMemberships",
+        "WiredWebApiKeyResult",
     ]);
 }
 
@@ -515,6 +516,13 @@ impl Module<Client> for Wired {
                 }
             }
             "CloseConnection" => self.close(ctx),
+            "WiredWebApiKeyResult" => {
+                let (Ok(id), Ok(read), Ok(key)) = (r.int(), r.bool(), r.string()) else { return };
+                if let Some(editor) = self.editor.as_mut().filter(|e| e.def.id == id) {
+                    editor.element.captured(&mut editor.form, elements::custom::Captured::ApiKey { read, key });
+                    self.dirty = true;
+                }
+            }
             "GuildMemberships" => {
                 if let Ok(guilds) = proto::messages::parse_guild_memberships(r) {
                     self.guild_memberships(guilds);

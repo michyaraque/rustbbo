@@ -1,5 +1,5 @@
 use super::super::super::controls::{NumberInput, TextInput};
-use super::super::super::form::{Block, Control, ControlId, Form, Radio, RadioItem, section};
+use super::super::super::form::{Block, Caption, Checks, Control, ControlId, Form, List, Radio, RadioItem, Text, section};
 use super::super::super::value::Init;
 use super::variables::{GLOBAL_AND_CONTEXT, finalize_value, init_value, value_id, value_of, value_section};
 use super::{Def, Logic, Request, checked, checks, number, number_value, p, radio_value, set_checked, set_number, set_radio, usage_info};
@@ -242,5 +242,134 @@ impl Logic for LinkSpeaker {
 
     fn int_params(&self, form: &Form) -> Vec<i32> {
         vec![i32::from(checked(form, self.payloads, 0)), i32::from(checked(form, self.payloads, 1))]
+    }
+}
+
+const API_KEY_HEIGHT: i32 = 30;
+const BULK_DELETE: i32 = 0;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ApiKey {
+    generate: ControlId,
+    clear: ControlId,
+    copy: ControlId,
+    key: ControlId,
+}
+
+impl ApiKey {
+    fn build(form: &mut Form, write: bool) -> (Self, Block) {
+        let button = |form: &mut Form, k: &str| form.add(Control::Button(p(&format!("web_api.{k}"))));
+        let (generate, clear, copy) = (button(form, "generate"), button(form, "clear"), button(form, "copy"));
+        let mut area = TextInput::new(usize::MAX);
+        area.area = Some(API_KEY_HEIGHT);
+        area.readonly = true;
+        let key = form.add(Control::Input(area));
+        let buttons = Block::List(List::row(vec![Block::Control(generate), Block::Control(clear), Block::Control(copy)]));
+        let title = if write { "web_api.write.title" } else { "web_api.read.title" };
+        let block = section(p(title), Block::List(List::vertical(vec![buttons, Block::Control(key)])));
+        (Self { generate, clear, copy, key }, block)
+    }
+
+    fn key(&self, form: &Form) -> String {
+        super::text(form, self.key)
+    }
+
+    fn set(&self, form: &mut Form, key: &str) {
+        super::set_text(form, self.key, key);
+        self.refresh(form);
+    }
+
+    fn refresh(&self, form: &mut Form) {
+        let has = !self.key(form).is_empty();
+        if let Some(Control::Button(caption)) = form.control_mut(self.generate) {
+            *caption = p(if has { "web_api.regenerate" } else { "web_api.generate" });
+        }
+        form.set_section_disabled(self.clear, !has);
+        form.set_section_disabled(self.copy, !has);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VariablesWebApi {
+    read: ApiKey,
+    write: ApiKey,
+    permissions: ControlId,
+}
+
+impl VariablesWebApi {
+    fn write_changed(&self, form: &mut Form) {
+        let empty = self.write.key(form).is_empty();
+        if let Some(c) = form.checks_mut(self.permissions) {
+            c.set_disabled(BULK_DELETE, empty);
+        }
+    }
+}
+
+impl Logic for VariablesWebApi {
+    fn build(form: &mut Form) -> Self {
+        let warning = Text::multiline(Caption::key("wiredfurni.params.web_api.usage_info")).colored(form.metrics().red_text_color);
+        form.blocks.push(section(p("general_box_warning"), Block::Text(warning)));
+        let (read, read_block) = ApiKey::build(form, false);
+        let (write, write_block) = ApiKey::build(form, true);
+        let info = Text::multiline(p("web_api.permissions.bulk_delete.info")).colored(form.metrics().soft_text_color);
+        let permissions =
+            form.add(Control::Checks(Checks::new(vec![(BULK_DELETE, p("web_api.permissions.bulk_delete"))]).with_under(BULK_DELETE, Block::Text(info))));
+        form.blocks.extend([read_block, write_block, section(p("web_api.permissions"), Block::Control(permissions))]);
+        Self { read, write, permissions }
+    }
+
+    fn edit_start(&mut self, def: &Def, form: &mut Form) {
+        let mut keys = def.string().splitn(2, '\t');
+        self.read.set(form, keys.next().unwrap_or_default());
+        self.write.set(form, keys.next().unwrap_or_default());
+        set_checked(form, self.permissions, BULK_DELETE, def.flag(0));
+        self.write_changed(form);
+    }
+
+    fn int_params(&self, form: &Form) -> Vec<i32> {
+        vec![i32::from(!self.write.key(form).is_empty() && checked(form, self.permissions, BULK_DELETE))]
+    }
+
+    fn string_param(&self, form: &Form) -> String {
+        format!("{}\t{}", self.read.key(form), self.write.key(form))
+    }
+
+    fn changed(&mut self, form: &mut Form, control: ControlId) -> Request {
+        if control == self.permissions && form.checks(self.permissions).is_some_and(|c| c.last_toggled == Some(BULK_DELETE) && c.get(BULK_DELETE)) {
+            return Request::Confirm {
+                title: "${wiredfurni.params.web_api.permissions.bulk_delete.warning.title}",
+                body: "${wiredfurni.params.web_api.permissions.bulk_delete.warning.desc}",
+                undo: (self.permissions, BULK_DELETE),
+            };
+        }
+        Request::None
+    }
+
+    fn pressed(&mut self, form: &mut Form, control: ControlId) -> Request {
+        for (key, read) in [(&self.read, true), (&self.write, false)] {
+            if control == key.generate {
+                return Request::GenerateApiKey { read };
+            }
+            if control == key.clear {
+                key.set(form, "");
+                self.write_changed(form);
+                return Request::None;
+            }
+            if control == key.copy {
+                return Request::Copy { text: key.key(form), notice: "${notification.wired.copied_api_key}" };
+            }
+        }
+        Request::None
+    }
+
+    fn captured(&mut self, form: &mut Form, value: super::Captured) {
+        if let super::Captured::ApiKey { read, key } = value {
+            if read {
+                self.read.set(form, &key);
+            } else {
+                self.write.set(form, &key);
+                self.write_changed(form);
+            }
+        }
     }
 }

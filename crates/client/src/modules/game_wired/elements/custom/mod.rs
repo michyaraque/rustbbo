@@ -66,12 +66,15 @@ pub enum Request {
     SynchronizeSharedAddons,
     OpenMessageEditor(OpenMessageEditor),
     HideMessageEditor,
+    GenerateApiKey { read: bool },
+    Copy { text: String, notice: &'static str },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Captured {
     HandItem(i32),
     Figure(String),
+    ApiKey { read: bool, key: String },
 }
 
 pub trait Logic: Sized {
@@ -275,6 +278,7 @@ customs! {
     AddonImport => addons::AddonImport,
     AddonShare => addons::AddonShare,
     LinkSpeaker => addons::LinkSpeaker,
+    VariablesWebApi => addons::VariablesWebApi,
     ActorIsGroupMember => groups::ActorIsGroupMember,
     UsersInGroup => groups::UsersInGroup,
     GroupMembershipChange => groups::GroupMembershipChange,
@@ -328,6 +332,7 @@ customs! {
     ChestItemTypeScanner => placeholders::ChestItemTypeScanner,
     VariableTimeUtil => placeholders::VariableTimeUtil,
     VariablePlaceholder => placeholders::VariablePlaceholder,
+    GlobalPlaceholder => placeholders::GlobalPlaceholder,
     Chat => messages::Chat,
     BotTalk => messages::BotTalk,
     BotTalkDirectToAvatar => messages::BotTalkDirectToAvatar,
