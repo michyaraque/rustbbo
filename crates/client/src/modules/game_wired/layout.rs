@@ -1,5 +1,5 @@
 use ui::layout::Node;
-use ui::param::{H_SCALE_TRIGGER, INPUT_PROCESSOR, SCALE_TARGET, V_SCALE_TRIGGER};
+use ui::param::{INPUT_PROCESSOR, PARENT_CONTEXT};
 use ui::skin::{Rect, State};
 
 use super::form::{
@@ -22,9 +22,9 @@ pub(super) const AVATAR_VIEW: &str = "avatar_image_view";
 
 const HEADER_BG: &str = "wired_header_bg";
 const INNER_BORDER: &str = "inner_border";
+const BORDER: &str = "border";
 const INNER_BORDER_PADDING: (i32, i32) = (9, 8);
 const CONTENT: &str = "_CONTENT";
-const SCALER: &str = "_SCALER";
 
 pub const SCROLL_VIEW: &str = "wired_scroll_view";
 pub const ITEMLIST: &str = "_ITEMLIST";
@@ -39,6 +39,13 @@ pub fn arrange_subtree(node: &mut Node) {
 
 pub(super) fn container(w: i32, h: i32, children: Vec<Node>) -> Node {
     Node { rect: Rect::new(0, 0, w, h), children, ..Node::default() }
+}
+
+fn share_context(node: &mut Node) {
+    if &*node.kind == "container" {
+        node.params |= PARENT_CONTEXT;
+    }
+    node.children.iter_mut().for_each(share_context);
 }
 
 pub(super) fn at(mut node: Node, x: i32, y: i32) -> Node {
@@ -71,6 +78,18 @@ pub(super) fn row(nodes: &mut [Node], spacing: i32) -> i32 {
 
 fn hex(color: u32) -> Box<str> {
     format!("0x{color:06x}").into()
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Scroll {
+    pub min: i32,
+    pub max: i32,
+}
+
+impl Scroll {
+    pub fn up_to(max: i32) -> Self {
+        Self { min: 0, max }
+    }
 }
 
 pub struct Layouter<'a, E: Env> {
@@ -198,8 +217,12 @@ impl<'a, E: Env> Layouter<'a, E> {
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 Some(Control::Palette(p)) => Some(p.width()),
                 Some(Control::PackIcon(_)) => Some(super::trax::ICON_SIZE),
+                Some(Control::Container(child)) => {
+                    self.static_width(child).map(|w| w + 2 * self.style.m.container_button_padding_left)
+                }
                 _ => None,
             },
+            Block::Image(asset) => self.env.image_size(asset).map(|(w, _)| w).or(Some(0)),
             Block::List(l) if !l.vertical => {
                 let widths = l.items.iter().map(|i| self.static_width(i)).collect::<Option<Vec<i32>>>()?;
                 let spacing = l.spacing.unwrap_or(self.style.m.generic_vertical_spacing);
@@ -224,7 +247,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     fn list(&mut self, l: &List, e: i32) -> Node {
         let mut node = self.list_node(l, e);
         if l.disabled {
-            crate::windows::disable_section(&mut node, true);
+            crate::windows::disable_choices(&mut node, true);
         }
         node
     }
@@ -265,7 +288,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         container(total, h, items)
     }
 
-    pub fn frame(&mut self, blocks: &[Block], width_modifier: f32, scroll: Option<i32>) -> Node {
+    pub fn frame(&mut self, blocks: &[Block], width_modifier: f32, scroll: Option<Scroll>) -> Node {
         let frame = self.style.frame();
         let width = (frame.rect.w as f32 * width_modifier) as i32;
         self.sized_frame(frame, blocks, width, scroll)
@@ -276,7 +299,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         self.titled(&title, &detached.blocks, detached.width, None)
     }
 
-    pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<i32>) -> Node {
+    pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {
         let mut frame = self.style.frame();
         frame.set_caption(title);
         if let Some(menu) = frame.find_mut(&Hit::Menu.name()) {
@@ -303,7 +326,8 @@ impl<'a, E: Env> Layouter<'a, E> {
         nodes
     }
 
-    pub(super) fn scroll_view(&self, content: Vec<Node>, width: i32, height: i32, spacing: i32) -> Node {
+    pub(super) fn scroll_view(&self, mut content: Vec<Node>, width: i32, height: i32, spacing: i32) -> Node {
+        content.iter_mut().for_each(share_context);
         let mut view = self.style.scroll_list();
         view.name = SCROLL_VIEW.into();
         view.resize(width, height);
@@ -315,7 +339,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         view
     }
 
-    fn scrolled_items(&mut self, shown: &[&Block], inner: i32, max_height: i32) -> (Vec<Node>, Option<i32>) {
+    fn scrolled_items(&mut self, shown: &[&Block], inner: i32, limits: Scroll) -> (Vec<Node>, Option<i32>) {
         let spacing = self.style.m.section_spacing;
         let header = shown.first().filter(|b| matches!(b, Block::Header { .. })).copied();
         let footer = shown.last().filter(|b| matches!(b, Block::Footer { .. })).copied();
@@ -334,7 +358,8 @@ impl<'a, E: Env> Layouter<'a, E> {
         if let Some(f) = &footer_node {
             fixed += f.rect.h + spacing;
         }
-        let max = (max_height - fixed).max(0);
+        let min = (limits.min - fixed).max(0);
+        let max = (limits.max - fixed).max(min);
         let marks = (self.glows.len(), self.headers.len());
         let middle = &shown[start..end];
         let mut content = self.scroll_content(middle, inner, header.is_some(), footer_node.is_some());
@@ -346,27 +371,24 @@ impl<'a, E: Env> Layouter<'a, E> {
             content = self.scroll_content(middle, inner - SCROLLBAR_WIDTH - SCROLLBAR_MARGIN, header.is_some(), footer_node.is_some());
             height = stack(&mut content, 0);
         }
-        items.push(self.scroll_view(content, if scrolls { inner - SCROLLBAR_MARGIN } else { inner }, height.min(max), 0));
+        items.push(self.scroll_view(content, if scrolls { inner - SCROLLBAR_MARGIN } else { inner }, height.max(min).min(max), 0));
         items.extend(footer_node);
         (items, header_height)
     }
 
-    fn sized_frame(&mut self, mut frame: Node, blocks: &[Block], width: i32, scroll: Option<i32>) -> Node {
+    fn sized_frame(&mut self, mut frame: Node, blocks: &[Block], width: i32, scroll: Option<Scroll>) -> Node {
         let [left, top, right, bottom] = margins(&frame);
         let inner = width - left - right;
         let shown: Vec<&Block> = blocks.iter().filter(|b| !self.form.is_hidden(b)).collect();
         let (mut items, header_height) = match scroll {
             _ if self.style.m.use_inner_border => self.inner_border_items(&shown, inner),
-            Some(max) => self.scrolled_items(&shown, inner, max),
+            Some(limits) => self.scrolled_items(&shown, inner, limits),
             None => self.spaced_items(&shown, inner),
         };
         let spacing = if self.style.m.use_inner_border { self.style.m.generic_horizontal_spacing } else { 0 };
         let height = stack(&mut items, spacing);
         frame.color = Some(self.style.m.frame_color);
-        let scalable = frame.params & (SCALE_TARGET | H_SCALE_TRIGGER | V_SCALE_TRIGGER) != 0;
-        if let Some(scaler) = frame.find_tag_mut(SCALER) {
-            scaler.visible = scalable;
-        }
+        ui::expand::setup_scaling(&mut frame);
         frame.resize(width, height + top + bottom);
         if let Some(content) = frame.find_tag_mut(CONTENT) {
             content.rect = Rect::new(left, top, inner, height);
@@ -446,7 +468,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             node.visible = false;
         }
         if self.form.is_disabled(block) {
-            crate::windows::disable_section(&mut node, true);
+            crate::windows::disable_choices(&mut node, true);
         }
         node
     }
@@ -465,7 +487,23 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::List(l) => self.list(l, e),
             Block::Spacer => container(e, 0, Vec::new()),
             Block::Gap(height) => container(e, *height, Vec::new()),
+            Block::Bordered(child) => self.bordered(child, e),
+            Block::Image(asset) => {
+                let (w, h) = self.env.image_size(asset).unwrap_or((0, 0));
+                let mut image = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
+                image.vars.insert("asset_uri".into(), (*asset).into());
+                image
+            }
         }
+    }
+
+    fn bordered(&mut self, child: &Block, e: i32) -> Node {
+        let (left, top) = (self.style.m.padded_section_left, self.style.m.padded_section_top);
+        let child = self.block(child, e - 2 * left);
+        let mut border = self.style.element(BORDER);
+        border.resize(e, child.rect.h + 2 * top);
+        border.children = vec![at(child, left, top)];
+        at(border, 0, 0)
     }
 
     fn center(&mut self, child: &Block, e: i32) -> Node {

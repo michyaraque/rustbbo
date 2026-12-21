@@ -8,7 +8,31 @@ const LANDSCAPE: i32 = 4;
 const POSTER: i32 = 6;
 const TRAX_SONG: i32 = 8;
 const GUILD_FURNI: i32 = 17;
-const ALWAYS_GROUPED: [i32; 3] = [19, 24, 25];
+const MONSTERPLANT_SEED: i32 = 19;
+const FURNI_CHEST: i32 = 24;
+const COINS_CHEST: i32 = 25;
+const ALWAYS_GROUPED: [i32; 3] = [MONSTERPLANT_SEED, FURNI_CHEST, COINS_CHEST];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OverlayKind {
+    Limited,
+    FurniChest,
+    CoinsChest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Overlay {
+    pub kind: OverlayKind,
+    pub number: i32,
+}
+
+fn contents_count(item: &InventoryItem) -> i32 {
+    item.data.values.get("contents_count").and_then(|v| v.parse().ok()).unwrap_or(0)
+}
+
+fn blank_chest(item: &InventoryItem) -> bool {
+    contents_count(item) == 0 && item.data.chest_name.is_empty()
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct GroupKey {
@@ -70,8 +94,23 @@ impl Group {
         match item.category {
             POSTER => self.first().data.state == item.data.state,
             GUILD_FURNI => guild_compare(&item.data.values, &self.first().data.values),
+            MONSTERPLANT_SEED => self.first().data.values.get("rarity") == item.data.values.get("rarity"),
+            FURNI_CHEST | COINS_CHEST => blank_chest(self.first()) && blank_chest(item),
             _ => true,
         }
+    }
+
+    pub fn overlay(&self) -> Option<Overlay> {
+        let data = &self.first().data;
+        if let Some((serial, _)) = data.unique_serial.filter(|(serial, _)| *serial > 0) {
+            return Some(Overlay { kind: OverlayKind::Limited, number: serial });
+        }
+        let kind = match self.category {
+            FURNI_CHEST => OverlayKind::FurniChest,
+            COINS_CHEST => OverlayKind::CoinsChest,
+            _ => return None,
+        };
+        Some(Overlay { kind, number: contents_count(self.first()) })
     }
 }
 
@@ -150,6 +189,20 @@ mod tests {
             flat_id: -1,
             extra: 0,
         }
+    }
+
+    #[test]
+    fn only_empty_unnamed_chests_stack() {
+        let chest = |id: i32, count: &str, name: &str| {
+            let mut item = item(id, 30, true);
+            item.category = FURNI_CHEST;
+            item.data.chest_name = name.into();
+            item.data.values = proto::messages::StuffValues::Map(vec![("contents_count".into(), count.into())]);
+            item
+        };
+        let groups = group(&[chest(1, "0", ""), chest(2, "0", ""), chest(3, "4", ""), chest(4, "0", "Prizes")]);
+        assert_eq!(groups.iter().map(|g| g.items.len()).collect::<Vec<_>>(), [2, 1, 1]);
+        assert_eq!(groups[1].overlay(), Some(Overlay { kind: OverlayKind::FurniChest, number: 4 }));
     }
 
     #[test]

@@ -1,5 +1,5 @@
 use proto::messages::{
-    ENTITY_TYPE_USER, INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_ROOM, ChestItemType, PermanentVariables, TextConnector,
+    ENTITY_TYPE_USER, INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_CHEST, LOG_LIST_TYPE_ROOM, ChestItemType, PermanentVariables, TextConnector,
     VARIABLE_ACTION_CREATE, VARIABLE_ACTION_DELETE, VariableHolders, VariableOwner, VariableOwnersPage, VariableStorage, WiredErrorData,
     WiredLogEntry, WiredLogPage, WiredObjectInspection, WiredRoomSettings, WiredRoomStats, WiredTransactionDetails, WiredTransactionInfo,
     WiredTransactionLogList, WiredVariable, TRADE_REQUIREMENT_COIN, TRADE_REQUIREMENT_FURNI, TRANSACTION_SUCCESS_REWARD, TradeRequirementNode, TradeRequirementRule, WiredTransactionSuccess, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
@@ -13,7 +13,7 @@ const DEMO_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62"
 const REWARD_COMMAND: &str = ":reward";
 const REWARD_LATER_COMMAND: &str = ":reward_later";
 const REWARD_COINS: i32 = 15;
-const COMPOSERS: [&str; 16] = [
+const COMPOSERS: [&str; 17] = [
     "WiredGetRoomLogs",
     "WiredGetVariableOwnersPage",
     "WiredGetUserPermanentVariables",
@@ -29,6 +29,7 @@ const COMPOSERS: [&str; 16] = [
     "WiredSetObjectVariableValue",
     "WiredGetAllVariableHolders",
     "WiredTransactionGetRoomLogs",
+    "WiredTransactionGetChestLogs",
     "WiredTransactionGetLogDetails",
 ];
 
@@ -349,7 +350,8 @@ impl DemoWiredMenu {
                 };
                 out.send("WiredUserPermanentVariables", |w| data.write(w))
             }
-            "WiredTransactionGetRoomLogs" => {
+            "WiredTransactionGetRoomLogs" | "WiredTransactionGetChestLogs" => {
+                let (list_type, list_id) = if name == "WiredTransactionGetChestLogs" { (LOG_LIST_TYPE_CHEST, r.int().unwrap_or(0).into()) } else { (LOG_LIST_TYPE_ROOM, 1) };
                 let (amount, page) = (r.int().unwrap_or(0), r.int().unwrap_or(1));
                 let log = |id: i64, kind: i32, user: &str, withdraw: (i32, i32), deposit: (i32, i32)| WiredTransactionInfo {
                     transaction_id: id,
@@ -367,8 +369,8 @@ impl DemoWiredMenu {
                     deposit_coins_count: deposit.1,
                 };
                 let list = WiredTransactionLogList {
-                    list_type: LOG_LIST_TYPE_ROOM,
-                    list_id: 1,
+                    list_type,
+                    list_id,
                     total_logs: 3,
                     current_page: page,
                     amount,

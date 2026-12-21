@@ -4,7 +4,10 @@ use proto::messages::{InventoryItem, StuffData, StuffValues};
 use super::room::{DemoRoom, Furni, Sink};
 use super::special::Stuff;
 
-const STOCK: [(&str, usize); 7] = [
+const FURNI_CHEST: i32 = 24;
+const CHEST_COUNT: &str = "12";
+const STOCK: [(&str, usize); 8] = [
+    ("wf_storage_furni2", 1),
     ("chair_norja*4", 3),
     ("table_norja_med*3", 1),
     ("plant_big_cactus", 2),
@@ -57,6 +60,8 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
         chest_name: String::new(),
         values: if guild {
             StuffValues::Strings(GUILD_VALUES.iter().map(|value| (*value).to_string()).collect())
+        } else if f.special_type == FURNI_CHEST {
+            StuffValues::Map(vec![("state".into(), "0".into()), ("contents_count".into(), CHEST_COUNT.into())])
         } else {
             StuffValues::default()
         },
@@ -66,7 +71,7 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
         wall,
         ref_id: id,
         type_id: f.id,
-        category: if guild { 17 } else { 1 },
+        category: if guild { 17 } else if f.special_type == FURNI_CHEST { FURNI_CHEST } else { 1 },
         data,
         recyclable: RECYCLABLE.contains(&&*f.classname),
         tradeable: !NOT_TRADEABLE.contains(&&*f.classname),

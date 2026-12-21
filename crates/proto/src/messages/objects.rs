@@ -78,6 +78,8 @@ impl StuffValues {
     }
 }
 
+const UNIQUE: i32 = 256;
+
 impl StuffData {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let word = r.int()?;
@@ -138,7 +140,7 @@ impl StuffData {
             }
             _ => {}
         }
-        let unique_serial = if serial_allowed && word & 256 != 0 { Some((r.int()?, r.int()?)) } else { None };
+        let unique_serial = if serial_allowed && word & UNIQUE != 0 { Some((r.int()?, r.int()?)) } else { None };
         Ok(Self { state, unique_serial, chest_name, values })
     }
 
@@ -147,27 +149,28 @@ impl StuffData {
     }
 
     pub fn write(&self, w: &mut crate::wire::Writer) {
+        let serial = if self.unique_serial.is_some() { UNIQUE } else { 0 };
         match &self.values {
             StuffValues::Legacy => {
-                w.int(0).str(&self.state);
+                w.int(serial).str(&self.state);
             }
             StuffValues::Map(map) => {
-                w.int(1).int(map.len() as i32);
+                w.int(1 | serial).int(map.len() as i32);
                 for (key, value) in map {
                     w.str(key).str(value);
                 }
             }
             StuffValues::Strings(values) => {
-                w.int(2).int(values.len() as i32);
+                w.int(2 | serial).int(values.len() as i32);
                 for value in values {
                     w.str(value);
                 }
             }
             StuffValues::VoteResult(result) => {
-                w.int(3).str(&self.state).int(*result);
+                w.int(3 | serial).str(&self.state).int(*result);
             }
             StuffValues::Ints(values) => {
-                w.int(5).int(values.len() as i32);
+                w.int(5 | serial).int(values.len() as i32);
                 for value in values {
                     w.int(*value);
                 }
@@ -183,8 +186,11 @@ impl StuffData {
                 }
             }
             StuffValues::Crackable { hits, target } => {
-                w.int(7).str(&self.state).int(*hits).int(*target);
+                w.int(7 | serial).str(&self.state).int(*hits).int(*target);
             }
+        }
+        if let Some((number, series)) = self.unique_serial.filter(|_| !matches!(self.values, StuffValues::HighScore(_))) {
+            w.int(number).int(series);
         }
     }
 }

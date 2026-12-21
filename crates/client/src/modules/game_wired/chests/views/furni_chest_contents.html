@@ -1,0 +1,261 @@
+<div theme="classic" id="furni_chest" class="absolute skin-3" params="use_parent_graphic_context">
+  <ui-border id="items_grid_border" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-border id="search_border" class="skin-105" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+      <span id="search_placeholder" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.search}</span>
+      <input id="search_input" class="skin-3" params="input_event_processor relative_horizontal_scale_strech" leading="0" spacing="0"/>
+      <ui-region id="clear_search_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+        <img src="icons_close" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </ui-border>
+    <span id="no_items_text" class="skin-3" params="relative_horizontal_scale_center relative_vertical_scale_center on_resize_align_center on_resize_align_middle use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.furni_chest.no_items}</span>
+    <ui-scrollable-itemgrid-vertical id="grid_items" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" scale_to_fit_items="true" spacing="3">
+      <ui-region id="furni_template" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <ui-border id="border" class="skin-5" params="use_parent_graphic_context">
+          <img id="unique_item_background_bitmap" src="unique_item_label_1" class="skin-3" params="use_parent_graphic_context" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+          <ui-widget id="furni_icon" class="skin-3" params="use_parent_graphic_context" widget_type="product_icon"/>
+          <div id="number_container" params="use_parent_graphic_context relative_horizontal_scale_strech on_resize_align_right 0x4000" hidden>
+            <div id="number_container_inner_border" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">
+              <span id="furni_quantity" class="skin-3 regular" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">0</span>
+            </div>
+          </div>
+          <ui-widget id="unique_item_overlay_container" class="skin-3" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+          <ui-widget id="rarity_item_overlay_container" class="skin-3" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+        </ui-border>
+        <img id="outline_focus" src="inventory_thumb_selected_outline" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </ui-scrollable-itemgrid-vertical>
+  </ui-border>
+  <div id="right_panel" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech">
+    <ui-border class="skin-2 border1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="furni_name" class="skin-3 weight-bold wrap" tags="furni_name" params="on_resize_align_center use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">furni_name</span>
+      <div id="stretching_preview_image_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+        <ui-widget id="preview_image" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" widget_type="product_image"/>
+      </div>
+      <img id="placeholder_preview_image" src="wired_chests_images_classic_furni_chest_empty" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-border>
+    <div id="options" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+      <ui-itemlist-horizontal id="withdraw_cont" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" spacing="10">
+        <input id="withdraw_input" class="skin-3 fill" params="input_event_processor on_resize_align_right" value="1" always_show_selection="true" border="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+        <button id="withdraw_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${wiredchests.withdraw}</button>
+      </ui-itemlist-horizontal>
+      <button id="view_logs_by_furni_btn" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right" hidden>${wiredchests.view_logs}</button>
+    </div>
+  </div>
+</div>
+
+<style>
+#furni_chest {
+  width: 458px;
+  height: 264px;
+}
+
+#items_grid_border {
+  left: 9px;
+  top: 11px;
+  width: 255px;
+  height: 242px;
+  --color: #e3e3e300;
+}
+
+#search_border {
+  left: 5px;
+  top: 4px;
+  width: 245px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+}
+
+#search_placeholder {
+  left: 4px;
+  top: 3px;
+  width: 82px;
+  height: 17px;
+  opacity: 0.5;
+  color: #666666;
+}
+
+#search_input {
+  left: 4px;
+  top: 3px;
+  width: 216px;
+  height: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  color: #666666;
+}
+
+#clear_search_button {
+  left: 222px;
+  top: 2px;
+  width: 20px;
+  height: 20px;
+}
+
+.static-bitmap1 {
+  left: 4px;
+  top: 4px;
+  width: 11px;
+  height: 12px;
+}
+
+#no_items_text {
+  left: 73px;
+  top: 113px;
+  width: 108px;
+  height: 17px;
+  opacity: 0.5;
+}
+
+#grid_items {
+  left: 5px;
+  top: 5px;
+  width: 245px;
+  height: 232px;
+}
+
+#furni_template {
+  width: 42px;
+  height: 42px;
+}
+
+#border {
+  left: 1px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+  --color: #cbcbcb00;
+}
+
+#unique_item_background_bitmap {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#furni_icon {
+  width: 40px;
+  height: 40px;
+}
+
+#number_container {
+  left: 27px;
+  top: 2px;
+  width: 13px;
+  height: 16px;
+  background-color: #2f6982ff;
+}
+
+#number_container_inner_border {
+  left: 1px;
+  top: 1px;
+  width: 11px;
+  height: 14px;
+  background-color: #ffffffff;
+}
+
+#furni_quantity {
+  left: 1px;
+  top: 1px;
+  width: 10px;
+  height: 13px;
+  color: #2f6982;
+}
+
+#unique_item_overlay_container {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#rarity_item_overlay_container {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#outline_focus {
+  width: 42px;
+  height: 42px;
+}
+
+#right_panel {
+  left: 274px;
+  top: 11px;
+  width: 175px;
+  height: 242px;
+}
+
+.border1 {
+  width: 175px;
+  height: 211px;
+  --color: #d8d8d800;
+}
+
+#furni_name {
+  left: 5px;
+  top: 5px;
+  width: 190px;
+  height: 17px;
+  min-width: 190px;
+  max-width: 190px;
+}
+
+#stretching_preview_image_container {
+  top: 26px;
+  width: 175px;
+  height: 185px;
+}
+
+#preview_image {
+  left: 2px;
+  top: 9px;
+  width: 170px;
+  height: 167px;
+}
+
+#placeholder_preview_image {
+  top: 10px;
+  width: 175px;
+  height: 201px;
+}
+
+#options {
+  top: 211px;
+  width: 175px;
+  height: 62px;
+}
+
+#withdraw_cont {
+  left: 62px;
+  top: 9px;
+  width: 113px;
+  height: 28px;
+}
+
+#withdraw_input {
+  top: 1px;
+  width: 30px;
+  height: 19px;
+  min-width: 30px;
+  max-width: 30px;
+}
+
+#withdraw_btn {
+  left: 40px;
+  width: 73px;
+  height: 22px;
+  min-width: 60px;
+}
+
+#view_logs_by_furni_btn {
+  left: 102px;
+  top: 37px;
+  width: 73px;
+  height: 22px;
+  min-width: 60px;
+}
+</style>

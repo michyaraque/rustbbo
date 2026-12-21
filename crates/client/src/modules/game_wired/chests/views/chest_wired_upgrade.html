@@ -1,0 +1,150 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${wiredchests.upgrade.title}" margin_bottom="7" margin_left="1" margin_right="1" margin_top="25">
+  <ui-itemlist id="content" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_vertical_resize_to_parent" spacing="10">
+    <div class="container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      Confirm purchase
+      <ui-border class="border1" params="use_parent_graphic_context">
+        Confirm purchase
+        <canvas id="product_image" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false">Confirm purchase</canvas>
+        <img id="wired_icon" src="${image.library.url}catalogue/icon_80.png" class="skin-3" params="use_parent_graphic_context" pivot_point="top right" stretched_x="false" stretched_y="false"/>
+      </ui-border>
+      <ui-itemlist id="properties_itemlist" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" spacing="4">
+        <span id="product_name" class="u-bold wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech 0x4000" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${wiredchests.upgrade.wired.info}</span>
+        <ui-html id="warning" class="skin-3 wrap" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.big_fat_warning}</ui-html>
+      </ui-itemlist>
+      <ui-itemlist-horizontal class="itemlist-horizontal1" params="use_parent_graphic_context 0x4000" resize_on_item_update="true">
+        <span class="u-regular text text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.purchase.confirmation.dialog.cost}</span>
+        <span id="free" class="skin-3 weight-bold text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.upgrade.wired.cost}</span>
+      </ui-itemlist-horizontal>
+    </div>
+    <span id="error_text" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Purchase not possible: A starters chest can not be upgraded to a Wired Chest.</span>
+    <ui-itemlist-horizontal id="buttons" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children" spacing="105">
+      Confirm purchase
+      <button id="cancel_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${catalog.purchase_confirmation.cancel}</button>
+      <ui-button-thick id="buy_button" class="skin-5" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${catalog.purchase_confirmation.buy}</ui-button-thick>
+    </ui-itemlist-horizontal>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.text {
+  font-size: 14px;
+}
+
+.frame1 {
+  left: 11px;
+  top: 9px;
+  width: 353px;
+  height: 287px;
+  min-width: 275px;
+  min-height: 150px;
+  --color: #418db0ff;
+}
+
+#content {
+  top: 8px;
+  width: 351px;
+  height: 241px;
+}
+
+.container1 {
+  width: 349px;
+  height: 164px;
+}
+
+.border1 {
+  left: 10px;
+  top: 12px;
+  width: 126px;
+  height: 152px;
+  --color: #f1f1f100;
+}
+
+#product_image {
+  left: 1px;
+  top: 1px;
+  width: 126px;
+  height: 152px;
+}
+
+#wired_icon {
+  left: 89px;
+  top: 7px;
+  width: 30px;
+  height: 30px;
+}
+
+#properties_itemlist {
+  left: 143px;
+  top: 15px;
+  width: 197px;
+  height: 67px;
+}
+
+#product_name {
+  width: 197px;
+  height: 19px;
+}
+
+#warning {
+  top: 23px;
+  width: 197px;
+  height: 44px;
+  min-width: 197px;
+}
+
+.itemlist-horizontal1 {
+  left: 142px;
+  top: 137px;
+  width: 307px;
+  height: 22px;
+}
+
+.text1 {
+  top: 1px;
+  width: 268px;
+  height: 19px;
+}
+
+#free {
+  left: 268px;
+  top: 1px;
+  width: 39px;
+  height: 19px;
+}
+
+#error_text {
+  left: 12px;
+  top: 174px;
+  width: 327px;
+  height: 30px;
+  --color: #00000000;
+  color: #c42f3d;
+}
+
+#buttons {
+  left: 13px;
+  top: 214px;
+  width: 341px;
+  height: 27px;
+}
+
+#cancel_button {
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+}
+
+#buy_button {
+  left: 215px;
+  width: 110px;
+  height: 27px;
+  min-width: 110px;
+  max-width: 110px;
+  min-height: 27px;
+  max-height: 27px;
+  --color: #00aa0000;
+}
+</style>

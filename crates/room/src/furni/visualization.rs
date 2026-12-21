@@ -8,7 +8,7 @@ use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::guild::GuildData;
 use super::logic::Logic;
-use super::{FurniState, Layer, SpriteTag};
+use super::{FurniState, Layer, SpriteTag, Z_MULTIPLIER};
 use crate::wired_effect::Look as WiredLook;
 use crate::animation::{
     AnimationState, Change, Playback, UpdateClock, XorShiftDice, advance_frames, change_animation, has_animation, is_transition_from,
@@ -16,7 +16,6 @@ use crate::animation::{
 };
 
 const LAYER_NAMES: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
-const Z_MULTIPLIER: f64 = std::f64::consts::FRAC_1_SQRT_2;
 const SHADOW_ALPHA: u8 = 48;
 const DEFAULT_ANIMATION: i32 = 0;
 const FRAME_INCREASE: i32 = 1;

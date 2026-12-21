@@ -244,6 +244,7 @@ pub enum Control {
     Dropdown(Dropdown),
     Number(NumberInput),
     Button(Caption),
+    Container(Box<Block>),
     Asset(AssetButton),
     Link(Caption),
     Expand(bool),
@@ -427,6 +428,8 @@ pub enum Block {
     List(List),
     Spacer,
     Gap(i32),
+    Bordered(Box<Block>),
+    Image(&'static str),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -498,7 +501,7 @@ impl Form {
                 (_, Block::Control(id)) => Some(*id),
                 _ => None,
             },
-            Block::Center(child) => Self::primary(child),
+            Block::Center(child) | Block::Bordered(child) => Self::primary(child),
             Block::Text(t) => t.key,
             Block::List(l) => l.key,
             _ => None,
@@ -724,7 +727,7 @@ impl Form {
                     self.collect_enabled(item, out);
                 }
             }
-            Block::Center(child) => self.collect_enabled(child, out),
+            Block::Center(child) | Block::Bordered(child) => self.collect_enabled(child, out),
             Block::Control(id) => {
                 out.push(*id);
                 if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {

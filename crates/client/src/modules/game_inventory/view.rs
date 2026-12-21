@@ -1,3 +1,5 @@
+use super::model::{Overlay, OverlayKind};
+use crate::imaging::item_overlay;
 use ui::layout::Node;
 use ui::skin::{Rect, State};
 use ui::window::Window;
@@ -50,6 +52,7 @@ pub struct Thumb {
     pub slot: String,
     pub count: Option<i32>,
     pub selected: bool,
+    pub overlay: Option<Overlay>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -208,13 +211,23 @@ pub fn icon_slot(index: usize) -> String {
     format!("icon_{index}")
 }
 
+pub fn number_slot(icon_slot: &str) -> String {
+    format!("{icon_slot}_number")
+}
+
+pub struct Overlays {
+    pub chest: Node,
+    pub limited: Node,
+}
+
 pub struct InventoryView {
     pub window: Window,
     pub(super) thumb: Node,
+    overlays: Overlays,
 }
 
 impl InventoryView {
-    pub fn new(root: Node, mut thumb: Node, bots: bool) -> Self {
+    pub fn new(root: Node, mut thumb: Node, overlays: Overlays, bots: bool) -> Self {
         for name in THUMB_HIDDEN {
             if let Some(n) = thumb.find_mut(name) {
                 n.visible = false;
@@ -233,7 +246,7 @@ impl InventoryView {
             window.show(name, true);
         }
         window.show(Category::Bots.name(), bots);
-        let mut view = Self { window, thumb };
+        let mut view = Self { window, thumb, overlays };
         view.show_category(Category::Furni);
         view.prepare_badges();
         view.set_phase(Phase::Loading);
@@ -357,7 +370,33 @@ impl InventoryView {
         if let Some(n) = node.find_mut("outline") {
             n.visible = thumb.selected;
         }
+        if let Some(overlay) = thumb.overlay {
+            self.add_overlay(&mut node, overlay, &number_slot(&thumb.slot));
+        }
         node
+    }
+
+    fn add_overlay(&self, thumb: &mut Node, overlay: Overlay, slot: &str) {
+        let color = match overlay.kind {
+            OverlayKind::Limited => {
+                if let Some(background) = thumb.find_mut("unique_item_background_bitmap") {
+                    background.visible = true;
+                }
+                if let Some(widget) = thumb.find_mut("unique_item_overlay_container") {
+                    item_overlay::limited(widget, &self.overlays.limited, slot);
+                }
+                return;
+            }
+            OverlayKind::FurniChest => "brown",
+            OverlayKind::CoinsChest => "gold",
+        };
+        if let Some(background) = thumb.find_mut("chest_background_bitmap") {
+            background.visible = true;
+            background.vars.insert("asset_uri".into(), format!("chest_overlay_{color}_background").into());
+        }
+        if let Some(widget) = thumb.find_mut("chest_overlay_container") {
+            item_overlay::chest(widget, &self.overlays.chest, color, slot);
+        }
     }
 
     pub fn set_grid(&mut self, category: Category, grid: &str, thumbs: &[Thumb]) {

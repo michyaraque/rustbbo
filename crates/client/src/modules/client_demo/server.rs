@@ -116,6 +116,7 @@ fn serve(
     let mut wired_menu = DemoWiredMenu::default();
     wired_menu.set_stock(&room.stock);
     let mut wired_trade = DemoWiredTrade::default();
+    let mut chests = std::mem::take(&mut room.chests);
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
@@ -179,6 +180,7 @@ fn serve(
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
+                name if super::chests::HANDLED.contains(&name) => chests.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoWiredTrade::handles(name) => wired_trade.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
@@ -332,7 +334,11 @@ fn serve(
                 }
                 "UseFurniture" => {
                     let id = r.int().unwrap_or(0);
-                    if !room.wired.use_furni(&mut out, id)? {
+                    if chests.is_chest(id) {
+                        out.send("OpenChest", |w| {
+                            w.int(id);
+                        })?;
+                    } else if !room.wired.use_furni(&mut out, id)? {
                         room.use_furni(&mut out, id)?;
                     }
                 }

@@ -194,6 +194,16 @@ impl<'a, E: Env> Layouter<'a, E> {
                 self.env.fit(&mut b);
                 at(b, 0, 0)
             }
+            Some(Control::Container(child)) => {
+                let (left, top) = (self.style.m.container_button_padding_left, self.style.m.container_button_padding_top);
+                let mut child = at(self.block(child, e - 2 * left), left, top);
+                child.tags.push("#icon".into());
+                let mut b = self.style.element("container_button");
+                b.name = Hit::Button(id).name().into();
+                b.resize(e, child.rect.h + 2 * top);
+                b.children.push(child);
+                at(b, 0, 0)
+            }
             Some(Control::Asset(button)) => {
                 let button = *button;
                 let mut node = self.style.element(ASSET_BUTTON);
@@ -248,7 +258,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                     selector.name = Hit::Dropdown(id).name().into();
                 }
                 if h.disabled {
-                    crate::windows::disable_section(&mut node, true);
+                    crate::windows::disable_choices(&mut node, true);
                 }
                 at(node, 0, 0)
             }
@@ -287,13 +297,13 @@ impl<'a, E: Env> Layouter<'a, E> {
             if let Some(block) = checks.under[i].as_ref() {
                 let mut under = at(self.block(block, e - self.style.m.option_extra_under_left_margin), self.style.m.option_extra_under_left_margin, 0);
                 if !checks.selected[i] {
-                    crate::windows::disable_section(&mut under, true);
+                    crate::windows::disable_choices(&mut under, true);
                 }
                 rows.push(under);
             }
             let mut node = self.option_box(rows, e, i + 1 == count);
             if checks.disabled[i] {
-                crate::windows::disable_section(&mut node, true);
+                crate::windows::disable_choices(&mut node, true);
             }
             boxes.push(node);
         }
@@ -375,7 +385,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let h = items.iter().map(|n| n.rect.h).max().unwrap_or(0);
         let mut node = container(width, h, items);
         if types.disabled {
-            crate::windows::disable_section(&mut node, true);
+            crate::windows::disable_choices(&mut node, true);
         }
         node
     }
@@ -471,7 +481,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             let line = self.option_line(checkbox, None, &caption, &self.checkbox_option(), inner);
             let mut option = self.option_box(vec![line], inner, true);
             if !available {
-                crate::windows::disable_section(&mut option, true);
+                crate::windows::disable_choices(&mut option, true);
             }
             let oh = option.rect.h;
             items.push(container(e, oh, vec![at(option, self.style.m.generic_horizontal_spacing, 0)]));
@@ -501,7 +511,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         let content_height = stack(&mut content, m.section_spacing);
         let mut section = container(width, content_height, vec![at(container(inner, content_height, content), m.section_left_right_margin, 0)]);
         if value.reference_on_target() {
-            crate::windows::disable_section(&mut section, true);
+            crate::windows::disable_choices(&mut section, true);
         }
         let padded = at(section, m.generic_horizontal_spacing, m.generic_vertical_spacing);
         let mut splitter = self.style.splitter();
@@ -525,7 +535,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         for button in [&mut left, &mut right] {
             button.rect.y = (height - button.rect.h) / 2;
             if view.fixed {
-                crate::windows::disable_section(button, true);
+                crate::windows::disable_choices(button, true);
             }
         }
         let mut items = vec![left, container(width, height, vec![text]), right];
@@ -549,7 +559,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         arranged.arrange();
         let mut node = arranged.root;
         if dropdown.disabled {
-            crate::windows::disable_section(&mut node, true);
+            crate::windows::disable_choices(&mut node, true);
         }
         at(node, 0, 0)
     }
@@ -575,13 +585,13 @@ impl<'a, E: Env> Layouter<'a, E> {
             if let Some(block) = item.under.as_ref() {
                 let mut under = at(self.block(block, width - self.style.m.option_extra_under_left_margin), self.style.m.option_extra_under_left_margin, 0);
                 if item.id != radio.selected {
-                    crate::windows::disable_section(&mut under, true);
+                    crate::windows::disable_choices(&mut under, true);
                 }
                 rows_in.push(under);
             }
             let mut node = self.option_box(rows_in, width, i + 1 == count);
             if item.disabled {
-                crate::windows::disable_section(&mut node, true);
+                crate::windows::disable_choices(&mut node, true);
             }
             if column == 0 {
                 rows.push(Vec::new());
@@ -657,7 +667,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         if let Some((block, enabled)) = beside {
             let mut extra = at(self.block(block, e - x), x, 0);
             if !enabled {
-                crate::windows::disable_section(&mut extra, true);
+                crate::windows::disable_choices(&mut extra, true);
             }
             if extra.rect.h > t {
                 let r = (extra.rect.h - t) / 2;

@@ -1,0 +1,91 @@
+<div theme="classic" id="coins_chest" class="absolute skin-3" params="use_parent_graphic_context">
+  <div id="moving_container" class="skin-3" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context">
+    <img id="bg_img" src="wired_chests_images_light_coins_chest_balance_zero" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    <div id="balance_cont" class="skin-3" params="use_parent_graphic_context">
+      <span id="balance_txt" class="skin-3" params="on_resize_align_center use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.coin_chest.balance}</span>
+      <ui-itemlist-horizontal id="balance_container" class="skin-3" params="on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+        <span id="coins_amount_txt" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">0</span>
+        <ui-icon id="coin_icon" class="skin-35" params="input_event_processor use_parent_graphic_context"/>
+      </ui-itemlist-horizontal>
+    </div>
+    <ui-itemlist-horizontal id="withdraw_cont" class="skin-3" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move" spacing="5">
+      <input id="withdraw_input" class="skin-3 fill" params="input_event_processor on_resize_align_right" value="1" always_show_selection="true" border="true" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+      <button id="withdraw_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${wiredchests.withdraw}</button>
+    </ui-itemlist-horizontal>
+  </div>
+</div>
+
+<style>
+#coins_chest {
+  width: 413px;
+  height: 263px;
+}
+
+#moving_container {
+  left: 44px;
+  top: 24px;
+  width: 324px;
+  height: 228px;
+}
+
+#bg_img {
+  width: 324px;
+  height: 228px;
+}
+
+#balance_cont {
+  left: 9px;
+  top: 68px;
+  width: 54px;
+  height: 47px;
+}
+
+#balance_txt {
+  left: 2px;
+  top: 7px;
+  width: 45px;
+  height: 16px;
+  font-size: 11px;
+}
+
+#balance_container {
+  left: 15px;
+  top: 22px;
+  width: 24px;
+  height: 15px;
+}
+
+#coins_amount_txt {
+  width: 10px;
+  height: 17px;
+}
+
+#coin_icon {
+  left: 11px;
+  top: 2px;
+  width: 13px;
+  height: 15px;
+}
+
+#withdraw_cont {
+  left: 160px;
+  top: 18px;
+  width: 105px;
+  height: 28px;
+}
+
+#withdraw_input {
+  top: 1px;
+  width: 27px;
+  height: 19px;
+  min-width: 27px;
+  max-width: 27px;
+}
+
+#withdraw_btn {
+  left: 32px;
+  width: 73px;
+  height: 22px;
+  min-width: 60px;
+}
+</style>

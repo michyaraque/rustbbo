@@ -1,5 +1,6 @@
 mod behaviour;
 mod branding;
+pub mod floating;
 mod guild;
 mod logic;
 pub mod pushable;
@@ -18,6 +19,7 @@ pub use visualization::FurniVisualization;
 
 const LETTERS: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
 const STILL_SEED: u64 = 1;
+const Z_MULTIPLIER: f64 = std::f64::consts::FRAC_1_SQRT_2;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SpriteTag {

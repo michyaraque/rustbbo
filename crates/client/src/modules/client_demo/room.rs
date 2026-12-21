@@ -118,6 +118,7 @@ pub struct DemoRoom {
     arriving: bool,
     sign: Option<i32>,
     rollers: super::rollers::DemoRollers,
+    pub(super) chests: super::chests::DemoChests,
 }
 
 impl Grid for DemoRoom {
@@ -136,7 +137,7 @@ impl Grid for DemoRoom {
 
 impl DemoRoom {
     pub fn new(furnidata: &Furnidata) -> Self {
-        let mut furni = FURNI
+        let mut furni: Vec<Furni> = FURNI
             .iter()
             .chain(super::music::FURNI)
             .filter_map(|&(class, x, y, z, dir, state)| Some(Furni::of(furnidata.find_floor(class)?, x, y, z, dir, state)))
@@ -144,6 +145,7 @@ impl DemoRoom {
             .chain(super::rollers::furni(furnidata))
             .collect();
         let wired = super::wired::DemoWired::place(furnidata, &mut furni);
+        furni.extend(super::chests::floor(furnidata));
         let wall = WALL
             .iter()
             .filter_map(|&(class, at, state)| furnidata.find_wall(class).map(|f| (f.id, at.to_string(), state.to_string())))
@@ -151,7 +153,7 @@ impl DemoRoom {
             .chain(super::stickies::wall(furnidata))
             .collect();
         let stock = super::stock::initial(furnidata);
-        Self {
+        let mut room = Self {
             map: FloorMap::parse(MODEL, false, -1),
             furni,
             label: FurnitureLabel {
@@ -175,7 +177,10 @@ impl DemoRoom {
             arriving: false,
             sign: None,
             rollers: Default::default(),
-        }
+            chests: Default::default(),
+        };
+        room.chests = super::chests::DemoChests::new(furnidata, &mut room);
+        room
     }
 
     pub(super) fn floor(&self, x: i32, y: i32) -> f64 {
@@ -442,6 +447,22 @@ impl DemoRoom {
 
     fn index(id: i32) -> usize {
         (id - 1000).max(0) as usize
+    }
+
+    pub(super) fn find(&self, type_id: i32) -> Option<i32> {
+        self.furni.iter().position(|f| f.type_id == type_id).map(|i| 1000 + i as i32)
+    }
+
+    pub(super) fn stuff_mut(&mut self, id: i32) -> Option<&mut super::special::Stuff> {
+        self.furni.get_mut(Self::index(id)).map(|f| &mut f.stuff)
+    }
+
+    pub(super) fn send_data(&self, out: &mut impl Sink, id: i32) -> Result<(), String> {
+        let Some(f) = self.furni.get(Self::index(id)) else { return Ok(()) };
+        out.send("ObjectDataUpdate", |w| {
+            w.str(&id.to_string());
+            f.stuff.write(w, &f.state);
+        })
     }
 
     pub fn use_furni(&mut self, out: &mut impl Sink, id: i32) -> Result<(), String> {

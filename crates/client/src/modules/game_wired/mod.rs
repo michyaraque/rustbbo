@@ -1,3 +1,4 @@
+pub mod chests;
 mod controls;
 mod editor;
 pub mod effects;
@@ -6,6 +7,7 @@ pub mod environment;
 pub mod leaderboard;
 pub mod leaderboard_edit;
 mod form;
+mod form_window;
 mod frame_menu;
 mod glow;
 mod hierarchy;
@@ -313,7 +315,7 @@ impl Wired {
                 .with_scroll_list(&ui.wired_scroll_list.root)
                 .with_hierarchy(&ui.hierarchical_dropdown.root);
             let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
-            let scroll = editor.scrolling().then(|| (screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32);
+            let scroll = editor.scrolling().then(|| layout::Scroll::up_to((screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32));
             let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), scroll);
             let origin = match (self.window.as_ref(), self.saved_position) {
                 (Some(w), _) => w.origin,

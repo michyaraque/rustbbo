@@ -124,7 +124,7 @@ impl TransactionLogs {
         view.loading(true);
         if list.list_type == LOG_LIST_TYPE_CHEST {
             env.send("WiredTransactionGetChestLogs", |w| {
-                w.long(list.list_id).int(PAGE_SIZE).int(page);
+                w.int(list.list_id as i32).int(PAGE_SIZE).int(page);
             });
         } else {
             env.send("WiredTransactionGetRoomLogs", |w| {

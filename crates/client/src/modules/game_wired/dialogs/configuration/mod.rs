@@ -13,7 +13,7 @@ use crate::host::{Alert, AlertKind, Ctx, Event, Focus, Frame};
 use crate::modules::game_wired::controls::TextInput;
 use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, Form, List, Text, collapsible, section};
 use crate::modules::game_wired::hit::Hit;
-use crate::modules::game_wired::layout::Layouter;
+use crate::modules::game_wired::layout::{Layouter, Scroll};
 use crate::modules::game_wired::style::{StyleKind, WiredStyle};
 use crate::modules::game_wired::ClientEnv;
 use crate::windows::WindowPainter;
@@ -488,7 +488,7 @@ impl Configuration {
             let style = || WiredStyle::new(StyleKind::Ubuntu, template).with_scroll_list(&content.wired_scroll_list.root).with_value_icons(&content.wired_value_icons.root);
             let title = boot.gamedata.texts.get(&format!("wired.ui.configuration.title.{}", ui.kind)).unwrap_or_default();
             let width = ui.width(desktop);
-            let scroll = ui.scroll(desktop);
+            let scroll = ui.scroll(desktop).map(Scroll::up_to);
             let chat = boot.gamedata.texts.get("wired.ui.keyboard.chat_shortcut").unwrap_or_default();
             let mut root = None;
             for _ in 0..2 {

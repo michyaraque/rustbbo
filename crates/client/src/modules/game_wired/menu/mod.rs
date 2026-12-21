@@ -34,6 +34,7 @@ use proto::wire::{Reader, Writer};
 use ui::layout::Node;
 
 pub use self::link::MenuLink;
+pub use self::transactions::PAGE_SIZE as TRANSACTION_PAGE_SIZE;
 use self::link::TabId;
 use crate::modules::game_wired::variables::{Answer, Listener, SyncRequest};
 use self::view::View;

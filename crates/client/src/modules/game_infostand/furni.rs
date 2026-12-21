@@ -1,7 +1,8 @@
-use assets::gamedata::color_index;
+use assets::gamedata::{Gamedata, color_index};
 use proto::messages::{StuffData, StuffValues};
 use ui::window::{Context, Window};
 
+use crate::content::localization::fill;
 use crate::engine::pick::Target;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
 use crate::host::{Ctx, Event, Frame};
@@ -39,6 +40,8 @@ const PLACE_MORE: &str = "infostand.place_more.enabled";
 const PURCHASE: [&str; 5] = ["bc_place_button", "catalog_button", "rent_button", "extend_button", "buyout_button"];
 const BUTTONS: [&str; 9] =
     ["move", "rotate", "pickup", "save_branding_configuration", "use", "wired_inspect", "label_settings", "recolor", "relink"];
+const FURNI_CHEST: i32 = 24;
+const COINS_CHEST: i32 = 25;
 const HIDDEN: [&str; 14] = [
     "wired_chest_elements",
     "nft_indicator",
@@ -162,6 +165,25 @@ impl FurniData {
     }
 }
 
+fn show_chest(window: &mut Window, gamedata: &Gamedata, type_id: i32, data: &StuffData) {
+    let kind = match gamedata.furnidata.floor(type_id).map(|f| f.special_type) {
+        Some(FURNI_CHEST) => "furni",
+        Some(COINS_CHEST) => "coin",
+        _ => return,
+    };
+    let StuffValues::Map(_) = data.values else { return };
+    let on = |key: &str| data.values.get(key) == Some("1");
+    window.show("wired_chest_elements", on("is_wired_enabled"));
+    window.show("locked_icon", on("locked"));
+    window.show("name_extra_text", !data.chest_name.is_empty());
+    if !data.chest_name.is_empty() {
+        window.caption("name_extra_text", data.chest_name.clone());
+    }
+    let text = gamedata.texts.get(&format!("infostand.chest_contents.{kind}")).unwrap_or_default();
+    window.show("chest_item_count", true);
+    window.caption("chest_item_count", fill(&text, "amount", data.values.get("contents_count").unwrap_or("0")));
+}
+
 impl FurniStand {
     pub fn open(&mut self, ctx: &mut Ctx, target: Target) {
         let Some(boot) = ctx.state.boot.clone() else { return };
@@ -216,6 +238,11 @@ impl FurniStand {
                 window.show("bcw_icon", false);
                 window.show("temp_icon", false);
             }
+        }
+        if let Target::Furni(id) = target
+            && let Some(furni) = ctx.state.furni.floor.get(&id)
+        {
+            show_chest(&mut window, &boot.gamedata, furni.object.type_id, &furni.object.data);
         }
         let my_id = ctx.state.me.as_ref().map_or(-1, |m| m.id);
         let rented = data.expiration >= 0.0;

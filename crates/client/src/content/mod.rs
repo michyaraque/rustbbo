@@ -396,6 +396,7 @@ pub struct UiContent {
     pub wired_scroll_list: Layout,
     pub hierarchical_dropdown: Layout,
     pub wired_menu: crate::content::layouts::WiredMenuLayouts,
+    pub chests: crate::content::layouts::ChestLayouts,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
     pub settings: crate::content::layouts::SettingsLayouts,
@@ -570,6 +571,7 @@ impl UiContent {
             safety_warning: parse(10, "wired_ui_safety_warning_xml")?,
         };
         let wired_menu = crate::content::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
+        let chests = crate::content::layouts::ChestLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
         let friend_list = FriendListLayouts {
             window: parse(11, "main_window_xml")?,
             tab_content: parse(11, "tab_content_xml")?,
@@ -676,6 +678,7 @@ impl UiContent {
             wired_scroll_list,
             hierarchical_dropdown,
             wired_menu,
+            chests,
             friend_list,
             messenger,
             settings,

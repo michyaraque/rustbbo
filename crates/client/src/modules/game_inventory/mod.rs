@@ -35,6 +35,7 @@ use self::model::{Group, GroupKey, group};
 use self::pets::Pets;
 use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, classify, icon_slot, thumb_name};
 use crate::imaging::furni_image::{FurniImages, FurniLook};
+use crate::imaging::item_overlay;
 use crate::scene::placement::PlacementSession;
 use crate::scene::preview::{Placement as PreviewPlacement, RoomPreview, Subject};
 use room::furni::GuildData;
@@ -46,6 +47,7 @@ const NAME: &str = "game_inventory";
 const LINK_ID: &str = "inventory";
 const LINK_OPEN: &str = "open";
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
+const OVERLAY_NUMBER_WIDTH: i32 = 24;
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
 const GRID: &str = "item_grid";
@@ -87,6 +89,7 @@ pub struct Inventory {
     room: RoomPreview,
     icons: AHashMap<(i32, bool, GuildData), Vec<Quad>>,
     slot_names: Vec<String>,
+    numbers: Vec<(String, Vec<Quad>)>,
     preview: Vec<Quad>,
     drag: Option<(i32, i32)>,
     pressed: Option<usize>,
@@ -280,7 +283,7 @@ impl Inventory {
         let thumbs: Vec<view::Thumb> = self
             .shown
             .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected })
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, overlay: self.groups[i].overlay() })
             .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
@@ -727,6 +730,13 @@ impl Inventory {
                 self.icons.insert(key, quads);
             }
         }
+        self.numbers.clear();
+        for &i in &visible {
+            let Some(overlay) = self.groups.get(i).and_then(model::Group::overlay) else { continue };
+            let mut quads = Vec::new();
+            item_overlay::number_quads(&boot.content.ui, &mut ctx.state.assets, overlay.number, OVERLAY_NUMBER_WIDTH, &mut quads);
+            self.numbers.push((view::number_slot(&self.slot_names[i]), quads));
+        }
         self.visible_thumbs = visible;
         self.preview.clear();
         let Some((_, _, class, color)) = self.describe(ctx) else { return };
@@ -780,7 +790,12 @@ impl Inventory {
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
-        let mut view = InventoryView::new(ui.inventory.root.clone(), ui.inventory_thumb.root.clone(), Self::bots_enabled(ctx));
+        let mut view = InventoryView::new(
+            ui.inventory.root.clone(),
+            ui.inventory_thumb.root.clone(),
+            view::Overlays { chest: ui.chests.overlay.root.clone(), limited: ui.chests.limited_overlay.root.clone() },
+            Self::bots_enabled(ctx),
+        );
         view.window.origin = START;
         self.view = Some(view);
         self.populate_furni_filters(ctx);
@@ -1077,6 +1092,7 @@ impl Module<Client> for Inventory {
                     })
                     .collect();
                 slots.push((PREVIEW_SLOT, self.preview.as_slice()));
+                slots.extend(self.numbers.iter().map(|(name, quads)| (name.as_str(), quads.as_slice())));
                 slots
             }
             Category::Pets => self.placeholders.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect(),

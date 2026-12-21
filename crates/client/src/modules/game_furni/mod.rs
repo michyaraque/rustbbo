@@ -1,6 +1,7 @@
 pub mod furni_labels;
 pub mod actions;
 pub mod branding;
+mod chest_icons;
 pub mod context_menu;
 pub mod high_score;
 pub mod label;
@@ -12,6 +13,7 @@ mod tests;
 pub mod wall_items;
 
 use ahash::AHashMap;
+use assets::furni::Visualization;
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
@@ -100,6 +102,7 @@ pub struct FurniLayer {
     holes: Vec<FloorHole>,
     holes_revision: Option<(u64, Option<i32>)>,
     high_scores: Vec<(i32, bool)>,
+    chest_icons: chest_icons::ChestIcons,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -520,6 +523,7 @@ impl Module<Client> for FurniLayer {
             let Some((sx, sy, depth)) = view.screen(f.motion.position()) else {
                 continue;
             };
+            let furni_chest = content.loaded.library.furni.as_ref().is_some_and(|m| m.visualization == Visualization::FurniChest);
             f.visual.set_invisible_hidden(hidden);
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
@@ -542,9 +546,16 @@ impl Module<Client> for FurniLayer {
                 }
                 None => frame.painter.draw_layers(sheet, image, at, depth, f.visual.layers(), target, filter.as_ref()),
             }
+            let layers = f.visual.layers().len();
+            if furni_chest && let Some(visuals) = chest_icons::visuals(&f.object.data) {
+                let direction = f.visual.look().direction_degrees.rem_euclid(360) / 45;
+                let spot = chest_icons::Spot { id, at, depth, direction, layers, scale: i32::from(scale), time_ms: now };
+                self.chest_icons.draw(&mut frame.painter, &spot, visuals, &boot.gamedata, &mut state.assets, &mut state.compositions);
+            }
             let set = LayerSet { layers: f.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Floor(id), f.visual.wired_look(), set);
         }
+        self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
         self.mover.clear();
         if let Some(m) = state.furni.moving.as_ref().filter(|m| !m.valid)
             && let Some(f) = state.furni.floor.get(&m.id)

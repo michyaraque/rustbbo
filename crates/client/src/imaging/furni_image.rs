@@ -1,5 +1,5 @@
 use assets::furni::Ink;
-use assets::gamedata::Gamedata;
+use assets::gamedata::{Furnidata, Gamedata};
 use proto::messages::StuffValues;
 use render::{Blend, Quad, TexRect};
 use room::furni::{FurniState, GuildData, Layer, Visualizer};
@@ -14,6 +14,14 @@ pub struct FurniLook<'a> {
     pub class: &'a str,
     pub state: i32,
     pub color: u16,
+}
+
+const POSTER_CLASS: &str = "poster";
+
+pub fn item_class(furnidata: &Furnidata, wall: bool, type_id: i32, poster: &str) -> Option<String> {
+    let kind = if wall { furnidata.wall(type_id) } else { furnidata.floor(type_id) }?;
+    let class = kind.classname.to_string();
+    Some(if class == POSTER_CLASS { class + poster } else { class })
 }
 
 #[derive(Debug, Clone, Copy)]

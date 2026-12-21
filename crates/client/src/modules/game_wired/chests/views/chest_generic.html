@@ -1,0 +1,539 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor bound_to_parent_rect mouse_dragging_target mouse_scaling_target" title="${wiredchests.furni_chest}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <ui-itemlist-vertical id="main_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true">
+    <div id="header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <div name="layout_1" class="skin-3 container container1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <div name="splitter" class="skin-3 container-2 container2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+      <span id="desc" class="skin-3 weight-bold wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" caption=" A cozy chest waiting to be filled with all sorts of treasures!" auto_size="left" leading="0" max_chars="300" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      <ui-html id="warning_text" class="skin-3 wrap" params="internal_event_handling relative_horizontal_scale_strech relative_vertical_scale_strech" hidden editable="false" leading="1" multiline="true" selectable="false" spacing="0"/>
+      <ui-container-button id="notification_settings_button" title="${tooltip.notification_settings}" class="skin-7 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+        <img src="wired_chests_bell_icon" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-container-button>
+      <ui-container-button id="settings_button" title="${tooltip.settings}" class="skin-7 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+        <img src="wired_chests_gear_icon" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-container-button>
+    </div>
+    <div id="chest_contents" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <div id="footer" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <div name="layout_1" class="skin-3 container container3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-border id="layout_2" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+      <div name="splitter" class="skin-3 container-2 container4" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <ui-region id="lock_info_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+        <img src="icons_info_grey" class="skin-3 static-bitmap3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <ui-bubble id="lock_info_bubble" class="skin-7" hidden direction="left" margin_bottom="8" margin_left="8" margin_right="8" margin_top="8">
+        <ui-itemlist-vertical id="lock_info_bubble_texts" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="1">
+          <span id="title" class="skin-3 u-bold text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.lock_info.title}</span>
+          <div name="spacerr" class="skin-3 container5" params="use_parent_graphic_context"/>
+          <span class="skin-3 wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${wiredchests.lock_info.desc}</span>
+          <ui-html id="rule1" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_1}</ui-html>
+          <ui-html id="rule2" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_2}</ui-html>
+          <ui-html id="rule3" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_3}</ui-html>
+          <ui-html id="rule4" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_4}</ui-html>
+          <ui-html id="rule5" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_5}</ui-html>
+          <ui-html id="rule6" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_6}</ui-html>
+          <ui-html id="rule7" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.lock_info.rule_7}</ui-html>
+          <div name="spacerr" class="skin-3 container6" params="use_parent_graphic_context"/>
+          <span id="ctitle" class="skin-3 u-bold text-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.capacity_info.title}</span>
+          <div name="spacerr" class="skin-3 container7" params="use_parent_graphic_context"/>
+          <span class="skin-3 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${wiredchests.capacity_info.desc}</span>
+          <ui-html id="crule1" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.capacity_info.rule_1}</ui-html>
+          <ui-html id="crule2" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.capacity_info.rule_2}</ui-html>
+          <ui-html id="crule3" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.capacity_info.rule_3}</ui-html>
+          <ui-html id="crule4" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" auto_size="left" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${wiredchests.capacity_info.rule_4}</ui-html>
+        </ui-itemlist-vertical>
+      </ui-bubble>
+      <ui-itemlist-vertical id="footer_options" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="4">
+        <ui-itemlist-vertical id="locking_options" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" spacing="4">
+          <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context" resize_on_item_update="true" spacing="5">
+            <input type="checkbox" id="lock_chest_cbx" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+            <span class="skin-3 text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.lock_chest}</span>
+          </ui-itemlist-horizontal>
+          <ui-itemlist-horizontal class="skin-3 itemlist-horizontal2" params="use_parent_graphic_context" resize_on_item_update="true" spacing="5">
+            <input type="checkbox" id="auto_lock_chest_cbx" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+            <span class="skin-3 text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.auto_lock_chest}</span>
+          </ui-itemlist-horizontal>
+          <div name="splitter" class="skin-3 container-3 container8" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        </ui-itemlist-vertical>
+        <div id="capacity_options" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <span id="item_count_text" class="skin-3 text" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.space_used}</span>
+          <ui-itemlist-horizontal id="capacity_override_container" params="use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+            <span class="skin-3 text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.capacity}</span>
+            <ui-border id="capacity_input_border" class="skin-4" params="use_parent_graphic_context">
+              <input id="capacity_input" class="skin-3" value="100000" leading="0" restrict="0-9" spacing="0"/>
+            </ui-border>
+          </ui-itemlist-horizontal>
+          <ui-itemlist-horizontal id="upgrade_capacity_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" spacing="6">
+            <span id="max_capacity_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.max_capacity}</span>
+            <ui-region id="upgrade_capacity_region" class="skin-3" params="input_event_processor use_parent_graphic_context" interactive_cursor_disabled="true" tool_tip_delay="0">
+              <ui-iconbutton id="upgrade_capacity_btn" class="skin-3 fill" params="input_event_processor use_parent_graphic_context"/>
+            </ui-region>
+          </ui-itemlist-horizontal>
+          <div name="splitter" class="skin-3 container-3 container9" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+        </div>
+      </ui-itemlist-vertical>
+      <div id="button_row" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+        <ui-itemlist-horizontal name="footer_buttons_left" class="skin-3 itemlist-horizontal3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="13">
+          <button id="withdraw_all_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredchests.withdraw_all}</button>
+          <button id="start_deposit_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredchests.start_deposit}</button>
+        </ui-itemlist-horizontal>
+        <ui-itemlist-horizontal name="footer_buttons_left" class="skin-3 itemlist-horizontal4" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" resize_on_item_update="true" spacing="10">
+          <button id="view_logs_btn" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${wiredchests.view_logs}</button>
+        </ui-itemlist-horizontal>
+        <span id="item_count_text_bottom" class="skin-3 text" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${wiredchests.space_used}</span>
+      </div>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.container {
+  background-color: #dadadaff;
+}
+
+.container-2 {
+  background-color: #c0c0c0ff;
+}
+
+.text {
+  opacity: 0.6;
+}
+
+.text-2 {
+  font-size: 14px;
+}
+
+.container-3 {
+  background-color: #b0b0b0ff;
+}
+
+.frame1 {
+  left: 60px;
+  top: 50px;
+  width: 460px;
+  height: 463px;
+  min-width: 415px;
+  max-width: 595px;
+  min-height: 390px;
+  max-height: 730px;
+  --color: #418db0ff;
+}
+
+#main_list {
+  width: 460px;
+  height: 428px;
+}
+
+#header {
+  width: 460px;
+  height: 51px;
+}
+
+.container1 {
+  left: 1px;
+  width: 458px;
+  height: 51px;
+}
+
+.container2 {
+  left: 1px;
+  top: 50px;
+  width: 458px;
+  height: 1px;
+}
+
+#desc {
+  left: 10px;
+  top: 10px;
+  width: 380px;
+  height: 30px;
+  min-height: 30px;
+}
+
+#warning_text {
+  left: 10px;
+  top: 10px;
+  width: 406px;
+  height: 47px;
+}
+
+#notification_settings_button {
+  left: 397px;
+  top: 7px;
+  width: 24px;
+  height: 24px;
+}
+
+.static-bitmap1 {
+  left: 6px;
+  top: 4px;
+  width: 12px;
+  height: 15px;
+}
+
+#settings_button {
+  left: 426px;
+  top: 7px;
+  width: 24px;
+  height: 24px;
+}
+
+.static-bitmap2 {
+  left: 5px;
+  top: 5px;
+  width: 14px;
+  height: 14px;
+}
+
+#chest_contents {
+  left: 1px;
+  top: 51px;
+  width: 458px;
+  height: 254px;
+}
+
+#footer {
+  top: 305px;
+  width: 460px;
+  height: 123px;
+}
+
+.container3 {
+  left: 1px;
+  width: 458px;
+  height: 110px;
+}
+
+#layout_2 {
+  left: 1px;
+  top: 87px;
+  width: 458px;
+  height: 36px;
+  --color: #dadada00;
+}
+
+.container4 {
+  left: 1px;
+  width: 458px;
+  height: 1px;
+}
+
+#lock_info_button {
+  left: 423px;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+}
+
+.static-bitmap3 {
+  width: 18px;
+  height: 18px;
+}
+
+#lock_info_bubble {
+  left: 440px;
+  top: -245px;
+  width: 385px;
+  height: 536px;
+}
+
+#lock_info_bubble_texts {
+  left: 8px;
+  top: 8px;
+  width: 353px;
+  height: 504px;
+}
+
+#title {
+  width: 105px;
+  height: 19px;
+}
+
+.container5 {
+  top: 20px;
+  width: 30px;
+  height: 7px;
+}
+
+.text1 {
+  top: 28px;
+  width: 353px;
+  height: 17px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule1 {
+  top: 46px;
+  width: 353px;
+  height: 30px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule2 {
+  top: 77px;
+  width: 353px;
+  height: 44px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule3 {
+  top: 122px;
+  width: 353px;
+  height: 44px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule4 {
+  top: 167px;
+  width: 353px;
+  height: 30px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule5 {
+  top: 198px;
+  width: 353px;
+  height: 44px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule6 {
+  top: 243px;
+  width: 353px;
+  height: 30px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#rule7 {
+  top: 274px;
+  width: 353px;
+  height: 17px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+.container6 {
+  top: 292px;
+  width: 30px;
+  height: 14px;
+}
+
+#ctitle {
+  top: 307px;
+  width: 100px;
+  height: 19px;
+}
+
+.container7 {
+  top: 327px;
+  width: 30px;
+  height: 7px;
+}
+
+.text2 {
+  top: 335px;
+  width: 353px;
+  height: 17px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#crule1 {
+  top: 353px;
+  width: 353px;
+  height: 44px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#crule2 {
+  top: 398px;
+  width: 353px;
+  height: 44px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#crule3 {
+  top: 443px;
+  width: 353px;
+  height: 30px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#crule4 {
+  top: 474px;
+  width: 353px;
+  height: 30px;
+  min-width: 353px;
+  max-width: 353px;
+}
+
+#footer_options {
+  left: 17px;
+  top: 7px;
+  width: 443px;
+  height: 75px;
+}
+
+#locking_options {
+  width: 443px;
+  height: 41px;
+}
+
+.itemlist-horizontal1 {
+  width: 106px;
+  height: 16px;
+}
+
+#lock_chest_cbx {
+  top: 1px;
+  width: 15px;
+  height: 15px;
+}
+
+.text3 {
+  left: 20px;
+  width: 86px;
+  height: 17px;
+}
+
+.itemlist-horizontal2 {
+  top: 20px;
+  width: 286px;
+  height: 16px;
+}
+
+#auto_lock_chest_cbx {
+  top: 1px;
+  width: 15px;
+  height: 15px;
+}
+
+.text4 {
+  left: 20px;
+  width: 266px;
+  height: 17px;
+}
+
+.container8 {
+  top: 40px;
+  width: 429px;
+  height: 1px;
+}
+
+#capacity_options {
+  top: 45px;
+  width: 443px;
+  height: 30px;
+}
+
+#item_count_text {
+  top: 4px;
+  width: 184px;
+  height: 17px;
+}
+
+#capacity_override_container {
+  top: 2px;
+  width: 156px;
+  height: 22px;
+}
+
+.text5 {
+  top: 2px;
+  width: 85px;
+  height: 17px;
+}
+
+#capacity_input_border {
+  left: 91px;
+  width: 65px;
+  height: 22px;
+}
+
+#capacity_input {
+  left: 5px;
+  top: 3px;
+  width: 55px;
+  height: 17px;
+}
+
+#upgrade_capacity_container {
+  left: 227px;
+  width: 200px;
+  height: 25px;
+}
+
+#max_capacity_txt {
+  top: 4px;
+  width: 172px;
+  height: 17px;
+}
+
+#upgrade_capacity_region {
+  left: 178px;
+  top: 2px;
+  width: 22px;
+  height: 22px;
+}
+
+#upgrade_capacity_btn {
+  width: 22px;
+  height: 22px;
+}
+
+.container9 {
+  top: 29px;
+  width: 429px;
+  height: 1px;
+}
+
+#button_row {
+  top: 87px;
+  width: 460px;
+  height: 30px;
+}
+
+.itemlist-horizontal3 {
+  left: 17px;
+  width: 194px;
+  height: 30px;
+}
+
+#withdraw_all_btn {
+  width: 89px;
+  height: 30px;
+}
+
+#start_deposit_btn {
+  left: 102px;
+  width: 92px;
+  height: 30px;
+}
+
+.itemlist-horizontal4 {
+  left: 370px;
+  width: 73px;
+  height: 30px;
+}
+
+#view_logs_btn {
+  width: 73px;
+  height: 30px;
+}
+
+#item_count_text_bottom {
+  left: 261px;
+  top: 7px;
+  width: 184px;
+  height: 17px;
+}
+</style>

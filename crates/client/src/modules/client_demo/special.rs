@@ -8,6 +8,7 @@ pub enum Stuff {
     Legacy,
     Strings(&'static [&'static str]),
     Ints(&'static [i32]),
+    Map(Vec<(String, String)>),
     HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
 
@@ -27,6 +28,12 @@ impl Stuff {
                 w.int(5).int(values.len() as i32);
                 for &v in values.iter() {
                     w.int(v);
+                }
+            }
+            Self::Map(values) => {
+                w.int(1).int(values.len() as i32);
+                for (key, value) in values {
+                    w.str(key).str(value);
                 }
             }
             Self::HighScore { score_type, clear_type, entries } => {

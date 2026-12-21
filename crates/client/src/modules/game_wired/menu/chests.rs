@@ -8,7 +8,6 @@ const POLL_PREVIEW_MS: f64 = 20_000.0;
 const LOCK_TIMEOUT_MS: f64 = 500.0;
 const PREVIEW_AMOUNT: i32 = 10;
 const FIRST_PAGE: i32 = 1;
-const TRANSACTION_PAGE_SIZE: i32 = 25;
 
 pub struct TransactionRow {
     info: WiredTransactionInfo,
@@ -182,7 +181,7 @@ impl ChestsTab {
             "lock_all_button" => Some(ChestsAction::ConfirmLockAll),
             "view_in_detail_button" => {
                 env.send("WiredTransactionGetRoomLogs", |w| {
-                    w.int(TRANSACTION_PAGE_SIZE).int(1);
+                    w.int(super::transactions::PAGE_SIZE).int(1);
                 });
                 None
             }

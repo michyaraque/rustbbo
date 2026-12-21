@@ -627,6 +627,30 @@ fn blend_tag(node: &mut Node) -> f32 {
     blend
 }
 
+const CHOSEN: &str = "CHOSEN";
+const CHOICES: [&str; 2] = ["checkbox", "radiobutton"];
+
+fn mark_chosen(node: &mut Node) {
+    if node.state == ui::skin::State::Selected && CHOICES.contains(&&*node.kind) {
+        node.tags.push(CHOSEN.into());
+    }
+    node.children.iter_mut().for_each(mark_chosen);
+}
+
+fn restore_chosen(node: &mut Node) {
+    if node.has_tag(CHOSEN) {
+        node.tags.retain(|t| &**t != CHOSEN);
+        node.state = ui::skin::State::Selected;
+    }
+    node.children.iter_mut().for_each(restore_chosen);
+}
+
+pub fn disable_choices(node: &mut Node, disabled: bool) {
+    mark_chosen(node);
+    disable_section(node, disabled);
+    restore_chosen(node);
+}
+
 pub fn disable_section(node: &mut Node, disabled: bool) {
     disable_with(node, disabled, DISABLED_BLEND);
 }
@@ -666,6 +690,16 @@ fn disable_with(node: &mut Node, disabled: bool, factor: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn disabled_choices_still_show_what_was_chosen() {
+        let checkbox = |state| Node { kind: "checkbox".into(), state, ..Node::default() };
+        let mut list = Node { children: vec![checkbox(ui::skin::State::Selected), checkbox(ui::skin::State::Default)], ..Node::default() };
+        disable_choices(&mut list, true);
+        assert_eq!(list.children[0].state, ui::skin::State::Selected);
+        assert_eq!(list.children[1].state, ui::skin::State::Disabled);
+        assert!(list.children.iter().all(|c| c.blend == 1.0 && c.tags.iter().all(|t| &**t != CHOSEN)));
+    }
 
     #[test]
     fn only_visible_text_fields_with_a_caret_follow_the_blink() {

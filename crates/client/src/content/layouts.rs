@@ -141,6 +141,30 @@ impl WiredMenuLayouts {
     }
 }
 
+pub struct ChestLayouts {
+    pub window: Layout,
+    pub furni: Layout,
+    pub coins: Layout,
+    pub upgrade: Layout,
+    pub wired_upgrade: Layout,
+    pub overlay: Layout,
+    pub limited_overlay: Layout,
+}
+
+impl ChestLayouts {
+    pub fn load(wired: impl Fn(&str) -> Result<Layout, String>, window: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+        Ok(Self {
+            window: wired("chest_generic_xml")?,
+            furni: wired("furni_chest_contents_xml")?,
+            coins: wired("coins_chest_contents_xml")?,
+            upgrade: wired("chest_upgrade_xml")?,
+            wired_upgrade: wired("chest_wired_upgrade_xml")?,
+            overlay: window("chest_overlay_griditem_xml")?,
+            limited_overlay: window("unique_item_overlay_griditem_xml")?,
+        })
+    }
+}
+
 pub const AVATAR_EDITOR_BUNDLE: &str = "avatar-editor-com";
 
 pub struct AvatarEditorLayouts {
