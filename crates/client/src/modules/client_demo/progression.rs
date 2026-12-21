@@ -96,7 +96,7 @@ fn track(id: &str, theme: &str, points: i32) -> RewardTrack {
             figure(PET_FIGURE, prize(100, PET, "0", 1)),
             premium(figure(BOT_FIGURE, prize(100, BOT, "0", 1))),
             prize(150, CHAT_STYLE, "3", 1),
-            prize(200, HABBICON, "1", 1),
+            prize(200, HABBICON, "101", 1),
             premium(prize(200, CURRENCY, "5", 10)),
             prize(260, FLOOR_ITEM, "13", 1),
         ],

@@ -11,7 +11,7 @@ use self::row::clicked_claim;
 use self::tasks::{Tasks, Updated};
 use self::window::{Membership, TasksWindow};
 use super::CLUB_PAGE;
-use super::panel::{self, Drag};
+use crate::windows::panel::{self, Drag};
 use crate::host::{Boot, Client, Ctx, Event, Frame};
 use crate::imaging::product_icon::Catalogue;
 use crate::session::activity_points::flag;

@@ -52,6 +52,52 @@ pub struct RewardTrack {
     pub prizes: Vec<RewardTrackPrize>,
 }
 
+impl RewardTrackTask {
+    pub fn has_progress(&self) -> bool {
+        self.progress > 0
+    }
+
+    pub fn is_complete(&self) -> bool {
+        self.levels.iter().all(|level| self.progress >= level.required)
+    }
+
+    pub fn active_level_index(&self) -> Option<usize> {
+        self.levels.iter().position(|level| self.progress < level.required).or_else(|| self.levels.len().checked_sub(1))
+    }
+
+    pub fn active_level(&self) -> Option<&RewardTrackLevel> {
+        self.levels.get(self.active_level_index()?)
+    }
+
+    pub fn ratio(&self, level: &RewardTrackLevel) -> f64 {
+        if level.required <= 0 { 1.0 } else { (f64::from(self.progress) / f64::from(level.required)).clamp(0.0, 1.0) }
+    }
+}
+
+impl RewardTrackPrize {
+    pub fn is_locked(&self, track: &RewardTrack) -> bool {
+        self.premium && !track.premium
+    }
+
+    pub fn is_reached(&self, track: &RewardTrack) -> bool {
+        track.points >= self.required_points
+    }
+
+    pub fn is_claimable(&self, track: &RewardTrack) -> bool {
+        !self.claimed && !self.is_locked(track) && self.is_reached(track)
+    }
+}
+
+impl RewardTrack {
+    pub fn completed_tasks(&self) -> usize {
+        self.tasks.iter().filter(|task| task.is_complete()).count()
+    }
+
+    pub fn claimed_prizes(&self) -> usize {
+        self.prizes.iter().filter(|prize| prize.claimed).count()
+    }
+}
+
 fn list<T>(r: &mut Reader, parse: impl Fn(&mut Reader) -> WireResult<T>) -> WireResult<Vec<T>> {
     (0..r.int()?.max(0)).map(|_| parse(r)).collect()
 }
@@ -262,6 +308,16 @@ mod tests {
         f(&mut w);
         w.finish();
         bytes[6..].to_vec()
+    }
+
+    #[test]
+    fn the_active_level_is_the_first_unfinished_one() {
+        let level = |required| RewardTrackLevel { required, points: 10, premium: false };
+        let task = |progress| RewardTrackTask { progress, levels: vec![level(1), level(4)], ..RewardTrackTask::default() };
+        assert_eq!([0, 1, 4].map(|progress| task(progress).active_level_index()), [Some(0), Some(1), Some(1)]);
+        assert_eq!([0, 1, 4].map(|progress| task(progress).is_complete()), [false, false, true]);
+        assert_eq!((task(1).ratio(&level(4)), task(9).ratio(&level(4)), task(0).ratio(&level(0))), (0.25, 1.0, 1.0));
+        assert_eq!(RewardTrackTask::default().active_level_index(), None);
     }
 
     #[test]

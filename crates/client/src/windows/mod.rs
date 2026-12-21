@@ -3,6 +3,7 @@ pub mod editing;
 pub mod field_errors;
 pub mod lists;
 pub mod modal;
+pub mod panel;
 pub mod placeholders;
 pub mod rich_html;
 pub mod shapes;
@@ -667,6 +668,10 @@ pub fn disable_choices(node: &mut Node, disabled: bool) {
 
 pub fn disable_section(node: &mut Node, disabled: bool) {
     disable_with(node, disabled, DISABLED_BLEND);
+}
+
+pub fn disable_section_by(node: &mut Node, disabled: bool, factor: f32) {
+    disable_with(node, disabled, factor);
 }
 
 fn disable_with(node: &mut Node, disabled: bool, factor: f32) {
