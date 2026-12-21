@@ -271,8 +271,20 @@ const BOXES: &[WiredBox] = &[
         variables: &[],
         text: "keyboard.key_space\twarning.primary",
     },
+    WiredBox {
+        class: "wf_act_play_trax_sound",
+        at: (13, 10),
+        specifics: Specifics::Action { delay_in_pulses: 0 },
+        code: PLAY_TRAX_SOUND,
+        ints: &[1, 0, 4, 0, 0, 0],
+        picks: false,
+        leaderboard: false,
+        variables: &["n"],
+        text: "",
+    },
 ];
 
+const PLAY_TRAX_SOUND: i32 = 85;
 const RECEIVE_UI_INPUT: i32 = 33;
 const UI_INPUT_PATHS: [&str; 7] =
     ["keyboard.key_q", "keyboard.key_space", "keyboard.key_left", "warning.primary", "warning.secondary", "warning.close", "cutscene.demo.1"];

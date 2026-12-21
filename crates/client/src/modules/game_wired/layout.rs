@@ -28,8 +28,8 @@ const SCALER: &str = "_SCALER";
 
 pub const SCROLL_VIEW: &str = "wired_scroll_view";
 pub const ITEMLIST: &str = "_ITEMLIST";
-const SCROLLBAR_WIDTH: i32 = 9;
-const SCROLLBAR_MARGIN: i32 = 3;
+pub(super) const SCROLLBAR_WIDTH: i32 = 9;
+pub(super) const SCROLLBAR_MARGIN: i32 = 3;
 
 pub fn arrange_subtree(node: &mut Node) {
     let mut window = ui::window::Window::new(std::mem::take(node));
@@ -197,6 +197,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 Some(Control::Palette(p)) => Some(p.width()),
+                Some(Control::PackIcon(_)) => Some(super::trax::ICON_SIZE),
                 _ => None,
             },
             Block::List(l) if !l.vertical => {
@@ -302,6 +303,18 @@ impl<'a, E: Env> Layouter<'a, E> {
         nodes
     }
 
+    pub(super) fn scroll_view(&self, content: Vec<Node>, width: i32, height: i32, spacing: i32) -> Node {
+        let mut view = self.style.scroll_list();
+        view.name = SCROLL_VIEW.into();
+        view.resize(width, height);
+        if let Some(list) = view.find_tag_mut(ITEMLIST) {
+            list.vars.insert("spacing".into(), spacing.to_string().into());
+            list.children = content;
+        }
+        arrange_subtree(&mut view);
+        view
+    }
+
     fn scrolled_items(&mut self, shown: &[&Block], inner: i32, max_height: i32) -> (Vec<Node>, Option<i32>) {
         let spacing = self.style.m.section_spacing;
         let header = shown.first().filter(|b| matches!(b, Block::Header { .. })).copied();
@@ -333,15 +346,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             content = self.scroll_content(middle, inner - SCROLLBAR_WIDTH - SCROLLBAR_MARGIN, header.is_some(), footer_node.is_some());
             height = stack(&mut content, 0);
         }
-        let mut view = self.style.scroll_list();
-        view.name = SCROLL_VIEW.into();
-        view.resize(if scrolls { inner - SCROLLBAR_MARGIN } else { inner }, height.min(max));
-        if let Some(list) = view.find_tag_mut(ITEMLIST) {
-            list.vars.insert("spacing".into(), "0".into());
-            list.children = content;
-        }
-        arrange_subtree(&mut view);
-        items.push(view);
+        items.push(self.scroll_view(content, if scrolls { inner - SCROLLBAR_MARGIN } else { inner }, height.min(max), 0));
         items.extend(footer_node);
         (items, header_height)
     }

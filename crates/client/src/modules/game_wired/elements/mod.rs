@@ -91,6 +91,7 @@ pub struct EditContext<'a> {
     pub last_timezone: &'a str,
     pub achievements: &'a [String],
     pub darken_levels: &'a str,
+    pub sound_packs: &'a [super::trax::SoundPack],
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -277,6 +278,13 @@ impl Element {
                 form.show_detached(detached, false);
                 custom::Request::None
             }
+        }
+    }
+
+    pub fn closed(&self) -> custom::Request {
+        match self {
+            Self::Custom(custom) => custom.closed(),
+            _ => custom::Request::None,
         }
     }
 

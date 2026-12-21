@@ -2,6 +2,7 @@ use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
 use super::palette::Palette;
 use super::sources::SourceTypes;
 use super::style::{Metrics, StyleKind};
+use super::trax::{PackGrid, SamplePad};
 use super::value::ValueOrVariable;
 use crate::modules::game_wired::varpick::VariablePicker;
 
@@ -253,6 +254,9 @@ pub enum Control {
     Palette(Palette),
     Embed(Box<ui::layout::Node>),
     Hierarchy(super::hierarchy::Hierarchy),
+    PackIcon(i32),
+    Samples(SamplePad),
+    Packs(PackGrid),
     Anchor,
 }
 

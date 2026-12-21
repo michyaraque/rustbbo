@@ -13,6 +13,7 @@ use crate::modules::game_wired::variables::{Answer, Listener};
 
 const DESCRIPTION: &str = "DESCRIPTION";
 const RESET_ACTION_CODE: i32 = 1;
+const PLAY_TRAX_SOUND_CODE: i32 = 85;
 const ERASE_HUNT: &str = "wf15";
 const ACTION_HOLDER: &str = "action";
 const CONTEXT_VISIBLE: &str = "wired.variables.context_visible";
@@ -28,8 +29,10 @@ impl Wired {
             self.saved_position = Some(window.origin);
         }
         self.detached.clear();
-        self.detached_origins.clear();
-        self.editor = None;
+        self.placements.clear();
+        if let Some(editor) = self.editor.take() {
+            self.requests.push(editor.element.closed());
+        }
         self.mode_menu = None;
         self.hierarchy_popup = None;
         self.confirm = None;
@@ -124,6 +127,8 @@ impl Wired {
             .and_then(|b| b.gamedata.variables.get(DARKEN_LEVELS))
             .unwrap_or_else(|| DEFAULT_DARKEN_LEVELS.to_string());
         let menu_enabled = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, MENU_ENABLED));
+        let plays_trax = def.kind() == WiredKind::Action && def.code == PLAY_TRAX_SOUND_CODE;
+        let sound_packs = ctx.state.boot.as_ref().filter(|_| plays_trax).map(|b| super::trax::sound_packs(&b.gamedata.furnidata)).unwrap_or_default();
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
         let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style);
@@ -137,6 +142,7 @@ impl Wired {
             last_timezone,
             achievements,
             darken_levels,
+            sound_packs,
             style,
         };
         self.editor = Editor::open(def, name, can_write, setup);

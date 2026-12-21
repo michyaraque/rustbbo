@@ -346,6 +346,16 @@ impl Wired {
                     p.select(index.max(0) as usize);
                 }
             }),
+            Hit::Sample(id, index) => self.with_control(id, |c| {
+                if let Control::Samples(pad) = c {
+                    pad.selected = index;
+                }
+            }),
+            Hit::Pack(id, pack) => self.with_control(id, |c| {
+                if let Control::Packs(grid) = c {
+                    grid.picked = Some(pack);
+                }
+            }),
             Hit::Picker(id) => self.open_picker(ctx, id, false),
             Hit::ValueIcon(id) => self.open_picker(ctx, id, true),
             Hit::Left(id) | Hit::Right(id) => {

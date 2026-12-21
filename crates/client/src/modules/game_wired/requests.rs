@@ -6,6 +6,7 @@ use super::elements::custom::{Captured, Request};
 use super::form::{Control, ControlId};
 use super::{ConfirmDialog, Wired, alert, toast};
 use crate::host::{Ctx, Event};
+use crate::modules::game_sound::SoundRequest;
 
 const DESCRIPTION: &str = "DESCRIPTION";
 
@@ -40,6 +41,8 @@ impl Wired {
                     ctx.state.clipboard = Some(text);
                     toast(ctx, notice);
                 }
+                Request::PreviewSample(sample) => ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample))),
+                Request::StopSamplePreview => ctx.emit(Event::Sound(SoundRequest::StopSamplePreview)),
                 Request::CaptureHandItem => {
                     let me = ctx.state.me.as_ref().map(|m| m.id);
                     let carry = ctx

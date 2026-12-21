@@ -24,6 +24,8 @@ pub enum Hit {
     Source(ControlId, i32),
     Palette(ControlId, i32),
     Embed(ControlId),
+    Sample(ControlId, i32),
+    Pack(ControlId, i32),
 }
 
 const PREFIX: &str = "wired_";
@@ -55,6 +57,8 @@ impl Hit {
             Self::Source(c, v) => format!("{PREFIX}{}_source_{v}", c.0),
             Self::Palette(c, v) => format!("{PREFIX}{}_palette_{v}", c.0),
             Self::Embed(c) => format!("{PREFIX}{}_embed", c.0),
+            Self::Sample(c, v) => format!("{PREFIX}{}_sample_{v}", c.0),
+            Self::Pack(c, v) => format!("{PREFIX}{}_pack_{v}", c.0),
         }
     }
 
@@ -93,6 +97,8 @@ impl Hit {
             ("source", Some(v)) => Self::Source(control, v),
             ("palette", Some(v)) => Self::Palette(control, v),
             ("embed", None) => Self::Embed(control),
+            ("sample", Some(v)) => Self::Sample(control, v),
+            ("pack", Some(v)) => Self::Pack(control, v),
             _ => return None,
         })
     }
@@ -100,7 +106,7 @@ impl Hit {
     pub fn control(self) -> Option<ControlId> {
         match self {
             Self::Close | Self::Menu | Self::Save | Self::Cancel | Self::Snapshot => None,
-            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) | Self::Palette(c, _) => Some(c),
+            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) | Self::Palette(c, _) | Self::Sample(c, _) | Self::Pack(c, _) => Some(c),
             Self::Input(c)
             | Self::Number(c)
             | Self::Left(c)
@@ -119,6 +125,14 @@ impl Hit {
 
     pub fn target_bitmap(control: ControlId) -> String {
         format!("{PREFIX}{}_target", control.0)
+    }
+
+    pub fn pack_icon(control: ControlId, pack: i32) -> String {
+        format!("{PREFIX}{}_packicon_{pack}", control.0)
+    }
+
+    pub fn sample_note(control: ControlId, index: i32) -> String {
+        format!("{PREFIX}{}_note_{index}", control.0)
     }
 
     pub fn anchor(control: ControlId) -> String {
@@ -159,6 +173,8 @@ mod tests {
             Hit::ValueIcon(c),
             Hit::Source(c, -20),
             Hit::Palette(c, 4),
+            Hit::Sample(c, 9),
+            Hit::Pack(c, 80),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }

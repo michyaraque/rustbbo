@@ -3,6 +3,7 @@ use proto::messages::{ContextMenuEntry, Specifics, WiredKind};
 use super::super::super::form::{Control, ControlId, Form};
 use super::super::tests::def;
 use super::super::{EditContext, Element, find};
+use super::Request;
 
 fn open(kind: WiredKind, code: i32, d: &proto::messages::WiredDefinition) -> (Element, Form) {
     let mut form = Form::default();
@@ -131,4 +132,48 @@ fn furni_highlight_round_trips_each_type_with_its_reference_strengths() {
     let no_levels = EditContext { darken_levels: "0", ..EditContext::default() };
     let (element, form) = open_with(WiredKind::Action, 62, &action(62, vec![0, 2, 33, 0, 0, 0, 0]), no_levels);
     assert_eq!(element.int_params(&form), vec![0, 0, 0, 16_777_215, 0, 0, 0]);
+}
+
+fn control_where(form: &Form, matches: impl Fn(&Control) -> bool) -> ControlId {
+    ControlId(form.controls.iter().position(matches).unwrap())
+}
+
+#[test]
+fn play_trax_sound_round_trips_and_only_saves_a_variable_when_it_uses_one() {
+    let mut d = action(85, vec![12, 0, 7, -10, 1, 1]);
+    d.variable_ids = vec!["10".into()];
+    let (element, form) = open(WiredKind::Action, 85, &d);
+    assert_eq!(element.int_params(&form), d.int_params);
+    assert_eq!(element.variable_ids(&form), vec![crate::modules::game_wired::variables::NO_VARIABLE_ID.to_string()]);
+}
+
+#[test]
+fn a_previewed_sample_becomes_the_literal_and_returns_to_the_configured_pack() {
+    let (mut element, mut form) = open(WiredKind::Action, 85, &action(85, vec![80, 0, 1, 0, 1, 0]));
+    let pad = control_where(&form, |c| matches!(c, Control::Samples(_)));
+    let use_sample = ControlId(pad.0 + 1);
+    assert!(!form.enabled_controls().contains(&use_sample));
+    if let Some(Control::Samples(p)) = form.control_mut(pad) {
+        p.selected = 3;
+    }
+    assert_eq!(element.changed(&mut form, Some(pad)), Request::PreviewSample(739));
+    assert!(form.enabled_controls().contains(&use_sample));
+    element.pressed(&mut form, use_sample);
+    assert_eq!(element.int_params(&form), vec![80, 0, 3, 0, 0, 0]);
+}
+
+#[test]
+fn picking_a_pack_closes_the_picker_and_clears_the_preview() {
+    let (mut element, mut form) = open(WiredKind::Action, 85, &action(85, vec![80, 0, 1, 0, 0, 0]));
+    let icon = control_where(&form, |c| matches!(c, Control::PackIcon(_)));
+    let grid = control_where(&form, |c| matches!(c, Control::Packs(_)));
+    element.pressed(&mut form, ControlId(icon.0 + 1));
+    assert!(form.detached[0].visible);
+    if let Some(Control::Packs(g)) = form.control_mut(grid) {
+        g.picked = Some(5);
+    }
+    assert_eq!(element.changed(&mut form, Some(grid)), Request::StopSamplePreview);
+    assert!(!form.detached[0].visible);
+    assert!(matches!(form.control(icon), Some(Control::PackIcon(5))));
+    assert_eq!(element.int_params(&form)[0], 5);
 }

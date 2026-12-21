@@ -258,6 +258,9 @@ impl<'a, E: Env> Layouter<'a, E> {
                 wrapper.name = Hit::Embed(id).name().into();
                 wrapper
             }
+            Some(Control::PackIcon(pack)) => super::trax::pack_icon(id, *pack),
+            Some(Control::Samples(pad)) => self.sample_pad(id, *pad, e),
+            Some(Control::Packs(grid)) => self.pack_grid(id, grid, e),
             Some(Control::Anchor) | None => Node::default(),
         }
     }

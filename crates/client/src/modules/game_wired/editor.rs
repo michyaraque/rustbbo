@@ -1,9 +1,12 @@
+use std::sync::Arc;
+
 use proto::messages::{Specifics, UpdateExtra, WiredDefinition, WiredKind, WiredUpdate, WiredVariable};
 
 use super::style::StyleKind;
 use super::elements::{self, Element, Spec};
 use super::form::{Block, Caption, ControlId, Form, HeaderButton, Section, Text, TitleSource, section};
 use super::highlight::Picks;
+use super::trax::SoundPack;
 
 pub const PICK_FURNIS_CAPTION: &str = "wiredfurni.pickfurnis.caption";
 const PICK_FURNIS_DESC: &str = "wiredfurni.pickfurnis.desc";
@@ -45,6 +48,7 @@ pub struct Setup {
     pub last_timezone: String,
     pub achievements: Vec<String>,
     pub darken_levels: String,
+    pub sound_packs: Arc<[SoundPack]>,
     pub style: StyleKind,
 }
 
@@ -143,6 +147,7 @@ impl Editor {
             last_timezone: &self.setup.last_timezone,
             achievements: &self.setup.achievements,
             darken_levels: &self.setup.darken_levels,
+            sound_packs: &self.setup.sound_packs,
         };
         self.element.edit_start(&def, context, &mut self.form);
         let button = if self.spec.kind == WiredKind::Variable && self.setup.menu_enabled {

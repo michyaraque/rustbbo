@@ -21,6 +21,7 @@ pub mod menu;
 mod session;
 pub mod sources;
 pub mod style;
+mod trax;
 pub mod dialogs;
 mod value;
 pub mod variable_fx;
@@ -147,6 +148,18 @@ struct ConfirmDialog {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Placement {
+    origin: (i32, i32),
+    scroll: i32,
+}
+
+impl Placement {
+    fn of(window: &Window) -> Self {
+        Self { origin: window.origin, scroll: scroll_offset(window) }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Surface {
     Main,
     Detached(usize),
@@ -169,7 +182,7 @@ pub struct Wired {
     focused: Option<ControlId>,
     drag: Option<(Surface, (i32, i32))>,
     detached: Vec<Option<Window>>,
-    detached_origins: Vec<Option<(i32, i32)>>,
+    placements: Vec<Option<Placement>>,
     knob: Option<ControlId>,
     mode_menu: Option<ModeMenu>,
     hierarchy_popup: Option<(ControlId, Window)>,
@@ -189,6 +202,7 @@ pub struct Wired {
     last_timezone: String,
     requests: Vec<elements::custom::Request>,
     composer: Composer,
+    pack_icons: trax::icons::PackIcons,
 }
 
 impl ModuleDef<Client> for Wired {
@@ -314,22 +328,22 @@ impl Wired {
             self.window = Some(window);
             let count = editor.form.detached.len();
             self.detached.resize_with(count, || None);
-            self.detached_origins.resize(count, None);
+            self.placements.resize(count, None);
             for (i, d) in editor.form.detached.iter().enumerate() {
                 if !d.visible {
                     if let Some(w) = self.detached[i].take() {
-                        self.detached_origins[i] = Some(w.origin);
+                        self.placements[i] = Some(Placement::of(&w));
                     }
                     continue;
                 }
                 let root = layouter.detached(d);
-                let origin = match (self.detached[i].as_ref(), self.detached_origins[i]) {
-                    (Some(w), _) => w.origin,
-                    (None, Some(saved)) => saved,
-                    (None, None) => ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2),
-                };
+                let centre = Placement { origin: ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2), scroll: 0 };
+                let placement = self.detached[i].as_ref().map(Placement::of).or(self.placements[i]).unwrap_or(centre);
                 let mut window = Window::new(root);
-                window.origin = origin;
+                window.origin = placement.origin;
+                if placement.scroll > 0 {
+                    set_scroll_offset(&mut window, placement.scroll);
+                }
                 self.detached[i] = Some(window);
             }
             extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
@@ -373,6 +387,9 @@ impl Wired {
                 }
                 bitmaps.push((id.avatar_slot(), quads));
             }
+        }
+        if let Some(editor) = self.editor.as_ref() {
+            self.pack_icons.bitmaps(&editor.form, &self.detached, ui, &boot.gamedata, &mut state.assets, &mut bitmaps);
         }
         let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);

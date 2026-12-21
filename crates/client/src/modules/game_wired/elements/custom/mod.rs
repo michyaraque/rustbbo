@@ -13,6 +13,7 @@ mod placeholders;
 mod speech;
 mod progress;
 mod time;
+mod trax;
 mod triggers;
 mod ui;
 mod users;
@@ -68,6 +69,8 @@ pub enum Request {
     HideMessageEditor,
     GenerateApiKey { read: bool },
     Copy { text: String, notice: &'static str },
+    PreviewSample(i32),
+    StopSamplePreview,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -100,6 +103,10 @@ pub trait Logic: Sized {
 
     fn detached_closed(&mut self, form: &mut Form, detached: DetachedId) -> Request {
         form.show_detached(detached, false);
+        Request::None
+    }
+
+    fn closed(&self) -> Request {
         Request::None
     }
 
@@ -177,6 +184,10 @@ macro_rules! customs {
 
             pub fn detached_closed(&mut self, form: &mut Form, detached: DetachedId) -> Request {
                 match self { $(Self::$name(l) => l.detached_closed(form, detached)),* }
+            }
+
+            pub fn closed(&self) -> Request {
+                match self { $(Self::$name(l) => l.closed()),* }
             }
 
             pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
@@ -306,6 +317,7 @@ customs! {
     CinematicDarkness => cinematics::CinematicDarkness,
     CinematicFx => cinematics::CinematicFx,
     CinematicSpeech => cinematics::CinematicSpeech,
+    PlayTraxSound => trax::PlayTraxSound,
     UserClicksContextMenu => ui::UserClicksContextMenu,
     PerformAction => actions_performed::PerformAction,
     IsPerformingAction => actions_performed::IsPerformingAction,
