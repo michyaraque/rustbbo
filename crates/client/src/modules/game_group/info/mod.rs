@@ -137,6 +137,7 @@ struct MemberFace {
     figure: Vec<avatar::figure::FigureEntry>,
     quads: Vec<Quad>,
     size: (i32, i32),
+    parts: usize,
 }
 
 #[derive(Default)]
@@ -662,12 +663,13 @@ impl Groups {
         }
         for face in &mut self.faces {
             let size = faces.at_origin(&mut self.composer, &face.figure, members::HEAD, &mut face.quads);
-            if size == (0, 0) || size == face.size {
+            if size == (0, 0) || (size, face.quads.len()) == (face.size, face.parts) {
                 continue;
             }
-            face.size = size;
-            if let (Some(base), Some(window)) = (template, self.members.window.as_mut()) {
-                profile_view::fit_figure(window, &face.slot, base, size);
+            (face.size, face.parts) = (size, face.quads.len());
+            let image = faces.head_image(&mut self.composer, &face.figure, members::HEAD);
+            if let (Some(slot), Some(window), Some(image)) = (template, self.members.window.as_mut(), image) {
+                profile_view::place_head(window, &face.slot, slot, image);
             }
         }
     }

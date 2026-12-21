@@ -14,6 +14,8 @@ const OWNED: [(&str, i32); 8] = [
 ];
 const USER_ID: i32 = 1;
 const PEER_WORN: [&str; 3] = ["ACH_Login5", "FAN", "UK183"];
+const LONG_HAIR: &str = "hr-3847-45.hd-600-1.ch-635-70.lg-716-66.sh-735-68";
+const SIDE_HAIR: &str = "hr-5579-42.hd-600-10.ch-665-73.lg-695-73.sh-725-62";
 const OWNER_COUNT: i32 = 250;
 
 #[derive(Clone)]
@@ -60,14 +62,22 @@ impl DemoBadges {
     }
 
     pub fn send_relationships(&self, out: &mut impl Sink, user_id: i32) -> Result<(), String> {
-        let heart = RelationshipStatus {
-            status: 1,
-            friend_count: 3,
-            random_friend_id: USER_ID,
-            random_friend_name: "Demo".into(),
-            random_friend_figure: "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62".into(),
+        let relation = |status: i32, friend_count: i32, id: i32, name: &str, figure: &str| RelationshipStatus {
+            status,
+            friend_count,
+            random_friend_id: id,
+            random_friend_name: name.into(),
+            random_friend_figure: figure.into(),
         };
-        let statuses = if user_id == USER_ID { Vec::new() } else { vec![heart] };
+        let statuses = if user_id == USER_ID {
+            Vec::new()
+        } else {
+            vec![
+                relation(1, 3, USER_ID, "Demo", "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62"),
+                relation(2, 1, 3, "Ruth", LONG_HAIR),
+                relation(3, 2, 4, "Vera", SIDE_HAIR),
+            ]
+        };
         out.send("RelationshipStatusInfo", |w| RelationshipStatusInfo { user_id, statuses }.write(w))
     }
 

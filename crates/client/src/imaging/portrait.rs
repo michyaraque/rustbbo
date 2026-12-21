@@ -2,7 +2,9 @@ use assets::gamedata::Gamedata;
 use assets::library::AssetFrame;
 use avatar::compose::{AssetSource, Composer, Placed, Portrait, Pose, Scale, standing_origin};
 use avatar::figure::FigureEntry;
+use avatar::kind::PartKind;
 use render::{Clip, ComposeKind, Quad, TexRect};
+use ui::skin::Rect;
 
 use crate::engine::compose::{Compositions, ImageKey};
 
@@ -11,6 +13,23 @@ use crate::engine::assets::AssetStore;
 
 pub const ICON_SIZE: i32 = 50;
 const CIRCLE_RADIUS: f32 = 20.0;
+
+const HEAD_SET: PartKind = PartKind::from_bytes(*b"hd\0\0");
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HeadImage {
+    pub size: (i32, i32),
+    pub face: Rect,
+}
+
+fn bounds(parts: &[Placed]) -> Option<Rect> {
+    let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
+    for p in parts {
+        (x0, y0) = (x0.min(p.x), y0.min(p.y));
+        (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
+    }
+    (!parts.is_empty()).then(|| Rect { x: x0, y: y0, w: x1 - x0, h: y1 - y0 })
+}
 
 pub struct StoreSource<'a>(pub &'a AssetStore);
 
@@ -112,17 +131,20 @@ impl Faces<'_> {
         out.clear();
         let parts = self.compose_parts(composer, figure, portrait);
         let map = &self.avatar.map;
-        let (mut x0, mut y0, mut x1, mut y1) = (i32::MAX, i32::MAX, i32::MIN, i32::MIN);
-        for p in &parts {
-            (x0, y0) = (x0.min(p.x), y0.min(p.y));
-            (x1, y1) = (x1.max(p.x + p.frame.w as i32), y1.max(p.y + p.frame.h as i32));
-        }
+        let Some(area) = bounds(&parts) else { return (0, 0) };
         for p in &parts {
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
-            out.push(Quad::sprite(tex, (p.x - x0) as f32, (p.y - y0) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
+            out.push(Quad::sprite(tex, (p.x - area.x) as f32, (p.y - area.y) as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), 255));
         }
-        if parts.is_empty() { (0, 0) } else { (x1 - x0, y1 - y0) }
+        (area.w, area.h)
+    }
+
+    pub fn head_image(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait) -> Option<HeadImage> {
+        let area = bounds(&self.compose_parts(composer, figure, portrait))?;
+        let bare: Vec<FigureEntry> = figure.iter().filter(|e| e.kind == HEAD_SET).cloned().collect();
+        let face = bounds(&self.compose_parts(composer, &bare, portrait)).unwrap_or(area);
+        Some(HeadImage { size: (area.w, area.h), face: Rect { x: face.x - area.x, y: face.y - area.y, ..face } })
     }
 
     pub fn pin(&mut self, composer: &mut Composer, figure: &[FigureEntry]) -> bool {

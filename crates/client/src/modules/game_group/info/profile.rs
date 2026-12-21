@@ -14,7 +14,7 @@ use super::view::Texts;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Frame};
 use crate::session::badges::{Details, Rarity, badge_description, badge_name, format_owner_count, rarity_label_key, rarity_tag_color, shows_owner_count};
 use crate::modules::game_messenger::time::friendly_key;
-use crate::imaging::portrait::Faces;
+use crate::imaging::portrait::{Faces, HeadImage};
 use crate::windows::WindowPainter;
 
 const TRACKING_CATEGORY: &str = "HabboGroups";
@@ -40,6 +40,7 @@ struct Figure {
     parsed: Vec<FigureEntry>,
     quads: Vec<Quad>,
     size: (i32, i32),
+    parts: usize,
 }
 
 impl Figure {
@@ -420,29 +421,31 @@ impl Profile {
         let Some(boot) = state.boot.as_ref() else { return };
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
         let template = &boot.content.ui.groups.profile.root;
-        let window = self.dialog.window.as_mut();
         let head_names = RELATIONSHIPS.map(|(_, n)| view::head_slot(n));
-        let mut resized: Vec<(&str, (i32, i32))> = Vec::new();
+        let mut placed: Vec<(&str, HeadImage)> = Vec::new();
         let avatar = &mut self.avatar;
         let size = faces.at_origin(&mut self.composer, &avatar.parsed, AVATAR, &mut avatar.quads);
         if size != (0, 0) && size != avatar.size {
             avatar.size = size;
-            resized.push((view::AVATAR_SLOT, size));
+            if let (Some(window), Some(base)) = (self.dialog.window.as_mut(), template.find(view::AVATAR_SLOT).map(|n| n.rect)) {
+                view::fit_figure(window, view::AVATAR_SLOT, base, size);
+            }
         }
         for (head, name) in self.heads.iter_mut().zip(&head_names) {
             if head.source.is_empty() {
                 head.set(DEFAULT_FIGURE);
             }
             let size = faces.at_origin(&mut self.composer, &head.parsed, HEAD, &mut head.quads);
-            if size != (0, 0) && size != head.size {
-                head.size = size;
-                resized.push((name.as_str(), size));
+            if size == (0, 0) || (size, head.quads.len()) == (head.size, head.parts) {
+                continue;
             }
+            (head.size, head.parts) = (size, head.quads.len());
+            placed.extend(faces.head_image(&mut self.composer, &head.parsed, HEAD).map(|image| (name.as_str(), image)));
         }
-        if let Some(window) = window {
-            for (name, size) in resized {
-                if let Some(base) = template.find(name).map(|n| n.rect) {
-                    view::fit_figure(window, name, base, size);
+        if let Some(window) = self.dialog.window.as_mut() {
+            for (name, image) in placed {
+                if let Some(slot) = template.find(name).map(|n| n.rect) {
+                    view::place_head(window, name, slot, image);
                 }
             }
         }

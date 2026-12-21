@@ -1,9 +1,11 @@
 use proto::messages::{ExtendedProfile, GroupEntry, OnlineStatus, RelationshipStatusInfo};
 use ui::layout::Node;
+use ui::skin::Rect;
 use ui::window::Window;
 
 use super::view::{Texts, badge_widget, bitmap_slot};
 use crate::content::GroupLayouts;
+use crate::imaging::portrait::HeadImage;
 
 pub const AVATAR_SLOT: &str = "avatar_image";
 pub const BADGE_SLOTS: usize = 5;
@@ -97,11 +99,22 @@ pub fn build(layouts: &GroupLayouts) -> Window {
     window
 }
 
-pub fn fit_figure(window: &mut Window, name: &str, base: ui::skin::Rect, (width, height): (i32, i32)) {
+pub fn fit_figure(window: &mut Window, name: &str, base: Rect, (width, height): (i32, i32)) {
     if let Some(node) = window.node_mut(name) {
         node.rect = base;
     }
     window.root.resize_child(name, width, height);
+}
+
+pub fn head_rect(slot: Rect, image: HeadImage) -> Rect {
+    let HeadImage { size: (w, h), face } = image;
+    Rect { x: slot.x + (slot.w - face.w).div_euclid(2) - face.x, y: slot.y + slot.h - face.y - face.h, w, h }
+}
+
+pub fn place_head(window: &mut Window, name: &str, slot: Rect, image: HeadImage) {
+    if let Some(node) = window.node_mut(name) {
+        node.rect = head_rect(slot, image);
+    }
 }
 
 pub struct Header<'a> {
@@ -300,4 +313,12 @@ mod tests {
         assert_eq!(badge_slot(&path(&["frame", "badges", "badge_7"])), None);
     }
 
+    #[test]
+    fn heads_stand_on_their_face_whatever_the_hair_measures() {
+        let slot = Rect { x: 191, y: 2, w: 33, h: 34 };
+        let bare = HeadImage { size: (27, 30), face: Rect { x: 0, y: 0, w: 27, h: 30 } };
+        assert_eq!(head_rect(slot, bare), Rect { x: 194, y: 6, w: 27, h: 30 });
+        let long = HeadImage { size: (50, 70), face: Rect { x: 18, y: 8, w: 27, h: 30 } };
+        assert_eq!(head_rect(slot, long), Rect { x: 176, y: -2, w: 50, h: 70 });
+    }
 }
