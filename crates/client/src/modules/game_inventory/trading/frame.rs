@@ -17,6 +17,7 @@ const BUTTONS: [&str; 2] = ["button", "droplist_item"];
 pub fn set_sub_view(window: &mut Window, sub: Option<Node>) {
     let (width, min_height) = (window.root.rect.w, window.root.height_limits.0);
     let scaling = sub.is_none();
+    window.set_scalable(scaling);
     window.root.resize(width, min_height);
     if let Some(top) = window.root.find_mut(TOP_CONTENT) {
         top.params = if scaling { top.params | V_STRETCH } else { top.params & !V_STRETCH };

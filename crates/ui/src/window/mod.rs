@@ -133,6 +133,7 @@ pub struct Window {
     id: WindowId,
     lift: Option<LiftDrag>,
     scale: Option<ScaleDrag>,
+    resized: (i32, i32),
     pressed: Option<(Vec<usize>, State)>,
     scratch: Vec<usize>,
 }
@@ -148,6 +149,7 @@ impl Window {
             id: WindowId::next(),
             lift: None,
             scale: None,
+            resized: (0, 0),
             pressed: None,
             scratch: Vec::new(),
         }
@@ -160,6 +162,12 @@ impl Window {
 
     pub fn id(&self) -> WindowId {
         self.id
+    }
+
+    pub fn replace_root(&mut self, root: Node) {
+        self.root = root;
+        self.lift = None;
+        self.pressed = None;
     }
 
     pub fn node_mut(&mut self, name: &str) -> Option<&mut Node> {

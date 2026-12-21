@@ -64,7 +64,7 @@ impl FloorPlanEditor {
         let ui = &boot.content.ui;
         if let Some(view) = self.view.as_mut().filter(|v| v.window.visible) {
             view.set_mode(self.heightmap.mode);
-            if view.window.scaling() {
+            if view.window.take_resize().is_some() {
                 view.sync_scrolls();
             }
             let images = &self.images;

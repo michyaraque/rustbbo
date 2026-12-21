@@ -94,7 +94,7 @@ impl MessengerView {
                 kind: "bitmap".into(),
                 name: SEPARATOR.into(),
                 rect: ui::skin::Rect::new(0, 0, widget.rect.w, widget.rect.h),
-                params: ui::param::PARENT_CONTEXT,
+                params: ui::param::PARENT_CONTEXT | ui::param::H_STRETCH,
                 ..Node::default()
             };
             widget.children.insert(0, canvas);
@@ -192,6 +192,13 @@ impl MessengerView {
                 node
             })
             .collect()
+    }
+
+    pub fn follow_frame(&mut self) {
+        let root = &mut self.window.root;
+        if let Some(frame) = root.find("frame").map(|f| f.rect) {
+            (root.rect.w, root.rect.h) = (frame.x + frame.w, frame.y + frame.h);
+        }
     }
 
     fn layout_avatars(&mut self, content: &Content) -> bool {

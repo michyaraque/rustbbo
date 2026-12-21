@@ -493,5 +493,9 @@ impl Module<Client> for Messenger {
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&mut view.window, &mut state.ui);
+        if view.window.take_resize().is_some() {
+            view.follow_frame();
+            self.dirty = true;
+        }
     }
 }

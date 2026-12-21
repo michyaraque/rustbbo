@@ -1,7 +1,7 @@
 use ahash::AHashMap;
 
 use crate::layout::{INHERIT_STYLE, Layout, Node};
-use crate::param::INHERIT_CAPTION;
+use crate::param::{H_SCALE_TRIGGER, INHERIT_CAPTION, SCALE_TARGET, V_SCALE_TRIGGER};
 use crate::skin::{Descriptions, Rect};
 
 pub const CONTENT: &str = "_CONTENT";
@@ -13,6 +13,7 @@ const HELP_PAGE: &str = "help_page";
 const HELP_BUTTON: &str = "header_button_help";
 const ITEMGRID: &str = "_ITEMGRID";
 const POINTER: &str = "_POINTER";
+const SCALER: &str = "_SCALER";
 
 #[derive(Debug, Clone)]
 pub struct WindowTemplate {
@@ -96,6 +97,17 @@ fn mark_internal(node: &mut Node) {
     }
 }
 
+pub fn setup_scaling(frame: &mut Node) {
+    let triggers = match frame.params {
+        p if p & SCALE_TARGET != 0 => H_SCALE_TRIGGER | V_SCALE_TRIGGER,
+        p => p & (H_SCALE_TRIGGER | V_SCALE_TRIGGER),
+    };
+    if let Some(scaler) = frame.children.iter_mut().find(|c| c.has_tag(SCALER)) {
+        scaler.params = scaler.params & !(H_SCALE_TRIGGER | V_SCALE_TRIGGER) | triggers;
+        scaler.visible = triggers != 0;
+    }
+}
+
 pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Templates) {
     for child in &mut node.children {
         expand(child, descriptions, templates);
@@ -137,6 +149,9 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         None => shell.children.extend(originals),
     }
     node.children = shell.children;
+    if &*node.kind == "frame" {
+        setup_scaling(node);
+    }
     if let Some(first) = node.items.first().cloned()
         && let Some(title) = node.find_mut("_DROPLIST_TITLETEXT")
         && title.caption.is_empty()
@@ -182,6 +197,19 @@ mod tests {
         let content = root.find("content_area").unwrap();
         assert_eq!(content.rect, Rect::new(3, 36, 194, 61));
         assert_eq!(&*content.children[0].name, "inner");
+    }
+
+    #[test]
+    fn only_scalable_frames_get_a_working_grip() {
+        let grip = |params: u32| {
+            let scaler = Node { tags: vec![SCALER.into()], ..Node::default() };
+            let mut frame = Node { kind: "frame".into(), params, children: vec![scaler], ..Node::default() };
+            setup_scaling(&mut frame);
+            (frame.children[0].visible, frame.children[0].params)
+        };
+        assert_eq!(grip(0), (false, 0));
+        assert_eq!(grip(SCALE_TARGET), (true, H_SCALE_TRIGGER | V_SCALE_TRIGGER));
+        assert_eq!(grip(V_SCALE_TRIGGER), (true, V_SCALE_TRIGGER));
     }
 
     #[test]

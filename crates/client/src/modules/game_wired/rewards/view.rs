@@ -15,7 +15,6 @@ pub const EARNINGS: &str = "reward_earnings";
 const FRAME_WIDTH: i32 = 276;
 const PADDING: i32 = 7;
 const CONTENT: &str = "_CONTENT";
-const SCALER: &str = "_SCALER";
 const TITLE: &str = "${wiredrewards.title}";
 const OK_CAPTION: &str = "${wiredrewards.ok}";
 const DEFAULT_TEXT: &str = "${wiredrewards.desc_default}";
@@ -69,9 +68,6 @@ pub fn build(style_template: &Node, env: &mut ClientEnv, reward: &Reward) -> Bui
     let padded = container(inner, height + 2 * PADDING, vec![at(container(width, height, items), PADDING, PADDING)]);
     let content_height = padded.rect.h;
     frame.color = Some(frame_color);
-    if let Some(scaler) = frame.find_tag_mut(SCALER) {
-        scaler.visible = false;
-    }
     frame.resize(FRAME_WIDTH, content_height + top + bottom);
     if let Some(content) = frame.find_tag_mut(CONTENT) {
         content.rect = Rect::new(left, top, inner, content_height);

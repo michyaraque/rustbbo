@@ -42,11 +42,17 @@ impl Window {
         let (applied_x, applied_y) = (width - node.rect.w, height - node.rect.h);
         node.resize(width, height);
         drag.mouse = (drag.mouse.0 + applied_x, drag.mouse.1 + applied_y);
+        self.resized = (self.resized.0 + applied_x, self.resized.1 + applied_y);
         self.arrange();
     }
 
-    pub fn scaling(&self) -> bool {
-        self.scale.is_some()
+    pub fn set_scalable(&mut self, scalable: bool) {
+        self.root.params = if scalable { self.root.params | SCALE_TARGET } else { self.root.params & !SCALE_TARGET };
+        crate::expand::setup_scaling(&mut self.root);
+    }
+
+    pub fn take_resize(&mut self) -> Option<(i32, i32)> {
+        Some(std::mem::take(&mut self.resized)).filter(|&delta| delta != (0, 0))
     }
 }
 
@@ -70,5 +76,7 @@ mod tests {
         assert_eq!(window.root.children[0].rect.x, 210);
         window.drag_scale((0, 105));
         assert_eq!(window.root.rect.w, 150);
+        assert_eq!(window.take_resize(), Some((-50, 10)));
+        assert_eq!(window.take_resize(), None);
     }
 }

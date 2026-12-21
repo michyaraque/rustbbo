@@ -143,6 +143,7 @@ impl NavigatorView {
         let delta = if visible { shift - RIGHT_PANE_COLLAPSED_X } else { RIGHT_PANE_COLLAPSED_X - shift };
         let (width, height) = (self.window.root.rect.w + delta, self.window.root.rect.h);
         self.window.root.resize(width, height);
+        self.window.root.width_limits = (width, width);
         if let Some(pane) = self.window.node_mut("right_pane") {
             pane.params |= H_STRETCH;
         }
