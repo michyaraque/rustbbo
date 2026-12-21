@@ -338,9 +338,13 @@ fn serve(
                 }
                 "WiredClickUser" => {
                     let index = r.int().unwrap_or(-1);
-                    out.send("WiredClickUserResponse", |w| {
-                        w.int(index).bool(true);
-                    })?;
+                    let response = super::wired_context_menu::click_user(index);
+                    out.send("WiredClickUserResponse", |w| response.write(w))?;
+                }
+                "ClickFurni" => {
+                    if let Some(menu) = super::wired_context_menu::click_furni(r.int().unwrap_or(0)) {
+                        out.send("WiredFurniContextMenu", |w| menu.write(w))?;
+                    }
                 }
                 "UpdateTrigger" | "UpdateAction" | "UpdateCondition" | "UpdateAddon" | "UpdateSelector" | "UpdateVariable" => {
                     room.wired.update(&mut out, name, &mut r)?;

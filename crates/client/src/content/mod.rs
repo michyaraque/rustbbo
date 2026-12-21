@@ -345,6 +345,7 @@ pub struct UiContent {
     pub usable_menu: Layout,
     pub minimized_menu: Layout,
     pub guild_furni_menu: Layout,
+    pub wired_context_menu: Layout,
     pub use_product_frame: Layout,
     pub clothing_confirmation: Layout,
     pub furni_view: Layout,
@@ -447,6 +448,7 @@ impl UiContent {
         let usable_menu = parse(1, "generic_usable_menu")?;
         let minimized_menu = parse(1, "minimized_menu")?;
         let guild_furni_menu = parse(1, "guild_furni_menu")?;
+        let wired_context_menu = parse(1, "wired_context_menu")?;
         let use_product_frame = parse(1, "use_product_widget_frame_plant_seed_xml")?;
         let clothing_confirmation = parse(1, "use_product_controller_purchasable_clothing_xml")?;
         let furniture_label = parse(1, "furniture_label_xml")?;
@@ -633,6 +635,7 @@ impl UiContent {
             usable_menu,
             minimized_menu,
             guild_furni_menu,
+            wired_context_menu,
             use_product_frame,
             clothing_confirmation,
             furni_view,

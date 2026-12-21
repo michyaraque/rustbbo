@@ -6,4 +6,5 @@ pub const VIEWS: &[View] = framework::views![
     "minimized_menu",
     "use_product_controller_purchasable_clothing",
     "use_product_widget_frame_plant_seed",
+    "wired_context_menu",
 ];

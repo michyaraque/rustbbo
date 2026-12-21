@@ -89,7 +89,7 @@ pub enum Event {
     Conversations { open: usize, unread: bool },
     Notify(Notification),
     Help(HelpRequest),
-    WiredUserClickHandled { index: i32, open_menu: bool },
+    WiredUserClickHandled(proto::messages::WiredClickUserResponse),
     WiredAchievementsUpdated,
     WiredSafetyWarning,
     FurnitureLabelSettings { furni_id: i32 },

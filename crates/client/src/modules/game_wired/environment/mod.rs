@@ -2,7 +2,7 @@
 mod tests;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::parse_wired_environment;
+use proto::messages::{WiredClickUserResponse, parse_wired_environment};
 use proto::wire::Reader;
 
 use crate::engine::pick::Target;
@@ -31,8 +31,8 @@ impl Module<Client> for WiredEnvironment {
                 }
             }
             "WiredClickUserResponse" => {
-                let (Ok(index), Ok(open_menu)) = (r.int(), r.bool()) else { return };
-                ctx.emit(Event::WiredUserClickHandled { index, open_menu });
+                let Ok(response) = WiredClickUserResponse::parse(r) else { return };
+                ctx.emit(Event::WiredUserClickHandled(response));
             }
             _ => {}
         }

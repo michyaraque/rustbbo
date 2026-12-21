@@ -1,4 +1,5 @@
 mod context;
+mod context_menu;
 mod definition;
 mod labels;
 mod leaderboard;
@@ -13,6 +14,7 @@ mod variable_fx;
 mod visual;
 
 pub use context::*;
+pub use context_menu::*;
 pub use definition::*;
 pub use labels::*;
 pub use leaderboard::*;

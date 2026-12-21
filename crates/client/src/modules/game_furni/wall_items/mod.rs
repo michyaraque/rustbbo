@@ -53,6 +53,7 @@ impl WallItems {
         };
         let ready = ctx.state.furni.wall.get(&item.id).is_some_and(|old| old.ready && old.class == class);
         let item_data = ctx.state.furni.wall.get(&item.id).map(|old| old.item_data.clone()).unwrap_or_default();
+        let anchor = ctx.state.furni.wall.get(&item.id).and_then(|old| old.anchor);
         let furni = crate::modules::game_furni::WallFurni {
             ready,
             class: class.clone(),
@@ -62,6 +63,7 @@ impl WallItems {
             owner_name,
             data: item.data.clone(),
             item_data,
+            anchor,
         };
         ctx.state.furni.wall.insert(item.id, furni);
         ctx.state.furni.revision += 1;
@@ -238,6 +240,12 @@ impl Module<Client> for WallItems {
             };
             let Some((sx, sy, depth)) = location.and_then(|loc| view.wall_screen(loc)) else { continue };
             item.visual.update(content.kind, &content.loaded.library, scale as i32, now);
+            if let Some(furni) = state.furni.wall.get_mut(&id) {
+                let layers = item.visual.layers();
+                let top = layers.iter().map(|l| l.y).min().unwrap_or(0);
+                let bottom = layers.iter().map(|l| l.y + l.frame.h as i32).max().unwrap_or(0);
+                furni.anchor = Some(crate::modules::game_furni::WallAnchor { x: sx, y: sy, top, bottom });
+            }
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];

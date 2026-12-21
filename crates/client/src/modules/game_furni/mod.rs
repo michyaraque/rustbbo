@@ -68,6 +68,15 @@ pub struct WallFurni {
     pub owner_name: String,
     pub data: String,
     pub item_data: String,
+    pub anchor: Option<WallAnchor>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WallAnchor {
+    pub x: f64,
+    pub y: f64,
+    pub top: i32,
+    pub bottom: i32,
 }
 
 #[derive(Default)]

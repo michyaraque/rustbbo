@@ -1,4 +1,5 @@
 use super::*;
+use crate::messages::Outgoing;
 
 fn body(f: impl FnOnce(&mut Writer)) -> Vec<u8> {
     let mut out = Vec::new();
@@ -457,4 +458,22 @@ fn wired_ui_configurations_round_trip_per_type() {
     let result = WiredUiInputResult { furni_id: 7, request_id: 3, input: "primary".into(), result: UI_INPUT_ACCEPTED, value: String::new() };
     let b = body(|w| result.write(w));
     assert_eq!(WiredUiInputResult::parse(&mut Reader::new(&b)).unwrap(), result);
+}
+
+#[test]
+fn wired_context_menus_round_trip() {
+    let menu = vec![
+        WiredContextMenuItem { id: 4, name: "Wave".into(), enabled: true },
+        WiredContextMenuItem { id: 9, name: "Dance".into(), enabled: false },
+    ];
+    let click = WiredClickUserResponse { index: 7, open_menu: true, menu: menu.clone() };
+    let bytes = body(|w| click.write(w));
+    assert_eq!(WiredClickUserResponse::parse(&mut Reader::new(&bytes)).unwrap(), click);
+    let furni = WiredFurniContextMenu { id: -12, menu };
+    let bytes = body(|w| furni.write(w));
+    assert_eq!(WiredFurniContextMenu::parse(&mut Reader::new(&bytes)).unwrap(), furni);
+    let selected = body(|w| WiredContextMenuOptionSelected { user: false, target: -12, option: 4 }.write(w));
+    assert_eq!(selected, body(|w| {
+        w.bool(false).int(-12).int(4);
+    }));
 }

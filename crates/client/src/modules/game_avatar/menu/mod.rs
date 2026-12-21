@@ -11,13 +11,14 @@ mod replenish;
 mod tag;
 mod view;
 mod views;
+mod wired;
 
 use ahash::AHashMap;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     BotSkill, BotSkillListUpdate,
     AmbassadorAlert, AssignRights, BanUserWithDuration, GetExtendedProfile, IgnoreUser, KickUser, MuteUser, OpenTrading, PassCarryItem,
-    RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, parse_guest_room_result, parse_units,
+    RemoveRights, RespectUser, SetRelationshipStatus, UnignoreUser, UnitKind, UnmuteUser, WiredClickUserResponse, parse_guest_room_result, parse_units,
 };
 use proto::wire::Reader;
 use ui::window::Window;
@@ -78,6 +79,7 @@ pub struct AvatarMenu {
     hovered: Option<i32>,
     pet: Option<pet_menu::PetMenu>,
     pet_armed: bool,
+    wired: Option<wired::WiredAvatarMenu>,
 }
 
 impl ModuleDef<Client> for AvatarMenu {
@@ -185,14 +187,91 @@ impl AvatarMenu {
 
     fn select(&mut self, ctx: &mut Ctx, index: i32) {
         self.deferred = None;
+        self.hide_wired();
         let waits = ctx.state.wired_environment.has_click_user_wired
-            && ctx.state.units.get(index).is_some_and(|u| matches!(u.info.kind, UnitKind::User | UnitKind::RentableBot));
+            && ctx.state.units.get(index).is_some_and(|u| matches!(u.info.kind, UnitKind::User | UnitKind::RentableBot | UnitKind::Bot));
         if !waits {
             return self.open(ctx, index);
         }
         self.window = None;
         self.unit = None;
         self.deferred = Some(index);
+    }
+
+    fn hide_wired(&mut self) {
+        if let Some(w) = self.wired.as_mut() {
+            w.hide();
+        }
+    }
+
+    fn wired_index(&self) -> Option<i32> {
+        self.wired.as_ref().and_then(|w| w.index)
+    }
+
+    fn has_visible_buttons(&self) -> bool {
+        self.window.as_ref().and_then(|w| w.root.find("buttons")).is_some_and(|l| l.children.iter().any(|c| c.visible))
+    }
+
+    fn wired_click(&mut self, ctx: &mut Ctx, response: &WiredClickUserResponse) {
+        let index = response.index;
+        if ctx.state.selected != Some(Target::Unit(index)) {
+            return;
+        }
+        if self.wired_index() == Some(index) {
+            self.hide_wired();
+            self.deferred = Some(index);
+        }
+        if self.deferred != Some(index) {
+            return;
+        }
+        self.deferred = None;
+        if response.menu.is_empty() {
+            if response.open_menu {
+                self.open(ctx, index);
+            }
+            return;
+        }
+        self.open(ctx, index);
+        if self.unit != Some(index) || self.window.is_none() {
+            return;
+        }
+        let normal = response.open_menu && self.kind != Kind::Bot && (self.kind != Kind::RentableBot || self.has_visible_buttons());
+        let name = ctx.state.units.get(index).map(|u| u.info.name.clone()).unwrap_or_default();
+        self.window = None;
+        self.unit = None;
+        let state = &mut *ctx.state;
+        let Some(boot) = state.boot.as_ref() else { return };
+        let caption = normal.then(|| boot.gamedata.texts.get(wired::NORMAL_KEY).unwrap_or_default());
+        let menu = self.wired.get_or_insert_with(|| wired::WiredAvatarMenu::new(&boot.content.ui));
+        menu.show(&boot.content.ui, &mut state.text, index, &name, &response.menu, caption.as_deref());
+    }
+
+    fn click_wired(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        let Some(w) = self.wired.as_ref().filter(|w| w.index.is_some() && w.menu.window.accepts(&ctx.state.ui, x, y)) else { return false };
+        match w.clicked(x, y) {
+            Some(wired::Choice::Selected(selected)) => {
+                self.hide_wired();
+                ctx.post(&selected);
+            }
+            Some(wired::Choice::Normal(index)) => {
+                self.hide_wired();
+                self.open(ctx, index);
+            }
+            None => {}
+        }
+        true
+    }
+
+    fn draw_wired(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let Some(index) = self.wired_index() else { return };
+        let state = &mut *ctx.state;
+        let (Some(view), Some(boot), Some(w)) = (state.room.as_ref(), state.boot.as_ref(), self.wired.as_mut()) else { return };
+        let Some(rect) = locate(state, view, index) else {
+            w.hide();
+            return;
+        };
+        w.place(rect);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut w.menu.window, &mut state.ui);
     }
 
     fn open(&mut self, ctx: &mut Ctx, index: i32) {
@@ -414,6 +493,9 @@ impl AvatarMenu {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if self.click_wired(ctx, x, y) {
+            return;
+        }
         let Some(path) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)).and_then(|w| w.hit(x, y)) else { return };
         if matches!(self.kind, Kind::User | Kind::Own) && path.iter().any(|p| p == "profile_link") {
             if let Some(id) = self.unit.and_then(|i| ctx.state.units.get(i)).map(|u| u.info.web_id) {
@@ -512,12 +594,10 @@ impl Module<Client> for AvatarMenu {
                 self.name_tag = None;
                 self.select(ctx, index);
             }
-            Event::WiredUserClickHandled { index, open_menu: true } if self.deferred == Some(index) => {
-                self.deferred = None;
-                self.open(ctx, index);
-            }
+            Event::WiredUserClickHandled(ref response) => self.wired_click(ctx, response),
             Event::Selected(_) | Event::RoomEntered { .. } => {
                 self.deferred = None;
+                self.hide_wired();
                 self.name_tag = None;
                 self.hovered = None;
                 if matches!(event, Event::RoomEntered { .. }) {
@@ -527,6 +607,9 @@ impl Module<Client> for AvatarMenu {
             }
             Event::Hover { x, y } => {
                 self.hover_unit(ctx, x, y);
+                if let Some(w) = self.wired.as_mut() {
+                    w.hover(&ctx.state.ui, x as i32, y as i32);
+                }
                 if let Some(w) = self.window.as_mut() {
                     self.mouse_over = w.contains(x as i32, y as i32);
                     w.hover(x as i32, y as i32, false);
@@ -545,6 +628,7 @@ impl Module<Client> for AvatarMenu {
         let now = ctx.time() * 1000.0;
         self.friend_names.draw(ctx.state, frame, now);
         self.draw_name(ctx, frame);
+        self.draw_wired(ctx, frame);
         if self.unit.is_some_and(|i| ctx.state.units.get(i).is_none()) {
             self.close(ctx);
             return;

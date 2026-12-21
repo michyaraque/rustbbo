@@ -1,0 +1,85 @@
+<ui-bubble theme="classic" class="absolute bubble bubble1" params="mouse_dragging_trigger bound_to_parent_rect on_resize_align_bottom" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">
+  <div id="border" class="bubble" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <span id="title" class="u-bold wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" multiline="true"/>
+    <ui-background id="title_separator" class="background" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-scrollable-itemlist-vertical id="items" class="skin-100" params="use_parent_graphic_context" spacing="0"/>
+  </div>
+  <div id="item_template" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+    <ui-container-button id="button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="label" class="u-regular wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    </ui-container-button>
+    <ui-background id="separator" class="background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+  </div>
+</ui-bubble>
+
+<style>
+.bubble {
+  --color: #496b82ff;
+}
+
+.text {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.background {
+  background-color: #000000ff;
+}
+
+.bubble1 {
+  width: 206px;
+  height: 100px;
+}
+
+#border {
+  width: 198px;
+  height: 96px;
+}
+
+#title {
+  left: 6px;
+  top: 7px;
+  width: 186px;
+  height: 16px;
+}
+
+#title_separator {
+  left: 2px;
+  top: 27px;
+  width: 194px;
+  height: 1px;
+}
+
+#items {
+  left: 2px;
+  top: 28px;
+  width: 194px;
+  height: 62px;
+}
+
+#item_template {
+  width: 194px;
+  height: 26px;
+}
+
+#button {
+  left: -3px;
+  top: -4px;
+  width: 200px;
+  height: 35px;
+  --color: #2f414eff;
+}
+
+#label {
+  left: 8px;
+  top: 9px;
+  width: 184px;
+  height: 16px;
+}
+
+#separator {
+  top: 25px;
+  width: 194px;
+  height: 1px;
+}
+</style>

@@ -2,17 +2,19 @@ mod clothing;
 mod dialog;
 mod menu;
 mod views;
+mod wired;
 
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{FigureSetIds, GetGroupDetails, GetGuildFurniContextMenuInfo, GuildFurniContextMenuInfo, UpdateFigureData};
+use proto::messages::{FigureSetIds, GetGroupDetails, GetGuildFurniContextMenuInfo, GuildFurniContextMenuInfo, UpdateFigureData, WiredFurniContextMenu};
 use proto::wire::Reader;
 use render::Quad;
 
 use self::clothing::{FIGURE_PURCHASABLE_SET, Pending};
 use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
 use self::menu::{Click, Guild, Kind, MENU_OFFSET, UsableMenu};
+use self::wired::WiredFurniMenu;
 use crate::widgets::context_menu::anchor::ObjectRect;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
@@ -35,6 +37,8 @@ pub struct FurniContextMenu {
     pending: Option<Pending>,
     composer: Composer,
     preview: Vec<Quad>,
+    wired: Option<WiredFurniMenu>,
+    wired_target: i32,
 }
 
 impl ModuleDef<Client> for FurniContextMenu {
@@ -42,8 +46,21 @@ impl ModuleDef<Client> for FurniContextMenu {
         .describe("Furni context menus and the clothing furni confirmation")
         .deps(&["game_furni", "game_room"])
         .autoload(44)
-        .packets(&["FigureSetIds", "GuildFurniContextMenuInfo"])
+        .packets(&["FigureSetIds", "GuildFurniContextMenuInfo", "WiredFurniContextMenu"])
         .layer(92);
+}
+
+fn wall_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
+    let anchor = state.furni.wall.get(&id)?.anchor?;
+    let center = state.screen.center();
+    let zoom = state.screen.room_scale as f64;
+    let location = (center[0] as f64 + anchor.x * zoom, center[1] as f64 + anchor.y * zoom);
+    let top = center[1] as f64 + (anchor.y + anchor.top as f64) * zoom;
+    Some((ObjectRect { top, height: (anchor.bottom - anchor.top) as f64 * zoom }, location))
+}
+
+fn object_rect(state: &State, target: i32) -> Option<(ObjectRect, (f64, f64))> {
+    if target < 0 { wall_rect(state, -target) } else { furni_rect(state, target) }
 }
 
 fn furni_rect(state: &State, id: i32) -> Option<(ObjectRect, (f64, f64))> {
@@ -102,7 +119,7 @@ impl FurniContextMenu {
     }
 
     fn guild_info(&mut self, ctx: &mut Ctx, info: GuildFurniContextMenuInfo) {
-        if !ctx.state.furni.floor.contains_key(&info.object_id) {
+        if self.wired.is_some() || !ctx.state.furni.floor.contains_key(&info.object_id) {
             return;
         }
         let now = ctx.time() * 1000.0;
@@ -153,7 +170,34 @@ impl FurniContextMenu {
         self.dialog = Some(ClothingDialog { window, furni_id: id, furni_class: data.classname.to_string(), figure, drag: None });
     }
 
+    fn select(&mut self, target: i32) {
+        self.wired_target = target;
+        self.wired = None;
+    }
+
+    fn wired_menu(&mut self, ctx: &mut Ctx, packet: WiredFurniContextMenu) {
+        if packet.id != self.wired_target || packet.menu.is_empty() {
+            return;
+        }
+        let state = &mut *ctx.state;
+        let Some(boot) = state.boot.as_ref() else { return };
+        let Some(title) = wired::title(state, &boot.gamedata, packet.id) else { return };
+        self.menu = None;
+        let mut built = self.wired.take().unwrap_or_else(|| WiredFurniMenu::new(&boot.content.ui));
+        built.show(&boot.content.ui, &mut state.text, packet.id, &title, &packet.menu);
+        self.wired = Some(built);
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        if let Some(wired) = self.wired.as_ref()
+            && wired.menu.window.accepts(&ctx.state.ui, x, y)
+        {
+            if let Some(selected) = wired.clicked(x, y) {
+                self.wired = None;
+                ctx.post(&selected);
+            }
+            return;
+        }
         if let Some(d) = self.dialog.as_ref()
             && let Some(answer) = d.window.hit(x, y).and_then(|p| dialog::classify(&p))
         {
@@ -240,6 +284,17 @@ impl FurniContextMenu {
         }
     }
 
+    fn draw_wired(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        let state = &mut *ctx.state;
+        let Some(wired) = self.wired.as_mut() else { return };
+        let (Some(boot), Some(rect)) = (state.boot.as_ref(), object_rect(state, wired.target)) else {
+            self.wired = None;
+            return;
+        };
+        wired.place(rect);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut wired.menu.window, &mut state.ui);
+    }
+
     fn draw_dialog(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let state = &mut *ctx.state;
         let (Some(d), Some(boot)) = (self.dialog.as_mut(), state.boot.as_ref()) else { return };
@@ -269,13 +324,29 @@ impl Module<Client> for FurniContextMenu {
         {
             self.guild_info(ctx, info);
         }
+        if name == "WiredFurniContextMenu"
+            && let Ok(packet) = WiredFurniContextMenu::parse(r)
+        {
+            self.wired_menu(ctx, packet);
+        }
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Selected(Some(Target::Furni(id))) => self.open_menu(ctx, id),
-            Event::Selected(_) => self.menu = None,
+            Event::Selected(Some(Target::Furni(id))) => {
+                self.select(id);
+                self.open_menu(ctx, id);
+            }
+            Event::Selected(Some(Target::WallItem(id))) => {
+                self.select(-id);
+                self.menu = None;
+            }
+            Event::Selected(_) => {
+                self.select(0);
+                self.menu = None;
+            }
             Event::RoomEntered { .. } | Event::RoomLeft => {
+                self.select(0);
                 self.menu = None;
                 self.dialog = None;
             }
@@ -300,6 +371,9 @@ impl Module<Client> for FurniContextMenu {
                     }
                     d.window.hover(x, y, false);
                 }
+                if let Some(wired) = self.wired.as_mut() {
+                    wired.hover(&ctx.state.ui, x, y);
+                }
                 let minimized = self.minimized;
                 if let Some(menu) = self.menu.as_mut() {
                     let window = menu.active(minimized);
@@ -315,6 +389,7 @@ impl Module<Client> for FurniContextMenu {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_menu(ctx, frame);
+        self.draw_wired(ctx, frame);
         self.draw_dialog(ctx, frame);
     }
 }
