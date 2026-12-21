@@ -8,6 +8,7 @@ pub mod leaderboard_edit;
 mod form;
 mod frame_menu;
 mod glow;
+mod hierarchy;
 mod highlight;
 mod hit;
 mod input;
@@ -171,6 +172,7 @@ pub struct Wired {
     detached_origins: Vec<Option<(i32, i32)>>,
     knob: Option<ControlId>,
     mode_menu: Option<ModeMenu>,
+    hierarchy_popup: Option<(ControlId, Window)>,
     confirm: Option<ConfirmDialog>,
     change_confirmed: bool,
     menu: FrameMenu,
@@ -292,7 +294,8 @@ impl Wired {
             let kind = editor.form.style;
             let style = WiredStyle::new(kind, kind.template(&ui.wired_styles))
                 .with_value_icons(&ui.wired_value_icons.root)
-                .with_scroll_list(&ui.wired_scroll_list.root);
+                .with_scroll_list(&ui.wired_scroll_list.root)
+                .with_hierarchy(&ui.hierarchical_dropdown.root);
             let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
             let scroll = editor.scrolling().then(|| (screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32);
             let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), scroll);
@@ -377,7 +380,11 @@ impl Wired {
             .into_iter()
             .flatten()
             .chain(detached)
-            .chain([self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window)].into_iter().flatten())
+            .chain(
+                [self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window), self.hierarchy_popup.as_mut().map(|(_, w)| w)]
+                    .into_iter()
+                    .flatten(),
+            )
         {
             painter.window(window, &mut state.ui);
         }

@@ -232,6 +232,23 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let h = node.rect.h;
                 container(e, h, vec![node])
             }
+            Some(Control::Hierarchy(h)) => {
+                let mut node = self.style.hierarchy();
+                node.children.retain(|c| &*c.name != "popup");
+                let h_ = node.rect.h;
+                node.resize(e, h_);
+                let empty = self.localize(&Caption::key("wired.ui.input.select"));
+                if let Some(label) = node.find_mut("selection_label") {
+                    label.caption = h.caption(&empty);
+                }
+                if let Some(selector) = node.find_mut("selector") {
+                    selector.name = Hit::Dropdown(id).name().into();
+                }
+                if h.disabled {
+                    crate::windows::disable_section(&mut node, true);
+                }
+                at(node, 0, 0)
+            }
             Some(Control::Embed(node)) => {
                 let mut node = node.as_ref().clone();
                 node.rect.x = ((e - node.rect.w) / 2).max(0);

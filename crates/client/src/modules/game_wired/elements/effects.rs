@@ -256,6 +256,7 @@ pub const EFFECTS: &[Spec] = &[
     Spec { force_hide_pick_furni: true, ..custom(Action, 63, Kind::SendLinkMessage) },
     custom(Trigger, 31, Kind::GroupMembershipChange),
     Spec { force_hide_pick_furni: true, ..plain(Trigger, 32) },
+    Spec { force_hide_pick_furni: true, width_modifier: 1.2, scrolling: true, ..custom(Trigger, 33, Kind::ReceiveUIInput) },
     plain(Trigger, 34),
     Spec { force_hide_pick_furni: true, ..custom(Trigger, 35, Kind::UserClicksContextMenu) },
     custom(Action, 65, Kind::OfferGroupMembership),

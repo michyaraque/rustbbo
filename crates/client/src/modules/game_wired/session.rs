@@ -31,6 +31,7 @@ impl Wired {
         self.detached_origins.clear();
         self.editor = None;
         self.mode_menu = None;
+        self.hierarchy_popup = None;
         self.confirm = None;
         self.menu_open = false;
         self.menu_window = None;

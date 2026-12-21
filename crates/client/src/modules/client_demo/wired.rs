@@ -260,7 +260,22 @@ const BOXES: &[WiredBox] = &[
         variables: &["10", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n", "n"],
         text: "wave_hello\tWave hello",
     },
+    WiredBox {
+        class: "wf_trg_ui_input",
+        at: (13, 9),
+        specifics: Specifics::Trigger,
+        code: RECEIVE_UI_INPUT,
+        ints: &[],
+        picks: false,
+        leaderboard: false,
+        variables: &[],
+        text: "keyboard.key_space\twarning.primary",
+    },
 ];
+
+const RECEIVE_UI_INPUT: i32 = 33;
+const UI_INPUT_PATHS: [&str; 7] =
+    ["keyboard.key_q", "keyboard.key_space", "keyboard.key_left", "warning.primary", "warning.secondary", "warning.close", "cutscene.demo.1"];
 
 #[derive(Clone, Default)]
 pub struct DemoWired {
@@ -296,6 +311,7 @@ fn definition(id: i32, type_id: i32, b: &WiredBox) -> WiredDefinition {
         context: WiredContext {
             room_variables_hash: (b.leaderboard || !b.variables.is_empty()).then_some(super::wired_menu::HASH),
             leaderboard: b.leaderboard.then(|| leaderboard_context(b.at)),
+            ui_input_paths: (b.code == RECEIVE_UI_INPUT && b.specifics == Specifics::Trigger).then(|| UI_INPUT_PATHS.iter().map(|p| p.to_string()).collect()),
             ..WiredContext::default()
         },
         default_int_params: b.ints.iter().map(|_| 0).collect(),

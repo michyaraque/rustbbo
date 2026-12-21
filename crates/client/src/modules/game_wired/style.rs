@@ -240,13 +240,14 @@ pub struct WiredStyle<'a> {
     template: &'a Node,
     value_icons: Option<&'a Node>,
     scroll_list: Option<&'a Node>,
+    hierarchy: Option<&'a Node>,
     pub kind: StyleKind,
     pub m: &'static Metrics,
 }
 
 impl<'a> WiredStyle<'a> {
     pub fn new(kind: StyleKind, template: &'a Node) -> Self {
-        Self { template, value_icons: None, scroll_list: None, kind, m: kind.metrics() }
+        Self { template, value_icons: None, scroll_list: None, hierarchy: None, kind, m: kind.metrics() }
     }
 
     pub fn with_value_icons(mut self, icons: &'a Node) -> Self {
@@ -257,6 +258,15 @@ impl<'a> WiredStyle<'a> {
     pub fn with_scroll_list(mut self, list: &'a Node) -> Self {
         self.scroll_list = Some(list);
         self
+    }
+
+    pub fn with_hierarchy(mut self, dropdown: &'a Node) -> Self {
+        self.hierarchy = Some(dropdown);
+        self
+    }
+
+    pub fn hierarchy(&self) -> Node {
+        self.hierarchy.cloned().unwrap_or_default()
     }
 
     pub fn scroll_list(&self) -> Node {

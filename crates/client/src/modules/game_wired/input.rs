@@ -193,6 +193,7 @@ impl Wired {
             menu.window.hover(x, y, false);
         }
         self.picker_hover(ctx, x, y);
+        self.hierarchy_hover(ctx, x, y);
         if let Some(menu) = self.menu_window.as_ref() {
             let hovered = menu.hit(x, y).and_then(|p| item_at(&p));
             if hovered != self.menu.hovered {
@@ -289,7 +290,7 @@ impl Wired {
             }
             self.collapse_dropdown(control);
         }
-        if self.menu_clicked(ctx, x, y) || self.picker_click(ctx, x, y) {
+        if self.hierarchy_click(ctx, x, y) || self.menu_clicked(ctx, x, y) || self.picker_click(ctx, x, y) {
             return;
         }
         let Some(surface) = self.surface_at(&ctx.state.ui, x, y) else { return };
@@ -388,7 +389,92 @@ impl Wired {
         }
     }
 
+    fn rebuild_hierarchy(&mut self, ctx: &Ctx, id: ControlId) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let desktop = ctx.state.ui.desktop;
+        let name = Hit::Dropdown(id).name();
+        let Some(selector) = self.window_with(&name).and_then(|w| w.rect_of(&name)) else { return };
+        let template = &boot.content.ui.hierarchical_dropdown.root;
+        let (Some(column), Some(row)) = (template.find("column_template"), template.find("row_template")) else { return };
+        let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return };
+        if !h.is_open() {
+            self.hierarchy_popup = None;
+            return;
+        }
+        let width = super::hierarchy::Hierarchy::column_width(selector.w, desktop);
+        let mut nodes = Vec::new();
+        for depth in 0..h.columns.len() {
+            let mut node = h.column(depth, column, row, width, desktop);
+            let (w, height) = (node.rect.w, node.rect.h);
+            let (x, y) = if depth == 0 {
+                let x = selector.x.min(desktop.0 - w).max(0);
+                let below = selector.y + selector.h;
+                let y = if below + height > desktop.1 { selector.y - height } else { below };
+                (x, y.max(0))
+            } else {
+                let parent = h.columns[depth - 1].rect;
+                let hovered = h.columns[depth - 1].hovered.unwrap_or(0) as i32;
+                let row_y = parent.y + 2 + hovered * row.rect.h;
+                let mut x = parent.x + parent.w - 1;
+                if x + w > desktop.0 {
+                    x = parent.x - w + 1;
+                }
+                (x.max(0), (row_y - 2).min(desktop.1 - height).max(0))
+            };
+            node.rect.x = x;
+            node.rect.y = y;
+            h.columns[depth].rect = ui::skin::Rect::new(x, y, w, height);
+            nodes.push(node);
+        }
+        let root = ui::layout::Node { name: "hierarchy_popup".into(), rect: ui::skin::Rect::new(0, 0, desktop.0, desktop.1), children: nodes, ..Default::default() };
+        let mut window = ui::window::Window::new(root);
+        window.arrange();
+        self.hierarchy_popup = Some((id, window));
+    }
+
+    fn hierarchy_hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
+        let Some((id, window)) = self.hierarchy_popup.as_ref() else { return };
+        let id = *id;
+        let Some((depth, row)) = window.hit(x, y).and_then(|p| super::hierarchy::row_at(&p)) else { return };
+        let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return };
+        let before = h.columns.clone();
+        h.hover(depth, row);
+        if h.columns != before {
+            self.rebuild_hierarchy(ctx, id);
+        }
+    }
+
+    fn hierarchy_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
+        let Some((id, window)) = self.hierarchy_popup.as_ref() else { return false };
+        let id = *id;
+        let inside = self.editor.as_ref().and_then(|e| e.form.hierarchy(id)).is_some_and(|h| h.columns.iter().any(|c| c.rect.contains(x, y)));
+        if !inside {
+            if let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) {
+                h.close();
+            }
+            self.hierarchy_popup = None;
+            self.dirty = true;
+            let on_selector = self.window_with(&Hit::Dropdown(id).name()).and_then(|w| w.rect_of(&Hit::Dropdown(id).name())).is_some_and(|r| r.contains(x, y));
+            return on_selector;
+        }
+        let Some((depth, row)) = window.hit(x, y).and_then(|p| super::hierarchy::row_at(&p)) else { return true };
+        let chosen = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)).and_then(|h| h.choose(depth, row));
+        if chosen.is_some() {
+            self.hierarchy_popup = None;
+            self.with_control(id, |_| {});
+        } else {
+            self.rebuild_hierarchy(ctx, id);
+        }
+        true
+    }
+
     fn open_dropdown(&mut self, ctx: &mut Ctx, id: ControlId) {
+        if let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) {
+            if h.open() {
+                self.rebuild_hierarchy(ctx, id);
+            }
+            return;
+        }
         let (Some(boot), Some(window), Some(editor)) = (ctx.state.boot.clone(), self.window_with(&Hit::Dropdown(id).name()), self.editor.as_ref()) else {
             return;
         };

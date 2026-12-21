@@ -1,0 +1,88 @@
+<div theme="classic" id="hierarchical_dropdown" class="absolute skin-3" params="use_parent_graphic_context">
+  <ui-border id="selector_border" class="skin-105" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <ui-region id="selector" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+    <span id="selection_label" class="skin-3 il-regular" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="none" mouse_wheel_enabled="false"/>
+    <ui-icon id="down_arrow" class="skin-7 icon" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+  </ui-region>
+  <div id="popup" class="skin-3" params="" hidden>
+    <ui-border id="column_template" class="skin-105" params="input_event_processor use_parent_graphic_context">
+      <ui-scrollable-itemlist-vertical id="nodes" class="skin-100" params="use_parent_graphic_context" scale_to_fit_items="false"/>
+    </ui-border>
+    <ui-region id="row_template" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+      <span id="node_label" class="skin-3 il-regular" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="none" mouse_wheel_enabled="false"/>
+      <ui-icon id="branch_arrow" class="skin-5 icon" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+    </ui-region>
+  </div>
+</div>
+
+<style>
+.icon {
+  --color: #777777ff;
+}
+
+#hierarchical_dropdown {
+  width: 220px;
+  height: 24px;
+}
+
+#selector_border {
+  width: 220px;
+  height: 24px;
+}
+
+#selector {
+  width: 220px;
+  height: 24px;
+}
+
+#selection_label {
+  left: 8px;
+  top: 4px;
+  width: 190px;
+  height: 16px;
+}
+
+#down_arrow {
+  left: 202px;
+  top: 10px;
+  width: 10px;
+  height: 5px;
+}
+
+#popup {
+  width: 1000px;
+  height: 1000px;
+}
+
+#column_template {
+  width: 220px;
+  height: 26px;
+}
+
+#nodes {
+  left: 2px;
+  top: 2px;
+  width: 216px;
+  height: 22px;
+}
+
+#row_template {
+  width: 216px;
+  height: 22px;
+  background-color: #efefefff;
+}
+
+#node_label {
+  left: 7px;
+  top: 3px;
+  width: 186px;
+  height: 16px;
+}
+
+#branch_arrow {
+  left: 200px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+}
+</style>

@@ -287,6 +287,7 @@ customs! {
     SetUserEffect => users::SetUserEffect,
     UserEffectMatches => users::UserEffectMatches,
     WiredUIIsOpen => ui::WiredUIIsOpen,
+    ReceiveUIInput => ui::ReceiveUIInput,
     SetSpeechVisibility => speech::SetSpeechVisibility,
     SetFurniHighlight => highlight::SetFurniHighlight,
     OpenWiredUI => cinematics::OpenWiredUI,

@@ -492,3 +492,12 @@ fn context_menu_addon_rejects_bad_ids_and_texts() {
     assert_eq!(context_menu("wave\t  ").3.as_deref(), Some("wiredfurni.error.context_menu.invalid_text"));
     assert_eq!(context_menu("\t").3, None);
 }
+
+#[test]
+fn receive_ui_input_keeps_its_inputs_and_rejects_duplicates() {
+    let (_, text, form, element) = round_trip(WiredKind::Trigger, 33, Vec::new(), "keyboard.key_q\twarning.primary");
+    assert_eq!(text, "keyboard.key_q\twarning.primary");
+    assert_eq!(element.validate(&form), None);
+    let (_, _, form, element) = round_trip(WiredKind::Trigger, 33, Vec::new(), "keyboard.key_q\tkeyboard.key_q");
+    assert_eq!(element.validate(&form).as_deref(), Some("wired.ui.input.invalid_selection"));
+}

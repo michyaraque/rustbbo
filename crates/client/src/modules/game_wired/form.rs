@@ -252,6 +252,7 @@ pub enum Control {
     Avatar(Avatar),
     Palette(Palette),
     Embed(Box<ui::layout::Node>),
+    Hierarchy(super::hierarchy::Hierarchy),
     Anchor,
 }
 
@@ -631,6 +632,20 @@ impl Form {
     pub fn avatar(&self, id: ControlId) -> Option<&Avatar> {
         match self.control(id) {
             Some(Control::Avatar(a)) => Some(a),
+            _ => None,
+        }
+    }
+
+    pub fn hierarchy(&self, id: ControlId) -> Option<&super::hierarchy::Hierarchy> {
+        match self.control(id) {
+            Some(Control::Hierarchy(h)) => Some(h),
+            _ => None,
+        }
+    }
+
+    pub fn hierarchy_mut(&mut self, id: ControlId) -> Option<&mut super::hierarchy::Hierarchy> {
+        match self.control_mut(id) {
+            Some(Control::Hierarchy(h)) => Some(h),
             _ => None,
         }
     }
