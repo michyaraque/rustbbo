@@ -232,6 +232,15 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let h = node.rect.h;
                 container(e, h, vec![node])
             }
+            Some(Control::Embed(node)) => {
+                let mut node = node.as_ref().clone();
+                node.rect.x = ((e - node.rect.w) / 2).max(0);
+                node.rect.y = 0;
+                let h = node.rect.h;
+                let mut wrapper = container(e, h, vec![node]);
+                wrapper.name = Hit::Embed(id).name().into();
+                wrapper
+            }
             Some(Control::Anchor) | None => Node::default(),
         }
     }

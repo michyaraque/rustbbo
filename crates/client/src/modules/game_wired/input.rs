@@ -370,7 +370,7 @@ impl Wired {
                     _ => {}
                 });
             }
-            Hit::Knob(_) => {}
+            Hit::Knob(_) | Hit::Embed(_) => {}
             Hit::Mode(id) => self.open_mode_menu(ctx, id),
             Hit::Dropdown(id) => self.open_dropdown(ctx, id),
             Hit::Button(id) => {

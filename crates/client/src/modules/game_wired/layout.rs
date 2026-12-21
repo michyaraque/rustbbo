@@ -271,13 +271,17 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     pub fn detached(&mut self, detached: &Detached) -> Node {
-        let mut frame = self.style.frame();
         let title = self.localize(&detached.title);
-        frame.set_caption(&title);
+        self.titled(&title, &detached.blocks, detached.width, None)
+    }
+
+    pub fn titled(&mut self, title: &str, blocks: &[Block], width: i32, scroll: Option<i32>) -> Node {
+        let mut frame = self.style.frame();
+        frame.set_caption(title);
         if let Some(menu) = frame.find_mut(&Hit::Menu.name()) {
             menu.visible = false;
         }
-        self.sized_frame(frame, &detached.blocks, detached.width, None)
+        self.sized_frame(frame, blocks, width, scroll)
     }
 
     fn scroll_content(&mut self, middle: &[&Block], width: i32, header: bool, footer: bool) -> Vec<Node> {
@@ -455,6 +459,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Footer { save_disabled } => self.footer(*save_disabled, e),
             Block::List(l) => self.list(l, e),
             Block::Spacer => container(e, 0, Vec::new()),
+            Block::Gap(height) => container(e, *height, Vec::new()),
         }
     }
 

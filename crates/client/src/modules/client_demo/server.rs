@@ -341,6 +341,18 @@ fn serve(
                     let response = super::wired_context_menu::click_user(index);
                     out.send("WiredClickUserResponse", |w| response.write(w))?;
                 }
+                "WiredUiGetConfiguration" => {
+                    if let Some(config) = room.wired_ui_config.as_ref().filter(|c| c.furni_id == r.int().unwrap_or(0)) {
+                        out.send("WiredUiConfiguration", |w| config.write(w))?;
+                    }
+                }
+                "WiredUiSaveConfiguration" => {
+                    if let Ok(config) = proto::messages::WiredUiConfiguration::parse(&mut r) {
+                        let result = proto::messages::WiredUiSaveConfigurationResult { furni_id: config.furni_id, error_code: 0 };
+                        room.wired_ui_config = Some(config);
+                        out.send("WiredUiSaveConfigurationResult", |w| result.write(w))?;
+                    }
+                }
                 "ClickFurni" => {
                     if let Some(menu) = super::wired_context_menu::click_furni(r.int().unwrap_or(0)) {
                         out.send("WiredFurniContextMenu", |w| menu.write(w))?;

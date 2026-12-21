@@ -1,16 +1,21 @@
+mod configuration;
 mod cutscene;
 mod dialog;
 mod inputs;
+pub mod keyboard_layout;
 mod safety;
 mod views;
 
 use std::collections::HashMap;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{UI_CUTSCENE, UI_INPUT_ACCEPTED, UI_KEYBOARD, WiredUiConfiguration, WiredUiInputResult, write_ui_input};
+use proto::messages::{
+    UI_CUTSCENE, UI_INPUT_ACCEPTED, UI_KEYBOARD, WiredUiConfiguration, WiredUiInputResult, WiredUiSaveConfigurationResult, write_ui_input,
+};
 use proto::wire::Reader;
 use ui::window::Window;
 
+use self::configuration::Configuration;
 use self::cutscene::{Click as CutsceneClick, Cutscene};
 use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
@@ -72,6 +77,7 @@ pub struct WiredDialogs {
     acknowledged: bool,
     drag: Option<(i32, (i32, i32))>,
     screen: (i32, i32),
+    configuration: Configuration,
 }
 
 impl ModuleDef<Client> for WiredDialogs {
@@ -81,7 +87,7 @@ impl ModuleDef<Client> for WiredDialogs {
         .deps(&["game_wired"])
         .autoload(47)
         .layer(152)
-        .packets(&["WiredUiShow", "WiredUiHide", "WiredUiInputResult"]);
+        .packets(&["WiredUiShow", "WiredUiHide", "WiredUiInputResult", "WiredUiOpenConfiguration", "WiredUiConfiguration", "WiredUiSaveConfigurationResult"]);
 }
 
 impl WiredDialogs {
@@ -213,6 +219,21 @@ impl Module<Client> for WiredDialogs {
                     self.result(result);
                 }
             }
+            "WiredUiOpenConfiguration" => {
+                if let Ok(furni) = r.int() {
+                    self.configuration.open(ctx, furni);
+                }
+            }
+            "WiredUiConfiguration" => {
+                if let Ok(data) = WiredUiConfiguration::parse(r) {
+                    self.configuration.configuration(ctx, data);
+                }
+            }
+            "WiredUiSaveConfigurationResult" => {
+                if let Ok(result) = WiredUiSaveConfigurationResult::parse(r) {
+                    self.configuration.save_result(ctx, result);
+                }
+            }
             _ => {}
         }
     }
@@ -221,10 +242,23 @@ impl Module<Client> for WiredDialogs {
         match *event {
             Event::WiredSafetyWarning => self.warn(ctx),
             Event::Click { x, y } => {
-                self.click(ctx, x as i32, y as i32);
+                if !self.configuration.click(ctx, x as i32, y as i32) {
+                    self.click(ctx, x as i32, y as i32);
+                }
             }
+            Event::DoubleClick { x, y } => {
+                self.configuration.double_click(ctx, x as i32, y as i32);
+            }
+            Event::Wheel { steps, x, y } => {
+                self.configuration.wheel(x as i32, y as i32, steps);
+            }
+            Event::Submit { ref focus } => self.configuration.submit(ctx, focus),
+            Event::Cancel { ref focus } => self.configuration.cancel(ctx, focus),
             Event::Press { x, y } => {
                 let (px, py) = (x as i32, y as i32);
+                if self.configuration.press(ctx, px, py) {
+                    return;
+                }
                 let dialog = self.order.iter().rev().copied().find(|f| {
                     self.views.get(f).is_some_and(|e| matches!(e.view, View::Dialog(_)) && e.window().visible && e.window().accepts(&ctx.state.ui, px, py))
                 });
@@ -235,9 +269,13 @@ impl Module<Client> for WiredDialogs {
                     self.drag = Some((furni, (px - e.window().origin.0, py - e.window().origin.1)));
                 }
             }
-            Event::Release { .. } => self.drag = None,
+            Event::Release { .. } => {
+                self.drag = None;
+                self.configuration.release();
+            }
             Event::Hover { x, y } => {
                 let (px, py) = (x as i32, y as i32);
+                self.configuration.hover(px, py);
                 if let Some((furni, (dx, dy))) = self.drag
                     && let Some(e) = self.views.get_mut(&furni)
                 {
@@ -250,12 +288,16 @@ impl Module<Client> for WiredDialogs {
                     w.window.hover(px, py, false);
                 }
             }
-            Event::RoomLeft => self.clear(),
+            Event::RoomLeft => {
+                self.clear();
+                self.configuration.clear(ctx);
+            }
             _ => {}
         }
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        self.configuration.update(ctx);
         let screen = ctx.state.screen.size();
         if screen != self.screen {
             self.screen = screen;
@@ -286,5 +328,6 @@ impl Module<Client> for WiredDialogs {
         if let Some(w) = self.warning.as_mut() {
             WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut w.window, &mut state.ui);
         }
+        self.configuration.paint(ctx, frame);
     }
 }

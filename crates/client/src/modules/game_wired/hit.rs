@@ -23,6 +23,7 @@ pub enum Hit {
     ValueIcon(ControlId),
     Source(ControlId, i32),
     Palette(ControlId, i32),
+    Embed(ControlId),
 }
 
 const PREFIX: &str = "wired_";
@@ -53,6 +54,7 @@ impl Hit {
             Self::ValueIcon(c) => format!("{PREFIX}{}_varicon", c.0),
             Self::Source(c, v) => format!("{PREFIX}{}_source_{v}", c.0),
             Self::Palette(c, v) => format!("{PREFIX}{}_palette_{v}", c.0),
+            Self::Embed(c) => format!("{PREFIX}{}_embed", c.0),
         }
     }
 
@@ -90,6 +92,7 @@ impl Hit {
             ("varicon", None) => Self::ValueIcon(control),
             ("source", Some(v)) => Self::Source(control, v),
             ("palette", Some(v)) => Self::Palette(control, v),
+            ("embed", None) => Self::Embed(control),
             _ => return None,
         })
     }
@@ -109,7 +112,8 @@ impl Hit {
             | Self::Expand(c)
             | Self::Picker(c)
             | Self::Value(c)
-            | Self::ValueIcon(c) => Some(c),
+            | Self::ValueIcon(c)
+            | Self::Embed(c) => Some(c),
         }
     }
 

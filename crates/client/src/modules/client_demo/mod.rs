@@ -83,7 +83,9 @@ impl Module<Client> for Demo {
         let layers = boot.gamedata.variables.get(STACK_LAYERS).and_then(|v| v.parse().ok()).unwrap_or(1);
         let overlays = boot.gamedata.variables.get(room::OVERLAYS).is_some_and(|v| v == "true");
         let wired_ui = boot.gamedata.variables.get(room::WIRED_UI).unwrap_or_default();
-        let mut room = room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers).with_wired_ui(&wired_ui);
+        let wired_ui_config = boot.gamedata.variables.get(room::WIRED_UI_CONFIG).unwrap_or_default();
+        let mut room =
+            room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers).with_wired_ui(&wired_ui).with_wired_ui_config(&wired_ui_config);
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();

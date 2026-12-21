@@ -150,3 +150,39 @@ impl WiredUiInputResult {
 pub fn write_ui_input(w: &mut Writer, furni_id: i32, request_id: i32, input: &str, value: &str) {
     w.int(furni_id).int(request_id).str(input).str(value);
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WiredUiSaveConfigurationResult {
+    pub furni_id: i32,
+    pub error_code: i32,
+}
+
+impl WiredUiSaveConfigurationResult {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { furni_id: r.int()?, error_code: r.int()? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.int(self.furni_id).int(self.error_code);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WiredUiGetConfiguration(pub i32);
+
+impl crate::messages::Outgoing for WiredUiGetConfiguration {
+    const NAME: &'static str = "WiredUiGetConfiguration";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.0);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WiredUiSaveConfiguration(pub WiredUiConfiguration);
+
+impl crate::messages::Outgoing for WiredUiSaveConfiguration {
+    const NAME: &'static str = "WiredUiSaveConfiguration";
+    fn write(&self, w: &mut Writer) {
+        self.0.write(w);
+    }
+}

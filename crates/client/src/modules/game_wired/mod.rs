@@ -77,11 +77,11 @@ fn scroll_by(window: &mut Window, x: i32, y: i32, delta: i32) {
     set_scroll_offset(window, current + delta);
 }
 
-fn scroll_offset(window: &Window) -> i32 {
+pub(super) fn scroll_offset(window: &Window) -> i32 {
     scroll_list(window).map_or(0, |l| l.scroll)
 }
 
-fn set_scroll_offset(window: &mut Window, scroll: i32) {
+pub(super) fn set_scroll_offset(window: &mut Window, scroll: i32) {
     let Some(view) = window.root.find_mut(layout::SCROLL_VIEW) else { return };
     if let Some(list) = view.find_tag_mut(layout::ITEMLIST) {
         list.scroll = scroll.clamp(0, (list.extent - list.rect.h).max(0));

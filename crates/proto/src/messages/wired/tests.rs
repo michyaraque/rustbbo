@@ -477,3 +477,13 @@ fn wired_context_menus_round_trip() {
         w.bool(false).int(-12).int(4);
     }));
 }
+
+#[test]
+fn wired_ui_configuration_saves_round_trip() {
+    let result = WiredUiSaveConfigurationResult { furni_id: 31, error_code: 2 };
+    let bytes = body(|w| result.write(w));
+    assert_eq!(WiredUiSaveConfigurationResult::parse(&mut Reader::new(&bytes)).unwrap(), result);
+    let config = WiredUiConfiguration { furni_id: 31, kind: UI_WARNING, title: "Careful".into(), show_secondary_button: true, ..WiredUiConfiguration::default() };
+    let bytes = body(|w| WiredUiSaveConfiguration(config.clone()).write(w));
+    assert_eq!(WiredUiConfiguration::parse(&mut Reader::new(&bytes)).unwrap(), config);
+}

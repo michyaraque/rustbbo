@@ -36,19 +36,27 @@ pub fn plain_body(body: &str, color: u32) -> String {
 pub struct Dialog {
     pub window: Window,
     pub data: WiredUiConfiguration,
+    max_single: i32,
 }
 
 impl Dialog {
     pub fn new(ui: &UiContent) -> Self {
         let mut window = Window::new(ui.wired_ui.dialog.root.clone()).in_context(Context::Widgets);
         window.visible = false;
-        Self { window, data: WiredUiConfiguration::default() }
+        Self { window, data: WiredUiConfiguration::default(), max_single: 0 }
     }
 
     pub fn show(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: WiredUiConfiguration, screen: (i32, i32)) {
         self.data = data;
         self.render(ui, texts, cache);
         self.window.center(screen);
+        self.window.visible = true;
+    }
+
+    pub fn preview(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, data: &WiredUiConfiguration, max_single: i32) {
+        self.data = data.clone();
+        self.max_single = max_single;
+        self.render(ui, texts, cache);
         self.window.visible = true;
     }
 
@@ -82,9 +90,11 @@ impl Dialog {
         let primary = if d.primary_button_label.is_empty() { text(texts, &format!("wired.ui.default.primary.{}", d.kind)) } else { d.primary_button_label.clone() };
         let secondary =
             if d.secondary_button_label.is_empty() { text(texts, &format!("wired.ui.default.secondary.{}", d.kind)) } else { d.secondary_button_label.clone() };
-        w.caption("single_button", primary.clone());
-        w.caption("primary_button", primary);
-        w.caption("secondary_button", secondary);
+        for (name, caption) in [("single_button", &primary), ("primary_button", &primary), ("secondary_button", &secondary)] {
+            if let Some(button) = w.root.find_mut(name) {
+                button.set_caption(caption);
+            }
+        }
         for name in ["single_button", "primary_button"] {
             let Some(button) = w.root.find_mut(name) else { continue };
             button.colorize(if confirmation || warning { color } else { WHITE });
@@ -108,7 +118,8 @@ impl Dialog {
             }
         }
         let label = w.root.find("single_button").and_then(|b| b.find("_BTN_TEXT")).map_or(0, |l| crate::windows::text_width(ui, cache, l));
-        let single = t.min(SINGLE_MIN_WIDTH.max(label + SINGLE_PADDING));
+        let limit = if self.max_single > 0 { t.min(self.max_single) } else { t };
+        let single = limit.min(SINGLE_MIN_WIDTH.max(label + SINGLE_PADDING));
         let half = (t - DOUBLE_GAP) / 2;
         for (name, width, x) in [("single_button", single, (e - single) / 2), ("secondary_button", half, SIDE_MARGIN), ("primary_button", half, e - SIDE_MARGIN - half)] {
             if let Some(b) = w.root.find_mut(name) {

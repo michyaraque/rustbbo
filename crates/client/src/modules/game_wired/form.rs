@@ -251,6 +251,7 @@ pub enum Control {
     SourceType(SourceTypes),
     Avatar(Avatar),
     Palette(Palette),
+    Embed(Box<ui::layout::Node>),
     Anchor,
 }
 
@@ -420,6 +421,7 @@ pub enum Block {
     Footer { save_disabled: bool },
     List(List),
     Spacer,
+    Gap(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
