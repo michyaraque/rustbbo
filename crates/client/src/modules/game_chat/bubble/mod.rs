@@ -20,6 +20,8 @@ const POINTER_RIGHT: i32 = 15;
 const FACE_DIRECTION: u8 = 2;
 const WHISPER_ALPHA: u8 = 153;
 const ZOOM_ENABLED: &str = "zoom.enabled";
+const MAX_WIDTH_MARGIN: f32 = 15.0;
+const TEXT_GUTTER: f32 = 2.0;
 const TEXT_CLIP_EXTRA: f32 = 5.0;
 pub const MAX_HEIGHT: f32 = 108.0;
 
@@ -59,11 +61,12 @@ pub fn scaled_size(size: u16, scale: f64) -> u16 {
 }
 
 pub fn max_width(width: BubbleWidth) -> f32 {
-    match width {
+    let width = match width {
         BubbleWidth::Normal => 350.0,
         BubbleWidth::Thin => 240.0,
         BubbleWidth::Wide => 2000.0,
-    }
+    };
+    width - MAX_WIDTH_MARGIN
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -232,7 +235,7 @@ impl BubblePainter<'_> {
         let inner = max_width - (ml + mr) as f32;
         let notification = self.skins.is_notification(bubble.style);
         let pieces = markup::parse(bubble.text, notification, skin.text_color);
-        let lines = wrap(self.text, body, label, &pieces, inner);
+        let lines = wrap(self.text, body, label, &pieces, inner - 2.0 * TEXT_GUTTER);
         let line_h = self.text.line_height(body).round();
         let text_width = lines.iter().map(|l| l.width).fold(0.0, f32::max);
         let text_height = lines.len() as f32 * line_h;
@@ -331,8 +334,8 @@ impl BubblePainter<'_> {
         let (tx, ty) = (x + ml as f32, y + mt as f32);
         let first = self.out.quads.len();
         for (i, line) in layout.lines.iter().enumerate() {
-            let ly = ty + i as f32 * layout.line_h;
-            let mut pen = tx;
+            let ly = ty + TEXT_GUTTER + i as f32 * layout.line_h;
+            let mut pen = tx + TEXT_GUTTER;
             for run in &line.runs {
                 self.text.draw(self.out, run.style, pen, ly, &run.text);
                 pen += run.width;
@@ -364,6 +367,12 @@ impl BubblePainter<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_width_setting_leaves_the_bubble_margin() {
+        let widths = [BubbleWidth::Normal, BubbleWidth::Thin, BubbleWidth::Wide].map(max_width);
+        assert_eq!(widths, [335.0, 225.0, 1985.0]);
+    }
 
     #[test]
     fn font_size_modes_scale_and_round_like_the_reference() {

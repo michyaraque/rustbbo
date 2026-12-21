@@ -2,6 +2,7 @@ use assets::gamedata::Gamedata;
 use avatar::compose::Composer;
 
 use crate::engine::compose::Compositions;
+use proto::messages::BubbleWidth;
 use render::{Blend, Clip, DrawList, Quad, TexRect};
 
 use super::buffer::{ChatLine, ENTRY_VERTICAL_OVERLAP, Entry, EntryKind, EntrySize, HistoryBuffer};
@@ -9,13 +10,12 @@ use super::tray::TIMESTAMP_FIXED_WIDTH;
 use crate::content::{AvatarContent, ChatSkins};
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
-use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Painted};
+use crate::modules::game_chat::bubble::{Anchor, Bubble, BubblePainter, Painted, max_width};
 use crate::scene::painter::nine_slice;
 use ui::skin::Rect;
 
 const LEFT_MARGIN: i32 = 3;
 const ENTRY_TOP_PADDING: i32 = 3;
-const BUBBLE_MAX_WIDTH: f32 = 350.0 - 15.0;
 const ROOM_CHANGE_TOP_MARGIN: i32 = 4;
 const ROOM_CHANGE_NAME_X: i32 = TIMESTAMP_FIXED_WIDTH + 20;
 const ROOM_CHANGE_EXTRA: i32 = 5;
@@ -72,7 +72,7 @@ impl HistoryPainter<'_> {
             out,
             font_scale: self.font_scale,
         };
-        let anchor = Anchor::Left { x, max_width: BUBBLE_MAX_WIDTH };
+        let anchor = Anchor::Left { x, max_width: max_width(BubbleWidth::Normal) };
         painter.paint_anchored(bubble, anchor, y, self.composer)
     }
 

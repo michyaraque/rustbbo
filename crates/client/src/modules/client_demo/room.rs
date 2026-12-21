@@ -487,6 +487,13 @@ impl DemoRoom {
                 w.int(1).str(MARKUP_SAMPLE).int(0).int(NOTIFICATION_STYLE).int(0).int(0);
             });
         }
+        if let Some((style, text)) = text.strip_prefix(BUBBLE_COMMAND).and_then(|rest| rest.split_once(' '))
+            && let Ok(style) = style.parse::<i32>()
+        {
+            return out.send("Chat", |w| {
+                w.int(1).str(text).int(0).int(style).int(0).int(0);
+            });
+        }
         let answer = format!("You said: {text}");
         out.send("Chat", |w| {
             w.int(1).str(&answer).int(0).int(2).int(0).int(0);
@@ -494,6 +501,7 @@ impl DemoRoom {
     }
 }
 
+const BUBBLE_COMMAND: &str = ":bubble ";
 const MARKUP_COMMAND: &str = ":markup";
 const NOTIFICATION_STYLE: i32 = 34;
 const MARKUP_SAMPLE: &str = "A [red][b]red token[/b][/red] is not ready yet.\rA [blue][b]blue token[/b][/blue] is waiting,\rand a [green]green one[/green] is done!";
