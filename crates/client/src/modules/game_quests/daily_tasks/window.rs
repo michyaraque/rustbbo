@@ -100,6 +100,7 @@ pub struct TasksWindow {
     title_shown: Option<f64>,
     dirty: bool,
     activate_unclaimed: bool,
+    placed: bool,
 }
 
 impl TasksWindow {
@@ -117,10 +118,14 @@ impl TasksWindow {
             title_shown: None,
             dirty: true,
             activate_unclaimed: false,
+            placed: false,
         })
     }
 
-    pub fn show(&mut self) {
+    pub fn show(&mut self, screen: (i32, i32)) {
+        if !std::mem::replace(&mut self.placed, true) {
+            self.main.window.center(screen);
+        }
         self.main.window.visible = true;
     }
 

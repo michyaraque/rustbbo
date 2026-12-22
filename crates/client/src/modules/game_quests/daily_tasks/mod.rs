@@ -69,7 +69,7 @@ impl DailyTasks {
             self.rebuild(ctx);
         }
         if let Some(view) = self.view.as_mut() {
-            view.show();
+            view.show(ctx.state.screen.size());
         }
     }
 

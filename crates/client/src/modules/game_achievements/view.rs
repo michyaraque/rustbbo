@@ -30,7 +30,6 @@ const TOTAL_BAR_AT: (i32, i32) = (72, 1);
 const TOTAL_BAR_WIDTH: i32 = 246;
 const UNSEEN_COLOR: u32 = 12910463;
 const SEEN_COLOR: u32 = 0xFFFFFF;
-const WINDOW_INITIAL_Y: i32 = 20;
 const QUESTING: &str = "${image.library.questing.url}";
 const LEVEL_PROGRESS_KEY: &str = "achievements.details.progress";
 const TOTAL_PROGRESS_KEY: &str = "achievements.categories.totalprogress";
@@ -155,8 +154,7 @@ impl AchievementsView {
         if let Some(area) = window.node_mut("achievements_scrollarea") {
             area.tags.push(SCROLLABLE_LIST.into());
         }
-        let bounds = window.bounds();
-        window.origin = ((screen.0 - bounds.w) / 2 - window.root.rect.x, WINDOW_INITIAL_Y - window.root.rect.y);
+        window.center(screen);
         Self {
             window,
             category: layouts.category.root.clone(),
