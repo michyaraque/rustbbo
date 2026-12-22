@@ -68,25 +68,34 @@ fn picture(engine: &mut Engine, renderer: &mut Renderer) -> Vec<u8> {
     renderer.render_to_rgba(SIZE, 1, &engine.list)
 }
 
-#[test]
-fn the_picture_after_a_new_device_is_the_one_before_the_loss() {
-    let Some(mut renderer) = headless_alone() else { return };
-    let file = picture_file();
+fn engine(file: &std::path::Path) -> Engine {
     let settings = Settings { gamedata: format!("file://{}", file.display()), ..Settings::default() };
     let mut engine = Engine::new(settings, |modules| {
         modules.register::<Pictures>();
     });
     engine.start();
+    engine
+}
+
+fn wait(engine: &mut Engine, renderer: &mut Renderer, what: &str, done: impl Fn(&Engine) -> bool) {
     let start = Instant::now();
-    while engine.state.assets.peek_image(LOADED).is_none() {
-        assert!(start.elapsed() < PATIENCE, "the picture was not loaded");
-        engine.frame(&mut renderer, SIZE, 0.0);
+    while !done(engine) {
+        assert!(start.elapsed() < PATIENCE, "{what}");
+        engine.frame(renderer, SIZE, 0.0);
         std::thread::sleep(Duration::from_millis(1));
     }
-    engine.tick(&mut renderer, SIZE, 0.0);
-    let before = picture(&mut engine, &mut renderer);
-    assert!(before.as_chunks::<4>().0.iter().filter(|pixel| pixel[..3] != [0; 3]).count() > 300);
+    engine.tick(renderer, SIZE, 0.0);
+}
 
+fn load(engine: &mut Engine, renderer: &mut Renderer) {
+    wait(engine, renderer, "the picture was not loaded", |engine| engine.state.assets.peek_image(LOADED).is_some());
+}
+
+fn come_back(engine: &mut Engine, renderer: &mut Renderer) {
+    wait(engine, renderer, "the images did not come back", |engine| !engine.is_refilling());
+}
+
+fn replaced(engine: &mut Engine, mut renderer: Renderer) -> Renderer {
     renderer.device.destroy();
     renderer.device.poll(wgpu::PollType::Poll).expect("a destroyed device answers");
     assert!(renderer.is_lost());
@@ -94,16 +103,37 @@ fn the_picture_after_a_new_device_is_the_one_before_the_loss() {
         engine.tick(&mut renderer, SIZE, 0.0);
     }
     assert!(renderer.emptied().is_lost());
-
-    let mut renewed = headless_alone().expect("a second device");
+    let mut renewed = headless_alone().expect("another device");
     renewed.inherit(renderer);
     engine.refill(&mut renewed);
-    let start = Instant::now();
-    while engine.is_refilling() {
-        assert!(start.elapsed() < PATIENCE, "the images did not come back");
-        engine.tick(&mut renewed, SIZE, 0.0);
-        std::thread::sleep(Duration::from_millis(1));
-    }
-    assert!(picture(&mut engine, &mut renewed) == before, "the picture is another one");
+    renewed
+}
+
+#[test]
+fn the_picture_survives_a_loss_while_loading_after_loading_and_during_the_recovery() {
+    let Some(mut renderer) = headless_alone() else { return };
+    let file = picture_file();
+    let mut played = engine(&file);
+    load(&mut played, &mut renderer);
+    let expected = picture(&mut played, &mut renderer);
+    assert!(expected.as_chunks::<4>().0.iter().filter(|pixel| pixel[..3] != [0; 3]).count() > 300);
+
+    let mut renderer = replaced(&mut played, renderer);
+    come_back(&mut played, &mut renderer);
+    assert!(picture(&mut played, &mut renderer) == expected, "a loss after loading changes the picture");
+
+    let renderer = replaced(&mut played, renderer);
+    assert!(played.is_refilling());
+    let mut renderer = replaced(&mut played, renderer);
+    come_back(&mut played, &mut renderer);
+    assert!(picture(&mut played, &mut renderer) == expected, "a loss during the recovery changes the picture");
+
+    let mut loading = engine(&file);
+    let mut renderer = headless_alone().expect("another device");
+    loading.frame(&mut renderer, SIZE, 0.0);
+    let mut renderer = replaced(&mut loading, renderer);
+    load(&mut loading, &mut renderer);
+    come_back(&mut loading, &mut renderer);
+    assert!(picture(&mut loading, &mut renderer) == expected, "a loss while loading changes the picture");
     let _ = std::fs::remove_file(file);
 }

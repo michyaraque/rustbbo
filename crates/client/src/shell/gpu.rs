@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::task::{Context, Poll, Waker};
 use std::time::Duration;
 
 use render::Renderer;
@@ -12,6 +13,8 @@ pub const TICK: Duration = Duration::from_micros(16_667);
 pub struct Gpu {
     instance: wgpu::Instance,
     pub adapter: String,
+    pub is_software: bool,
+    pub is_configured: bool,
     pub window: Arc<Window>,
     pub surface: wgpu::Surface<'static>,
     pub config: wgpu::SurfaceConfiguration,
@@ -40,6 +43,17 @@ fn limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
         wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits())
     } else {
         wgpu::Limits::default()
+    }
+}
+
+pub fn is_software(adapter: &wgpu::Adapter) -> bool {
+    adapter.get_info().device_type == wgpu::DeviceType::Cpu
+}
+
+fn settled<T>(answer: impl Future<Output = T>) -> Option<T> {
+    match std::pin::pin!(answer).poll(&mut Context::from_waker(Waker::noop())) {
+        Poll::Ready(value) => Some(value),
+        Poll::Pending => None,
     }
 }
 
@@ -80,9 +94,10 @@ impl Gpu {
         let mut renderer = Renderer::new(device, queue, config.format);
         renderer.clear_color = wgpu::Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
         let info = adapter.get_info();
+        let is_software = is_software(&adapter);
         let adapter = format!("{} ({:?})", info.name, info.backend);
         log::info!("graphics {adapter}, {:?}", config.present_mode);
-        Ok(Self { instance, window, surface, config, renderer, adapter, interval: TICK })
+        Ok(Self { instance, window, surface, config, renderer, adapter, is_software, is_configured: false, interval: TICK })
     }
 
     pub fn succeed(&mut self, lost: Self) {
@@ -98,7 +113,13 @@ impl Gpu {
     }
 
     pub fn reconfigure(&mut self) {
+        let scope = self.renderer.device.push_error_scope(wgpu::ErrorFilter::Validation);
         self.surface.configure(&self.renderer.device, &self.config);
+        let refused = settled(scope.pop()).flatten();
+        if let Some(e) = &refused {
+            log::warn!("surface not configured: {e}");
+        }
+        self.is_configured = refused.is_none() && !self.renderer.is_lost();
         self.renderer.invalidate();
     }
 

@@ -74,13 +74,20 @@ pub fn headless() -> Option<Renderer> {
 }
 
 pub fn headless_alone() -> Option<Renderer> {
-    let (device, queue) = open()?;
+    let backends = if cfg!(windows) { wgpu::Backends::DX12 } else { wgpu::Backends::all() };
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor { backends, ..wgpu::InstanceDescriptor::new_without_display_handle() });
+    let software = wgpu::RequestAdapterOptions { force_fallback_adapter: true, ..Default::default() };
+    let (device, queue) = device_of(&instance, &software)?;
     Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
 }
 
 fn open() -> Option<Graphics> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let adapter = pollster_block(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
+    device_of(&instance, &wgpu::RequestAdapterOptions::default())
+}
+
+fn device_of(instance: &wgpu::Instance, options: &wgpu::RequestAdapterOptions) -> Option<Graphics> {
+    let adapter = pollster_block(instance.request_adapter(options)).ok()?;
     pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
 }
 

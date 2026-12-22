@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
@@ -16,7 +17,7 @@ use winit::window::{CursorIcon, Window, WindowId};
 use super::gpu::{Gpu, TICK, present_mode};
 use super::keys::{bound_key, edit_key, key_code};
 use super::recovery::{REOPEN_AFTER, Remedy, SurfaceHealth, Trouble};
-use super::reopening::{Outage, Reopening};
+use super::reopening::{Outage, Reopening, Software};
 use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
@@ -27,6 +28,7 @@ use crate::host::{Event, Exit, Modifiers, Phase, Settings};
 use crate::modules;
 
 const EARLY: Duration = Duration::from_millis(1);
+const NOTED_ERRORS: u32 = 20;
 const PATIENCE: Duration = Duration::from_secs(1);
 const SERVER_PATIENCE: Duration = Duration::from_secs(30);
 
@@ -152,6 +154,12 @@ impl App {
         let screen = &mut self.engine.state.screen;
         let journal = self.journal.clone();
         gpu.renderer.on_loss(move |reason, message| journal.note(&format!("graphics device lost: {reason:?} {message}")));
+        let (journal, noted) = (self.journal.clone(), AtomicU32::new(0));
+        gpu.renderer.device.on_uncaptured_error(Arc::new(move |error: wgpu::Error| {
+            if noted.fetch_add(1, Ordering::Relaxed) < NOTED_ERRORS {
+                journal.note(&format!("graphics error: {error}"));
+            }
+        }));
         screen.native_zoom = native_zoom(gpu.window.scale_factor());
         screen.monitor = monitor_size(&gpu.window);
         screen.refresh_hz = host::refresh_rate(&gpu.window);
@@ -194,8 +202,9 @@ impl App {
 
     fn reopen(&mut self, now: Instant) {
         let Some(gpu) = self.gpu.as_ref() else { return };
-        self.outage.get_or_insert_with(|| Outage::new(now));
-        self.reopening = Some(Reopening::begin(gpu.window.clone(), self.engine.state.options.display));
+        let outage = self.outage.get_or_insert_with(|| Outage::new(now));
+        let software = if gpu.is_software { Software::Accepted } else { outage.software(now) };
+        self.reopening = Some(Reopening::begin(gpu.window.clone(), self.engine.state.options.display, software));
     }
 
     fn note_recovery(&mut self) {
@@ -313,8 +322,10 @@ impl App {
         self.fullscreen.follow(&gpu.window, &mut display.fullscreen);
         if gpu.config.present_mode != present_mode(display.vsync) {
             gpu.config.present_mode = present_mode(display.vsync);
-            gpu.surface.configure(&gpu.renderer.device, &gpu.config);
-            gpu.renderer.invalidate();
+            gpu.reconfigure();
+        }
+        if !gpu.is_configured {
+            return self.missed(Trouble::Lost);
         }
         let start = Instant::now();
         let changed = gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list);

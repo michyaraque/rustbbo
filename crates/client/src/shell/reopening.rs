@@ -9,6 +9,14 @@ use super::gpu::{self, Gpu};
 use crate::engine::options::Display;
 
 const REFILL_PATIENCE: Duration = Duration::from_secs(3);
+const CARD_PATIENCE: Duration = Duration::from_secs(30);
+const CARD_MISSING: &str = "only software rendering is there yet";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Software {
+    Refused,
+    Accepted,
+}
 
 type Offer = (wgpu::Instance, wgpu::Surface<'static>);
 
@@ -36,6 +44,10 @@ impl Outage {
         self.refill_until.is_some_and(|until| now < until)
     }
 
+    pub fn software(&self, now: Instant) -> Software {
+        if now.saturating_duration_since(self.since) < CARD_PATIENCE { Software::Refused } else { Software::Accepted }
+    }
+
     pub fn millis(&self, now: Instant) -> u128 {
         now.saturating_duration_since(self.since).as_millis()
     }
@@ -50,26 +62,30 @@ pub struct Reopening {
 async fn open(
     window: Arc<Window>,
     display: Display,
+    software: Software,
     instances: Sender<wgpu::Instance>,
     offers: async_channel::Receiver<Offer>,
 ) -> Result<Gpu, String> {
+    let mut reason = gpu::NO_ADAPTER;
     for api in display.api.attempts() {
         instances.send(gpu::instance(api).await).map_err(|_| "nobody waits for it")?;
         let (instance, surface) = offers.recv().await.map_err(|_| "the window gave no surface")?;
-        if let Some(adapter) = gpu::adapter(&instance, &surface, api).await {
+        let Some(adapter) = gpu::adapter(&instance, &surface, api).await else { continue };
+        if software == Software::Accepted || !gpu::is_software(&adapter) {
             return Gpu::build(window, display, instance, surface, adapter).await;
         }
+        reason = CARD_MISSING;
     }
-    Err(gpu::NO_ADAPTER.into())
+    Err(reason.into())
 }
 
 impl Reopening {
-    pub fn begin(window: Arc<Window>, display: Display) -> Self {
+    pub fn begin(window: Arc<Window>, display: Display, software: Software) -> Self {
         let (ask, instances) = channel();
         let (offers, offered) = async_channel::bounded(1);
         let (sender, opened) = channel();
         task::spawn("graphics", async move || {
-            let _ = sender.send(open(window, display, ask, offered).await);
+            let _ = sender.send(open(window, display, software, ask, offered).await);
         });
         Self { instances, offers, opened }
     }
@@ -101,6 +117,14 @@ mod tests {
         assert!(outage.refuse("no graphics adapter"));
         assert!(!outage.refuse("no graphics adapter"));
         assert!(outage.refuse("graphics device: busy"));
+    }
+
+    #[test]
+    fn software_rendering_is_only_taken_when_the_card_does_not_come_back() {
+        let start = Instant::now();
+        let outage = Outage::new(start);
+        assert_eq!(outage.software(start + Duration::from_secs(3)), Software::Refused);
+        assert_eq!(outage.software(start + CARD_PATIENCE), Software::Accepted);
     }
 
     #[test]
