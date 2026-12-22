@@ -665,7 +665,7 @@ pub struct HudLayout {
     pub chat_extra: Option<ui::skin::Rect>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Me {
     pub id: i32,
     pub name: String,
@@ -688,6 +688,11 @@ const CLUB: i32 = 1;
 const EMPLOYEE: i32 = 4;
 
 impl Me {
+    pub fn replenish_respect(&mut self) {
+        self.respect_replenishes_left -= 1;
+        self.respect_left = self.max_respect_per_day;
+    }
+
     pub fn has_vip(&self) -> bool {
         self.club_level >= 2
     }

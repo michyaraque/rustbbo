@@ -35,6 +35,6 @@ pub fn request(ctx: &mut Ctx) {
 pub fn confirmed(ctx: &mut Ctx) {
     ctx.post(&ReplenishRespect);
     if let Some(me) = ctx.state.me.as_mut() {
-        me.respect_replenishes_left -= 1;
+        me.replenish_respect();
     }
 }

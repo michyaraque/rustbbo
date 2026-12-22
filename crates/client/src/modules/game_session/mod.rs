@@ -26,6 +26,8 @@ impl Rights {
     }
 }
 
+const RESPECT_FAILED: [i32; 2] = [4, 5];
+
 #[derive(Default)]
 pub struct Session {
     rights: Rights,
@@ -46,6 +48,7 @@ impl ModuleDef<Client> for Session {
         "BlockUserUpdate",
         "UserNameChanged",
         "PetRespectFailed",
+        "CustomUserNotification",
         "ChangeUserNameResult",
     ]);
 }
@@ -93,6 +96,13 @@ impl Module<Client> for Session {
             "PetRespectFailed" => {
                 if let Some(me) = ctx.state.me.as_mut() {
                     me.pet_respect_left += 1;
+                }
+            }
+            "CustomUserNotification" => {
+                if let (Ok(code), Some(me)) = (r.int(), ctx.state.me.as_mut())
+                    && RESPECT_FAILED.contains(&code)
+                {
+                    me.respect_left += 1;
                 }
             }
             "UserRights" => {
@@ -174,6 +184,22 @@ impl Module<Client> for Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn buying_respects_refills_the_daily_amount_and_a_failed_one_comes_back() {
+        let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |m| {
+            m.register::<Session>();
+        });
+        engine.modules.load(&mut engine.state, "game_session").unwrap();
+        engine.state.me = Some(Me { respect_left: 0, respect_replenishes_left: 1, max_respect_per_day: 3, ..Me::default() });
+        engine.state.me.as_mut().unwrap().replenish_respect();
+        let left = |engine: &crate::engine::Engine| engine.state.me.as_ref().map(|m| (m.respect_left, m.respect_replenishes_left));
+        assert_eq!(left(&engine), Some((3, 0)));
+        for code in [4, 5, 2] {
+            engine.modules.packet(&mut engine.state, "CustomUserNotification", &i32::to_be_bytes(code));
+        }
+        assert_eq!(left(&engine), Some((5, 0)));
+    }
 
     #[test]
     fn any_club_level_counts_as_vip_like_the_session_data() {
