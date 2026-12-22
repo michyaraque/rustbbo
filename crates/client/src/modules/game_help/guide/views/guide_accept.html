@@ -1,0 +1,136 @@
+<ui-window theme="classic" id="guide_accept" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="${guide.help.request.guide.accept.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="20">
+  <ui-border id="border" class="skin-103" params="use_parent_graphic_context">
+    <ui-itemlist-vertical id="itemlist" params="use_parent_graphic_context">
+      <span id="request_title" class="skin-100 il-heading-2" params="use_parent_graphic_context" auto_size="left" leading="0" margin_top="30" mouse_wheel_enabled="false" spacing="0">${guide.help.request.guide.accept.request.title}</span>
+      <span id="request_type" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Request type</span>
+      <ui-scrollable-itemlist-vertical id="request_description_wrapper" class="skin-100" params="use_parent_graphic_context">
+        <span id="request_description" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Help message</span>
+      </ui-scrollable-itemlist-vertical>
+      <ui-container-button id="accept_button" class="skin-101" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context mouse_dragging_target">
+        ${guide.help.request.user.pending.cancel.button}
+        <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="5">
+          <img src="help_accept_icon" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <label class="skin-100 il-button label1" params="use_parent_graphic_context" margin_right="15">${guide.help.request.guide.accept.accept.button}</label>
+        </ui-itemlist-horizontal>
+      </ui-container-button>
+      <a id="skip_link" class="skin-100 underline" auto_size="left" leading="0" margin_bottom="14" mouse_wheel_enabled="false" spacing="0">${guide.help.request.guide.accept.skip.link}</a>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <img src="help_guide_accept" class="skin-100 static-bitmap2" params="use_parent_graphic_context" pivot_point="bottom center" stretched_x="false" stretched_y="false"/>
+  <ui-border class="skin-102 border1" params="use_parent_graphic_context">
+    <ui-widget id="countdown" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" countdown:digits="2" widget_type="countdown"/>
+  </ui-border>
+  <img id="frank_greeting" src="help_frank_greeting" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move" hidden stretched_x="false" stretched_y="false"/>
+</ui-window>
+
+<style>
+#guide_accept {
+  width: 282px;
+  height: 276px;
+  min-width: 282px;
+  max-width: 282px;
+}
+
+#border {
+  top: 20px;
+  width: 280px;
+  height: 224px;
+}
+
+#itemlist {
+  width: 280px;
+  height: 221px;
+}
+
+#request_title {
+  left: 70px;
+  width: 170px;
+  height: 47px;
+  max-width: 170px;
+}
+
+#request_type {
+  left: 70px;
+  top: 47px;
+  width: 73px;
+  height: 16px;
+  max-width: 170px;
+}
+
+#request_description_wrapper {
+  left: 70px;
+  top: 63px;
+  width: 205px;
+  height: 80px;
+}
+
+#request_description {
+  width: 195px;
+  height: 16px;
+}
+
+#accept_button {
+  left: 57px;
+  top: 143px;
+  width: 200px;
+  height: 48px;
+  max-width: 200px;
+  min-height: 48px;
+  max-height: 48px;
+  --color: #bbbbbb00;
+}
+
+.itemlist-horizontal1 {
+  left: 20px;
+  top: 11px;
+  width: 200px;
+  height: 25px;
+  max-width: 200px;
+}
+
+.static-bitmap1 {
+  top: 8px;
+  width: 11px;
+  height: 12px;
+}
+
+.label1 {
+  left: 16px;
+  top: 6px;
+  width: 244px;
+  height: 15px;
+}
+
+#skip_link {
+  left: 70px;
+  top: 191px;
+  width: 212px;
+  height: 30px;
+}
+
+.static-bitmap2 {
+  top: 20px;
+  width: 70px;
+  height: 80px;
+}
+
+.border1 {
+  left: 185px;
+  width: 80px;
+  height: 50px;
+}
+
+#countdown {
+  left: 10px;
+  top: 10px;
+  width: 63px;
+  height: 37px;
+}
+
+#frank_greeting {
+  left: -10px;
+  top: 155px;
+  width: 230px;
+  height: 140px;
+}
+</style>

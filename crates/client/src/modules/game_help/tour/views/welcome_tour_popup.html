@@ -1,0 +1,91 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${help.tour.popup.action.accept}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="30">
+  <img src="help_frank_greeting" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+  <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context" spacing="4">
+    <span class="skin-3 u-headline-medium wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${help.tour.popup.title}</span>
+    <span class="skin-3 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.tour.popup.description}</span>
+  </ui-itemlist-vertical>
+  <div class="skin-100 container1" params="use_parent_graphic_context">
+    <button id="take_tour" class="skin-3" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${help.tour.popup.action.accept}</button>
+    <ui-region id="refuse_tour" class="skin-3" params="relative_horizontal_scale_center resize_to_accommodate_children input_event_processor use_parent_graphic_context" hidden>
+      <span class="skin-100 underline text3" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${help.tour.popup.action.refuse}</span>
+    </ui-region>
+    <ui-border class="skin-3 border1" params="use_parent_graphic_context" hidden>
+      <ui-formatted-text class="skin-3 wrap formatted-text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${help.tour.popup.hint}</ui-formatted-text>
+    </ui-border>
+  </div>
+</ui-window>
+
+<style>
+.frame1 {
+  width: 435px;
+  height: 222px;
+  --color: #418db0ff;
+}
+
+.static-bitmap1 {
+  left: -4px;
+  top: 5px;
+  width: 433px;
+  height: 221px;
+}
+
+.itemlist-vertical1 {
+  left: 89px;
+  top: 15px;
+  width: 365px;
+  height: 69px;
+}
+
+.text1 {
+  width: 326px;
+  height: 21px;
+}
+
+.text2 {
+  top: 25px;
+  width: 313px;
+  height: 44px;
+}
+
+.container1 {
+  left: 83px;
+  top: 80px;
+  width: 306px;
+  height: 134px;
+}
+
+#take_tour {
+  left: 40px;
+  top: 44px;
+  width: 226px;
+  height: 28px;
+}
+
+#refuse_tour {
+  left: 69px;
+  top: 57px;
+  width: 168px;
+  height: 16px;
+}
+
+.text3 {
+  width: 168px;
+  height: 16px;
+}
+
+.border1 {
+  left: 1px;
+  top: 88px;
+  width: 304px;
+  height: 45px;
+  opacity: 0.7;
+}
+
+.formatted-text1 {
+  left: 11px;
+  top: 9px;
+  width: 283px;
+  height: 28px;
+  font-size: 11px;
+}
+</style>

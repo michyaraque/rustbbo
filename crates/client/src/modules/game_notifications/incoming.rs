@@ -5,7 +5,7 @@ use proto::messages::{
 };
 use proto::wire::Reader;
 
-use crate::host::{Alert, AlertKind};
+use crate::host::{Alert, AlertKind, ConfirmAction};
 use crate::content::localization::fill;
 use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
@@ -178,7 +178,13 @@ impl Incoming<'_> {
             "InfoFeedEnable" => r.bool().ok().map(Outcome::Enabled),
             "ModeratorCaution" | "Moderator" | "UserBanned" => {
                 let message = if name == "UserBanned" { r.string().ok() } else { ModerationMessage::parse(r).ok().map(|m| m.message) };
-                message.filter(|_| items || name == "UserBanned").map(|m| simple("", "${mod.alert.title}", returns(&m)))
+                let kind = |subtitle: String| match name {
+                    "Moderator" => AlertKind::Simple { subtitle },
+                    _ => AlertKind::SimpleThen { subtitle, action: ConfirmAction::ModerationNoticeClosed },
+                };
+                message
+                    .filter(|_| items || name == "UserBanned")
+                    .map(|m| Outcome::Alert(Alert { kind: kind("${mod.alert.title}".into()), title: String::new(), summary: returns(&m) }))
             }
             "MaintenanceStatus" => MaintenanceStatus::parse(r).ok().map(|m| {
                 let text = self.with("maintenance.shutdown", &[("m", &m.minutes_until.to_string()), ("d", &m.duration.to_string())]);

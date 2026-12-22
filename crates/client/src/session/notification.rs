@@ -1,4 +1,6 @@
-use proto::messages::PetFigure;
+use proto::messages::{GuideTicket, PetFigure};
+
+use crate::session::welcome::WelcomePrompt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum NotificationStyle {
@@ -117,4 +119,13 @@ pub enum HelpRequest {
     ReportPhoto { user_id: i32, user_name: String, extra_data_id: String, room_object_id: i32 },
     ReportForumThread { group_id: i32, thread_id: i32 },
     ReportForumMessage { group_id: i32, thread_id: i32, message_id: i32 },
+    ReportGuideSession,
+    Feedback(&'static str),
+    GuideTool,
+    Guide(GuideTicket),
+    Way,
+    SafetyBooklet,
+    Sanctions,
+    ReportStatus,
+    Welcome(WelcomePrompt),
 }

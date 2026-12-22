@@ -130,6 +130,7 @@ async fn serve(
     let mut camera = DemoCamera::default();
     let mut progression = DemoProgression::default();
     let mut forums = DemoForums::default();
+    let mut help = super::help::DemoHelp::default();
     loop {
         match out.peer.receive().await? {
             Received::Data(data) => deframer.push(&data),
@@ -196,6 +197,7 @@ async fn serve(
                 name if effects::HANDLED.contains(&name) => DemoEffects::handle(&mut out, name, &mut r)?,
                 name if floor_plan::HANDLED.contains(&name) => floor_plan.handle(&mut out, &mut room, name, &mut r)?,
                 name if camera::HANDLED.contains(&name) => camera.handle(&mut out, &mut room, name, &mut r)?,
+                name if super::help::HANDLED.contains(&name) => help.handle(&mut out, name, &mut r)?,
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if cinematics::COMPOSERS.contains(&name) => cinematics::handle(&mut out, name, &mut r)?,
@@ -426,7 +428,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

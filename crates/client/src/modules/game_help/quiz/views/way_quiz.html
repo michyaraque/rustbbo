@@ -1,0 +1,392 @@
+<ui-window theme="classic" class="absolute skin-101 frame1" title="${habbo.way.quiz.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="30">
+  <ui-widget class="skin-100 widget1" params="use_parent_graphic_context" widget_type="separator">
+    <img id="indicator_image" src="" class="skin-100" params="relative_vertical_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <label id="top_indicator" class="skin-100 il-border label" params="relative_vertical_scale_center use_parent_graphic_context" margin_left="5" margin_right="5">top indicator</label>
+  </ui-widget>
+  <div id="question_pane" class="skin-100" params="use_parent_graphic_context" hidden>
+    <ui-itemlist-vertical id="contents" class="skin-100" params="use_parent_graphic_context" spacing="15">
+      <span name="question" class="skin-100 weight-bold wrap label text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">question</span>
+      <ui-selector-list id="answer_list" class="skin-100" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context" spacing="10" vertical="true">
+        <input type="radio" class="skin-100 radiobutton1" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context" value="answer"/>
+      </ui-selector-list>
+    </ui-itemlist-vertical>
+    <img id="question_illustration" src="${image.library.url}habboway/quiz_question.png" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </div>
+  <div id="failure_pane" class="skin-100" params="use_parent_graphic_context" hidden>
+    <label id="failure_results" class="skin-100 il-heading-title" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+    <span id="failure_advice" class="skin-100 wrap" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    <img id="failure_illustration" src="${image.library.url}habboway/quiz_failure.png" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <div id="success_pane" class="skin-100" params="use_parent_graphic_context" hidden>
+    <span id="success_results" class="skin-100 il-heading-title wrap" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    <img id="success_illustration" src="${image.library.url}habboway/quiz_success.png" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <ui-scrollable-itemlist-vertical id="analysis_pane" class="skin-100" params="use_parent_graphic_context" hidden>
+    <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10">
+      <span name="question" class="skin-100 il-heading-1 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Lorem ipsum question text, not quite as long as it gets. Lorem ipsum question text, not quite as long as it gets.</span>
+      <div id="answer_container" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img id="answer_illustration" src="help_decline_icon" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_x="false" stretched_y="false"/>
+        <span id="answer" class="skin-100 wrap label" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Lorem ipsum answer text, not quite as long as it gets. Lorem ipsum answer text, not quite as long as it gets.</span>
+      </div>
+      <ui-border id="explanation_container" class="skin-102" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img id="explanation_illustration" src="help_habboway_dove_quizz" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+        <span id="explanation" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="6" margin_top="6" mouse_wheel_enabled="false" multiline="true" spacing="0">Lorem ipsum explanation text, not quite as long as it gets. Lorem ipsum explanation text, not quite as long as it gets.</span>
+      </ui-border>
+      <img id="separator" src="illumina_light_separator_horizontal" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_y="false"/>
+    </ui-itemlist-vertical>
+  </ui-scrollable-itemlist-vertical>
+  <ui-widget class="skin-100 widget2" params="use_parent_graphic_context relative_vertical_scale_move" widget_type="separator"/>
+  <div id="prev_next_buttons" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move">
+    <ui-container-button id="prev_button" class="skin-101 container-button" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+      <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context reflect_horizontal_resize_to_parent">
+        <img src="help_habboway_prev" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <img src="illumina_light_separator_vertical" class="skin-100 static-bitmap2" params="use_parent_graphic_context" stretched_x="false"/>
+        <label class="skin-100 il-button label1" params="use_parent_graphic_context" margin_bottom="7" margin_left="10" margin_right="25" margin_top="8">${habbo.way.previous.button}</label>
+      </ui-itemlist-horizontal>
+    </ui-container-button>
+    <ui-container-button id="next_button" class="skin-101 container-button" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context on_resize_align_right">
+      <ui-itemlist-horizontal class="skin-100 itemlist-horizontal2" params="resize_to_accommodate_children use_parent_graphic_context reflect_horizontal_resize_to_parent">
+        <label class="skin-100 il-button label2" params="use_parent_graphic_context" margin_bottom="7" margin_left="10" margin_right="10" margin_top="8">${habbo.way.next.button}</label>
+        <img src="illumina_light_separator_vertical" class="skin-100 static-bitmap3" params="use_parent_graphic_context" stretched_x="false"/>
+        <img src="help_habboway_next" class="skin-100 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <div class="skin-100 container1" params="use_parent_graphic_context"/>
+      </ui-itemlist-horizontal>
+    </ui-container-button>
+    <ui-background id="prev_dimmer" class="skin-100 background" params="input_event_processor use_parent_graphic_context"/>
+    <ui-background id="next_dimmer" class="skin-100 background" params="input_event_processor use_parent_graphic_context"/>
+  </div>
+  <div id="failure_buttons" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move" hidden>
+    <button id="review_button" class="skin-101 container-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${habbo.way.quiz.review.button}</button>
+    <button name="exit_button" class="skin-101 container-button button1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${habbo.way.quiz.exit.button}</button>
+    <label class="skin-100 il-small label3" params="use_parent_graphic_context on_resize_align_right" hidden>${habbo.way.quiz.wait.indication}</label>
+  </div>
+  <div id="exit_button_container" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_move" hidden>
+    <button name="exit_button" class="skin-101 container-button button2" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${habbo.way.quiz.exit.button}</button>
+    <label id="retake_time_notice" class="skin-100 il-small" params="relative_horizontal_scale_center use_parent_graphic_context" hidden>${habbo.way.quiz.wait.indication}</label>
+  </div>
+</ui-window>
+
+<style>
+.label {
+  color: #555555;
+}
+
+.container-button {
+  --color: #bbbbbb00;
+}
+
+.background {
+  background-color: #e2e2e2a0;
+}
+
+.frame1 {
+  width: 499px;
+  height: 470px;
+}
+
+.widget1 {
+  left: 6px;
+  top: 36px;
+  width: 485px;
+  height: 25px;
+}
+
+#indicator_image {
+  left: 19px;
+  top: 3px;
+  width: 29px;
+  height: 18px;
+}
+
+#top_indicator {
+  left: 40px;
+  top: 5px;
+  width: 77px;
+  height: 15px;
+}
+
+#question_pane {
+  left: 25px;
+  top: 60px;
+  width: 470px;
+  height: 310px;
+}
+
+#contents {
+  top: 20px;
+  width: 460px;
+  height: 285px;
+}
+
+.text1 {
+  width: 339px;
+  height: 16px;
+}
+
+#answer_list {
+  left: 5px;
+  top: 31px;
+  width: 318px;
+  height: 16px;
+}
+
+.radiobutton1 {
+  width: 318px;
+  height: 16px;
+  max-height: 100px;
+}
+
+#question_illustration {
+  left: 330px;
+  top: 1px;
+  width: 122px;
+  height: 300px;
+}
+
+#failure_pane {
+  top: 50px;
+  width: 498px;
+  height: 320px;
+}
+
+#failure_results {
+  left: 247px;
+  top: 27px;
+  width: 4px;
+  height: 4px;
+}
+
+#failure_advice {
+  left: 104px;
+  top: 70px;
+  width: 291px;
+  height: 4px;
+}
+
+#failure_illustration {
+  left: 146px;
+  top: 106px;
+  width: 207px;
+  height: 205px;
+}
+
+#success_pane {
+  top: 50px;
+  width: 498px;
+  height: 320px;
+}
+
+#success_results {
+  left: 39px;
+  top: 27px;
+  width: 421px;
+  height: 4px;
+}
+
+#success_illustration {
+  left: 141px;
+  top: 88px;
+  width: 217px;
+  height: 215px;
+}
+
+#analysis_pane {
+  left: 20px;
+  top: 69px;
+  width: 477px;
+  height: 297px;
+}
+
+.itemlist-vertical1 {
+  width: 470px;
+  height: 149px;
+}
+
+.text2 {
+  width: 455px;
+  height: 35px;
+}
+
+#answer_container {
+  top: 45px;
+  width: 448px;
+  height: 28px;
+}
+
+#answer_illustration {
+  width: 15px;
+  height: 16px;
+}
+
+#answer {
+  left: 15px;
+  width: 433px;
+  height: 28px;
+}
+
+#explanation_container {
+  left: 10px;
+  top: 83px;
+  width: 435px;
+  height: 40px;
+}
+
+#explanation_illustration {
+  left: 10px;
+  top: 10px;
+  width: 30px;
+  height: 30px;
+}
+
+#explanation {
+  left: 42px;
+  width: 393px;
+  height: 40px;
+}
+
+#separator {
+  left: 2px;
+  top: 133px;
+  width: 450px;
+  height: 16px;
+}
+
+.widget2 {
+  left: 6px;
+  top: 359px;
+  width: 485px;
+  height: 30px;
+}
+
+#prev_next_buttons {
+  top: 374px;
+  width: 498px;
+  height: 65px;
+}
+
+#prev_button {
+  left: 16px;
+  width: 208px;
+  height: 53px;
+}
+
+.itemlist-horizontal1 {
+  left: 11px;
+  top: 11px;
+  width: 197px;
+  height: 42px;
+}
+
+.static-bitmap1 {
+  width: 25px;
+  height: 30px;
+}
+
+.static-bitmap2 {
+  left: 25px;
+  top: 5px;
+  width: 2px;
+  height: 20px;
+}
+
+.label1 {
+  left: 27px;
+  width: 170px;
+  height: 30px;
+}
+
+#next_button {
+  left: 296px;
+  width: 185px;
+  height: 53px;
+}
+
+.itemlist-horizontal2 {
+  left: 11px;
+  top: 11px;
+  width: 174px;
+  height: 42px;
+}
+
+.label2 {
+  width: 136px;
+  height: 30px;
+}
+
+.static-bitmap3 {
+  left: 136px;
+  top: 5px;
+  width: 2px;
+  height: 20px;
+}
+
+.static-bitmap4 {
+  left: 138px;
+  width: 25px;
+  height: 30px;
+}
+
+.container1 {
+  left: 163px;
+  width: 11px;
+  height: 30px;
+}
+
+#prev_dimmer {
+  left: 14px;
+  top: 1px;
+  width: 240px;
+  height: 58px;
+}
+
+#next_dimmer {
+  left: 243px;
+  top: 1px;
+  width: 240px;
+  height: 58px;
+}
+
+#failure_buttons {
+  top: 374px;
+  width: 498px;
+  height: 65px;
+}
+
+#review_button {
+  left: 16px;
+  width: 197px;
+  height: 53px;
+}
+
+.button1 {
+  left: 298px;
+  width: 183px;
+  height: 53px;
+}
+
+.label3 {
+  left: 345px;
+  top: 43px;
+  width: 126px;
+  height: 14px;
+}
+
+#exit_button_container {
+  top: 374px;
+  width: 499px;
+  height: 65px;
+}
+
+.button2 {
+  left: 158px;
+  width: 183px;
+  height: 53px;
+}
+
+#retake_time_notice {
+  left: 186px;
+  top: 43px;
+  width: 126px;
+  height: 14px;
+}
+</style>

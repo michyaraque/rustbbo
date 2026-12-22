@@ -4,6 +4,7 @@ pub mod help;
 pub mod layouts;
 pub mod localization;
 pub mod pets;
+mod sprites;
 
 use ahash::AHashMap;
 use assets::fetch::Http;
@@ -23,6 +24,7 @@ use ui::skin::{Descriptions, Skin};
 use ui::text::TextStyles;
 
 pub use crate::chat::skins::{BubbleSkin, ChatSkins, StyleFlags};
+pub use self::sprites::{Sprite, Sprites};
 use crate::engine::text::FontFace;
 use crate::content::layouts::PagesLayouts;
 use crate::content::help::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
@@ -69,9 +71,17 @@ fn alias(files: &mut AHashMap<Box<str>, Box<str>>, aliases: impl Iterator<Item =
     }
 }
 
+fn sprites<'a>(files: &AHashMap<Box<str>, Box<str>>, aliases: impl Iterator<Item = (&'a str, &'a str, &'a serde_json::Map<String, serde_json::Value>)>) -> Sprites {
+    aliases
+        .filter(|(name, ..)| !files.contains_key(*name))
+        .filter_map(|(name, target, params)| Some((name.into(), Sprite::of_alias(target, params)?)))
+        .collect()
+}
+
 pub struct Bundle {
     base: String,
     files: AHashMap<Box<str>, Box<str>>,
+    sprites: Sprites,
 }
 
 impl Bundle {
@@ -85,8 +95,9 @@ impl Bundle {
             serde_json::from_str(&http.get_text(&format!("{base}/bundle.json")).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let mut files: AHashMap<Box<str>, Box<str>> =
             index.entries.into_iter().map(|e| (e.name.into_boxed_str(), e.file.into_boxed_str())).collect();
+        let sprites = sprites(&files, index.meta.aliases.iter().map(|a| (a.name.as_str(), a.target.as_str(), &a.params)));
         alias(&mut files, index.meta.aliases.into_iter().filter(|a| a.params.is_empty()).map(|a| (a.name, a.target)));
-        Ok(Self { base, files })
+        Ok(Self { base, files, sprites })
     }
 
     async fn archive(http: &Http, url: &str) -> Result<Self, String> {
@@ -94,8 +105,9 @@ impl Bundle {
         let mut files: AHashMap<Box<str>, Box<str>> =
             archive.entries.iter().map(|e| (e.name.clone().into_boxed_str(), e.name.clone().into_boxed_str())).collect();
         alias(&mut files, archive.aliases.iter().filter(|a| a.is_rename()).map(|a| (a.name.clone(), a.target.clone())));
+        let sprites = sprites(&files, archive.aliases.iter().map(|a| (a.name.as_str(), a.target.as_str(), &a.params)));
         http.mount(url, std::sync::Arc::new(archive));
-        Ok(Self { base: url.to_string(), files })
+        Ok(Self { base: url.to_string(), files, sprites })
     }
 
     pub fn base(&self) -> &str {
@@ -350,6 +362,7 @@ pub struct UiContent {
     pub templates: Templates,
     pub skins: AHashMap<Box<str>, Skin>,
     bundles: Vec<Bundle>,
+    sprites: Sprites,
     image_library: String,
     questing_library: String,
     pub chat_input: Layout,
@@ -663,6 +676,7 @@ impl UiContent {
         let mystery_box = crate::content::layouts::MysteryBoxLayouts::load(|name| parse(1, name))?;
         let crackable_view = parse(1, "crackable_furni_view")?;
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY).await?);
+        let sprites = bundles.iter_mut().rev().flat_map(|bundle| std::mem::take(&mut bundle.sprites)).collect();
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -670,6 +684,7 @@ impl UiContent {
             templates,
             skins,
             bundles,
+            sprites,
             image_library,
             questing_library,
             event_info,
@@ -760,6 +775,10 @@ impl UiContent {
             mystery_box,
             crackable_view,
         })
+    }
+
+    pub fn sprite(&self, name: &str) -> Option<&Sprite> {
+        self.sprites.get(name)
     }
 
     pub fn url(&self, name: &str) -> Option<String> {

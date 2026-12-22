@@ -1,0 +1,142 @@
+<ui-window theme="classic" id="user_guide_disconnected" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="${guide.help.request.user.guide.disconnected.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="35">
+  <ui-border id="guide_info" class="skin-103" params="use_parent_graphic_context">
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context" spacing="5">
+      <img src="help_guide_icon" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="use_parent_graphic_context">
+        <a id="guide_name_link" title="${guide.help.common.profile.tooltip}" class="skin-100 il-heading-2" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0" tool_tip_delay="100">Guide name</a>
+        <span id="guide_desc" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${guide.help.request.user.guide.disconnected.guide.desc}</span>
+      </ui-itemlist-vertical>
+    </ui-itemlist-horizontal>
+    <a id="report_guide_link" title="${guide.help.common.report.link.tooltip}" class="skin-100 underline" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0" tool_tip_delay="100">${guide.help.common.report.link}</a>
+  </ui-border>
+  <ui-itemlist-vertical id="error_list" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent">
+    <span class="skin-100 il-heading-1 wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.guide.disconnected.error.heading}</span>
+    <div class="skin-100 container1" params="use_parent_graphic_context"/>
+    <span class="skin-100 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.guide.disconnected.error.desc}</span>
+    <div class="skin-100 container2" params="use_parent_graphic_context"/>
+    <ui-widget class="skin-100 widget1" params="use_parent_graphic_context" widget_type="separator"/>
+    <div class="skin-100 container3" params="use_parent_graphic_context">
+      <img src="help_error_state" class="skin-100 static-bitmap2" stretched_x="false" stretched_y="false"/>
+    </div>
+    <button id="resubmit_button" class="skin-101" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${guide.help.request.user.guide.disconnected.resubmit.button}</button>
+    <div class="skin-100 container4" params="use_parent_graphic_context"/>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+#user_guide_disconnected {
+  width: 282px;
+  height: 294px;
+  min-width: 282px;
+  max-width: 282px;
+  min-height: 50px;
+}
+
+#guide_info {
+  width: 280px;
+  height: 65px;
+}
+
+.itemlist-horizontal1 {
+  left: 10px;
+  top: 10px;
+  width: 180px;
+  height: 40px;
+}
+
+.static-bitmap1 {
+  width: 30px;
+  height: 40px;
+}
+
+.itemlist-vertical1 {
+  left: 35px;
+  top: 5px;
+  width: 130px;
+  height: 35px;
+}
+
+#guide_name_link {
+  width: 69px;
+  height: 17px;
+  max-width: 130px;
+}
+
+#guide_desc {
+  top: 17px;
+  width: 130px;
+  height: 16px;
+  max-width: 130px;
+}
+
+#report_guide_link {
+  left: 170px;
+  top: 23px;
+  width: 100px;
+  height: 16px;
+}
+
+#error_list {
+  left: 10px;
+  top: 69px;
+  width: 260px;
+  height: 183px;
+}
+
+.text1 {
+  width: 260px;
+  height: 35px;
+}
+
+.container1 {
+  top: 35px;
+  width: 260px;
+  height: 10px;
+}
+
+.text2 {
+  top: 45px;
+  width: 260px;
+  height: 28px;
+}
+
+.container2 {
+  top: 73px;
+  width: 260px;
+  height: 10px;
+}
+
+.widget1 {
+  top: 83px;
+  width: 260px;
+  height: 1px;
+}
+
+.container3 {
+  top: 84px;
+  width: 260px;
+  height: 1px;
+}
+
+.static-bitmap2 {
+  top: -6px;
+  width: 81px;
+  height: 97px;
+}
+
+#resubmit_button {
+  left: 80px;
+  top: 85px;
+  width: 346px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  --color: #bbbbbb00;
+}
+
+.container4 {
+  top: 133px;
+  width: 260px;
+  height: 50px;
+}
+</style>

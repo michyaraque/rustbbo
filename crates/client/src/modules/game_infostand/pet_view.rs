@@ -90,7 +90,7 @@ fn show_growth(window: &mut Window, seconds: Option<i32>, ui: &UiContent, texts:
     let Some(widget) = window.node_mut(GROWTH) else { return };
     widget.visible = seconds.is_some();
     if let Some(seconds) = seconds {
-        widget.children = vec![countdown::clock(&ui.landing.countdown.root, seconds, texts)];
+        widget.children = vec![countdown::clock(&ui.landing.countdown.root, countdown::DIGITS, seconds, texts)];
     }
 }
 

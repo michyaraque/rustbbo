@@ -33,6 +33,7 @@ pub struct Cell {
     pub highlight_on_change: bool,
     pub tooltip: Option<String>,
     pub color: u32,
+    pub button: Option<&'static str>,
 }
 
 impl Cell {
@@ -46,6 +47,7 @@ impl Cell {
             highlight_on_change: false,
             tooltip: None,
             color: 0,
+            button: None,
         }
     }
 
@@ -68,6 +70,11 @@ impl Cell {
 
     pub fn colored(mut self, color: u32) -> Self {
         self.color = color;
+        self
+    }
+
+    pub fn with_button(mut self, asset: &'static str) -> Self {
+        self.button = Some(asset);
         self
     }
 
@@ -127,6 +134,7 @@ pub enum TableEvent {
     Selected(Option<usize>),
     Clicked(usize),
     Link(usize, usize),
+    Button(usize),
     Edit { row: usize, column: usize, value: String },
 }
 
@@ -142,6 +150,7 @@ struct Templates {
     text: Node,
     input: Node,
     link: Node,
+    button: Option<Node>,
 }
 
 impl Templates {
@@ -157,8 +166,8 @@ impl Templates {
         let text = cell.take("element_text")?;
         let input = cell.take("element_input")?;
         let link = cell.take("link_container")?;
-        cell.take("extra_button");
-        Some(Self { root, title_row, splitter, title_cell, row, cell, highlight, text, input, link })
+        let button = cell.take("extra_button");
+        Some(Self { root, title_row, splitter, title_cell, row, cell, highlight, text, input, link, button })
     }
 }
 
@@ -334,7 +343,11 @@ impl<R: TableRow> Table<R> {
 
     pub fn click(&self, path: &[String]) -> Option<TableEvent> {
         let (kind, row, column) = path.iter().rev().find_map(|p| self.parse(p))?;
-        (kind == 'l').then_some(TableEvent::Link(row, column))
+        match kind {
+            'l' => Some(TableEvent::Link(row, column)),
+            'b' => Some(TableEvent::Button(row)),
+            _ => None,
+        }
     }
 
     pub fn double_click(&mut self, path: &[String]) -> Option<String> {
@@ -562,6 +575,13 @@ impl<R: TableRow> Table<R> {
                         cell_node.vars.insert(TOOL_TIP_CAPTION.into(), tip.into());
                     }
                 }
+            }
+            if let (Some(asset), Some(template)) = (cell.button, t.button.as_ref()) {
+                let mut button = Node { name: self.name('b', i, c).into(), visible: true, ..template.clone() };
+                if let Some(image) = button.find_mut("extra_button_bitmap") {
+                    image.vars.insert("asset_uri".into(), asset.into());
+                }
+                parts.push(button);
             }
             cell_node.children = parts;
             cell_node.resize(w, cell_node.rect.h);

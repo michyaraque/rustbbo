@@ -1,6 +1,7 @@
 mod bar;
 pub mod me_menu;
 pub mod prog_menu;
+mod promo;
 mod submenu;
 mod views;
 
@@ -12,6 +13,7 @@ use proto::wire::Reader;
 use render::Quad;
 
 use self::bar::{BarState, BottomBar, Features};
+use self::promo::Promos;
 use crate::engine::extensions::Listing;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
@@ -38,6 +40,7 @@ pub struct Toolbar {
     head_ready: Option<u64>,
     unseen_revision: Option<(u32, u32)>,
     camera: bool,
+    promos: Option<Promos>,
 }
 
 impl ModuleDef<Client> for Toolbar {
@@ -168,6 +171,15 @@ impl Module<Client> for Toolbar {
                 bar.set_state(Self::state(ctx));
             }
             _ => {}
+        }
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if self.promos.is_none() {
+            self.promos = ctx.state.boot.as_ref().map(|boot| Promos::new(&boot.gamedata.variables));
+        }
+        if let Some(promos) = self.promos.as_mut() {
+            promos.tick(ctx, dt);
         }
     }
 

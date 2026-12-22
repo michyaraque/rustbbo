@@ -1,12 +1,18 @@
 mod views;
 use framework::{Manifest, Module, ModuleDef};
+use proto::messages::PerkAllowances;
+use proto::wire::Reader;
 use ui::window::{Context, Window};
 
 use super::submenu::{self, highlight};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::session::notification::HelpRequest;
 use crate::windows::WindowPainter;
 
-const HIDDEN: [&str; 4] = ["guide", "minimail", "collectibles", "talents"];
+const HIDDEN: [&str; 4] = [GUIDE, "minimail", "collectibles", "talents"];
+const GUIDE: &str = "guide";
+const GUIDES_ENABLED: &str = "guides.enabled";
+const GUIDE_PERK: &str = "USE_GUIDE_TOOL";
 const ITEMS: [&str; 9] = ["guide", "talents", "minimail", "profile", "groups", "rooms", "clothes", "forums", "collectibles"];
 const OWN_ROOMS: &str = "myworld_view";
 
@@ -16,10 +22,11 @@ pub struct MeMenu {
     visible: bool,
     hovered: Option<&'static str>,
     counted: Option<u32>,
+    guide: bool,
 }
 
 impl ModuleDef<Client> for MeMenu {
-    const MANIFEST: Manifest = Manifest::new("client_toolbar_me_menu").views(views::VIEWS).describe("Me menu above the toolbar head icon").autoload(31).layer(112);
+    const MANIFEST: Manifest = Manifest::new("client_toolbar_me_menu").views(views::VIEWS).describe("Me menu above the toolbar head icon").autoload(31).layer(112).packets(&["PerkAllowances"]);
 }
 
 fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {
@@ -28,11 +35,12 @@ fn item_at(window: &Window, x: i32, y: i32) -> Option<&'static str> {
 }
 
 impl MeMenu {
-    fn build(ctx: &Ctx) -> Option<Window> {
+    fn build(ctx: &Ctx, guide: bool) -> Option<Window> {
         let mut window = Window::new(ctx.state.boot.as_ref()?.content.ui.me_menu.root.clone()).in_context(Context::Popups);
         for item in HIDDEN {
             window.show(item, false);
         }
+        window.show(GUIDE, guide);
         for item in ITEMS {
             highlight(&mut window, item, false);
         }
@@ -49,12 +57,25 @@ impl MeMenu {
                 ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
             }
             "clothes" => ctx.emit(Event::OpenAvatarEditor),
+            GUIDE => {
+                ctx.emit(Event::Help(HelpRequest::GuideTool));
+                super::Toolbar::track_click(ctx, "GUIDE");
+            }
             other => log::info!("me menu: {other} is not ported yet"),
         }
     }
 }
 
 impl Module<Client> for MeMenu {
+    fn packet(&mut self, ctx: &mut Ctx, _: &str, r: &mut Reader) {
+        let enabled = ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(GUIDES_ENABLED));
+        self.guide = enabled && PerkAllowances::parse(r).is_ok_and(|perks| perks.is_allowed(GUIDE_PERK));
+        if let Some(window) = self.window.as_mut() {
+            window.show(GUIDE, self.guide);
+            window.arrange();
+        }
+    }
+
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::Toolbar(ToolbarIcon::MeMenu) => self.visible = !self.visible,
@@ -87,7 +108,7 @@ impl Module<Client> for MeMenu {
             return;
         }
         if self.window.is_none() {
-            self.window = Self::build(ctx);
+            self.window = Self::build(ctx, self.guide);
         }
         let Some(window) = self.window.as_mut() else { return };
         let revision = ctx.state.pending.revision();

@@ -78,13 +78,13 @@ impl Module<Client> for Alerts {
                 let texts = &boot.gamedata.texts;
                 let text = |t: &str| localize(t, |k| texts.get(k));
                 let on_ok = match alert.kind {
-                    AlertKind::ConfirmThen(action) | AlertKind::AlertThen(action) | AlertKind::ConfirmLabelled { action, .. } => Some(action),
+                    AlertKind::ConfirmThen(action) | AlertKind::AlertThen(action) | AlertKind::ConfirmLabelled { action, .. } | AlertKind::SimpleThen { action, .. } => Some(action),
                     _ => None,
                 };
                 let (window, simple) = match &alert.kind {
                     AlertKind::Alert | AlertKind::ModalAlert | AlertKind::AlertThen(_) => (build(&ui.alert.root, alert, text), false),
                     AlertKind::Confirm | AlertKind::ConfirmThen(_) | AlertKind::ConfirmLabelled { .. } => (build(&ui.confirm.root, alert, text), false),
-                    AlertKind::Simple { subtitle } => {
+                    AlertKind::Simple { subtitle } | AlertKind::SimpleThen { subtitle, .. } => {
                         (simple::build(&ui.simple_alert.root, &text(&alert.title), &text(subtitle), text(&alert.summary)), true)
                     }
                 };

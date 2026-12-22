@@ -1,0 +1,77 @@
+<ui-window theme="classic" id="user_create" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="${guide.help.request.user.create.title}" margin_bottom="25" margin_left="1" margin_right="1" margin_top="35">
+  <ui-itemlist-vertical id="list" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent">
+    <span class="skin-100 wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="10" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.create.help}</span>
+    <span id="create_error" class="skin-100 wrap" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.create.input.error}</span>
+    <ui-widget id="input_widget" class="skin-100" params="use_parent_graphic_context" illumina_input:button_caption="" illumina_input:empty_message="${guide.help.request.user.create.input.help}" illumina_input:multiline="true" widget_type="illumina_input"/>
+    <div class="skin-100 container1" params="use_parent_graphic_context">
+      <button id="create_button" class="skin-101" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${guide.help.request.user.create.input.button}</button>
+      <a id="cancel_link" class="skin-100 underline" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.create.cancel.link}</a>
+      <img src="help_user_create" class="skin-100 static-bitmap1" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+#user_create {
+  width: 282px;
+  height: 295px;
+  min-width: 282px;
+  max-width: 282px;
+  min-height: 50px;
+}
+
+#list {
+  left: 5px;
+  width: 270px;
+  height: 258px;
+  min-width: 270px;
+  max-width: 270px;
+}
+
+.text1 {
+  width: 264px;
+  height: 50px;
+}
+
+#create_error {
+  top: 26px;
+  width: 264px;
+  height: 16px;
+  color: #ff0000;
+}
+
+#input_widget {
+  top: 50px;
+  width: 270px;
+  height: 100px;
+}
+
+.container1 {
+  top: 150px;
+  width: 270px;
+  height: 108px;
+}
+
+#create_button {
+  left: 78px;
+  width: 136px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  --color: #bbbbbb00;
+}
+
+#cancel_link {
+  left: 95px;
+  top: 50px;
+  width: 107px;
+  height: 16px;
+}
+
+.static-bitmap1 {
+  left: 1px;
+  top: -25px;
+  width: 71px;
+  height: 120px;
+}
+</style>

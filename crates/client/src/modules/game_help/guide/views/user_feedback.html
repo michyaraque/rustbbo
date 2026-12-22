@@ -1,0 +1,151 @@
+<ui-window theme="classic" id="user_feedback" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="${guide.help.request.user.feedback.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="40">
+  <ui-border class="skin-103 border1" params="use_parent_graphic_context">
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context" spacing="5">
+      <img src="help_guide_icon" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="use_parent_graphic_context">
+        <a id="guide_name_link" title="${guide.help.common.profile.tooltip}" class="skin-100 il-heading-2" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0" tool_tip_delay="100">Guide Name</a>
+        <span id="guide_desc" class="skin-100" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${guide.help.request.user.feedback.guide.desc}</span>
+      </ui-itemlist-vertical>
+    </ui-itemlist-horizontal>
+    <a id="report_guide_link" title="${guide.help.common.report.link.tooltip}" class="skin-100 underline" auto_size="right" leading="0" mouse_wheel_enabled="false" spacing="0" tool_tip_delay="100">${guide.help.common.report.link}</a>
+  </ui-border>
+  <ui-itemlist-vertical class="itemlist-vertical2" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="5">
+    <span class="skin-100 il-heading-2 text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${guide.help.request.user.feedback.closed.title}</span>
+    <span class="skin-100 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="10" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.feedback.closed.desc}</span>
+    <ui-widget class="skin-100 widget1" params="use_parent_graphic_context" widget_type="separator"/>
+    <div class="skin-100 container1" params="use_parent_graphic_context">
+      <img src="help_user_feedback" class="skin-100 static-bitmap2" stretched_x="false" stretched_y="false"/>
+    </div>
+    <span class="skin-100 il-heading-2 wrap text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.user.feedback.question}</span>
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal2" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context">
+      Yes
+      <button id="positive_button" class="skin-101 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${guide.help.request.user.feedback.positive.button}</button>
+      <button id="negative_button" class="skin-101 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${guide.help.request.user.feedback.negative.button}</button>
+    </ui-itemlist-horizontal>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.button {
+  --color: #bbbbbb00;
+}
+
+#user_feedback {
+  width: 282px;
+  height: 306px;
+  min-width: 282px;
+  max-width: 282px;
+}
+
+.border1 {
+  width: 280px;
+  height: 65px;
+}
+
+.itemlist-horizontal1 {
+  left: 10px;
+  top: 10px;
+  width: 165px;
+  height: 40px;
+}
+
+.static-bitmap1 {
+  width: 30px;
+  height: 40px;
+}
+
+.itemlist-vertical1 {
+  left: 35px;
+  top: 5px;
+  width: 130px;
+  height: 35px;
+}
+
+#guide_name_link {
+  width: 70px;
+  height: 17px;
+  max-width: 130px;
+}
+
+#guide_desc {
+  top: 17px;
+  width: 64px;
+  height: 16px;
+  max-width: 130px;
+}
+
+#report_guide_link {
+  left: 170px;
+  top: 23px;
+  width: 100px;
+  height: 16px;
+}
+
+.itemlist-vertical2 {
+  left: 10px;
+  top: 75px;
+  width: 260px;
+  height: 183px;
+  min-width: 260px;
+  max-width: 260px;
+}
+
+.text1 {
+  width: 170px;
+  height: 17px;
+}
+
+.text2 {
+  top: 22px;
+  width: 260px;
+  height: 50px;
+}
+
+.widget1 {
+  left: 40px;
+  top: 77px;
+  width: 220px;
+  height: 10px;
+}
+
+.container1 {
+  top: 92px;
+  width: 260px;
+  height: 1px;
+}
+
+.static-bitmap2 {
+  top: -17px;
+  width: 60px;
+  height: 94px;
+}
+
+.text3 {
+  left: 60px;
+  top: 98px;
+  width: 200px;
+  height: 30px;
+}
+
+.itemlist-horizontal2 {
+  left: 62px;
+  top: 133px;
+  width: 134px;
+  height: 50px;
+}
+
+#positive_button {
+  width: 69px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+}
+
+#negative_button {
+  left: 69px;
+  width: 65px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+}
+</style>

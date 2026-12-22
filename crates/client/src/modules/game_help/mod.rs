@@ -1,17 +1,29 @@
+pub mod booklets;
+mod dates;
 mod feedback;
 mod flow;
+pub mod guide;
+mod links;
 mod lists;
+mod panel;
+pub mod pending;
+pub mod quiz;
 mod registry;
 mod report;
+pub mod report_status;
+pub mod sanctions;
+pub mod tour;
 mod view;
 mod views;
+pub mod welcome;
 
 use std::time::Duration;
 
+use assets::gamedata::Variables;
 use avatar::compose::{Composer, Portrait, Scale};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    CallForHelpResult, CfhCategory, Chat, ConsoleMessage, IgnoreUser, IssueCloseNotification, MessageContent, MessageHistory, RoomInvite,
+    CallForHelpResult, CfhCategory, Chat, ConsoleMessage, GuideTicket, IgnoreUser, IssueCloseNotification, MessageContent, MessageHistory, RoomInvite,
     parse_cfh_topics, parse_guest_room_result, parse_units, ticket_creation_code, ticket_resolution_code, write_id_list,
 };
 use proto::wire::Reader;
@@ -25,6 +37,7 @@ use self::report::{
     ForumPost, MAX_MESSAGE, MIN_MESSAGE, ROOM_REPORT_TOPIC, Report, ReportedPhoto, Submission, Unlawful, topic_named,
 };
 use self::view::{Click, Templates, UserData};
+use crate::engine::browser;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::session::notification::HelpRequest;
 use crate::windows::{self, WindowPainter};
@@ -37,6 +50,12 @@ const LICENSES_KEY: &str = "memenu.settings.other.licenses";
 const LICENSES_FALLBACK: &str = "Third-party licenses";
 const MIN_LENGTH_VAR: &str = "help.cfh.length.minimum";
 const WHEEL_STEP: i32 = 21;
+const NEW_IDENTITY: &str = "new.identity";
+const WAY_ENABLED: &str = "habboway.enabled";
+const WAY_URL: &str = "habboway.url";
+const ACCOUNT_URL: &str = "zendesk.url";
+const FAQ_URL: &str = "cfh.faq.url";
+const LICENSES_LINK: &str = "toolbar/third-party-licenses";
 const GUIDES_ENABLED: &str = "guides.enabled";
 const GUARDIANS_ENABLED: &str = "guardians.enabled";
 const FEEDBACK_ENABLED: &str = "chatreviewreporterfeedbackctrl.enabled";
@@ -91,6 +110,23 @@ impl ModuleDef<Client> for Help {
             "GuideTicketCreationResult",
         ])
         .layer(210);
+}
+
+fn is_new_identity(variables: &Variables) -> bool {
+    variables.get(NEW_IDENTITY).and_then(|value| value.trim().parse::<i32>().ok()).is_some_and(|value| value > 0)
+}
+
+fn track_event(ctx: &mut Ctx, [category, kind, action, text]: [&str; 4], value: i32) {
+    ctx.send("EventLog", |w| {
+        w.str(category).str(kind).str(action).str(text).int(value);
+    });
+}
+
+fn open_web_page(ctx: &Ctx, key: &str) {
+    let url = ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.variables.get(key)).unwrap_or_default();
+    if url.starts_with("http") {
+        browser::open(&url);
+    }
 }
 
 fn alert(ctx: &mut Ctx, title: &str, summary: String) {
@@ -167,6 +203,11 @@ impl Help {
             ctx.state.focus = None;
         }
         self.focused = None;
+    }
+
+    fn leave_to(&mut self, ctx: &mut Ctx, request: HelpRequest) {
+        self.close(ctx);
+        ctx.emit(Event::Help(request));
     }
 
     fn toggle(&mut self, ctx: &mut Ctx) {
@@ -323,14 +364,31 @@ impl Help {
                     modal_alert(ctx, "${help.cfh.error.nochathistory}");
                 }
             }
-            Click::Account | Click::Faq => log::info!("help: web pages are not opened by this client"),
-            Click::SanctionInfo | Click::ReportsStatus | Click::Licenses => {
-                log::info!("help: {click:?} is not ported yet");
+            Click::Account => {
+                open_web_page(ctx, ACCOUNT_URL);
                 self.close(ctx);
             }
-            Click::GuideHelp(what) => {
-                log::info!("help: {what} is not ported yet");
+            Click::Faq => open_web_page(ctx, FAQ_URL),
+            Click::Way if !Self::flag(ctx, WAY_ENABLED) => {
+                open_web_page(ctx, WAY_URL);
                 self.close(ctx);
+            }
+            Click::Way => self.leave_to(ctx, HelpRequest::Way),
+            Click::SafetyBooklet => self.leave_to(ctx, HelpRequest::SafetyBooklet),
+            Click::SanctionInfo => self.leave_to(ctx, HelpRequest::Sanctions),
+            Click::ReportsStatus => self.leave_to(ctx, HelpRequest::ReportStatus),
+            Click::Instructions => self.leave_to(ctx, HelpRequest::Guide(GuideTicket::Instructions)),
+            Click::Tour => {
+                let new = ctx.state.boot.as_ref().is_some_and(|boot| is_new_identity(&boot.gamedata.variables));
+                self.leave_to(ctx, HelpRequest::Guide(if new { GuideTicket::NewUserTour } else { GuideTicket::UserTour }));
+            }
+            Click::Bully => {
+                self.close(ctx);
+                self.toggle(ctx);
+            }
+            Click::Licenses => {
+                self.close(ctx);
+                ctx.emit(Event::ClientLink(LICENSES_LINK.into()));
             }
             Click::Submit => match self.report.topic.is_some() {
                 true => {
@@ -571,6 +629,12 @@ impl Module<Client> for Help {
             }
             &Event::Help(HelpRequest::ReportForumMessage { group_id, thread_id, message_id }) => {
                 self.report_forum(ctx, ReportKind::ForumMessage, ForumPost { group_id, thread_id, message_id });
+            }
+            Event::Help(HelpRequest::Feedback(code)) => self.show_feedback(ctx, code),
+            Event::ClientLink(link) => {
+                if let Some((room_id, name)) = links::reported_room(link) {
+                    self.report_room(ctx, room_id, name);
+                }
             }
             Event::Help(HelpRequest::ReportRoom { room_id, name }) => self.report_room(ctx, *room_id, name.clone()),
             Event::RoomLeft => self.entered = None,

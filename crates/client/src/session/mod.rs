@@ -9,3 +9,4 @@ pub mod pending;
 pub mod social;
 pub mod unseen;
 pub mod wallet;
+pub mod welcome;

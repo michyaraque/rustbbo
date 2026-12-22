@@ -87,7 +87,8 @@ fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
 
 pub fn init(out: &mut impl Sink) -> Result<(), String> {
     out.send("PerkAllowances", |w| {
-        w.int(2).str(THUMBNAIL_PERK).str("").bool(true).str(CAMERA_PERK).str("").bool(true);
+        w.int(4).str(THUMBNAIL_PERK).str("").bool(true).str(CAMERA_PERK).str("").bool(true);
+        w.str("USE_GUIDE_TOOL").str("").bool(true).str("JUDGE_CHAT_REVIEWS").str("").bool(true);
     })?;
     out.send("NavigatorMetaData", |w| {
         w.int(TOP_LEVEL.len() as i32);

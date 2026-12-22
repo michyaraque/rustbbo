@@ -1,6 +1,9 @@
 use ui::layout::Node;
 
-const DIGITS: usize = 3;
+pub const TYPE: &str = "countdown";
+pub const DIGITS: usize = 3;
+const MIN_DIGITS: usize = 2;
+const MAX_DIGITS: usize = 4;
 const COUNTER: &str = "counter";
 const SEPARATOR: &str = "separator";
 const VALUE: &str = "value";
@@ -21,19 +24,20 @@ const UNITS: [Unit; 5] = [
     Unit { key: "seconds", seconds: 1, limit: 60 },
 ];
 
-fn first_unit(seconds: i32) -> usize {
-    let last = UNITS.len() - DIGITS;
+fn first_unit(seconds: i32, digits: usize) -> usize {
+    let last = UNITS.len() - digits;
     UNITS[..last].iter().position(|unit| seconds >= unit.seconds).unwrap_or(last)
 }
 
-fn readings(seconds: i32) -> impl Iterator<Item = (i32, &'static str)> {
-    UNITS.iter().skip(first_unit(seconds)).take(DIGITS).map(move |unit| (seconds / unit.seconds % unit.limit, unit.key))
+fn readings(seconds: i32, digits: usize) -> impl Iterator<Item = (i32, &'static str)> {
+    UNITS.iter().skip(first_unit(seconds, digits)).take(digits).map(move |unit| (seconds / unit.seconds % unit.limit, unit.key))
 }
 
-pub fn clock(template: &Node, seconds: i32, text: impl Fn(&str) -> String) -> Node {
-    let mut clock = Node { children: Vec::with_capacity(DIGITS * 2 - 1), ..template.clone() };
+pub fn clock(template: &Node, digits: usize, seconds: i32, localize: impl Fn(&str) -> String) -> Node {
+    let digits = digits.clamp(MIN_DIGITS, MAX_DIGITS);
+    let mut clock = Node { children: Vec::with_capacity(digits * 2 - 1), ..template.clone() };
     let (Some(counter), Some(separator)) = (template.find(COUNTER), template.find(SEPARATOR)) else { return clock };
-    for (index, (value, unit)) in readings(seconds).enumerate() {
+    for (index, (value, unit)) in readings(seconds, digits).enumerate() {
         if index > 0 {
             clock.children.push(separator.clone());
         }
@@ -42,7 +46,7 @@ pub fn clock(template: &Node, seconds: i32, text: impl Fn(&str) -> String) -> No
             label.caption = format!("{value:02}");
         }
         if let Some(label) = counter.find_mut(UNIT) {
-            label.caption = text(&format!("{UNIT_KEY_PREFIX}{unit}"));
+            label.caption = localize(&format!("{UNIT_KEY_PREFIX}{unit}"));
         }
         clock.children.push(counter);
     }
@@ -54,7 +58,7 @@ mod tests {
     use super::*;
 
     fn read(seconds: i32) -> Vec<(i32, &'static str)> {
-        readings(seconds).collect()
+        readings(seconds, DIGITS).collect()
     }
 
     #[test]
@@ -64,5 +68,6 @@ mod tests {
         assert_eq!(read(86_399), [(23, "hours"), (59, "minutes"), (59, "seconds")]);
         assert_eq!(read(90_061), [(1, "days"), (1, "hours"), (1, "minutes")]);
         assert_eq!(read(694_861), [(1, "weeks"), (1, "days"), (1, "hours")]);
+        assert_eq!(readings(75, 2).collect::<Vec<_>>(), [(1, "minutes"), (15, "seconds")]);
     }
 }

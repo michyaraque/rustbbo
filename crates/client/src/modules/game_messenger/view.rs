@@ -4,12 +4,11 @@ use ui::window::Window;
 
 use super::model::{Avatar, Bubble, Item};
 use crate::content::MessengerLayouts;
+use crate::widgets::chat_bubble::{self, Side};
 
 const CLOSE_MINIMIZE_STYLE: i32 = 102;
 const ITEM_MARGIN: i32 = 27;
 const NOTIFICATION_ICON_WIDTH: i32 = 55;
-const MESSAGE_INSET: i32 = 5;
-const OFFLINE_HEIGHT: i32 = 16;
 const PENDING_TEXT: u32 = 9079434;
 const CONFIRMED_TEXT: u32 = 0;
 const HABBICON_SIZE: i32 = 80;
@@ -30,9 +29,7 @@ struct Templates {
     notification: Node,
     invitation: Node,
     info: Node,
-    bubble: Node,
-    message: Node,
-    habbicon: Node,
+    bubble: chat_bubble::Templates,
     timestamp: Node,
 }
 
@@ -103,16 +100,13 @@ impl MessengerView {
             root.rect.w = frame.x + frame.w;
             root.rect.h = frame.y + frame.h;
         }
-        let mut bubble = layouts.chat_bubble.root.clone();
-        let message = take(&mut bubble, "message_template");
-        let mut habbicon = take(&mut bubble, "habbicon_template");
-        habbicon.visible = true;
+        let bubble = chat_bubble::Templates::new(&layouts.chat_bubble.root);
         let timestamp = layouts.timestamp.root.clone();
         let mut window = Window::new(root);
         window.visible = false;
         Self {
             window,
-            templates: Templates { avatar, normal, notification, invitation, info, bubble, message, habbicon, timestamp },
+            templates: Templates { avatar, normal, notification, invitation, info, bubble, timestamp },
             overflow: false,
         }
     }
@@ -258,47 +252,17 @@ impl MessengerView {
     }
 
     fn bubble(&self, index: usize, bubble: &Bubble, width: i32, texts: &impl Texts) -> Node {
-        let mut root = self.templates.bubble.clone();
-        root.rect.w = width;
-        let flipped = !bubble.own;
-        let avatar_width = root.children.first().map_or(0, |c| c.rect.w);
-        if let Some(container) = root.children.first_mut() {
-            container.rect.x = if flipped { width - avatar_width } else { 0 };
-            if let Some(image) = container.find_mut("user_avatar") {
-                widget_to_bitmap(image, bubble_slot(index));
-            }
-        }
-        let avatar_x = if flipped { width - avatar_width } else { 0 };
-        if let Some(arrow) = root.find_mut("arrow_point") {
-            arrow.vars.insert("zoom_x".into(), if flipped { "1" } else { "-1" }.into());
-            arrow.rect.x = if flipped { avatar_x } else { avatar_x + avatar_width - arrow.rect.w };
-        }
-        let bubble_width = width - avatar_width;
-        if let Some(wrapper) = root.find_mut("bubble_wrapper") {
-            wrapper.rect.x = if flipped { 0 } else { avatar_width };
-            wrapper.rect.w = bubble_width;
-            if let Some(name) = wrapper.find_mut("user_name") {
-                name.caption = format!("{}:", bubble.name);
-            }
-            for name in ["message_region", "spaced_message_container", "message_container"] {
-                if let Some(n) = wrapper.find_mut(name) {
-                    n.rect.w = bubble_width;
-                }
-            }
-            if let Some(container) = wrapper.find_mut("message_container") {
-                container.children = bubble.messages.iter().map(|(m, awaiting)| self.message(m, *awaiting, bubble_width)).collect();
-            }
-            if let Some(post) = wrapper.find_mut("post_time") {
-                let mut stamp = self.templates.timestamp.clone();
-                stamp.rect.w = post.rect.w;
-                stamp.caption = texts.time(bubble.timestamp);
-                post.children = vec![stamp];
-            }
-            if let Some(offline) = wrapper.find_mut("offline_placeholder") {
-                offline.rect.h = if bubble.offline { OFFLINE_HEIGHT } else { 0 };
-                offline.visible = bubble.offline;
-            }
-        }
+        let mut stamp = self.templates.timestamp.clone();
+        stamp.caption = texts.time(bubble.timestamp);
+        let root = self.templates.bubble.build(chat_bubble::Bubble {
+            slot: bubble_slot(index),
+            name: &bubble.name,
+            side: if bubble.own { Side::Left } else { Side::Right },
+            width,
+            offline: bubble.offline,
+            messages: bubble.messages.iter().map(|(message, awaiting)| self.message(message, *awaiting, width)).collect(),
+            stamp,
+        });
         let mut widget = self.templates.normal.clone();
         widget.rect.w = width;
         widget.children = vec![root];
@@ -308,15 +272,13 @@ impl MessengerView {
     fn message(&self, message: &MessageContent, awaiting: i32, width: i32) -> Node {
         match message {
             MessageContent::Text(text) => {
-                let mut node = self.templates.message.clone();
-                node.rect.w = width - MESSAGE_INSET;
-                node.caption = text.clone();
+                let mut node = self.templates.bubble.text(text, width);
                 let color = if awaiting > 0 { PENDING_TEXT } else { CONFIRMED_TEXT };
                 node.vars.insert("text_color".into(), format!("0x{color:06x}").into());
                 node
             }
             MessageContent::Habbicon(_) => {
-                let mut node = self.templates.habbicon.clone();
+                let mut node = self.templates.bubble.habbicon.clone();
                 node.rect.w = HABBICON_SIZE;
                 node.rect.h = HABBICON_SIZE;
                 node
@@ -327,10 +289,9 @@ impl MessengerView {
     pub fn fit_bubbles(&mut self) {
         let Some(list) = self.window.root.find_mut("conversation").and_then(|c| c.find_tag_mut(ITEMLIST)) else { return };
         for item in &mut list.children {
-            let Some(root) = item.children.first_mut() else { continue };
-            let Some(bottom) = root.find("bubble_wrapper").map(|w| w.rect.y + w.rect.h) else { continue };
-            root.params &= !ui::param::RESIZE_TO_CHILDREN;
-            root.rect.h = bottom;
+            if let Some(root) = item.children.first_mut() {
+                chat_bubble::fit(root);
+            }
         }
         self.window.arrange();
     }

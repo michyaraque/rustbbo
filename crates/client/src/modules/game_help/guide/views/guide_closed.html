@@ -1,0 +1,73 @@
+<ui-window theme="classic" id="guide_closed" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="${guide.help.request.guide.closed.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="40">
+  <div class="skin-100 container1" params="use_parent_graphic_context">
+    <ui-widget id="requester_avatar" class="skin-100" params="use_parent_graphic_context" avatar_image:cropped="true" widget_type="avatar_image"/>
+  </div>
+  <ui-itemlist-vertical class="itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="5">
+    <span class="skin-100 il-heading-1 text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${guide.help.request.guide.closed.heading}</span>
+    <span id="close_reason" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Lilyflower closed the case.</span>
+    <span class="skin-100 weight-bold wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.help.request.guide.closed.thanks}</span>
+    <button id="close_button" class="skin-101" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${guide.help.request.user.thanks.close.button}</button>
+    <a id="report_link" title="${guide.help.common.report.link.tooltip}" class="skin-100 underline" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0" tool_tip_delay="100">Report Lilyflower</a>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+#guide_closed {
+  width: 282px;
+  height: 204px;
+  min-width: 282px;
+  max-width: 282px;
+}
+
+.container1 {
+  left: 10px;
+  width: 60px;
+  height: 48px;
+}
+
+#requester_avatar {
+  width: 34px;
+  height: 84px;
+}
+
+.itemlist-vertical1 {
+  left: 70px;
+  width: 200px;
+  height: 147px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+.text1 {
+  width: 271px;
+  height: 19px;
+}
+
+#close_reason {
+  top: 24px;
+  width: 200px;
+  height: 16px;
+}
+
+.text2 {
+  top: 45px;
+  width: 200px;
+  height: 28px;
+}
+
+#close_button {
+  top: 78px;
+  width: 266px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  --color: #bbbbbb00;
+}
+
+#report_link {
+  left: 20px;
+  top: 131px;
+  width: 91px;
+  height: 16px;
+}
+</style>

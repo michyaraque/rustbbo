@@ -518,6 +518,8 @@ impl<'a> WindowPainter<'a> {
                         }
                     }
                     Command::Image { asset, source, dest, tiled, fit, greyscale, color, effect } => {
+                        let sprite = if source.is_none() { self.ui.sprite(asset) } else { None };
+                        let asset = sprite.map_or(asset, |sprite| &*sprite.sheet);
                         let Some(sheet) = self.assets.peek_image(asset) else {
                             if !self.assets.is_failed(asset) {
                                 self.holes.dig(self.out, self.text.white, dest, crate::windows::placeholders::key(asset));
@@ -525,7 +527,7 @@ impl<'a> WindowPainter<'a> {
                             wanted_images.push(asset.to_string());
                             continue;
                         };
-                        let tex = match source {
+                        let tex = match source.or(sprite.map(|sprite| sprite.area)) {
                             Some(r) => sheet.sub(r.x as u16, r.y as u16, r.w as u16, r.h as u16),
                             None => Some(sheet),
                         };

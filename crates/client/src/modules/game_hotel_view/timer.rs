@@ -86,7 +86,7 @@ impl Timer {
         if let Some(widget) = node.find_mut(COUNTDOWN) {
             widget.kind = "container".into();
             widget.visible = self.count.is_none_or(|count| count.seconds > 0);
-            widget.children = vec![countdown::clock(&kit.layouts().countdown.root, left, |key| kit.localize(key))];
+            widget.children = vec![countdown::clock(&kit.layouts().countdown.root, countdown::DIGITS, left, |key| kit.localize(key))];
         }
         colorize(&mut node, &kit.config.common);
         kit.autosize(node)

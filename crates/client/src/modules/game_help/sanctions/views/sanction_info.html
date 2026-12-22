@@ -1,0 +1,87 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger relative_vertical_scale_strech mouse_dragging_target" title="${help.sanction.info.title}">
+  <ui-scrollable-itemlist-vertical id="main_contents_list" class="skin-3" params="use_parent_graphic_context">
+    <span id="sanction_info" class="skin-3 overflow-visible wrap text" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">sanction info</span>
+    <ui-border id="divider" class="skin-3" params="use_parent_graphic_context"/>
+  </ui-scrollable-itemlist-vertical>
+  <div id="bottom" class="skin-3" params="use_parent_graphic_context">
+    <span id="sanction_info_disclaimer" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${help.sanction.info.disclaimer}</span>
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context">
+      <img src="icons_link_icon" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <a id="faq_link" class="skin-3 u-bold underline text" params="resize_to_accommodate_children input_event_processor" leading="0" mouse_wheel_enabled="false" spacing="0">${help.main.faq.link.text}</a>
+    </ui-itemlist-horizontal>
+    <ui-button-thick id="ok_button" class="skin-5" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${generic.got.it}</ui-button-thick>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-size: 14px;
+}
+
+.frame1 {
+  left: 11px;
+  top: 3px;
+  width: 450px;
+  height: 359px;
+  min-height: 350px;
+  max-height: 360px;
+  --color: #418db0ff;
+}
+
+#main_contents_list {
+  left: 10px;
+  top: 10px;
+  width: 426px;
+  height: 254px;
+}
+
+#sanction_info {
+  width: 404px;
+  height: 19px;
+}
+
+#divider {
+  top: 19px;
+  width: 404px;
+  height: 1px;
+  --color: #00000000;
+}
+
+#bottom {
+  left: 10px;
+  top: 270px;
+  width: 426px;
+  height: 40px;
+}
+
+#sanction_info_disclaimer {
+  width: 420px;
+  height: 17px;
+  color: #696969;
+}
+
+.itemlist-horizontal1 {
+  top: 19px;
+  width: 420px;
+  height: 30px;
+}
+
+.static-bitmap1 {
+  width: 22px;
+  height: 19px;
+}
+
+#faq_link {
+  left: 22px;
+  width: 389px;
+  height: 30px;
+}
+
+#ok_button {
+  left: 327px;
+  width: 99px;
+  height: 40px;
+  min-width: 99px;
+  --color: #00990000;
+}
+</style>

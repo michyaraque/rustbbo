@@ -1,3 +1,5 @@
+use ui::skin::Rect;
+
 const MARGIN: i32 = 3;
 const PURSE_OFFSET: i32 = -8;
 const SPACING: i32 = 2;
@@ -103,6 +105,11 @@ impl Extensions {
         None
     }
 
+    pub fn area(&self, id: Extension, screen_width: u32) -> Option<Rect> {
+        let height = self.listed().find(|(e, _)| *e == id)?.1;
+        Some(Rect::new(Self::left(screen_width), self.top(id)?, WIDTH, height))
+    }
+
     pub fn screen_height(&self) -> i32 {
         let top = self.first_top();
         let (count, heights) = self.listed().fold((0, 0), |(n, h), (_, height)| (n + 1, h + height));
@@ -128,6 +135,7 @@ mod tests {
         assert_eq!(x.screen_height(), 74 + 132);
         x.attach(Extension::RoomEvent, 25);
         assert_eq!(x.top(Extension::RoomEvent), Some(74 + 134));
+        assert_eq!(x.area(Extension::RoomEvent, 800), Some(Rect::new(605, 208, WIDTH, 25)));
         x.detach(Extension::QuestTracker(0));
         assert_eq!(x.top(Extension::RoomEvent), Some(74));
         x.set_listing(Listing::LandingView);

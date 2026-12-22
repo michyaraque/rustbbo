@@ -46,6 +46,7 @@ pub struct QuestsList {
     pub quests: Vec<Quest>,
     open_on_quests: bool,
     pub has_accepted: bool,
+    reminded: bool,
     msecs_to_refresh: f64,
     pub dirty: bool,
     pub centered: bool,
@@ -70,7 +71,12 @@ impl QuestsList {
         self.open_on_quests = true;
     }
 
+    pub fn take_reminder(&mut self) -> bool {
+        !self.has_accepted && !std::mem::replace(&mut self.reminded, true)
+    }
+
     pub fn on_toolbar_click(&mut self) -> bool {
+        self.reminded = true;
         self.set_open_on_quests_event();
         if self.is_visible() {
             self.close();

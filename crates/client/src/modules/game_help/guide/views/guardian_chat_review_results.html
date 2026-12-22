@@ -1,0 +1,128 @@
+<ui-window theme="classic" id="guardian_chat_review_results" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="${guide.bully.request.guide.results.final.title}">
+  <ui-border class="skin-103 border1" params="use_parent_graphic_context">
+    <img id="result_image" src="help_chat_review_decision_waiting_1" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <label id="result_text" class="skin-100 il-heading-3" params="use_parent_graphic_context">The user behaved well!</label>
+  </ui-border>
+  <label class="skin-100 il-heading-3 label1" params="use_parent_graphic_context">${guide.bully.request.guide.results.final.votes}</label>
+  <ui-border class="skin-102 border2" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent">
+    <ui-itemlist-vertical id="results" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+      <div class="skin-100 container1" params="use_parent_graphic_context">
+        <label id="vote_text" class="skin-100 il-heading-3" params="relative_vertical_scale_center use_parent_graphic_context">The user behaved well</label>
+        <img id="vote_image" src="help_chat_review_decision_waiting_1" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <img id="vote_separator" src="illumina_light_separator_horizontal" class="skin-100" params="use_parent_graphic_context" stretched_y="false"/>
+      </div>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <div class="skin-100 container2" params="use_parent_graphic_context relative_vertical_scale_move">
+    <span class="skin-100 weight-bold wrap text1" params="relative_horizontal_scale_center on_resize_align_middle use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.bully.request.guide.results.thanks}</span>
+    <button id="close_button" class="skin-101" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${alert.close.button}</button>
+  </div>
+  <ui-widget class="skin-100 widget1" params="resize_to_accommodate_children" balloon:arrow_pivot="left, middle" widget_type="balloon">
+    <span class="skin-100 weight-bold il-regular-white text2" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="5" margin_left="10" margin_right="10" margin_top="5" mouse_wheel_enabled="false" spacing="0">${guide.bully.request.guide.results.your_vote}</span>
+  </ui-widget>
+</ui-window>
+
+<style>
+#guardian_chat_review_results {
+  width: 248px;
+  height: 280px;
+}
+
+.border1 {
+  top: 10px;
+  width: 246px;
+  height: 55px;
+}
+
+#result_image {
+  width: 56px;
+  height: 53px;
+}
+
+#result_text {
+  left: 51px;
+  top: 19px;
+  width: 113px;
+  height: 15px;
+}
+
+.label1 {
+  left: 5px;
+  top: 77px;
+  width: 216px;
+  height: 15px;
+  color: #444444;
+}
+
+.border2 {
+  left: 7px;
+  top: 96px;
+  width: 232px;
+  height: 46px;
+}
+
+#results {
+  width: 232px;
+  height: 46px;
+}
+
+.container1 {
+  width: 232px;
+  height: 46px;
+}
+
+#vote_text {
+  left: 20px;
+  top: 16px;
+  width: 110px;
+  height: 15px;
+}
+
+#vote_image {
+  left: 180px;
+  width: 52px;
+  height: 47px;
+}
+
+#vote_separator {
+  left: 8px;
+  top: 44px;
+  width: 216px;
+  height: 3px;
+}
+
+.container2 {
+  top: 150px;
+  width: 246px;
+  height: 99px;
+}
+
+.text1 {
+  left: 34px;
+  top: 12px;
+  width: 179px;
+  height: 28px;
+}
+
+#close_button {
+  left: 53px;
+  top: 41px;
+  width: 140px;
+  height: 52px;
+  --color: #bbbbbb00;
+}
+
+.widget1 {
+  left: 229px;
+  top: 105px;
+  width: 238px;
+  height: 25px;
+  --color: #a3201d00;
+}
+
+.text2 {
+  width: 233px;
+  height: 25px;
+  font-size: 10px;
+}
+</style>

@@ -1,0 +1,58 @@
+<div theme="classic" id="welcome_screen" class="absolute" params="">
+  <ui-window id="frame" params="input_event_processor reflect_vertical_resize_to_parent" title="title">
+    <ui-closebutton id="close" class="fill" params="input_event_processor use_parent_graphic_context">title</ui-closebutton>
+    <ui-region id="click" params="input_event_processor use_parent_graphic_context reflect_vertical_resize_to_parent">
+      <span id="text" class="u-bold wrap" params="use_parent_graphic_context reflect_vertical_resize_to_parent" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">welcome.scjkh kjh kjh kjh kjh kjh kjh kjhkjh kj hkj hkjhreen.message</span>
+    </ui-region>
+  </ui-window>
+  <img id="arrow" src="common_welcome_screen_arrow" params=""/>
+  <img id="arrow_right" src="common_welcome_screen_arrow" params="" zoom_x="-1" zoom_y="-1"/>
+</div>
+
+<style>
+#welcome_screen {
+  width: 251px;
+  height: 87px;
+}
+
+#frame {
+  left: 9px;
+  width: 230px;
+  height: 87px;
+  --color: #418db0ff;
+}
+
+#close {
+  left: 200px;
+  top: 4px;
+  width: 18px;
+  height: 18px;
+}
+
+#click {
+  left: 14px;
+  top: 8px;
+  width: 189px;
+  height: 37px;
+}
+
+#text {
+  width: 189px;
+  height: 37px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#arrow {
+  top: 14px;
+  width: 12px;
+  height: 20px;
+}
+
+#arrow_right {
+  left: 236px;
+  top: 14px;
+  width: 12px;
+  height: 20px;
+}
+</style>

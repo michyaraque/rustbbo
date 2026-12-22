@@ -23,12 +23,17 @@ use self::list::{ListClick, Quest, QuestsList};
 use self::locale::Locale;
 use self::tracker::{MORE_INFO_REGION, QuestTracker, TrackerRequest};
 use crate::engine::extensions::{Extension, Extensions};
-use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, ProgressionItem};
+use crate::host::{Alert, AlertKind, Boot, Client, Ctx, Event, Frame, ProgressionItem, ToolbarIcon};
+use crate::session::notification::HelpRequest;
+use crate::session::welcome::{Anchor, Side, WelcomePrompt};
 use crate::windows::panel::{self, Drag};
 use crate::windows::{self, WindowPainter};
 
 const CLUB_PAGE: &str = "hc_membership";
 const SHOW_DETAILS_FOR_NEXT_QUEST: &str = "questing.showDetailsForNextQuest";
+const NEW_IDENTITY: &str = "new.identity";
+const REMINDER: WelcomePrompt =
+    WelcomePrompt { anchor: Anchor::Icon(ToolbarIcon::Progression), text: "quests.rejectnotification", side: Side::Left, target: None };
 const EXPIRED_TITLE: &str = "${quests.expired.title}";
 const EXPIRED_BODY: &str = "${quests.expired.body}";
 const MSECS: f64 = 1000.0;
@@ -156,6 +161,14 @@ impl Quests {
         }
     }
 
+    fn remind(&mut self, ctx: &mut Ctx) {
+        let identity = ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.variables.get(NEW_IDENTITY));
+        let is_new = identity.and_then(|value| value.trim().parse::<i32>().ok()).is_some_and(|value| value > 0);
+        if is_new && self.list.take_reminder() {
+            ctx.emit(Event::Help(HelpRequest::Welcome(REMINDER)));
+        }
+    }
+
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
         if let Some(path) = self.completed.window.as_ref().and_then(|w| panel::clicked(w, &ctx.state.ui, x, y)) {
             self.click_completed(ctx, &path);
@@ -167,7 +180,10 @@ impl Quests {
         }
         if let Some(path) = self.list.window.as_ref().and_then(|w| panel::clicked(w, &ctx.state.ui, x, y)) {
             match self.list.click(&path) {
-                Some(ListClick::Close) => self.list.close(),
+                Some(ListClick::Close) => {
+                    self.list.close();
+                    self.remind(ctx);
+                }
                 Some(ListClick::Accept(id)) => ctx.send("AcceptQuest", |w| {
                     w.int(id);
                 }),

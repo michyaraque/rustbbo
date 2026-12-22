@@ -107,7 +107,11 @@ The widgets HTML has no equivalent for keep the `ui-` prefix, with the reference
 | `ui-scrollbar-vertical`, `ui-scrollbar-horizontal` | scroll bars |
 | `ui-tab-context`, `ui-tab-selector`, `ui-tab-content`, `ui-tab-button`, `ui-tab-container-button` | tabs |
 | `ui-formatted-text`, `ui-html` | rich text |
-| `ui-bubble`, `ui-header`, `ui-scaler`, `ui-shape`, `ui-gradient`, `ui-selector`, `ui-widget`, `ui-droplist`, `ui-display-object-wrapper` | the remaining reference widgets |
+| `ui-bubble`, `ui-header`, `ui-scaler`, `ui-shape`, `ui-gradient`, `ui-selector`, `ui-selector-list`, `ui-widget`, `ui-droplist`, `ui-display-object-wrapper` | the remaining reference widgets |
+
+A `ui-widget` names its reference widget in `widget_type`. Code that opens a view with them calls
+`widgets::composite::build` on its root, which turns separators, balloons, progress indicators, countdowns, input
+boxes, timestamps and avatar images into plain nodes, and `widgets::composite::settle` after every `autosize`.
 
 The parts of a composite widget (title bar, scroll arrows, slider, tab strip) come from its control (section 7); a
 view only places the widget.
@@ -217,7 +221,8 @@ How an element is drawn is decided by its kind and its skin style:
   text label), written like any view. Their tags mark where things go: `_CONTENT` receives the element's children,
   `_TITLE` and `inherit_caption` take its caption, `_COLORIZE` takes its colour.
 
-Only the images stay assets of the bundles.
+Only the images stay assets of the bundles. An image name may also be a piece of a sheet: the region aliases of the
+bundles (`illumina_light_separator_horizontal`, `progress_disk_etched_on`) are drawn like any other image.
 
 ## 8. Shared components
 

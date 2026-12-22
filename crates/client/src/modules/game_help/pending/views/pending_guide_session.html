@@ -1,0 +1,59 @@
+<ui-window theme="classic" id="pending_request" class="absolute skin-100" params="input_event_processor expand_to_accommodate_children mouse_dragging_target" title="${guide.pending.guide.title}">
+  <ui-itemlist-vertical class="skin-100 overflow-visible itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="9">
+    <label class="skin-100 il-heading-1 label1" params="use_parent_graphic_context">${guide.pending.guide.subtitle}</label>
+    <span class="skin-100 wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="8" mouse_wheel_enabled="false" multiline="true" spacing="0">${guide.pending.guide.description}</span>
+    <div class="skin-100 overflow-visible container1" params="use_parent_graphic_context">
+      <button id="close_button" class="skin-101" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${alert.close.button}</button>
+      <img src="help_illustrations_question" class="skin-100 overflow-visible static-bitmap1" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+#pending_request {
+  width: 369px;
+  height: 153px;
+}
+
+.itemlist-vertical1 {
+  left: 8px;
+  top: 6px;
+  width: 351px;
+  height: 113px;
+}
+
+.label1 {
+  width: 194px;
+  height: 19px;
+  color: #c30000;
+}
+
+.text1 {
+  top: 28px;
+  width: 295px;
+  height: 24px;
+  min-width: 295px;
+  max-width: 295px;
+}
+
+.container1 {
+  left: -10px;
+  top: 61px;
+  width: 370px;
+  height: 52px;
+}
+
+#close_button {
+  left: 115px;
+  width: 140px;
+  height: 48px;
+  --color: #bbbbbb00;
+}
+
+.static-bitmap1 {
+  left: 272px;
+  top: -80px;
+  width: 90px;
+  height: 128px;
+}
+</style>

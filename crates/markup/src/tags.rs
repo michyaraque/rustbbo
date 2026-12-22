@@ -18,7 +18,7 @@ const HTML: [(&str, Option<&str>, &str); 10] = [
     ("input", Some("radio"), "radiobutton"),
     ("input", None, "input"),
 ];
-const NATIVE: [&str; 46] = [
+const NATIVE: [&str; 47] = [
     "background",
     "bitmap",
     "border",
@@ -57,6 +57,7 @@ const NATIVE: [&str; 46] = [
     "scrollbar_horizontal",
     "scrollbar_vertical",
     "selector",
+    "selector_list",
     "shape",
     "static_bitmap",
     "tab_button",

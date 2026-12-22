@@ -2,6 +2,7 @@ use ui::layout::Node;
 use ui::skin::State;
 use ui::window::Window;
 
+use crate::widgets::input;
 use super::flow::{BACK_BUTTON, CONTINUE_BUTTON, Container, ReportKind, TOGGLED, USER_DATA, back_visible};
 
 pub const USER_PREFIX: &str = "user_";
@@ -20,7 +21,6 @@ pub const INPUTS: [&str; 3] = [MESSAGE, NAME_INPUT, EMAIL_INPUT];
 const MESSAGE_HEIGHT: (i32, i32) = (120, 220);
 const UNLAWFUL_DESCRIPTION: &str = "${help.cfh.unlawful_activity.reason_description}";
 const DEFAULT_DESCRIPTION: &str = "${help.emergency.main.step.one.description}";
-const EMPTY_MESSAGE_VAR: &str = "illumina_input:empty_message";
 const ROW_PADDING: i32 = 5;
 
 pub struct Templates {
@@ -45,29 +45,7 @@ fn take_prototype(root: &mut Node, list: &str) -> Node {
     list_mut(root, list).and_then(|l| (!l.children.is_empty()).then(|| l.children.remove(0))).unwrap_or_default()
 }
 
-fn input_widget(root: &mut Node, name: &str, input: &Node, localize: &impl Fn(&str) -> String) {
-    let Some(widget) = root.find_mut(name) else { return };
-    let empty = widget.var(EMPTY_MESSAGE_VAR).map(localize).unwrap_or_default();
-    let multiline = widget.var("illumina_input:multiline") == Some("true");
-    widget.kind = "container".into();
-    let mut border = input.clone();
-    let (w, h) = (widget.rect.w, widget.rect.h);
-    border.resize(w, h);
-    border.take("submit");
-    if let Some(label) = border.find_mut("empty_message") {
-        label.caption = empty;
-    }
-    if let Some(field) = border.find_mut("input") {
-        field.rect.w = w - 2 * field.rect.x;
-        if multiline {
-            field.rect.h = h - 2 * field.rect.y;
-            field.vars.insert("multiline".into(), "true".into());
-        }
-    }
-    widget.children = vec![border];
-}
-
-pub fn build(layout: &Node, input: &Node, localize: impl Fn(&str) -> String) -> (Window, Templates) {
+pub fn build(layout: &Node, input_layout: &Node, localize: impl Fn(&str) -> String) -> (Window, Templates) {
     let mut root = layout.clone();
     let templates = Templates {
         user: take_prototype(&mut root, "user_list"),
@@ -75,7 +53,9 @@ pub fn build(layout: &Node, input: &Node, localize: impl Fn(&str) -> String) -> 
         chat: take_prototype(&mut root, "chat_list"),
     };
     for name in INPUTS {
-        input_widget(&mut root, name, input, &localize);
+        if let Some(widget) = root.find_mut(name) {
+            input::build(widget, input_layout, &localize);
+        }
     }
     if let Some(avatar) = root.find_mut("reported_user_avatar") {
         avatar.kind = "container".into();
@@ -275,7 +255,11 @@ pub enum Click {
     SanctionInfo,
     ReportsStatus,
     Licenses,
-    GuideHelp(&'static str),
+    Tour,
+    Bully,
+    Instructions,
+    SafetyBooklet,
+    Way,
     Submit,
     User(i32),
     Category(usize),
@@ -314,10 +298,11 @@ pub fn classify(path: &[String]) -> Option<Click> {
             "sanction_info_link" => Click::SanctionInfo,
             "reports_status" => Click::ReportsStatus,
             "third_party_licenses_link" => Click::Licenses,
-            "tour_button" => Click::GuideHelp("tour"),
-            "instructions_button" => Click::GuideHelp("instructions"),
-            "safetybooklet_link" => Click::GuideHelp("safety booklet"),
-            "habboway_link" => Click::GuideHelp("way"),
+            "tour_button" => Click::Tour,
+            "bully_button" => Click::Bully,
+            "instructions_button" => Click::Instructions,
+            "safetybooklet_link" => Click::SafetyBooklet,
+            "habboway_link" => Click::Way,
             "submit_button" => Click::Submit,
             ROOM_REPORT => Click::RoomReport,
             UNLAWFUL_CONFIRM => Click::Confirm,

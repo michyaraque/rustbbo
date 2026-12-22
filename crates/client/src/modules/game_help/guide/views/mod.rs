@@ -1,0 +1,25 @@
+use framework::View;
+
+pub const VIEWS: &[View] = framework::views![
+    "chat_msg",
+    "chat_msg_notification",
+    "chat_msg_reminder",
+    "error_window",
+    "guardian_chat_review_accept",
+    "guardian_chat_review_results",
+    "guardian_chat_review_vote",
+    "guardian_chat_review_wait_for_results",
+    "guardian_chat_review_wait_for_voters",
+    "guide_accept",
+    "guide_closed",
+    "guide_ongoing",
+    "guide_tool",
+    "rejected_window",
+    "report_window",
+    "user_create",
+    "user_feedback",
+    "user_guide_disconnected",
+    "user_ongoing",
+    "user_pending",
+    "user_thanks",
+];

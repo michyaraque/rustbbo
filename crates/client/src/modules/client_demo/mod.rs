@@ -18,6 +18,7 @@ mod garden;
 mod group_manage;
 mod groups;
 mod habbicons;
+mod help;
 mod landing;
 mod leaderboard;
 mod marketplace;
@@ -86,6 +87,15 @@ impl Module<Client> for Demo {
         match thumbnails::serve() {
             Ok(variables) => ctx.state.settings.variables.extend(variables),
             Err(e) => log::error!("demo thumbnails: {e}"),
+        }
+    }
+
+    fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if let Event::ClientLink(link) = event
+            && ctx.state.settings.demo
+            && let Some(request) = help::linked(link)
+        {
+            ctx.emit(Event::Help(request));
         }
     }
 

@@ -1,0 +1,461 @@
+<div theme="classic" class="absolute skin-101 container1">
+  The Habbo Way
+  <ui-window class="skin-101 frame1" margin_bottom="1" margin_left="1" margin_right="1" margin_top="50">
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="relative_horizontal_scale_center resize_to_accommodate_children use_parent_graphic_context" spacing="2">
+      <ui-widget id="page_widget" class="skin-100" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context" progress_indicator:size="7" progress_indicator:style="etched" widget_type="progress_indicator"/>
+      <img id="safety_image" src="${image.library.url}safetyquiz/safety_off.png" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-itemlist-horizontal>
+    <div id="page_container" class="skin-100" params="use_parent_graphic_context" hidden>
+      <ui-widget class="skin-100 widget1" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+      <img name="illustration" src="" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="use_parent_graphic_context" spacing="20">
+        <span id="title" class="skin-100 il-heading-1 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Title</span>
+        <span id="description" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Keep your full name, address, phone numbers, photos and school name secret so nobody can scam, bully you or place you in danger.</span>
+      </ui-itemlist-vertical>
+      <ui-container-button id="previous_button" class="skin-101 container-button" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        <ui-itemlist-horizontal class="skin-100 itemlist-horizontal2" params="resize_to_accommodate_children use_parent_graphic_context">
+          <div class="skin-100 container2" params="use_parent_graphic_context"/>
+          <img src="help_habboway_prev" class="skin-100 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-widget class="skin-100 widget2" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+          <span class="skin-100 il-button text1" params="use_parent_graphic_context" auto_size="left" leading="0" margin_left="5" mouse_wheel_enabled="false" spacing="0">${habbo.way.previous.button}</span>
+          <div class="skin-100 container3" params="use_parent_graphic_context"/>
+        </ui-itemlist-horizontal>
+      </ui-container-button>
+      <ui-container-button id="next_button" class="skin-101 container-button" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context on_resize_align_right">
+        <ui-itemlist-horizontal class="skin-100 itemlist-horizontal3" params="resize_to_accommodate_children use_parent_graphic_context">
+          <div class="skin-100 container4" params="use_parent_graphic_context"/>
+          <span class="skin-100 il-button text2" params="use_parent_graphic_context" auto_size="left" leading="0" margin_right="5" mouse_wheel_enabled="false" spacing="0">${habbo.way.next.button}</span>
+          <ui-widget class="skin-100 widget3" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+          <img src="help_habboway_next" class="skin-100 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <div class="skin-100 container5" params="use_parent_graphic_context"/>
+        </ui-itemlist-horizontal>
+      </ui-container-button>
+    </div>
+    <div id="final_page" class="skin-100" params="use_parent_graphic_context" hidden>
+      <span class="skin-100 il-heading-1 text3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.booklet.end.title}</span>
+      <span class="skin-100 wrap text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${safety.booklet.end.content}</span>
+      <ui-widget class="skin-100 widget4" params="use_parent_graphic_context" widget_type="separator"/>
+      <ui-container-button name="back_button" class="skin-101 container-button container-button1" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        <ui-itemlist-horizontal class="skin-100 itemlist-horizontal4" params="resize_to_accommodate_children use_parent_graphic_context">
+          <div class="skin-100 container6" params="use_parent_graphic_context"/>
+          <img name="illustration" src="help_habboway_prev" class="skin-100 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-widget class="skin-100 widget5" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+          <span class="skin-100 il-button text5" params="use_parent_graphic_context" auto_size="left" leading="0" margin_left="5" mouse_wheel_enabled="false" spacing="0">${habbo.way.back.button}</span>
+          <div class="skin-100 container7" params="use_parent_graphic_context"/>
+        </ui-itemlist-horizontal>
+      </ui-container-button>
+      <button id="quiz_button" class="skin-101 container-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${habbo.way.quiz.button}</button>
+      <img src="${image.library.url}safetyquiz/start_quiz.png" class="skin-100 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <div id="final_page_no_questions" class="skin-100" params="use_parent_graphic_context" hidden>
+      <span class="skin-100 il-heading-1 text6" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.booklet.ok.title}</span>
+      <span class="skin-100 wrap text7" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${safety.booklet.ok.content}</span>
+      <ui-widget class="skin-100 widget6" params="use_parent_graphic_context" widget_type="separator"/>
+      <ui-container-button name="back_button" class="skin-101 container-button container-button2" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+        <ui-itemlist-horizontal class="skin-100 itemlist-horizontal5" params="resize_to_accommodate_children use_parent_graphic_context">
+          <div class="skin-100 container8" params="use_parent_graphic_context"/>
+          <img name="illustration" src="help_habboway_prev" class="skin-100 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+          <ui-widget class="skin-100 widget7" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+          <span class="skin-100 il-button text8" params="use_parent_graphic_context" auto_size="left" leading="0" margin_left="5" mouse_wheel_enabled="false" spacing="0">${habbo.way.back.button}</span>
+          <div class="skin-100 container9" params="use_parent_graphic_context"/>
+        </ui-itemlist-horizontal>
+      </ui-container-button>
+      <button id="ok_button" class="skin-101 container-button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${habbo.way.ok.button}</button>
+      <img src="${image.library.url}safetyquiz/start_quiz.png" class="skin-100 static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <ui-border name="safety.quiz.explanation" class="skin-102 border1" params="use_parent_graphic_context">
+      <img src="common_info_icon_grey" class="skin-100 static-bitmap8" params="use_parent_graphic_context"/>
+      <span class="skin-100 weight-bold text text9" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.booklet.explanation.1}</span>
+      <span class="skin-100 text text10" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.booklet.explanation.2}</span>
+    </ui-border>
+  </ui-window>
+  <div class="skin-100 container10">
+    <span class="skin-100 il-frame-modal-title text11" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.booklet.frame.subtitle}</span>
+    <span class="skin-100 il-frame-modal-title text12" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.booklet.frame.title}</span>
+  </div>
+</div>
+
+<style>
+.container-button {
+  --color: #bbbbbb00;
+}
+
+.text {
+  color: #222222;
+}
+
+.container1 {
+  width: 500px;
+  height: 540px;
+  min-height: 50px;
+}
+
+.frame1 {
+  top: 10px;
+  width: 500px;
+  height: 530px;
+}
+
+.itemlist-horizontal1 {
+  left: 189px;
+  top: 5px;
+  width: 120px;
+  height: 30px;
+}
+
+#page_widget {
+  top: 9px;
+  width: 88px;
+  height: 11px;
+}
+
+#safety_image {
+  left: 90px;
+  width: 30px;
+  height: 30px;
+}
+
+#page_container {
+  top: 60px;
+  width: 500px;
+  height: 420px;
+}
+
+.widget1 {
+  left: 240px;
+  top: 50px;
+  width: 20px;
+  height: 280px;
+}
+
+.static-bitmap1 {
+  top: 50px;
+  width: 250px;
+  height: 280px;
+}
+
+.itemlist-vertical1 {
+  left: 270px;
+  top: 80px;
+  width: 210px;
+  height: 250px;
+}
+
+#title {
+  width: 210px;
+  height: 19px;
+}
+
+#description {
+  top: 39px;
+  width: 210px;
+  height: 53px;
+}
+
+#previous_button {
+  left: 21px;
+  top: 350px;
+  width: 197px;
+  height: 60px;
+}
+
+.itemlist-horizontal2 {
+  top: 15px;
+  width: 197px;
+  height: 45px;
+}
+
+.container2 {
+  width: 15px;
+  height: 30px;
+}
+
+.static-bitmap2 {
+  left: 15px;
+  top: 1px;
+  width: 20px;
+  height: 30px;
+}
+
+.widget2 {
+  left: 35px;
+  top: 4px;
+  width: 2px;
+  height: 22px;
+}
+
+.text1 {
+  left: 37px;
+  top: 8px;
+  width: 140px;
+  height: 15px;
+}
+
+.container3 {
+  left: 177px;
+  width: 20px;
+  height: 30px;
+}
+
+#next_button {
+  left: 303px;
+  top: 350px;
+  width: 178px;
+  height: 60px;
+}
+
+.itemlist-horizontal3 {
+  top: 15px;
+  width: 178px;
+  height: 45px;
+}
+
+.container4 {
+  width: 20px;
+  height: 30px;
+}
+
+.text2 {
+  left: 20px;
+  top: 8px;
+  width: 121px;
+  height: 15px;
+}
+
+.widget3 {
+  left: 141px;
+  top: 4px;
+  width: 2px;
+  height: 22px;
+}
+
+.static-bitmap3 {
+  left: 143px;
+  top: 1px;
+  width: 20px;
+  height: 30px;
+}
+
+.container5 {
+  left: 163px;
+  width: 15px;
+  height: 30px;
+}
+
+#final_page {
+  top: 60px;
+  width: 500px;
+  height: 420px;
+}
+
+.text3 {
+  left: 10px;
+  top: 48px;
+  width: 480px;
+  height: 19px;
+}
+
+.text4 {
+  left: 100px;
+  top: 275px;
+  width: 300px;
+  height: 16px;
+}
+
+.widget4 {
+  left: 10px;
+  top: 320px;
+  width: 480px;
+  height: 30px;
+}
+
+.container-button1 {
+  left: 21px;
+  top: 350px;
+  width: 177px;
+  height: 60px;
+}
+
+.itemlist-horizontal4 {
+  top: 15px;
+  width: 177px;
+  height: 45px;
+}
+
+.container6 {
+  width: 15px;
+  height: 30px;
+}
+
+.static-bitmap4 {
+  left: 15px;
+  top: 1px;
+  width: 20px;
+  height: 30px;
+}
+
+.widget5 {
+  left: 35px;
+  top: 4px;
+  width: 2px;
+  height: 22px;
+}
+
+.text5 {
+  left: 37px;
+  top: 8px;
+  width: 120px;
+  height: 15px;
+}
+
+.container7 {
+  left: 157px;
+  width: 20px;
+  height: 30px;
+}
+
+#quiz_button {
+  left: 319px;
+  top: 350px;
+  width: 162px;
+  height: 60px;
+}
+
+.static-bitmap5 {
+  left: 150px;
+  top: 62px;
+  width: 200px;
+  height: 210px;
+}
+
+#final_page_no_questions {
+  top: 60px;
+  width: 500px;
+  height: 420px;
+}
+
+.text6 {
+  left: 10px;
+  top: 48px;
+  width: 480px;
+  height: 19px;
+}
+
+.text7 {
+  left: 100px;
+  top: 275px;
+  width: 300px;
+  height: 16px;
+}
+
+.widget6 {
+  left: 10px;
+  top: 320px;
+  width: 480px;
+  height: 30px;
+}
+
+.container-button2 {
+  left: 21px;
+  top: 350px;
+  width: 177px;
+  height: 60px;
+}
+
+.itemlist-horizontal5 {
+  top: 15px;
+  width: 177px;
+  height: 45px;
+}
+
+.container8 {
+  width: 15px;
+  height: 30px;
+}
+
+.static-bitmap6 {
+  left: 15px;
+  top: 1px;
+  width: 20px;
+  height: 30px;
+}
+
+.widget7 {
+  left: 35px;
+  top: 4px;
+  width: 2px;
+  height: 22px;
+}
+
+.text8 {
+  left: 37px;
+  top: 8px;
+  width: 120px;
+  height: 15px;
+}
+
+.container9 {
+  left: 157px;
+  width: 20px;
+  height: 30px;
+}
+
+#ok_button {
+  left: 319px;
+  top: 350px;
+  width: 162px;
+  height: 60px;
+}
+
+.static-bitmap7 {
+  left: 150px;
+  top: 62px;
+  width: 200px;
+  height: 210px;
+}
+
+.border1 {
+  left: 10px;
+  top: 40px;
+  width: 480px;
+  height: 45px;
+}
+
+.static-bitmap8 {
+  left: 32px;
+  top: 12px;
+  width: 23px;
+  height: 24px;
+}
+
+.text9 {
+  left: 62px;
+  top: 9px;
+  width: 153px;
+  height: 16px;
+}
+
+.text10 {
+  left: 62px;
+  top: 22px;
+  width: 150px;
+  height: 16px;
+}
+
+.container10 {
+  width: 500px;
+  height: 80px;
+}
+
+.text11 {
+  width: 166px;
+  height: 17px;
+  font-size: 12px;
+}
+
+.text12 {
+  top: 16px;
+  width: 304px;
+  height: 30px;
+}
+</style>

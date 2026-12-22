@@ -196,6 +196,7 @@ pub enum AlertKind {
     ModalAlert,
     Confirm,
     Simple { subtitle: String },
+    SimpleThen { subtitle: String, action: ConfirmAction },
     ConfirmThen(ConfirmAction),
     ConfirmLabelled { action: ConfirmAction, ok: String, cancel: Option<String> },
     AlertThen(ConfirmAction),
@@ -231,6 +232,8 @@ pub enum ConfirmAction {
     ClaimIncomeReward(i8),
     StaffTool(crate::modules::game_moderation::staff_tool::StaffStep),
     DownloadTranslation(crate::modules::game_chat::translate::engine::Pair),
+    ModerationNoticeClosed,
+    JoinGuidedUser,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

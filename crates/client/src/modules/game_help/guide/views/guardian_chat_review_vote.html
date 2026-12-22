@@ -1,0 +1,258 @@
+<ui-window theme="classic" id="guardian_chat_review_vote" class="absolute skin-100" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="${guide.bully.request.guide.vote.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="1">
+  <ui-widget id="countdown" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" countdown:digits="2" widget_type="countdown"/>
+  <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context">
+    <label class="skin-100 il-border label label1" params="use_parent_graphic_context">${guide.bully.request.guide.vote.subtitle}</label>
+    <label id="incident_time" class="skin-100 il-small label" params="use_parent_graphic_context">(2 minutes ago)</label>
+  </ui-itemlist-horizontal>
+  <ui-border class="skin-105 border1" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-scrollable-itemlist-vertical id="chatlog" class="skin-100" params="use_parent_graphic_context relative_vertical_scale_strech">
+      <div id="reported_user_template" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img src="help_chat_review_avatar_perpetrator" class="skin-100 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+        <ui-formatted-text name="message" class="skin-100 il-regular-white wrap formatted-text1" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="3" margin_top="3" mouse_wheel_enabled="false" multiline="true" spacing="0">lorem ipsum blah blah</ui-formatted-text>
+      </div>
+      <img id="separator_template" src="illumina_light_separator_horizontal" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_y="false"/>
+      <div id="other_user_template" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+        <img src="help_chat_review_avatar_anonymous" class="skin-100 static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+        <ui-formatted-text name="message" class="skin-100 wrap formatted-text2" params="use_parent_graphic_context" auto_size="left" etching_color="0x0" leading="0" margin_bottom="3" margin_top="3" mouse_wheel_enabled="false" multiline="true" spacing="0">lorem ipsum blah blah</ui-formatted-text>
+      </div>
+    </ui-scrollable-itemlist-vertical>
+  </ui-border>
+  <div class="skin-103 container1" params="use_parent_graphic_context relative_vertical_scale_move">
+    <label class="skin-100 il-border label label2" params="relative_horizontal_scale_center use_parent_graphic_context">${guide.bully.request.guide.vote.question}</label>
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal2" params="relative_horizontal_scale_center resize_to_accommodate_children use_parent_graphic_context">
+      <div class="skin-100 container2" params="resize_to_accommodate_children use_parent_graphic_context">
+        <label class="skin-100 label-2 label3" params="relative_horizontal_scale_center use_parent_graphic_context">${guide.bully.request.guide.vote.ok}</label>
+        <ui-region id="vote_ok" title="${guide.bully.request.guide.vote.ok.tooltip}" class="skin-101" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" tool_tip_delay="0">
+          <img src="help_chat_review_vote_ok" class="skin-100 static-bitmap3" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" fit_size_to_contents="true"/>
+        </ui-region>
+      </div>
+      <div class="skin-100 container3" params="resize_to_accommodate_children use_parent_graphic_context">
+        <label class="skin-100 label-2 label4" params="relative_horizontal_scale_center use_parent_graphic_context">${guide.bully.request.guide.vote.bad}</label>
+        <ui-region id="vote_bad" title="${guide.bully.request.guide.vote.bad.tooltip}" class="skin-101" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" tool_tip_delay="0">
+          <img src="help_chat_review_vote_bad" class="skin-100 static-bitmap4" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" fit_size_to_contents="true"/>
+        </ui-region>
+      </div>
+      <div class="skin-100 container4" params="resize_to_accommodate_children use_parent_graphic_context">
+        <label class="skin-100 label-2 label5" params="relative_horizontal_scale_center use_parent_graphic_context">${guide.bully.request.guide.vote.very_bad}</label>
+        <ui-region id="vote_very_bad" title="${guide.bully.request.guide.vote.very_bad.tooltip}" class="skin-101" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" tool_tip_delay="0">
+          <img src="help_chat_review_vote_very_bad" class="skin-100 static-bitmap5" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context" fit_size_to_contents="true"/>
+        </ui-region>
+      </div>
+    </ui-itemlist-horizontal>
+    <img src="illumina_light_separator_horizontal" class="skin-100 static-bitmap6" params="use_parent_graphic_context" stretched_y="false"/>
+    <ui-region id="close_link" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <label class="skin-100 il-link-regular label label6" params="relative_horizontal_scale_center use_parent_graphic_context">${guide.bully.request.guide.vote.close}</label>
+    </ui-region>
+  </div>
+</ui-window>
+
+<style>
+.label {
+  color: #222222;
+}
+
+.label-2 {
+  color: #444444;
+}
+
+#guardian_chat_review_vote {
+  left: -1px;
+  width: 279px;
+  height: 499px;
+  min-width: 279px;
+  max-width: 279px;
+}
+
+#countdown {
+  left: 207px;
+  top: 8px;
+  width: 63px;
+  height: 37px;
+}
+
+.itemlist-horizontal1 {
+  left: 14px;
+  top: 42px;
+  width: 259px;
+  height: 16px;
+}
+
+.label1 {
+  width: 193px;
+  height: 15px;
+}
+
+#incident_time {
+  left: 193px;
+  top: 1px;
+  width: 66px;
+  height: 14px;
+}
+
+.border1 {
+  left: 10px;
+  top: 60px;
+  width: 258px;
+  height: 265px;
+}
+
+#chatlog {
+  left: 12px;
+  top: 2px;
+  width: 244px;
+  height: 260px;
+}
+
+#reported_user_template {
+  width: 226px;
+  height: 22px;
+}
+
+.static-bitmap1 {
+  top: 3px;
+  width: 16px;
+  height: 17px;
+}
+
+.formatted-text1 {
+  left: 23px;
+  width: 203px;
+  height: 22px;
+  color: #a9322b;
+}
+
+#separator_template {
+  top: 22px;
+  width: 226px;
+  height: 2px;
+}
+
+#other_user_template {
+  top: 24px;
+  width: 226px;
+  height: 22px;
+}
+
+.static-bitmap2 {
+  top: 3px;
+  width: 16px;
+  height: 17px;
+}
+
+.formatted-text2 {
+  left: 23px;
+  width: 203px;
+  height: 22px;
+}
+
+.container1 {
+  top: 316px;
+  width: 277px;
+  height: 180px;
+}
+
+.label2 {
+  left: 39px;
+  top: 23px;
+  width: 198px;
+  height: 15px;
+}
+
+.itemlist-horizontal2 {
+  left: 24px;
+  top: 41px;
+  width: 228px;
+  height: 91px;
+}
+
+.container2 {
+  width: 76px;
+  height: 91px;
+}
+
+.label3 {
+  left: 4px;
+  top: 75px;
+  width: 68px;
+  height: 16px;
+  max-width: 68px;
+}
+
+#vote_ok {
+  width: 76px;
+  height: 77px;
+}
+
+.static-bitmap3 {
+  width: 76px;
+  height: 77px;
+}
+
+.container3 {
+  left: 76px;
+  width: 76px;
+  height: 91px;
+}
+
+.label4 {
+  left: 4px;
+  top: 75px;
+  width: 68px;
+  height: 16px;
+  max-width: 68px;
+}
+
+#vote_bad {
+  width: 76px;
+  height: 77px;
+}
+
+.static-bitmap4 {
+  width: 76px;
+  height: 77px;
+}
+
+.container4 {
+  left: 152px;
+  width: 76px;
+  height: 91px;
+}
+
+.label5 {
+  left: 4px;
+  top: 75px;
+  width: 68px;
+  height: 16px;
+  max-width: 68px;
+}
+
+#vote_very_bad {
+  width: 76px;
+  height: 77px;
+}
+
+.static-bitmap5 {
+  width: 76px;
+  height: 77px;
+}
+
+.static-bitmap6 {
+  left: 6px;
+  top: 144px;
+  width: 265px;
+  height: 3px;
+}
+
+#close_link {
+  top: 149px;
+  width: 277px;
+  height: 24px;
+}
+
+.label6 {
+  left: 44px;
+  top: 2px;
+  width: 188px;
+  height: 16px;
+}
+</style>
