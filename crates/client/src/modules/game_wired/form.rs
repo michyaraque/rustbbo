@@ -283,6 +283,8 @@ pub enum Control {
     Packs(PackGrid),
     MessageToolbar(super::message_editor::Toolbar),
     MessagePreview(Option<(i32, i32)>),
+    Rule(Box<super::contracts::RuleEditor>),
+    ItemIcon,
     Anchor,
 }
 
@@ -300,6 +302,7 @@ pub enum HeaderOption {
     SourceType(ControlId),
     Text(Caption),
     Link(ControlId),
+    Icon(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -452,6 +455,7 @@ pub enum Block {
     Center(Box<Block>),
     Footer { save_disabled: bool },
     List(List),
+    Columns(Vec<Block>),
     Spacer,
     Splitter,
     Gap(i32),
@@ -762,6 +766,7 @@ impl Form {
                 }
             }
             Block::Center(child) | Block::Bordered(child) => self.collect_enabled(child, out),
+            Block::Columns(sections) => sections.iter().for_each(|s| self.collect_enabled(s, out)),
             Block::Control(id) => {
                 out.push(*id);
                 if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {

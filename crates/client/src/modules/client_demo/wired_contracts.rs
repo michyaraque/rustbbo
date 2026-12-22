@@ -1,5 +1,10 @@
 use assets::gamedata::Furnidata;
-use proto::messages::{InputSources, Specifics, TextPlaceholders, WiredContext, WiredDefinition};
+use proto::messages::{
+    CONTRACT_PAYMENT_REQUIREMENTS, ChestItemType, ContractTerms, InputSources, Outgoing, Specifics, TRADE_REQUIREMENT_COIN,
+    TRADE_REQUIREMENT_FURNI, TextPlaceholders, TradeRequirementNode, TradeRequirementRule, TradeRulesDefinition, WiredContext,
+    WiredContract, WiredContractUpdateResult, WiredDefinition,
+};
+use proto::wire::Reader;
 
 use super::room::{DemoRoom, Furni, Sink};
 
@@ -118,20 +123,60 @@ fn definition(id: i32, type_id: i32, b: &ContractBox) -> WiredDefinition {
     }
 }
 
+const CONTRACTS: [(&str, (i32, i32)); 3] = [("wf_contract_payment", (6, 8)), ("wf_contract_trade", (7, 8)), ("wf_contract_reward", (8, 8))];
+const PRICES: [&str; 2] = ["chair_norja", "table_norja_med"];
+const HANDLED: [&str; 2] = ["WiredOpenContract", "WiredUpdateContract"];
+
+fn coins(amount: i32) -> TradeRequirementNode {
+    TradeRequirementNode { kind: TRADE_REQUIREMENT_COIN, amount, item_type: None }
+}
+
+fn contract(furnidata: &Furnidata, id: i32, index: usize) -> WiredContract {
+    let furni = PRICES.iter().filter_map(|class| furnidata.find_floor(class)).zip(1..).map(|(kind, amount)| TradeRequirementNode {
+        kind: TRADE_REQUIREMENT_FURNI,
+        amount,
+        item_type: Some(ChestItemType { is_wall_item: false, type_id: kind.id, legacy_poster_id: String::new() }),
+    });
+    let price = TradeRequirementRule { nodes: furni.collect() };
+    let paid = TradeRequirementRule { nodes: vec![coins(25)] };
+    let (you_give, you_get, terms) = match index {
+        0 => (
+            Some(vec![paid, price]),
+            None,
+            ContractTerms::Payment {
+                mode: CONTRACT_PAYMENT_REQUIREMENTS,
+                receive_text: "Demo pass 7 days".into(),
+                layout_type: "generic".into(),
+            },
+        ),
+        1 => (Some(vec![price]), Some(paid), ContractTerms::Trade),
+        _ => (None, Some(paid), ContractTerms::Reward { category: 11, show_dialog: true, text: String::new() }),
+    };
+    WiredContract { id, definition: TradeRulesDefinition { you_give, you_get }, terms }
+}
+
 #[derive(Clone, Default)]
 pub struct DemoContracts {
     furni: Vec<(usize, Furni)>,
+    contracts: Vec<WiredContract>,
 }
 
 impl DemoContracts {
     pub fn place(furnidata: &Furnidata, boxes: &mut Vec<WiredDefinition>) -> Self {
         let mut furni = Vec::new();
+        let mut contracts = Vec::new();
         for (i, b) in BOXES.iter().enumerate() {
             let Some(kind) = furnidata.find_floor(b.class) else { continue };
             boxes.push(definition(FIRST_ID + i as i32, kind.id, b));
             furni.push((FIRST_OBJECT + i, Furni::of(kind, b.at.0, b.at.1, 0.0, 0, "0")));
         }
-        Self { furni }
+        for (i, (class, at)) in CONTRACTS.iter().enumerate() {
+            let Some(kind) = furnidata.find_floor(class) else { continue };
+            let slot = BOXES.len() + i;
+            contracts.push(contract(furnidata, FIRST_ID + slot as i32, i));
+            furni.push((FIRST_OBJECT + slot, Furni::of(kind, at.0, at.1, 0.0, 0, "0")));
+        }
+        Self { furni, contracts }
     }
 
     pub fn enter(&self, out: &mut impl Sink) -> Result<(), String> {
@@ -142,5 +187,36 @@ impl DemoContracts {
             })?;
         }
         Ok(())
+    }
+
+    pub fn use_furni(&self, out: &mut impl Sink, id: i32) -> Result<bool, String> {
+        let known = self.contracts.iter().any(|c| c.id == id);
+        if known {
+            out.send("WiredOpenContract", |w| {
+                w.int(id);
+            })?;
+        }
+        Ok(known)
+    }
+
+    pub fn handles(name: &str) -> bool {
+        HANDLED.contains(&name)
+    }
+
+    pub fn reply(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {
+        if name == "WiredOpenContract" {
+            let id = r.int().unwrap_or(0);
+            return match self.contracts.iter().find(|c| c.id == id) {
+                Some(contract) => out.send("WiredContractContents", |w| contract.write(w)),
+                None => Ok(()),
+            };
+        }
+        let Ok(updated) = WiredContract::parse(r) else { return Ok(()) };
+        let stored = self.contracts.iter_mut().find(|c| c.id == updated.id);
+        let result = WiredContractUpdateResult { id: updated.id, success: stored.is_some(), fail_code: String::new() };
+        if let Some(stored) = stored {
+            *stored = updated;
+        }
+        out.send("WiredContractUpdateResult", |w| result.write(w))
     }
 }

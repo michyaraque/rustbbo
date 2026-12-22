@@ -5,11 +5,11 @@ use super::super::style::WiredStyle;
 
 pub const NODE_PREFIX: &str = "reward_node_";
 const SLOT_PREFIX: &str = "reward_icon_";
-const RULE: &str = "requirement_rule";
-const GRID: &str = "grid";
-const TEMPLATE: &str = "element_entry_template";
-const ADD_MORE: &str = "add_more_container";
-const GRID_SPACING: i32 = 6;
+pub const RULE: &str = "requirement_rule";
+pub const GRID: &str = "grid";
+pub const TEMPLATE: &str = "element_entry_template";
+pub const ADD_MORE: &str = "add_more_container";
+pub const GRID_SPACING: i32 = 6;
 const QUANTITY_PADDING: i32 = 7;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,12 +25,11 @@ fn show(root: &mut Node, name: &str, visible: bool) {
     }
 }
 
-fn entry(template: &Node, index: usize, node: &TradeRequirementNode, fit: &mut impl FnMut(&mut Node)) -> (Node, NodeCell) {
+pub fn entry(template: &Node, (name, slot): (String, String), node: &TradeRequirementNode, fit: &mut impl FnMut(&mut Node)) -> (Node, NodeCell) {
     let mut entry = template.clone();
-    entry.name = format!("{NODE_PREFIX}{index}").into();
+    entry.name = name.into();
     entry.visible = true;
     let coin = node.kind == TRADE_REQUIREMENT_COIN;
-    let slot = format!("{SLOT_PREFIX}{index}");
     if let Some(icon) = entry.find_mut("element_icon_widget") {
         icon.visible = !coin;
         icon.kind = "bitmap".into();
@@ -75,7 +74,7 @@ pub fn rule(style: &WiredStyle, title: &str, nodes: &[TradeRequirementNode], wid
     let cell = (template.rect.w, template.rect.h);
     let (columns, height) = grid_size(nodes.len(), grid.rect.w, cell);
     for (i, node) in nodes.iter().enumerate() {
-        let (mut entry, info) = entry(&template, i, node, &mut fit);
+        let (mut entry, info) = entry(&template, (format!("{NODE_PREFIX}{i}"), format!("{SLOT_PREFIX}{i}")), node, &mut fit);
         entry.rect.x = (i % columns) as i32 * (cell.0 + GRID_SPACING);
         entry.rect.y = (i / columns) as i32 * (cell.1 + GRID_SPACING);
         grid.children.push(entry);

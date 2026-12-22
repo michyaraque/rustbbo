@@ -354,7 +354,7 @@ impl DemoWired {
     }
 
     pub fn use_furni(&self, out: &mut impl Sink, id: i32) -> Result<bool, String> {
-        let Some(def) = self.boxes.iter().find(|d| d.id == id) else { return Ok(false) };
+        let Some(def) = self.boxes.iter().find(|d| d.id == id) else { return self.contracts.use_furni(out, id) };
         out.send(def.kind().event(), |w| def.write(w))?;
         Ok(true)
     }

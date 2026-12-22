@@ -273,6 +273,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Packs(grid)) => self.pack_grid(id, grid, e),
             Some(Control::MessageToolbar(toolbar)) => self.message_toolbar(id, toolbar, e),
             Some(Control::MessagePreview(bubble)) => self.message_preview(id, *bubble, e),
+            Some(Control::Rule(rule)) => self.trade_rule(id, rule, e),
+            Some(Control::ItemIcon) => self.item_icon(id),
             Some(Control::Anchor) | None => Node::default(),
         }
     }

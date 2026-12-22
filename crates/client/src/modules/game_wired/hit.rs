@@ -27,6 +27,7 @@ pub enum Hit {
     Sample(ControlId, i32),
     Pack(ControlId, i32),
     Tool(ControlId, i32),
+    Rule(ControlId, i32),
 }
 
 const PREFIX: &str = "wired_";
@@ -61,6 +62,7 @@ impl Hit {
             Self::Sample(c, v) => format!("{PREFIX}{}_sample_{v}", c.0),
             Self::Pack(c, v) => format!("{PREFIX}{}_pack_{v}", c.0),
             Self::Tool(c, v) => format!("{PREFIX}{}_tool_{v}", c.0),
+            Self::Rule(c, v) => format!("{PREFIX}{}_rule_{v}", c.0),
         }
     }
 
@@ -102,6 +104,7 @@ impl Hit {
             ("sample", Some(v)) => Self::Sample(control, v),
             ("pack", Some(v)) => Self::Pack(control, v),
             ("tool", Some(v)) => Self::Tool(control, v),
+            ("rule", Some(v)) => Self::Rule(control, v),
             _ => return None,
         })
     }
@@ -109,7 +112,14 @@ impl Hit {
     pub fn control(self) -> Option<ControlId> {
         match self {
             Self::Close | Self::Menu | Self::Save | Self::Cancel | Self::Snapshot => None,
-            Self::Radio(c, _) | Self::Check(c, _) | Self::Source(c, _) | Self::Palette(c, _) | Self::Sample(c, _) | Self::Pack(c, _) | Self::Tool(c, _) => Some(c),
+            Self::Radio(c, _)
+            | Self::Check(c, _)
+            | Self::Source(c, _)
+            | Self::Palette(c, _)
+            | Self::Sample(c, _)
+            | Self::Pack(c, _)
+            | Self::Tool(c, _)
+            | Self::Rule(c, _) => Some(c),
             Self::Input(c)
             | Self::Number(c)
             | Self::Left(c)
@@ -136,6 +146,10 @@ impl Hit {
 
     pub fn message_bubble(control: ControlId) -> String {
         format!("{PREFIX}{}_bubble", control.0)
+    }
+
+    pub fn item_icon(control: ControlId, index: usize) -> String {
+        format!("{PREFIX}{}_itemicon_{index}", control.0)
     }
 
     pub fn sample_note(control: ControlId, index: i32) -> String {
@@ -183,6 +197,7 @@ mod tests {
             Hit::Sample(c, 9),
             Hit::Pack(c, 80),
             Hit::Tool(c, 13),
+            Hit::Rule(c, 4),
         ] {
             assert_eq!(Hit::parse(&hit.name()), Some(hit));
         }

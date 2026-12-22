@@ -470,6 +470,7 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Center(child) => self.center(child, e),
             Block::Footer { save_disabled } => self.footer(*save_disabled, e),
             Block::List(l) => self.list(l, e),
+            Block::Columns(sections) => self.columns(sections, e),
             Block::Spacer => container(e, 0, Vec::new()),
             Block::Splitter => {
                 let mut splitter = self.style.splitter();
@@ -683,6 +684,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 self.text(&Text::stretch(Caption::Raw(String::new())), &caption, 0)
             }
             HeaderOption::Link(id) => self.link(id),
+            HeaderOption::Icon(id) => self.floating_icon(id),
             HeaderOption::Expand(id) => {
                 let expanded = self.form.expanded(id);
                 let mut region = self.style.element("expand_collapse_region");

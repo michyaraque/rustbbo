@@ -1,6 +1,7 @@
 mod cinematic;
 mod context;
 mod context_menu;
+mod contracts;
 mod definition;
 mod labels;
 mod leaderboard;
@@ -17,6 +18,7 @@ mod visual;
 pub use cinematic::*;
 pub use context::*;
 pub use context_menu::*;
+pub use contracts::*;
 pub use definition::*;
 pub use labels::*;
 pub use leaderboard::*;

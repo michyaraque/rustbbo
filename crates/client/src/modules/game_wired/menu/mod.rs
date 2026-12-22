@@ -19,7 +19,7 @@ mod preview;
 mod secondary;
 mod secondary_draw;
 mod settings;
-mod table;
+pub(super) mod table;
 mod transaction_details;
 mod transactions;
 mod view;

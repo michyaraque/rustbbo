@@ -385,7 +385,7 @@ impl Wired {
                 });
             }
             Hit::Tool(id, tool) => self.message_tool(ctx, id, tool),
-            Hit::Knob(_) | Hit::Embed(_) => {}
+            Hit::Knob(_) | Hit::Embed(_) | Hit::Rule(..) => {}
             Hit::Mode(id) => self.open_mode_menu(ctx, id),
             Hit::Dropdown(id) => self.open_dropdown(ctx, id),
             Hit::Button(id) => {

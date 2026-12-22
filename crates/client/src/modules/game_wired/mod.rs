@@ -1,5 +1,6 @@
 pub mod chests;
 pub mod cinematics;
+pub mod contracts;
 mod controls;
 mod editor;
 pub mod effects;
