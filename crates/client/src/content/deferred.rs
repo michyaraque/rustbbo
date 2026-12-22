@@ -7,7 +7,30 @@ pub struct Deferred {
     pub layouts: &'static [&'static str],
 }
 
+const ROOM_UI_BUNDLE: &str = "room-ui-com";
+
 pub const DEFERRED: &[Deferred] = &[
+    Deferred {
+        bundle: ROOM_UI_BUNDLE,
+        layouts: &[
+            "furni_area_menu",
+            "instant_friend_request",
+            "poll_answer_checkbox_input",
+            "poll_answer_radiobutton_input",
+            "poll_answer_text_input",
+            "poll_cancel_confirm",
+            "poll_offer",
+            "poll_question",
+            "room_queue",
+            "spectator_mode_xml",
+            "ui_help_bubble",
+            "ui_help_modal",
+            "wordquiz_like_xml",
+            "wordquiz_question_xml",
+            "wordquiz_result_xml",
+            "wordquiz_unlike_xml",
+        ],
+    },
     Deferred {
         bundle: HELP_BUNDLE,
         layouts: &[

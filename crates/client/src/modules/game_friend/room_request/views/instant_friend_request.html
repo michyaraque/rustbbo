@@ -1,0 +1,99 @@
+<div theme="classic" id="master_container" class="absolute" params="mouse_dragging_trigger bound_to_parent_rect mouse_dragging_target">
+  <ui-bubble class="overflow-visible bubble1" params="mouse_dragging_trigger use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-icon id="profile_icon" class="skin-21" params="input_event_processor use_parent_graphic_context"/>
+    <ui-region id="profile_region" params="input_event_processor use_parent_graphic_context">
+      <span id="text" class="u-bold wrap" params="use_parent_graphic_context" mouse_wheel_enabled="false" sharpness="80" thickness="-15"/>
+    </ui-region>
+    <ui-region id="decline_button" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <span class="u-regular underline text1" params="use_parent_graphic_context" auto_size="left" mouse_wheel_enabled="false" sharpness="80" thickness="-15">${widget.friendrequest.decline}</span>
+    </ui-region>
+    <ui-container-button id="accept_button" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <ui-icon class="skin-8 icon1" params="use_parent_graphic_context"/>
+      <span class="button-shiny-bold text2" params="use_parent_graphic_context" mouse_wheel_enabled="false" sharpness="80" thickness="-15">${widget.friendrequest.accept}</span>
+    </ui-container-button>
+    <ui-closebutton id="close_button" class="skin-3 fill" params="input_event_processor use_parent_graphic_context"/>
+  </ui-bubble>
+</div>
+
+<style>
+#master_container {
+  width: 197px;
+  height: 83px;
+  background-color: #00000000;
+}
+
+.bubble1 {
+  left: -6px;
+  top: -6px;
+  width: 209px;
+  height: 89px;
+  --color: #fac91900;
+}
+
+#profile_icon {
+  left: 5px;
+  top: 10px;
+  width: 15px;
+  height: 15px;
+}
+
+#profile_region {
+  left: 25px;
+  top: 5px;
+  width: 142px;
+  height: 32px;
+}
+
+#text {
+  width: 142px;
+  height: 32px;
+  color: #ffffff;
+}
+
+#decline_button {
+  left: 8px;
+  top: 46px;
+  width: 152px;
+  height: 16px;
+  min-width: 1px;
+}
+
+.text1 {
+  width: 152px;
+  height: 16px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+#accept_button {
+  left: 99px;
+  top: 42px;
+  width: 90px;
+  height: 24px;
+  min-width: 90px;
+  max-width: 90px;
+}
+
+.icon1 {
+  left: 6px;
+  top: 5px;
+  width: 16px;
+  height: 15px;
+  --color: #00aa0000;
+}
+
+.text2 {
+  left: 23px;
+  top: 3px;
+  width: 65px;
+  height: 16px;
+  font-size: 11px;
+}
+
+#close_button {
+  left: 171px;
+  top: 3px;
+  width: 19px;
+  height: 20px;
+}
+</style>

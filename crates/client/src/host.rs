@@ -66,6 +66,7 @@ pub enum Event {
     HotelViewReady,
     Press { x: f32, y: f32 },
     Click { x: f32, y: f32 },
+    RightClick { x: f32, y: f32 },
     DoubleClick { x: f32, y: f32 },
     Release { x: f32, y: f32 },
     Hover { x: f32, y: f32 },
@@ -107,6 +108,7 @@ pub enum Event {
     Sound(SoundRequest),
     FriendList(FriendListAction),
     AskForFriend { id: i32, name: String },
+    FriendRequestAnswered { id: i32 },
     GroupBadgeImage { code: String },
     Messenger(MessengerAction),
     FriendOnline { id: i32, online: bool },
@@ -176,6 +178,8 @@ pub enum CameraOrigin {
 pub enum FriendListAction {
     Toggle,
     OpenSearch,
+    AcceptRequest(i32),
+    DeclineRequest(i32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -412,6 +416,8 @@ pub struct State {
     pub chooser: crate::scene::chooser_highlight::ChooserHighlight,
     pub wired_effects: crate::wired::effects::WiredEffects,
     pub cinematic: crate::wired::cinematic::Cinematic,
+    pub spectator: crate::session::spectator::Spectator,
+    pub spotlight: crate::widgets::spotlight::Spotlight,
     pub wired_environment: proto::messages::WiredEnvironment,
     pub wired_clicks: crate::wired::clicks::WiredClicks,
     pub wired_style: crate::modules::game_wired::style::StyleKind,
@@ -794,6 +800,10 @@ impl State {
 
     pub fn wired_write(&self) -> bool {
         self.room_owner_or_staff() || self.wired_permissions.can_modify
+    }
+
+    pub fn shows_chat_input(&self) -> bool {
+        self.cinematic.shows_chat_input() && !self.spectator.is_watching()
     }
 
     pub fn clickable(&self, target: Target) -> bool {

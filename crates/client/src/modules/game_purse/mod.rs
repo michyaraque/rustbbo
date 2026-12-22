@@ -14,6 +14,7 @@ use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::club::open_center;
 use crate::session::notification::HelpRequest;
 use crate::session::wallet::{self, DUCKETS, Wallet};
+use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
 const DUCKETS_INFO: &str = "ducket_info";
@@ -249,6 +250,7 @@ impl Module<Client> for Purse {
         window.origin = (Extensions::left(state.screen.width), top);
         window.anchored = true;
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        state.spotlight.offer(Source::Purse, window);
         self.draw_seasonal(ctx, frame);
     }
 }

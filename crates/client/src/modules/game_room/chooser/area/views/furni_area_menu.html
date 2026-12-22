@@ -1,0 +1,48 @@
+<ui-scrollable-itemlist-vertical theme="classic" id="furni_area_menu" class="absolute skin-3" spacing="1">
+  <ui-region id="furni_row" params="input_event_processor use_parent_graphic_context">
+    <div class="container1" params="use_parent_graphic_context">
+      <img id="placeholder" src="placeholder_furni_small_png" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <canvas id="furni_icon" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <span id="furni_name" class="skin-3 u-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" mouse_wheel_enabled="false" overflow_replace="..."/>
+  </ui-region>
+</ui-scrollable-itemlist-vertical>
+
+<style>
+#furni_area_menu {
+  width: 218px;
+  height: 38px;
+}
+
+#furni_row {
+  width: 218px;
+  height: 38px;
+  background-color: #373737eb;
+}
+
+.container1 {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 34px;
+  background-color: #232323ff;
+}
+
+#placeholder {
+  width: 36px;
+  height: 34px;
+}
+
+#furni_icon {
+  width: 36px;
+  height: 34px;
+}
+
+#furni_name {
+  left: 44px;
+  top: 10px;
+  width: 166px;
+  height: 18px;
+  color: #ffffff;
+}
+</style>

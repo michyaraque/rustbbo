@@ -1,0 +1,69 @@
+<div theme="classic" id="spectator_mode_container" class="absolute" params="relative_horizontal_scale_strech relative_vertical_scale_strech">
+  <canvas id="top_left" params="use_parent_graphic_context"/>
+  <canvas id="top_middle" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <canvas id="top_right" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+  <canvas id="middle_left" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+  <canvas id="middle_right" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech"/>
+  <canvas id="bottom_left" params="use_parent_graphic_context relative_vertical_scale_move"/>
+  <canvas id="bottom_middle" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+  <canvas id="bottom_right" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move"/>
+</div>
+
+<style>
+#spectator_mode_container {
+  width: 183px;
+  height: 202px;
+  min-width: 183px;
+  min-height: 202px;
+}
+
+#top_left {
+  width: 91px;
+  height: 91px;
+}
+
+#top_middle {
+  left: 91px;
+  width: 1px;
+  height: 19px;
+}
+
+#top_right {
+  left: 92px;
+  width: 91px;
+  height: 91px;
+}
+
+#middle_left {
+  top: 91px;
+  width: 19px;
+  height: 1px;
+}
+
+#middle_right {
+  left: 164px;
+  top: 91px;
+  width: 19px;
+  height: 1px;
+}
+
+#bottom_left {
+  top: 92px;
+  width: 91px;
+  height: 110px;
+}
+
+#bottom_middle {
+  left: 91px;
+  top: 164px;
+  width: 1px;
+  height: 38px;
+}
+
+#bottom_right {
+  left: 92px;
+  top: 92px;
+  width: 91px;
+  height: 110px;
+}
+</style>

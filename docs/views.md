@@ -24,10 +24,10 @@ error with a message, never a silent guess.
 
 All views of all modules form one library. Windows ported from the reference are instantiated while the client
 content loads (the code asks for the reference layout name, such as `habbo_window_alert_xml`, and the library
-translates it to the view name `window_alert`). Windows only some accounts ever open (the moderation tools) are
-deferred instead: their layouts are listed in `crates/client/src/content/deferred.rs`, so the converter still checks
-them, but they are instantiated with `state.views.root(…)` the first time they are shown and their bundle is only
-downloaded when one of its images is needed. Windows of our own are created with
+translates it to the view name `window_alert`). Windows that are seldom opened (the moderation tools, the polls, the
+room queue) are deferred instead: their layouts are listed in `crates/client/src/content/deferred.rs`, so the converter
+still checks them, but they are instantiated with `state.instantiate(name)` the first time they are shown, and a bundle
+the client has not loaded yet is only downloaded when one of its images is needed. Windows of our own are created with
 `state.views.window(name, ui, texts, text_cache, captions)`; `state.views.root(…)` with the same arguments returns the instantiated root before the first `arrange`, for code that reads the geometry the view declares (lists keep their declared size until they are arranged).
 
 File names are plain snake_case: no brand, no `_xml` suffix (`AvatarEditorFrame` becomes `avatar_editor_frame`,

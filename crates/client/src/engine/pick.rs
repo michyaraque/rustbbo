@@ -69,6 +69,17 @@ impl HitMasks {
         self.pages.iter().flatten().count() * self.words() * 8
     }
 
+    pub fn near(&self, hit: &Hit, px: f32, py: f32, radius: i32) -> bool {
+        let reach = |v: f32, start: f32, size: u16| {
+            let at = (v - start).floor() as i32;
+            (at - radius).max(0)..=(at + radius).min(i32::from(size) - 1)
+        };
+        let xs = reach(px, hit.x, hit.tex.w);
+        self.test(hit, px, py)
+            || reach(py, hit.y, hit.tex.h)
+                .any(|y| xs.clone().any(|x| self.test(hit, hit.x + x as f32, hit.y + y as f32)))
+    }
+
     pub fn test(&self, hit: &Hit, px: f32, py: f32) -> bool {
         let (lx, ly) = ((px - hit.x).floor(), (py - hit.y).floor());
         if lx < 0.0 || ly < 0.0 || lx >= hit.tex.w as f32 || ly >= hit.tex.h as f32 {
@@ -95,6 +106,17 @@ mod tests {
             assert_eq!(masks.opaque(0, x, 1), expected, "{x}");
         }
         assert!(!masks.opaque(0, 0, 0) && !masks.opaque(0, 0, 2));
+    }
+
+    #[test]
+    fn a_pixel_within_the_radius_counts_as_near() {
+        let mut masks = HitMasks::new(16);
+        let rect = TexRect { page: 0, x: 2, y: 3, w: 3, h: 1 };
+        masks.mark(rect, &[0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0]);
+        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
+        assert!(masks.near(&hit, 10.5, 10.5, 0) && !masks.near(&hit, 12.5, 10.5, 1));
+        assert!(masks.near(&hit, 12.5, 10.5, 2) && masks.near(&hit, 7.5, 12.5, 3));
+        assert!(!masks.near(&hit, 7.5, 12.5, 1));
     }
 
     #[test]

@@ -214,6 +214,14 @@ impl FriendList {
                 self.open_with(TabId::Search);
                 ctx.state.focus = Some(Focus::new(NAME, QUERY_FIELD, self.query.text.clone()));
             }
+            FriendListAction::AcceptRequest(id) => {
+                self.accept(ctx, id);
+                self.dirty = true;
+            }
+            FriendListAction::DeclineRequest(id) => {
+                self.decline(ctx, id);
+                self.dirty = true;
+            }
         }
     }
 
@@ -284,17 +292,13 @@ impl FriendList {
             }
             Click::Remove => self.open_remove(ctx),
             Click::Accept(id) => self.accept(ctx, id),
-            Click::Decline(id) => {
-                if let Some(r) = self.requests.get_mut(id) {
-                    r.state = RequestState::Declined;
-                    ctx.send("DeclineFriend", |w| write_decline(w, &[id]));
-                }
-            }
+            Click::Decline(id) => self.decline(ctx, id),
             Click::AcceptAll => self.accept_all(ctx),
             Click::DeclineAll => {
                 ctx.send("DeclineFriend", |w| write_decline(w, &[]));
                 for r in self.requests.list.iter_mut().filter(|r| !matches!(r.state, RequestState::Accepted | RequestState::Declined)) {
                     r.state = RequestState::Declined;
+                    ctx.emit(Event::FriendRequestAnswered { id: r.id });
                 }
             }
             Click::SearchField => ctx.state.focus = Some(Focus::new(NAME, QUERY_FIELD, self.query.text.clone())),
@@ -321,6 +325,14 @@ impl FriendList {
         }
         request.state = RequestState::Accepted;
         ctx.send("AcceptFriend", |w| write_id_list(w, &[id]));
+        ctx.emit(Event::FriendRequestAnswered { id });
+    }
+
+    fn decline(&mut self, ctx: &mut Ctx, id: i32) {
+        let Some(request) = self.requests.get_mut(id) else { return };
+        request.state = RequestState::Declined;
+        ctx.send("DeclineFriend", |w| write_decline(w, &[id]));
+        ctx.emit(Event::FriendRequestAnswered { id });
     }
 
     fn accept_all(&mut self, ctx: &mut Ctx) {
@@ -333,6 +345,7 @@ impl FriendList {
             if let Some(r) = self.requests.get_mut(*id) {
                 r.state = RequestState::Accepted;
             }
+            ctx.emit(Event::FriendRequestAnswered { id: *id });
         }
         ctx.send("AcceptFriend", |w| write_id_list(w, &ids));
     }

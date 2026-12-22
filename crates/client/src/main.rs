@@ -16,6 +16,7 @@ use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
 enum Step {
     Click(f32, f32),
     DoubleClick(f32, f32),
+    RightClick(f32, f32),
     Press(f32, f32),
     Move(f32, f32),
     Release(f32, f32),
@@ -142,6 +143,7 @@ fn options() -> Options {
                 }
             }
             "--double-click" => o.steps.extend(point(args.next()).map(|(x, y)| Step::DoubleClick(x, y))),
+            "--right-click" => o.steps.extend(point(args.next()).map(|(x, y)| Step::RightClick(x, y))),
             "--type" => o.steps.extend(args.next().map(Step::Type)),
             "--key" => o.steps.extend(args.next().as_deref().and_then(script_key)),
             "--press" => o.steps.extend(point(args.next()).map(|(x, y)| Step::Press(x, y))),
@@ -214,6 +216,11 @@ fn snapshot(o: Options) {
                     engine.emit(Event::Click { x, y });
                     engine.emit(Event::DoubleClick { x, y });
                     engine.emit(Event::Release { x, y });
+                }
+                Some(Step::RightClick(x, y)) => {
+                    engine.state.ui.mouse = (x as i32, y as i32);
+                    engine.emit(Event::Hover { x, y });
+                    engine.emit(Event::RightClick { x, y });
                 }
                 Some(Step::Press(x, y)) => {
                     engine.blur(x, y);

@@ -7,6 +7,7 @@ pub mod notification;
 pub mod ownership;
 pub mod pending;
 pub mod social;
+pub mod spectator;
 pub mod unseen;
 pub mod wallet;
 pub mod welcome;

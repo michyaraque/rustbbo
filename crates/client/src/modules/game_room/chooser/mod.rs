@@ -1,3 +1,4 @@
+pub mod area;
 mod entries;
 mod panel;
 mod views;
@@ -17,6 +18,7 @@ const WHEEL_STEP: i32 = 20;
 #[derive(Default)]
 pub struct RoomChooser {
     panels: Vec<Panel>,
+    hovered: Option<Target>,
 }
 
 impl ModuleDef<Client> for RoomChooser {
@@ -48,6 +50,12 @@ fn exists(state: &State, target: Target) -> bool {
 
 fn now(ctx: &Ctx) -> f64 {
     ctx.time() * 1000.0
+}
+
+fn choose(ctx: &mut Ctx, target: Target) {
+    ctx.state.selected = Some(target);
+    ctx.emit(Event::Selected(Some(target)));
+    ctx.state.chooser.chosen = Some(target).filter(|target| !matches!(target, Target::Unit(_)) && exists(ctx.state, *target));
 }
 
 impl RoomChooser {
@@ -87,12 +95,6 @@ impl RoomChooser {
         for kind in [Kind::Users, Kind::Furni] {
             self.close(ctx, kind);
         }
-    }
-
-    fn choose(ctx: &mut Ctx, target: Target) {
-        ctx.state.selected = Some(target);
-        ctx.emit(Event::Selected(Some(target)));
-        ctx.state.chooser.chosen = Some(target).filter(|target| !matches!(target, Target::Unit(_)) && exists(ctx.state, *target));
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -153,14 +155,17 @@ impl Module<Client> for RoomChooser {
                 let ui = &ctx.state.ui;
                 let chosen: Vec<Target> = self.panels.iter_mut().filter_map(|panel| panel.press(ui, x as i32, y as i32)).collect();
                 for target in chosen {
-                    Self::choose(ctx, target);
+                    choose(ctx, target);
                 }
             }
             Event::Release { .. } => self.panels.iter_mut().for_each(|panel| panel.dialog.release()),
             Event::Hover { x, y } => {
                 let ui = &ctx.state.ui;
                 let hovered = self.panels.iter_mut().fold(None, |found, panel| panel.hover(ui, x as i32, y as i32).or(found));
-                ctx.state.chooser.hovered = hovered;
+                if hovered != self.hovered {
+                    self.hovered = hovered;
+                    ctx.state.chooser.hovered = hovered;
+                }
             }
             Event::Wheel { steps, x, y } => {
                 for panel in &mut self.panels {
@@ -180,11 +185,10 @@ impl Module<Client> for RoomChooser {
     }
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        if self.panels.is_empty() {
-            return;
+        if !self.panels.is_empty() {
+            self.refresh(ctx);
+            self.sync_focus(ctx);
         }
-        self.refresh(ctx);
-        self.sync_focus(ctx);
         let gone = |target: &mut Target| !exists(ctx.state, *target);
         let mut chooser = ctx.state.chooser;
         chooser.hovered.take_if(gone);

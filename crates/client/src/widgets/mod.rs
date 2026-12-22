@@ -7,3 +7,4 @@ pub mod counter;
 pub mod input;
 pub mod progress_indicator;
 pub mod separator;
+pub mod spotlight;

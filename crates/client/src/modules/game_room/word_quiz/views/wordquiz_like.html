@@ -1,0 +1,41 @@
+<div theme="classic" class="absolute skin-7 container1">
+  <ui-border id="white" class="skin-2" params="use_parent_graphic_context"/>
+  <ui-border id="colored" class="skin-2" params="use_parent_graphic_context"/>
+  <ui-region id="button_like" title="${quizz.like.button.tooltip}" class="overflow-visible dynamic-brightness-and-shadow-under" params="input_event_processor expand_to_accommodate_children">
+    z
+    <img src="word_quiz_thum_up" class="skin-3 overflow-visible static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </ui-region>
+</div>
+
+<style>
+.container1 {
+  left: -1px;
+  width: 32px;
+  height: 32px;
+}
+
+#white {
+  width: 32px;
+  height: 32px;
+}
+
+#colored {
+  width: 32px;
+  height: 32px;
+  --color: #00784100;
+}
+
+#button_like {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  max-width: 32px;
+}
+
+.static-bitmap1 {
+  left: 5px;
+  top: 5px;
+  width: 22px;
+  height: 22px;
+}
+</style>

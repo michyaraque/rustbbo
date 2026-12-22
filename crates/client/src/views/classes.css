@@ -639,6 +639,10 @@
   --text-style: u_tool_tip;
 }
 
+.ubuntu-condensed-regular {
+  --text-style: ubuntu_condensed_regular;
+}
+
 .ubuntu-condensed-title {
   --text-style: ubuntu_condensed_title;
 }

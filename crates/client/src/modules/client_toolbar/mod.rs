@@ -18,6 +18,7 @@ use crate::engine::extensions::Listing;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::session::unseen::UnseenCategory;
+use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
 const ME_ICON: &str = "icon_me_menu";
@@ -214,6 +215,7 @@ impl Module<Client> for Toolbar {
         painter.paint(&bar.border.root, bar.border.origin);
         let slots = [(ME_ICON, self.head.as_slice())];
         painter.with_bitmaps(&slots).window(&mut bar.bar, &mut state.ui);
+        state.spotlight.offer(Source::Toolbar, &bar.bar);
         if let Some((icon, _, y)) = bounced
             && let Some(node) = bar.bar.node_mut(icon.region())
         {

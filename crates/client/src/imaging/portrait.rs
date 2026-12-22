@@ -45,12 +45,14 @@ pub enum FaceIcon {
     MeMenu,
     FriendBar,
     Notice,
+    AreaMenu,
 }
 
 impl FaceIcon {
     fn portrait(self) -> (Portrait, (i32, i32)) {
         match self {
             FaceIcon::MeMenu => (Portrait { scale: Scale::Large, dir: 3, head_only: false }, (21, 30)),
+            FaceIcon::AreaMenu => (Portrait { scale: Scale::Large, dir: 3, head_only: true }, (21, 30)),
             FaceIcon::FriendBar | FaceIcon::Notice => (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28)),
         }
     }
@@ -60,7 +62,7 @@ impl FaceIcon {
         match self {
             FaceIcon::MeMenu => Clip::Circle { cx: half, cy: half, r: CIRCLE_RADIUS },
             FaceIcon::Notice => Clip::Circle { cx: half, cy: half, r: NOTICE_RADIUS },
-            FaceIcon::FriendBar => Clip::Rect { x: 0.0, y: 0.0, w: ICON_SIZE as f32, h: ICON_SIZE as f32 },
+            FaceIcon::FriendBar | FaceIcon::AreaMenu => Clip::Rect { x: 0.0, y: 0.0, w: ICON_SIZE as f32, h: ICON_SIZE as f32 },
         }
     }
 }

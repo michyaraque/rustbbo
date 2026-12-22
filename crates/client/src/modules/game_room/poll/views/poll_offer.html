@@ -1,0 +1,110 @@
+<ui-window theme="classic" id="poll_offer_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${poll_offer_window}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <ui-region id="header_container" class="skin-3">
+    <img id="preview_image_bg" src="poll_poll_prompt_frank" class="skin-3" tags="bitmap" params="use_parent_graphic_context"/>
+    <ui-itemlist-vertical id="poll_offer_header_wrapper" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="poll_offer_headline" class="skin-3 u-headline-big" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${poll_offer_title}</span>
+    </ui-itemlist-vertical>
+  </ui-region>
+  <ui-border id="poll_offer_border" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-itemlist-vertical id="poll_offer_summary_wrapper" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span id="poll_offer_summary" class="u-regular wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${poll_offer_summary}</span>
+    </ui-itemlist-vertical>
+    <div id="poll_options_container" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_right on_resize_align_bottom reflect_vertical_resize_to_parent">
+      <span id="poll_offer_button_cancel" class="u-regular underline" params="input_event_processor expand_to_accommodate_children" leading="0" mouse_wheel_enabled="false" spacing="0">${cancel}...</span>
+      <span id="poll_offer_button_later" class="u-regular underline" params="input_event_processor expand_to_accommodate_children" leading="0" mouse_wheel_enabled="false" spacing="0">${poll_offer_later}</span>
+      <ui-button-thick id="poll_offer_button_ok" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${ok}</ui-button-thick>
+    </div>
+  </ui-border>
+</ui-window>
+
+<style>
+#poll_offer_frame {
+  width: 382px;
+  height: 250px;
+  --color: #418db0ff;
+}
+
+#header_container {
+  left: -5px;
+  top: 8px;
+  width: 380px;
+  height: 95px;
+  background-color: #0e3f52ff;
+}
+
+#preview_image_bg {
+  left: 10px;
+  top: 7px;
+  width: 80px;
+  height: 80px;
+}
+
+#poll_offer_header_wrapper {
+  left: 110px;
+  top: 25px;
+  width: 250px;
+  height: 60px;
+}
+
+#poll_offer_headline {
+  width: 250px;
+  height: 30px;
+  color: #ffffff;
+}
+
+#poll_offer_border {
+  top: 100px;
+  width: 370px;
+  height: 150px;
+}
+
+#poll_offer_summary_wrapper {
+  left: 8px;
+  top: 10px;
+  width: 355px;
+  height: 50px;
+}
+
+#poll_offer_summary {
+  width: 355px;
+  height: 17px;
+}
+
+#poll_options_container {
+  left: 120px;
+  top: 67px;
+  width: 250px;
+  height: 42px;
+  --color: #0a9bc500;
+}
+
+#poll_offer_button_cancel {
+  left: 1px;
+  top: 20px;
+  width: 74px;
+  height: 17px;
+  min-width: 74px;
+  max-width: 74px;
+  color: #333333;
+}
+
+#poll_offer_button_later {
+  left: 75px;
+  top: 20px;
+  width: 74px;
+  height: 17px;
+  min-width: 74px;
+  max-width: 74px;
+  --color: #66666600;
+  color: #333333;
+}
+
+#poll_offer_button_ok {
+  left: 166px;
+  width: 80px;
+  height: 40px;
+  min-width: 80px;
+  max-width: 80px;
+  --color: #00aa0000;
+}
+</style>

@@ -8,6 +8,7 @@ use ui::window::Window;
 
 use self::styles::{Cells, Pick, StyleSelector, Viewer};
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
+use crate::widgets::spotlight::Source;
 
 pub(crate) const NAME: &str = "client_hud";
 const STATUS_COLOR: u32 = 0xFFFFFF;
@@ -252,7 +253,7 @@ impl Hud {
 impl Module<Client> for Hud {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::Click { .. } if !ctx.state.cinematic.shows_chat_input() => {}
+            Event::Click { .. } if !ctx.state.shows_chat_input() => {}
             Event::Click { x, y } if ctx.state.room.is_some() => self.click(ctx, x as i32, y as i32),
             Event::Hover { x, y } => {
                 if let Some(selector) = self.selector.as_mut().filter(|s| s.open) {
@@ -291,7 +292,7 @@ impl Module<Client> for Hud {
         if self.chat_input.is_none() {
             self.build(ctx);
         }
-        if !ctx.state.cinematic.shows_chat_input() {
+        if !ctx.state.shows_chat_input() {
             ctx.state.input.clone_from(&self.draft);
             self.focused = false;
             self.selector = None;
@@ -360,6 +361,7 @@ impl Module<Client> for Hud {
             .paint(&window.root, origin);
         state.hud.chat_extra = window.rect_of(habbicons::BUTTON);
         state.hud.chat_top = Some(origin.1 + INPUT_TOP);
+        state.spotlight.offer_with_button(Source::ChatInput, window, Some(INPUT));
         let anchor = window.rect_of(STYLES_REGION);
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {
             selector.place(anchor);

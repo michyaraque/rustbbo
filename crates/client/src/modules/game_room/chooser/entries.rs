@@ -5,6 +5,7 @@ use proto::messages::UnitKind;
 
 use crate::engine::pick::Target;
 use crate::host::State;
+use crate::modules::game_furni::Furni;
 use crate::session::ownership::Ownership;
 use crate::windows::table::{Cell, TableRow};
 
@@ -136,10 +137,21 @@ fn wall_name(gamedata: &Gamedata, class: &str, type_id: i32) -> String {
     name.filter(|name| !name.is_empty()).unwrap_or_else(|| base_class(class).to_string())
 }
 
+fn floor_name(gamedata: &Gamedata, furni: &Furni) -> String {
+    gamedata.furnidata.floor(furni.object.type_id).map_or_else(|| furni.class.to_string(), |kind| kind.name.to_string())
+}
+
+pub fn name(state: &State, gamedata: &Gamedata, target: Target) -> Option<String> {
+    match target {
+        Target::Unit(index) => state.units.get(index).map(|unit| unit.info.name.clone()),
+        Target::Furni(id) => state.furni.floor.get(&id).map(|furni| floor_name(gamedata, furni)),
+        Target::WallItem(id) => state.furni.wall.get(&id).map(|item| wall_name(gamedata, &item.class, item.type_id)),
+    }
+}
+
 fn furni(state: &State, gamedata: &Gamedata) -> Vec<Entry> {
     let floor = state.furni.floor.iter().map(|(&id, furni)| {
-        let name = gamedata.furnidata.floor(furni.object.type_id).map_or_else(|| furni.class.to_string(), |kind| kind.name.to_string());
-        Entry::furni(Target::Furni(id), id, name, &furni.object.owner_name)
+        Entry::furni(Target::Furni(id), id, floor_name(gamedata, furni), &furni.object.owner_name)
     });
     let wall = state.furni.wall.iter().map(|(&id, item)| {
         Entry::furni(Target::WallItem(id), id, wall_name(gamedata, &item.class, item.type_id), &item.owner_name)

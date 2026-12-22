@@ -573,6 +573,7 @@ impl Module<Client> for AvatarMenu {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
             "GetGuestRoomResult" => self.remember(ctx, r),
+            "Users" if ctx.state.spectator.is_watching() => {}
             "Users" => {
                 if let Ok(units) = parse_units(r) {
                     let now = ctx.time() * 1000.0;
@@ -600,6 +601,9 @@ impl Module<Client> for AvatarMenu {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        if ctx.state.spectator.is_watching() && !matches!(event, Event::RoomEntered { .. }) {
+            return;
+        }
         match *event {
             Event::Selected(Some(Target::Unit(index))) => {
                 self.pet_armed = true;

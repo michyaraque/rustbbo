@@ -189,6 +189,13 @@ impl LayoutSource for ViewLayouts<'_> {
     }
 }
 
+impl crate::host::State {
+    pub fn instantiate(&mut self, view: &str) -> Option<Node> {
+        let boot = self.boot.as_ref()?;
+        self.views.root(view, &boot.content.ui, &boot.gamedata.texts, &mut self.text, &[])
+    }
+}
+
 impl Views {
     pub fn new(library: Library) -> Self {
         Self { library: Arc::new(library), ..Self::default() }

@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1369 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 232 015 |
+| files | 6411 | 1399 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 235 333 |
 | largest file | | 1246 lines; 39 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -19,17 +19,17 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **68.3%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **69.4%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 444 | 653 | 68.0 |
-| outgoing messages sent | 437 | 636 | 68.7 |
-| protocol (overall) | 881 | 1289 | 68.3 |
-| interfaces (window layouts the reference uses, ported as views) | 394 | 624 | 63.1 |
-| roadmap items checked (only what has been planned so far) | 157 | 202 | 77.7 |
+| incoming messages handled | 453 | 653 | 69.4 |
+| outgoing messages sent | 441 | 636 | 69.3 |
+| protocol (overall) | 894 | 1289 | 69.4 |
+| interfaces (window layouts the reference uses, ported as views) | 410 | 624 | 65.7 |
+| roadmap items checked (only what has been planned so far) | 163 | 208 | 78.4 |
 | mapping rows (section 2) | 24 done, 23 partial, 1 missing | 48 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -52,7 +52,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 7 | 9 | 77.8 |
 | quest-engine-com | 18 | 24 | 75.0 |
-| room-ui-com | 99 | 158 | 62.7 |
+| room-ui-com | 115 | 158 | 72.8 |
 | toolbar-com | 16 | 32 | 50.0 |
 | user-defined-room-events-com | 31 | 38 | 81.6 |
 | window-manager-com | 16 | 34 | 47.1 |
@@ -191,7 +191,13 @@ Phase D, the rest of the hotel
 - [x] sound manager and trax
 - [x] wired configuration window (core element types)
 - [x] notifications, help (call for help), moderation tool
-- [ ] spectator mode (YouAreSpectator, YouAreNotSpectator, spectator_mode frame, hidden widgets)
+- [x] spectator mode (YouAreSpectator, YouAreNotSpectator, spectator_mode frame, hidden chat input, avatar menus, name tags and friend request cards, no walking or avatar rotation; game_room::spectator, session::spectator)
+- [x] room polls (game_room::poll: PollOffer, PollContents, PollError, PollStart, PollReject, PollAnswer, NPS follow-ups)
+- [x] word quiz (game_room::word_quiz: Question, QuestionAnswered, QuestionFinished, votes over the avatars)
+- [x] room queue (game_room::queue: RoomQueueStatus; the change queue button is hidden in the reference layout, so ChangeQueue is never sent)
+- [x] UI help bubbles (game_room::help_bubble, widgets::spotlight: helpBubble/add and helpBubble/remove links, NewUserExperienceScriptProceed)
+- [ ] help bubbles, to be decided by the user (not an approved deviation yet): they point at the named friend bar, me menu, purse, room tools and chat elements, while in the reference BottomBarLeft.geIcon resolves every name that is not a toolbar icon to an unnamed hidden image
+- [x] instant friend requests over avatars (game_friend::room_request)
 
 Phase E, consolidation
 - [ ] split the files over 600 lines: game_group::info, game_wired::menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend::list (mod, view), game_avatar::editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow
@@ -297,7 +303,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] wired scene window: rests above the chat input when the bar moves up in narrow windows, while the reference covers it (approved deviation)
 - [x] play test mode (`RoomSession.playTestMode`): the controller level counts as 0 everywhere it is read (`State::controller_level`), nothing is moved, rotated or picked up from the buttons or the Ctrl, Shift and Alt clicks (`modifyRoomObject`), only furni everybody may use change state (`changeRoomObjectState`), and the furni, pet and rentable bot infostands hide their buttons; a room with free furni movements (ConfigurationItemStates) lifts the block
 - [x] room downloads: 16 at a time over kept connections instead of 4, only passing failures (timeouts, 408, 425, 429 and server errors) are repeated so a file that does not exist costs one request, and the textures that arrive together are spread over the frames (6 ms each); 300 furni nobody had downloaded: from 1.58 s in 0.8.0 and 1.28 s in 0.9.0 to 0.41 s
-- [x] `:chooser` and `:furni` (game_room::chooser: UsersView and ChooserFurniView over the shared table of windows::table, live search, user type and owner menus, sizable; a row picks its user or furni, the hovered row colours it in the room and the chosen furni stays lighter as FurniChooserWidget, scene::chooser_highlight; closed when the room disables the chooser); not ported: the menu of overlapping furni (FurniAreaMenu)
+- [x] `:chooser` and `:furni` (game_room::chooser: UsersView and ChooserFurniView over the shared table of windows::table, live search, user type and owner menus, sizable; a row picks its user or furni, the hovered row colours it in the room and the chosen furni stays lighter as FurniChooserWidget, scene::chooser_highlight; closed when the room disables the chooser); the menu of overlapping furni and users on right click (FurniAreaMenu, game_room::chooser::area: 0.2 of the room scale as tolerance, up to 8 rows, icons centred and cropped at 36x34 by the integer zoom rule, hover highlight, overlapping.furni.selector.* settings); room_loading_bar and new_user_help are never opened by the reference
 - [x] coloured pets can be clicked: every image keeps its opaque pixels for the pointer, not only those up to 200 px
 - [x] login links (approved deviation, asked by the user): `Intercept deeplink` in the corner of the login screen makes the client the program of `habbo://hab?server=…&token=…` (platform::deeplink: the user's registry on Windows, a desktop entry with xdg-mime on Linux, a small opener app with launch services on macOS, nothing in the browser), remembering the program that had them to give them back; a link reaches the login screen already open through a local mailbox with a secret, which types the code and enters, or starts the client with it; tried on Windows and Linux, on macOS only compiled
 - [x] browser version: `crates/platform` holds what differs per platform (HTTP, cache, files, tasks, clock), client::shell the native and browser entry points and `crates/web` the page; `python tools/web.py build` and `serve` make and serve it and the `pages` workflow, started by hand, deploys it; the page needs a gamedata copy other sites may read, none is set yet; no chat translation there

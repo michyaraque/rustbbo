@@ -40,6 +40,7 @@ mod room;
 mod room_ads;
 mod room_selectors;
 mod room_settings;
+mod room_widgets;
 mod server;
 mod special;
 mod stickies;
@@ -127,6 +128,7 @@ impl Module<Client> for Demo {
             room = room.with_garden(furnidata);
         }
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
+        room.spectator = boot.gamedata.variables.get(room_widgets::SPECTATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();

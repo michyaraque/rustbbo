@@ -1,0 +1,43 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${room.queue.title}" margin_bottom="5" margin_left="6" margin_right="6" margin_top="25">
+  <span id="info_text" class="u-bold wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Your position in the queue: 5</span>
+  <span id="spectator_info" class="wrap" params="use_parent_graphic_context" hidden antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${room.queue.spectator.info}</span>
+  <button id="cancel_button" class="skin-3" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${room.queue.button.exit}</button>
+  <button id="change_button" class="skin-3" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${room.queue.spectatormode}</button>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 47px;
+  top: 33px;
+  width: 229px;
+  height: 118px;
+  --color: #418db0ff;
+}
+
+#info_text {
+  top: 21px;
+  width: 217px;
+  height: 17px;
+}
+
+#spectator_info {
+  left: 21px;
+  top: 68px;
+  width: 266px;
+  height: 29px;
+}
+
+#cancel_button {
+  left: 31px;
+  top: 50px;
+  width: 154px;
+  height: 27px;
+}
+
+#change_button {
+  left: 67px;
+  top: 140px;
+  width: 178px;
+  height: 26px;
+}
+</style>

@@ -1,0 +1,95 @@
+<div theme="classic" class="absolute skin-7 container1" params="resize_to_accommodate_children">
+  <ui-border id="window_bg" class="skin-2" params="resize_to_accommodate_children use_parent_graphic_context reflect_horizontal_resize_to_parent">
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="20">
+      <ui-region class="overflow-visible dynamic-brightness-and-shadow-under region1" params="input_event_processor expand_to_accommodate_children">
+        <ui-border class="skin-2 overflow-visible border1" params="use_parent_graphic_context"/>
+        <label id="lbl_dislike_count" class="skin-3 u-headline-small label" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context">0</label>
+      </ui-region>
+      <span id="quiz_topic" class="skin-3 ubuntu-condensed-regular wrap" params="relative_horizontal_scale_center relative_vertical_scale_center resize_to_accommodate_children on_resize_align_center use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" max_lines="2" mouse_wheel_enabled="false" multiline="true" spacing="0">topic</span>
+      <ui-region class="overflow-visible dynamic-brightness-and-shadow-under region2" params="input_event_processor expand_to_accommodate_children">
+        <ui-border class="skin-2 overflow-visible border2" params="use_parent_graphic_context"/>
+        <label id="lbl_like_count" class="skin-3 u-headline-small label" params="resize_to_accommodate_children on_resize_align_center use_parent_graphic_context">0</label>
+      </ui-region>
+    </ui-itemlist-horizontal>
+  </ui-border>
+</div>
+
+<style>
+.label {
+  color: #ffffff;
+}
+
+.container1 {
+  left: -1px;
+  width: 200px;
+  height: 63px;
+}
+
+#window_bg {
+  width: 200px;
+  height: 63px;
+  --color: #00000000;
+  opacity: 0.8;
+}
+
+.itemlist-horizontal1 {
+  left: 8px;
+  width: 192px;
+  height: 63px;
+  max-width: 772px;
+}
+
+.region1 {
+  top: 6px;
+  width: 32px;
+  height: 32px;
+  --color: #00000000;
+}
+
+.border1 {
+  width: 32px;
+  height: 32px;
+  --color: #b32e2200;
+}
+
+#lbl_dislike_count {
+  left: 9px;
+  top: 7px;
+  width: 12px;
+  height: 19px;
+  max-width: 130px;
+}
+
+#quiz_topic {
+  left: 56px;
+  top: 3px;
+  width: 80px;
+  height: 30px;
+  min-width: 10px;
+  max-width: 660px;
+  max-height: 58px;
+  font-size: 24px;
+}
+
+.region2 {
+  left: 152px;
+  top: 6px;
+  width: 40px;
+  height: 34px;
+  --color: #49474200;
+}
+
+.border2 {
+  width: 32px;
+  height: 32px;
+  --color: #11784300;
+}
+
+#lbl_like_count {
+  left: 9px;
+  top: 7px;
+  width: 12px;
+  height: 19px;
+  max-width: 130px;
+}
+</style>

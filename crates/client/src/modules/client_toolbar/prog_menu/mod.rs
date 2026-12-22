@@ -6,6 +6,7 @@ use ui::window::{Context, Window};
 use super::submenu::{self, highlight};
 use crate::host::{Client, Ctx, Event, Frame, ProgressionItem, ToolbarIcon};
 use crate::session::pending::TrackRewards;
+use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
 const HIDE_QUESTS: &str = "toolbar.hide.quests";
@@ -147,6 +148,7 @@ impl Module<Client> for ProgMenu {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.visible |= ctx.state.spotlight.opens(ProgressionItem::ALL.map(ProgressionItem::name));
         if !self.visible {
             return;
         }
@@ -158,6 +160,7 @@ impl Module<Client> for ProgMenu {
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };
         submenu::place(window, state.screen.height as i32);
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        state.spotlight.offer(Source::ProgressionMenu, window);
     }
 }
 

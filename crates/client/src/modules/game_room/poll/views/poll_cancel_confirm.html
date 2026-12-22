@@ -1,0 +1,50 @@
+<ui-window theme="classic" id="poll_confirm_cancel_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${poll_cancel_confirm_title}" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <span class="text1" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${poll_cancel_confirm_short}</span>
+  <span class="wrap text2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${poll_cancel_confirm_long}</span>
+  <div class="container1" params="relative_horizontal_scale_center use_parent_graphic_context relative_vertical_scale_move">
+    <button id="poll_cancel_confirm_button_cancel" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${cancel}</button>
+    <ui-button-thick id="poll_cancel_confirm_button_ok" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${ok}</ui-button-thick>
+  </div>
+</ui-window>
+
+<style>
+#poll_confirm_cancel_frame {
+  width: 221px;
+  height: 153px;
+  --color: #418db000;
+}
+
+.text1 {
+  left: 5px;
+  top: 13px;
+  width: 198px;
+  height: 13px;
+  font-family: Volter Bold;
+}
+
+.text2 {
+  left: 5px;
+  top: 32px;
+  width: 199px;
+  height: 13px;
+}
+
+.container1 {
+  left: 4px;
+  top: 94px;
+  width: 201px;
+  height: 22px;
+}
+
+#poll_cancel_confirm_button_cancel {
+  left: 48px;
+  width: 51px;
+  height: 22px;
+}
+
+#poll_cancel_confirm_button_ok {
+  left: 121px;
+  width: 33px;
+  height: 22px;
+}
+</style>

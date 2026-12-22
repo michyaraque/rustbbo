@@ -7,6 +7,7 @@ use ui::window::{Context, Window};
 use super::submenu::{self, highlight};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::session::notification::HelpRequest;
+use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
 const HIDDEN: [&str; 4] = [GUIDE, "minimail", "collectibles", "talents"];
@@ -104,6 +105,7 @@ impl Module<Client> for MeMenu {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        self.visible |= ctx.state.spotlight.opens(ITEMS);
         if !self.visible {
             return;
         }
@@ -122,5 +124,6 @@ impl Module<Client> for MeMenu {
         let Some(boot) = state.boot.as_ref() else { return };
         submenu::place(window, state.screen.height as i32);
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
+        state.spotlight.offer(Source::MeMenu, window);
     }
 }

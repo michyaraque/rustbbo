@@ -4,12 +4,17 @@ pub mod click;
 pub mod color;
 pub mod doorbell;
 pub mod event;
+pub mod help_bubble;
 mod planes;
+pub mod poll;
+pub mod queue;
 pub mod settings;
+pub mod spectator;
 mod state;
 #[cfg(test)]
 mod tests;
 pub mod tools;
+pub mod word_quiz;
 mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};

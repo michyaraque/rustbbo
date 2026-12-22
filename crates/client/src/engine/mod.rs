@@ -86,6 +86,8 @@ impl Engine {
             furni_filters: Default::default(),
             holder_highlights: Default::default(),
             chooser: Default::default(),
+            spectator: Default::default(),
+            spotlight: Default::default(),
             cinematic: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),
@@ -171,6 +173,7 @@ impl Engine {
         let aimed = match event {
             Event::Press { x, y }
             | Event::Click { x, y }
+            | Event::RightClick { x, y }
             | Event::DoubleClick { x, y }
             | Event::Release { x, y }
             | Event::Hover { x, y }
@@ -239,7 +242,7 @@ impl Engine {
             Action::Cancel => self.cancel(),
             Action::Submit => match self.state.focus.clone() {
                 Some(focus) => self.emit(Event::Submit { focus }),
-                None if self.state.chat_block.blocked() || !self.state.cinematic.shows_chat_input() => {}
+                None if self.state.chat_block.blocked() || !self.state.shows_chat_input() => {}
                 None => {
                     let line = std::mem::take(&mut self.state.input);
                     let shift = self.state.modifiers.shift;

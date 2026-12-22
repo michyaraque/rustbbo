@@ -34,6 +34,7 @@ use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_ads;
 use super::room_settings::{self, DemoRoomSettings};
+use super::room_widgets::{self, DemoRoomWidgets};
 use super::stickies::{self, DemoStickies};
 use super::trading::DemoTrading;
 use super::wired_link::DemoWiredLink;
@@ -119,6 +120,7 @@ async fn serve(
     let mut messenger = DemoMessenger::default();
     let mut moderation = DemoModeration::default();
     let mut room_settings = DemoRoomSettings::default();
+    let mut room_widgets = DemoRoomWidgets::default();
     let mut clothing = DemoClothing::default();
     let mut habbicons = DemoHabbicons::default();
     let mut avatar_actions = DemoAvatarActions::default();
@@ -213,6 +215,7 @@ async fn serve(
                 name if super::presents::HANDLED.contains(&name) => presents.handle(&mut out, &mut room, name, &mut r)?,
                 name if super::furni_dialogs::HANDLED.contains(&name) => dialogs.handle(&mut out, &mut room, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
+                name if room_widgets::HANDLED.contains(&name) => room_widgets.handle(&mut out, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
@@ -332,6 +335,9 @@ async fn serve(
                         }
                         navigator::Entry::Enter => {}
                     }
+                    if room.spectator {
+                        room_widgets::spectate(&mut out)?;
+                    }
                     room.enter(&mut out)?;
                     avatar_actions.enter(&mut out)?;
                     variable_fx.enter(&mut out)?;
@@ -430,7 +436,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !room_widgets.command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

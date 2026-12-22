@@ -538,6 +538,9 @@ impl Module<Client> for Avatars {
             }
             Event::Press { x, y } if ctx.state.modifiers.none() && !ctx.state.over_ui(x, y) => {
                 self.rotation = None;
+                if ctx.state.spectator.is_watching() {
+                    return;
+                }
                 let own = own_unit(ctx.state);
                 let picked = crate::modules::game_room::picked_at(ctx.state, x, y);
                 if let (Some(index), Some(Target::Unit(hit))) = (own, picked)

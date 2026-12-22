@@ -12,6 +12,7 @@ use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
 use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
 use crate::widgets::counter;
+use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
 const ALL_FRIENDS: &str = "icon_all_friends";
@@ -293,5 +294,6 @@ impl Module<Client> for FriendBarModule {
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&mut bar.window, &mut state.ui);
+        state.spotlight.offer(Source::FriendBar, &bar.window);
     }
 }

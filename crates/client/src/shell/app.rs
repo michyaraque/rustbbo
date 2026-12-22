@@ -382,6 +382,10 @@ impl ApplicationHandler for App {
                     }
                     self.engine.emit(Event::Release { x, y });
                 }
+                (MouseButton::Right, ElementState::Released) => {
+                    let (x, y) = self.cursor;
+                    self.engine.emit(Event::RightClick { x, y });
+                }
                 _ => {}
             },
             WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Released, .. }, .. } => {

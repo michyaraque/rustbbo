@@ -14,6 +14,7 @@ use self::share::{EnteredRoom, ShareWindow};
 use self::visits::RoomVisits;
 use crate::host::{CameraOrigin, Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
 use crate::modules::game_settings::UiFlag;
+use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
 const LEFT: i32 = -5;
@@ -353,6 +354,7 @@ impl Module<Client> for RoomTools {
         let toolbar_top = window.origin.1 + window.root.rect.y;
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         painter.paint(&window.root, window.origin);
+        state.spotlight.offer(Source::RoomTools, window);
         if let Some(list) = self.list.as_mut() {
             list.place(state.hud.room_tools_right, toolbar_top);
             painter.window(&mut list.window, &mut state.ui);

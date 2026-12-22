@@ -7,3 +7,4 @@ pub mod placement;
 pub mod preview;
 pub mod room_tint;
 pub mod stacked_additions;
+pub mod unit_rect;
