@@ -10,7 +10,7 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
 | files | 6411 | 2025 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 298 259 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 298 458 |
 | largest file | | 1327 lines; 10 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 577 | 636 | 90.7 |
 | protocol (overall) | 1177 | 1289 | 91.3 |
 | interfaces (window layouts the reference uses, ported as views) | 559 | 646 | 86.5 |
-| roadmap items checked (only what has been planned so far) | 253 | 268 | 94.4 |
+| roadmap items checked (only what has been planned so far) | 255 | 270 | 94.4 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -266,6 +266,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: atlas occupancy measured with the bench (4 to 5 pages, 42 to 52 % used in the demo room; not measured on a real hotel)
 - [x] a visible window that gets no images recovers: its surface is configured again after 2 s and created again after 6 s or when it is lost (shell::recovery); every stop of the main thread over 1 s is written with its stage to `stalls.log` in the cache folder (platform::watchdog), and so is a server that sends nothing for 30 s
 - [ ] ClientFocusLost and ClientFocusGained are not sent unless `client.tells.focus=true` (deviation, under test): with them a crowded room stopped after coming back from another window; the reference sends both, the cause is not proved
+- [x] code of release 147 compared with 145: pet menus wait for WiredClickUserResponse in rooms with the user clicks user wired, leaving the room with the wired safety reminder open pauses it for 60 s and the opt out dialog stays open; the focus messages did not change; the title of the group homeroom panel is sized and centred like the reference
 - [x] clicks follow MouseEventProcessor: a click needs the press and the release on the same element (ui::desktop::Frame::completes_click), dragging a window is not a click, a furni dragged out of the inventory or the shop stays on the cursor until the room is clicked, and only a press that pans the room swallows its click, so decorating and selecting an area end where the mouse is released
 - [x] performance pass of 2026-12-22: headless bench (`bench` bin of client, `docs/migration/benchmarks.md`), window trees fingerprinted and sized only after a change, sprites off screen left out, partial quad uploads, additive sprites batched with the normal ones, parallel loading
 - [ ] performance: compose the avatars of a crowded room across frames or from a cache of poses (about 1 ms per server tick with 100)

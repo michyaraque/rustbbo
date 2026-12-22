@@ -74,6 +74,9 @@ impl Groups {
         let code = self.room.group.as_ref().map(|g| g.badge_code.clone());
         let badge = code.and_then(|c| self.images.asset(ctx, &c));
         self.room.refresh(&boot.content.ui.groups, badge.as_deref());
+        if let Some(window) = self.room.window.as_mut() {
+            crate::windows::autosize(window, &boot.content.ui, &mut ctx.state.text);
+        }
     }
 
     pub(super) fn close_details(&mut self) {

@@ -2,8 +2,8 @@ use assets::gamedata::Variables;
 use ui::skin::State;
 use ui::window::Window;
 
-use crate::content::localization::Params;
 use crate::content::UiContent;
+use crate::content::localization::Params;
 use crate::engine::text::TextCache;
 
 const NOTE_GAP: i32 = 10;
@@ -12,6 +12,27 @@ const CANCEL_GAP: i32 = 6;
 const ACKNOWLEDGE: &str = "acknowledge";
 const CANCEL: &str = "cancel";
 const OPT_OUT_SECONDS: f32 = 5.0;
+const PAUSE_SECONDS: f64 = 60.0;
+
+#[derive(Debug, Default)]
+pub struct Reminder {
+    acknowledged: bool,
+    paused_until: f64,
+}
+
+impl Reminder {
+    pub fn is_due(&self, now: f64) -> bool {
+        !self.acknowledged && now >= self.paused_until
+    }
+
+    pub fn acknowledge(&mut self) {
+        self.acknowledged = true;
+    }
+
+    pub fn pause(&mut self, now: f64) {
+        self.paused_until = now + PAUSE_SECONDS;
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WarningKind {
@@ -104,5 +125,21 @@ impl SafetyWarning {
             CANCEL if self.kind == WarningKind::OptOut => Some(WarningClick::Cancelled),
             _ => None,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leaving_the_room_with_the_reminder_open_pauses_it_for_a_minute() {
+        let mut reminder = Reminder::default();
+        assert!(reminder.is_due(0.0));
+        reminder.pause(100.0);
+        assert!(!reminder.is_due(159.9));
+        assert!(reminder.is_due(160.0));
+        reminder.acknowledge();
+        assert!(!reminder.is_due(1_000.0));
     }
 }

@@ -14,7 +14,7 @@ impl AvatarMenu {
         }
     }
 
-    fn wired_index(&self) -> Option<i32> {
+    pub(super) fn wired_index(&self) -> Option<i32> {
         self.wired.as_ref().and_then(|w| w.index)
     }
 
@@ -29,12 +29,15 @@ impl AvatarMenu {
         }
         if self.wired_index() == Some(index) {
             self.hide_wired();
-            self.deferred = Some(index);
+            self.wait = wired::Wait::on(index);
         }
-        if self.deferred != Some(index) {
-            return;
+        if let Some(response) = self.wait.answered(response.clone()) {
+            self.answer(ctx, &response);
         }
-        self.deferred = None;
+    }
+
+    pub(super) fn answer(&mut self, ctx: &mut Ctx, response: &WiredClickUserResponse) {
+        let index = response.index;
         if response.menu.is_empty() {
             if response.open_menu {
                 self.open(ctx, index);
@@ -48,13 +51,14 @@ impl AvatarMenu {
         self.name_tag = None;
         let normal = response.open_menu && self.kind != Kind::Bot && (self.kind != Kind::RentableBot || self.has_visible_buttons());
         let name = ctx.state.units.get(index).map(|u| u.info.name.clone()).unwrap_or_default();
+        let clearance = self.clearance();
         self.window = None;
         self.unit = None;
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };
         let caption = normal.then(|| boot.gamedata.texts.get(wired::NORMAL_KEY).unwrap_or_default());
         let menu = self.wired.get_or_insert_with(|| wired::WiredAvatarMenu::new(&boot.content.ui));
-        menu.show(&boot.content.ui, &mut state.text, index, &name, &response.menu, caption.as_deref());
+        menu.show(&boot.content.ui, &mut state.text, wired::Subject { index, name: &name, clearance }, &response.menu, caption.as_deref());
     }
 
     pub(super) fn click_wired(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {

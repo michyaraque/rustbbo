@@ -22,7 +22,7 @@ use self::cutscene::{Click as CutsceneClick, Cutscene, Room};
 use self::dialog::Dialog;
 use self::inputs::{Pending, hides_on_local_result, resolves_locally};
 use self::keyboard::{Click as KeyboardClick, Keyboard};
-use self::safety::{SafetyWarning, WarningClick, WarningKind};
+use self::safety::{Reminder, SafetyWarning, WarningClick, WarningKind};
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Focus, Frame, OptOut};
 use crate::modules::game_settings::UiFlag;
@@ -95,7 +95,7 @@ pub struct WiredDialogs {
     order: Vec<i32>,
     requests: i32,
     warning: Option<SafetyWarning>,
-    acknowledged: bool,
+    reminder: Reminder,
     drag: Option<(i32, (i32, i32))>,
     room: Room,
     configuration: Configuration,
@@ -113,7 +113,7 @@ impl ModuleDef<Client> for WiredDialogs {
 
 impl WiredDialogs {
     fn warn(&mut self, ctx: &mut Ctx) {
-        if !self.acknowledged && self.warning.is_none() && !ctx.state.preferences.has_flag(UiFlag::WiredWarningIgnored) {
+        if self.reminder.is_due(ctx.time()) && self.warning.is_none() && !ctx.state.preferences.has_flag(UiFlag::WiredWarningIgnored) {
             self.open_warning(ctx, WarningKind::Reminder);
         }
     }
@@ -128,7 +128,7 @@ impl WiredDialogs {
         let Some(warning) = self.warning.as_ref() else { return };
         let Some(click) = warning.window.hit(x, y).and_then(|path| warning.clicked(&path)) else { return };
         match (warning.kind, click) {
-            (WarningKind::Reminder, _) => self.acknowledged = true,
+            (WarningKind::Reminder, _) => self.reminder.acknowledge(),
             (WarningKind::OptOut, WarningClick::Accepted) => ctx.emit(Event::WiredWarningOptOut(OptOut::Accepted)),
             (WarningKind::OptOut, WarningClick::Cancelled) => {}
         }
@@ -196,10 +196,12 @@ impl WiredDialogs {
         }
     }
 
-    fn clear(&mut self) {
+    fn clear(&mut self, now: f64) {
         self.views.clear();
         self.order.clear();
-        self.warning = None;
+        if self.warning.take_if(|w| w.kind == WarningKind::Reminder).is_some() {
+            self.reminder.pause(now);
+        }
         self.drag = None;
     }
 
@@ -464,7 +466,7 @@ impl Module<Client> for WiredDialogs {
                 }
             }
             Event::RoomLeft => {
-                self.clear();
+                self.clear(ctx.time());
                 self.configuration.clear(ctx);
             }
             _ => {}

@@ -61,7 +61,7 @@ pub struct AvatarMenu {
     anchors: [Anchor; 2],
     mouse_over: bool,
     settings: Option<RoomSettings>,
-    deferred: Option<i32>,
+    wait: wired::Wait,
     bot_commands: AHashMap<i32, Vec<BotSkill>>,
     minimized_own_menu: bool,
     sign_icons: [Option<render::Quad>; SIGN_ICONS.len()],
@@ -93,28 +93,40 @@ impl ModuleDef<Client> for AvatarMenu {
 
 impl AvatarMenu {
     fn select(&mut self, ctx: &mut Ctx, index: i32) {
-        self.deferred = None;
+        self.wait = wired::Wait::default();
         self.hide_wired();
-        let waits = ctx.state.wired_environment.has_click_user_wired
-            && ctx.state.units.get(index).is_some_and(|u| matches!(u.info.kind, UnitKind::User | UnitKind::RentableBot | UnitKind::Bot));
-        if !waits {
+        if ctx.state.units.get(index).is_some_and(|u| u.info.kind != UnitKind::Pet) {
+            self.open_or_wait(ctx, index);
+        }
+    }
+
+    fn open_or_wait(&mut self, ctx: &mut Ctx, index: i32) {
+        if !ctx.state.wired_environment.has_click_user_wired {
             return self.open(ctx, index);
         }
         self.window = None;
         self.unit = None;
-        self.deferred = Some(index);
+        self.name_tag = None;
+        if let Some(response) = self.wait.start(index) {
+            self.answer(ctx, &response);
+        }
     }
 
+    fn clearance(&self) -> i32 {
+        if matches!(self.kind, Kind::Pet | Kind::OwnPet) { name::PET_OFFSET } else { AVATAR_OFFSET }
+    }
     fn open(&mut self, ctx: &mut Ctx, index: i32) {
         let own = ctx.state.me.as_ref().map(|m| m.id);
-        let Some(unit) = ctx.state.units.get(index) else { return };
-        if unit.info.kind == UnitKind::Pet {
+        if ctx.state.units.get(index).is_none() {
             return;
         }
         if ctx.state.is_playing_game() {
             return self.close(ctx);
         }
         let Some(unit) = ctx.state.units.get(index) else { return };
+        if unit.info.kind == UnitKind::Pet {
+            return self.open_pet(ctx, index);
+        }
         self.kind = match unit.info.kind {
             _ if Some(unit.info.web_id) == own => Kind::Own,
             UnitKind::User => Kind::User,
@@ -279,7 +291,7 @@ impl Module<Client> for AvatarMenu {
             }
             Event::WiredUserClickHandled(ref response) => self.wired_click(ctx, response),
             Event::Selected(_) | Event::RoomEntered { .. } => {
-                self.deferred = None;
+                self.wait = wired::Wait::default();
                 self.hide_wired();
                 self.name_tag = None;
                 self.hovered = None;
@@ -317,6 +329,7 @@ impl Module<Client> for AvatarMenu {
             self.close(ctx);
             return;
         }
+        let clearance = self.clearance();
         let state = &mut *ctx.state;
         let (Some(window), Some(index), Some(boot)) = (self.window.as_mut(), self.unit, state.boot.as_ref()) else { return };
         let window = match state.menus_minimized {
@@ -333,7 +346,6 @@ impl Module<Client> for AvatarMenu {
         {
             let b = window.root.rect;
             let anchor = &mut self.anchors[usize::from(self.kind != Kind::Own)];
-            let clearance = if matches!(self.kind, Kind::Pet | Kind::OwnPet) { name::PET_OFFSET } else { AVATAR_OFFSET };
             let (x, y) = anchor.place(rect, location, (b.w, b.h), clearance);
             window.origin = (x - b.x, y - b.y);
         }

@@ -46,13 +46,11 @@ impl AvatarMenu {
         }
         let Some(unit) = ctx.state.units.map.values().find(|u| u.info.kind == UnitKind::Pet && u.info.web_id == info.pet_id) else { return };
         let (index, name, figure) = (unit.info.index, unit.info.name.clone(), unit.info.figure.clone());
-        let own = ctx.state.me.as_ref().is_some_and(|m| m.id == info.owner_id);
         let respect_left = ctx.state.me.as_ref().map_or(0, |m| m.pet_respect_left);
         let pet_type = pet::pet_type(&figure);
         let menu = PetMenu { mode: pet::mode(&info, pet_type), info, pet_type, respect_left };
-        let shown = self.window.is_some()
-            && matches!(self.kind, Kind::Pet | Kind::OwnPet)
-            && self.unit == Some(index)
+        let pet_open = self.window.is_some() && matches!(self.kind, Kind::Pet | Kind::OwnPet) && self.unit == Some(index);
+        let shown = (pet_open || self.wired_index() == Some(index))
             && self.pet.as_ref().is_some_and(|p| p.info.pet_id == menu.info.pet_id && p.info.name == name);
         if shown {
             if let Some(current) = self.pet.as_mut() {
@@ -61,10 +59,12 @@ impl AvatarMenu {
             return;
         }
         self.pet = Some(menu);
-        self.open_pet(ctx, index, own);
+        self.open_or_wait(ctx, index);
     }
 
-    fn open_pet(&mut self, ctx: &mut Ctx, index: i32, own: bool) {
+    pub(super) fn open_pet(&mut self, ctx: &mut Ctx, index: i32) {
+        let Some(owner_id) = self.pet.as_ref().map(|p| p.info.owner_id) else { return };
+        let own = ctx.state.me.as_ref().is_some_and(|m| m.id == owner_id);
         let Some(boot) = ctx.state.boot.as_ref() else { return };
         let layouts = &boot.content.ui.pets;
         let layout = if own { &layouts.own_menu } else { &layouts.menu };
