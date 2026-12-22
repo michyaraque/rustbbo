@@ -1,0 +1,150 @@
+<ui-window theme="classic" id="group_invite_friends" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${groups.invite_friends.title}">
+  <span id="group_name" class="skin-3 weight-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  <ui-border id="search_border" class="skin-105" params="use_parent_graphic_context">
+    <img src="group_groups_search_icon" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    <span id="search_placeholder" class="skin-3" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${groups.invite_friends.search}</span>
+    <input id="search_input" class="skin-3" leading="0" max_chars="32" spacing="0"/>
+  </ui-border>
+  <ui-border class="skin-109 border1" params="use_parent_graphic_context">
+    <ui-scrollable-itemlist-vertical id="friends_list" class="skin-100" params="use_parent_graphic_context" spacing="4">
+      <ui-border id="friend_row" class="skin-109" params="use_parent_graphic_context">
+        <ui-region id="profile_region" class="skin-3" params="input_event_processor use_parent_graphic_context">
+          <canvas id="face_bitmap" class="skin-3" params="use_parent_graphic_context"/>
+        </ui-region>
+        <span id="friend_name" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+        <button id="invite" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">${groups.invite_friends.invite}</button>
+      </ui-border>
+    </ui-scrollable-itemlist-vertical>
+    <span id="empty" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.invite_friends.empty}</span>
+  </ui-border>
+  <button id="previous" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.previous}</button>
+  <span id="page" class="skin-3" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  <button id="next" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.next}</button>
+</ui-window>
+
+<style>
+#group_invite_friends {
+  width: 370px;
+  height: 437px;
+  --color: #418db0ff;
+}
+
+#group_name {
+  left: 12px;
+  top: 10px;
+  width: 342px;
+  height: 21px;
+  font-size: 14px;
+}
+
+#search_border {
+  left: 12px;
+  top: 39px;
+  width: 342px;
+  height: 29px;
+}
+
+.static-bitmap1 {
+  left: 8px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+}
+
+#search_placeholder {
+  left: 31px;
+  top: 5px;
+  width: 302px;
+  height: 20px;
+  color: #77776f;
+}
+
+#search_input {
+  left: 31px;
+  top: 5px;
+  width: 302px;
+  height: 20px;
+}
+
+.border1 {
+  left: 12px;
+  top: 77px;
+  width: 342px;
+  height: 274px;
+  --color: #d6d7ceff;
+}
+
+#friends_list {
+  left: 5px;
+  top: 5px;
+  width: 332px;
+  height: 264px;
+}
+
+#friend_row {
+  width: 322px;
+  height: 54px;
+}
+
+#profile_region {
+  left: 2px;
+  top: 2px;
+  width: 50px;
+  height: 50px;
+}
+
+#face_bitmap {
+  width: 50px;
+  height: 50px;
+}
+
+#friend_name {
+  left: 56px;
+  top: 17px;
+  width: 163px;
+  height: 19px;
+}
+
+#invite {
+  left: 234px;
+  top: 14px;
+  width: 80px;
+  height: 26px;
+  min-width: 80px;
+  max-width: 80px;
+}
+
+#empty {
+  left: 14px;
+  top: 119px;
+  width: 314px;
+  height: 17px;
+  color: #64665a;
+}
+
+#previous {
+  left: 12px;
+  top: 361px;
+  width: 86px;
+  height: 27px;
+  min-width: 86px;
+  max-width: 86px;
+}
+
+#page {
+  left: 104px;
+  top: 367px;
+  width: 158px;
+  height: 4px;
+  color: #626457;
+}
+
+#next {
+  left: 268px;
+  top: 361px;
+  width: 86px;
+  height: 27px;
+  min-width: 86px;
+  max-width: 86px;
+}
+</style>

@@ -1,6 +1,7 @@
 use framework::View;
 
 pub const VIEWS: &[View] = framework::views![
+    "guild_info",
     "iro_room_details_framed",
     "iro_tag",
     "nav_error_popup",

@@ -1,5 +1,5 @@
 use proto::messages::{
-    BadgePart, BadgeSetting, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers, GuildFurniContextMenuInfo,
+    BadgePart, BadgeSetting, GroupColor, GroupDetails, GroupEditorData, GroupEntry, GroupMember, GroupMemberUpdate, GroupMembers, GroupSummary, GuildFurniContextMenuInfo,
     GroupType, MemberRank, MembershipStatus, RoomGroup, write_group_badges,
 };
 use proto::wire::Reader;
@@ -16,6 +16,8 @@ const PAGE_SIZE: usize = 14;
 const LEVEL_ADMINS: i32 = 1;
 const LEVEL_PENDING: i32 = 2;
 const LEVEL_BLOCKED: i32 = 3;
+const LEVEL_INVITED: i32 = 4;
+const INVITED: [(i32, i32, &str); 2] = [(70, 801, "Quim"), (71, 802, "Rita")];
 pub(super) const FIGURES: [&str; 3] = [
     "hr-515-33.hd-600-1.ch-635-70.lg-716-66-62.sh-735-68",
     "hr-893-45.hd-180-2.ch-210-66.lg-270-82.sh-290-80",
@@ -94,6 +96,10 @@ impl Default for DemoGroups {
                 _ => MemberRank::Member,
             };
             member(rank, i as i32 + 2, name, FIGURES[i % FIGURES.len()])
+        }));
+        builders.extend(INVITED.map(|(user_id, invitation_id, name)| GroupMember {
+            invitation_id,
+            ..member(MemberRank::Invited, user_id, name, FIGURES[0])
         }));
         let owls = vec![member(MemberRank::Owner, 3, "Nico", FIGURES[1]), member(MemberRank::Member, 4, "Vera", FIGURES[2])];
         Self {
@@ -180,6 +186,7 @@ impl DemoGroup {
                 LEVEL_ADMINS => m.is_owner() || m.is_admin(),
                 LEVEL_PENDING => m.rank == MemberRank::Pending,
                 LEVEL_BLOCKED => m.is_blocked(),
+                LEVEL_INVITED => m.is_invited(),
                 _ => m.is_member() && !m.is_blocked(),
             })
             .filter(|m| m.name.to_lowercase().contains(&filter))
@@ -220,6 +227,22 @@ impl DemoGroups {
                 ..GroupEntry::default()
             })
             .collect()
+    }
+
+    pub(super) fn summaries(&self) -> Vec<GroupSummary> {
+        let summary = |group: &DemoGroup| {
+            let own = group.members.iter().find(|m| m.user_id == USER_ID && m.is_member())?;
+            Some(GroupSummary {
+                group_id: group.details.group_id,
+                name: group.details.name.clone(),
+                description: group.details.description.clone(),
+                badge_code: group.details.badge_code.clone(),
+                members: group.members.iter().filter(|m| m.is_member()).count() as i32,
+                role: if own.is_owner() { 3 } else if own.is_admin() { 2 } else { 1 },
+                home_room_id: group.details.room_id,
+            })
+        };
+        self.groups.iter().filter_map(summary).collect()
     }
 
     pub(super) fn find(&mut self, id: i32) -> Option<&mut DemoGroup> {

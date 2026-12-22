@@ -10,7 +10,6 @@ use super::room::Sink;
 pub const HANDLED: [&str; 4] = ["GetDailyTasks", "ClaimDailyTask", "ClaimRewardTrackPrize", "PurchaseRewardTrackPremium"];
 const PROGRESS_COMMAND: &str = ":progress";
 const RELOAD_COMMAND: &str = ":reloadtracks";
-const GROUP_INVITATIONS: i32 = 1;
 const PENDING_TASK: i64 = 2;
 const DAY_LEFT: i32 = 15 * 3600;
 const TRACK: &str = "introduction";
@@ -119,10 +118,7 @@ impl Default for DemoProgression {
 impl DemoProgression {
     pub fn send_login(&self, out: &mut impl Sink) -> Result<(), String> {
         self.send_tasks(out)?;
-        self.send_tracks(out, false)?;
-        out.send("GroupInvitationCount", |w| {
-            w.int(GROUP_INVITATIONS);
-        })
+        self.send_tracks(out, false)
     }
 
     fn send_tasks(&self, out: &mut impl Sink) -> Result<(), String> {

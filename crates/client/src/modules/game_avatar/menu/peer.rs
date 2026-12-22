@@ -50,6 +50,7 @@ pub fn buttons(mode: Mode, info: &AvatarInfo, flags: Flags) -> Vec<&'static str>
             show("wired_inspect", flags.wired_inspect);
         }
         Mode::Moderate => {
+            show("invite_to_group", info.can_be_invited);
             show("kick", info.can_be_kicked);
             show("ban_with_duration", info.can_be_banned);
             show("mute", info.can_be_muted);
@@ -85,6 +86,7 @@ pub enum Action {
     Switch(Mode),
     Whisper,
     Friend,
+    InviteToGroup,
     Respect,
     ReplenishRespect,
     WiredInspect,
@@ -110,6 +112,7 @@ pub fn action(button: &str) -> Option<Action> {
     Some(match button {
         "whisper" => Action::Whisper,
         "friend" => Action::Friend,
+        "invite_to_group" => Action::InviteToGroup,
         "respect" => Action::Respect,
         "replenish_respect" => Action::ReplenishRespect,
         "wired_inspect" => Action::WiredInspect,

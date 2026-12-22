@@ -18,6 +18,7 @@ use super::earnings::{self, DemoEarnings};
 use super::effects::{self, DemoEffects};
 use super::floor_plan::{self, DemoFloorPlan};
 use super::forums::{self, DemoForums};
+use super::group_invitations::{self, DemoInvitations};
 use super::groups::{self, DemoGroups};
 use super::habbicons::DemoHabbicons;
 use super::landing::{self, DemoLanding};
@@ -34,6 +35,7 @@ use super::progression::{self, DemoProgression};
 use super::quests::DemoQuests;
 use super::room::{DemoRoom, Sink};
 use super::room_ads;
+use super::room_owner::{self, DemoRoomOwner};
 use super::room_settings::{self, DemoRoomSettings};
 use super::room_widgets::{self, DemoRoomWidgets};
 use super::stickies::{self, DemoStickies};
@@ -108,6 +110,7 @@ async fn serve(
     let mut account = super::account::DemoAccount::default();
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
+    let mut invitations = DemoInvitations::default();
     let mut profiles = DemoProfiles::default();
     let mut music = DemoMusic::default();
     let mut wired_menu = DemoWiredMenu::default();
@@ -123,6 +126,7 @@ async fn serve(
     let mut moderation = DemoModeration::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut room_widgets = DemoRoomWidgets::default();
+    let mut room_owner = DemoRoomOwner::default();
     let mut clothing = DemoClothing::default();
     let mut habbicons = DemoHabbicons::default();
     let mut avatar_actions = DemoAvatarActions::default();
@@ -188,6 +192,7 @@ async fn serve(
                     catalog.builders.send_login(&mut out)?;
                     names.send_login(&mut out)?;
                     progression.send_login(&mut out)?;
+                    invitations.send_login(&mut out)?;
                     campaigns.send_login(&mut out)?;
                     presents.send_login(&mut out)?;
                     if room.moderator {
@@ -223,6 +228,7 @@ async fn serve(
                 name if super::furni_activities::HANDLED.contains(&name) => activities.handle(&mut out, &mut room, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_widgets::HANDLED.contains(&name) => room_widgets.handle(&mut out, name, &mut r)?,
+                name if room_owner::HANDLED.contains(&name) => room_owner.handle(&mut out, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
                 "GetCreditsInfo" => {
                     catalog.send_balance(&mut out)?;
@@ -245,8 +251,8 @@ async fn serve(
                 }
                 "NavigatorSetSearchCodeViewMode" => saved.set_view_mode(r.string().unwrap_or_default(), r.int().unwrap_or(0)),
                 "GetGuestRoom" => {
-                    let (id, _, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
-                    navigator::guest_room_result(&mut out, id, forward == 1)?;
+                    let (id, enter, forward) = (r.int().unwrap_or(0), r.int().unwrap_or(0), r.int().unwrap_or(0));
+                    navigator::guest_room_result(&mut out, id, enter == 1, forward == 1)?;
                 }
                 "GetCurrentTimingCode" => {
                     let scheduling = r.string().unwrap_or_default();
@@ -266,6 +272,7 @@ async fn serve(
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
                 name if super::account::HANDLED.contains(&name) => account.handle(&mut out, name, &mut r)?,
                 name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
+                name if group_invitations::HANDLED.contains(&name) => invitations.handle(&mut out, name, &mut r, &mut groups)?,
                 name if super::group_manage::HANDLED.contains(&name) => groups.manage(&mut out, name, &mut r)?,
                 name if profiles::HANDLED.contains(&name) => profiles.handle(&mut out, name, &mut r, &groups)?,
                 "GetBadges" => badges.send_owned(&mut out)?,
@@ -343,7 +350,11 @@ async fn serve(
                             })?;
                             continue;
                         }
-                        navigator::Entry::Enter => {}
+                        navigator::Entry::Locked if r.string().unwrap_or_default() != room_owner::PASSWORD => {
+                            room_owner::wrong_password(&mut out)?;
+                            continue;
+                        }
+                        navigator::Entry::Enter | navigator::Entry::Locked => {}
                     }
                     if room.spectator {
                         room_widgets::spectate(&mut out)?;
@@ -357,10 +368,8 @@ async fn serve(
                         w.int(id).bool(navigator::owns(id) && room.guest == super::furni_dialogs::Guest::Owner);
                     })?;
                     room.ring_doorbell(&mut out)?;
-                    out.send("RoomEvent", |w| {
-                        w.int(1).int(1).str("Demo").int(id).int(1).str("Pixel party").str("Bring your best hat and dance until the lights go out.");
-                        w.int(10).int(110).int(1);
-                    })?;
+                    room_owner.enter(&mut out, id, navigator::owns(id))?;
+                    room_owner::send_event(&mut out, id, "Pixel party", "Bring your best hat and dance until the lights go out.")?;
                 }
                 "AvatarExpression" => {
                     let kind = r.int().unwrap_or(0);
@@ -448,7 +457,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room_widgets.command(&mut out, &text)? {
+                    if !garden.command(&mut out, &text)? && !progression.command(&mut out, &text)? && !campaigns.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !help.command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? && !super::furni_dialogs::DemoFurniDialogs::command(&mut out, &text)? && !super::furni_activities::DemoFurniActivities::command(&mut out, &text)? && !room_widgets.command(&mut out, &text)? && !invitations.command(&mut out, &text)? && !room_owner.command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

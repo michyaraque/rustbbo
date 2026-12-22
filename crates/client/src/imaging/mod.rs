@@ -1,3 +1,4 @@
+pub mod badge_slots;
 pub mod canvas;
 pub mod figure_container;
 pub mod furni_image;

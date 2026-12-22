@@ -1,0 +1,641 @@
+<ui-window theme="classic" id="groups_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${groups.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <div id="section_header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <div class="skin-3 container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <img src="group_groups_header_pattern" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <span id="section_title" class="skin-3 weight-bold wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.4}</span>
+      <span id="section_description" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.description.4}</span>
+      <ui-region id="settings" title="${groups.settings.title}" class="skin-3 dynamic-button" params="input_event_processor relative_horizontal_scale_move">
+        <img src="group_groups_settings_icon" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+    </div>
+  </div>
+  <ui-border id="navigation" class="skin-109" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <span class="skin-3 weight-bold wrap text text1" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.navigation.yours}</span>
+    <ui-region id="navigation_0" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="selection" class="skin-109 border border1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="group_groups_small_icon" class="skin-3 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span name="label" class="skin-3 wrap text-2 text2" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.0}</span>
+    </ui-region>
+    <ui-region id="navigation_1" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="selection" class="skin-109 border border2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="newnavigator_icon_group_owner" class="skin-3 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span name="label" class="skin-3 wrap text-2 text3" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.1}</span>
+    </ui-region>
+    <ui-region id="navigation_2" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="selection" class="skin-109 border border3" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="newnavigator_icon_group_admin" class="skin-3 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span name="label" class="skin-3 wrap text-2 text4" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.2}</span>
+    </ui-region>
+    <ui-region id="navigation_3" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="selection" class="skin-109 border border4" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="group_groups_invites_icon" class="skin-3 static-bitmap6" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span name="label" class="skin-3 wrap text-2 text5" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.3}</span>
+      <ui-border id="invitation_count_badge" class="skin-109" params="use_parent_graphic_context on_resize_align_right" hidden>
+        <span id="invitation_count" class="skin-3 weight-bold text-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">1</span>
+      </ui-border>
+    </ui-region>
+    <ui-region id="navigation_4" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="selection" class="skin-109 border5" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="group_groups_trending_icon" class="skin-3 static-bitmap7" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span name="label" class="skin-3 weight-bold wrap text-3 text6" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.4}</span>
+    </ui-region>
+    <ui-region id="navigation_5" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="selection" class="skin-109 border border6" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="group_groups_new_icon" class="skin-3 static-bitmap8" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span name="label" class="skin-3 wrap text-2 text7" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.list.5}</span>
+    </ui-region>
+    <span class="skin-3 weight-bold wrap text text8" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.navigation.discover}</span>
+    <div class="skin-3 container2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-region id="create_group" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <ui-border id="create_group_background" class="skin-109 border" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <img src="wired_add" class="skin-3 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span class="skin-3 wrap text-2 text9" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.create}</span>
+    </ui-region>
+  </ui-border>
+  <div id="content" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <button id="reject_all" class="skin-5 button-shiny-regular-white" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children" hidden>${groups.invitation.reject_all}</button>
+    <ui-border id="search_border" class="skin-105" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <img src="group_groups_search_icon" class="skin-3 static-bitmap10" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <span id="search_placeholder" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.search}</span>
+      <input id="search_input" class="skin-3" params="input_event_processor relative_horizontal_scale_strech" leading="0" max_chars="30" spacing="0"/>
+    </ui-border>
+    <ui-border id="list_container" class="skin-109" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <ui-scrollable-itemlist-vertical id="groups_list" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" spacing="7">
+        <ui-border id="group_row" class="skin-109" params="use_parent_graphic_context">
+          <ui-region id="open_group" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+            <ui-border class="skin-102 border7" params="use_parent_graphic_context">
+              <ui-widget id="group_badge" class="skin-3" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+            </ui-border>
+            <ui-itemlist id="group_heading" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" spacing="1">
+              <span id="group_name" class="skin-3 weight-bold wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+              <span id="member_count" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+            </ui-itemlist>
+            <ui-border id="role_badge" class="skin-109" params="use_parent_graphic_context relative_horizontal_scale_move">
+              <span id="role" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+            </ui-border>
+          </ui-region>
+          <span id="group_description" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">group description</span>
+          <div class="skin-3 container3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+          <ui-region id="metadata_region" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" hidden>
+            <span id="metadata" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+          </ui-region>
+          <ui-region id="home_room_link" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move" hidden>
+            <span class="skin-3 underline text10" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" spacing="0">${groups.home_room}</span>
+          </ui-region>
+          <button id="details" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children">${groups.details}</button>
+          <ui-boxsizer id="invitation_actions" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" hidden padding_horizontal="0" padding_vertical="0" spacing="6">
+            <button id="accept" class="skin-3 button-shiny-regular-white" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.invitation.accept}</button>
+            <button id="reject" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.invitation.reject}</button>
+          </ui-boxsizer>
+        </ui-border>
+      </ui-scrollable-itemlist-vertical>
+    </ui-border>
+    <span id="status_text" class="skin-3 wrap" params="relative_vertical_scale_center use_parent_graphic_context" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.loading}</span>
+    <div id="paging" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+      <button id="previous_page" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.previous}</button>
+      <span id="page_text" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      <button id="next_page" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children">${groups.next}</button>
+    </div>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  color: #55564c;
+}
+
+.border {
+  --color: #f6f6f0ff;
+}
+
+.text-2 {
+  color: #45463e;
+}
+
+.text-3 {
+  color: #ffffff;
+}
+
+#groups_window {
+  width: 706px;
+  height: 636px;
+  --color: #418db0ff;
+}
+
+#section_header {
+  left: 1px;
+  width: 704px;
+  height: 85px;
+  background-color: #486f81ff;
+}
+
+.container1 {
+  left: 2px;
+  top: 2px;
+  width: 700px;
+  height: 81px;
+  background-color: #235061ff;
+}
+
+.static-bitmap1 {
+  width: 700px;
+  height: 81px;
+  opacity: 0.4;
+}
+
+#section_title {
+  left: 22px;
+  top: 17px;
+  width: 656px;
+  height: 21px;
+  font-size: 16px;
+  color: #ffffff;
+}
+
+#section_description {
+  left: 22px;
+  top: 43px;
+  width: 656px;
+  height: 17px;
+  color: #eaf4f5;
+}
+
+#settings {
+  left: 677px;
+  top: 4px;
+  width: 18px;
+  height: 19px;
+}
+
+.static-bitmap2 {
+  width: 18px;
+  height: 18px;
+}
+
+#navigation {
+  left: 13px;
+  top: 97px;
+  width: 170px;
+  height: 495px;
+  --color: #e3e4ddff;
+}
+
+.text1 {
+  left: 11px;
+  top: 139px;
+  width: 147px;
+  height: 20px;
+}
+
+#navigation_0 {
+  left: 8px;
+  top: 166px;
+  width: 154px;
+  height: 39px;
+}
+
+.border1 {
+  width: 154px;
+  height: 39px;
+}
+
+.static-bitmap3 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text2 {
+  left: 34px;
+  top: 10px;
+  width: 111px;
+  height: 18px;
+  min-height: 18px;
+}
+
+#navigation_1 {
+  left: 8px;
+  top: 210px;
+  width: 154px;
+  height: 39px;
+}
+
+.border2 {
+  width: 154px;
+  height: 39px;
+}
+
+.static-bitmap4 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text3 {
+  left: 34px;
+  top: 10px;
+  width: 111px;
+  height: 18px;
+  min-height: 18px;
+}
+
+#navigation_2 {
+  left: 8px;
+  top: 254px;
+  width: 154px;
+  height: 39px;
+}
+
+.border3 {
+  width: 154px;
+  height: 39px;
+}
+
+.static-bitmap5 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text4 {
+  left: 34px;
+  top: 4px;
+  width: 111px;
+  height: 30px;
+  min-height: 18px;
+}
+
+#navigation_3 {
+  left: 8px;
+  top: 298px;
+  width: 154px;
+  height: 39px;
+}
+
+.border4 {
+  width: 154px;
+  height: 39px;
+}
+
+.static-bitmap6 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text5 {
+  left: 34px;
+  top: 10px;
+  width: 82px;
+  height: 18px;
+  min-height: 18px;
+}
+
+#invitation_count_badge {
+  left: 126px;
+  top: 10px;
+  width: 21px;
+  height: 20px;
+  --color: #c44a32ff;
+}
+
+#invitation_count {
+  left: 4px;
+  top: 1px;
+  width: 11px;
+  height: 17px;
+}
+
+#navigation_4 {
+  left: 8px;
+  top: 36px;
+  width: 154px;
+  height: 39px;
+}
+
+.border5 {
+  width: 154px;
+  height: 39px;
+  --color: #377f99ff;
+}
+
+.static-bitmap7 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text6 {
+  left: 34px;
+  top: 10px;
+  width: 111px;
+  height: 18px;
+  min-height: 18px;
+}
+
+#navigation_5 {
+  left: 8px;
+  top: 80px;
+  width: 154px;
+  height: 39px;
+}
+
+.border6 {
+  width: 154px;
+  height: 39px;
+}
+
+.static-bitmap8 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text7 {
+  left: 34px;
+  top: 10px;
+  width: 111px;
+  height: 18px;
+  min-height: 18px;
+}
+
+.text8 {
+  left: 11px;
+  top: 10px;
+  width: 147px;
+  height: 20px;
+}
+
+.container2 {
+  left: 10px;
+  top: 129px;
+  width: 150px;
+  height: 1px;
+  background-color: #c3c5baff;
+}
+
+#create_group {
+  left: 8px;
+  top: 446px;
+  width: 154px;
+  height: 39px;
+}
+
+#create_group_background {
+  width: 154px;
+  height: 39px;
+}
+
+.static-bitmap9 {
+  left: 7px;
+  top: 9px;
+  width: 20px;
+  height: 20px;
+}
+
+.text9 {
+  left: 34px;
+  top: 10px;
+  width: 111px;
+  height: 18px;
+  min-height: 18px;
+}
+
+#content {
+  left: 195px;
+  top: 97px;
+  width: 498px;
+  height: 495px;
+}
+
+#reject_all {
+  left: 400px;
+  width: 98px;
+  height: 29px;
+  min-width: 98px;
+  max-width: 98px;
+  --color: #d94036ff;
+}
+
+#search_border {
+  width: 498px;
+  height: 29px;
+}
+
+.static-bitmap10 {
+  left: 8px;
+  top: 7px;
+  width: 16px;
+  height: 16px;
+}
+
+#search_placeholder {
+  left: 31px;
+  top: 5px;
+  width: 454px;
+  height: 20px;
+  color: #77776f;
+}
+
+#search_input {
+  left: 31px;
+  top: 5px;
+  width: 454px;
+  height: 20px;
+}
+
+#list_container {
+  top: 38px;
+  width: 498px;
+  height: 419px;
+  --color: #d6d7ceff;
+}
+
+#groups_list {
+  left: 7px;
+  top: 7px;
+  width: 484px;
+  height: 405px;
+}
+
+#group_row {
+  width: 474px;
+  height: 123px;
+}
+
+#open_group {
+  left: 8px;
+  top: 6px;
+  width: 458px;
+  height: 52px;
+}
+
+.border7 {
+  width: 50px;
+  height: 50px;
+  background-color: #efefe7ff;
+}
+
+#group_badge {
+  left: 1px;
+  top: 1px;
+  width: 48px;
+  height: 48px;
+}
+
+#group_heading {
+  left: 61px;
+  width: 267px;
+  height: 23px;
+}
+
+#group_name {
+  width: 259px;
+  height: 4px;
+  max-width: 259px;
+  max-height: 31px;
+  color: #24251f;
+}
+
+#member_count {
+  top: 5px;
+  width: 267px;
+  height: 18px;
+  color: #696a60;
+}
+
+#role_badge {
+  left: 342px;
+  top: 2px;
+  width: 112px;
+  height: 20px;
+  --color: #e1edf1ff;
+}
+
+#role {
+  left: 4px;
+  top: 1px;
+  width: 104px;
+  height: 4px;
+  color: #46565b;
+}
+
+#group_description {
+  left: 14px;
+  top: 64px;
+  width: 430px;
+  height: 17px;
+  max-width: 430px;
+  max-height: 71px;
+  color: #51524a;
+}
+
+.container3 {
+  left: 9px;
+  top: 89px;
+  width: 456px;
+  height: 1px;
+  background-color: #dedfd7ff;
+}
+
+#metadata_region {
+  left: 174px;
+  top: 93px;
+  width: 160px;
+  height: 25px;
+}
+
+#metadata {
+  top: 3px;
+  width: 160px;
+  height: 19px;
+  color: #4d7545;
+}
+
+#home_room_link {
+  left: 10px;
+  top: 94px;
+  width: 156px;
+  height: 22px;
+}
+
+.text10 {
+  top: 2px;
+  width: 156px;
+  height: 19px;
+  color: #267b91;
+}
+
+#details {
+  left: 348px;
+  top: 93px;
+  width: 116px;
+  height: 25px;
+  min-width: 116px;
+  max-width: 116px;
+}
+
+#invitation_actions {
+  left: 10px;
+  top: 93px;
+  width: 160px;
+  height: 25px;
+}
+
+#accept {
+  width: 59px;
+  height: 25px;
+  min-height: 25px;
+  max-height: 25px;
+  --color: #478c27ff;
+}
+
+#reject {
+  left: 65px;
+  width: 55px;
+  height: 25px;
+}
+
+#status_text {
+  left: 10px;
+  top: 239px;
+  width: 478px;
+  height: 17px;
+  color: #64665a;
+}
+
+#paging {
+  top: 466px;
+  width: 498px;
+  height: 30px;
+}
+
+#previous_page {
+  width: 91px;
+  height: 27px;
+  min-width: 91px;
+  max-width: 91px;
+}
+
+#page_text {
+  left: 98px;
+  top: 6px;
+  width: 302px;
+  height: 4px;
+  color: #626457;
+}
+
+#next_page {
+  left: 407px;
+  width: 91px;
+  height: 27px;
+  min-width: 91px;
+  max-width: 91px;
+}
+</style>

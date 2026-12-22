@@ -121,6 +121,7 @@ pub struct RoomUnit {
     pub moderator: bool,
     pub collectibles: WornCollectibles,
     pub badges_rank: i32,
+    pub room_group_role: i32,
     pub pet: Option<RoomPet>,
     pub rentable: Option<RentableBot>,
 }
@@ -138,7 +139,7 @@ impl RoomUnit {
         let kind = r.int()?;
         let mut sex = String::new();
         let (mut group_id, mut group_name, mut achievement_score, mut moderator) = (0, String::new(), 0, false);
-        let (mut collectibles, mut badges_rank) = (WornCollectibles::default(), -1);
+        let (mut collectibles, mut badges_rank, mut room_group_role) = (WornCollectibles::default(), -1, 0);
         let mut pet = None;
         let mut rentable = None;
         let kind = match kind {
@@ -153,7 +154,7 @@ impl RoomUnit {
                 r.str()?;
                 collectibles = WornCollectibles::parse(r)?;
                 badges_rank = r.int()?;
-                r.int()?;
+                room_group_role = r.int()?;
                 UnitKind::User
             }
             2 => {
@@ -193,6 +194,7 @@ impl RoomUnit {
             moderator,
             collectibles,
             badges_rank,
+            room_group_role,
             pet,
             rentable,
         })

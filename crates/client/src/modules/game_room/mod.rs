@@ -8,12 +8,14 @@ pub mod help_bubble;
 mod planes;
 pub mod poll;
 pub mod queue;
+pub mod raid_protection;
 pub mod settings;
 pub mod spectator;
 mod state;
 #[cfg(test)]
 mod tests;
 pub mod tools;
+pub mod word_filter;
 pub mod word_quiz;
 mod zoom;
 

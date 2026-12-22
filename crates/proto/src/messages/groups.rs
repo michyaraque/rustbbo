@@ -219,6 +219,10 @@ impl GroupMember {
     pub fn is_blocked(&self) -> bool {
         self.rank == MemberRank::Blocked
     }
+
+    pub fn is_invited(&self) -> bool {
+        self.rank == MemberRank::Invited
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -227,17 +231,17 @@ pub enum MemberSearch {
     Admins,
     Pending,
     Blocked,
+    Invited,
 }
 
 impl MemberSearch {
-    pub const ALL: [MemberSearch; 4] = [Self::All, Self::Admins, Self::Pending, Self::Blocked];
-
     pub fn to_wire(self) -> i32 {
         match self {
             Self::All => 0,
             Self::Admins => 1,
             Self::Pending => 2,
             Self::Blocked => 3,
+            Self::Invited => 4,
         }
     }
 }
@@ -303,6 +307,17 @@ impl GroupMembers {
             Some(existing) => *existing = member,
             None => self.entries.push(member),
         }
+    }
+
+    pub fn lists_invitations(&self) -> bool {
+        self.search_type == MemberSearch::Invited.to_wire()
+    }
+
+    pub fn remove_invitation(&mut self, invitation_id: i32) -> bool {
+        let Some(at) = self.entries.iter().position(|e| e.is_invited() && e.invitation_id == invitation_id) else { return false };
+        self.entries.remove(at);
+        self.total_entries = (self.total_entries - 1).max(0);
+        true
     }
 }
 
@@ -508,6 +523,9 @@ mod tests {
         assert_eq!((parsed.total_pages(), parsed.limit_page(5), parsed.limit_page(-1)), (3, 2, 0));
         assert!(!parsed.user(2).unwrap().is_member());
         assert!(!parsed.user(3).unwrap().is_member());
+        assert!(!parsed.lists_invitations() && !parsed.remove_invitation(3));
+        assert!(parsed.remove_invitation(77));
+        assert_eq!((parsed.entries.len(), parsed.total_entries), (2, 29));
         parsed.update(member(MemberRank::Admin, 2));
         assert!(parsed.user(2).unwrap().is_admin());
         let update = GroupMemberUpdate { group_id: 4, member: member(MemberRank::Blocked, 3) };

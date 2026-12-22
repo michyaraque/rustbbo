@@ -1,0 +1,183 @@
+<ui-window theme="classic" id="invitation_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${groups.invitation.title}">
+  <ui-itemlist-vertical id="contents" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="10">
+    <ui-border id="group_header" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <ui-border class="skin-2 border1" params="use_parent_graphic_context">
+        <ui-widget id="group_badge" class="skin-3" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+      </ui-border>
+      <ui-itemlist-vertical id="group_heading" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="4">
+        <span id="question" class="skin-3 wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.invitation.question}</span>
+        <span id="group_name" class="skin-3 weight-bold wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+        <span id="group_description" class="skin-3 wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      </ui-itemlist-vertical>
+    </ui-border>
+    <span id="error_text" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+    <ui-boxsizer id="buttons" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" padding_horizontal="0" padding_vertical="0" spacing="8">
+      <ui-button-thick id="accept" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.invitation.accept}</ui-button-thick>
+      <button id="reject" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.invitation.reject}</button>
+      <div class="skin-3 container1" tags="relative(1)" params="use_parent_graphic_context"/>
+      <button id="later" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${groups.invitation.later}</button>
+    </ui-boxsizer>
+    <div id="session_preferences" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <div class="skin-3 container2" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+      <input type="checkbox" id="suppress_session" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+      <ui-region id="suppress_session_label" class="skin-3" params="input_event_processor use_parent_graphic_context">
+        <span class="skin-3 wrap text1" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${groups.invitation.suppress.session}</span>
+      </ui-region>
+      <select id="suppression_scope" params="input_event_processor use_parent_graphic_context">
+        <option>${groups.invitation.suppress.scope.room}</option>
+        <option>${groups.invitation.suppress.scope.all}</option>
+      </select>
+    </div>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.text {
+  color: #335969;
+}
+
+#invitation_window {
+  width: 450px;
+  height: 233px;
+  --color: #377f99ff;
+}
+
+#contents {
+  left: 14px;
+  top: 12px;
+  width: 422px;
+  height: 173px;
+}
+
+#group_header {
+  width: 422px;
+  height: 90px;
+  --color: #d5e3e8ff;
+}
+
+.border1 {
+  left: 12px;
+  top: 16px;
+  width: 60px;
+  height: 60px;
+  --color: #f7f9faff;
+}
+
+#group_badge {
+  left: 6px;
+  top: 6px;
+  width: 48px;
+  height: 48px;
+}
+
+#group_heading {
+  left: 88px;
+  top: 13px;
+  width: 320px;
+  height: 66px;
+  min-height: 66px;
+}
+
+#question {
+  width: 320px;
+  height: 17px;
+  max-width: 320px;
+}
+
+#group_name {
+  top: 21px;
+  width: 320px;
+  height: 4px;
+  max-width: 320px;
+  font-size: 16px;
+  color: #173f50;
+}
+
+#group_description {
+  top: 29px;
+  width: 303px;
+  height: 4px;
+  max-width: 303px;
+}
+
+#error_text {
+  top: 100px;
+  width: 422px;
+  height: 4px;
+  color: #c42f3d;
+}
+
+#buttons {
+  top: 100px;
+  width: 422px;
+  height: 30px;
+}
+
+#accept {
+  width: 100px;
+  height: 30px;
+  min-width: 100px;
+  --color: #00aa0000;
+}
+
+#reject {
+  left: 108px;
+  width: 100px;
+  height: 30px;
+  min-width: 100px;
+}
+
+.container1 {
+  left: 216px;
+  width: 98px;
+  height: 30px;
+}
+
+#later {
+  left: 322px;
+  width: 100px;
+  height: 30px;
+  min-width: 100px;
+}
+
+#session_preferences {
+  top: 140px;
+  width: 422px;
+  height: 33px;
+}
+
+.container2 {
+  width: 422px;
+  height: 1px;
+  background-color: #c6c6beff;
+}
+
+#suppress_session {
+  top: 14px;
+  width: 20px;
+  height: 21px;
+}
+
+#suppress_session_label {
+  left: 24px;
+  top: 11px;
+  width: 256px;
+  height: 22px;
+}
+
+.text1 {
+  left: -3px;
+  top: 2px;
+  width: 256px;
+  height: 16px;
+  font-size: 11px;
+  color: #64645d;
+}
+
+#suppression_scope {
+  left: 288px;
+  top: 11px;
+  width: 134px;
+  height: 20px;
+}
+</style>

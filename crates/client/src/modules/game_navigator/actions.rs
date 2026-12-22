@@ -10,11 +10,21 @@ use crate::session::notification::HelpRequest;
 use crate::windows::drop_list;
 
 const INFO_REGION: &str = "info_popup_click_region";
+const ENTRY_REGION: &str = "go_to_room_region";
+const ROW_GROUP_ICON: &str = "grouphome_icon";
+const BESIDE_ROW: (i32, i32) = (20, 0);
+const BESIDE_TILE: (i32, i32) = (-6, 56);
 const ROOM_RANKING_ENABLED: &str = "room.ranking.enabled";
 const TAG_SEARCH: &str = "hotel_view";
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Anchor {
+    Info,
+    Entry,
+}
+
 impl Navigator {
-    fn room(&self, id: i32) -> Option<&GuestRoom> {
+    pub(super) fn room(&self, id: i32) -> Option<&GuestRoom> {
         self.results.as_ref().and_then(|r| r.blocks.iter().flat_map(|b| &b.rooms).find(|r| r.id == id))
     }
 
@@ -65,20 +75,60 @@ impl Navigator {
         if self.room_popup.take().is_some() {
             return;
         }
+        self.show_info(ctx, id, Anchor::Info);
+    }
+
+    pub(super) fn hover_info(&mut self, ctx: &mut Ctx, path: Option<&[String]>) {
+        let hovered = path.and_then(|path| match view::classify(path)? {
+            Click::Info(id) => Some((id, Anchor::Info)),
+            Click::Room(id) => Some((id, Anchor::Entry)),
+            _ => None,
+        });
+        if std::mem::replace(&mut self.hovered_room, hovered) == hovered || self.room_popup.is_none() {
+            return;
+        }
+        if let Some((id, anchor)) = hovered {
+            self.show_info(ctx, id, anchor);
+        }
+    }
+
+    fn anchor(&self, id: i32, anchor: Anchor) -> Option<(i32, i32)> {
+        let window = &self.view.as_ref()?.window;
+        let entry = format!("room_{id}");
+        let region = match anchor {
+            Anchor::Info => INFO_REGION,
+            Anchor::Entry => ENTRY_REGION,
+        };
+        let area = window.rect_at(&[&entry, region])?;
+        let (dx, dy) = match anchor {
+            Anchor::Info => (0, 0),
+            Anchor::Entry if window.root.find(&entry).is_some_and(|node| node.find(ROW_GROUP_ICON).is_some()) => BESIDE_ROW,
+            Anchor::Entry => BESIDE_TILE,
+        };
+        Some((area.x + area.w + dx, area.y + area.h / 2 + dy))
+    }
+
+    fn show_info(&mut self, ctx: &mut Ctx, id: i32, anchor: Anchor) {
         let Some(room) = self.room(id).cloned() else { return };
-        let (Some(boot), Some(view)) = (ctx.state.boot.clone(), self.view.as_ref()) else { return };
+        let (Some(boot), Some(anchor)) = (ctx.state.boot.clone(), self.view.as_ref().map(|_| self.anchor(id, anchor))) else { return };
+        let was_open = self.room_popup.is_some();
         let own = ctx.state.me.as_ref().map(|m| m.name.clone()).unwrap_or_default();
         let texts = boot.gamedata.clone();
         let report = texts.variables.get(ROOM_REPORT_ENABLED).is_some_and(|v| v == "true" || v == "1");
         let ranking_enabled = texts.variables.get(ROOM_RANKING_ENABLED).is_some_and(|v| v == "true" || v == "1");
         let thumbnail = self.room_thumbnails.then(|| ThumbnailSource::new(&texts.variables).popup(&room));
-        let options = PopupOptions { own_name: &own, report_enabled: report, ranking_enabled, thumbnail };
+        let group_id = room.group.as_ref().map(|group| group.id).filter(|id| *id != 0);
+        let group = group_id.and_then(|id| self.groups.marks(id));
+        if let Some(group_id) = group_id.filter(|_| group.is_none()) {
+            ctx.post(&GetGroupDetails { group_id, open: false });
+        }
+        let options =
+            PopupOptions { own_name: &own, report_enabled: report, ranking_enabled, thumbnail, group, variables: &texts.variables };
         let mut popup = RoomInfoPopup::new(&boot.content.ui, &room, options, |k| texts.texts.get(k).unwrap_or_else(|| k.to_string()));
         popup.refresh(&self.favourites, self.home_room);
-        let anchor = view.window.rect_at(&[&format!("room_{id}"), INFO_REGION]).map(|r| (r.x + r.w, r.y + r.h / 2));
         popup.show(anchor, &boot.content.ui, ctx.state);
         let position = anchor.map(|(x, y)| (x, y - popup.window.root.rect.h / 2));
-        if position != self.popup_position {
+        if position != self.popup_position && !was_open {
             track(ctx, "browse.openroominfo", "Results", &room.name, room.id);
         }
         self.popup_position = position;
@@ -153,15 +203,7 @@ impl Navigator {
                     self.search(ctx, &code, "");
                 }
             }
-            Click::Room(id) => {
-                ctx.send("GetGuestRoom", |w| {
-                    w.int(id).int(0).int(1);
-                });
-                self.visible = false;
-                self.room_popup = None;
-                let name = self.room(id).map(|r| r.name.clone()).unwrap_or_default();
-                track(ctx, "go", "mainview", &name, id);
-            }
+            Click::Room(id) => self.go_to(ctx, id, "mainview"),
             Click::Info(id) => self.toggle_info(ctx, id),
             Click::TogglePane => {
                 let visible = !view.left_pane_visible();

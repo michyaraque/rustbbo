@@ -10,6 +10,9 @@ pub const NO_TRADING: i32 = 0;
 pub const CONTROLLER_TRADING: i32 = 1;
 pub const FREE_TRADING: i32 = 2;
 
+const NO_GROUP_ROLE: i32 = 0;
+const INVITING_ROLES: [i32; 2] = [1, 2];
+
 const WHO_GUILD_ADMINS: i32 = 4;
 const WHO_RIGHTS_HOLDERS: i32 = 1;
 const WHO_RIGHTS_OR_GUILD_ADMINS: i32 = 5;
@@ -40,9 +43,14 @@ pub struct Peer {
     pub is_ignored: bool,
     pub is_blocked: bool,
     pub can_be_asked_as_friend: bool,
+    pub can_be_invited: bool,
     pub respect_left: i32,
     pub respect_replenishes_left: i32,
     pub system_shutdown: bool,
+}
+
+pub fn may_invite(own_group_role: i32, target_group_role: i32) -> bool {
+    INVITING_ROLES.contains(&own_group_role) && target_group_role == NO_GROUP_ROLE
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -55,6 +63,7 @@ pub struct AvatarInfo {
     pub is_ignored: bool,
     pub is_blocked: bool,
     pub can_be_asked_as_friend: bool,
+    pub can_be_invited: bool,
     pub can_be_kicked: bool,
     pub can_be_banned: bool,
     pub can_be_muted: bool,
@@ -75,6 +84,7 @@ impl AvatarInfo {
             is_ignored: peer.is_ignored,
             is_blocked: peer.is_blocked,
             can_be_asked_as_friend: peer.can_be_asked_as_friend,
+            can_be_invited: room.guild_room && peer.can_be_invited,
             respect_left: peer.respect_left,
             respect_replenishes_left: peer.respect_replenishes_left,
             ..AvatarInfo::default()
@@ -123,7 +133,12 @@ impl AvatarInfo {
     }
 
     pub fn moderate_has_content(&self) -> bool {
-        self.can_be_kicked || self.can_be_banned || self.can_be_muted || self.show_give_rights() || self.show_remove_rights()
+        self.can_be_invited
+            || self.can_be_kicked
+            || self.can_be_banned
+            || self.can_be_muted
+            || self.show_give_rights()
+            || self.show_remove_rights()
     }
 }
 
@@ -191,5 +206,14 @@ mod tests {
         assert!(!shutdown.can_trade && shutdown.trade_reason == TradeReason::Shutdown);
         let none = AvatarInfo::peer(RoomContext { trade_mode: NO_TRADING, ..room(ROOM_OWNER, settings) }, Peer::default());
         assert!(!none.can_trade);
+    }
+
+    #[test]
+    fn group_admins_invite_visitors_without_a_role_in_group_rooms() {
+        assert!(may_invite(1, 0) && may_invite(2, 0));
+        assert!(!may_invite(0, 0) && !may_invite(1, 2));
+        let peer = Peer { can_be_invited: true, ..Peer::default() };
+        assert!(AvatarInfo::peer(RoomContext { guild_room: true, ..RoomContext::default() }, peer).moderate_has_content());
+        assert!(!AvatarInfo::peer(RoomContext::default(), peer).can_be_invited);
     }
 }

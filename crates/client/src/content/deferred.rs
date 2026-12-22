@@ -11,10 +11,26 @@ pub struct Deferred {
 }
 
 const ROOM_UI_BUNDLE: &str = "room-ui-com";
+const GROUPS_BUNDLE: &str = "groups-com";
+const NAVIGATOR_BUNDLE: &str = "navigator-com";
 const QUEST_BUNDLE: &str = "quest-engine-com";
 const TOOLBAR_BUNDLE: &str = "toolbar-com";
 
 pub const DEFERRED: &[Deferred] = &[
+    Deferred { bundle: GROUPS_BUNDLE, layouts: &["group_invitation", "group_invitation_settings", "group_invite_friends", "groups_overview"] },
+    Deferred {
+        bundle: NAVIGATOR_BUNDLE,
+        layouts: &[
+            "enforce_category_xml",
+            "guild_info_xml",
+            "iro_event_settings_xml",
+            "iro_room_filter_framed_xml",
+            "nav_promo_alert_xml",
+            "password_input_xml",
+            "raid_protection_settings_xml",
+            "ros_badword_xml",
+        ],
+    },
     Deferred {
         bundle: FRIEND_BAR_BUNDLE,
         layouts: &[

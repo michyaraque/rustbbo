@@ -1,4 +1,4 @@
-use proto::messages::{DoorMode, GuestRoom};
+use proto::messages::{DoorMode, GuestRoom, RoomAd};
 
 use super::room::Sink;
 
@@ -29,6 +29,12 @@ const ROOMS: [Listing; 6] = [
     Listing { id: 6, name: "Crowded plaza", owner: (3, "Nico"), door: DoorMode::Open, users: 25, max: 25, tags: &["plaza"] },
 ];
 
+const EVENT_ROOM: i32 = 3;
+
+fn event() -> RoomAd {
+    RoomAd { name: "Latte contest".into(), description: "Draw the best foam and win an invented cup.".into(), expires_in_min: 95 }
+}
+
 fn guest_room(l: &Listing) -> GuestRoom {
     GuestRoom {
         id: l.id,
@@ -46,7 +52,7 @@ fn guest_room(l: &Listing) -> GuestRoom {
         tags: l.tags.iter().map(|t| t.to_string()).collect(),
         thumbnail: None,
         group: super::groups::room_group(l.id),
-        ad: None,
+        ad: (l.id == EVENT_ROOM).then(event),
         show_owner: true,
         allow_pets: false,
     }
@@ -76,7 +82,7 @@ fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
     match code {
         "myworld_view" => vec![("my", ROOMS.iter().filter(|l| l.owner == OWNER).collect()), ("favorites", Vec::new())],
         "official_view" => vec![("official-root", ROOMS.iter().take(2).collect())],
-        "roomads_view" => vec![("roomads", Vec::new())],
+        "roomads_view" => vec![("roomads", ROOMS.iter().filter(|l| l.id == EVENT_ROOM).collect())],
         _ => {
             let mut popular = all();
             popular.sort_by_key(|l| -l.users);
@@ -143,6 +149,7 @@ pub fn targeted_offer(out: &mut impl Sink) -> Result<(), String> {
 pub enum Entry {
     Enter,
     Doorbell,
+    Locked,
     Full,
 }
 
@@ -150,6 +157,7 @@ pub fn entry(id: i32) -> Entry {
     match ROOMS.iter().find(|l| l.id == id) {
         Some(l) if l.users >= l.max => Entry::Full,
         Some(l) if l.door == DoorMode::Doorbell && l.owner != OWNER => Entry::Doorbell,
+        Some(l) if l.door == DoorMode::Password && l.owner != OWNER => Entry::Locked,
         _ => Entry::Enter,
     }
 }
@@ -158,10 +166,10 @@ pub fn owns(id: i32) -> bool {
     ROOMS.iter().any(|l| l.id == id && l.owner == OWNER)
 }
 
-pub fn guest_room_result(out: &mut impl Sink, id: i32, forward: bool) -> Result<(), String> {
+pub fn guest_room_result(out: &mut impl Sink, id: i32, enter: bool, forward: bool) -> Result<(), String> {
     let Some(listing) = ROOMS.iter().find(|l| l.id == id) else { return Ok(()) };
     out.send("GetGuestRoomResult", |w| {
-        w.bool(!forward);
+        w.bool(enter);
         guest_room(listing).write(w);
         w.bool(forward).bool(false).bool(false).bool(false).int(0).int(0).int(0).bool(true).int(1).bool(false);
     })

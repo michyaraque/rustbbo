@@ -1,5 +1,6 @@
 use crate::arrange::{self, viewport};
 pub use crate::desktop::{Context, Frame, Pointer, WindowId};
+use crate::expand::BUTTON_TEXT;
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
 use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
@@ -24,7 +25,6 @@ fn interactive(node: &Node) -> bool {
 }
 
 const BUTTONS: [&str; 6] = ["button", "button_thick", "button_group_left", "button_group_center", "button_group_right", "tooltip"];
-const BUTTON_TEXT: &str = "_BTN_TEXT";
 
 fn fit_button(node: &mut Node) {
     if !BUTTONS.contains(&&*node.kind) {

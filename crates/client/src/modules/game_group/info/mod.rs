@@ -11,11 +11,12 @@ pub(crate) mod view;
 mod views;
 
 use crate::engine::extensions::{Extension, Extensions};
+use ahash::AHashSet;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    ExtendedProfile, GetExtendedProfile, GetGroupDetails, GroupDetails, GroupEditorData, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
+    CancelGroupInvitation, ExtendedProfile, GetExtendedProfile, GetGroupDetails, GroupDetails, GroupEditorData, GroupInvitationAction, GroupInvitationActionResult, GroupMemberUpdate, GroupMembers, RelationshipStatusInfo, parse_group_badges,
     parse_guest_room_result, parse_user_badges,
 };
 use proto::wire::Reader;
@@ -128,8 +129,24 @@ struct MemberSearch {
     pending_page: i32,
     last_request: Option<f64>,
     deadline: Option<f64>,
+    renewing: bool,
+    options: &'static [proto::messages::MemberSearch],
+    cancelling: AHashSet<i32>,
     menu: Option<Window>,
     page_text: String,
+}
+
+impl MemberSearch {
+    fn level(&self) -> i32 {
+        self.options.get(self.selection).map_or(LEVEL_ALL, |option| option.to_wire())
+    }
+
+    fn renew_later(&mut self, now: f64) {
+        if self.deadline.is_none() || self.renewing {
+            self.renewing = true;
+            self.deadline = Some(now + SEARCH_DELAY);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -180,6 +197,7 @@ impl ModuleDef<Client> for Groups {
             "ExtendedProfileChanged",
             "RelationshipStatusInfo",
             "UserBadges",
+            "GroupInvitationActionResult",
         ]);
 }
 
@@ -309,7 +327,9 @@ impl Groups {
                 let own = ctx.state.me.as_ref().map_or(0, |m| m.id);
                 self.request_kick(ctx, Kick { group_id: group.group_id, user_id: own, block: false });
             }
-            details::Action::InviteFriends => log::info!("group invitations are not ported yet"),
+            details::Action::InviteFriends => {
+                ctx.emit(Event::InviteFriendsToGroup { group_id: group.group_id, group_name: group.name });
+            }
             details::Action::OwnerProfile => ctx.send("GetExtendedProfileByName", |w| {
                 w.str(&group.owner_name);
             }),
@@ -400,18 +420,25 @@ impl Groups {
     fn on_members(&mut self, ctx: &mut Ctx, data: GroupMembers) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         members::set_loading(self.members.window.get_or_insert_with(|| members::build(&boot.content.ui.groups)), false);
+        let renewed = std::mem::take(&mut self.search.renewing)
+            && data.lists_invitations()
+            && self.search.data.as_ref().is_some_and(|known| known.group_id == data.group_id && known.name_filter == data.name_filter);
         self.search.data = Some(data);
         self.refresh_members(ctx);
         if let Some(w) = self.members.window.as_mut() {
             w.visible = true;
         }
         self.populate_search(ctx);
+        if renewed {
+            self.search.renew_later(ctx.time());
+        }
     }
 
     fn populate_search(&mut self, ctx: &mut Ctx) {
         let (Some(texts), Some(data), Some(window)) = (texts(ctx), self.search.data.as_ref(), self.members.window.as_mut()) else {
             return;
         };
+        self.search.options = members::search_options(data.allowed_to_manage, texts.flag(BLOCKING_ENABLED));
         self.search.selection = members::populate_search_types(window, data, texts.flag(BLOCKING_ENABLED), &texts);
         if self.search.filter != data.name_filter {
             self.search.filter = data.name_filter.clone();
@@ -432,6 +459,7 @@ impl Groups {
             own_id: ctx.state.me.as_ref().map_or(0, |m| m.id),
             blocking_enabled: texts.flag(BLOCKING_ENABLED),
             badge: badge.as_deref(),
+            cancelling: &self.search.cancelling,
         };
         let Some(window) = self.members.window.as_mut() else { return };
         members::fill(window, &boot.content.ui.groups, data, &context);
@@ -456,7 +484,7 @@ impl Groups {
             w.show("searching_icon", true);
             members::set_loading(w, true);
         }
-        let (filter, level) = (self.search.filter.clone(), members::search_type(self.search.selection).to_wire());
+        let (filter, level) = (self.search.filter.clone(), self.search.level());
         ctx.send("GetGuildMembers", |w| {
             w.int(group_id).int(page).str(&filter).int(level);
         });
@@ -489,6 +517,8 @@ impl Groups {
                 let Some(m) = member(i).filter(|m| !m.is_owner()) else { return };
                 if m.is_member() {
                     self.request_kick(ctx, Kick { group_id: data.group_id, user_id: m.user_id, block: false });
+                } else if m.is_invited() {
+                    self.cancel_invitation(ctx, data.group_id, m.invitation_id);
                 } else {
                     ctx.send("RejectMembershipRequest", |w| {
                         w.int(data.group_id).int(m.user_id);
@@ -515,6 +545,40 @@ impl Groups {
                     w.int(data.group_id).int(m.user_id);
                 });
             }
+        }
+    }
+
+    fn show_cancelling(&mut self) {
+        if let (Some(window), Some(data)) = (self.members.window.as_mut(), self.search.data.as_ref()) {
+            members::show_cancelling(window, data, &self.search.cancelling);
+        }
+    }
+
+    fn cancel_invitation(&mut self, ctx: &mut Ctx, group_id: i32, invitation_id: i32) {
+        if self.search.cancelling.insert(invitation_id) {
+            self.show_cancelling();
+            ctx.post(&CancelGroupInvitation { group_id, invitation_id });
+        }
+    }
+
+    fn on_invitation_result(&mut self, ctx: &mut Ctx, result: &GroupInvitationActionResult) {
+        if result.action == GroupInvitationAction::RejectAll {
+            return;
+        }
+        if self.search.cancelling.remove(&result.invitation_id) {
+            self.show_cancelling();
+        }
+        if result.still_pending || result.action != GroupInvitationAction::Cancel || !self.members.visible() {
+            return;
+        }
+        let Some(data) = self.search.data.as_mut().filter(|data| data.group_id == result.group_id && data.lists_invitations()) else { return };
+        let removed = data.remove_invitation(result.invitation_id);
+        let complete = data.page_index < data.total_pages() && (data.page_index + 1) * data.page_size > data.total_entries;
+        if removed {
+            self.refresh_members(ctx);
+        }
+        if !removed || !complete {
+            self.search.renew_later(ctx.time());
         }
     }
 
@@ -761,7 +825,7 @@ impl Module<Client> for Groups {
             }
             "GuildMembershipUpdated" => {
                 let Ok(update) = GroupMemberUpdate::parse(r) else { return };
-                if let Some(data) = self.search.data.as_mut().filter(|d| d.group_id == update.group_id) {
+                if let Some(data) = self.search.data.as_mut().filter(|d| d.group_id == update.group_id && !d.lists_invitations()) {
                     data.update(update.member);
                     if self.members.visible() {
                         self.refresh_members(ctx);
@@ -770,9 +834,14 @@ impl Module<Client> for Groups {
             }
             "GuildMembershipRejected" | "GroupMembershipRequested" => {
                 let id = r.int().unwrap_or(0);
-                let page = self.search.data.as_ref().filter(|d| d.group_id == id).map(|d| d.page_index);
+                let page = self.search.data.as_ref().filter(|d| d.group_id == id && !d.lists_invitations()).map(|d| d.page_index);
                 if let Some(page) = page.filter(|_| self.members.visible()) {
                     self.do_search(ctx, page);
+                }
+            }
+            "GroupInvitationActionResult" => {
+                if let Ok(result) = GroupInvitationActionResult::parse(r) {
+                    self.on_invitation_result(ctx, &result);
                 }
             }
             "GuildMemberMgmtFailed" => {
@@ -825,6 +894,14 @@ impl Module<Client> for Groups {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
+            Event::Authenticated { .. } => {
+                self.search.renewing = false;
+                self.search.cancelling.clear();
+                if self.search.data.as_ref().is_some_and(GroupMembers::lists_invitations) {
+                    self.search.deadline = None;
+                    self.close_members(ctx);
+                }
+            }
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::FocusNext { owner, field, backward } if owner == NAME && self.members.window.is_some() => {
                 let Some(next) = tab_next(&[FILTER_FIELD, PAGE_FIELD], field, backward) else { return };
@@ -910,6 +987,7 @@ impl Module<Client> for Groups {
             Some((FILTER_FIELD, text)) if text != self.search.filter => {
                 self.search.filter = text;
                 self.search.deadline = Some(now + SEARCH_DELAY);
+                self.search.renewing = false;
                 if let Some(w) = self.members.window.as_mut() {
                     w.show("searching_icon", true);
                 }
@@ -925,8 +1003,10 @@ impl Module<Client> for Groups {
         }
         if self.search.deadline.is_some_and(|d| now >= d) {
             self.search.deadline = None;
+            let renewing = std::mem::take(&mut self.search.renewing);
+            let page = self.search.data.as_ref().filter(|_| renewing).map_or(0, |data| data.limit_page(data.page_index));
             if self.members.visible() {
-                self.do_search(ctx, 0);
+                self.do_search(ctx, page);
             }
         }
     }

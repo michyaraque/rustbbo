@@ -4,6 +4,8 @@ use crate::layout::{INHERIT_STYLE, Layout, Node};
 use crate::param::{H_SCALE_TRIGGER, INHERIT_CAPTION, SCALE_TARGET, V_SCALE_TRIGGER};
 use crate::skin::{Descriptions, Rect};
 
+const TEXT_STYLE: &str = "text_style";
+pub(crate) const BUTTON_TEXT: &str = "_BTN_TEXT";
 pub const CONTENT: &str = "_CONTENT";
 pub const COLORIZE: &str = "_COLORIZE";
 const ITEMLIST: &str = "_ITEMLIST";
@@ -120,6 +122,11 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
         inherit(internal, node.style, &node.caption, color);
         expand(internal, descriptions, templates);
         mark_internal(internal);
+    }
+    if let Some(style) = node.vars.get(TEXT_STYLE)
+        && let Some(label) = shell.find_mut(BUTTON_TEXT)
+    {
+        label.vars.insert(TEXT_STYLE.into(), style.clone());
     }
     shell.resize(node.rect.w, node.rect.h);
     if &*node.kind == "frame"
@@ -248,5 +255,20 @@ mod tests {
         let content = root.find("content_area").unwrap();
         assert!(!own.visible);
         assert!(content.find(HELP_BUTTON).unwrap().visible);
+    }
+
+    #[test]
+    fn buttons_give_their_text_style_to_their_label() {
+        let descriptions = Descriptions::parse(DESCRIPTIONS).unwrap();
+        let mut templates = Templates::default();
+        templates
+            .insert("frame_layout", r#"<layout width="20" height="22"><window><label name="_BTN_TEXT" x="0" y="0" width="20" height="22"><variables><var key="text_style" value="plain" type="String"/></variables></label></window></layout>"#)
+            .unwrap();
+        for (vars, style) in [("", "plain"), (r#"<variables><var key="text_style" value="white" type="String"/></variables>"#, "white")] {
+            let xml = format!(r#"<layout><window><frame x="0" y="0" width="60" height="22" params="0" style="3">{vars}</frame></window></layout>"#);
+            let mut root = Layout::parse(&xml, |_| None).unwrap().root;
+            expand(&mut root, &descriptions, &templates);
+            assert_eq!(root.find(BUTTON_TEXT).unwrap().var(TEXT_STYLE), Some(style));
+        }
     }
 }

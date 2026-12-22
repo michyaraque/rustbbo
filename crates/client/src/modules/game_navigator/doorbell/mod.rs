@@ -100,17 +100,22 @@ impl Doorbell {
         }
     }
 
+    fn show_alert(&mut self, ctx: &mut Ctx, title: &str, body: &str) {
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let mut window = Window::new(boot.content.ui.doorbell.alert.root.clone()).in_context(Context::Popups);
+        set_title(&mut window, title);
+        window.caption("body_text", body);
+        crate::windows::autosize(&mut window, &boot.content.ui, &mut ctx.state.text);
+        window.arrange();
+        window.center(ctx.state.screen.size());
+        self.alert = Some(window);
+    }
+
     fn cant_connect(&mut self, ctx: &mut Ctx, c: &CantConnect) {
         if let Some(boot) = ctx.state.boot.clone() {
             let (title, body) = alert_texts(c);
             let texts = &boot.gamedata.texts;
-            let mut window = Window::new(boot.content.ui.doorbell.alert.root.clone()).in_context(Context::Popups);
-            set_title(&mut window, &text(texts, &title));
-            window.caption("body_text", text(texts, &body));
-            crate::windows::autosize(&mut window, &boot.content.ui, &mut ctx.state.text);
-            window.arrange();
-            window.center(ctx.state.screen.size());
-            self.alert = Some(window);
+            self.show_alert(ctx, &text(texts, &title), &text(texts, &body));
         }
         ctx.send("Quit", |_| {});
         ctx.state.room = None;
@@ -186,6 +191,7 @@ impl Module<Client> for Doorbell {
                     self.show(&boot.content.ui, &mut ctx.state.text, &boot.gamedata.texts, *room_id, room_name, screen);
                 }
             }
+            Event::NavigatorAlert { title, text } => self.show_alert(ctx, title, text),
             Event::RoomEntered { .. } => self.alert = None,
             &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             &Event::Press { x, y } => {

@@ -1,9 +1,9 @@
 use assets::gamedata::Variables;
-use proto::messages::RoomUser;
+use proto::messages::{GetGroupDetails, RoomUser, ToggleStaffPick};
 use ui::layout::Node;
 
 use super::confirm::{Confirm, ConfirmAction, ConfirmClick};
-use super::info::{self, Flags, InfoClick, InfoView, Thumbnail};
+use super::info::{self, EMBED_SOURCE, Embed, Flags, InfoClick, InfoView, StaffPick, Thumbnail};
 use super::save::{Field, Tab};
 use super::editor::{self, RowTemplates, SettingsClick};
 use super::users::UserList;
@@ -17,6 +17,10 @@ use crate::imaging::room_thumbnail::ThumbnailSource;
 use crate::session::notification::HelpRequest;
 
 pub const WHEEL_STEP: i32 = 20;
+const COMMUNITY: i32 = 7;
+const GUILD_VIEW: &str = "guild_info";
+const EMBED_ENABLED: &str = "embed.showInRoomInfo";
+const RAID_PROTECTION_LINK: &str = "navigator/raidprotection/";
 const THUMBNAIL_CAMERA_LINK: &str = "roomThumbnailCamera/open";
 
 pub fn flag(ctx: &Ctx, key: &str) -> bool {
@@ -57,7 +61,9 @@ impl RoomSettings {
             custom_filter: flag(ctx, "room.custom.filter.enabled"),
             report: flag(ctx, "room.report.enabled"),
             mute_all: flag(ctx, "room_moderation.mute_all.enabled"),
-            embed: flag(ctx, "embed.showInRoomInfo"),
+            raid_protection: self.raid_protection,
+            staff_pick: self.nav.entered.as_ref().filter(|_| security >= COMMUNITY).map_or(StaffPick::Hidden, |e| StaffPick::shown(e.staff_pick)),
+            embed: self.embed(ctx),
             thumbnail: self.thumbnail(&boot.gamedata.variables),
         };
         let texts = &boot.gamedata.texts;
@@ -67,6 +73,38 @@ impl RoomSettings {
         view.refresh(&self.nav, &flags, tag, &localize, &mut measure(ui, &mut ctx.state.text));
         crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
         view.refresh(&self.nav, &flags, tag, &localize, &mut measure(ui, &mut ctx.state.text));
+    }
+
+    fn embed(&self, ctx: &Ctx) -> Embed {
+        if !flag(ctx, EMBED_ENABLED) {
+            return Embed::Hidden;
+        }
+        if !self.embed_expanded {
+            return Embed::Collapsed;
+        }
+        Embed::Expanded { source: self.embed_source(ctx) }
+    }
+
+    fn embed_source(&self, ctx: &Ctx) -> String {
+        let Some(boot) = ctx.state.boot.as_ref() else { return String::new() };
+        let variables = &boot.gamedata.variables;
+        let source = variables.expand(&boot.gamedata.texts.get("navigator.embed.src").unwrap_or_default());
+        let source = fill(&fill(&source, "roomType", "private"), "embedCode", &variables.get("user.hash").unwrap_or_default());
+        fill(&source, "roomId", &self.nav.entered_id().to_string())
+    }
+
+    pub(super) fn set_raid_protection(&mut self, ctx: &mut Ctx, available: bool) {
+        self.raid_protection = available;
+        self.reload_info(ctx);
+    }
+
+    fn toggle_staff_pick(&mut self, ctx: &mut Ctx) {
+        let Some(entered) = self.nav.entered.as_ref() else { return };
+        let (room_id, picked) = (entered.room.id, entered.staff_pick);
+        if let Some(view) = self.info.as_mut() {
+            view.show_staff_pick(StaffPick::shown(picked).toggled(), &|raw| text(ctx, raw));
+        }
+        ctx.post(&ToggleStaffPick { room_id, picked });
     }
 
     fn thumbnail(&self, variables: &Variables) -> Thumbnail {
@@ -88,7 +126,8 @@ impl RoomSettings {
             return;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
-        self.info = Some(InfoView::new(&boot.content.ui.room_settings.info.root));
+        let guild = ctx.state.instantiate(GUILD_VIEW);
+        self.info = Some(InfoView::new(&boot.content.ui.room_settings.info.root, guild));
         self.reload_info(ctx);
         let screen = ctx.state.screen.size();
         if let Some(view) = self.info.as_mut() {
@@ -107,11 +146,10 @@ impl RoomSettings {
             Some(InfoClick::MakeHome) => ctx.send("UpdateHomeRoom", |w| {
                 w.int(flat);
             }),
-            Some(InfoClick::AddFavourite) if self.nav.favourites_full() => ctx.emit(Event::Alert(Alert {
-                kind: AlertKind::Alert,
-                title: "${navigator.favouritesfull.title}".into(),
-                summary: "${navigator.favouritesfull.body}".into(),
-            })),
+            Some(InfoClick::AddFavourite) if self.nav.favourites_full() => {
+                let (title, body) = (text(ctx, "${navigator.favouritesfull.title}"), text(ctx, "${navigator.favouritesfull.body}"));
+                ctx.emit(Event::NavigatorAlert { title, text: body });
+            }
             Some(InfoClick::AddFavourite) => ctx.send("AddFavouriteRoom", |w| {
                 w.int(flat);
             }),
@@ -145,7 +183,24 @@ impl RoomSettings {
                 }
             }
             Some(InfoClick::AddThumbnail) => self.add_thumbnail(ctx),
-            Some(InfoClick::Unported(what)) => log::info!("room info: {what} is not ported yet"),
+            Some(InfoClick::RoomFilter) => {
+                ctx.emit(Event::EditRoomFilter { room_id: flat });
+                self.info = None;
+            }
+            Some(InfoClick::RaidProtection) => {
+                ctx.emit(Event::ClientLink(format!("{RAID_PROTECTION_LINK}{flat}")));
+                self.info = None;
+            }
+            Some(InfoClick::StaffPick) => self.toggle_staff_pick(ctx),
+            Some(InfoClick::Group) => ctx.post(&GetGroupDetails { group_id: self.nav.group_id(), open: true }),
+            Some(InfoClick::Embed) => {
+                self.embed_expanded = !self.embed_expanded;
+                self.reload_info(ctx);
+            }
+            Some(InfoClick::EmbedSource) => {
+                ctx.state.focus = Some(Focus::tabbed(NAME, EMBED_SOURCE, self.embed_source(ctx)));
+                ctx.state.text.field.ignore_press();
+            }
             None => {}
         }
     }

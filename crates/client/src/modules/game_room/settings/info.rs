@@ -1,7 +1,10 @@
+use proto::messages::RoomGroup;
 use ui::layout::Node;
 use ui::window::Window;
 
 use super::room::{Navigation, ROOM_CONTROLLER, column, hide_children, lowest_point};
+use crate::content::localization::fill;
+use crate::imaging::badge_slots::BadgeSlots;
 
 const CONTENT_TAG: &str = "_CONTENT";
 const DETAILS: [&str; 8] =
@@ -16,6 +19,11 @@ const BUTTONS: [&str; 7] = [
     "room_muteall_button",
 ];
 const SECTIONS: [&str; 5] = ["room_details", "public_space_details", "guild_info", "embed_info", "buttons_cont"];
+const GUILD_INFO: &str = "guild_info";
+const GUILD_BADGE: &str = "guild_badge";
+pub const EMBED_SOURCE: &str = "embed_src_txt";
+const EMBED_TEXT: &str = "embed_info_txt";
+const EMBED_SPACING: i32 = 2;
 const TAG_COUNT: usize = 4;
 const TAG_ROW: i32 = 14;
 const TEXT_PAD: i32 = 5;
@@ -32,10 +40,48 @@ const OWNER_INDENT: i32 = 5;
 pub struct Flags {
     pub can_edit: bool,
     pub custom_filter: bool,
+    pub raid_protection: bool,
     pub report: bool,
     pub mute_all: bool,
-    pub embed: bool,
+    pub staff_pick: StaffPick,
+    pub embed: Embed,
     pub thumbnail: Thumbnail,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum StaffPick {
+    #[default]
+    Hidden,
+    Picked,
+    Unpicked,
+}
+
+impl StaffPick {
+    pub fn shown(picked: bool) -> Self {
+        if picked { Self::Picked } else { Self::Unpicked }
+    }
+
+    fn caption(self) -> &'static str {
+        if self == Self::Picked { "${navigator.staffpicks.unpick}" } else { "${navigator.staffpicks.pick}" }
+    }
+
+    pub fn toggled(self) -> Self {
+        match self {
+            Self::Hidden => Self::Hidden,
+            Self::Picked => Self::Unpicked,
+            Self::Unpicked => Self::Picked,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Embed {
+    #[default]
+    Hidden,
+    Collapsed,
+    Expanded {
+        source: String,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -60,7 +106,12 @@ pub enum InfoClick {
     FloorPlanEditor,
     ReportRoom,
     AddThumbnail,
-    Unported(&'static str),
+    RoomFilter,
+    RaidProtection,
+    StaffPick,
+    Embed,
+    EmbedSource,
+    Group,
 }
 
 pub fn classify(path: &[String]) -> Option<InfoClick> {
@@ -73,11 +124,15 @@ pub fn classify(path: &[String]) -> Option<InfoClick> {
         "room_muteall_button" => Some(InfoClick::MuteAll),
         "remove_rights_region" => Some(InfoClick::RemoveRights),
         "owner_name_cont" => Some(InfoClick::OwnerName),
-        "room_filter_button" => Some(InfoClick::Unported("room filter")),
+        "room_filter_button" => Some(InfoClick::RoomFilter),
+        "raid_protection_settings_button" => Some(InfoClick::RaidProtection),
+        "staff_pick_button" => Some(InfoClick::StaffPick),
+        GUILD_INFO => Some(InfoClick::Group),
         "floor_plan_editor_button" => Some(InfoClick::FloorPlanEditor),
         "room_report_button" => Some(InfoClick::ReportRoom),
         "add_thumbnail_region" => Some(InfoClick::AddThumbnail),
-        "embed_info_region" => Some(InfoClick::Unported("embed info")),
+        EMBED_SOURCE => Some(InfoClick::EmbedSource),
+        "embed_info_region" => Some(InfoClick::Embed),
         _ => None,
     })
 }
@@ -104,11 +159,35 @@ fn layout_in_area(node: &mut Node, width: i32, row: i32, spacing: i32, indent: i
 
 pub struct InfoView {
     pub window: Window,
+    pub badge: BadgeSlots,
+    badge_code: String,
 }
 
 impl InfoView {
-    pub fn new(template: &Node) -> Self {
-        Self { window: Window::new(template.clone()) }
+    pub fn new(template: &Node, guild: Option<Node>) -> Self {
+        let mut window = Window::new(template.clone());
+        if let Some(content) = window.root.find_tag_mut(CONTENT_TAG) {
+            content.children.extend(guild);
+        }
+        Self { window, badge: BadgeSlots::default(), badge_code: String::new() }
+    }
+
+    fn refresh_group(&mut self, group: Option<&RoomGroup>, localize: &dyn Fn(&str) -> String) {
+        let group = group.filter(|group| group.id > 0);
+        self.window.show(GUILD_INFO, group.is_some());
+        let Some(group) = group else { return };
+        self.window.caption("guild_base_txt", fill(&localize("${navigator.guildbase}"), "groupName", &group.name));
+        if self.badge_code != group.badge {
+            self.badge_code.clone_from(&group.badge);
+            self.badge.show(GUILD_BADGE.to_owned(), &group.badge);
+        }
+    }
+
+    pub fn show_staff_pick(&mut self, pick: StaffPick, localize: &dyn Fn(&str) -> String) {
+        if let Some(button) = self.window.node_mut("staff_pick_button") {
+            button.visible = pick != StaffPick::Hidden;
+            button.set_caption(&localize(pick.caption()));
+        }
     }
 
     pub fn refresh(
@@ -179,7 +258,8 @@ impl InfoView {
             details.visible = true;
             details.rect.h = lowest_point(details);
         }
-        self.refresh_embed(flags.embed);
+        self.refresh_embed(&flags.embed, measure);
+        self.refresh_group(room.group.as_ref(), localize);
         self.refresh_buttons(nav, flags, localize);
         self.layout_content();
     }
@@ -211,20 +291,30 @@ impl InfoView {
         container.visible = !tags.is_empty();
     }
 
-    fn refresh_embed(&mut self, enabled: bool) {
+    fn refresh_embed(&mut self, state: &Embed, measure: &mut dyn FnMut(&Node) -> (i32, i32)) {
         let Some(embed) = self.window.node_mut("embed_info") else { return };
-        if !enabled {
-            embed.visible = false;
-            return;
+        embed.visible = *state != Embed::Hidden;
+        let expanded = matches!(state, Embed::Expanded { .. });
+        let mut top = 0;
+        if let Some(text) = embed.find_mut(EMBED_TEXT) {
+            text.visible = true;
+            text.rect.h = measure(text).1 + TEXT_PAD;
+            top = text.rect.y;
         }
-        embed.visible = true;
-        for name in ["embed_info_txt", "embed_src_txt", "embed_info_region"] {
-            if let Some(n) = embed.find_mut(name) {
-                n.visible = false;
+        if let Some(source) = embed.find_mut(EMBED_SOURCE) {
+            source.visible = true;
+            if let Embed::Expanded { source: text } = state {
+                source.caption.clone_from(text);
+            }
+        }
+        column(embed, &[EMBED_TEXT, EMBED_SOURCE], top, EMBED_SPACING);
+        for (name, visible) in [(EMBED_TEXT, expanded), (EMBED_SOURCE, expanded), ("embed_info_region", false)] {
+            if let Some(node) = embed.find_mut(name) {
+                node.visible = visible;
             }
         }
         embed.rect.h = lowest_point(embed) + TEXT_PAD;
-        let height = embed.rect.h;
+        let height = if expanded { embed.find(EMBED_SOURCE).map_or(0, |source| source.rect.y) } else { embed.rect.h };
         if let Some(region) = embed.find_mut("embed_info_region") {
             region.visible = true;
             region.rect.h = height;
@@ -233,14 +323,14 @@ impl InfoView {
 
     fn refresh_buttons(&mut self, nav: &Navigation, flags: &Flags, localize: &dyn Fn(&str) -> String) {
         let Some(entered) = nav.entered.as_ref() else { return };
+        self.show_staff_pick(flags.staff_pick, localize);
         let w = &mut self.window;
         w.show("room_settings_button", flags.can_edit);
-        w.show("raid_protection_settings_button", false);
+        w.show("raid_protection_settings_button", flags.raid_protection);
         w.show("room_filter_button", flags.can_edit && flags.custom_filter);
         if !flags.report {
             w.show("room_report_button", false);
         }
-        w.show("staff_pick_button", false);
         w.show("room_muteall_button", entered.can_mute && flags.mute_all);
         let mute = if entered.all_muted { "${navigator.muteall_on}" } else { "${navigator.muteall_off}" };
         if let Some(button) = w.node_mut("room_muteall_button") {
@@ -293,6 +383,28 @@ mod tests {
         assert_eq!(classify(&path("floor_plan_editor_button")), Some(InfoClick::FloorPlanEditor));
         assert_eq!(classify(&path("room_report_button")), Some(InfoClick::ReportRoom));
         assert_eq!(classify(&path("room_name")), None);
+    }
+
+    #[test]
+    fn the_link_of_the_room_opens_under_its_text() {
+        let named = |name: &str, y, h| Node { name: name.into(), rect: ui::skin::Rect::new(0, y, 200, h), ..Node::default() };
+        let children = vec![named(EMBED_TEXT, 20, 38), named(EMBED_SOURCE, 57, 15), named("embed_info_region", 0, 79)];
+        let embed = Node { children, ..named("embed_info", 0, 79) };
+        let mut view = InfoView::new(&Node { children: vec![embed], ..Node::default() }, None);
+        let mut measure = |_: &Node| (0, 24);
+        view.refresh_embed(&Embed::Collapsed, &mut measure);
+        let height = |view: &InfoView, name: &str| view.window.root.find(name).map(|node| (node.visible, node.rect.y, node.rect.h));
+        assert_eq!(height(&view, EMBED_SOURCE), Some((false, 51, 15)));
+        view.refresh_embed(&Embed::Expanded { source: "https://example.test/room/1".into() }, &mut measure);
+        assert_eq!(height(&view, "embed_info"), Some((true, 0, 71)));
+        assert_eq!(height(&view, "embed_info_region"), Some((true, 0, 51)));
+        assert_eq!(view.window.root.find(EMBED_SOURCE).map(|node| node.caption.as_str()), Some("https://example.test/room/1"));
+    }
+
+    #[test]
+    fn staff_picks_show_the_opposite_action() {
+        assert_eq!(StaffPick::shown(true).caption(), "${navigator.staffpicks.unpick}");
+        assert_eq!(StaffPick::shown(false).toggled(), StaffPick::Picked);
     }
 
     #[test]

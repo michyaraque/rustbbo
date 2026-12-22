@@ -4,7 +4,8 @@ use ui::skin::State as WidgetState;
 use ui::window::Window;
 
 use super::rows::{GROUP_ICON, Look};
-use super::top::{self, Badges};
+use super::top;
+use crate::imaging::badge_slots::BadgeSlots;
 use crate::host::{Ctx, Frame};
 use crate::windows::{WindowPainter, autosize};
 
@@ -73,7 +74,7 @@ pub struct SettingsWindow {
     pub window: Window,
     forum: ForumData,
     levels: Levels,
-    badges: Badges,
+    badges: BadgeSlots,
     dirty: bool,
     activate: bool,
 }
@@ -111,7 +112,7 @@ impl SettingsWindow {
         let rect = window.root.rect;
         window.origin = (beside.0.min(desktop_width - rect.w) - rect.x, beside.1 - rect.y);
         let mut settings =
-            Self { window, forum: ForumData::default(), levels: Levels([0; 4]), badges: Badges::default(), dirty: true, activate: true };
+            Self { window, forum: ForumData::default(), levels: Levels([0; 4]), badges: BadgeSlots::default(), dirty: true, activate: true };
         settings.fill(forum);
         settings
     }

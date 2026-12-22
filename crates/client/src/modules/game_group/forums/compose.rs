@@ -5,7 +5,8 @@ use ui::window::Window;
 use super::markup::quoted_line;
 use super::rows::{Look, set_caption};
 use super::texts::Texts;
-use super::top::{self, Badges};
+use super::top;
+use crate::imaging::badge_slots::BadgeSlots;
 use crate::host::{Ctx, Focus, Frame};
 use crate::windows::html_labels::HtmlLabels;
 use crate::windows::{WindowPainter, autosize};
@@ -105,7 +106,7 @@ pub struct Compose {
     hint: bool,
     next_check: f64,
     labels: HtmlLabels,
-    badges: Badges,
+    badges: BadgeSlots,
     dirty: bool,
     activate: bool,
 }
@@ -137,7 +138,7 @@ impl Compose {
             hint: true,
             next_check: 0.0,
             labels: HtmlLabels::default(),
-            badges: Badges::default(),
+            badges: BadgeSlots::default(),
             dirty: true,
             activate: true,
         };

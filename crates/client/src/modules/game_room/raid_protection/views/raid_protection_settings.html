@@ -1,0 +1,263 @@
+<ui-window theme="classic" id="raid_protection_settings_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${raid.protection.settings.title}" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <ui-itemlist id="content_list" params="use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="10">
+    <div id="advice_card" params="use_parent_graphic_context">
+      <ui-border id="advice_border" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <span id="warning_text" class="u-regular wrap" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${raid.protection.settings.warning}</span>
+    </div>
+    <div id="protection_card" params="use_parent_graphic_context">
+      <ui-border class="skin-2 border border1" params="use_parent_graphic_context"/>
+      <input type="checkbox" id="enabled_checkbox" params="input_event_processor use_parent_graphic_context"/>
+      <span id="enabled_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.enabled}</span>
+      <ui-border class="border2" params="use_parent_graphic_context"/>
+      <div id="protection_controls" params="use_parent_graphic_context">
+        <span id="detection_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.detection.label}</span>
+        <select id="detection_sensitivity_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        <span id="action_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.action.label}</span>
+        <select id="action_type_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        <div id="ban_duration_section" params="use_parent_graphic_context">
+          <span id="ban_duration_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.ban_duration}</span>
+          <select id="ban_duration_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        </div>
+      </div>
+    </div>
+    <div id="guard_card" params="use_parent_graphic_context">
+      <ui-border id="guard_border" class="skin-2 border" params="use_parent_graphic_context"/>
+      <input type="checkbox" id="guard_enabled_checkbox" params="input_event_processor use_parent_graphic_context"/>
+      <span id="guard_enabled_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.guard.enabled}</span>
+      <span id="guard_description" class="u-regular wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${raid.protection.settings.guard.description}</span>
+      <div id="guard_controls" params="use_parent_graphic_context">
+        <span id="guard_duration_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.guard.duration}</span>
+        <select id="guard_duration_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+        <span id="guard_sensitivity_label" class="u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.guard.sensitivity}</span>
+        <select id="guard_sensitivity_dropdown" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+      </div>
+    </div>
+    <div id="incident_status" params="use_parent_graphic_context">
+      <span id="incident_active_text" class="u-bold" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.status.active}</span>
+      <span id="incident_inactive_text" class="u-regular" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${raid.protection.settings.status.inactive}</span>
+    </div>
+    <div id="actions" params="use_parent_graphic_context">
+      <button id="cancel_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children">${raid.protection.settings.cancel}</button>
+      <ui-button-thick id="save_button" class="skin-5 button-shiny-bold" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right">${raid.protection.settings.save}</ui-button-thick>
+    </div>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.border {
+  --color: #cecec7ff;
+}
+
+#raid_protection_settings_window {
+  width: 430px;
+  height: 488px;
+  --color: #d43d5900;
+}
+
+#content_list {
+  left: 10px;
+  top: 10px;
+  width: 410px;
+  height: 433px;
+}
+
+#advice_card {
+  width: 410px;
+  height: 49px;
+}
+
+#advice_border {
+  width: 410px;
+  height: 49px;
+  --color: #efb8c100;
+}
+
+#warning_text {
+  left: 12px;
+  top: 10px;
+  width: 386px;
+  height: 30px;
+}
+
+#protection_card {
+  top: 59px;
+  width: 410px;
+  height: 151px;
+}
+
+.border1 {
+  width: 410px;
+  height: 151px;
+}
+
+#enabled_checkbox {
+  left: 12px;
+  top: 11px;
+  width: 20px;
+  height: 20px;
+}
+
+#enabled_label {
+  left: 35px;
+  top: 12px;
+  width: 363px;
+  height: 18px;
+}
+
+.border2 {
+  left: 12px;
+  top: 40px;
+  width: 386px;
+  height: 1px;
+  --color: #d8d8d1ff;
+}
+
+#protection_controls {
+  left: 12px;
+  top: 52px;
+  width: 386px;
+  height: 89px;
+}
+
+#detection_label {
+  top: 3px;
+  width: 184px;
+  height: 18px;
+}
+
+#detection_sensitivity_dropdown {
+  left: 196px;
+  width: 190px;
+  height: 24px;
+}
+
+#action_label {
+  top: 35px;
+  width: 184px;
+  height: 18px;
+}
+
+#action_type_dropdown {
+  left: 196px;
+  top: 32px;
+  width: 190px;
+  height: 24px;
+}
+
+#ban_duration_section {
+  top: 64px;
+  width: 386px;
+  height: 24px;
+}
+
+#ban_duration_label {
+  top: 3px;
+  width: 184px;
+  height: 18px;
+}
+
+#ban_duration_dropdown {
+  left: 196px;
+  width: 190px;
+  height: 24px;
+}
+
+#guard_card {
+  top: 220px;
+  width: 410px;
+  height: 145px;
+}
+
+#guard_border {
+  width: 410px;
+  height: 145px;
+}
+
+#guard_enabled_checkbox {
+  left: 12px;
+  top: 11px;
+  width: 20px;
+  height: 20px;
+}
+
+#guard_enabled_label {
+  left: 35px;
+  top: 12px;
+  width: 363px;
+  height: 18px;
+}
+
+#guard_description {
+  left: 12px;
+  top: 38px;
+  width: 386px;
+  height: 32px;
+}
+
+#guard_controls {
+  left: 12px;
+  top: 79px;
+  width: 386px;
+  height: 56px;
+}
+
+#guard_duration_label {
+  top: 3px;
+  width: 184px;
+  height: 18px;
+}
+
+#guard_duration_dropdown {
+  left: 196px;
+  width: 190px;
+  height: 24px;
+}
+
+#guard_sensitivity_label {
+  top: 35px;
+  width: 184px;
+  height: 18px;
+}
+
+#guard_sensitivity_dropdown {
+  left: 196px;
+  top: 32px;
+  width: 190px;
+  height: 24px;
+}
+
+#incident_status {
+  top: 375px;
+  width: 410px;
+  height: 18px;
+}
+
+#incident_active_text {
+  width: 410px;
+  height: 18px;
+  --color: #cc000000;
+}
+
+#incident_inactive_text {
+  width: 410px;
+  height: 18px;
+}
+
+#actions {
+  top: 403px;
+  width: 410px;
+  height: 30px;
+}
+
+#cancel_button {
+  width: 56px;
+  height: 30px;
+}
+
+#save_button {
+  left: 361px;
+  width: 49px;
+  height: 30px;
+  --color: #00aa0000;
+}
+</style>

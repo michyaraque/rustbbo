@@ -2,10 +2,16 @@ mod actions;
 mod create;
 pub mod doorbell;
 mod creating;
+pub mod enforce_category;
+mod errors;
+mod group_marks;
 mod home;
+mod links;
+pub mod password;
 mod popup;
 mod prefs;
 mod results;
+pub mod room_limit;
 mod search;
 mod searching;
 mod thumbnails;
@@ -16,13 +22,16 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    DoorMode, FlatCategory, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults,
+    CanCreateRoomEvent, ConvertGlobalRoomId, ConvertedRoomId, DoorMode, FlatCategory, GroupDetails, GuestRoom, NavigatorSettings, NavigatorWindowPreferences, PerkAllowances, ResultBlock, SavedSearch, SearchResults,
     parse_collapsed_categories, parse_flat_categories, parse_guest_room_result, parse_lifted_rooms, parse_navigator_metadata,
     parse_saved_searches, parse_search_results,
 };
 use proto::wire::Reader;
 
+use self::actions::Anchor;
 use self::create::CreateRoomView;
+use self::group_marks::KnownGroups;
+use self::links::NavigatorLink;
 use self::popup::RoomInfoPopup;
 use self::prefs::WindowPrefs;
 use self::results::{Rendering, apply_hotel_view_defaults, is_open};
@@ -30,7 +39,9 @@ use self::search::{SearchCache, SearchHistory};
 use crate::imaging::room_thumbnail::{CAMERA_PERK, ThumbnailSource};
 use self::view::NavigatorView;
 use crate::windows::dropdown::DropPopup;
-use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::content::localization::fill;
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, ToolbarIcon};
+use crate::session::notification::HelpRequest;
 use ui::window::Window;
 
 const ROOM_REPORT_ENABLED: &str = "room.report.enabled";
@@ -40,6 +51,9 @@ const MODERATOR: i32 = 5;
 const SEARCH_FIELD: &str = "search";
 const DEFAULT_CODE: &str = "official_view";
 const WHEEL_STEP: i32 = 20;
+const HOTEL_VIEW: &str = "hotel_view";
+const FORWARD_TITLE: &str = "${navigator.forward_confirmation.title}";
+const FORWARD_TEXT: &str = "navigator.forward_confirmation.desc";
 const RANDOM_ROOM: &str = "random_friending_room";
 const ROOM_AD_PAGE: &str = "room_ad";
 const CLUB_BUY_DISABLED: &str = "habbo_club_buy_disabled";
@@ -77,6 +91,10 @@ pub struct Navigator {
     rendered: bool,
     popup_position: Option<(i32, i32)>,
     favourites: Vec<i32>,
+    groups: KnownGroups,
+    hovered_room: Option<(i32, Anchor)>,
+    asked_forward: Option<i32>,
+    reported_name: Option<String>,
 }
 
 impl ModuleDef<Client> for Navigator {
@@ -96,13 +114,36 @@ impl ModuleDef<Client> for Navigator {
         "NavigatorLiftedRooms",
         "Favourites",
         "FavouriteChanged",
+        "GroupDetails",
+        "GenericError",
+        "ConvertedRoomId",
+        "CanCreateRoomEvent",
     ]);
 }
 
 pub fn open_room(ctx: &mut Ctx, room_id: i32) {
+    open_locked_room(ctx, room_id, "");
+}
+
+pub fn open_locked_room(ctx: &mut Ctx, room_id: i32, password: &str) {
     start_session(ctx, room_id);
     ctx.send("OpenFlatConnection", |w| {
-        w.int(room_id).str("").int(-1);
+        w.int(room_id).str(password).int(-1);
+    });
+    if let Some(entry) = ctx.state.boot.as_ref().and_then(|b| home::tracking(&b.gamedata.variables, &ctx.state.hotel)) {
+        track_legacy(ctx, entry.category, entry.action, &room_id.to_string(), 0);
+    }
+}
+
+fn track_legacy(ctx: &mut Ctx, category: &str, action: &str, extra: &str, value: i32) {
+    ctx.send("EventLog", |w| {
+        w.str("Navigation").str(category).str(action).str(extra).int(value);
+    });
+}
+
+fn request_entry(ctx: &mut Ctx, room_id: i32) {
+    ctx.send("GetGuestRoom", |w| {
+        w.int(room_id).int(0).int(1);
     });
 }
 
@@ -130,11 +171,59 @@ impl Navigator {
             return;
         }
         open_room(ctx, home);
-        let tracking = ctx.state.boot.as_ref().and_then(|b| home::tracking(&b.gamedata.variables, &ctx.state.hotel));
-        if let Some(t) = tracking {
-            ctx.send("EventLog", |w| {
-                w.str("Navigation").str(t.category).str(t.action).str(&home.to_string()).int(0);
-            });
+    }
+
+    fn go_to(&mut self, ctx: &mut Ctx, room_id: i32, origin: &str) {
+        request_entry(ctx, room_id);
+        self.visible = false;
+        self.room_popup = None;
+        let name = self.room(room_id).map(|room| room.name.clone()).unwrap_or_default();
+        tracking::track(ctx, "go", origin, &name, room_id);
+    }
+
+    fn follow(&mut self, ctx: &mut Ctx, link: NavigatorLink) {
+        match link {
+            NavigatorLink::Home => self.go_to(ctx, self.home_room, "external"),
+            NavigatorLink::Room(id) => self.go_to(ctx, id, "mainview"),
+            NavigatorLink::SomeRoom(kind) => ctx.send("ForwardToSomeRoom", |w| {
+                w.str(&kind);
+            }),
+            NavigatorLink::Search(filter) => self.search(ctx, HOTEL_VIEW, &filter),
+            NavigatorLink::Tab(code) => self.search(ctx, &code, ""),
+            NavigatorLink::Report { room, name } => {
+                self.reported_name = Some(name);
+                ctx.post(&ConvertGlobalRoomId(room));
+            }
+            NavigatorLink::AskForward(id) => {
+                self.asked_forward = Some(id);
+                ctx.send("GetGuestRoom", |w| {
+                    w.int(id).int(0).int(0);
+                });
+            }
+        }
+    }
+
+    fn ask_forward(&mut self, ctx: &mut Ctx, room: &GuestRoom) {
+        if self.asked_forward.take_if(|id| *id == room.id).is_none() {
+            return;
+        }
+        let summary = fill(&text(ctx, FORWARD_TEXT, ""), "room_name", &room.name);
+        let kind = AlertKind::ConfirmThen(ConfirmAction::ForwardToRoom(room.id));
+        ctx.emit(Event::Alert(Alert { kind, title: FORWARD_TITLE.into(), summary }));
+    }
+
+    fn enter_forwarded(&mut self, ctx: &mut Ctx, room: &GuestRoom, group_member: bool) {
+        let me = ctx.state.me.as_ref();
+        let owner = me.is_some_and(|m| m.name == room.owner_name);
+        let staff = me.is_some_and(|m| m.ambassador || m.security_level >= MODERATOR);
+        if room.door == DoorMode::NoobsOnly && !staff && !ctx.state.hotel.newcomer.enters_newcomer_rooms() {
+            return;
+        }
+        let (room_id, room_name) = (room.id, room.name.clone());
+        match room.door {
+            DoorMode::Doorbell if !group_member && !owner => ctx.emit(Event::DoorbellRequested { room_id, room_name }),
+            DoorMode::Password if !group_member && !owner => ctx.emit(Event::RoomPasswordRequested { room_id, room_name }),
+            _ => open_room(ctx, room_id),
         }
     }
 
@@ -234,25 +323,50 @@ impl Module<Client> for Navigator {
             }
             "RoomForward" => {
                 if let Ok(id) = r.int() {
-                    open_room(ctx, id);
+                    request_entry(ctx, id);
+                    track_legacy(ctx, "Room Forward", "go.roomforward", "", id);
                 }
             }
-            "GetGuestRoomResult" => match parse_guest_room_result(r) {
-                Ok(result) if !result.enter_room && result.forward && result.opening_connection => start_session(ctx, result.room.id),
-                Ok(result) if !result.enter_room && result.forward => {
-                    let owner = ctx.state.me.as_ref().is_some_and(|m| m.name == result.room.owner_name);
-                    let staff = ctx.state.me.as_ref().is_some_and(|m| m.ambassador || m.security_level >= MODERATOR);
-                    if result.room.door == DoorMode::NoobsOnly && !staff && !ctx.state.hotel.newcomer.enters_newcomer_rooms() {
-                        return;
-                    }
-                    if result.room.door == DoorMode::Doorbell && !result.group_member && !owner {
-                        ctx.emit(Event::DoorbellRequested { room_id: result.room.id, room_name: result.room.name.clone() });
-                    } else {
-                        open_room(ctx, result.room.id);
+            "GetGuestRoomResult" => {
+                let Ok(result) = parse_guest_room_result(r) else { return };
+                match (result.enter_room, result.forward) {
+                    (true, _) => {}
+                    (false, true) if result.opening_connection => start_session(ctx, result.room.id),
+                    (false, true) => self.enter_forwarded(ctx, &result.room, result.group_member),
+                    (false, false) => self.ask_forward(ctx, &result.room),
+                }
+            }
+            "GroupDetails" => {
+                if let Ok(group) = GroupDetails::parse(r) {
+                    self.groups.learn(&group);
+                }
+            }
+            "GenericError" => {
+                let code = r.int().unwrap_or(0);
+                let summary = ctx.state.boot.as_ref().and_then(|boot| errors::alert_text(code, |key| boot.gamedata.texts.get(key)));
+                if let Some(summary) = summary {
+                    ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: "${generic.alert.title}".into(), summary }));
+                }
+            }
+            "ConvertedRoomId" => {
+                let Ok(converted) = ConvertedRoomId::parse(r) else { return };
+                match self.reported_name.clone() {
+                    Some(name) => ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id: converted.room_id, name })),
+                    None => {
+                        request_entry(ctx, converted.room_id);
+                        track_legacy(ctx, "Room Forward", "go.roomforward", "", converted.room_id);
                     }
                 }
-                _ => {}
-            },
+            }
+            "CanCreateRoomEvent" => {
+                if let Ok(answer) = CanCreateRoomEvent::parse(r)
+                    && !answer.allowed
+                {
+                    let title = text(ctx, "navigator.cannotcreateevent.title", "");
+                    let body = text(ctx, &format!("navigator.cannotcreateevent.error.{}", answer.error_code), "");
+                    ctx.emit(Event::NavigatorAlert { title, text: body });
+                }
+            }
             "PerkAllowances" => {
                 if let Ok(perks) = PerkAllowances::parse(r) {
                     self.room_thumbnails = perks.is_allowed(CAMERA_PERK);
@@ -324,6 +438,12 @@ impl Module<Client> for Navigator {
                 self.search(ctx, code, filter);
             }
             Event::RoomEntered { .. } => self.visible = false,
+            Event::ClientLink(link) => {
+                if let Some(link) = links::parse(link) {
+                    self.follow(ctx, link);
+                }
+            }
+            &Event::Confirmed(ConfirmAction::ForwardToRoom(id)) => self.go_to(ctx, id, "mainview"),
             &Event::Click { x, y } => {
                 if !self.click_create(ctx, x as i32, y as i32) {
                     self.click(ctx, x as i32, y as i32);
@@ -350,6 +470,7 @@ impl Module<Client> for Navigator {
                 if let Some(popup) = self.filter_popup.as_mut() {
                     popup.hover(x as i32, y as i32, false);
                 }
+                self.hover_info(ctx, path.as_deref());
             }
             &Event::Wheel { steps, x, y } => {
                 if let Some(create) = self.create.as_mut().filter(|_| self.create_visible)
@@ -373,13 +494,12 @@ impl Module<Client> for Navigator {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.room_popup.take_if(|p| p.expired(dt, ctx.state.ui.mouse));
-        let state = &mut *ctx.state;
-        if let Some(boot) = state.boot.as_ref() {
+        if let Some(boot) = ctx.state.boot.clone() {
             if let Some(view) = self.view.as_mut().filter(|_| self.visible) {
-                view.thumbnails.resolve(&mut view.window, &mut state.assets, &boot.content.ui);
+                view.tiles.resolve(ctx, &mut view.window, &boot.content.ui);
             }
             if let Some(popup) = self.room_popup.as_mut() {
-                popup.resolve_thumbnail(&mut state.assets, &boot.content.ui);
+                popup.resolve(ctx, &boot.content.ui);
             }
         }
         self.update_preferences(ctx, dt);

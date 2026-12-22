@@ -44,6 +44,12 @@ pub fn fill(text: &str, name: &str, value: &str) -> String {
     if find_ignore_case(&filled, &format!("%{{{name}"), 0).is_some() { plural(&filled, name, value) } else { filled }
 }
 
+pub fn locale_time(ms: i64, zone: &jiff::tz::TimeZone) -> String {
+    jiff::Timestamp::from_millisecond(ms)
+        .map(|t| t.to_zoned_datetime(zone.clone()).strftime("%-m/%-d/%Y, %-I:%M:%S %p").to_string())
+        .unwrap_or_default()
+}
+
 pub trait Params {
     fn fill_param(&self, name: &str, value: &str) -> String;
 }

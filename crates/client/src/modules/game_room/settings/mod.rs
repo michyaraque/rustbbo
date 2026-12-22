@@ -18,16 +18,17 @@ use proto::wire::Reader;
 use ui::window::Window;
 
 use self::confirm::Confirm;
-use self::info::InfoView;
+use self::info::{EMBED_SOURCE, InfoView};
 use self::room::Navigation;
 use self::save::Field;
 use self::editor::{Editor, FILTER};
 use crate::imaging::room_thumbnail::CAMERA_PERK;
 use crate::windows::dropdown::DropPopup;
-use crate::host::{Client, Ctx, Event, Frame};
+use crate::host::{Client, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
 
 const NAME: &str = "game_room_settings";
+const CARET: &str = "caret";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Focused {
@@ -57,6 +58,8 @@ pub struct RoomSettings {
     drag: Option<(ui::window::WindowId, i32, i32)>,
     typed: Option<(Focused, String)>,
     thumbnails: bool,
+    raid_protection: bool,
+    embed_expanded: bool,
 }
 
 impl ModuleDef<Client> for RoomSettings {
@@ -108,6 +111,13 @@ impl RoomSettings {
     fn on_room_change(&mut self) {
         self.info = None;
         self.close_settings();
+    }
+}
+
+fn show_caret(window: &mut Window, focus: Option<&Focus>) {
+    let caret = if focus.is_some_and(|focus| focus.is(NAME, EMBED_SOURCE)) { "true" } else { "false" };
+    if let Some(source) = window.node_mut(EMBED_SOURCE).filter(|source| source.var(CARET) != Some(caret)) {
+        source.vars.insert(CARET.into(), caret.into());
     }
 }
 
@@ -214,11 +224,15 @@ impl Module<Client> for RoomSettings {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.track_focus(ctx);
+        if self.info.is_none() {
+            ctx.state.focus.take_if(|focus| focus.is(NAME, EMBED_SOURCE));
+        }
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::ToggleRoomInfo => self.toggle_info(ctx),
+            Event::RaidProtectionAvailable(available) => self.set_raid_protection(ctx, available),
             Event::EditRoomSettings { flat_id, group_id } => self.start_edit(ctx, flat_id, group_id),
             Event::RoomSessionStarted { .. } => self.on_room_change(),
             Event::RoomLeft => {
@@ -241,6 +255,10 @@ impl Module<Client> for RoomSettings {
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         self.show_typing(ctx);
+        if let Some(info) = self.info.as_mut() {
+            info.badge.load(ctx, &mut info.window.root);
+            show_caret(&mut info.window, ctx.state.focus.as_ref());
+        }
         let state = &mut *ctx.state;
         let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
         for window in self.windows_mut() {

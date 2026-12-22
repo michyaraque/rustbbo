@@ -48,6 +48,7 @@ fn build(placing: &PlacingUnit) -> Unit {
         moderator: false,
         collectibles: Default::default(),
         badges_rank: -1,
+        room_group_role: 0,
         pet,
         rentable: None,
     };

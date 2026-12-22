@@ -1,11 +1,13 @@
+mod editor;
 mod panel;
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{RoomEntryInfo, RoomEventData, parse_guest_room_result};
+use proto::messages::{CanCreateRoomEvent, RoomAdError, RoomEntryInfo, RoomEventData, parse_guest_room_result};
 use proto::wire::Reader;
 use ui::window::Window;
 
+use self::editor::EventEditor;
 use self::panel::{AdLimits, Inputs, Panel};
 use crate::engine::extensions::{Extension, Extensions};
 use crate::host::{Client, Ctx, Event, Frame, RoomAdExtension};
@@ -29,11 +31,12 @@ pub struct RoomEvent {
     expanded: bool,
     attached: bool,
     room_name: String,
+    editor: Option<EventEditor>,
 }
 
 impl Default for RoomEvent {
     fn default() -> Self {
-        Self { window: None, event: None, owner: false, expanded: true, attached: false, room_name: String::new() }
+        Self { window: None, event: None, owner: false, expanded: true, attached: false, room_name: String::new(), editor: None }
     }
 }
 
@@ -41,7 +44,7 @@ impl ModuleDef<Client> for RoomEvent {
     const MANIFEST: Manifest = Manifest::new("game_room_event").views(views::VIEWS)
         .describe("Room event panel under the purse")
         .deps(&["game_room"])
-        .packets(&["RoomEvent", "RoomEventCancel", "RoomEntryInfo", "GetGuestRoomResult"])
+        .packets(&["RoomEvent", "RoomEventCancel", "RoomEntryInfo", "GetGuestRoomResult", "RoomAdError", "CanCreateRoomEvent"])
         .autoload(38)
         .layer(96);
 }
@@ -152,6 +155,7 @@ impl RoomEvent {
             "RoomEntryInfo" => {
                 let Ok(info) = RoomEntryInfo::parse(r) else { return };
                 self.owner = info.owner;
+                self.hide_editor(ctx);
             }
             "GetGuestRoomResult" => {
                 let Ok(result) = parse_guest_room_result(r) else { return };
@@ -163,15 +167,45 @@ impl RoomEvent {
                 }
                 self.expanded = false;
             }
+            "RoomAdError" => {
+                if let (Some(editor), Ok(error)) = (self.editor.as_mut(), RoomAdError::parse(r)) {
+                    editor.reject(ctx, error);
+                }
+                return;
+            }
+            "CanCreateRoomEvent" => {
+                if CanCreateRoomEvent::parse(r).is_ok_and(|answer| answer.allowed) {
+                    self.toggle_editor(ctx);
+                }
+                return;
+            }
             _ => return,
         }
         self.refresh(ctx);
     }
 
+    fn toggle_editor(&mut self, ctx: &mut Ctx) {
+        if self.editor.as_ref().is_some_and(EventEditor::is_shown) {
+            return self.hide_editor(ctx);
+        }
+        if self.editor.is_none() {
+            self.editor = EventEditor::open(ctx);
+        }
+        if let Some(editor) = self.editor.as_mut() {
+            editor.show(ctx, self.event.as_ref().map(|event| &event.data));
+        }
+    }
+
+    fn hide_editor(&mut self, ctx: &mut Ctx) {
+        if let Some(editor) = self.editor.as_mut() {
+            editor.hide(ctx);
+        }
+    }
+
     fn click(&mut self, ctx: &mut Ctx, path: &[String]) {
         let on = |name: &str| path.iter().any(|p| p == name);
         if on("modify_link_region") {
-            log::info!("room event: the event settings window is not ported yet");
+            self.toggle_editor(ctx);
         } else if on("extend_event_region") {
             let room_name = self.room_name.clone();
             if let Some(event) = &self.event {
@@ -205,7 +239,11 @@ impl Module<Client> for RoomEvent {
             self.event = None;
             self.owner = false;
             self.close(ctx);
+            self.hide_editor(ctx);
             return;
+        }
+        if let Some(editor) = self.editor.as_mut().filter(|editor| editor.is_shown()) {
+            editor.event(ctx, event, self.event.as_ref().map(|event| &event.data));
         }
         let Some(window) = self.window.as_mut().filter(|w| w.visible && self.attached) else { return };
         match *event {
@@ -219,7 +257,16 @@ impl Module<Client> for RoomEvent {
         }
     }
 
+    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
+        if let Some(editor) = self.editor.as_mut() {
+            editor.sync(ctx, self.event.as_ref().map(|event| &event.data));
+        }
+    }
+
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if let Some(editor) = self.editor.as_mut() {
+            editor.draw(ctx, frame);
+        }
         let Some(window) = self.window.as_mut().filter(|w| w.visible && self.attached) else { return };
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.as_ref() else { return };

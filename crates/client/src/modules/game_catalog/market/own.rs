@@ -5,7 +5,7 @@ use ui::window::Window;
 
 use super::offer::MarketOffer;
 use super::{EXPIRED, Env, OPEN, SOLD, row};
-use crate::content::localization::fill;
+use crate::content::localization::{fill, locale_time};
 use crate::search::fuzzy::{Query, keep_best};
 
 pub const LIST: &str = "item_list";
@@ -61,12 +61,6 @@ fn category_at(index: usize) -> i32 {
         2 => EXPIRED,
         _ => OPEN,
     }
-}
-
-pub fn locale_time(ms: i64, zone: &jiff::tz::TimeZone) -> String {
-    jiff::Timestamp::from_millisecond(ms)
-        .map(|t| t.to_zoned_datetime(zone.clone()).strftime("%-m/%-d/%Y, %-I:%M:%S %p").to_string())
-        .unwrap_or_default()
 }
 
 fn status_text(texts: &Variables, offer: &MarketOffer, key: &str, key_at: &str) -> String {

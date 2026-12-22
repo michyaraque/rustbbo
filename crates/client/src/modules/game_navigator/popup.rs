@@ -1,14 +1,21 @@
-use proto::messages::GuestRoom;
+use assets::gamedata::Variables;
+use proto::messages::{GuestRoom, RoomAd};
 use ui::layout::Node;
 use ui::window::Window;
 
-use super::thumbnails::Thumbnails;
+use super::group_marks::GroupMarks;
+use super::thumbnails::{Picture, Pictures};
 use crate::content::UiContent;
-use crate::engine::assets::AssetStore;
+use crate::host::Ctx;
+use crate::imaging::badge_slots::BadgeSlots;
+use crate::modules::game_messenger::time::friendly_text;
 
 const THUMBNAIL_NODE: &str = "room_thumbnail";
 const DEFAULT_THUMBNAIL: &str = "newnavigator_default_room";
 const HIDE_DELAY_MS: f32 = 4000.0;
+const BADGE_NODE: &str = "room_group_badge";
+const FRIENDLY_THRESHOLD: f64 = 3.0;
+const SECONDS_PER_MINUTE: f64 = 60.0;
 const GROUP_MODE: [&str; 3] = ["group_mode_admin", "group_mode_size", "group_mode_furnish"];
 
 fn trading_key(mode: i32) -> &'static str {
@@ -55,6 +62,15 @@ pub struct PopupOptions<'a> {
     pub report_enabled: bool,
     pub ranking_enabled: bool,
     pub thumbnail: Option<String>,
+    pub group: Option<GroupMarks>,
+    pub variables: &'a Variables,
+}
+
+fn event_texts(ad: &RoomAd, text: impl Fn(&str) -> String) -> (String, String) {
+    let left = friendly_text(|key| Some(text(key)), f64::from(ad.expires_in_min) * SECONDS_PER_MINUTE, "", FRIENDLY_THRESHOLD);
+    let name = format!("{}: {}", text("navigator.eventsettings.name"), ad.name);
+    let description = format!("{}: {}\n{}{left}", text("navigator.eventsettings.desc"), ad.description, text("roomad.event.expiration_time"));
+    (name, description)
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -78,7 +94,8 @@ pub struct RoomInfoPopup {
     favourite: Option<bool>,
     home: Option<bool>,
     hide_in_ms: f32,
-    thumbnails: Thumbnails,
+    pictures: Pictures,
+    badge: BadgeSlots,
     tag_widths: (i32, i32),
 }
 
@@ -95,10 +112,26 @@ impl RoomInfoPopup {
         window.caption("group_name", group.map(|g| g.name.clone()).unwrap_or_default());
         window.show("settings_container", room.owner_name == options.own_name);
         window.show("report_container", options.report_enabled && room.owner_name != options.own_name);
-        window.show("event_info", room.ad.as_ref().is_some_and(|a| a.expires_in_min > 0));
-        window.show("room_group_badge", false);
+        let ad = room.ad.as_ref().filter(|ad| ad.expires_in_min > 0);
+        window.show("event_info", ad.is_some());
+        if let Some(ad) = ad {
+            let (name, description) = event_texts(ad, &text);
+            window.caption("event_name", name);
+            window.caption("event_desc", description);
+        }
+        let mut badge = BadgeSlots::default();
+        window.show(BADGE_NODE, group.is_some());
+        if let Some(group) = group {
+            badge.show(BADGE_NODE.to_owned(), &group.badge);
+        }
         for name in GROUP_MODE {
             window.show(name, false);
+        }
+        for (name, icon) in options.group.filter(|_| group.is_some()).map(|marks| marks.icons(options.variables)).into_iter().flatten() {
+            if let (Some(node), Some(icon)) = (window.node_mut(name), icon) {
+                node.visible = true;
+                node.vars.insert("asset_uri".into(), icon.into());
+            }
         }
         if let Some(n) = window.node_mut(THUMBNAIL_NODE) {
             n.vars.insert("asset_uri".into(), DEFAULT_THUMBNAIL.into());
@@ -118,9 +151,9 @@ impl RoomInfoPopup {
             list.children = tags;
         }
         window.arrange();
-        let mut thumbnails = Thumbnails::default();
+        let mut pictures = Pictures::default();
         if let Some(url) = options.thumbnail {
-            thumbnails.want(THUMBNAIL_NODE.into(), None, url);
+            pictures.want(Picture { node: THUMBNAIL_NODE.into(), url });
         }
         Self {
             window,
@@ -132,7 +165,8 @@ impl RoomInfoPopup {
             favourite: None,
             home: None,
             hide_in_ms: HIDE_DELAY_MS,
-            thumbnails,
+            pictures,
+            badge,
             tag_widths: tag_widths(&ui.room_tag.root),
         }
     }
@@ -189,8 +223,9 @@ impl RoomInfoPopup {
         }
     }
 
-    pub fn resolve_thumbnail(&mut self, assets: &mut AssetStore, ui: &UiContent) {
-        self.thumbnails.resolve(&mut self.window, assets, ui);
+    pub fn resolve(&mut self, ctx: &mut Ctx, ui: &UiContent) {
+        self.pictures.resolve(&mut self.window, &mut ctx.state.assets, ui);
+        self.badge.load(ctx, &mut self.window.root);
     }
 
     pub fn show(&mut self, anchor: Option<(i32, i32)>, ui: &UiContent, state: &mut crate::host::State) {
@@ -241,5 +276,13 @@ mod tests {
         assert_eq!((&*node.name, node.children[0].caption.as_str()), ("tag_2", "#music"));
         assert_eq!(icon("fav", true), "newnavigator_icon_fav_yes");
         assert_eq!(icon("home", false), "newnavigator_icon_home_no");
+    }
+
+    #[test]
+    fn events_tell_their_name_their_text_and_what_is_left() {
+        let ad = RoomAd { name: "Party".into(), description: "Bring hats".into(), expires_in_min: 90 };
+        let (name, description) = event_texts(&ad, |key| if key == "friendlytime.minutes" { "%amount% min".into() } else { format!("<{key}>") });
+        assert_eq!(name, "<navigator.eventsettings.name>: Party");
+        assert_eq!(description, "<navigator.eventsettings.desc>: Bring hats\n<roomad.event.expiration_time>90 min");
     }
 }

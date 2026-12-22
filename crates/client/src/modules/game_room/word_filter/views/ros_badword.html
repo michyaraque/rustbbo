@@ -1,0 +1,28 @@
+<div theme="classic" id="badword_container" class="absolute" params="use_parent_graphic_context">
+  <ui-region id="bg_region" class="region" params="input_event_processor use_parent_graphic_context"/>
+  <span id="badword_txt" class="u-regular region" params="use_parent_graphic_context" always_show_selection="true" leading="0" mouse_wheel_enabled="false" spacing="0">PH Badword</span>
+</div>
+
+<style>
+.region {
+  --color: #00000000;
+}
+
+#badword_container {
+  width: 200px;
+  height: 20px;
+  background-color: #cc000000;
+}
+
+#bg_region {
+  width: 111px;
+  height: 20px;
+}
+
+#badword_txt {
+  left: 4px;
+  top: 1px;
+  width: 200px;
+  height: 17px;
+}
+</style>

@@ -1,7 +1,7 @@
 use proto::messages::{BlockAction, DoorMode, GuestRoom, ResultBlock, SearchResults, ViewMode};
 use ui::layout::Node;
 
-use super::thumbnails::Thumbnails;
+use super::thumbnails::{Badge, Picture, Tiles};
 use crate::imaging::room_thumbnail::ThumbnailSource;
 
 const ROW_HEIGHT: i32 = 20;
@@ -15,6 +15,7 @@ const HOTEL_VIEW: &str = "hotel_view";
 const HOT_ROOMS: &str = "hot";
 const POPULAR_ROOMS: &str = "popular";
 const PLACEHOLDER: &str = "room_pic_placeholder";
+const TILE_BADGE: &str = "room_group_badge";
 const COLLAPSED_GAP: i32 = 4;
 const OPEN_BOTTOM_PADDING: i32 = 5;
 const CORNER_RADIUS: &str = "2";
@@ -152,14 +153,24 @@ impl ResultTemplates {
         row
     }
 
-    fn tile(&self, room: &GuestRoom, r: &Rendering, thumbnails: &mut Thumbnails) -> Node {
+    fn tile(&self, block: usize, room: &GuestRoom, r: &Rendering, tiles: &mut Tiles) -> Node {
         let mut tile = self.tile.clone();
         self.common(&mut tile, room, r);
-        thumbnails.want(tile.name.to_string(), Some(PLACEHOLDER), r.source.tile(room));
+        let picture = format!("{PLACEHOLDER}_{block}_{}", room.id);
+        if let Some(node) = tile.find_mut(PLACEHOLDER) {
+            node.name = picture.as_str().into();
+        }
+        let group = room.group.as_ref().filter(|group| !group.badge.is_empty());
+        let badge = group.map(|group| Badge { node: format!("{TILE_BADGE}_{block}_{}", room.id), code: group.badge.clone() });
+        if let (Some(node), Some(badge)) = (tile.find_mut(TILE_BADGE), &badge) {
+            node.name = badge.node.as_str().into();
+            node.visible = true;
+        }
+        tiles.want(block, Picture { node: picture, url: r.source.tile(room) }, badge);
         tile
     }
 
-    fn entries(&self, block: &ResultBlock, mode: ViewMode, r: &Rendering, thumbnails: &mut Thumbnails) -> Vec<Node> {
+    fn entries(&self, index: usize, block: &ResultBlock, mode: ViewMode, r: &Rendering, tiles: &mut Tiles) -> Vec<Node> {
         match mode {
             ViewMode::Rows => {
                 block.rooms.iter().enumerate().map(|(i, room)| self.row(room, i.is_multiple_of(2).then_some(ODD_ROW_TINT), r)).collect()
@@ -169,14 +180,14 @@ impl ResultTemplates {
                 .chunks(TILES_PER_CONTAINER)
                 .map(|chunk| {
                     let mut container = self.tile_container.clone();
-                    container.children = chunk.iter().map(|room| self.tile(room, r, thumbnails)).collect();
+                    container.children = chunk.iter().map(|room| self.tile(index, room, r, tiles)).collect();
                     container
                 })
                 .collect(),
         }
     }
 
-    pub fn block(&self, index: usize, block: &ResultBlock, open: bool, title: String, r: &Rendering, thumbnails: &mut Thumbnails) -> Node {
+    pub fn block(&self, index: usize, block: &ResultBlock, open: bool, title: String, r: &Rendering, tiles: &mut Tiles) -> Node {
         let mut node = if open { self.category.clone() } else { self.collapsed.clone() };
         node.name = format!("block_{index}").into();
         if let Some(n) = node.find_mut("category_name") {
@@ -200,7 +211,7 @@ impl ResultTemplates {
             fit_collapsed(&mut node, self.width);
             return node;
         }
-        let entries = self.entries(block, mode, r, thumbnails);
+        let entries = self.entries(index, block, mode, r, tiles);
         let slots = block.rooms.len() as i32 + 1;
         if let Some(content) = node.find_mut("category_content") {
             content.children = entries;
@@ -271,6 +282,34 @@ mod tests {
         assert_eq!(collapsed, vec!["hot".to_string()]);
         apply_hotel_view_defaults(&results("myworld_view", &["hot"]), &mut collapsed);
         assert_eq!(collapsed, vec!["hot".to_string()]);
+    }
+
+    #[test]
+    fn tiles_of_group_rooms_show_their_badge() {
+        let named = |name: &str, visible: bool| Node { name: name.into(), visible, ..Node::default() };
+        let templates = ResultTemplates {
+            category: Node::default(),
+            collapsed: Node::default(),
+            row: Node::default(),
+            tile_container: Node::default(),
+            tile: Node { children: vec![named(PLACEHOLDER, true), named(TILE_BADGE, false)], ..Node::default() },
+            no_results: Node::default(),
+            width: 0,
+        };
+        let mut data = Vec::new();
+        let mut w = proto::wire::Writer::begin(&mut data, 0);
+        w.int(7).str("Room").int(1).str("Owner").int(0).int(0).int(10).str("").int(0).int(0).int(0).int(0).int(0);
+        w.int(2).int(4).str("Group").str("b0101");
+        w.finish();
+        let mut room = GuestRoom::parse(&mut proto::wire::Reader::new(&data[6..])).unwrap();
+        let source = ThumbnailSource::default();
+        let rendering = Rendering { search_code: HOTEL_VIEW, thumbnails_allowed: true, source: &source };
+        let mut tiles = Tiles::default();
+        let tile = templates.tile(3, &room, &rendering, &mut tiles);
+        assert!(tile.find("room_group_badge_3_7").is_some_and(|badge| badge.visible));
+        assert!(tile.find("room_pic_placeholder_3_7").is_some());
+        room.group = None;
+        assert!(templates.tile(3, &room, &rendering, &mut tiles).find(TILE_BADGE).is_some_and(|badge| !badge.visible));
     }
 
     #[test]

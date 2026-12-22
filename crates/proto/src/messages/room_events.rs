@@ -1,4 +1,5 @@
-use crate::wire::{Reader, WireResult};
+use crate::messages::Outgoing;
+use crate::wire::{Reader, WireResult, Writer};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct RoomEventData {
@@ -31,10 +32,36 @@ impl RoomEventData {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditRoomEvent {
+    pub ad_id: i32,
+    pub name: String,
+    pub description: String,
+}
+
+impl Outgoing for EditRoomEvent {
+    const NAME: &'static str = "EditEvent";
+
+    fn write(&self, w: &mut Writer) {
+        w.int(self.ad_id).str(&self.name).str(&self.description);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RoomAdError {
+    pub code: i32,
+    pub filtered_text: String,
+}
+
+impl RoomAdError {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { code: r.int()?, filtered_text: r.string()? })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::wire::Writer;
 
     #[test]
     fn room_event_fields_in_wire_order() {

@@ -117,12 +117,15 @@ impl AvatarMenu {
         let me = ctx.state.me.as_ref();
         let social = &ctx.state.social;
         let is_friend = ctx.state.friends.contains_key(&id);
+        let own_role = me.and_then(|m| ctx.state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User));
+        let own_role = own_role.filter(|own| own.info.web_id != id && !social.is_blocked(id)).map_or(0, |own| own.info.room_group_role);
         let peer = Peer {
             target_level: unit.flat_control,
             is_friend,
             is_ignored: social.is_ignored(id),
             is_blocked: false,
             can_be_asked_as_friend: social.can_ask_for_friend(id, is_friend),
+            can_be_invited: info::may_invite(own_role, unit.info.room_group_role),
             respect_left: me.map_or(0, |m| m.respect_left),
             respect_replenishes_left: me.map_or(0, |m| m.respect_replenishes_left),
             system_shutdown: ctx.state.hotel.availability.shutting_down,
@@ -399,6 +402,10 @@ impl AvatarMenu {
             Action::Friend => {
                 self.info.can_be_asked_as_friend = false;
                 ctx.emit(Event::AskForFriend { id, name });
+            }
+            Action::InviteToGroup => {
+                self.info.can_be_asked_as_friend = false;
+                ctx.emit(Event::ClientLink(format!("groups/invite-room/{id}")));
             }
             Action::Respect => {
                 self.info.respect_left -= 1;

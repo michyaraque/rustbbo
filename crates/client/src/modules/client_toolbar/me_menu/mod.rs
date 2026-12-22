@@ -18,6 +18,8 @@ const GUIDES_ENABLED: &str = "guides.enabled";
 const GUIDE_PERK: &str = "USE_GUIDE_TOOL";
 const ITEMS: [&str; 9] = [GUIDE, TALENTS, "minimail", "profile", "groups", "rooms", "clothes", "forums", "collectibles"];
 const OWN_ROOMS: &str = "myworld_view";
+const GROUPS_LINK: &str = "groups/open";
+const FORUMS_LINK: &str = "groupforum/list/my";
 
 #[derive(Default)]
 pub struct MeMenu {
@@ -61,6 +63,8 @@ impl MeMenu {
                 ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
             }
             "clothes" => ctx.emit(Event::OpenAvatarEditor),
+            "groups" => ctx.emit(Event::ClientLink(GROUPS_LINK.into())),
+            "forums" => ctx.emit(Event::ClientLink(FORUMS_LINK.into())),
             TALENTS => talents::request_track(ctx, talents::current_track(ctx.state)),
             GUIDE => {
                 ctx.emit(Event::Help(HelpRequest::GuideTool));

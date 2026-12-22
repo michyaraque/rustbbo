@@ -10,9 +10,10 @@ use super::data::{MessagesPage, Pages, ReadMarks, ThreadsPage};
 use super::messages::{self, FIGURE_PREFIX, Freshness, MessageBody, message_row};
 use super::rows::{self, GROUP_ICON, Look, forum_row, set_caption, set_visible, thread_row};
 use super::texts::Texts;
-use super::top::{self, Badges};
+use super::top;
 use crate::content::UiContent;
 use crate::host::{Ctx, Frame, State};
+use crate::imaging::badge_slots::BadgeSlots;
 use crate::imaging::portrait::Faces;
 use crate::windows::html_labels::HtmlLabels;
 use crate::windows::{WindowPainter, autosize, lists};
@@ -50,7 +51,7 @@ pub struct ForumWindow {
     pub page: Page,
     pub pages: Pages,
     labels: HtmlLabels,
-    badges: Badges,
+    badges: BadgeSlots,
     bodies: Vec<MessageBody>,
     figures: Vec<Figure>,
     read_index: i32,
@@ -70,7 +71,7 @@ impl ForumWindow {
             page: Page::Forums,
             pages: Pages::new(0, 0),
             labels: HtmlLabels::default(),
-            badges: Badges::default(),
+            badges: BadgeSlots::default(),
             bodies: Vec::new(),
             figures: Vec::new(),
             read_index: -1,

@@ -1,0 +1,55 @@
+<ui-window theme="classic" id="event_window" class="absolute skin-3" params="input_event_processor mouse_dragging_target" margin_bottom="3" margin_left="0" margin_right="0" margin_top="33">
+  <div id="inputs_cont" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <span id="name_label" class="u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.eventsettings.name}</span>
+    <input id="event_name" class="fill u-regular" border="true" leading="0" spacing="0"/>
+    <span id="desc_label" class="u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${navigator.eventsettings.desc}</span>
+    <input id="event_desc" class="fill u-regular wrap" value="1&#13;2&#13;3&#13;4&#13;5&#13;6" border="true" leading="0" multiline="true" spacing="0"/>
+  </div>
+  <div id="buttons" params="input_event_processor use_parent_graphic_context mouse_dragging_target mouse_scaling_target"/>
+</ui-window>
+
+<style>
+#event_window {
+  width: 241px;
+  height: 191px;
+  --color: #418db0ff;
+}
+
+#inputs_cont {
+  left: 11px;
+  top: 4px;
+  width: 218px;
+  height: 192px;
+}
+
+#name_label {
+  width: 173px;
+  height: 17px;
+}
+
+#event_name {
+  top: 16px;
+  width: 217px;
+  height: 15px;
+}
+
+#desc_label {
+  top: 36px;
+  width: 169px;
+  height: 17px;
+}
+
+#event_desc {
+  top: 52px;
+  width: 217px;
+  height: 88px;
+}
+
+#buttons {
+  left: 10px;
+  top: 200px;
+  width: 220px;
+  height: 29px;
+  --color: #3d3d3dff;
+}
+</style>

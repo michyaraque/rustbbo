@@ -1,0 +1,24 @@
+<ui-region theme="classic" id="guild_info" class="absolute fill" params="input_event_processor use_parent_graphic_context">
+  <ui-widget id="guild_badge" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="group" widget_type="badge_image"/>
+  <span id="guild_base_txt" class="skin-1 u-regular underline wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${navigator.guildbase}</span>
+</ui-region>
+
+<style>
+#guild_info {
+  width: 230px;
+  height: 49px;
+}
+
+#guild_badge {
+  top: 5px;
+  width: 39px;
+  height: 39px;
+}
+
+#guild_base_txt {
+  left: 45px;
+  top: 1px;
+  width: 170px;
+  height: 46px;
+}
+</style>

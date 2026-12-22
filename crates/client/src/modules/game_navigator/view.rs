@@ -4,7 +4,7 @@ use ui::param::H_STRETCH;
 use ui::window::Window;
 
 use super::results::{Rendering, ResultTemplates, is_open};
-use super::thumbnails::Thumbnails;
+use super::thumbnails::Tiles;
 
 const RIGHT_PANE_EXPANDED_X: i32 = 159;
 const RIGHT_PANE_COLLAPSED_X: i32 = 7;
@@ -26,7 +26,7 @@ pub struct NavigatorView {
     pub window: Window,
     templates: Templates,
     results: ResultTemplates,
-    pub thumbnails: Thumbnails,
+    pub tiles: Tiles,
     pub tabs: Vec<String>,
     pub filter_index: usize,
     links: usize,
@@ -118,7 +118,7 @@ impl NavigatorView {
             window: Window::new(root),
             templates: Templates { quick_link, tab },
             results: ResultTemplates { category, collapsed, row, tile_container, tile, no_results, width: list_width },
-            thumbnails: Thumbnails::default(),
+            tiles: Tiles::default(),
             tabs: Vec::new(),
             filter_index: 0,
             links: 0,
@@ -282,7 +282,7 @@ impl NavigatorView {
         rendering: &Rendering,
         title: impl Fn(&ResultBlock) -> String,
     ) {
-        self.thumbnails.clear();
+        self.tiles.clear();
         let blocks: Vec<Node> = if results.blocks.is_empty() {
             vec![self.results.no_results.clone()]
         } else {
@@ -292,7 +292,7 @@ impl NavigatorView {
                 .enumerate()
                 .map(|(i, b)| {
                     let open = is_open(results, b, collapsed);
-                    self.results.block(i, b, open, title(b), rendering, &mut self.thumbnails)
+                    self.results.block(i, b, open, title(b), rendering, &mut self.tiles)
                 })
                 .collect()
         };
@@ -311,7 +311,8 @@ impl NavigatorView {
     }
 
     pub fn replace_block(&mut self, index: usize, block: &ResultBlock, open: bool, rendering: &Rendering, title: String) {
-        let node = self.results.block(index, block, open, title, rendering, &mut self.thumbnails);
+        self.tiles.clear_block(index);
+        let node = self.results.block(index, block, open, title, rendering, &mut self.tiles);
         let Some(list) = self.window.root.find_mut("block_results").and_then(|r| r.find_tag_mut("_ITEMLIST")) else { return };
         if let Some(slot) = list.children.get_mut(index) {
             *slot = node;

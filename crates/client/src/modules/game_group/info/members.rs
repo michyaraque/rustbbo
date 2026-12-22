@@ -1,10 +1,12 @@
+use ahash::AHashSet;
 use avatar::compose::{Portrait, Scale};
-use proto::messages::{GroupMember, GroupMembers, MemberSearch};
+use proto::messages::{GroupMember, GroupMembers, MemberRank, MemberSearch};
 use ui::layout::Node;
 use ui::window::Window;
 
 use super::view::{Texts, badge_widget, bitmap_slot};
 use crate::content::GroupLayouts;
+use crate::windows::disable_section;
 
 pub const ENTRY_PREFIX: &str = "member_";
 
@@ -22,9 +24,6 @@ const LINK_HOVER: u32 = 0x2AA1FC;
 const LINK_NORMAL: u32 = 0x6F6E65;
 pub const PAGE_RATE_LIMIT: f64 = 0.5;
 pub const SEARCH_DELAY: f64 = 1.0;
-const SEARCHES: [&str; 4] =
-    ["${group.members.search.all}", "${group.members.search.admins}", "${group.members.search.pending}", "${group.members.search.blocked}"];
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
     Close,
@@ -61,16 +60,23 @@ pub fn classify(path: &[String]) -> Option<Action> {
     })
 }
 
-pub fn search_options(allowed_to_manage: bool, blocking_enabled: bool) -> &'static [&'static str] {
-    match (allowed_to_manage, blocking_enabled) {
-        (false, _) => &SEARCHES[..2],
-        (true, false) => &SEARCHES[..3],
-        (true, true) => &SEARCHES[..],
+fn search_key(search: MemberSearch) -> &'static str {
+    match search {
+        MemberSearch::All => "${group.members.search.all}",
+        MemberSearch::Admins => "${group.members.search.admins}",
+        MemberSearch::Pending => "${group.members.search.pending}",
+        MemberSearch::Blocked => "${group.members.search.blocked}",
+        MemberSearch::Invited => "${group.members.search.invited}",
     }
 }
 
-pub fn search_type(index: usize) -> MemberSearch {
-    MemberSearch::ALL.get(index).copied().unwrap_or(MemberSearch::All)
+pub fn search_options(allowed_to_manage: bool, blocking_enabled: bool) -> &'static [MemberSearch] {
+    use MemberSearch::{Admins, All, Blocked, Invited, Pending};
+    match (allowed_to_manage, blocking_enabled) {
+        (false, _) => &[All, Admins],
+        (true, false) => &[All, Admins, Pending, Invited],
+        (true, true) => &[All, Admins, Pending, Blocked, Invited],
+    }
 }
 
 pub struct Context<'a> {
@@ -78,6 +84,7 @@ pub struct Context<'a> {
     pub own_id: i32,
     pub blocking_enabled: bool,
     pub badge: Option<&'a str>,
+    pub cancelling: &'a AHashSet<i32>,
 }
 
 pub fn build(layouts: &GroupLayouts) -> Window {
@@ -140,7 +147,7 @@ fn entry(template: &Node, index: usize, member: &GroupMember, data: &GroupMember
     set_admin_icons(&mut node, member.is_member(), member.is_admin());
     let me = member.user_id == ctx.own_id;
     if let Some(n) = node.find_mut("admin_container") {
-        n.visible = member.is_admin() || data.allowed_to_manage;
+        n.visible = !member.is_invited() && (member.is_admin() || data.allowed_to_manage);
     }
     for region in ["remove_region", "block_region"] {
         if let Some(n) = node.find_mut(region) {
@@ -149,20 +156,26 @@ fn entry(template: &Node, index: usize, member: &GroupMember, data: &GroupMember
     }
     set_link_color(&mut node, false);
     let manageable = !member.is_owner() && !me && data.allowed_to_manage && !member.is_blocked();
-    let remove_tip = ctx.texts.get(if member.is_member() { "group.members.kick" } else { "group.members.reject" });
+    let remove_tip = ctx.texts.get(match member.rank {
+        MemberRank::Invited => "groups.invitation.cancel",
+        _ if member.is_member() => "group.members.kick",
+        _ => "group.members.reject",
+    });
     if let Some(n) = node.find_mut("remove_region") {
         n.visible = manageable;
         n.vars.insert("tool_tip_caption".into(), remove_tip.into());
+        disable_section(n, member.is_invited() && ctx.cancelling.contains(&member.invitation_id));
     }
     if let Some(n) = node.find_mut("block_region") {
         n.visible = member.is_member() && manageable && ctx.blocking_enabled;
         n.vars.insert("tool_tip_caption".into(), ctx.texts.get("group.members.block").into());
     }
-    let link_visible = !me && data.allowed_to_manage;
+    let link_visible = !member.is_invited() && !me && data.allowed_to_manage;
     if let Some(n) = node.find_mut("action_link_region") {
         n.visible = link_visible;
     }
-    let since = ctx.texts.with("group.members.since", &[("date", &member.member_since)]);
+    let since = if member.is_invited() { "groups.invitation.since" } else { "group.members.since" };
+    let since = ctx.texts.with(since, &[("date", &member.member_since)]);
     if let Some(n) = node.find_mut("member_since_txt") {
         n.visible = !link_visible && !member.member_since.is_empty();
         n.caption = since;
@@ -203,15 +216,23 @@ pub fn fill(window: &mut Window, layouts: &GroupLayouts, data: &GroupMembers, ct
 
 pub fn populate_search_types(window: &mut Window, data: &GroupMembers, blocking_enabled: bool, texts: &Texts) -> usize {
     let options = search_options(data.allowed_to_manage, blocking_enabled);
-    let items: Vec<String> = options.iter().map(|o| texts.localize(o)).collect();
-    let selection = if data.allowed_to_manage { data.search_type } else { data.search_type.min(1) };
-    let selection = usize::try_from(selection).unwrap_or(0).min(items.len().saturating_sub(1));
+    let items: Vec<String> = options.iter().map(|option| texts.localize(search_key(*option))).collect();
+    let selection = options.iter().position(|option| option.to_wire() == data.search_type).unwrap_or(0);
     let caption = items.get(selection).cloned().unwrap_or_default();
     if let Some(menu) = window.node_mut("type_drop_menu") {
         menu.items = items;
     }
     window.caption("_DROPLIST_TITLETEXT", caption);
     selection
+}
+
+pub fn show_cancelling(window: &mut Window, data: &GroupMembers, cancelling: &AHashSet<i32>) {
+    let Some(container) = window.node_mut("members_cont") else { return };
+    for (node, member) in container.children.iter_mut().zip(&data.entries).filter(|(_, member)| member.is_invited()) {
+        if let Some(region) = node.find_mut("remove_region") {
+            disable_section(region, cancelling.contains(&member.invitation_id));
+        }
+    }
 }
 
 pub fn hover(window: &mut Window, data: &GroupMembers, path: Option<&[String]>) {
@@ -249,9 +270,8 @@ mod tests {
 
     #[test]
     fn search_types_depend_on_management_rights() {
-        assert_eq!(search_options(false, true).len(), 2);
-        assert_eq!(search_options(true, false).len(), 3);
-        assert_eq!(search_options(true, true).len(), 4);
-        assert_eq!(search_type(2), MemberSearch::Pending);
+        assert_eq!(search_options(false, true), [MemberSearch::All, MemberSearch::Admins]);
+        assert_eq!(search_options(true, false).last(), Some(&MemberSearch::Invited));
+        assert_eq!(search_options(true, true)[3..], [MemberSearch::Blocked, MemberSearch::Invited]);
     }
 }
