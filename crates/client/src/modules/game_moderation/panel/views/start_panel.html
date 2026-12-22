@@ -1,0 +1,139 @@
+<ui-window theme="classic" id="mod_start_panel" class="absolute skin-100" params="input_event_processor mouse_dragging_target" title="Mod Tools" margin_bottom="7" margin_left="6" margin_right="6" margin_top="25">
+  <ui-itemlist class="skin-100 itemlist1" params="use_parent_graphic_context">
+    <ui-region id="room_tool_but" class="skin-102" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="mouseover" class="skin-102 border1" params="use_parent_graphic_context" hidden/>
+      <label name="offence_name" class="skin-100 il-button label1" params="use_parent_graphic_context force_clipping">Room tool for this room</label>
+      <img src="roomtools_history_open_icon" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="chatlog_but" class="skin-102" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="mouseover" class="skin-102 border2" params="use_parent_graphic_context" hidden/>
+      <label name="offence_name" class="skin-100 il-button label2" params="use_parent_graphic_context 0x100">Chatlog for this room</label>
+      <img src="roomtools_chat_history" class="skin-100 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="userinfo_but" class="skin-102" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="mouseover" class="skin-102 border3" params="use_parent_graphic_context" hidden/>
+      <label name="offence_name" class="skin-100 il-button label3" params="use_parent_graphic_context mouse_dragging_target">User info:</label>
+      <img src="placeholder_avatar_small_head_cropped_png" class="skin-100 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="ticket_queue_but" class="skin-102" params="input_event_processor use_parent_graphic_context">
+      <ui-border name="mouseover" class="skin-102 border4" params="use_parent_graphic_context" hidden/>
+      <label name="offence_name" class="skin-100 il-button label4" params="use_parent_graphic_context">Ticket browser</label>
+      <img src="tools_file_icon" class="skin-100 static-bitmap4" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+#mod_start_panel {
+  left: 120px;
+  top: 64px;
+  width: 170px;
+  height: 170px;
+  --color: #418db000;
+}
+
+.itemlist1 {
+  top: 10px;
+  width: 158px;
+  height: 128px;
+}
+
+#room_tool_but {
+  width: 155px;
+  height: 30px;
+}
+
+.border1 {
+  width: 155px;
+  height: 30px;
+}
+
+.label1 {
+  left: 24px;
+  top: 7px;
+  width: 123px;
+  height: 15px;
+}
+
+.static-bitmap1 {
+  left: 6px;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+}
+
+#chatlog_but {
+  top: 30px;
+  width: 155px;
+  height: 30px;
+}
+
+.border2 {
+  width: 155px;
+  height: 30px;
+}
+
+.label2 {
+  left: 24px;
+  top: 7px;
+  width: 111px;
+  height: 15px;
+}
+
+.static-bitmap2 {
+  left: 6px;
+  top: 6px;
+  width: 20px;
+  height: 20px;
+}
+
+#userinfo_but {
+  top: 60px;
+  width: 155px;
+  height: 30px;
+}
+
+.border3 {
+  width: 155px;
+  height: 30px;
+}
+
+.label3 {
+  left: 24px;
+  top: 7px;
+  width: 50px;
+  height: 15px;
+}
+
+.static-bitmap3 {
+  left: 5px;
+  top: 4px;
+  width: 20px;
+  height: 20px;
+}
+
+#ticket_queue_but {
+  top: 90px;
+  width: 155px;
+  height: 30px;
+}
+
+.border4 {
+  width: 155px;
+  height: 30px;
+}
+
+.label4 {
+  left: 24px;
+  top: 7px;
+  width: 78px;
+  height: 15px;
+}
+
+.static-bitmap4 {
+  left: 6px;
+  top: 5px;
+  width: 20px;
+  height: 20px;
+}
+</style>

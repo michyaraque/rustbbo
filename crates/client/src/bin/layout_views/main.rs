@@ -10,6 +10,7 @@ use ahash::AHashMap;
 use assets::cache::ResponseCache;
 use assets::fetch::Http;
 use assets::gamedata::Variables;
+use client::content::deferred::DEFERRED;
 use client::content::{Bundle, DEFAULT_CLIENT_ASSETS, LayoutSource, Skinning, UiContent};
 use client::views::{self, view_name};
 use framework::View;
@@ -146,6 +147,12 @@ fn main() {
     let (texts, variables) = (Variables::default(), Variables::default());
     let source = XmlLayouts { http: &http, texts: &texts, seen: RefCell::new(Reference::default()) };
     let content = block_on(UiContent::load(&http, DEFAULT_CLIENT_ASSETS, &variables, &source)).expect("ui content");
+    for deferred in DEFERRED {
+        let bundle = block_on(Bundle::load(&http, DEFAULT_CLIENT_ASSETS, deferred.bundle)).expect("deferred bundle");
+        for name in deferred.layouts {
+            source.layout(&bundle, name, &content.theme.descriptions, &content.templates).expect("deferred layout");
+        }
+    }
     let seen = source.seen.into_inner();
     let reference = Skinning { descriptions: content.theme.descriptions, templates: content.templates, skins: content.skins };
     let tree = files::Tree::new("crates/client/src");

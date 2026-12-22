@@ -1,0 +1,525 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="Issue browser">
+  <ui-tab-context id="tab_context" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    Issue browser
+    <ui-tab-button id="open_issues" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Open Issues</ui-tab-button>
+    <ui-tab-button id="my_issues" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">My issues</ui-tab-button>
+    <ui-tab-button id="picked_issues" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Picked Issues</ui-tab-button>
+  </ui-tab-context>
+  <div id="tab_content" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <div id="open_issues_prototype" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+      <div class="container1" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+        <div name="list_header" class="container2" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <span class="text text1" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Score</span>
+          <span class="text text2" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Category</span>
+          <span class="text text3" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Type</span>
+          <span class="text text4" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Player</span>
+          <span class="text text5" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Open</span>
+        </div>
+        <ui-itemlist-vertical name="issue_list" class="itemlist-vertical1" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <div name="item_prototype" class="fill container3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+            <div name="texts_container" class="container container4" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+              <span name="score" class="text6" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">xx</span>
+              <span name="category" class="text7" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Sharing personal info</span>
+              <span name="source" class="text8" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">source</span>
+              <span name="target_name" class="text9" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">target</span>
+              <canvas name="target_icon" class="bitmap1" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+              <span name="time" class="text10" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">mm:ss</span>
+            </div>
+            <button id="pick_button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">pick</button>
+          </div>
+        </ui-itemlist-vertical>
+        <ui-scrollbar-vertical class="scrollbar-vertical1" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="issue_list"/>
+      </div>
+    </div>
+    <div id="my_issues_prototype" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+      <div class="container5" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+        <div name="list_header" class="container6" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <span class="text text11" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Score</span>
+          <span class="text text12" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Category</span>
+          <span class="text text13" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Type</span>
+          <span class="text text14" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Player</span>
+          <span class="text text15" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Open</span>
+          <span class="text text16" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Msgs</span>
+        </div>
+        <ui-itemlist-vertical name="issue_list" class="itemlist-vertical2" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <div name="item_prototype" class="fill container7" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+            <div name="texts_container" class="container container8" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+              <span name="score" class="text17" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">xx</span>
+              <span name="category" class="text18" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Sharing personal info</span>
+              <span name="source" class="text19" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">source</span>
+              <span name="target_name" class="text20" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">target</span>
+              <canvas name="target_icon" class="bitmap2" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+              <span name="time" class="text21" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">mm:ss</span>
+              <span id="msgs" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">yy</span>
+            </div>
+            <button id="handle_button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">handle</button>
+            <button id="release_button" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">release</button>
+          </div>
+        </ui-itemlist-vertical>
+        <ui-scrollbar-vertical class="scrollbar-vertical2" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="issue_list"/>
+        <button id="release_all" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right">release all</button>
+      </div>
+    </div>
+    <div id="picked_issues_prototype" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <div class="container9" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+        <div name="list_header" class="container10" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <span class="text text22" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Score</span>
+          <span class="text text23" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Category</span>
+          <span class="text text24" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Type</span>
+          <span class="text text25" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Player</span>
+          <span class="text text26" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Open</span>
+          <span class="text text27" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Picker</span>
+        </div>
+        <ui-itemlist-vertical name="issue_list" class="itemlist-vertical3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <div name="item_prototype" class="fill container11" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+            <div name="texts_container" class="container container12" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+              <span name="score" class="text28" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">xx</span>
+              <span name="category" class="text29" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">category</span>
+              <span name="source" class="text30" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">source</span>
+              <span name="target_name" class="text31" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">target</span>
+              <canvas name="target_icon" class="bitmap3" params="use_parent_graphic_context relative_horizontal_scale_move"/>
+              <span name="time" class="text32" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">mm:ss</span>
+              <span id="picker" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">picker</span>
+            </div>
+          </div>
+        </ui-itemlist-vertical>
+        <ui-scrollbar-vertical class="scrollbar-vertical3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="issue_list"/>
+      </div>
+    </div>
+  </div>
+  <button id="auto_pick" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move expand_to_accommodate_children on_resize_align_right">Give me the next priority issue</button>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter Bold;
+}
+
+.container {
+  --color: #eeeeee00;
+}
+
+.frame1 {
+  width: 585px;
+  height: 273px;
+  --color: #418db0ff;
+}
+
+#tab_context {
+  left: 3px;
+  top: 5px;
+  width: 566px;
+  height: 204px;
+}
+
+#open_issues {
+  width: 81px;
+  height: 22px;
+}
+
+#my_issues {
+  left: 81px;
+  width: 68px;
+  height: 22px;
+}
+
+#picked_issues {
+  left: 149px;
+  width: 88px;
+  height: 22px;
+}
+
+#tab_content {
+  left: 10px;
+  top: 30px;
+  width: 557px;
+  height: 177px;
+}
+
+#open_issues_prototype {
+  width: 557px;
+  height: 177px;
+}
+
+.container1 {
+  left: 10px;
+  top: 10px;
+  width: 547px;
+  height: 167px;
+}
+
+.container2 {
+  width: 517px;
+  height: 15px;
+}
+
+.text1 {
+  width: 40px;
+  height: 15px;
+}
+
+.text2 {
+  left: 40px;
+  width: 140px;
+  height: 15px;
+}
+
+.text3 {
+  left: 180px;
+  width: 90px;
+  height: 15px;
+}
+
+.text4 {
+  left: 270px;
+  width: 120px;
+  height: 15px;
+}
+
+.text5 {
+  left: 390px;
+  width: 50px;
+  height: 15px;
+}
+
+.itemlist-vertical1 {
+  top: 15px;
+  width: 517px;
+  height: 125px;
+}
+
+.container3 {
+  width: 517px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+}
+
+.container4 {
+  top: 4px;
+  width: 455px;
+  height: 16px;
+}
+
+.text6 {
+  width: 40px;
+  height: 17px;
+}
+
+.text7 {
+  left: 40px;
+  width: 140px;
+  height: 17px;
+}
+
+.text8 {
+  left: 180px;
+  width: 90px;
+  height: 19px;
+}
+
+.text9 {
+  left: 270px;
+  width: 120px;
+  height: 19px;
+}
+
+.bitmap1 {
+  left: 390px;
+  width: 20px;
+  height: 19px;
+}
+
+.text10 {
+  left: 410px;
+  width: 45px;
+  height: 19px;
+}
+
+#pick_button {
+  left: 455px;
+  top: 1px;
+  width: 60px;
+  height: 22px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+.scrollbar-vertical1 {
+  left: 518px;
+  top: 15px;
+  width: 18px;
+  height: 125px;
+}
+
+#my_issues_prototype {
+  width: 557px;
+  height: 177px;
+}
+
+.container5 {
+  left: 10px;
+  top: 10px;
+  width: 547px;
+  height: 167px;
+}
+
+.container6 {
+  width: 517px;
+  height: 15px;
+}
+
+.text11 {
+  width: 40px;
+  height: 15px;
+}
+
+.text12 {
+  left: 40px;
+  width: 111px;
+  height: 15px;
+}
+
+.text13 {
+  left: 151px;
+  width: 170px;
+  height: 15px;
+}
+
+.text14 {
+  left: 221px;
+  width: 90px;
+  height: 15px;
+}
+
+.text15 {
+  left: 311px;
+  width: 60px;
+  height: 15px;
+}
+
+.text16 {
+  left: 371px;
+  width: 35px;
+  height: 15px;
+}
+
+.itemlist-vertical2 {
+  top: 15px;
+  width: 517px;
+  height: 125px;
+}
+
+.container7 {
+  width: 517px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+}
+
+.container8 {
+  top: 4px;
+  width: 455px;
+  height: 16px;
+}
+
+.text17 {
+  width: 40px;
+  height: 17px;
+}
+
+.text18 {
+  left: 40px;
+  width: 111px;
+  height: 17px;
+}
+
+.text19 {
+  left: 151px;
+  width: 70px;
+  height: 19px;
+}
+
+.text20 {
+  left: 221px;
+  width: 90px;
+  height: 19px;
+}
+
+.bitmap2 {
+  left: 311px;
+  width: 20px;
+  height: 19px;
+}
+
+.text21 {
+  left: 331px;
+  width: 40px;
+  height: 19px;
+}
+
+#msgs {
+  left: 371px;
+  width: 25px;
+  height: 19px;
+}
+
+#handle_button {
+  left: 396px;
+  top: 1px;
+  width: 60px;
+  height: 22px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+#release_button {
+  left: 457px;
+  top: 1px;
+  width: 60px;
+  height: 22px;
+  min-width: 60px;
+  max-width: 60px;
+}
+
+.scrollbar-vertical2 {
+  left: 518px;
+  top: 15px;
+  width: 18px;
+  height: 125px;
+}
+
+#release_all {
+  left: 447px;
+  top: 141px;
+  width: 70px;
+  height: 22px;
+}
+
+#picked_issues_prototype {
+  width: 557px;
+  height: 177px;
+}
+
+.container9 {
+  left: 10px;
+  top: 10px;
+  width: 547px;
+  height: 167px;
+}
+
+.container10 {
+  width: 517px;
+  height: 15px;
+}
+
+.text22 {
+  width: 40px;
+  height: 15px;
+}
+
+.text23 {
+  left: 40px;
+  width: 120px;
+  height: 15px;
+}
+
+.text24 {
+  left: 160px;
+  width: 70px;
+  height: 15px;
+}
+
+.text25 {
+  left: 230px;
+  width: 120px;
+  height: 15px;
+}
+
+.text26 {
+  left: 350px;
+  width: 60px;
+  height: 15px;
+}
+
+.text27 {
+  left: 410px;
+  width: 107px;
+  height: 15px;
+}
+
+.itemlist-vertical3 {
+  top: 15px;
+  width: 517px;
+  height: 125px;
+}
+
+.container11 {
+  width: 517px;
+  height: 24px;
+  min-height: 24px;
+  max-height: 24px;
+}
+
+.container12 {
+  top: 4px;
+  width: 517px;
+  height: 16px;
+}
+
+.text28 {
+  width: 40px;
+  height: 17px;
+}
+
+.text29 {
+  left: 40px;
+  width: 120px;
+  height: 17px;
+}
+
+.text30 {
+  left: 160px;
+  width: 70px;
+  height: 19px;
+}
+
+.text31 {
+  left: 230px;
+  width: 120px;
+  height: 19px;
+}
+
+.bitmap3 {
+  left: 350px;
+  top: 1px;
+  width: 20px;
+  height: 19px;
+}
+
+.text32 {
+  left: 370px;
+  width: 40px;
+  height: 19px;
+}
+
+#picker {
+  left: 410px;
+  width: 107px;
+  height: 19px;
+}
+
+.scrollbar-vertical3 {
+  left: 518px;
+  top: 15px;
+  width: 18px;
+  height: 125px;
+}
+
+#auto_pick {
+  left: 4px;
+  top: 215px;
+  width: 175px;
+  height: 22px;
+}
+</style>

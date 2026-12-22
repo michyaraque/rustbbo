@@ -1062,6 +1062,10 @@ impl Module<Client> for Inventory {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::ClientLink(link) => self.link(ctx, link),
+            Event::BadgeGranted(badge) => {
+                self.badges.update(badge.clone(), false, true);
+                self.refresh_badges(ctx);
+            }
             &Event::PlaceOwnedItem(item) => self.place_owned(ctx, item),
             Event::Toolbar(ToolbarIcon::Inventory) => {
                 match self.view.as_ref().filter(|_| self.visible).map(|v| v.window.id()) {

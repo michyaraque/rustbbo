@@ -28,6 +28,7 @@ pub mod game_hotel_view;
 pub mod game_infostand;
 pub mod game_inventory;
 pub mod game_messenger;
+pub mod game_moderation;
 pub mod game_name_change;
 pub mod game_navigator;
 pub mod game_notifications;
@@ -140,6 +141,15 @@ pub fn register(modules: &mut Modules) {
         .register::<game_habbicons::HabbiconsModule>()
         .register::<game_notifications::Notifications>()
         .register::<game_help::Help>()
+        .register::<game_moderation::Moderation>()
+        .register::<game_moderation::panel::ModeratorPanel>()
+        .register::<game_moderation::issues::Issues>()
+        .register::<game_moderation::users::UserTools>()
+        .register::<game_moderation::rooms::RoomTools>()
+        .register::<game_moderation::visits::Visits>()
+        .register::<game_moderation::chatlog::Chatlogs>()
+        .register::<game_moderation::classification::Classification>()
+        .register::<game_moderation::staff_tool::StaffTool>()
         .register::<game_furni::external_image::WallPhotos>()
         .register::<game_camera::Camera>()
         .register::<game_camera::thumbnail::RoomThumbnailCamera>();

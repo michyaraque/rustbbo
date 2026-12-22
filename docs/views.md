@@ -24,7 +24,10 @@ error with a message, never a silent guess.
 
 All views of all modules form one library. Windows ported from the reference are instantiated while the client
 content loads (the code asks for the reference layout name, such as `habbo_window_alert_xml`, and the library
-translates it to the view name `window_alert`). Windows of our own are created with
+translates it to the view name `window_alert`). Windows only some accounts ever open (the moderation tools) are
+deferred instead: their layouts are listed in `crates/client/src/content/deferred.rs`, so the converter still checks
+them, but they are instantiated with `state.views.root(…)` the first time they are shown and their bundle is only
+downloaded when one of its images is needed. Windows of our own are created with
 `state.views.window(name, ui, texts, text_cache, captions)`; `state.views.root(…)` with the same arguments returns the instantiated root before the first `arrange`, for code that reads the geometry the view declares (lists keep their declared size until they are arranged).
 
 File names are plain snake_case: no brand, no `_xml` suffix (`AvatarEditorFrame` becomes `avatar_editor_frame`,
@@ -277,6 +280,8 @@ reference bundles (through the disk cache) and checks the repository against the
 node, skins and the element table field for field. It lists every difference and exits with an error
 when there is one.
 
+- Layouts that are not loaded with the client content are taken from the `DEFERRED` list of
+  `crates/client/src/content/deferred.rs`.
 - `--update` regenerates everything for a new reference release: views in place, `skin/`, and `classes.css`. A
   layout with no view yet is written to `<inbox>`; move it to the module that uses it and add it to that module's
   `views!` list.

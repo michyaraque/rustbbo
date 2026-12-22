@@ -1,0 +1,334 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor mouse_dragging_target" title="Room Info">
+  <ui-itemlist id="list_cont" class="fill" params="input_event_processor use_parent_graphic_context reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true">
+    Room Info
+    <ui-border id="room_cont" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">
+      Room Info
+      <div id="room_data" class="fill" params="use_parent_graphic_context">
+        <span id="name" class="wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">PH Room Name: Neque porro quisquam est que</span>
+        <span id="desc" class="wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">PH Room Desc: Neque porro quisquam est qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit</span>
+        <div id="tags_cont" params="use_parent_graphic_context">
+          Room Info
+          <span class="text text1" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Tags:</span>
+          <span id="tags_txt" class="wrap text" params="use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">PH Room Name: Neque porro quisquam est que</span>
+        </div>
+      </div>
+    </ui-border>
+    <div name="spacing" class="container1" params="use_parent_graphic_context">Room Info</div>
+    <ui-border id="info_cont" params="use_parent_graphic_context">
+      Room Info
+      <span class="text text2" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Room owner:</span>
+      <span class="text text3" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Users in room:</span>
+      <span class="text text4" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Owner in room:</span>
+      <span class="text text5" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Has event:</span>
+      <span id="owner_name_txt" class="fill underline" params="input_event_processor use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">sulka</span>
+      <span id="owner_in_room_txt" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">yes</span>
+      <span id="user_count_txt" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">18</span>
+      <span id="has_event_txt" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">no</span>
+      <button id="enter_room_but" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Enter room</button>
+      <button id="chatlog_but" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Chatlog</button>
+      <button id="edit_in_hk_but" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Edit in HK</button>
+    </ui-border>
+    <div id="event_spacing" params="use_parent_graphic_context">Room Info</div>
+    <ui-border id="event_cont" params="use_parent_graphic_context">Room Info</ui-border>
+    <div name="spacing" class="container2" params="use_parent_graphic_context">Room Info</div>
+    <ui-border id="act_cont" params="use_parent_graphic_context">
+      Room Info
+      <input type="checkbox" id="kick_check" params="input_event_processor use_parent_graphic_context" value="Room Info"/>
+      <input type="checkbox" id="lock_check" params="input_event_processor use_parent_graphic_context" value="Room Info"/>
+      <input type="checkbox" id="changename_check" params="input_event_processor use_parent_graphic_context" value="Room Info"/>
+      <span class="wrap text6" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Kick users out of the room (automatically stops the event)</span>
+      <span class="text7" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Change room lock to doorbell</span>
+      <span class="wrap text8" params="use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Change room name to 'Inappropriate to hotel management'</span>
+    </ui-border>
+    <div name="spacing" class="container3" params="use_parent_graphic_context">Room Info</div>
+    <select id="msgTemplatesSelect">Select from message templates</select>
+    <div name="spacing" class="container4" params="use_parent_graphic_context">Room Info</div>
+    <input id="message_input" class="wrap" value="Type a mandatory message to the users in this text box." always_show_selection="true" border="true" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <div name="spacing" class="container5" params="use_parent_graphic_context">Room Info</div>
+    <div name="spacing" class="container6" params="use_parent_graphic_context">Room Info</div>
+    <div id="footer_cont" params="use_parent_graphic_context">
+      Room Info
+      <button id="send_caution_but" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Send Caution</button>
+      <button id="send_message_but" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Send message</button>
+    </div>
+  </ui-itemlist>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter Bold;
+}
+
+.frame1 {
+  left: 10px;
+  top: 10px;
+  width: 240px;
+  height: 437px;
+  --color: #418db0ff;
+}
+
+#list_cont {
+  width: 230px;
+  height: 405px;
+}
+
+#room_cont {
+  width: 230px;
+  height: 97px;
+}
+
+#room_data {
+  left: 5px;
+  top: 5px;
+  width: 220px;
+  height: 90px;
+}
+
+#name {
+  width: 220px;
+  height: 30px;
+}
+
+#desc {
+  top: 30px;
+  width: 220px;
+  height: 30px;
+  color: #808080;
+}
+
+#tags_cont {
+  top: 60px;
+  width: 220px;
+  height: 30px;
+}
+
+.text1 {
+  width: 40px;
+  height: 13px;
+}
+
+#tags_txt {
+  left: 40px;
+  width: 178px;
+  height: 30px;
+}
+
+.container1 {
+  top: 97px;
+  width: 230px;
+  height: 5px;
+}
+
+#info_cont {
+  top: 102px;
+  width: 230px;
+  height: 74px;
+}
+
+.text2 {
+  left: 5px;
+  top: 2px;
+  width: 80px;
+  height: 13px;
+}
+
+.text3 {
+  left: 5px;
+  top: 15px;
+  width: 90px;
+  height: 13px;
+}
+
+.text4 {
+  left: 5px;
+  top: 28px;
+  width: 90px;
+  height: 13px;
+}
+
+.text5 {
+  left: 5px;
+  top: 41px;
+  width: 90px;
+  height: 13px;
+}
+
+#owner_name_txt {
+  left: 85px;
+  top: 2px;
+  width: 71px;
+  height: 13px;
+}
+
+#owner_in_room_txt {
+  left: 100px;
+  top: 28px;
+  width: 40px;
+  height: 13px;
+}
+
+#user_count_txt {
+  left: 100px;
+  top: 15px;
+  width: 40px;
+  height: 13px;
+}
+
+#has_event_txt {
+  left: 100px;
+  top: 41px;
+  width: 40px;
+  height: 13px;
+}
+
+#enter_room_but {
+  left: 155px;
+  top: 4px;
+  width: 70px;
+  height: 21px;
+  min-width: 70px;
+  max-width: 70px;
+}
+
+#chatlog_but {
+  left: 155px;
+  top: 26px;
+  width: 70px;
+  height: 21px;
+  min-width: 70px;
+  max-width: 70px;
+}
+
+#edit_in_hk_but {
+  left: 155px;
+  top: 48px;
+  width: 70px;
+  height: 21px;
+  min-width: 70px;
+  max-width: 70px;
+}
+
+#event_spacing {
+  top: 176px;
+  width: 230px;
+  height: 5px;
+}
+
+#event_cont {
+  top: 181px;
+  width: 230px;
+  height: 17px;
+}
+
+.container2 {
+  top: 198px;
+  width: 230px;
+  height: 5px;
+}
+
+#act_cont {
+  top: 203px;
+  width: 230px;
+  height: 76px;
+}
+
+#kick_check {
+  left: 5px;
+  top: 5px;
+  width: 16px;
+  height: 16px;
+}
+
+#lock_check {
+  left: 5px;
+  top: 30px;
+  width: 16px;
+  height: 16px;
+}
+
+#changename_check {
+  left: 5px;
+  top: 54px;
+  width: 16px;
+  height: 16px;
+}
+
+.text6 {
+  left: 24px;
+  top: 5px;
+  width: 199px;
+  height: 25px;
+}
+
+.text7 {
+  left: 24px;
+  top: 31px;
+  width: 199px;
+  height: 16px;
+}
+
+.text8 {
+  left: 24px;
+  top: 48px;
+  width: 199px;
+  height: 25px;
+}
+
+.container3 {
+  top: 279px;
+  width: 230px;
+  height: 5px;
+}
+
+#msgTemplatesSelect {
+  top: 284px;
+  width: 227px;
+  height: 20px;
+}
+
+.container4 {
+  top: 304px;
+  width: 230px;
+  height: 5px;
+}
+
+#message_input {
+  top: 309px;
+  width: 227px;
+  height: 45px;
+  background-color: #ffffffff;
+}
+
+.container5 {
+  top: 354px;
+  width: 230px;
+  height: 5px;
+}
+
+.container6 {
+  top: 359px;
+  width: 230px;
+  height: 5px;
+}
+
+#footer_cont {
+  top: 364px;
+  width: 230px;
+  height: 21px;
+}
+
+#send_caution_but {
+  width: 97px;
+  height: 21px;
+  min-width: 97px;
+  max-width: 97px;
+}
+
+#send_message_but {
+  left: 131px;
+  width: 97px;
+  height: 21px;
+  min-width: 97px;
+  max-width: 97px;
+}
+</style>

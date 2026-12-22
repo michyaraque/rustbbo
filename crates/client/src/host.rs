@@ -128,6 +128,8 @@ pub enum Event {
     ShowClubBenefits,
     EarningsIndicator(bool),
     ClientLink(String),
+    Moderation(crate::modules::game_moderation::ModerationEvent),
+    BadgeGranted(proto::messages::Badge),
     ClientLinkAbove { link: String, anchor: ui::skin::Rect },
     RentConfirmation { furni_id: i32, buyout: bool },
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
@@ -222,6 +224,7 @@ pub enum ConfirmAction {
     UnlinkAccount,
     BuildersClubPlacement,
     ClaimIncomeReward(i8),
+    StaffTool(crate::modules::game_moderation::staff_tool::StaffStep),
     DownloadTranslation(crate::modules::game_chat::translate::engine::Pair),
 }
 
@@ -437,6 +440,7 @@ pub struct State {
     pub wired_variable_history: crate::modules::game_wired::varpick::History,
     pub variable_fx_assets: Option<std::rc::Rc<crate::modules::game_wired::variable_fx::assets::FxAssets>>,
     pub avatar_effects: crate::modules::game_avatar::avatar_effects::AvatarEffects,
+    pub moderation: crate::modules::game_moderation::state::ModerationState,
     pub builders_club: crate::session::builders_club::BuildersClub,
     pub club: crate::session::club::Club,
     pub translation: crate::modules::game_chat::translate::engine::Translation,

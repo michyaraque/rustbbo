@@ -1,0 +1,508 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" params="input_event_processor mouse_dragging_target" title="${moderation.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <div id="main_view" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+    <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context relative_horizontal_scale_strech" spacing="7">
+      <button id="ban_user_btn" class="skin-102 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.main.ban_users}</button>
+      <button id="hotel_alert_btn" class="skin-102 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.main.hotel_alert}</button>
+      <button name="send_warning_btn" class="skin-102 button button1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.main.send_warning}</button>
+      <button id="give_coins_btn" class="skin-102 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.main.give_coins}</button>
+      <button id="give_furni_btn" class="skin-102 button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.main.give_furni}</button>
+    </ui-itemlist-vertical>
+  </div>
+  <div id="subview_wrapper" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-container-button id="return_btn" class="skin-103" params="input_event_processor use_parent_graphic_context">
+      <ui-icon class="skin-2 icon1" params="use_parent_graphic_context"/>
+    </ui-container-button>
+    <div id="hotel_alert_view" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+      <span id="hotel_alert_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.hotel_alert.title}</span>
+      <ui-border id="message_border" class="skin-105" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="hotel_alert_input" class="skin-3 wrap input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" leading="0" multiline="true" spacing="0"/>
+      </ui-border>
+      <button id="send_hotel_alert_btn" class="skin-103" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.hotel_alert.send}</button>
+    </div>
+    <div id="send_warning_view" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+      <span name="user_txt" class="skin-3 text text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.warning.user}</span>
+      <ui-border class="skin-105 border1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="warning_username_input" class="skin-3 input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" leading="0" spacing="0"/>
+      </ui-border>
+      <span id="text_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.warning.text}</span>
+      <ui-border class="skin-105 border2" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="warning_input" class="skin-3 wrap input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" leading="0" multiline="true" spacing="0"/>
+      </ui-border>
+      <button name="send_warning_btn" class="skin-103 button2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.warning.send}</button>
+    </div>
+    <div id="give_coins_view" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+      <span name="user_txt" class="skin-3 text text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.give_coins.user}</span>
+      <ui-border class="skin-105 border3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="give_coins_username_input" class="skin-3 input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="name" editable="false" leading="0" spacing="0"/>
+      </ui-border>
+      <span name="amount_txt" class="skin-3 text text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.give_coins.amount}</span>
+      <ui-border class="skin-105 border4" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="amount_coins_input" class="skin-3 wrap input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="1" editable="false" leading="0" multiline="true" restrict="0-9" spacing="0"/>
+      </ui-border>
+      <button id="add_coins_btn" class="skin-103" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.give_coins.add}</button>
+      <ui-iconbutton id="minus_btn_coins" class="skin-4 fill" params="input_event_processor use_parent_graphic_context"/>
+      <ui-iconbutton id="plus_btn_coins" class="skin-3 fill" params="input_event_processor use_parent_graphic_context"/>
+    </div>
+    <div id="give_furni_view" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      <span name="user_txt" class="skin-3 text text4" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.give_furni.user}</span>
+      <ui-border class="skin-105 border5" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="give_furni_username_input" class="skin-3 input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="name" leading="0" spacing="0"/>
+      </ui-border>
+      <span name="amount_txt" class="skin-3 text text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.give_furni.amount}</span>
+      <ui-border class="skin-105 border6" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="amount_furni_input" class="skin-3 wrap input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="1" editable="false" leading="0" multiline="true" restrict="0-9" spacing="0"/>
+      </ui-border>
+      <span id="product_name_txt" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.give_furni.product}</span>
+      <ui-border class="skin-105 border7" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="product_name_input" class="skin-3 input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" value="throne" leading="0" spacing="0"/>
+      </ui-border>
+      <ui-iconbutton id="minus_btn_furni" class="skin-4 fill" params="input_event_processor use_parent_graphic_context"/>
+      <ui-iconbutton id="plus_btn_furni" class="skin-3 fill" params="input_event_processor use_parent_graphic_context"/>
+      <button id="add_furni_btn" class="skin-103" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.give_furni.add}</button>
+    </div>
+    <div id="ban_view" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" hidden>
+      <span name="user_txt" class="skin-3 text text6" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.ban_management.user}</span>
+      <ui-border class="skin-105 border8" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <input id="ban_username_input" class="skin-3 input" params="input_event_processor relative_horizontal_scale_strech relative_vertical_scale_strech" leading="0" spacing="0"/>
+      </ui-border>
+      <ui-selector id="ban_type" class="skin-3" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+        <input type="radio" id="unban_radio" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+        <input type="radio" id="ban_radio" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+      </ui-selector>
+      <button id="ban_btn" class="skin-103" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${moderation.ban_management.do}</button>
+      <span class="skin-3 text-2 text7" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.ban_management.ban}</span>
+      <span class="skin-3 text-2 text8" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${moderation.ban_management.unban}</span>
+      <select id="duration_selector" class="skin-100" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move">
+        1 Month
+        <option>1 Hour</option>
+        <option>3 Hours</option>
+        <option>1 Day</option>
+        <option>7 Days</option>
+        <option>1 Month</option>
+        <option>3 Months</option>
+        <option>Permanent</option>
+      </select>
+    </div>
+  </div>
+</ui-window>
+
+<style>
+.button {
+  --color: #eeeeee00;
+}
+
+.text {
+  --color: #00000000;
+  font-size: 11px;
+  color: #333333;
+}
+
+.input {
+  font-size: 11px;
+}
+
+.text-2 {
+  font-size: 11px;
+  color: #333333;
+}
+
+.frame1 {
+  left: 42px;
+  top: 42px;
+  width: 238px;
+  height: 206px;
+  --color: #418db000;
+}
+
+#main_view {
+  width: 238px;
+  height: 173px;
+}
+
+.itemlist-vertical1 {
+  left: 11px;
+  top: 7px;
+  width: 215px;
+  height: 154px;
+}
+
+#ban_user_btn {
+  width: 214px;
+  height: 25px;
+  min-width: 214px;
+}
+
+#hotel_alert_btn {
+  top: 32px;
+  width: 214px;
+  height: 25px;
+  min-width: 214px;
+}
+
+.button1 {
+  top: 64px;
+  width: 214px;
+  height: 25px;
+  min-width: 214px;
+}
+
+#give_coins_btn {
+  top: 96px;
+  width: 214px;
+  height: 25px;
+  min-width: 214px;
+}
+
+#give_furni_btn {
+  top: 128px;
+  width: 214px;
+  height: 25px;
+  min-width: 214px;
+}
+
+#subview_wrapper {
+  width: 238px;
+  height: 173px;
+}
+
+#return_btn {
+  left: 9px;
+  top: 133px;
+  width: 27px;
+  height: 26px;
+}
+
+.icon1 {
+  left: 8px;
+  top: 9px;
+  width: 14px;
+  height: 11px;
+  --color: #55555500;
+}
+
+#hotel_alert_view {
+  width: 238px;
+  height: 173px;
+}
+
+#hotel_alert_txt {
+  left: 9px;
+  top: 8px;
+  width: 106px;
+  height: 16px;
+}
+
+#message_border {
+  left: 9px;
+  top: 29px;
+  width: 217px;
+  height: 96px;
+}
+
+#hotel_alert_input {
+  left: 5px;
+  top: 5px;
+  width: 207px;
+  height: 86px;
+}
+
+#send_hotel_alert_btn {
+  left: 44px;
+  top: 133px;
+  width: 181px;
+  height: 26px;
+  min-width: 181px;
+}
+
+#send_warning_view {
+  width: 238px;
+  height: 173px;
+}
+
+.text1 {
+  left: 9px;
+  top: 8px;
+  width: 57px;
+  height: 16px;
+}
+
+.border1 {
+  left: 9px;
+  top: 29px;
+  width: 217px;
+  height: 26px;
+}
+
+#warning_username_input {
+  left: 5px;
+  top: 5px;
+  width: 207px;
+  height: 16px;
+}
+
+#text_txt {
+  left: 9px;
+  top: 59px;
+  width: 72px;
+  height: 16px;
+}
+
+.border2 {
+  left: 9px;
+  top: 81px;
+  width: 217px;
+  height: 44px;
+}
+
+#warning_input {
+  left: 5px;
+  top: 5px;
+  width: 207px;
+  height: 34px;
+}
+
+.button2 {
+  left: 44px;
+  top: 133px;
+  width: 181px;
+  height: 26px;
+  min-width: 181px;
+}
+
+#give_coins_view {
+  width: 238px;
+  height: 173px;
+}
+
+.text2 {
+  left: 9px;
+  top: 8px;
+  width: 57px;
+  height: 16px;
+}
+
+.border3 {
+  left: 9px;
+  top: 29px;
+  width: 217px;
+  height: 26px;
+}
+
+#give_coins_username_input {
+  left: 5px;
+  top: 5px;
+  width: 204px;
+  height: 16px;
+}
+
+.text3 {
+  left: 9px;
+  top: 66px;
+  width: 131px;
+  height: 16px;
+}
+
+.border4 {
+  left: 10px;
+  top: 87px;
+  width: 86px;
+  height: 26px;
+}
+
+#amount_coins_input {
+  left: 5px;
+  top: 5px;
+  width: 76px;
+  height: 16px;
+}
+
+#add_coins_btn {
+  left: 44px;
+  top: 133px;
+  width: 181px;
+  height: 26px;
+  min-width: 181px;
+}
+
+#minus_btn_coins {
+  left: 103px;
+  top: 89px;
+  width: 30px;
+  height: 30px;
+}
+
+#plus_btn_coins {
+  left: 132px;
+  top: 89px;
+  width: 30px;
+  height: 30px;
+}
+
+#give_furni_view {
+  width: 238px;
+  height: 173px;
+}
+
+.text4 {
+  left: 9px;
+  top: 8px;
+  width: 57px;
+  height: 16px;
+}
+
+.border5 {
+  left: 9px;
+  top: 29px;
+  width: 217px;
+  height: 26px;
+}
+
+#give_furni_username_input {
+  left: 5px;
+  top: 5px;
+  width: 204px;
+  height: 16px;
+}
+
+.text5 {
+  left: 134px;
+  top: 66px;
+  width: 45px;
+  height: 16px;
+}
+
+.border6 {
+  left: 134px;
+  top: 87px;
+  width: 34px;
+  height: 26px;
+}
+
+#amount_furni_input {
+  left: 5px;
+  top: 5px;
+  width: 24px;
+  height: 16px;
+}
+
+#product_name_txt {
+  left: 9px;
+  top: 66px;
+  width: 76px;
+  height: 16px;
+}
+
+.border7 {
+  left: 9px;
+  top: 87px;
+  width: 110px;
+  height: 26px;
+}
+
+#product_name_input {
+  left: 5px;
+  top: 5px;
+  width: 97px;
+  height: 16px;
+}
+
+#minus_btn_furni {
+  left: 175px;
+  top: 89px;
+  width: 30px;
+  height: 30px;
+}
+
+#plus_btn_furni {
+  left: 204px;
+  top: 89px;
+  width: 30px;
+  height: 30px;
+}
+
+#add_furni_btn {
+  left: 44px;
+  top: 133px;
+  width: 181px;
+  height: 26px;
+  min-width: 181px;
+}
+
+#ban_view {
+  width: 238px;
+  height: 173px;
+}
+
+.text6 {
+  left: 9px;
+  top: 8px;
+  width: 57px;
+  height: 16px;
+}
+
+.border8 {
+  left: 9px;
+  top: 29px;
+  width: 217px;
+  height: 26px;
+}
+
+#ban_username_input {
+  left: 5px;
+  top: 5px;
+  width: 204px;
+  height: 16px;
+}
+
+#ban_type {
+  left: 13px;
+  top: 62px;
+  width: 210px;
+  height: 54px;
+}
+
+#unban_radio {
+  top: 25px;
+  width: 13px;
+  height: 16px;
+  min-height: 16px;
+  max-height: 16px;
+}
+
+#ban_radio {
+  top: 4px;
+  width: 12px;
+  height: 16px;
+  min-height: 16px;
+  max-height: 16px;
+}
+
+#ban_btn {
+  left: 44px;
+  top: 133px;
+  width: 181px;
+  height: 26px;
+  min-width: 181px;
+}
+
+.text7 {
+  left: 28px;
+  top: 65px;
+  width: 47px;
+  height: 16px;
+}
+
+.text8 {
+  left: 28px;
+  top: 86px;
+  width: 63px;
+  height: 16px;
+}
+
+#duration_selector {
+  left: 124px;
+  top: 63px;
+  width: 101px;
+  height: 22px;
+}
+</style>

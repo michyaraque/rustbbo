@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1200 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 211 381 |
-| largest file | | 1223 lines; 37 files over the 600 hard limit, see phase E |
+| files | 6411 | 1256 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 218 510 |
+| largest file | | 1227 lines; 37 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -19,18 +19,18 @@ window manager 20k, inventory 14k, friendbar 13k, avatar 12k, navigator 12k.
 
 ## Progress
 
-Overall: **60.0%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
+Overall: **62.8%** of the original client, measured as protocol coverage (the share of the reference's incoming and outgoing
 messages the port handles or sends; every feature of the client goes through them). Recompute with `python tools/progress.py`
 and update this section at every milestone.
 
 | Measure | Done | Total | % |
 |---|---|---|---|
-| incoming messages handled | 399 | 653 | 61.1 |
-| outgoing messages sent | 374 | 636 | 58.8 |
-| protocol (overall) | 773 | 1289 | 60.0 |
-| interfaces (window layouts the reference uses, ported as views) | 309 | 624 | 49.5 |
-| roadmap items checked (only what has been planned so far) | 150 | 191 | 78.5 |
-| mapping rows (section 2) | 20 done, 23 partial, 3 missing | 46 | |
+| incoming messages handled | 413 | 653 | 63.2 |
+| outgoing messages sent | 397 | 636 | 62.4 |
+| protocol (overall) | 810 | 1289 | 62.8 |
+| interfaces (window layouts the reference uses, ported as views) | 321 | 624 | 51.4 |
+| roadmap items checked (only what has been planned so far) | 150 | 192 | 78.1 |
+| mapping rows (section 2) | 23 done, 24 partial, 1 missing | 48 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -46,7 +46,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | help-com | 6 | 45 | 13.3 |
 | inventory-com | 7 | 15 | 46.7 |
 | messenger-com | 2 | 2 | 100.0 |
-| moderation-com | 0 | 12 | 0.0 |
+| moderation-com | 12 | 12 | 100.0 |
 | navigator-com | 14 | 32 | 43.8 |
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 7 | 9 | 77.8 |
@@ -108,7 +108,8 @@ Status: done, partial, missing.
 | game/notifications | client::game_notifications, client::session::notification, client::windows::modal | partial: bubble stack (config styles/views, fade, hover, links), MOTD, popups, moderation/hotel/broadcast alerts, wired toasts, wired transaction success and failure notifications (WiredTradeTransactionNotification as the trade error notice); no new-feature, safety lock, treasure hunt, NFT, friend online, feed |
 | game/help | client::game_help | partial: topics flow help window, user report (chat line pick, topics, message, summary, CallForHelp), room report from the navigator popup, instant message reports (CallForHelpFromIM), chat review sessions for bullying, call for help replies and results, issue closing, reporter feedback window; no sanction info, report status, safety booklet, habbo way, guides, name change, welcome screen; photo, forum thread and forum message reports done |
 | game/tracking (LatencyTracker) | client::game_tracking | done: latency ping every latencytest.interval, report after latencytest.report.index samples |
-| moderation, campaign, nux | | missing |
+| game/moderation, game/userclassification | client::game_moderation::{panel, issues, users, rooms, visits, chatlog, classification, staff_tool}, proto::messages::{moderation, moderation_chat, moderation_actions} | partial: loaded only when the hotel sends ModeratorInit (classification: when its message arrives); start panel, issue browser and handler (bundles, priorities, automatic pick, retries, release, window preferences), chatlogs, user info, messages, sanctions, room tool, visits, user classification (`:uc`); long lists build only the visible rows (windows::lazy_list); new_moderation_tool opens only in the demo because the reference never builds its window; no whisper trigger of the staff tool, no text selection in the issue handler |
+| campaign, nux | | missing |
 | room zoom, camera follow | client::game_room (zoom), render::zoom_proxy | partial: pan, reference zoom levels as RoomDesktop.ROOM_ZOOM_SCALES with ctrl+wheel around the cursor pivot and the animated log2 steps of RoomDesktop.update (room tools buttons and `:zoom` animate around the canvas centre), scales under 1 through the zoom proxy (scene drawn at scale 1, sampled linearly, a 2x2 average at 0.5) or halved quads when blended sprites are present, pet and bot placement preview (half transparent unit on the hovered room tile, mover image at the cursor elsewhere), normal zoom on entry, spritesheets larger than an atlas page repacked on the decode worker; no small avatars at level 0, label overlays not scaled at level 0 |
 
 ## 3. Roadmap
@@ -188,7 +189,8 @@ Phase D, the rest of the hotel
 - [x] achievements window, progression menu, quests
 - [x] sound manager and trax
 - [x] wired configuration window (core element types)
-- [x] notifications, help (call for help); moderation tool still missing
+- [x] notifications, help (call for help), moderation tool
+- [ ] spectator mode (YouAreSpectator, YouAreNotSpectator, spectator_mode frame, hidden widgets)
 
 Phase E, consolidation
 - [ ] split the files over 600 lines: game_group::info, game_wired::menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend::list (mod, view), game_avatar::editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow

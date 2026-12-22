@@ -1,0 +1,105 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="Chatlog">
+  <div id="chat_cont" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    Chatlog
+    <ui-itemlist-vertical id="evidence_list" class="itemlist-vertical" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      Chatlog
+      <div class="itemlist-vertical container1" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <label id="text" class="skin-3 u-headline-small" params="input_event_processor use_parent_graphic_context">Context</label>
+        <button id="btnHeaderAction" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Room tool</button>
+        <button id="btnHeaderAction2" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Open thread</button>
+      </div>
+      <div id="chatline" class="fill" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <label id="time_txt" class="skin-3 u-bold" params="use_parent_graphic_context">18:30</label>
+        <span id="chatter_txt" class="fill weight-bold underline" params="input_event_processor use_parent_graphic_context" antialias_type="advanced" kerning="true" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">ROBIN_WAN_PERSI</span>
+        <span id="msg_txt" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Sharing your password or personal details online is dangerous. The moderators might monitor these conversations for your safety.</span>
+      </div>
+    </ui-itemlist-vertical>
+    <ui-scrollbar-vertical id="scroller" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="evidence_list">Chatlog</ui-scrollbar-vertical>
+  </div>
+</ui-window>
+
+<style>
+.itemlist-vertical {
+  background-color: #418db0ff;
+}
+
+.frame1 {
+  left: 60px;
+  top: 4px;
+  width: 480px;
+  height: 565px;
+  min-width: 150px;
+  min-height: 100px;
+  --color: #418db0ff;
+}
+
+#chat_cont {
+  width: 470px;
+  height: 533px;
+  background-color: #4184b0ff;
+}
+
+#evidence_list {
+  width: 443px;
+  height: 530px;
+}
+
+.container1 {
+  width: 450px;
+  height: 21px;
+}
+
+#text {
+  width: 57px;
+  height: 19px;
+  background-color: #418db0ff;
+  color: #ffffff;
+}
+
+#btnHeaderAction {
+  left: 340px;
+  width: 110px;
+  height: 22px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#btnHeaderAction2 {
+  left: 227px;
+  width: 110px;
+  height: 22px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#chatline {
+  top: 21px;
+  width: 420px;
+  height: 41px;
+}
+
+#time_txt {
+  width: 33px;
+  height: 17px;
+}
+
+#chatter_txt {
+  left: 40px;
+  width: 95px;
+  height: 15px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#msg_txt {
+  left: 140px;
+  width: 210px;
+  height: 65px;
+}
+
+#scroller {
+  left: 451px;
+  width: 17px;
+  height: 533px;
+}
+</style>

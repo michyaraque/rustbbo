@@ -1,0 +1,70 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="Room visits">
+  <div id="visits_cont" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    Room visits
+    <ui-itemlist id="visits_list" class="fill" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      Room visits
+      <div id="visitrow" class="fill" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span id="time_txt" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">15:14</span>
+        <span id="room_name_txt" class="fill underline text" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Funky room</span>
+        <span id="view_room_txt" class="fill underline text" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Enter</span>
+      </div>
+    </ui-itemlist>
+    <ui-scrollbar-vertical id="scroller" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="visits_list">Room visits</ui-scrollbar-vertical>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter Bold;
+}
+
+.frame1 {
+  left: 60px;
+  top: 4px;
+  width: 292px;
+  height: 224px;
+  min-width: 150px;
+  min-height: 100px;
+  --color: #418db0ff;
+}
+
+#visits_cont {
+  width: 280px;
+  height: 192px;
+  background-color: #ffffffff;
+}
+
+#visits_list {
+  width: 263px;
+  height: 192px;
+}
+
+#visitrow {
+  width: 263px;
+  height: 14px;
+}
+
+#time_txt {
+  left: 189px;
+  width: 30px;
+  height: 14px;
+}
+
+#room_name_txt {
+  left: 5px;
+  width: 185px;
+  height: 14px;
+}
+
+#view_room_txt {
+  left: 223px;
+  width: 39px;
+  height: 14px;
+}
+
+#scroller {
+  left: 263px;
+  width: 17px;
+  height: 192px;
+}
+</style>

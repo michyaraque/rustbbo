@@ -23,6 +23,7 @@ use super::landing::{self, DemoLanding};
 use super::marketplace::DemoMarketplace;
 use super::cinematics;
 use super::messenger::{DemoMessenger, FRIENDS};
+use super::moderation::{self, DemoModeration};
 use super::music::DemoMusic;
 use super::navigator;
 use super::notices;
@@ -114,6 +115,7 @@ async fn serve(
     let mut chests = std::mem::take(&mut room.chests);
     let mut presents = std::mem::take(&mut room.presents);
     let mut messenger = DemoMessenger::default();
+    let mut moderation = DemoModeration::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
     let mut habbicons = DemoHabbicons::default();
@@ -175,6 +177,9 @@ async fn serve(
                     names.send_login(&mut out)?;
                     progression.send_login(&mut out)?;
                     presents.send_login(&mut out)?;
+                    if room.moderator {
+                        moderation.promote(&mut out)?;
+                    }
                 }
                 name if super::names::HANDLED.contains(&name) => names.handle(&mut out, name, &mut r)?,
                 "GetBadgeLeaderboard" => super::leaderboard::handle(&mut out, &mut r)?,
@@ -190,6 +195,7 @@ async fn serve(
                 "CallForHelp" => notices::call_for_help(&mut out, &mut r)?,
                 "CallForHelpFromIM" => notices::call_for_help_from_im(&mut out, &mut r)?,
                 name if cinematics::COMPOSERS.contains(&name) => cinematics::handle(&mut out, name, &mut r)?,
+                name if moderation::HANDLED.contains(&name) => moderation.handle(&mut out, name, &mut r)?,
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
@@ -415,7 +421,7 @@ async fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
+                    if !progression.command(&mut out, &text)? && !messenger.command(&mut out, &text)? && !super::club::command(&mut out, &text)? && !notices::command(&mut out, &text)? && !moderation.command(&mut out, &text)? && !cinematics::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? && !wired_link.command(&mut out, &text)? && !super::room_selectors::command(&mut out, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

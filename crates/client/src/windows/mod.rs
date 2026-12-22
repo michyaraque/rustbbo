@@ -4,6 +4,7 @@ pub mod editing;
 pub mod field_errors;
 pub mod html_labels;
 pub mod html_texts;
+pub mod lazy_list;
 pub mod lists;
 pub mod modal;
 pub mod panel;

@@ -21,6 +21,7 @@ mod landing;
 mod leaderboard;
 mod marketplace;
 mod messenger;
+mod moderation;
 mod music;
 mod names;
 mod navigator;
@@ -109,6 +110,7 @@ impl Module<Client> for Demo {
         }
         let gifts = boot.gamedata.variables.get(presents::GIFTS).is_some_and(|v| v == "true");
         room = room.with_presents(furnidata, if gifts { presents::Collection::Complete } else { presents::Collection::Sample });
+        room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();

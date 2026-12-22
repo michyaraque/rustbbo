@@ -16,6 +16,8 @@ pub enum Command {
     Camera,
     Chooser(Kind),
     Visit(Visited),
+    ClassifyPeers(String),
+    ClassifyRoom(Visited),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,6 +27,10 @@ pub enum Visited {
 }
 
 impl Visited {
+    fn of(arg: &str) -> Self {
+        if arg == SELECTED { Self::Selected } else { Self::Named(arg.to_string()) }
+    }
+
     pub fn name(self, state: &State) -> String {
         match self {
             Self::Named(name) => name,
@@ -44,6 +50,7 @@ const IDLE: i32 = 5;
 const JUMP: i32 = 6;
 const RESPECT: i32 = 7;
 const SELECTED: &str = "x";
+const HOTEL: &str = "hotel";
 
 pub fn parse(text: &str, vip: bool) -> Option<Command> {
     let mut words = text.split(' ');
@@ -60,7 +67,9 @@ pub fn parse(text: &str, vip: bool) -> Option<Command> {
         ":zoom" => Some(Command::Zoom(arg.parse().unwrap_or(1))),
         ":cam" | ":camera" => Some(Command::Camera),
         ":fs" | ":fullscreen" => Some(Command::Fullscreen),
-        ":visit" => Some(Command::Visit(if arg == SELECTED { Visited::Selected } else { Visited::Named(arg.to_string()) })),
+        ":visit" => Some(Command::Visit(Visited::of(arg))),
+        ":uc" if arg == HOTEL => Some(Command::ClassifyPeers(words.next().unwrap_or_default().to_string())),
+        ":uc" => Some(Command::ClassifyRoom(Visited::of(arg))),
         ":chooser" => Some(Command::Chooser(Kind::Users)),
         ":furni" => Some(Command::Chooser(Kind::Furni)),
         ":debug" => Some(Command::Debug),
@@ -98,6 +107,13 @@ mod tests {
         assert_eq!(parse(":floor", false), Some(Command::FloorPlanEditor));
         assert_eq!(parse(":BCFLOOR", false), Some(Command::FloorPlanEditor));
         assert_eq!(parse("hola o/", false), None);
+    }
+
+    #[test]
+    fn users_are_classified_by_room_or_by_their_peers() {
+        assert_eq!(parse(":uc hotel Alma", false), Some(Command::ClassifyPeers("Alma".into())));
+        assert_eq!(parse(":uc new", false), Some(Command::ClassifyRoom(Visited::Named("new".into()))));
+        assert_eq!(parse(":uc x", false), Some(Command::ClassifyRoom(Visited::Selected)));
     }
 
     #[test]

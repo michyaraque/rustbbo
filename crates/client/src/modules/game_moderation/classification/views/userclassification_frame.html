@@ -1,0 +1,70 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor mouse_dragging_target mouse_scaling_target" title="User Classifications">
+  <div id="classifications_cont" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    User Classifications
+    <ui-itemlist id="userclassification_list" class="fill" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+      User Classifications
+      <div id="classificationrow" class="fill" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <span id="user_classification_txt" params="use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+        <span id="user_name_txt" class="fill underline text" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">whatwasit</span>
+        <span id="visit_room_txt" class="fill underline text" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Visit</span>
+      </div>
+    </ui-itemlist>
+    <ui-scrollbar-vertical id="scroller" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" scrollable="userclassification_list">User Classifications</ui-scrollbar-vertical>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter Bold;
+}
+
+.frame1 {
+  left: 60px;
+  top: 4px;
+  width: 292px;
+  height: 224px;
+  min-width: 150px;
+  min-height: 100px;
+  --color: #418db0ff;
+}
+
+#classifications_cont {
+  width: 280px;
+  height: 192px;
+  background-color: #ffffffff;
+}
+
+#userclassification_list {
+  width: 263px;
+  height: 192px;
+}
+
+#classificationrow {
+  width: 263px;
+  height: 14px;
+}
+
+#user_classification_txt {
+  left: 110px;
+  width: 105px;
+  height: 14px;
+}
+
+#user_name_txt {
+  left: 5px;
+  width: 100px;
+  height: 14px;
+}
+
+#visit_room_txt {
+  left: 223px;
+  width: 39px;
+  height: 14px;
+}
+
+#scroller {
+  left: 263px;
+  width: 17px;
+  height: 192px;
+}
+</style>

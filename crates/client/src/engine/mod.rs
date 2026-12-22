@@ -126,6 +126,7 @@ impl Engine {
             wired_variable_history: Default::default(),
             variable_fx_assets: None,
             avatar_effects: Default::default(),
+            moderation: Default::default(),
             builders_club: Default::default(),
             club: Default::default(),
             translation: Default::default(),

@@ -1,0 +1,82 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor mouse_dragging_target" title="Mod action on:">
+  <select id="cfh_topics" class="skin-100" params="input_event_processor use_parent_graphic_context">CFH topic:</select>
+  <select id="sanction_type" class="skin-100" params="input_event_processor use_parent_graphic_context">Sanction type:</select>
+  <span id="message_info" class="skin-3 text" params="use_parent_graphic_context">Optional message to user, overrides default text:</span>
+  <input id="message_input" class="wrap" params="input_event_processor relative_vertical_scale_move" always_show_selection="true" border="true" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+  <button id="default_sanction_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Default sanction</button>
+  <span id="default_sanction_label" class="skin-3 text" params="use_parent_graphic_context">(not available)</span>
+  <button id="custom_sanction_button" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Custom sanction</button>
+</ui-window>
+
+<style>
+.text {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.frame1 {
+  left: 60px;
+  top: 4px;
+  width: 383px;
+  height: 295px;
+  --color: #418db0ff;
+}
+
+#cfh_topics {
+  left: 20px;
+  top: 15px;
+  width: 320px;
+  height: 20px;
+}
+
+#sanction_type {
+  left: 20px;
+  top: 45px;
+  width: 320px;
+  height: 20px;
+}
+
+#message_info {
+  left: 20px;
+  top: 80px;
+  width: 320px;
+  height: 20px;
+  max-width: 320px;
+  max-height: 20px;
+}
+
+#message_input {
+  left: 20px;
+  top: 105px;
+  width: 320px;
+  height: 45px;
+  background-color: #ffffff00;
+}
+
+#default_sanction_button {
+  left: 20px;
+  top: 165px;
+  width: 100px;
+  height: 21px;
+  min-width: 100px;
+  max-width: 100px;
+}
+
+#default_sanction_label {
+  left: 125px;
+  top: 167px;
+  width: 240px;
+  height: 20px;
+  max-width: 240px;
+  max-height: 20px;
+}
+
+#custom_sanction_button {
+  left: 20px;
+  top: 205px;
+  width: 100px;
+  height: 21px;
+  min-width: 100px;
+  max-width: 100px;
+}
+</style>

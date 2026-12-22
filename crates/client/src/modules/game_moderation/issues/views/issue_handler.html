@@ -1,0 +1,282 @@
+<ui-window theme="classic" class="absolute frame1" params="input_event_processor expand_to_accommodate_children mouse_dragging_target mouse_scaling_target" title="Issue handling">
+  <select id="cfh_topics" class="skin-100" params="input_event_processor use_parent_graphic_context">CFH TOPICS:</select>
+  <div id="sanctioninfo" class="skin-3 fill" params="use_parent_graphic_context">
+    <span id="sanction_label" class="skin-3" params="use_parent_graphic_context"/>
+  </div>
+  <div id="buttons" params="use_parent_graphic_context">
+    Issue handling
+    <button id="close_useless" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Close as useless</button>
+    <button id="close_resolved" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Close as resolved</button>
+    <button id="release" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Release</button>
+    <input type="checkbox" id="handle_next_checkbox" params="input_event_processor use_parent_graphic_context" value="Issue handling"/>
+    <label id="handle_next_text" params="use_parent_graphic_context">Automatically open next issue</label>
+    <button id="close_sanction" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">Default Sanction</button>
+  </div>
+  <ui-itemlist-vertical id="issue_cont" class="fill" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" spacing="3">
+    Issue handling
+    <div id="issues_header" class="fill" params="use_parent_graphic_context">
+      Issue handling
+      <span class="text text1" params="on_resize_align_center input_event_processor use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Reporter</span>
+      <span class="text text2" params="on_resize_align_center input_event_processor use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Category</span>
+      <span class="text text3" params="on_resize_align_center input_event_processor use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Type</span>
+      <span class="text text4" params="on_resize_align_center input_event_processor use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Open</span>
+    </div>
+    <ui-scrollable-itemlist-vertical id="issues_item_list" class="scrollable-itemlist-vertical" params="input_event_processor use_parent_graphic_context">
+      Issue handling
+      <ui-region class="region1" params="input_event_processor use_parent_graphic_context">
+        <label id="reporter" params="use_parent_graphic_context">reporter</label>
+        <span id="category" params="use_parent_graphic_context">category</span>
+        <label id="type" params="use_parent_graphic_context">type</label>
+        <label id="time_open" params="use_parent_graphic_context">00:00</label>
+      </ui-region>
+    </ui-scrollable-itemlist-vertical>
+    <span class="text text5" params="on_resize_align_center use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Caller User Info</span>
+    <div id="caller_user_info" params="use_parent_graphic_context">Issue handling</div>
+    <span class="text text6" params="on_resize_align_center use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Messages</span>
+    <ui-scrollable-itemlist-vertical id="msg_item_list" class="scrollable-itemlist-vertical" params="input_event_processor use_parent_graphic_context">
+      Issue handling
+      <input class="wrap input1" params="input_event_processor" value="${002_lorem_ipsum_content}" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    </ui-scrollable-itemlist-vertical>
+    <span id="reported_user_info_caption" class="text" params="on_resize_align_center input_event_processor use_parent_graphic_context" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Reported User Info</span>
+    <div id="reported_user_info" params="use_parent_graphic_context">Issue handling</div>
+  </ui-itemlist-vertical>
+  <div id="chat_cont" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">
+    Chatlog
+    <ui-itemlist-vertical id="evidence_list" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech">Chatlog</ui-itemlist-vertical>
+    <ui-scrollbar-vertical id="scroller" class="skin-3" params="input_event_processor use_parent_graphic_context relative_vertical_scale_strech" scrollable="evidence_list">Chatlog</ui-scrollbar-vertical>
+  </div>
+</ui-window>
+
+<style>
+.text {
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+.scrollable-itemlist-vertical {
+  background-color: #ffffffff;
+}
+
+.frame1 {
+  width: 750px;
+  height: 650px;
+  min-width: 750px;
+  max-width: 750px;
+  min-height: 390px;
+  --color: #418db0ff;
+}
+
+#cfh_topics {
+  left: 410px;
+  top: 15px;
+  width: 320px;
+  height: 20px;
+}
+
+#sanctioninfo {
+  left: 524px;
+  top: 42px;
+  width: 215px;
+  height: 18px;
+  max-height: 47px;
+}
+
+#sanction_label {
+  width: 215px;
+  height: 17px;
+  max-width: 215px;
+  max-height: 20px;
+  font-size: 11px;
+  color: #ffffff;
+}
+
+#buttons {
+  left: 290px;
+  top: 15px;
+  width: 444px;
+  height: 75px;
+}
+
+#close_useless {
+  width: 110px;
+  height: 22px;
+  min-width: 110px;
+  max-width: 110px;
+  --color: #ff909000;
+}
+
+#close_resolved {
+  top: 50px;
+  width: 110px;
+  height: 22px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#release {
+  left: 316px;
+  top: 50px;
+  width: 110px;
+  height: 22px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#handle_next_checkbox {
+  left: 120px;
+  top: 53px;
+  width: 17px;
+  height: 17px;
+}
+
+#handle_next_text {
+  left: 138px;
+  top: 53px;
+  width: 153px;
+  height: 13px;
+  color: #ffffff;
+}
+
+#close_sanction {
+  left: 120px;
+  top: 25px;
+  width: 110px;
+  height: 22px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+#issue_cont {
+  width: 285px;
+  height: 624px;
+}
+
+#issues_header {
+  width: 280px;
+  height: 13px;
+}
+
+.text1 {
+  width: 78px;
+  height: 13px;
+}
+
+.text2 {
+  left: 78px;
+  width: 110px;
+  height: 13px;
+}
+
+.text3 {
+  left: 188px;
+  width: 60px;
+  height: 13px;
+}
+
+.text4 {
+  left: 248px;
+  width: 32px;
+  height: 13px;
+}
+
+#issues_item_list {
+  top: 16px;
+  width: 280px;
+  height: 70px;
+}
+
+.region1 {
+  width: 280px;
+  height: 16px;
+}
+
+#reporter {
+  width: 78px;
+  height: 13px;
+  max-width: 78px;
+}
+
+#category {
+  left: 78px;
+  width: 110px;
+  height: 13px;
+  max-width: 110px;
+}
+
+#type {
+  left: 188px;
+  width: 60px;
+  height: 13px;
+  max-width: 60px;
+}
+
+#time_open {
+  left: 248px;
+  width: 32px;
+  height: 13px;
+}
+
+.text5 {
+  left: 95px;
+  top: 89px;
+  width: 100px;
+  height: 13px;
+}
+
+#caller_user_info {
+  top: 105px;
+  width: 280px;
+  height: 207px;
+}
+
+.text6 {
+  left: 111px;
+  top: 291px;
+  width: 60px;
+  height: 14px;
+}
+
+#msg_item_list {
+  top: 307px;
+  width: 280px;
+  height: 70px;
+}
+
+.input1 {
+  width: 264px;
+  height: 49px;
+  background-color: #a2d6eaff;
+}
+
+#reported_user_info_caption {
+  left: 80px;
+  top: 380px;
+  width: 120px;
+  height: 13px;
+}
+
+#reported_user_info {
+  top: 396px;
+  width: 280px;
+  height: 207px;
+}
+
+#chat_cont {
+  left: 290px;
+  top: 95px;
+  width: 445px;
+  height: 480px;
+  background-color: #418db000;
+}
+
+#evidence_list {
+  width: 420px;
+  height: 475px;
+}
+
+#scroller {
+  left: 426px;
+  width: 17px;
+  height: 480px;
+}
+</style>

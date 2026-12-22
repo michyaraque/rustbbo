@@ -19,6 +19,7 @@ use proto::messages::{ChatMode, ScrollSpeed};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
 use proto::messages::FloodControl;
+use proto::messages::{PeerUsersClassification, RoomUsersClassification};
 use proto::wire::Reader;
 
 use crate::engine::pick::Target;
@@ -102,6 +103,10 @@ fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -
         Some((sx, _, _)) => screen.center()[0] as f64 + sx * screen.room_scale as f64,
         None => half,
     }
+}
+
+fn is_employee(ctx: &Ctx) -> bool {
+    ctx.state.me.as_ref().is_some_and(|me| me.is_employee())
 }
 
 impl ModuleDef<Client> for Chat {
@@ -404,6 +409,12 @@ impl Module<Client> for Chat {
                     ctx.send("VisitUser", |w| {
                         w.str(&name);
                     });
+                }
+                Some(commands::Command::ClassifyPeers(_) | commands::Command::ClassifyRoom(_)) if !is_employee(ctx) => {}
+                Some(commands::Command::ClassifyPeers(name)) => ctx.post(&PeerUsersClassification(&name)),
+                Some(commands::Command::ClassifyRoom(subject)) => {
+                    let subject = subject.name(ctx.state);
+                    ctx.post(&RoomUsersClassification(&subject));
                 }
                 None => self.say(ctx, text.trim(), *shift),
             },
