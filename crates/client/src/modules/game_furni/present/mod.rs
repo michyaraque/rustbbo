@@ -7,7 +7,7 @@ mod views;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{GetExtendedProfileByName, PresentOpen, PresentOpened, RemovePetFromFlat, StuffData, UnitKind};
+use proto::messages::{GetExtendedProfileByName, PresentOpen, PresentOpened, RemovePetFromFlat, UnitKind};
 use proto::wire::Reader;
 use render::Quad;
 use ui::window::Window;
@@ -36,7 +36,7 @@ enum Stage {
     #[default]
     Idle,
     Card {
-        furni_id: Option<i32>,
+        furni_id: i32,
         access: Access,
         dialog: Dialog,
     },
@@ -78,10 +78,6 @@ impl ModuleDef<Client> for Presents {
         .deps(&["game_furni"])
         .packets(&["PresentOpened"])
         .layer(94);
-}
-
-pub fn has_card(data: &StuffData) -> bool {
-    Sender::of(data).name.is_some() || !sender::message(data).is_empty()
 }
 
 fn classify(path: &[String]) -> Option<Click> {
@@ -136,14 +132,11 @@ impl Presents {
         };
     }
 
-    fn show_placed(&mut self, ctx: &mut Ctx, furni_id: i32) {
-        let Some(data) = ctx.state.furni.floor.get(&furni_id).map(|furni| furni.object.data.clone()) else { return };
-        let access = if actions::is_owner(ctx.state, furni_id) { Access::Owner } else { Access::Visitor };
-        self.show_card(ctx, Some(furni_id), &data, access);
-    }
-
-    fn show_card(&mut self, ctx: &mut Ctx, furni_id: Option<i32>, data: &StuffData, access: Access) {
+    fn show_card(&mut self, ctx: &mut Ctx, furni_id: i32) {
         let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(furni) = ctx.state.furni.floor.get(&furni_id) else { return };
+        let data = &furni.object.data;
+        let access = if actions::is_owner(ctx.state, furni_id) { Access::Owner } else { Access::Visitor };
         self.sender = Sender::of(data);
         let card = Card { sender: &self.sender, message: &sender::message(data), access };
         let gamedata = &boot.gamedata;
@@ -168,7 +161,7 @@ impl Presents {
     }
 
     fn open(&mut self, ctx: &mut Ctx) {
-        let Stage::Card { furni_id: Some(furni_id), access: Access::Owner, .. } = self.stage else { return };
+        let Stage::Card { furni_id, access: Access::Owner, .. } = self.stage else { return };
         self.stage = Stage::Opening;
         ctx.post(&PresentOpen { object_id: furni_id });
         ctx.emit(Event::PresentOpening { furni_id });
@@ -226,7 +219,7 @@ impl Presents {
         }
         self.furni_revision = state.furni.revision;
         match &mut self.stage {
-            Stage::Card { furni_id: Some(id), .. } if !furni_exists(state, *id) => self.stage = Stage::Idle,
+            Stage::Card { furni_id, .. } if !furni_exists(state, *furni_id) => self.stage = Stage::Idle,
             Stage::Opened { contents, dialog, placed_seen } => {
                 let Some(id) = contents.placed.id.filter(|_| contents.placed.in_room) else { return };
                 let present = furni_exists(state, id);
@@ -281,8 +274,7 @@ impl Module<Client> for Presents {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::FurniWidget { furni_id, widget: FurniWidget::Present } => self.show_placed(ctx, furni_id),
-            Event::OpenInventoryPresent(ref data) => self.show_card(ctx, None, data, Access::Stored),
+            Event::FurniWidget { furni_id, widget: FurniWidget::Present } => self.show_card(ctx, furni_id),
             Event::FurniWidget { widget: FurniWidget::EcotronBox, .. } => self.hide(),
             Event::RoomEntered { .. } | Event::RoomLeft => self.stage = Stage::Idle,
             _ => {
@@ -336,7 +328,7 @@ mod tests {
         let mut presents = Presents { stage: Stage::Opening, ..Presents::default() };
         presents.hide();
         assert!(matches!(presents.stage, Stage::Opening));
-        presents.stage = Stage::Card { furni_id: Some(1), access: Access::Owner, dialog: Dialog::new(Window::new(Default::default())) };
+        presents.stage = Stage::Card { furni_id: 1, access: Access::Owner, dialog: Dialog::new(Window::new(Default::default())) };
         presents.hide();
         assert!(matches!(presents.stage, Stage::Idle));
     }

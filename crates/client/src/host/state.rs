@@ -59,7 +59,6 @@ pub struct State {
     pub placing: Option<Placement>,
     pub placing_unit: Option<PlacingUnit>,
     pub placing_class: String,
-    pub present_cards: crate::session::present_cards::PresentCards,
     pub purchase_ghost: Option<crate::scene::placement::PurchaseGhost>,
     pub menus_minimized: bool,
     pub social: crate::session::social::Social,

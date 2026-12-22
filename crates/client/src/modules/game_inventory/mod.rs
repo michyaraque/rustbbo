@@ -260,7 +260,7 @@ impl Module<Client> for Inventory {
         }
         self.sync_sell_button(ctx);
         self.sync_rent_buttons(ctx);
-        self.sync_preview_texts(ctx, &boot.gamedata.furnidata);
+        self.sync_preview_texts(&boot.gamedata.furnidata);
         self.sync_furni_info(ctx);
         self.refresh_room_rows();
         let shown = self.current();

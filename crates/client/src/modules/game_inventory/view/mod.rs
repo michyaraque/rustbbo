@@ -229,9 +229,9 @@ impl InventoryView {
             return;
         }
         self.subject = Some(subject);
-        for (button, shown) in [(NEXT_ITEM, subject.has_more()), (VIEW_ITEM, subject != PreviewSubject::Furni)] {
+        for button in [NEXT_ITEM, VIEW_ITEM] {
             if let Some(node) = self.tab_node_mut(Category::Furni, button) {
-                node.visible = shown;
+                node.visible = subject == PreviewSubject::Photo;
             }
         }
         self.window.caption("furni_name", name);
@@ -244,12 +244,4 @@ impl InventoryView {
 pub enum PreviewSubject {
     Furni,
     Photo,
-    Present,
-    Presents,
-}
-
-impl PreviewSubject {
-    fn has_more(self) -> bool {
-        matches!(self, Self::Photo | Self::Presents)
-    }
 }

@@ -112,8 +112,6 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
             StuffValues::Strings(GUILD_VALUES.iter().map(|value| (*value).to_string()).collect())
         } else if f.special_type == FURNI_CHEST {
             StuffValues::Map(vec![("state".into(), "0".into()), ("contents_count".into(), CHEST_COUNT.into())])
-        } else if f.classname.starts_with(GIFT) {
-            super::presents::card_values(id)
         } else if *f.classname == *BADGE_DISPLAY {
             StuffValues::Strings(DISPLAYED.map(str::to_string).to_vec())
         } else if *f.classname == *RARE {

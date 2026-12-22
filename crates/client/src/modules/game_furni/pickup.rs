@@ -42,9 +42,6 @@ pub fn floor_item(ctx: &mut Ctx, images: &mut FurniImages, id: i32, picker_id: i
     let (Some(furni), Some(view)) = (ctx.state.furni.floor.get(&id), ctx.state.room.as_ref()) else { return };
     let Some((x, y, _)) = view.screen(furni.motion.position()) else { return };
     let (class, wrapping) = (furni.class.clone(), furni.visual.gift_wrapping());
-    if wrapping.is_some() {
-        ctx.state.present_cards.remember(id, &furni.object.data);
-    }
     fly(ctx, images, &class, wrapping, (x, y));
 }
 

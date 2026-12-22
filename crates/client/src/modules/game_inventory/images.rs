@@ -1,9 +1,7 @@
 use assets::gamedata::{Furnidata, Gamedata, color_index};
-use proto::messages::{InventoryItem, StuffData};
 use render::TexRect;
 
 use super::icons::Progress;
-use super::model::Group;
 use super::view::{Category, PREVIEW_SLOT, PreviewSubject};
 use super::{FLOOR_ITEM, GRID, Inventory, LANDSCAPE, PHOTO_CLASS, WALL_PAPER};
 use crate::host::{Boot, Ctx, Event};
@@ -12,8 +10,6 @@ use crate::imaging::furni_image::{FurniLook, item_class_name};
 use crate::imaging::group_badge;
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
 use crate::imaging::still::{Outcome, Settled, subject};
-use crate::modules::game_furni::present::has_card;
-use crate::modules::game_furni::widget::FurniWidget;
 use crate::scene::preview::{BadgedSubject, Placement as PreviewPlacement, Subject};
 
 const PREVIEW_PHOTO: i32 = 0;
@@ -23,14 +19,9 @@ const DEFAULT_SURFACE: &str = "101";
 const PREVIEW_DIRECTION: i32 = 90;
 
 impl Inventory {
-    pub(super) fn sync_preview_texts(&mut self, ctx: &Ctx, furnidata: &Furnidata) {
+    pub(super) fn sync_preview_texts(&mut self, furnidata: &Furnidata) {
         let Some(group) = self.groups.get(self.selected) else { return };
         let Some(shown) = group.describe(furnidata) else { return };
-        let present = match (self.stored_present(ctx, &shown.class), group.items.len()) {
-            (None, _) => PreviewSubject::Furni,
-            (Some(_), 1) => PreviewSubject::Present,
-            (Some(_), _) => PreviewSubject::Presents,
-        };
         let photo = self.shown_item().filter(|item| item.wall && shown.class.contains(PHOTO_CLASS));
         if photo.map(|item| item.id) != self.photo_text.as_ref().map(|(id, _)| *id) {
             let caption = |state: &str| PhotoData::parse(state).map(|photo| photo.text("m", None)).unwrap_or_default();
@@ -39,7 +30,7 @@ impl Inventory {
         let Some(view) = self.view.as_mut() else { return };
         match &self.photo_text {
             Some((_, caption)) => view.set_preview(shown.name, caption, PreviewSubject::Photo),
-            None => view.set_preview(shown.name, shown.text, present),
+            None => view.set_preview(shown.name, shown.text, PreviewSubject::Furni),
         }
     }
 
@@ -57,27 +48,7 @@ impl Inventory {
         shown.tex
     }
 
-    pub(super) fn stored_present<'a>(&'a self, ctx: &'a Ctx, class: &str) -> Option<&'a StuffData> {
-        let group = self.groups.get(self.selected).filter(|group| !group.wall)?;
-        let library = &ctx.state.assets.peek(assets::gamedata::base_class(class))?.library;
-        let logic = &library.furni.as_ref()?.logic_type;
-        if FurniWidget::of_logic(logic) != Some(FurniWidget::Present) {
-            return None;
-        }
-        let item = self.chosen_item(group);
-        Some(&item.data).filter(|data| has_card(data)).or_else(|| ctx.state.present_cards.of(item))
-    }
-
-    fn chosen_item<'a>(&self, group: &'a Group) -> &'a InventoryItem {
-        self.item_index.and_then(|index| group.items.get(index)).unwrap_or_else(|| group.first())
-    }
-
-    pub(super) fn view_item(&self, ctx: &mut Ctx) {
-        let furnidata = ctx.state.boot.as_ref().map(|boot| &boot.gamedata.furnidata);
-        let shown = self.groups.get(self.selected).zip(furnidata).and_then(|(group, furnidata)| group.describe(furnidata));
-        if let Some(card) = shown.and_then(|shown| self.stored_present(ctx, &shown.class).cloned()) {
-            return ctx.emit(Event::OpenInventoryPresent(Box::new(card)));
-        }
+    pub(super) fn view_photo(&self, ctx: &mut Ctx) {
         if let Some(item) = self.shown_item() {
             ctx.emit(Event::OpenInventoryPhoto { type_id: item.type_id, data: item.data.state.clone() });
         }
@@ -135,7 +106,7 @@ impl Inventory {
         let guild = self.slots.get(self.selected).map(|slot| &*slot.key.guild().badge);
         let badge = shown_badge(&mut state.assets, &boot.content.ui, class, &item.data.values).or(photo);
         let badge = badge.or_else(|| guild.and_then(|code| group_badge::image_for(&state.assets, &state.social, code, false)));
-        let extra = self.chosen_item(group).extra;
+        let extra = item.extra;
         let room = state.room.as_ref().map(|room| (room.floor_type.as_str(), room.wall_type.as_str()));
         let surfaces = special.then(|| room.unwrap_or((DEFAULT_SURFACE, DEFAULT_SURFACE)));
         let values = (!wall).then_some(&item.data.values);
