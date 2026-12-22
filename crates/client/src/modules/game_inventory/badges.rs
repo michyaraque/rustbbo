@@ -51,6 +51,10 @@ impl Badges {
         self.force_selection();
     }
 
+    pub fn reset_unseen(&mut self) {
+        self.list.iter_mut().for_each(|badge| badge.unseen = false);
+    }
+
     pub fn remove(&mut self, code: &str) {
         self.list.retain(|b| b.badge.code != code);
         self.worn.retain(|c| c != code);

@@ -2,6 +2,7 @@ pub(crate) mod badges;
 pub(crate) mod badges_view;
 mod bots;
 mod bots_ui;
+mod collectibles;
 mod filter;
 mod furni_info;
 mod furni_ui;
@@ -12,10 +13,12 @@ mod pages;
 mod pets;
 mod pets_ui;
 mod recycling;
+mod rent;
 mod selling;
 mod songs;
 mod trading;
 mod wired_trading;
+mod unseen;
 mod view;
 mod views;
 
@@ -42,12 +45,10 @@ use self::view::{Category, Click, InventoryView, Menu, PREVIEW_SLOT, Phase, clas
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
 use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::imaging::furni_image::{FurniImages, FurniLook};
-use crate::imaging::item_overlay;
 use crate::scene::placement::PlacementSession;
 use crate::scene::preview::{Placement as PreviewPlacement, RoomPreview, Subject};
 use room::furni::GuildData;
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
-use crate::session::unseen::UnseenCategory;
 use crate::modules::game_sound::MusicEvent;
 use crate::windows::{WindowPainter, drop_list};
 
@@ -104,7 +105,6 @@ pub struct Inventory {
     room: RoomPreview,
     icons: AHashMap<(i32, bool, GuildData), Vec<Quad>>,
     slot_names: Vec<String>,
-    numbers: Vec<(String, Vec<Quad>)>,
     preview: Vec<Quad>,
     drag: Option<(i32, i32)>,
     pressed: Option<usize>,
@@ -127,6 +127,8 @@ pub struct Inventory {
     wired: wired_trading::WiredTrading,
     selling: selling::Selling,
     info: furni_info::FurniInfo,
+    unseen: unseen::UnseenFurni,
+    tokens: collectibles::Tokens,
     image_evictions: Option<u64>,
     recycled: Vec<i32>,
     recycler_runs: bool,
@@ -167,6 +169,10 @@ impl ModuleDef<Client> for Inventory {
             "TradingCompleted",
             "TradingOtherNotAllowed",
             "TradingYouAreNotAllowed",
+            "TradeNftAssetInventory",
+            "TradeNftAssets",
+            "TradeSilverFee",
+            "TradeSilverSet",
             "WiredTradeInitiate",
             "WiredTradeItemsUpdate",
             "WiredTradeCancelled",
@@ -178,6 +184,7 @@ impl ModuleDef<Client> for Inventory {
             "MarketplaceMakePrivateOfferResult",
             "NftMarketplaceMakeOfferResult",
             "MarketplaceItemStats",
+            "NftMarketplaceItemStats",
             "NotEnoughBalance",
             "UserRights",
         ]);
@@ -201,13 +208,13 @@ impl Inventory {
         }
     }
 
-    fn reset_unseen(ctx: &mut Ctx, category: Category) {
-        let unseen = match category {
-            Category::Furni => UnseenCategory::OwnedFurni,
-            Category::Pets => UnseenCategory::Pet,
-            Category::Bots => UnseenCategory::Bot,
-            Category::Badges => UnseenCategory::Badge,
-        };
+    fn reset_unseen(&mut self, ctx: &mut Ctx, category: Category) {
+        let unseen = unseen::category(category);
+        match category {
+            Category::Furni => self.unseen.reset(&self.items),
+            Category::Badges => self.badges.reset_unseen(),
+            _ => {}
+        }
         if ctx.state.unseen.reset_category(unseen) {
             ctx.send("ResetUnseenItems", |w| {
                 w.int(unseen.id());
@@ -217,7 +224,7 @@ impl Inventory {
 
     fn hide(&mut self, ctx: &mut Ctx) {
         if self.visible && self.view.is_some() {
-            Self::reset_unseen(ctx, self.current());
+            self.reset_unseen(ctx, self.current());
         }
         self.visible = false;
     }
@@ -276,6 +283,7 @@ impl Inventory {
 
     fn refresh(&mut self, ctx: &mut Ctx) {
         self.groups = group(&self.items);
+        self.unseen.mark(&mut self.groups, &ctx.state.unseen);
         self.info.invalidate(&self.items);
         if let Some(boot) = ctx.state.boot.clone() {
             let lookup = |k: &str| boot.gamedata.texts.get(k);
@@ -308,6 +316,7 @@ impl Inventory {
         match self.current() {
             Category::Furni if !self.loaded => Phase::Loading,
             Category::Furni if self.groups.is_empty() => Phase::Empty,
+            Category::Collectibles => self.tokens.phase(),
             Category::Pets if !self.pets.loaded => Phase::Loading,
             Category::Pets if self.pets.pets.is_empty() => Phase::Empty,
             Category::Bots if !self.bots.loaded => Phase::Loading,
@@ -325,7 +334,7 @@ impl Inventory {
             .get(self.pages.range())
             .unwrap_or_default()
             .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, recyclable: self.recycler_runs && self.recyclable_count(i) > 0, overlay: self.groups[i].overlay() })
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, recyclable: self.recycler_runs && self.recyclable_count(i) > 0, unseen: self.groups[i].unseen, overlay: self.groups[i].overlay() })
             .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
@@ -337,7 +346,7 @@ impl Inventory {
         if !self.loaded {
             return;
         }
-        view.set_pages(self.pages, self.hovered_page);
+        view.set_pages(Category::Furni, self.pages, self.hovered_page);
         view.set_grid(Category::Furni, GRID, &thumbs);
     }
 
@@ -570,6 +579,7 @@ impl Inventory {
     fn menu_selected(&mut self, ctx: &mut Ctx, menu: Menu) {
         match menu.category() {
             Category::Pets => self.pet_menu_selected(ctx, menu),
+            Category::Collectibles => self.filter_tokens(ctx),
             _ => self.furni_menu_selected(ctx, menu),
         }
     }
@@ -577,6 +587,7 @@ impl Inventory {
     fn focus_filter(&mut self, ctx: &mut Ctx, category: Category) {
         let (field, text) = match category {
             Category::Pets => (pets_ui::FILTER_FIELD, self.pets.text.clone()),
+            Category::Collectibles => (collectibles::FILTER_FIELD, self.tokens.typed().to_string()),
             _ => (furni_ui::FILTER_FIELD, self.furni_text.clone()),
         };
         ctx.state.focus = Some(Focus::new(NAME, field, text));
@@ -588,6 +599,10 @@ impl Inventory {
             Category::Pets => {
                 self.pets.text.clear();
                 self.refresh_pets(ctx);
+            }
+            Category::Collectibles => {
+                self.type_token_filter("");
+                self.filter_tokens(ctx);
             }
             _ => {
                 self.furni_text.clear();
@@ -608,6 +623,13 @@ impl Inventory {
                 self.apply_furni_filter(ctx);
             }
             trading::COUNT_FIELD => self.trade_count_typed(focus, submitted),
+            collectibles::FILTER_FIELD => {
+                self.type_token_filter(&focus.text);
+                if submitted {
+                    self.filter_tokens(ctx);
+                }
+            }
+            collectibles::COUNT_FIELD => self.type_token_count(&focus.text),
             _ => {}
         }
     }
@@ -627,10 +649,15 @@ impl Inventory {
                 self.rebuild_thumbs();
             }
             Some(Click::Page(page)) => self.show_page(page),
+            Some(Click::Token(index)) => self.select_token(ctx, index),
+            Some(Click::TokenPage(page)) => self.show_token_page(ctx, page),
+            Some(Click::OfferTokens) => self.offer_tokens(ctx),
+            Some(Click::TokenCount) => self.focus_token_count(ctx),
             Some(Click::Place | Click::Preview) => self.place(ctx),
             Some(Click::NextItem) => self.show_next_item(),
             Some(Click::ViewItem) => self.view_photo(ctx),
             Some(Click::Use) => self.use_selected(ctx),
+            Some(Click::Rent(request)) => self.rent_selected(ctx, request),
             Some(Click::Sell) => {
                 if self.sell_allowed(ctx) {
                     self.sell_selected(ctx);
@@ -638,7 +665,7 @@ impl Inventory {
             }
             Some(Click::Tab(category)) => {
                 if category != self.current() {
-                    Self::reset_unseen(ctx, self.current());
+                    self.reset_unseen(ctx, self.current());
                 }
                 self.show_category(ctx, category);
             }
@@ -671,6 +698,10 @@ impl Inventory {
             view.show_category(category);
         }
         match category {
+            Category::Collectibles => {
+                self.request_tokens(ctx);
+                self.refresh_tokens(ctx);
+            }
             Category::Badges if !self.badges.loaded && !self.badges.requested => {
                 self.badges.requested = true;
                 ctx.send("GetBadges", |_| {});
@@ -822,13 +853,6 @@ impl Inventory {
                 self.icons.insert(key, quads);
             }
         }
-        self.numbers.clear();
-        for &i in &visible {
-            let Some(overlay) = self.groups.get(i).and_then(model::Group::overlay) else { continue };
-            let mut quads = Vec::new();
-            item_overlay::number_quads(&boot.content.ui, &mut ctx.state.assets, overlay.number, item_overlay::GRID_NUMBER_WIDTH, &mut quads);
-            self.numbers.push((view::number_slot(&self.slot_names[i]), quads));
-        }
         self.visible_thumbs = visible;
         self.preview.clear();
         let Some((_, _, class, color)) = self.describe(ctx) else { return };
@@ -882,12 +906,13 @@ impl Inventory {
         if self.view.is_some() {
             return;
         }
-        let Some(boot) = ctx.state.boot.clone() else { return };
+        let (Some(boot), Some(overlays)) = (ctx.state.boot.clone(), ctx.state.overlays()) else { return };
         let ui = &boot.content.ui;
         let mut view = InventoryView::new(
             ui.inventory.root.clone(),
             ui.inventory_thumb.root.clone(),
-            view::Overlays { chest: ui.chests.overlay.root.clone(), limited: ui.chests.limited_overlay.root.clone() },
+            ui.chests.overlay.root.clone(),
+            overlays,
             Self::bots_enabled(ctx),
         );
         view.window.origin = START;
@@ -914,7 +939,13 @@ impl Inventory {
             self.pets.text.clone_from(&pets);
             self.refresh_pets(ctx);
         }
+        let (tokens, tokens_focused) = typed(collectibles::FILTER_FIELD, self.tokens.typed());
+        let (count, count_focused) = typed(collectibles::COUNT_FIELD, self.tokens.count());
+        self.type_token_filter(&tokens);
+        self.type_token_count(&count);
         let Some(view) = self.view.as_mut() else { return };
+        view.set_filter_text(Category::Collectibles, &tokens, tokens_focused);
+        view.set_token_count(&count, count_focused);
         view.set_filter_text(Category::Furni, &furni, furni_focused);
         view.set_filter_text(Category::Pets, &pets, pets_focused);
     }
@@ -962,6 +993,7 @@ impl Module<Client> for Inventory {
             "FurniListAddOrUpdate" if self.loaded => {
                 let items = parse_inventory_items(r).unwrap_or_default();
                 self.info.stamp(&items);
+                self.unseen.updated(&items);
                 for item in items {
                     match self.items.iter_mut().find(|i| i.id == item.id) {
                         Some(existing) => *existing = item,
@@ -1079,6 +1111,7 @@ impl Module<Client> for Inventory {
                     self.refresh_bots(ctx);
                 }
             }
+            collectibles::PACKET => self.tokens_packet(ctx, r),
             name if trading::PACKETS.contains(&name) => self.trade_packet(ctx, name, r),
             name if wired_trading::PACKETS.contains(&name) => self.wired_trade_packet(ctx, name, r),
             "GetGuestRoomResult" => {
@@ -1095,6 +1128,7 @@ impl Module<Client> for Inventory {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        self.trading.scam.event(ctx, event);
         match event {
             Event::ClientLink(link) => self.link(ctx, link),
             Event::Recycler(event) => self.recycler_event(ctx, event),
@@ -1125,12 +1159,15 @@ impl Module<Client> for Inventory {
             &Event::Music(MusicEvent::SongInfoReceived { song_id }) => self.song_received(ctx, song_id),
             &Event::DoubleClick { x, y } => {
                 let hit = self.view.as_ref().filter(|_| self.visible).and_then(|v| v.window.hit(x as i32, y as i32));
-                if let Some(Click::Select(_)) = hit.and_then(|p| classify(&p)) {
-                    self.current_action(ctx);
+                match hit.and_then(|p| classify(&p)) {
+                    Some(Click::Select(_)) => self.current_action(ctx),
+                    Some(Click::Token(_)) => self.offer_token(ctx),
+                    _ => {}
                 }
             }
             &Event::Hover { x, y } => {
                 self.selling_hover(x as i32, y as i32);
+                self.hover_trade_cell(ctx, x as i32, y as i32);
                 self.holiday_hover(x as i32, y as i32);
                 self.drag_out(ctx, x as i32, y as i32);
                 if let Some((_, popup)) = self.popup.as_mut() {
@@ -1178,12 +1215,14 @@ impl Module<Client> for Inventory {
         let ui = &boot.content.ui;
         self.ensure_view(ctx);
         self.refresh_image_caches(ctx);
+        self.sync_unseen(ctx);
         self.sync_filter_inputs(ctx);
         self.sync_trading(ctx);
         if self.current() == Category::Furni {
             self.request_marketplace(ctx);
         }
         self.sync_sell_button(ctx);
+        self.sync_rent_buttons(ctx);
         if let Some((name, description, class, _)) = self.describe(ctx)
             && let photo = self.photo_caption(&class)
             && let Some(view) = self.view.as_mut()
@@ -1194,35 +1233,38 @@ impl Module<Client> for Inventory {
         self.sync_furni_info(ctx);
         if let Some(view) = self.view.as_mut() {
             crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
+            view.place_counters();
         }
         let category = self.current();
         match category {
             Category::Furni => self.draw_images(ctx),
+            Category::Collectibles => self.draw_tokens(ctx),
             Category::Pets => self.layout_pet_preview(ctx),
             Category::Bots => self.draw_bot_images(ctx),
             Category::Badges => {}
         }
+        let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let Some(mut view) = self.view.take() else { return };
         view.window.keep_inside(state.ui.desktop);
+        view.animate(now_ms);
         self.wired.draw_text(&view.window, &mut state.text);
+        self.trading.draw_progress(&view.window, &mut state.text);
         let mut slots: Vec<(&str, &[Quad])> = match category {
             Category::Furni => {
                 let mut slots: Vec<(&str, &[Quad])> = self
-                    .shown
-                    .get(self.pages.range())
-                    .unwrap_or_default()
+                    .visible_thumbs
                     .iter()
                     .filter_map(|&i| {
-                        let g = &self.groups[i];
+                        let g = self.groups.get(i)?;
                         let guild = GuildData::from_values(&g.first().data.values);
                         self.icons.get(&(g.type_id, g.wall, guild)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
                     })
                     .collect();
                 slots.push((PREVIEW_SLOT, self.preview.as_slice()));
-                slots.extend(self.numbers.iter().map(|(name, quads)| (name.as_str(), quads.as_slice())));
                 slots
             }
+            Category::Collectibles => self.tokens.bitmaps(),
             Category::Pets => self.placeholders.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect(),
             Category::Bots => self.bot_slots(),
             Category::Badges => Vec::new(),
@@ -1233,6 +1275,9 @@ impl Module<Client> for Inventory {
             .with_content(self.wired.text_quads())
             .window(&mut view.window, &mut state.ui);
         self.view = Some(view);
+        self.draw_trade_popup(ctx, frame);
+        self.trading.scam.draw(ctx, frame, &mut self.composer);
+        let state = &mut *ctx.state;
         if let Some((_, popup)) = self.popup.as_mut() {
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
         }

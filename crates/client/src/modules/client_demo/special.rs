@@ -3,6 +3,8 @@ use proto::wire::Writer;
 
 use super::room::Furni;
 
+const LIMITED: i32 = 256;
+
 #[derive(Clone)]
 pub enum Stuff {
     Legacy,
@@ -10,6 +12,7 @@ pub enum Stuff {
     Ints(&'static [i32]),
     Map(Vec<(String, String)>),
     Crackable { hits: i32, target: i32 },
+    Limited { serial: i32, series: i32 },
     HighScore { score_type: i32, clear_type: i32, entries: &'static [(i32, &'static [&'static str])] },
 }
 
@@ -18,6 +21,9 @@ impl Stuff {
         match self {
             Self::Legacy => {
                 w.int(0).str(state);
+            }
+            Self::Limited { serial, series } => {
+                w.int(LIMITED).str(state).int(*serial).int(*series);
             }
             Self::Strings(values) => {
                 w.int(2).int(values.len() as i32);

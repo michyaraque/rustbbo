@@ -31,11 +31,9 @@ const ITEM_GRID: &str = "_ITEMGRID";
 const TEMPLATE: &str = "furni_template";
 const ITEM_PREFIX: &str = "chest_item_";
 const ICON_PREFIX: &str = "chest_icon_";
-const SERIAL_PREFIX: &str = "chest_serial_";
 const ITEM_COLOR: u32 = 0xCB_CB_CB;
 const ITEM_HOVER_COLOR: u32 = 0xD6_D6_D6;
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
-const SERIAL_WIDTH: i32 = 24;
 const SEARCH_MIN_GROUPS: usize = 31;
 const SEARCH_OFFSET: i32 = 28;
 const MISSING_NAME: &str = "(missing item name)";
@@ -114,7 +112,7 @@ struct Icon {
     key: u32,
     slot: String,
     quads: Vec<Quad>,
-    serial: Option<(i32, String, Vec<Quad>)>,
+    serial: Option<i32>,
 }
 
 pub struct ChestWindow {
@@ -429,7 +427,7 @@ impl ChestWindow {
                 key: group.key,
                 slot: format!("{ICON_PREFIX}{}", group.key),
                 quads: Vec::new(),
-                serial: group.sample().data.unique_serial.filter(|(n, _)| *n > 0).map(|(n, _)| (n, format!("{SERIAL_PREFIX}{}", group.key), Vec::new())),
+                serial: group.sample().data.unique_serial.map(|(serial, _)| serial).filter(|serial| *serial > 0),
             });
             nodes.push(self.item_node(look, group, &icon));
             icons.push(icon);
@@ -458,8 +456,8 @@ impl ChestWindow {
         if let Some(background) = node.find_mut("unique_item_background_bitmap") {
             background.visible = icon.serial.is_some();
         }
-        if let (Some((_, slot, _)), Some(overlay)) = (&icon.serial, node.find_mut("unique_item_overlay_container")) {
-            item_overlay::limited(overlay, &look.ui.chests.limited_overlay.root, slot);
+        if let (Some(serial), Some(overlay)) = (icon.serial, node.find_mut("unique_item_overlay_container")) {
+            item_overlay::limited(overlay, &look.ui.chests.limited_overlay.root, serial);
         }
         node
     }
@@ -543,7 +541,7 @@ impl ChestWindow {
         Some((class, color))
     }
 
-    pub fn images(&mut self, ui: &UiContent, gamedata: &Gamedata, assets: &mut AssetStore) {
+    pub fn images(&mut self, gamedata: &Gamedata, assets: &mut AssetStore) {
         self.preview.clear();
         if self.kind != ChestKind::Furni {
             return;
@@ -553,9 +551,6 @@ impl ChestWindow {
             self.images.preview(assets, gamedata, look, [(rect.w / 2) as f32, (rect.h / 2) as f32], &mut self.preview);
         }
         for icon in &mut self.icons {
-            if let Some((number, _, quads)) = icon.serial.as_mut().filter(|(_, _, q)| q.is_empty()) {
-                item_overlay::number_quads(ui, assets, *number, SERIAL_WIDTH, quads);
-            }
             if !icon.quads.is_empty() {
                 continue;
             }
@@ -574,10 +569,7 @@ impl ChestWindow {
             }
         }
         let mut slots: Vec<(&str, &[Quad])> = vec![(PREVIEW, preview.as_slice())];
-        for icon in icons.iter() {
-            slots.push((&icon.slot, &icon.quads));
-            slots.extend(icon.serial.as_ref().map(|(_, slot, quads)| (slot.as_str(), quads.as_slice())));
-        }
+        slots.extend(icons.iter().map(|icon| (icon.slot.as_str(), icon.quads.as_slice())));
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&slots);
         painter.window(window, &mut state.ui);
         if bubble.visible {

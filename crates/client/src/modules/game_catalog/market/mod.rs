@@ -29,6 +29,7 @@ use self::public::PublicWidget;
 use super::product::alert;
 use crate::session::activity_points::EMERALD;
 use crate::content::UiContent;
+use crate::imaging::item_overlay::Overlays;
 use crate::windows::dropdown::DropPopup;
 use crate::host::{AlertKind, ConfirmAction, Ctx, Event, Focus};
 
@@ -75,6 +76,7 @@ pub struct Env<'a> {
     pub gamedata: &'a Gamedata,
     pub ui: &'a UiContent,
     pub safety_locked: bool,
+    pub overlays: Option<&'a Overlays>,
 }
 
 pub struct Market {
@@ -138,6 +140,7 @@ fn env<'a>(ctx: &'a Ctx) -> Option<Env<'a>> {
         gamedata: &boot.gamedata,
         ui: &boot.content.ui,
         safety_locked: ctx.state.me.as_ref().is_some_and(|m| m.account_safety_locked),
+        overlays: ctx.state.item_overlays.as_deref(),
     })
 }
 

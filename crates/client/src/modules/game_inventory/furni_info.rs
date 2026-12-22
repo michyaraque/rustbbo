@@ -2,7 +2,7 @@ use platform::clock::Instant;
 
 use ahash::{AHashMap, AHashSet};
 use proto::messages::InventoryItem;
-use ui::layout::{TOOL_TIP_CAPTION, localize};
+use ui::layout::{Node, TOOL_TIP_CAPTION, localize};
 
 use super::Inventory;
 use super::model::Group;
@@ -18,9 +18,12 @@ const TRADEABLE: &str = "${inventory.furni.preview.tradeable_amount}";
 const NOT_TRADEABLE: &str = "${inventory.furni.preview.not_tradeable}";
 const RECYCLABLE: &str = "${inventory.furni.preview.recyclable_amount}";
 const NOT_RECYCLABLE: &str = "${inventory.furni.preview.not_recyclable}";
-const RARITY_KEY: &str = "rarity";
 const EXTRA: &str = "furni_extra";
 const ASSET_VAR: &str = "asset_uri";
+const GLOW: &str = "number_glow";
+const GLOW_OFFSETS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
+const TEXT_COLOR: &str = "text_color";
+const WHITE: &str = "0xffffff";
 const FRIENDLY_THRESHOLD: f64 = 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,10 +35,6 @@ pub struct Counts {
 pub fn counts(group: &Group, locked: impl Fn(i32) -> bool) -> Counts {
     let free = || group.items.iter().filter(|i| !locked(i.ref_id));
     Counts { tradeable: free().filter(|i| i.tradeable).count(), recyclable: free().filter(|i| i.recyclable).count() }
-}
-
-pub fn rarity_level(item: &InventoryItem) -> Option<i32> {
-    item.data.values.get(RARITY_KEY).filter(|v| !v.is_empty()).and_then(|v| v.parse().ok()).filter(|l: &i32| *l >= 0)
 }
 
 pub fn rent_seconds(item: &InventoryItem, stamp: Option<Instant>) -> Option<i64> {
@@ -52,7 +51,7 @@ pub fn extra(item: &InventoryItem, rent: Option<i64>, texts: impl Fn(&str) -> Op
         let time = friendly_text(&texts, seconds as f64, "", FRIENDLY_THRESHOLD);
         return Some(texts(key).unwrap_or_default().replace("%time%", &time));
     }
-    if let Some(level) = rarity_level(item) {
+    if let Some(level) = item.data.rarity_level() {
         return Some(texts("inventory.rarity").unwrap_or_default().replace("%rarity%", &level.to_string()));
     }
     (!item.data.chest_name.is_empty())
@@ -91,6 +90,25 @@ struct Indicator<'a> {
 const TRADE: Indicator = Indicator { region: "tradeable_info_region", icon: "tradeable_icon", number: "tradeable_number" };
 const RECYCLE: Indicator = Indicator { region: "recyclable_info_region", icon: "recyclable_icon", number: "recyclable_number" };
 
+fn glow(region: &mut Node, name: &str) {
+    region.children.retain(|child| &*child.name != GLOW);
+    let Some(at) = region.children.iter().position(|child| &*child.name == name) else { return };
+    let number = &region.children[at];
+    if !number.visible {
+        return;
+    }
+    let outline: Vec<Node> = GLOW_OFFSETS
+        .iter()
+        .map(|(x, y)| {
+            let mut copy = Node { name: GLOW.into(), ..number.clone() };
+            (copy.rect.x, copy.rect.y) = (number.rect.x + x, number.rect.y + y);
+            copy.vars.insert(TEXT_COLOR.into(), WHITE.into());
+            copy
+        })
+        .collect();
+    region.children.splice(at..at, outline);
+}
+
 impl InventoryView {
     fn set_indicator(&mut self, indicator: &Indicator, count: usize, (on, off): (&str, &str), tip: String) {
         if let Some(icon) = self.tab_node_mut(Category::Furni, indicator.icon) {
@@ -99,6 +117,9 @@ impl InventoryView {
         if let Some(number) = self.tab_node_mut(Category::Furni, indicator.number) {
             number.visible = count > 0;
             number.caption = if count > 0 { count.to_string() } else { String::new() };
+        }
+        if let Some(region) = self.tab_node_mut(Category::Furni, indicator.region) {
+            glow(region, indicator.number);
         }
         if let Some(region) = self.tab_node_mut(Category::Furni, indicator.region) {
             region.vars.insert(TOOL_TIP_CAPTION.into(), tip.into());
@@ -132,6 +153,7 @@ impl Inventory {
         view.set_indicator(&RECYCLE, counts.recyclable, (RECYCLE_ICON, NO_RECYCLE_ICON), recycle_tip);
         let rent = rent_seconds(item, self.info.stamps.get(&item.id).copied());
         view.set_extra(extra(item, rent, texts));
+        view.mark_preview(&item.data);
         view.show_in(Category::Furni, USE_BUTTON, usable);
         view.window.arrange();
         self.info.shown = Some(key);
@@ -164,7 +186,7 @@ mod tests {
     }
 
     fn group(items: Vec<InventoryItem>) -> Group {
-        Group { type_id: 7, wall: false, category: 1, items, name: String::new(), description: String::new(), creation: 0 }
+        Group { type_id: 7, wall: false, category: 1, items, name: String::new(), description: String::new(), creation: 0, unseen: false }
     }
 
     #[test]

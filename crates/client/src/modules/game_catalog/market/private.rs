@@ -89,7 +89,7 @@ pub fn render_ctx<'a>(ctx: &'a mut Ctx) -> Option<Render<'a>> {
     let state = &mut *ctx.state;
     let boot = state.boot.as_ref()?;
     Some(Render {
-        env: Env { gamedata: &boot.gamedata, ui: &boot.content.ui, safety_locked: state.me.as_ref().is_some_and(|m| m.account_safety_locked) },
+        env: Env { gamedata: &boot.gamedata, ui: &boot.content.ui, safety_locked: state.me.as_ref().is_some_and(|m| m.account_safety_locked), overlays: state.item_overlays.as_deref() },
         friends: &state.friends,
         text: &mut state.text,
     })
@@ -264,10 +264,7 @@ impl PrivateWidget {
             let width = row.rect.w;
             row.resize(width, row.rect.h.max(bottom + 1));
         }
-        row::overlays(&mut row, data);
-        for name in ["unique_item_overlay_widget", "rarity_item_overlay_widget"] {
-            row::show(&mut row, name, false);
-        }
+        row::overlays(&mut row, &r.env, data);
         row::image_slot(&mut row, &format!("{IMAGE_PREFIX}{}", offer.offer_id));
         let disabled = self.is_pending(Key::Offer(offer.offer_id)) || (sent && self.is_pending(Key::All));
         if let Some(b) = row.find_mut("buy_button") {

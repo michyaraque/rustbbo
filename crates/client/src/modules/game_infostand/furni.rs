@@ -8,6 +8,7 @@ use crate::content::localization::fill;
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::imaging::furni_image::{FurniImages, FurniLook, Wrapped};
+use crate::imaging::item_overlay::Mark;
 use crate::imaging::mannequin_image::{MannequinImages, Sources};
 use crate::modules::game_furni::teleport_relink::teleports::is_relinkable;
 use crate::modules::game_furni::widget::FurniWidget;
@@ -16,6 +17,7 @@ use crate::windows::WindowPainter;
 use crate::wired::access::inspect_furni_link;
 
 use crate::session::ownership::Ownership;
+use crate::session::rent::{RentOrder, RentRequest, RentedItem};
 
 use super::furni_purchase::{Offers, Owner, PurchaseButtons, open_owner, place_more};
 use super::music::{JukeboxSong, MusicFurni};
@@ -298,10 +300,19 @@ impl FurniStand {
         if let Some((hits, target)) = hits {
             window.caption(HITS, fill(&fill(&text(HITS_TEXT), "hits", &hits.to_string()), "target", &target.to_string()));
         }
+        let mut marks = None;
         if let Target::Furni(id) = target
             && let Some(furni) = ctx.state.furni.floor.get(&id)
         {
             show_chest(&mut window, &boot.gamedata, furni.object.type_id, &furni.object.data);
+            marks = Some((Mark::limited(&furni.object.data), Mark::rarity(&furni.object.data)));
+        }
+        if let (Some((limited, rarity)), Some(overlays)) = (marks, ctx.state.overlays()) {
+            window.show("unique_item_background_container", limited.is_some());
+            window.show("unique_item_overlay_container", limited.is_some());
+            window.show("rarity_item_overlay_container", rarity.is_some());
+            overlays.mark_named(&mut window.root, "unique_item_plaque_widget", limited);
+            overlays.mark_named(&mut window.root, "rarity_item_overlay_widget", rarity);
         }
         let my_id = ctx.state.me.as_ref().map_or(-1, |m| m.id);
         let rented = data.expiration >= 0.0;
@@ -413,6 +424,12 @@ impl FurniStand {
         self.music = None;
     }
 
+    fn ask_rent(&self, ctx: &mut Ctx, furni_id: i32, request: RentRequest) {
+        if let Some((type_id, wall)) = self.kind {
+            ctx.emit(Event::RentConfirmation(RentOrder { item: RentedItem::Placed(furni_id), type_id, wall, request }));
+        }
+    }
+
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
         let Some(target) = self.target else { return };
         match (button, target) {
@@ -434,8 +451,8 @@ impl FurniStand {
                     ctx.emit(Event::OpenCatalogOffer { offer_id: offers.rent });
                 }
             }
-            ("extend_button", Target::Furni(id) | Target::WallItem(id)) => ctx.emit(Event::RentConfirmation { furni_id: id, buyout: false }),
-            ("buyout_button", Target::Furni(id) | Target::WallItem(id)) => ctx.emit(Event::RentConfirmation { furni_id: id, buyout: true }),
+            ("extend_button", Target::Furni(id) | Target::WallItem(id)) => self.ask_rent(ctx, id, RentRequest::Extend),
+            ("buyout_button", Target::Furni(id) | Target::WallItem(id)) => self.ask_rent(ctx, id, RentRequest::Buyout),
             ("bc_place_button", _) => place_more(ctx, self.offers, self.kind),
             ("pickup", t) => {
                 if self.pickup != Pickup::None {

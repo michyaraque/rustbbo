@@ -1,10 +1,11 @@
+use proto::messages::LimitedEdition;
 use ui::layout::Node;
 
 use super::{
-    CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, Preview, Product, ROTATE, bundle_slot, number_slot, offer_slot, set_var,
+    CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, Preview, Product, ROTATE, bundle_slot, offer_slot, set_var,
 };
 use crate::content::CatalogLayouts;
-use crate::imaging::item_overlay;
+use crate::imaging::item_overlay::Mark;
 use crate::modules::game_catalog::price::{Price, fill_price};
 use crate::modules::game_catalog::product::Addon;
 
@@ -23,6 +24,11 @@ const VIP_LEVEL: i32 = 2;
 const CLUB_ICON: i32 = 11;
 const VIP_ICON: i32 = 12;
 const CLUB_ICON_SHIFT: i32 = 3;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PriceEdge {
+    Top,
+    Bottom,
+}
 pub const TROPHY_WIDGET: &str = "trophyWidget";
 const EMBEDDED: &str = "EMBEDDED";
 const PALETTE: &str = "palette";
@@ -43,11 +49,10 @@ const DEAL_BACKGROUND: &str = "ctlg_dyndeal_background";
 const GROUPED_GRID_HEIGHT: i32 = 61;
 const GROUPED_GAP: i32 = 3;
 const GROUPED_COLOURS: (i32, i32) = (360, 91);
-const HIDDEN_PAGE_PARTS: [&str; 8] = [
+const HIDDEN_PAGE_PARTS: [&str; 7] = [
     "activityPointDisplayWidget",
     "specialInfoWidget",
     "limitedItemWidget",
-    "unique_item_overlay_container",
     "soldLtdItemsWidget",
     "spinnerWidget",
     "totalPriceWidget",
@@ -376,7 +381,7 @@ impl CatalogView {
             show_addon(&mut node, addon);
         }
         if let Some(limited) = &card.limited {
-            self.show_limited(&mut node, index, limited.items_left);
+            self.show_limited(&mut node, limited);
         }
         let both = price.credits > 0 && price.points > 0;
         let credits_field = if both { "amount_text_left" } else { "amount_text_right" };
@@ -395,15 +400,13 @@ impl CatalogView {
         }
         node
     }
-    fn show_limited(&self, cell: &mut Node, index: usize, items_left: i32) {
+    fn show_limited(&self, cell: &mut Node, limited: &LimitedEdition) {
         if let Some(n) = cell.find_mut("unique_item_background_bitmap") {
             n.visible = true;
         }
-        if let Some(n) = cell.find_mut("unique_item_overlay_container") {
-            item_overlay::limited(n, &self.templates.limited, &number_slot(index));
-        }
+        self.templates.overlays.mark_named(cell, "unique_item_overlay_container", Some(Mark::Limited { serial: limited.series_size, series: limited.series_size }));
         if let Some(n) = cell.find_mut("unique_item_sold_out_bitmap") {
-            n.visible = items_left == 0;
+            n.visible = limited.items_left == 0;
         }
     }
     pub fn set_product(&mut self, product: Option<&Product>) {
@@ -433,13 +436,28 @@ impl CatalogView {
         self.anchor_badge(product, "simplePriceWidget", "fake_productimage", true);
         self.anchor_badge(product, TROPHY_WIDGET, PREVIEW, false);
     }
+    pub fn price_teaser(&mut self, widget: &str, price: Option<&Price>, edge: PriceEdge) {
+        let badge = price.map(|price| self.price_badge(price));
+        let Some(widget) = self.window.root.find_mut(widget) else { return };
+        widget.children.retain(|c| &*c.name != "price_badge");
+        let (Some(mut badge), Some(teaser)) = (badge, widget.find(PREVIEW).map(|n| n.rect)) else { return };
+        badge.rect.x = teaser.x + teaser.w - BADGE_MARGIN - badge.rect.w;
+        badge.rect.y = match edge {
+            PriceEdge::Top => teaser.y + BADGE_MARGIN,
+            PriceEdge::Bottom => teaser.y + teaser.h - badge.rect.h - BADGE_MARGIN,
+        };
+        widget.children.push(badge);
+        self.window.arrange();
+    }
     fn anchor_badge(&mut self, product: Option<&Product>, widget: &str, anchor: &str, top: bool) {
         let badge = product.filter(|_| !self.builder).map(|p| self.price_badge(&p.price));
         let Some(widget) = self.window.root.find_mut(widget) else { return };
         widget.children.retain(|c| &*c.name != "price_badge");
-        let (Some(mut badge), Some(anchor)) = (badge, widget.find(anchor).map(|n| n.rect)) else { return };
-        badge.rect.x = anchor.x + anchor.w - badge.rect.w;
-        badge.rect.y = if top { anchor.y } else { anchor.y + anchor.h - badge.rect.h };
+        let Some(mut badge) = badge else { return };
+        if let Some(anchor) = widget.find(anchor).map(|n| n.rect) {
+            badge.rect.x = anchor.x + anchor.w - badge.rect.w;
+            badge.rect.y = if top { anchor.y } else { anchor.y + anchor.h - badge.rect.h };
+        }
         widget.children.push(badge);
     }
     fn set_product_view(&mut self, product: Option<&Product>) {

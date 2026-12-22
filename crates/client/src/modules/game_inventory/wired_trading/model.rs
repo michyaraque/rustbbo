@@ -3,7 +3,7 @@ use proto::messages::{
     TRADE_REQUIREMENT_NON_CREDIT_FURNI, TRADE_REQUIREMENT_RULES, TradeRequirement, WiredTradeInitiate, WiredTradeItemsUpdate,
 };
 
-use super::super::trading::model::Party;
+use super::super::trading::model::{Offered, Party};
 use super::super::trading::offer::TradeGroup;
 
 pub const CANCEL_REASON_NONE: i32 = 0;
@@ -171,7 +171,8 @@ impl WiredTradingModel {
         if self.state != WiredState::AddingItems {
             return;
         }
-        if let Some(id) = self.own.groups.get(index).map(|g| g.peek().id) {
+        if let Some(Offered::Furni(group)) = self.own.cells().nth(index) {
+            let id = group.peek().id;
             self.out.push(Output::RemoveItem(id));
         }
     }
@@ -222,6 +223,7 @@ impl WiredTradingModel {
         self.own.num_credits = items.first.num_credits;
         self.wired.groups = populate(&items.second.items);
         self.wired.num_items = items.second.num_items;
+        self.wired.coins = Some(items.second.num_credits).filter(|coins| *coins > 0);
         self.wired.num_credits = items.second.num_credits;
         self.can_accept = update.can_accept;
         self.extra = update.extra;

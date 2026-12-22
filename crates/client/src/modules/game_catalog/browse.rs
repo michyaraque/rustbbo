@@ -2,7 +2,7 @@ use proto::messages::{CatalogOffer, FrontPageTarget};
 use ui::layout::localize;
 
 use super::price::Price;
-use super::pictures::{Drawing, Drawings, Picture, Pictures, Stance};
+use super::pictures::{Drawings, Picture, Pictures, Stance};
 use super::product::{Pricing, WALL, addon, catalogue_url, furni_of, is_badge, is_chat_style, is_wall, main_product, offer_name, pricing, product_furni};
 use super::product_images::product_image;
 use super::search::{SEARCH_PAGE, results_page, search};
@@ -10,7 +10,7 @@ use super::shelf::Shelf;
 use super::trophy::{COLOURS, TrophyPicker};
 use super::view::{
     BUNDLE_SLOT, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, SONG_WIDGET, TEASER, TROPHY_WIDGET,
-    bundle_slot, image_field, number_slot, offer_slot, text_field,
+    bundle_slot, image_field, offer_slot, text_field,
 };
 use super::{
     BUNDLE_SCROLL, Catalog, FLOOR_PATTERN, FRONT_LAYOUTS, IMAGE_LIBRARY, LANDSCAPE, PREVIEW_DIRECTION, SEARCH_HEADER, WALLPAPER, WALL_MIRRORED,
@@ -127,7 +127,7 @@ impl Catalog {
     pub(super) fn show_page(&mut self, ctx: &mut Ctx) {
         let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
         let (layout, page_id) = (page.layout.clone(), page.page_id);
-        if let Some((code, name)) = super::special::layout(&layout).filter(|(code, _)| !view.knows(code))
+        if let Some((code, name)) = super::special::layout(&layout).or_else(|| super::widgets::layout(&layout)).filter(|(code, _)| !view.knows(code))
             && let Some(root) = ctx.state.views.root(name, &boot.content.ui, &boot.gamedata.texts, &mut ctx.state.text, &[])
         {
             view.learn(&boot.content.ui.catalog, code, root);
@@ -168,6 +168,9 @@ impl Catalog {
         } else {
             self.shelf = Shelf::new(code, &page.offers, &boot.gamedata);
             view.show_page(code, &[], image(1), &text(1));
+            if let Some(root) = view.window.node_mut("layoutContainer") {
+                super::widgets::pets::prune(root, &page.offers);
+            }
             if self.shelf.groups_colours() {
                 view.group_colours();
             }
@@ -213,6 +216,9 @@ impl Catalog {
         if let Some(view) = self.view.as_mut().filter(|v| v.has(super::room_ad::WIDGET)) {
             self.room_ads.open(ctx, &mut view.window);
         }
+        if self.mode == super::mode::CatalogType::Normal {
+            self.open_widgets(ctx);
+        }
         self.builder_page_shown(ctx);
         self.market.changed = false;
         self.dirty = true;
@@ -230,9 +236,6 @@ impl Catalog {
             Pricing::Single | Pricing::Unknown => Counter::Hidden,
         };
         let limited = main_product(offer).filter(|_| matches!(counter, Counter::Hidden | Counter::Copies(_))).and_then(|p| p.limited.clone());
-        if let Some(limited) = &limited {
-            self.drawings.show(number_slot(cell), Picture::Drawn(Drawing::Number(limited.series_size)));
-        }
         let card = OfferCard {
             price: Price::of(offer),
             club_level: offer.club_level,
@@ -319,6 +322,7 @@ impl Catalog {
         self.recolor_offer(ctx);
         self.show_colour_group();
         self.refresh_bundle(ctx);
+        self.widgets_selected(ctx);
         self.refresh_builder_widget(ctx);
     }
 

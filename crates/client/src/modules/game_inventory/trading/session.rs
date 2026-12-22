@@ -1,12 +1,13 @@
-use proto::messages::{TradeOpenFailed, TradingAccept, TradingClose, TradingItemList, TradingOpen, UnitKind};
+use proto::messages::{TradeNftAssets, TradeOpenFailed, TradeSilver, TradingAccept, TradingClose, TradingItemList, TradingOpen, UnitKind};
 use proto::wire::Reader;
 use ui::skin::State;
 
 use super::model::{InvalidTransition, OfferedKind};
 use super::view::{self, Side, TradeClick};
-use super::{COMMIT_ERROR_ENABLED, COUNT_FIELD, enabled};
+use super::{COMMIT_ERROR_ENABLED, COUNT_FIELD, WARNING_ENABLED, enabled};
 use crate::host::{Ctx, Event, Focus};
 use crate::session::recycler::RecyclerEvent;
+use crate::modules::game_inventory::collectibles::trading_enabled;
 use crate::modules::game_inventory::view::Category;
 use crate::modules::game_inventory::{Inventory, NAME};
 
@@ -48,15 +49,37 @@ impl Inventory {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 let furnidata = &boot.gamedata.furnidata;
                 let external = |type_id: i32| furnidata.wall(type_id).is_some_and(|k| k.classname.contains(EXTERNAL_IMAGE));
-                self.trading.model.update_items(list, |items| super::offer::populate(items, external));
+                let coins = Some(list.second.num_credits).filter(|coins| *coins > 0 && enabled(ctx, WARNING_ENABLED));
+                self.trading.model.update_items(list, coins, |items| super::offer::populate(items, external));
             }
             "TradingAccept" => {
                 if let Ok(accept) = TradingAccept::parse(r) {
                     self.trading.model.accept(accept.user_id, accept.accepts);
                 }
             }
+            "TradeNftAssets" => {
+                let Ok(assets) = TradeNftAssets::parse(r) else { return };
+                self.trading.model.update_tokens(assets);
+                self.tokens.lock(self.trading.model.own_assets());
+                self.refresh_tokens(ctx);
+            }
+            "TradeSilverFee" => {
+                if let Ok(required) = r.int() {
+                    self.trading.model.silver.required = required;
+                }
+            }
+            "TradeSilverSet" => {
+                if let Ok(paid) = TradeSilver::parse(r) {
+                    self.trading.model.silver.paid = paid;
+                }
+            }
             "TradingConfirmation" => logged(self.trading.model.confirmation()),
-            "TradingCompleted" => logged(self.trading.model.completed()),
+            "TradingCompleted" => {
+                logged(self.trading.model.completed());
+                if !self.trading.model.running() && trading_enabled(ctx) {
+                    self.tokens.trade_completed();
+                }
+            }
             "TradingClose" => {
                 if let Ok(close) = TradingClose::parse(r) {
                     let commit_error = enabled(ctx, COMMIT_ERROR_ENABLED);
@@ -86,6 +109,7 @@ impl Inventory {
             view::setup(full);
         }
         logged(self.trading.model.start(own, other));
+        self.trading.scam.check(ctx, &self.trading.model.own, &self.trading.model.other);
         if let Some(full) = self.trading.full.as_mut() {
             view::clear_grids(full);
         }
@@ -99,6 +123,8 @@ impl Inventory {
         let Some(path) = view.window.hit(x, y) else { return false };
         let disabled = |name: &str| view.window.root.find(name).is_some_and(|n| n.state == State::Disabled);
         let (accept_disabled, offer_disabled) = (disabled("button_accept"), disabled(OFFER_BUTTON));
+        let (lower_disabled, raise_disabled) = (disabled("silver_minus_button"), disabled("silver_plus_button"));
+        let silver_disabled = |raise: bool| if raise { raise_disabled } else { lower_disabled };
         if self.wired_trade_click(&path) {
             self.apply_wired_outputs(ctx);
             return true;
@@ -110,21 +136,23 @@ impl Inventory {
                 TradeClick::Accept if !accept_disabled => logged(model.press_accept()),
                 TradeClick::Cancel if model.minimized => model.request_cancel(),
                 TradeClick::Cancel => model.press_cancel(),
+                TradeClick::Silver { raise } if !silver_disabled(raise) => model.change_silver(raise),
                 TradeClick::Continue => self.show_category(ctx, Category::Furni),
                 TradeClick::Item(Side::Own, index) => model.remove_item(index),
-                TradeClick::Accept | TradeClick::Item(Side::Other, _) => {}
+                TradeClick::Accept | TradeClick::Silver { .. } | TradeClick::Item(Side::Other, _) => {}
             }
             self.apply_trade_outputs(ctx);
             return true;
         }
-        if path.iter().any(|p| p == OFFER_BUTTON) {
+        let furni = self.current() == Category::Furni;
+        if furni && path.iter().any(|p| p == OFFER_BUTTON) {
             if !offer_disabled {
                 let count = parse_count(&self.trading.count);
                 self.offer_selected(ctx, count, true);
             }
             return true;
         }
-        if path.iter().any(|p| p == COUNT_FIELD) {
+        if furni && path.iter().any(|p| p == COUNT_FIELD) {
             ctx.state.focus = Some(Focus::new(NAME, COUNT_FIELD, self.trading.count.clone()));
             return true;
         }

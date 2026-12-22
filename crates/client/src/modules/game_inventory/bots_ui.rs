@@ -5,6 +5,7 @@ use super::Inventory;
 use super::view::{BOT_PREFIX, Category, Phase, Thumb};
 use crate::host::{Ctx, Placement};
 use crate::imaging::portrait::Faces;
+use crate::session::unseen::UnseenCategory;
 
 const GRID: &str = "grid";
 const PREVIEW_IMAGE: &str = "preview_image";
@@ -35,7 +36,7 @@ impl Inventory {
         let thumbs: Vec<Thumb> = bots
             .bots
             .iter()
-            .map(|b| Thumb { name: thumb(b.data.id), slot: b.slot.clone(), count: None, selected: bots.selected == Some(b.data.id), recyclable: false, overlay: None })
+            .map(|b| Thumb { name: thumb(b.data.id), slot: b.slot.clone(), count: None, selected: bots.selected == Some(b.data.id), recyclable: false, unseen: ctx.state.unseen.is_unseen(UnseenCategory::Bot, b.data.id), overlay: None })
             .collect();
         view.set_grid(Category::Bots, GRID, &thumbs);
         let bot = bots.selected_bot();

@@ -1,14 +1,14 @@
 mod views;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{ExtendRentOrBuyoutFurni, FurniRentOrBuyoutOffer, GetRentOrBuyoutOffer};
+use proto::messages::{ExtendRentOrBuyoutFurni, ExtendRentOrBuyoutStripItem, FurniRentOrBuyoutOffer, GetRentOrBuyoutOffer};
 use proto::wire::Reader;
 use render::Quad;
 
 use super::dialog::Dialog;
 use super::picture::{Picture, PicturePainter};
-use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
+use crate::session::rent::{RentOrder, RentRequest, RentedItem};
 use crate::session::wallet::{Shortage, Wallet};
 use crate::windows::WindowPainter;
 
@@ -23,7 +23,7 @@ const BUY: &str = "catalog.purchase_confirmation.buy";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Rented {
-    furni_id: i32,
+    item: RentedItem,
     wall_item: bool,
     class: String,
     name: String,
@@ -73,21 +73,18 @@ fn shortage(wallet: &Wallet, offer: &FurniRentOrBuyoutOffer) -> Option<Shortage>
     (wallet.points(offer.points_type) < offer.points).then_some(Shortage::Points(offer.points_type))
 }
 
-fn rented(state: &State, furni_id: i32) -> Option<Rented> {
+fn rented(state: &State, order: RentOrder) -> Option<Rented> {
     let furnidata = &state.boot.as_ref()?.gamedata.furnidata;
-    let wall_item = state.selected == Some(Target::WallItem(furni_id));
-    let kind = if wall_item {
-        furnidata.wall(state.furni.wall.get(&furni_id)?.type_id)
-    } else {
-        furnidata.floor(state.furni.floor.get(&furni_id)?.object.type_id)
-    }?;
-    Some(Rented { furni_id, wall_item, class: kind.classname.to_string(), name: kind.name.to_string() })
+    let RentOrder { item, type_id, wall: wall_item, .. } = order;
+    let kind = if wall_item { furnidata.wall(type_id) } else { furnidata.floor(type_id) }?;
+    Some(Rented { item, wall_item, class: kind.classname.to_string(), name: kind.name.to_string() })
 }
 
 impl RentConfirmation {
-    fn ask(&mut self, ctx: &mut Ctx, furni_id: i32, buyout: bool) {
+    fn ask(&mut self, ctx: &mut Ctx, order: RentOrder) {
         self.offered = None;
-        let Some(rented) = rented(ctx.state, furni_id) else { return };
+        let Some(rented) = rented(ctx.state, order) else { return };
+        let buyout = order.request == RentRequest::Buyout;
         ctx.post(&GetRentOrBuyoutOffer { wall_item: rented.wall_item, furni_type: rented.class.clone(), buyout });
         self.rented = Some(rented);
     }
@@ -147,13 +144,17 @@ impl Module<Client> for RentConfirmation {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::RentConfirmation { furni_id, buyout } = *event {
-            return self.ask(ctx, furni_id, buyout);
+        if let &Event::RentConfirmation(order) = event {
+            return self.ask(ctx, order);
         }
         let Some(offered) = self.offered.as_mut() else { return };
         let Some(click) = offered.dialog.clicked(&ctx.state.ui, event).and_then(|path| classify(&path)) else { return };
         if let (Click::Accept, Some(rented)) = (click, self.rented.as_ref()) {
-            ctx.post(&ExtendRentOrBuyoutFurni { wall_item: rented.wall_item, furni_id: rented.furni_id, buyout: offered.buyout });
+            let buyout = offered.buyout;
+            match rented.item {
+                RentedItem::Placed(furni_id) => ctx.post(&ExtendRentOrBuyoutFurni { wall_item: rented.wall_item, furni_id, buyout }),
+                RentedItem::Stored(item_id) => ctx.post(&ExtendRentOrBuyoutStripItem { item_id, buyout }),
+            }
         }
         self.offered = None;
     }

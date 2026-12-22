@@ -8,7 +8,11 @@ const TRAX_SONG: i32 = 8;
 const FURNI_CHEST: i32 = 24;
 const PET_PRODUCTS: std::ops::RangeInclusive<i32> = 13..=22;
 const CHEST_COUNT: &str = "12";
-const STOCK: [(&str, usize); 8] = [
+const LIMITED: &str = "rare_dragonlamp*8";
+const LIMITED_SERIAL: (i32, i32) = (12, 100);
+const RARE: &str = "chair_norja*2";
+const RARITY: &str = "4";
+const STOCK: [(&str, usize); 9] = [
     ("wf_storage_furni2", 1),
     ("chair_norja*4", 3),
     ("table_norja_med*3", 1),
@@ -17,6 +21,7 @@ const STOCK: [(&str, usize); 8] = [
     ("bed_polyfon*2", 1),
     ("chair_norja*2", 2),
     ("classic1_pillar", 1),
+    ("nft_hologram1", 1),
 ];
 const GUILD_STOCK: [(&str, usize); 7] = [
     ("gld_pennant", 1),
@@ -79,12 +84,14 @@ fn state(id: i32, f: &FurniType) -> String {
 fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
     let data = StuffData {
         state: state(id, f),
-        unique_serial: None,
+        unique_serial: (*f.classname == *LIMITED).then_some(LIMITED_SERIAL),
         chest_name: String::new(),
         values: if guild {
             StuffValues::Strings(GUILD_VALUES.iter().map(|value| (*value).to_string()).collect())
         } else if f.special_type == FURNI_CHEST {
             StuffValues::Map(vec![("state".into(), "0".into()), ("contents_count".into(), CHEST_COUNT.into())])
+        } else if *f.classname == *RARE {
+            StuffValues::Map(vec![("state".into(), "0".into()), ("rarity".into(), RARITY.into())])
         } else {
             StuffValues::default()
         },
@@ -167,6 +174,10 @@ impl DemoRoom {
         let mut placed = Furni::of(&kind, x, y, self.floor(x, y), dir, "0");
         if stock.guild {
             placed.stuff = Stuff::Strings(&GUILD_VALUES);
+        } else if *kind.classname == *LIMITED {
+            placed.stuff = Stuff::Limited { serial: LIMITED_SERIAL.0, series: LIMITED_SERIAL.1 };
+        } else if *kind.classname == *RARE {
+            placed.stuff = Stuff::Map(vec![("state".into(), "0".into()), ("rarity".into(), RARITY.into())]);
         }
         self.furni.push(placed);
         let index = self.furni.len() - 1;

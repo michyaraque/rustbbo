@@ -334,7 +334,7 @@ impl PublicWidget {
         );
         row::usage(&mut row, offer, texts);
         row::image_slot(&mut row, &format!("{IMAGE_PREFIX}{index}"));
-        row::overlays(&mut row, offer);
+        row::overlays(&mut row, env, offer);
         if env.safety_locked
             && let Some(n) = row.find_mut("buy_button")
         {
@@ -355,13 +355,11 @@ impl PublicWidget {
                 let mut details = env.ui.catalog.market.offer_details.root.clone();
                 details.visible = true;
                 row::image_slot(&mut details, DETAIL_IMAGE);
-                for n in ["unique_item_overlay_widget", "rarity_item_overlay_widget"] {
-                    row::show(&mut details, n, false);
-                }
                 root.children.push(details);
             }
         }
         let Some(details) = root.children.iter_mut().find(|c| &*c.name == DETAILS) else { return };
+        row::overlays(details, env, &offer);
         row::set(details, "item_name", offer.name(env.gamedata));
         row::set(details, "item_description", offer.description(env.gamedata));
         let (price_key, average_key) = if offer.is_nft() {

@@ -136,6 +136,8 @@ pub fn register(modules: &mut Modules) {
         .register::<game_catalog::builders_club::BuildersClubModule>()
         .register::<game_catalog::earnings::Earnings>()
         .register::<game_catalog::collectible_order::CollectibleOrders>()
+        .register::<game_catalog::special_items::SpecialItems>()
+        .register::<game_catalog::dragon_adoption::DragonAdoption>()
         .register::<game_catalog::special::SpecialPages>()
         .register::<game_collectibles::Collectibles>()
         .register::<game_collectibles::reward_box::RewardBoxes>()

@@ -79,8 +79,13 @@ impl StuffValues {
 }
 
 const UNIQUE: i32 = 256;
+const RARITY: &str = "rarity";
 
 impl StuffData {
+    pub fn rarity_level(&self) -> Option<i32> {
+        self.values.get(RARITY)?.parse().ok().filter(|level| *level >= 0)
+    }
+
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let word = r.int()?;
         let mut state = String::new();

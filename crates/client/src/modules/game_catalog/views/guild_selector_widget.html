@@ -1,0 +1,40 @@
+<div theme="classic" id="guildSelectorWidget" class="absolute" params="use_parent_graphic_context">
+  <ui-droplist id="guild_selector" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <ui-border id="members_only" class="skin-2" params="use_parent_graphic_context">
+    <span class="skin-3 wrap text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${catalog.guild_selector.members_only}</span>
+    <button id="find_groups_button" class="skin-3" params="on_resize_align_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.guild_selector.find_groups}</button>
+  </ui-border>
+</div>
+
+<style>
+#guildSelectorWidget {
+  width: 170px;
+  height: 85px;
+}
+
+#guild_selector {
+  width: 170px;
+  height: 26px;
+}
+
+#members_only {
+  width: 170px;
+  height: 85px;
+  --color: #5ea1ab00;
+}
+
+.text1 {
+  left: 7px;
+  top: 7px;
+  width: 147px;
+  height: 46px;
+  color: #ffffff;
+}
+
+#find_groups_button {
+  left: -23px;
+  top: 55px;
+  width: 210px;
+  height: 25px;
+}
+</style>

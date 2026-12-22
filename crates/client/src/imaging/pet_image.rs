@@ -116,6 +116,53 @@ fn sheet(
     }
 }
 
+pub struct LivePet {
+    name: Box<str>,
+    key: String,
+    object: PetObject,
+    visualization: PetVisualization,
+    order: Vec<PetSprite>,
+    palette_key: String,
+    used: Vec<String>,
+}
+
+impl LivePet {
+    pub fn new(gamedata: &Gamedata, figure: &str, direction: i32) -> Option<Self> {
+        let name = gamedata.pets.name(pet_figure(figure).type_id)?;
+        Some(Self {
+            name: name.into(),
+            key: format!("{KEY_PREFIX}{name}"),
+            object: PetObject::new(figure, direction, false),
+            visualization: PetVisualization::new(IMAGE_SEED),
+            order: Vec::new(),
+            palette_key: String::new(),
+            used: Vec::new(),
+        })
+    }
+
+    pub fn set_posture(&mut self, posture: &str) {
+        self.object.set_posture(posture);
+    }
+
+    pub fn paint(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, scale: i32, time_ms: f64, out: &mut Vec<Quad>) -> Option<()> {
+        let loaded = assets.pet(&self.key, &self.name, gamedata)?;
+        self.visualization.update(&self.name, &loaded.library, &self.object, scale, time_ms);
+        let base = loaded.sheet;
+        self.order.clear();
+        self.order.extend_from_slice(self.visualization.sprites());
+        self.order.sort_by(|a, b| b.layer.relative_depth.total_cmp(&a.layer.relative_depth));
+        for sprite in &self.order {
+            let sheet = sheet(assets, &self.key, &mut self.palette_key, &mut self.used, base, sprite.palette)?;
+            let layer = &sprite.layer;
+            let image = sheet.sub(layer.frame.x, layer.frame.y, layer.frame.w, layer.frame.h)?;
+            let quad = Quad::sprite(image, layer.x as f32, layer.y as f32, layer.frame.flip_h);
+            out.push(if layer.ink == Ink::Add { quad.blend(Blend::Add).tint(0xFFFFFF, layer.alpha) } else { quad.tint(layer.color, layer.alpha) });
+        }
+        self.used.clear();
+        Some(())
+    }
+}
+
 pub fn pet_figure(figure: &str) -> PetFigure {
     let d = PetFigureData::parse(&figure.replace("NaN", ""));
     PetFigure {

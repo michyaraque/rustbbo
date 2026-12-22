@@ -1,0 +1,98 @@
+<ui-region theme="classic" class="absolute overflow-visible region1" params="input_event_processor use_parent_graphic_context">
+  <ui-border class="skin-5 border1" tags="BG_COLOR" params="use_parent_graphic_context">
+    <img id="unique_item_background_bitmap" src="unique_item_label_1" params="use_parent_graphic_context" hidden/>
+    <canvas id="bitmap" tags="BITMAP" params="use_parent_graphic_context" pivot_point="top center" stretched_x="false" stretched_y="false"/>
+    <ui-widget id="badge" class="skin-100" params="use_parent_graphic_context" hidden badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+    <img id="recyclable_container" src="inventory_thumb_icon_recycle" params="use_parent_graphic_context" hidden/>
+    <ui-widget id="unique_item_overlay_container" params="use_parent_graphic_context" hidden widget_type="limited_item_overlay_grid"/>
+    <ui-widget id="rarity_item_overlay_container" params="use_parent_graphic_context" hidden widget_type="rarity_item_overlay_grid"/>
+    <div id="number_container" tags="COUNT" params="use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children on_resize_align_right">
+      <span id="number" class="skin-3 u-headline-small" tags="NUMBER,COUNT" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">66</span>
+    </div>
+    <img id="rent_state" src="inventory_thumb_rent_started" class="skin-100" params="use_parent_graphic_context" hidden fit_size_to_contents="true"/>
+  </ui-border>
+  <img id="outline" src="inventory_thumb_selected_outline" params="use_parent_graphic_context"/>
+</ui-region>
+
+<style>
+.region1 {
+  width: 42px;
+  height: 42px;
+}
+
+.border1 {
+  left: 1px;
+  top: 1px;
+  width: 40px;
+  height: 40px;
+  --color: #cacaca00;
+}
+
+#unique_item_background_bitmap {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#bitmap {
+  left: 1px;
+  top: 18px;
+  width: 38px;
+  height: 35px;
+  min-width: 40px;
+  max-width: 38px;
+}
+
+#badge {
+  width: 40px;
+  height: 40px;
+}
+
+#recyclable_container {
+  left: 2px;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+}
+
+#unique_item_overlay_container {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#rarity_item_overlay_container {
+  left: 2px;
+  top: 2px;
+  width: 36px;
+  height: 36px;
+}
+
+#number_container {
+  top: 1px;
+  width: 38px;
+  height: 20px;
+  --color: #2f6982ff;
+}
+
+#number {
+  width: 38px;
+  height: 17px;
+  max-width: 38px;
+  font-size: 12px;
+}
+
+#rent_state {
+  left: 4px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+}
+
+#outline {
+  width: 42px;
+  height: 42px;
+}
+</style>

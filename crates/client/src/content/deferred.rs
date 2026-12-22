@@ -2,6 +2,7 @@ use super::help::HELP_BUNDLE;
 
 pub const MODERATION_BUNDLE: &str = "moderation-com";
 const CATALOG_BUNDLE: &str = "catalog-com";
+const INVENTORY_BUNDLE: &str = "inventory-com";
 const NOTIFICATIONS_BUNDLE: &str = "notifications-com";
 const TOOLBAR_BUNDLE: &str = "toolbar-com";
 const FRIEND_BAR_BUNDLE: &str = "friend-bar-com";
@@ -174,16 +175,39 @@ pub const DEFERRED: &[Deferred] = &[
         ],
     },
     Deferred {
+        bundle: INVENTORY_BUNDLE,
+        layouts: &[
+            "inventory_thumb_credits_xml",
+            "inventory_thumb_nft_xml",
+            "inventory_trading_name_scam_warning_xml",
+            "item_popup_xml",
+            "make_nft_marketplace_offer_xml",
+        ],
+    },
+    Deferred {
         bundle: CATALOG_BUNDLE,
         layouts: &[
+            "addOnBadgeViewWidget",
+            "badgeGridItem",
             "collectible_reward_xml",
             "collectible_view_xml",
+            "cursed_dragon_adoption_xml",
+            "guildBadgeViewWidget",
+            "guildSelectorWidget",
+            "guild_selector_widget_item",
+            "layout_badge_display",
+            "layout_guild_custom_furni",
+            "layout_guild_forum",
+            "layout_petcustomization",
+            "layout_pets",
             "layout_recycler",
             "layout_recycler_prizes",
             "offer_center_xml",
             "recyclerPrizesWidgetLevelItem",
             "recyclerWidget",
             "rent_confirmation",
+            "soldLtdItemsWidget",
+            "special_items_display_xml",
         ],
     },
     Deferred {
@@ -230,7 +254,10 @@ pub const DEFERRED: &[Deferred] = &[
         bundle: WINDOW_BUNDLE,
         layouts: &[
             "product_image_xml",
+            "rarity_item_overlay_griditem_xml",
             "running_number_xml",
+            "unique_item_overlay_preview_xml",
+            "unique_item_overlay_supply_xml",
         ],
     },
     Deferred {

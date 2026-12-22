@@ -5,7 +5,7 @@ use assets::aliases::ObjectAliases;
 use assets::gamedata::{Furnidata, Gamedata};
 use avatar::compose::{Composer, Expression, Gesture, Pose};
 use avatar::figure::{FigureEntry, parse_figure};
-use proto::messages::{CatalogOffer, CatalogProduct, PrizeProduct};
+use proto::messages::{PetFigure, CatalogOffer, CatalogProduct, PrizeProduct};
 use render::{ComposeKind, Quad};
 use ui::window::Window;
 
@@ -18,8 +18,9 @@ use crate::habbicons::library::ImageKey as HabbiconKey;
 use crate::host::{Boot, State};
 use crate::imaging::furni_image::item_class;
 use crate::imaging::image_box;
-use crate::imaging::item_overlay::{GRID_NUMBER_WIDTH, number_quads};
+use crate::imaging::pet_image::PetImages;
 use crate::imaging::portrait::Faces;
+use crate::imaging::product_icon::{PetCanvas, draw_pet};
 use crate::modules::game_inventory::badges_view::badge_url;
 
 const DEAL: &str = "ctlg_pic_deal_icon_narrow";
@@ -51,7 +52,7 @@ pub enum Drawing {
     Head(Vec<FigureEntry>),
     Body(Vec<FigureEntry>, Stance),
     Habbicon(i32),
-    Number(i32),
+    Pet { figure: PetFigure, canvas: PetCanvas },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -176,6 +177,7 @@ struct Canvas {
 pub struct Drawings {
     canvases: Vec<Canvas>,
     composer: Composer,
+    pets: PetImages,
 }
 
 fn halved_head(
@@ -228,6 +230,11 @@ impl Drawings {
                     let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
                     faces.posed(&mut self.composer, figure, stance.pose(), quads);
                 }
+                Drawing::Pet { figure, canvas } => {
+                    let canvas = PetCanvas { area: (area.w, area.h), ..*canvas };
+                    draw_pet(&mut self.pets, figure, canvas, &boot.gamedata, &mut state.assets, &mut state.compositions, quads);
+                    continue;
+                }
                 Drawing::Habbicon(id) => {
                     let image = state.habbicons.library.image(&mut state.assets, HabbiconKey::preview(*id));
                     quads.push(match image {
@@ -236,10 +243,6 @@ impl Drawings {
                             .scaled(HABBICON_SIZE, HABBICON_SIZE)
                             .tint(HABBICON_PLACEHOLDER, u8::MAX),
                     });
-                }
-                Drawing::Number(number) => {
-                    number_quads(&boot.content.ui, &mut state.assets, *number, GRID_NUMBER_WIDTH, quads);
-                    continue;
                 }
             }
             image_box::centre(quads, (area.w, area.h));
@@ -277,7 +280,7 @@ mod tests {
     #[test]
     fn a_slot_holds_one_drawing_and_assets_need_none() {
         let mut drawings = Drawings::default();
-        drawings.show("a".into(), Picture::Drawn(Drawing::Number(5)));
+        drawings.show("a".into(), Picture::Drawn(Drawing::Habbicon(5)));
         drawings.show("a".into(), Picture::Drawn(Drawing::Habbicon(1)));
         drawings.show("b".into(), Picture::Asset("icon".into()));
         assert_eq!(drawings.slots().map(|(slot, _)| slot).collect::<Vec<_>>(), ["a"]);

@@ -1,15 +1,22 @@
 use assets::gamedata::{FurniType, Furnidata};
-use proto::messages::{StuffData, TradeItem, TradeOffer, TradingAccept, TradingClose, TradingItemList, TradingOpen};
+use proto::messages::{Friend, FriendChange, StuffData, TradeItem, TradeOffer, TradingAccept, TradingClose, TradingItemList, TradingOpen, write_friend_update};
 use proto::wire::Reader;
 
 use super::room::{DemoRoom, Sink};
+use super::token_trading::DemoTokens;
 
 const ME: i32 = 1;
 const PARTNER: i32 = 2;
 const PARTNER_INDEX: i32 = 2;
 const PARTNER_OFFER: [(i32, &str); 3] = [(9001, "chair_polyfon"), (9002, "chair_polyfon"), (9003, "rare_icecream*1")];
 const CREATED: (i32, i32, i32) = (12, 6, 2024);
-const HANDLED: [&str; 9] = [
+pub const TRADE_COMMAND: &str = ":trade";
+const SCAM_COMMAND: &str = ":scamtrade";
+const LOOK_ALIKE: (i32, &str) = (990, "A1ma");
+const PARTNER_COINS: i32 = 40;
+const LIMITED: &str = "rare_icecream*1";
+const LIMITED_SERIAL: (i32, i32) = (7, 250);
+const HANDLED: [&str; 13] = [
     "OpenTrading",
     "AddItemToTrade",
     "AddItemsToTrade",
@@ -19,6 +26,10 @@ const HANDLED: [&str; 9] = [
     "ConfirmAcceptTrading",
     "ConfirmDeclineTrading",
     "CloseTrading",
+    "GetNftTradeInventory",
+    "AddNftToTrade",
+    "RemoveNftFromTrade",
+    "SilverFee",
 ];
 
 #[derive(Clone)]
@@ -27,6 +38,7 @@ pub struct DemoTrading {
     offered: Vec<i32>,
     partner_stock: Vec<(i32, FurniType)>,
     partner: Vec<TradeItem>,
+    tokens: DemoTokens,
 }
 
 fn trade_item(id: i32, type_id: i32, wall: bool) -> TradeItem {
@@ -46,7 +58,7 @@ fn trade_item(id: i32, type_id: i32, wall: bool) -> TradeItem {
 impl DemoTrading {
     pub fn new(furnidata: &Furnidata) -> Self {
         let partner_stock = PARTNER_OFFER.iter().filter_map(|&(id, class)| furnidata.find_floor(class).map(|f| (id, f.clone()))).collect();
-        Self { open: false, offered: Vec::new(), partner_stock, partner: Vec::new() }
+        Self { open: false, offered: Vec::new(), partner_stock, partner: Vec::new(), tokens: DemoTokens::new(furnidata) }
     }
 
     pub fn handles(name: &str) -> bool {
@@ -59,13 +71,9 @@ impl DemoTrading {
                 if r.int().unwrap_or(-1) != PARTNER_INDEX {
                     return Ok(());
                 }
-                self.open = true;
-                self.offered.clear();
-                self.partner = self.partner_stock.iter().map(|(id, kind)| trade_item(*id, kind.id, false)).collect();
-                let open = TradingOpen { user_id: ME, user_can_trade: true, other_user_id: PARTNER, other_user_can_trade: true };
-                out.send("TradingOpen", |w| open.write(w))?;
-                self.send_items(out, room)
+                self.start(out, room)
             }
+            name if DemoTokens::handles(name) => self.tokens.handle(out, name, r),
             _ if !self.open => Ok(()),
             "AddItemToTrade" => {
                 self.offer(room, &[r.int().unwrap_or(-1)]);
@@ -100,6 +108,35 @@ impl DemoTrading {
         }
     }
 
+    pub fn command(&mut self, out: &mut impl Sink, room: &DemoRoom, text: &str) -> Result<bool, String> {
+        match text {
+            TRADE_COMMAND => {}
+            SCAM_COMMAND => {
+                let friend = Friend { id: LOOK_ALIKE.0, name: LOOK_ALIKE.1.into(), ..Friend::default() };
+                out.send("FriendListUpdate", |w| write_friend_update(w, &[FriendChange::Added(friend.clone())]))?;
+            }
+            _ => return Ok(false),
+        }
+        self.start(out, room)?;
+        Ok(true)
+    }
+
+    fn start(&mut self, out: &mut impl Sink, room: &DemoRoom) -> Result<(), String> {
+        self.open = true;
+        self.offered.clear();
+        self.partner = self.partner_stock.iter().map(|(id, kind)| self.partner_item(*id, kind)).collect();
+        let open = TradingOpen { user_id: ME, user_can_trade: true, other_user_id: PARTNER, other_user_can_trade: true };
+        out.send("TradingOpen", |w| open.write(w))?;
+        self.tokens.start();
+        self.send_items(out, room)
+    }
+
+    fn partner_item(&self, id: i32, kind: &FurniType) -> TradeItem {
+        let mut item = trade_item(id, kind.id, false);
+        item.data.unique_serial = (*kind.classname == *LIMITED).then_some(LIMITED_SERIAL);
+        item
+    }
+
     fn exchange(&mut self, out: &mut impl Sink, room: &mut DemoRoom) -> Result<(), String> {
         for id in std::mem::take(&mut self.offered) {
             room.stock.retain(|s| s.id != id);
@@ -131,7 +168,7 @@ impl DemoTrading {
             .collect();
         let list = TradingItemList {
             first: TradeOffer { user_id: ME, num_items: own.len() as i32, items: own, num_credits: 0 },
-            second: TradeOffer { user_id: PARTNER, num_items: self.partner.len() as i32, items: self.partner.clone(), num_credits: 0 },
+            second: TradeOffer { user_id: PARTNER, num_items: self.partner.len() as i32, items: self.partner.clone(), num_credits: PARTNER_COINS },
         };
         out.send("TradingItemList", |w| list.write(w))
     }

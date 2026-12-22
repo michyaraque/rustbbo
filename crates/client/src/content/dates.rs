@@ -7,7 +7,11 @@ pub fn day(ms: i64) -> String {
 
 fn local_day(moment: Timestamp, zone: TimeZone) -> String {
     let date = moment.to_zoned_datetime(zone).date();
-    format!("{:02}/{:02}/{}", date.day(), date.month(), date.year())
+    written((i32::from(date.day()), i32::from(date.month()), i32::from(date.year())))
+}
+
+pub fn written((day, month, year): (i32, i32, i32)) -> String {
+    format!("{day:02}/{month:02}/{year}")
 }
 
 #[cfg(test)]

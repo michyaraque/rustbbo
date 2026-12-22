@@ -1,12 +1,10 @@
 use ui::layout::Node;
 
-use super::view::InventoryView;
+use super::view::{InventoryView, THUMB_NORMAL, THUMB_UNSEEN};
 
 pub const BADGE_PREFIX: &str = "owned_badge:";
 const BADGES: &str = "badges";
 const BADGE_ALBUM: &str = "${image.library.url}album1584/";
-const THUMB_NORMAL: u32 = 0xCCCCCC;
-const THUMB_UNSEEN: u32 = 0x9CCB65;
 const HIDDEN: [&str; 4] = ["item_grid_pages", "myBadgesTitle", "achievements_score_container", "badgeRarityBorder"];
 const THUMB_PARTS_HIDDEN: [&str; 2] = ["bitmap", "number_container"];
 

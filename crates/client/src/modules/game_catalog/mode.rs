@@ -8,6 +8,7 @@ use super::song_preview::SongPreview;
 use super::trophy::TrophyPicker;
 use super::pictures::Drawings;
 use super::shelf::Shelf;
+use super::widgets::PageWidgets;
 use super::view::{CatalogView, Preview};
 use super::{Catalog, DEEP_HIERARCHY};
 use crate::host::{Ctx, Placement};
@@ -76,6 +77,7 @@ pub(super) struct Pane {
     shelf: Shelf,
     drawings: Drawings,
     preview: Option<Preview>,
+    widgets: PageWidgets,
     visible: bool,
 }
 
@@ -127,6 +129,7 @@ impl Catalog {
         std::mem::swap(&mut self.shelf, &mut p.shelf);
         std::mem::swap(&mut self.drawings, &mut p.drawings);
         std::mem::swap(&mut self.preview, &mut p.preview);
+        std::mem::swap(&mut self.widgets, &mut p.widgets);
         std::mem::swap(&mut self.visible, &mut p.visible);
     }
 

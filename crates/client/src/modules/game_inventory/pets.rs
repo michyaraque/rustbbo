@@ -109,6 +109,10 @@ impl Pets {
         self.pets.iter().find(|p| p.id == id)
     }
 
+    pub fn rarity(&self, id: i32) -> Option<i32> {
+        self.pets.iter().find(|pet| pet.id == id).map(|pet| pet.rarity_level).filter(|level| *level >= 0)
+    }
+
     pub fn selected_pet(&self) -> Option<&PetData> {
         self.selected.and_then(|id| self.get(id))
     }

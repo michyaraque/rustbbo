@@ -6,6 +6,7 @@ pub mod builders_club;
 mod bundle;
 mod club;
 pub mod collectible_order;
+pub mod dragon_adoption;
 mod confirm;
 pub mod earnings;
 mod gift;
@@ -24,10 +25,12 @@ mod shelf;
 mod song_preview;
 mod spaces;
 pub mod special;
+pub mod special_items;
 mod suggestions;
 mod tree;
 mod trophy;
 mod view;
+mod widgets;
 mod views;
 
 use assets::gamedata::color_index;
@@ -133,6 +136,7 @@ pub struct Catalog {
     room_ads: room_ad::RoomAds,
     club: club::ClubPages,
     special: special::Special,
+    widgets: widgets::PageWidgets,
     mode: CatalogType,
     parked: Box<mode::Pane>,
     placement: crate::scene::placement::PlacementSession,
@@ -179,6 +183,11 @@ impl ModuleDef<Client> for Catalog {
             "RecyclerStatus",
             "RecyclerFinished",
             "RecyclerPrizes",
+            "GuildMemberships",
+            "Badges",
+            "BadgeReceived",
+            "SellablePetPalettes",
+            "ApproveName",
         ]);
 }
 
@@ -233,9 +242,10 @@ impl Catalog {
             self.room.set_surfaces(None, None);
             let placement = if product.kind == WALL { Placement::Wall } else { Placement::Floor };
             let look = FurniLook { class: &class, state: 0, color: color_index(&class) };
-            let values = self.recolor.as_ref().and_then(|r| r.preview.as_ref());
+            let values = self.recolor.as_ref().and_then(|r| r.preview.as_ref()).or_else(|| self.widgets.values());
+            let badge = self.widgets.badge(ctx.state);
             let subject = Subject { look, values, direction: self.direction, placement, extra: 0 };
-            self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.canvas);
+            self.room.paint_with_badge(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, badge, &mut self.canvas);
             if self.rotatable.is_none() && placement == Placement::Floor {
                 let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, gamedata, &class);
                 if !allowed.is_empty() {
@@ -269,7 +279,22 @@ impl Catalog {
             let p = &c.purchase;
             let look = FurniLook { class: &p.class, state: 0, color: p.color };
             let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
-            self.images.preview(&mut ctx.state.assets, gamedata, look, center, &mut self.product_image);
+            match self.widgets.values() {
+                Some(values) => {
+                    let badge = self.widgets.badge(ctx.state);
+                    self.images.oriented_guild(
+                        &mut ctx.state.assets,
+                        gamedata,
+                        look,
+                        PREVIEW_DIRECTION,
+                        Some(values),
+                        badge,
+                        center,
+                        &mut self.product_image,
+                    );
+                }
+                None => self.images.preview(&mut ctx.state.assets, gamedata, look, center, &mut self.product_image),
+            }
         }
     }
 }
@@ -280,7 +305,7 @@ impl Catalog {
         let ui = &boot.content.ui;
         if self.view.is_none() {
             let builder = self.mode == CatalogType::Builder;
-            let Some(mut view) = CatalogView::new(&ui.catalog, &ui.chests.limited_overlay.root, builder) else {
+            let Some(mut view) = ctx.state.overlays().and_then(|overlays| CatalogView::new(&ui.catalog, overlays, builder)) else {
                 log::warn!("catalogue window layout is incomplete");
                 self.visible = false;
                 return;
@@ -310,6 +335,7 @@ impl Catalog {
                 view.place_song_description();
             }
         }
+        self.prepare_widgets(ctx);
         self.draw_images(ctx);
         self.draw_gift_images(ctx);
         if self.mode == CatalogType::Normal {
@@ -356,6 +382,7 @@ impl Catalog {
             if let Some(popup) = self.room_ads.popup_mut() {
                 WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(popup, &mut state.ui);
             }
+            self.draw_widgets(ctx, frame);
         }
     }
 
@@ -393,6 +420,7 @@ impl Module<Client> for Catalog {
                 c.special.update(ctx, view, shown);
             }
         });
+        self.update_widgets(ctx);
         if let Some(view) = self.view.as_mut() {
             self.market.observe(ctx, &mut view.window);
         }
@@ -423,6 +451,7 @@ impl Module<Client> for Catalog {
                     count_storage_sets(&mut offer, &boot.gamedata.furnidata);
                 }
                 self.search.resolve(offer.id);
+                self.supply_received(ctx, &offer);
                 let Some(page) = self.page.as_mut().filter(|p| p.page_id == SEARCH_PAGE) else { return };
                 let Some(index) = page.offers.iter().position(|o| o.id == offer.id) else { return };
                 page.offers[index] = offer;
@@ -516,6 +545,13 @@ impl Module<Client> for Catalog {
                     c.dirty = true;
                 });
             }
+            name if widgets::PACKETS.contains(&name) => {
+                self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
+                    if let Err(e) = c.widgets_packet(ctx, name, r) {
+                        log::warn!("{name}: {e}");
+                    }
+                });
+            }
             name if club::PACKETS.contains(&name) => {
                 self.club.packet(ctx, name, r);
                 self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
@@ -589,6 +625,7 @@ impl Module<Client> for Catalog {
                 self.voucher.clear();
                 self.redeem(ctx, &focus.text.clone());
             }
+            Event::Cancel { ref focus } if focus.is(NAME, widgets::BADGE_SEARCH_FIELD) => self.clear_badge_search(ctx),
             Event::Submit { ref focus } if focus.is(NAME, gift::NAME_FIELD) => self.submit_gift_name(ctx),
             Event::Submit { ref focus } if focus.owner == NAME && focus.field.starts_with(market::FIELD_PREFIX) => {
                 if let Some(view) = self.view.as_mut() {

@@ -1,0 +1,254 @@
+<ui-window theme="classic" id="cursed_dragon_adoption" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${cursed_dragon_adoption.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <img id="scene_background" src="cursed_dragon_adoption_background" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <div id="dragon_scene" class="skin-3" params="use_parent_graphic_context">
+    <ui-border class="skin-2 border1" params="use_parent_graphic_context"/>
+    <span id="choice_hint" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${cursed_dragon_adoption.choose}</span>
+    <div id="blue_preview" class="skin-3" params="use_parent_graphic_context">
+      <img id="blue_package" src="cursed_dragon_adoption_blue_package" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+    </div>
+    <div id="purple_preview" class="skin-3" params="use_parent_graphic_context">
+      <img id="purple_package" src="cursed_dragon_adoption_purple_package" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+    </div>
+    <ui-widget id="dragon_live_preview" class="skin-3" params="use_parent_graphic_context" room_previewer:scale="64" widget_type="room_previewer"/>
+    <div id="blue_choice" class="skin-3" params="use_parent_graphic_context">
+      <ui-border class="skin-2 border2" params="use_parent_graphic_context"/>
+      <ui-background class="skin-3 background1" params="use_parent_graphic_context"/>
+      <span id="blue_name" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${cursed_dragon_adoption.blue}</span>
+      <button id="blue_adopt" class="skin-6 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${cursed_dragon_adoption.adopt}</button>
+    </div>
+    <div id="purple_choice" class="skin-3" params="use_parent_graphic_context">
+      <ui-border class="skin-2 border3" params="use_parent_graphic_context"/>
+      <ui-background class="skin-3 background2" params="use_parent_graphic_context"/>
+      <span id="purple_name" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${cursed_dragon_adoption.purple}</span>
+      <button id="purple_adopt" class="skin-6 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${cursed_dragon_adoption.adopt}</button>
+    </div>
+  </div>
+  <div id="introduction" class="skin-3" params="use_parent_graphic_context">
+    <ui-background id="intro_background" class="skin-3" params="use_parent_graphic_context"/>
+    <span id="intro_eyebrow" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${cursed_dragon_adoption.eyebrow}</span>
+    <span id="intro_title" class="skin-3 u-bold" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${cursed_dragon_adoption.intro.title}</span>
+    <span id="intro_body" class="skin-3 wrap" params="use_parent_graphic_context" leading="2" mouse_wheel_enabled="false" multiline="true" spacing="0">${cursed_dragon_adoption.intro.body}</span>
+    <img id="evil_frank" src="cursed_dragon_adoption_evil_frank" class="skin-3" params="use_parent_graphic_context" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+    <ui-background class="skin-3 background3" params="use_parent_graphic_context"/>
+    <ui-background class="skin-3 background4" params="use_parent_graphic_context"/>
+  </div>
+</ui-window>
+
+<style>
+#cursed_dragon_adoption {
+  left: 30px;
+  top: 36px;
+  width: 788px;
+  height: 626px;
+  --color: #302b39ff;
+}
+
+#scene_background {
+  width: 788px;
+  height: 593px;
+}
+
+#dragon_scene {
+  top: 180px;
+  width: 788px;
+  height: 413px;
+}
+
+.border1 {
+  left: 105px;
+  top: 13px;
+  width: 578px;
+  height: 30px;
+  --color: #231f2cff;
+  opacity: 0.9;
+}
+
+#choice_hint {
+  left: 119px;
+  top: 18px;
+  width: 550px;
+  height: 17px;
+  color: #e8e1ee;
+}
+
+#blue_preview {
+  left: 5px;
+  top: 42px;
+  width: 389px;
+  height: 370px;
+}
+
+#blue_package {
+  left: 127px;
+  top: 151px;
+  width: 136px;
+  height: 150px;
+}
+
+#purple_preview {
+  left: 394px;
+  top: 42px;
+  width: 389px;
+  height: 370px;
+}
+
+#purple_package {
+  left: 127px;
+  top: 151px;
+  width: 136px;
+  height: 150px;
+}
+
+#dragon_live_preview {
+  left: 1px;
+  top: 44px;
+  width: 786px;
+  height: 248px;
+}
+
+#blue_choice {
+  left: 57px;
+  top: 292px;
+  width: 286px;
+  height: 84px;
+}
+
+.border2 {
+  width: 286px;
+  height: 84px;
+  --color: #1e2029ff;
+  opacity: 0.9;
+}
+
+.background1 {
+  left: 14px;
+  width: 258px;
+  height: 2px;
+  background-color: #6acdd2ff;
+}
+
+#blue_name {
+  left: 14px;
+  top: 10px;
+  width: 258px;
+  height: 21px;
+  font-size: 16px;
+  color: #b9f0ee;
+}
+
+#blue_adopt {
+  left: 62px;
+  top: 43px;
+  width: 162px;
+  height: 32px;
+  min-width: 162px;
+  max-width: 162px;
+  min-height: 32px;
+  max-height: 32px;
+  --color: #278b91ff;
+}
+
+#purple_choice {
+  left: 446px;
+  top: 292px;
+  width: 286px;
+  height: 84px;
+}
+
+.border3 {
+  width: 286px;
+  height: 84px;
+  --color: #251f2cff;
+  opacity: 0.9;
+}
+
+.background2 {
+  left: 14px;
+  width: 258px;
+  height: 2px;
+  background-color: #ba91dbff;
+}
+
+#purple_name {
+  left: 14px;
+  top: 10px;
+  width: 258px;
+  height: 21px;
+  font-size: 16px;
+  color: #e7c6f9;
+}
+
+#purple_adopt {
+  left: 62px;
+  top: 43px;
+  width: 162px;
+  height: 32px;
+  min-width: 162px;
+  max-width: 162px;
+  min-height: 32px;
+  max-height: 32px;
+  --color: #8b5fa6ff;
+}
+
+#introduction {
+  width: 788px;
+  height: 180px;
+}
+
+#intro_background {
+  left: 1px;
+  width: 786px;
+  height: 180px;
+  background-color: #25212eda;
+}
+
+#intro_eyebrow {
+  left: 29px;
+  top: 15px;
+  width: 532px;
+  height: 19px;
+  font-size: 11px;
+  color: #b9a8cd;
+}
+
+#intro_title {
+  left: 29px;
+  top: 37px;
+  width: 730px;
+  height: 32px;
+  font-size: 22px;
+  color: #fff8ff;
+}
+
+#intro_body {
+  left: 29px;
+  top: 78px;
+  width: 624px;
+  height: 96px;
+  color: #d1c8d9;
+}
+
+#evil_frank {
+  left: 699px;
+  top: 18px;
+  width: 66px;
+  height: 170px;
+  opacity: 0.7;
+}
+
+.background3 {
+  left: 1px;
+  top: 179px;
+  width: 393px;
+  height: 1px;
+  background-color: #52818bff;
+}
+
+.background4 {
+  left: 394px;
+  top: 179px;
+  width: 393px;
+  height: 1px;
+  background-color: #8b6a9cff;
+}
+</style>

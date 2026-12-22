@@ -62,6 +62,19 @@ impl Outgoing for ExtendRentOrBuyoutFurni {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExtendRentOrBuyoutStripItem {
+    pub item_id: i32,
+    pub buyout: bool,
+}
+
+impl Outgoing for ExtendRentOrBuyoutStripItem {
+    const NAME: &'static str = "ExtendRentOrBuyoutStripItem";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.item_id).bool(self.buyout);
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SetClothingChangeData {
     pub furni_id: i32,

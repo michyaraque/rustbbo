@@ -1,0 +1,68 @@
+<div theme="classic" id="ctlg_petcustomization" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <label id="ctlg_selectproduct" class="skin-3 u-small" params="use_parent_graphic_context" hidden>${catalog_selectproduct}</label>
+  <div id="itemGridWidget" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+  <div id="petPreviewWidget" params="use_parent_graphic_context">
+    <ui-border id="petPreviewBackground" class="skin-4" params="use_parent_graphic_context" hidden/>
+    <canvas id="ctlg_teaserimg_1" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-formatted-text id="ctlg_product_name" class="skin-3 u-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</ui-formatted-text>
+    <ui-formatted-text id="ctlg_description" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${lorem.title}</ui-formatted-text>
+  </div>
+  <div id="purchaseWidget" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+#ctlg_petcustomization {
+  width: 360px;
+  height: 460px;
+}
+
+#ctlg_selectproduct {
+  left: 8px;
+  top: 133px;
+  width: 107px;
+  height: 15px;
+  color: #666666;
+}
+
+#itemGridWidget {
+  top: 245px;
+  width: 360px;
+  height: 180px;
+}
+
+#petPreviewWidget {
+  width: 360px;
+  height: 240px;
+}
+
+#petPreviewBackground {
+  width: 175px;
+  height: 275px;
+  background-color: #cccccc00;
+}
+
+#ctlg_teaserimg_1 {
+  width: 360px;
+  height: 240px;
+}
+
+#ctlg_product_name {
+  left: 8px;
+  top: 12px;
+  width: 74px;
+  height: 17px;
+}
+
+#ctlg_description {
+  left: 8px;
+  top: 31px;
+  width: 162px;
+  height: 17px;
+}
+
+#purchaseWidget {
+  top: 430px;
+  width: 360px;
+  height: 30px;
+}
+</style>

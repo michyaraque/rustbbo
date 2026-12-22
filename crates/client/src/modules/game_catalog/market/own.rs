@@ -186,10 +186,7 @@ impl OwnWidget {
             ),
         }
         row::image_slot(&mut row, &format!("{IMAGE_PREFIX}{}", offer.offer_id));
-        row::overlays(&mut row, offer);
-        for name in ["unique_item_overlay_widget", "rarity_item_overlay_widget"] {
-            row::show(&mut row, name, false);
-        }
+        row::overlays(&mut row, env, offer);
         Some(row)
     }
 

@@ -70,6 +70,19 @@ impl Outgoing for HasClaimedProduct {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClaimProductOption {
+    pub claim: String,
+    pub option: i32,
+}
+
+impl Outgoing for ClaimProductOption {
+    const NAME: &'static str = "ClaimProduct";
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.claim).int(self.option);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClaimProduct(pub String);
 
 impl Outgoing for ClaimProduct {

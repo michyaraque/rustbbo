@@ -235,6 +235,13 @@ impl OfferItem {
         }
     }
 
+    pub fn rarity_level(&self) -> Option<i32> {
+        match self {
+            Self::Floor { data, .. } => data.rarity_level(),
+            _ => None,
+        }
+    }
+
     pub fn usage(&self) -> Option<bool> {
         match self {
             Self::Floor { used, .. } => *used,

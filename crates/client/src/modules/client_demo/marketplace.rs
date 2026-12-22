@@ -1,7 +1,7 @@
 use assets::gamedata::{FurniType, Furnidata};
 use proto::messages::{
     CancelledOffers, GetMarketplaceItemStats, GetMarketplaceOffers, MakeOffer, MakePrivateOffer, MarketplaceBuyOfferResult,
-    MarketplaceCanMakeOfferResult, MarketplaceCancelOfferResult, MarketplaceConfiguration, MarketplaceItemStats, MarketplaceOffer,
+    NftMarketplaceConfiguration, MarketplaceCanMakeOfferResult, MarketplaceCancelOfferResult, MarketplaceConfiguration, MarketplaceItemStats, MarketplaceOffer,
     MarketplaceOffers, MarketplaceOwnOffers, NotEnoughBalance, OFFER_WALL, OfferItem, OfferSource, OwnOffer, PrivateMarketplaceBuyOfferResult,
     PrivateMarketplaceOffers, PrivateOffer, StuffData,
 };
@@ -32,7 +32,15 @@ const CONFIGURATION: MarketplaceConfiguration = MarketplaceConfiguration {
     selling_fee_percentage: 1,
     revenue_limit: 10000,
     half_tax_limit: 10000,
-    nft: None,
+    nft: Some(NftMarketplaceConfiguration {
+        enabled: true,
+        offer_min_price: 5,
+        offer_max_price: 5000,
+        expiration_minutes: 2880,
+        average_price_period: 7,
+        selling_fee_percentage: 2,
+        half_tax_limit: 20000,
+    }),
 };
 const MARKET: [Listed; 7] = [
     Listed { class: "rare_dragonlamp*8", wall: false, price: 2400, count: 3, average: 2500, traded: 4, serial: None },
@@ -46,7 +54,10 @@ const MARKET: [Listed; 7] = [
 const OWN: [(&str, bool, i32, i32); 3] = [("plant_pineapple", false, 3, OPEN), ("chair_norja*4", false, 4, SOLD), ("wallmirror", true, 2, EXPIRED)];
 const RECEIVED: [(i32, &str, i32); 2] = [(2, "table_norja_med*3", 7), (3, "plant_fruittree", 3)];
 const SENT: [(i32, &str, i32, i32); 2] = [(4, "chair_norja*2", 5, OPEN), (3, "bed_polyfon_one", 4, SOLD)];
-const HANDLED: [&str; 18] = [
+const TOKEN_STATS: (i32, i32, i32) = (120, 95, 90);
+const HANDLED: [&str; 20] = [
+    "GetNftMarketplaceItemStats",
+    "MakeNftMarketplaceOffer",
     "GetMarketplaceConfiguration",
     "GetMarketplaceOffers",
     "GetMarketplaceOwnOffers",
@@ -204,6 +215,14 @@ impl DemoMarketplace {
                 Ok(request) => self.send_stats(out, &request),
                 Err(_) => Ok(()),
             },
+            "GetNftMarketplaceItemStats" => {
+                let (average_price, lowest_current_price, suggested_price) = TOKEN_STATS;
+                let stats = MarketplaceItemStats { average_price, lowest_current_price, suggested_price, ..MarketplaceItemStats::default() };
+                out.send("NftMarketplaceItemStats", |w| stats.write(w))
+            }
+            "MakeNftMarketplaceOffer" => out.send("NftMarketplaceMakeOfferResult", |w| {
+                w.int(1);
+            }),
             "GetMarketplaceCanMakeOffer" => self.send_can_make_offer(out),
             "BuyMarketplaceTokens" => self.buy_tokens(out, catalog),
             "MakeOffer" => match MakeOffer::parse(r) {

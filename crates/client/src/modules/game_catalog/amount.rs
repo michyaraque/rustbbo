@@ -83,16 +83,13 @@ impl Catalog {
     pub(super) fn refresh_bundle(&mut self, ctx: &Ctx) {
         let offer = self.selected.and_then(|i| self.page.as_ref()?.offers.get(i));
         let price = offer.map(Price::of);
-        let giftable = offer.is_some_and(|o| o.giftable);
         let focused = ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, QUANTITY_FIELD));
         let text = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(BONUS_ITEMS)).unwrap_or_default();
-        let (quantity, discount, single) = (self.quantity.value, self.discount(), self.quantity() == 1);
+        let (quantity, discount) = (self.quantity.value, self.discount());
         let Some(view) = self.view.as_mut() else { return };
         let bundle = price.filter(|_| self.bundle).map(|price| BundleView { quantity, discount, price, focused });
         view.set_bundle(bundle.as_ref(), &text);
-        if offer.is_some() {
-            view.window.enable("gift_button", giftable && single);
-        }
+        self.gate_purchase(ctx);
         self.dirty = true;
     }
 }

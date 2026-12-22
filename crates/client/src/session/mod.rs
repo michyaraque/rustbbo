@@ -9,6 +9,7 @@ pub mod ownership;
 pub mod pending;
 pub mod phone;
 pub mod recycler;
+pub mod rent;
 pub mod social;
 pub mod spectator;
 pub mod talents;

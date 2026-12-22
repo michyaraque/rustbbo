@@ -108,9 +108,25 @@ fn songs(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
     numbered(page, super::music::disks().map(|(name, extra)| (name.to_string(), vec![product(FLOOR, disk, &extra, 1)])))
 }
 
-fn pets(page: i32) -> Vec<CatalogOffer> {
-    numbered(page, [("a0 pet0".to_string(), vec![product("p", 0, "0", 1)])])
+fn floor(furnidata: &Furnidata, page: i32, classes: &[&str]) -> Vec<CatalogOffer> {
+    let found = classes.iter().filter_map(|class| Some((class.to_string(), vec![product(FLOOR, furnidata.find_floor(class)?.id, "", 1)])));
+    numbered(page, found)
 }
+
+fn pet(page: i32, type_id: i32) -> Vec<CatalogOffer> {
+    numbered(page, [(format!("a0 pet{type_id}"), vec![product("p", type_id, &type_id.to_string(), 1), badge()])])
+}
+
+fn pet_parts(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
+    let found = PET_PRODUCTS.into_iter().flat_map(|category| {
+        furnidata.types().filter(move |(kind, wall)| !wall && kind.special_type == category).take(3).map(|(kind, _)| kind)
+    });
+    numbered(page, found.map(|kind| (kind.classname.to_string(), vec![product(FLOOR, kind.id, "", 1)])))
+}
+
+const PET_PRODUCTS: [i32; 4] = [13, 14, 15, 16];
+const GUILD_FURNI: [&str; 4] = ["gld_pennant", "gld_gate", "gld_badgewall_tall", "gld_wall_tall"];
+const BADGE_FURNI: [&str; 1] = ["badge_display"];
 
 impl CatalogCases {
     pub fn new(furnidata: &Furnidata) -> Self {
@@ -123,9 +139,15 @@ impl CatalogCases {
                 offers: coloured(furnidata, FIRST_PAGE + 1),
             },
             Case { name: "case_spaces", title: "Spaces", layout: "spaces_new", offers: surfaces(furnidata, FIRST_PAGE + 2) },
-            Case { name: "case_pets", title: "Pets", layout: "pets", offers: pets(FIRST_PAGE + 3) },
+            Case { name: "case_pets", title: "Pets", layout: "pets", offers: pet(FIRST_PAGE + 3, 0) },
             Case { name: "case_unknown", title: "Unknown layout", layout: "camera1", offers: product_kinds(furnidata, FIRST_PAGE + 4) },
             Case { name: "trax_songs", title: "Song disks", layout: "soundmachine", offers: songs(furnidata, FIRST_PAGE + 5) },
+            Case { name: "case_guild_furni", title: "Group furni", layout: "guild_custom_furni", offers: floor(furnidata, FIRST_PAGE + 6, &GUILD_FURNI) },
+            Case { name: "case_forum", title: "Group forum", layout: "guild_forum", offers: floor(furnidata, FIRST_PAGE + 7, &GUILD_FURNI[..1]) },
+            Case { name: "case_badges", title: "Badge display", layout: "badge_display", offers: floor(furnidata, FIRST_PAGE + 8, &BADGE_FURNI) },
+            Case { name: "case_horse", title: "Horse", layout: "pets", offers: pet(FIRST_PAGE + 9, 15) },
+            Case { name: "case_lizard", title: "Modern pet", layout: "pets", offers: pet(FIRST_PAGE + 10, 9) },
+            Case { name: "case_pet_parts", title: "Pet looks", layout: "petcustomization", offers: pet_parts(furnidata, FIRST_PAGE + 11) },
             Case { name: "case_recycler", title: "Recycler", layout: "recycler", offers: Vec::new() },
             Case { name: "case_prizes", title: "Recycler prizes", layout: "recycler_prizes", offers: Vec::new() },
         ];

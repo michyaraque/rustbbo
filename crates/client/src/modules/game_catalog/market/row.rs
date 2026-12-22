@@ -1,8 +1,10 @@
 use assets::gamedata::Variables;
 use ui::layout::Node;
 
+use super::Env;
 use super::offer::MarketOffer;
 use crate::content::localization::fill;
+use crate::imaging::item_overlay::Mark;
 
 const USED_COLOR: &str = "0xcc0000";
 const UNUSED_COLOR: &str = "0x1e9b39";
@@ -57,8 +59,15 @@ pub fn usage(row: &mut Node, offer: &MarketOffer, texts: &Variables) {
     n.vars.insert("text_color".into(), if usage == Some(true) { USED_COLOR } else { UNUSED_COLOR }.into());
 }
 
-pub fn overlays(row: &mut Node, offer: &MarketOffer) {
+pub fn overlays(row: &mut Node, env: &Env, offer: &MarketOffer) {
     show(row, "unique_item_background_bitmap", offer.is_unique());
+    let limited = offer.item.serial().filter(|(serial, _)| *serial > 0).map(|(serial, series)| Mark::Limited { serial, series });
+    for (name, mark) in [("unique_item_overlay_widget", limited), ("rarity_item_overlay_widget", offer.item.rarity_level().map(Mark::Rarity))] {
+        match &env.overlays {
+            Some(overlays) => overlays.mark_named(row, name, mark),
+            None => show(row, name, false),
+        }
+    }
 }
 
 pub fn image_slot(row: &mut Node, slot: &str) {

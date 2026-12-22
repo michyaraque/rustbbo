@@ -157,7 +157,7 @@ pub enum Event {
     Moderation(crate::modules::game_moderation::ModerationEvent),
     BadgeGranted(proto::messages::Badge),
     ClientLinkAbove { link: String, anchor: ui::skin::Rect },
-    RentConfirmation { furni_id: i32, buyout: bool },
+    RentConfirmation(crate::session::rent::RentOrder),
     WiredMenu(crate::modules::game_wired::menu::MenuLink),
     UseHabbicon { room_index: i32, habbicon_id: i32 },
     WiredMenuButtonChanged,
@@ -268,6 +268,7 @@ pub struct Notice {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfirmAction {
     ReplenishRespect,
+    AdoptDragon(i32),
     IgnoreUser(i32),
     WiredRollback,
     WiredDeleteAllHolders,
@@ -468,6 +469,7 @@ pub struct State {
     pub assets: AssetStore,
     pub boot: Option<Boot>,
     pub views: crate::views::Views,
+    pub item_overlays: Option<Arc<crate::imaging::item_overlay::Overlays>>,
     pub local_server: Option<String>,
     pub room: Option<RoomView>,
     pub units: Units,

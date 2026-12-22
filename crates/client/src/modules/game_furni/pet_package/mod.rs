@@ -9,6 +9,7 @@ use render::Quad;
 use self::form::{Caret, Click, PET_IMAGE, PET_IMAGE_SIZE};
 use super::dialog::Dialog;
 use super::picture::{Picture, PicturePainter};
+use crate::content::pet_names::name_error;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, State};
 use crate::windows::WindowPainter;
 
@@ -87,7 +88,7 @@ impl PetPackages {
     fn answered(&mut self, ctx: &mut Ctx, result: &OpenPetPackageResult) {
         let Some(package) = self.package.as_mut().filter(|package| package.request == Request::Sent) else { return };
         package.request = Request::Naming;
-        let error = ctx.state.boot.as_ref().and_then(|boot| form::name_error(&boot.gamedata.texts, result.status, &result.info));
+        let error = ctx.state.boot.as_ref().and_then(|boot| name_error(&boot.gamedata.texts, result.status, &result.info));
         match error {
             Some(error) => alert(ctx, error),
             None => self.hide(ctx.state),

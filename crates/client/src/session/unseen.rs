@@ -56,6 +56,10 @@ impl UnseenItems {
         self.revision = self.revision.wrapping_add(1);
     }
 
+    pub fn ids(&self, category: UnseenCategory) -> &[i32] {
+        self.items.iter().find(|(c, _)| *c == category.id()).map_or(&[], |(_, ids)| ids)
+    }
+
     pub fn count(&self, category: UnseenCategory) -> usize {
         self.items.iter().find(|(c, _)| *c == category.id()).map_or(0, |(_, ids)| ids.len())
     }

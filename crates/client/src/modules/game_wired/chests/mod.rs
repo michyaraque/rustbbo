@@ -564,7 +564,7 @@ impl Module<Client> for Chests {
             }
             view.follow_resize();
             let state = &mut *ctx.state;
-            view.images(&boot.content.ui, &boot.gamedata, &mut state.assets);
+            view.images(&boot.gamedata, &mut state.assets);
             if std::mem::take(&mut view.activate) {
                 state.ui.activate(view.window.id());
             }

@@ -3,9 +3,12 @@ use render::Quad;
 
 use super::Inventory;
 use super::pets::{Location, MONSTERPLANT, type_label};
+use super::model::Overlay;
 use super::view::{Category, Menu, PET_PREFIX, Phase, Thumb};
 use crate::host::{Ctx, Placement};
+use crate::imaging::item_overlay::Mark;
 use crate::imaging::pet_image::{self, PetLook};
+use crate::session::unseen::UnseenCategory;
 
 pub const FILTER_FIELD: &str = "pet_filter";
 const GRID: &str = "grid";
@@ -168,7 +171,7 @@ impl Inventory {
         let locations = Location::ALL.iter().map(|l| l.label(texts)).collect();
         view.populate(Menu::PetLocation, locations, Location::ALL.iter().position(|l| *l == pets.location).unwrap_or(0));
         let thumbs: Vec<Thumb> =
-            visible.iter().map(|&id| Thumb { name: thumb(id), slot: slot(id), count: None, selected: pets.selected == Some(id), recyclable: false, overlay: None }).collect();
+            visible.iter().map(|&id| Thumb { name: thumb(id), slot: slot(id), count: None, selected: pets.selected == Some(id), recyclable: false, unseen: ctx.state.unseen.is_unseen(UnseenCategory::Pet, id), overlay: pets.rarity(id).map(|level| Overlay::Item(Mark::Rarity(level))) }).collect();
         view.set_grid(Category::Pets, GRID, &thumbs);
         let pet = pets.selected_pet();
         view.window.caption("preview_text", pet.map(|p| p.name.clone()).unwrap_or_default());

@@ -38,12 +38,36 @@ pub fn classify(path: &[String]) -> Option<Click> {
     })
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Currency {
+    Credits,
+    Emeralds,
+}
+
+impl Currency {
+    fn invalid_price(self) -> &'static str {
+        match self {
+            Self::Credits => "shop.marketplace.invalid.price",
+            Self::Emeralds => "shop.marketplace.invalid.price.emeralds",
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Credits => "catalog.marketplace.offer.credits",
+            Self::Emeralds => "inventory.marketplace.currency.emeralds",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     pub min: i32,
     pub max: i32,
     pub fee: i32,
     pub half_tax: i32,
-    pub expiration_hours: i32,
+    pub expiration_minutes: i32,
+    pub currency: Currency,
 }
 
 pub struct OfferDialog {
@@ -126,7 +150,7 @@ impl OfferDialog {
         let text = fill(
             &texts.get("inventory.marketplace.make_offer.expiration_info_days").unwrap_or_default(),
             "days",
-            &rules::days(limits.expiration_hours),
+            &rules::days(limits.expiration_minutes),
         );
         self.window.caption("expiration_info", text);
     }
@@ -161,6 +185,9 @@ impl OfferDialog {
     }
 
     pub fn recipient(&self) -> Option<Option<Recipient>> {
+        if self.window.root.find(RECIPIENT_MENU).is_none() {
+            return Some(None);
+        }
         self.selected_recipient()
     }
 
@@ -194,11 +221,12 @@ impl OfferDialog {
         }
         self.amount();
         let revenue = rules::final_price(price, limits.fee, limits.half_tax);
+        let choosable = self.window.root.find(RECIPIENT_MENU).is_none() || self.selection().is_some();
         let (text, enabled) = if price < limits.min {
-            let raw = texts.get("shop.marketplace.invalid.price").unwrap_or_default();
+            let raw = texts.get(limits.currency.invalid_price()).unwrap_or_default();
             (fill(&fill(&raw, "minPrice", &limits.min.to_string()), "maxPrice", &limits.max.to_string()), false)
         } else {
-            (format!("{}: {revenue}", texts.get("sell.in.marketplace.revenue.label").unwrap_or_default()), self.selection().is_some())
+            (format!("{}: {revenue}", texts.get("sell.in.marketplace.revenue.label").unwrap_or_default()), choosable)
         };
         self.window.caption("final_price", text);
         if let Some(n) = self.window.node_mut("make_offer_button") {

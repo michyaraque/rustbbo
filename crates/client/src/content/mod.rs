@@ -5,6 +5,7 @@ pub mod furni_dialogs;
 pub mod help;
 pub mod layouts;
 pub mod localization;
+pub mod pet_names;
 pub mod pets;
 mod sprites;
 

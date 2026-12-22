@@ -1,0 +1,85 @@
+<div theme="classic" id="ctlg_default_3x3" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="firstProductAutoSelectorWidget" class="skin-3" params="use_parent_graphic_context"/>
+  <label id="ctlg_selectproduct" class="skin-3 u-small" params="use_parent_graphic_context" hidden>${catalog_selectproduct}</label>
+  <ui-html id="ctlg_description" class="u-regular wrap" tags="E" params="input_event_processor relative_vertical_scale_strech" editable="false" leading="0" mouse_wheel_enabled="false" multiline="true" selectable="false" spacing="0">${loremipsum.html}</ui-html>
+  <img src="${image.library.url}catalogue/guild_forums_teaser.gif" class="skin-3 static-bitmap1" params="use_parent_graphic_context"/>
+  <div id="simplePriceWidget" params="relative_vertical_scale_move"/>
+  <div id="guildBadgeViewWidget" params="relative_vertical_scale_move"/>
+  <div id="guildForumSelectorWidget" params="use_parent_graphic_context relative_vertical_scale_move"/>
+  <div id="warningWidget" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_move">
+    <span id="warning_text" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog.alert.group_has_forum}</span>
+  </div>
+  <div id="purchaseWidget" tags="NO_GIFT_OPTION" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+#ctlg_default_3x3 {
+  width: 360px;
+  height: 662px;
+}
+
+#firstProductAutoSelectorWidget {
+  width: 30px;
+  height: 30px;
+}
+
+#ctlg_selectproduct {
+  left: 5px;
+  top: 134px;
+  width: 107px;
+  height: 15px;
+  color: #666666;
+}
+
+#ctlg_description {
+  top: 10px;
+  width: 260px;
+  height: 528px;
+}
+
+.static-bitmap1 {
+  left: 254px;
+  top: 35px;
+  width: 106px;
+  height: 200px;
+}
+
+#simplePriceWidget {
+  left: 48px;
+  top: 543px;
+  width: 47px;
+  height: 28px;
+}
+
+#guildBadgeViewWidget {
+  left: 271px;
+  top: 552px;
+  width: 40px;
+  height: 40px;
+}
+
+#guildForumSelectorWidget {
+  left: 90px;
+  top: 552px;
+  width: 180px;
+  height: 85px;
+}
+
+#warningWidget {
+  top: 600px;
+  width: 360px;
+  height: 32px;
+}
+
+#warning_text {
+  width: 360px;
+  height: 38px;
+  color: #6f0000;
+}
+
+#purchaseWidget {
+  top: 632px;
+  width: 360px;
+  height: 30px;
+}
+</style>

@@ -1,4 +1,5 @@
 pub const MAX_RECIPIENTS: usize = 6;
+const MINUTES_PER_DAY: f64 = 1440.0;
 pub const DEFAULT_BULK_LIMIT: i32 = 500;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,8 +34,8 @@ pub fn clamp_amount(text: &str, max: i32) -> i32 {
     }
 }
 
-pub fn days(expiration_hours: i32) -> String {
-    let days = expiration_hours as f64 / 24.0;
+pub fn days(expiration_minutes: i32) -> String {
+    let days = f64::from(expiration_minutes) / MINUTES_PER_DAY;
     if days.fract() == 0.0 { format!("{}", days as i64) } else { format!("{days}") }
 }
 
@@ -66,6 +67,6 @@ mod tests {
     #[test]
     fn amounts_fall_back_to_one_and_cap_at_the_maximum() {
         assert_eq!((clamp_amount("", 5), clamp_amount("0", 5), clamp_amount("9", 5), clamp_amount("3", 5)), (1, 1, 5, 3));
-        assert_eq!((days(48), days(36)), ("2".to_string(), "1.5".to_string()));
+        assert_eq!((days(2880), days(2160)), ("2".to_string(), "1.5".to_string()));
     }
 }

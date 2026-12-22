@@ -1,8 +1,11 @@
 use ui::layout::{Node, localize};
 use ui::skin::State;
 
-use super::model::{Party, TradeState, TradingModel};
+use super::model::{Offered, Party, SilverFee, TradeState, TradingModel};
 use super::offer::TradeGroup;
+use crate::imaging::product_icon::{Catalogue, ProductIcons};
+use crate::modules::game_inventory::collectibles::thumb::{TokenFace, TokenThumb};
+use crate::modules::game_inventory::model::Overlay;
 use crate::modules::game_inventory::view::{InventoryView, Thumb};
 
 pub const UI_SPACING: i32 = 7;
@@ -10,6 +13,9 @@ const ITEM_SIZE: i32 = 40;
 const POST_IT: i32 = 5;
 const LOCKED_ICON: &str = "inventory_trading_trading_locked_icon";
 const UNLOCKED_ICON: &str = "inventory_trading_trading_unlocked_icon";
+const COIN_ICON: &str = "inventory_furni_icon_credits";
+const FEE_NOTE: &str = "inventory.trading.note_silver_fee";
+const FREE_FEE_NOTE: &str = "inventory.trading.note_silver_fee_free_temporarily";
 const OWN_ITEM: &str = "own_item_";
 const OTHER_ITEM: &str = "other_item_";
 const OWN_SLOT: &str = "trade_own_";
@@ -54,7 +60,7 @@ impl Side {
         format!("{}{index}", if self == Side::Own { OWN_SLOT } else { OTHER_SLOT })
     }
 
-    fn item(self, index: usize) -> String {
+    pub fn item(self, index: usize) -> String {
         format!("{}{index}", if self == Side::Own { OWN_ITEM } else { OTHER_ITEM })
     }
 }
@@ -64,6 +70,7 @@ pub enum TradeClick {
     Accept,
     Cancel,
     Continue,
+    Silver { raise: bool },
     Item(Side, usize),
 }
 
@@ -72,6 +79,8 @@ pub fn classify(path: &[String]) -> Option<TradeClick> {
         "button_accept" => Some(TradeClick::Accept),
         "button_cancel" => Some(TradeClick::Cancel),
         "button_continue" => Some(TradeClick::Continue),
+        "silver_minus_button" => Some(TradeClick::Silver { raise: false }),
+        "silver_plus_button" => Some(TradeClick::Silver { raise: true }),
         _ => {
             let own = p.strip_prefix(OWN_ITEM).and_then(|i| i.parse().ok()).map(|i| TradeClick::Item(Side::Own, i));
             own.or_else(|| p.strip_prefix(OTHER_ITEM).and_then(|i| i.parse().ok()).map(|i| TradeClick::Item(Side::Other, i)))
@@ -146,12 +155,67 @@ pub fn clear_grids(full: &mut Node) {
     }
 }
 
-pub fn update_grid(full: &mut Node, inventory: &InventoryView, side: Side, party: &Party) {
+pub struct CoinThumb(Node);
+
+impl CoinThumb {
+    pub fn new(mut thumb: Node) -> Self {
+        for name in ["outline", "badge"] {
+            show(&mut thumb, name, false);
+        }
+        if let Some(bitmap) = thumb.find_mut("bitmap") {
+            bitmap.kind = "static_bitmap".into();
+            bitmap.vars.insert("asset_uri".into(), COIN_ICON.into());
+            bitmap.vars.insert("pivot_point".into(), "center".into());
+        }
+        Self(thumb)
+    }
+
+    fn node(&self, coins: i32) -> Node {
+        let mut node = self.0.clone();
+        if let Some(number) = node.find_mut("number") {
+            number.caption = coins.to_string();
+        }
+        node
+    }
+}
+
+pub struct Cells<'a> {
+    pub inventory: &'a InventoryView,
+    pub coins: &'a CoinThumb,
+    pub tokens: &'a TokenThumb,
+    pub icons: &'a mut ProductIcons,
+    pub catalogue: &'a Catalogue<'a>,
+}
+
+impl Cells<'_> {
+    fn thumb(&mut self, side: Side, index: usize, offered: Offered) -> Node {
+        let (name, slot) = (side.item(index), side.slot(index));
+        match offered {
+            Offered::Coins(coins) => Node { name: name.into(), ..self.coins.node(coins) },
+            Offered::Furni(group) => self.inventory.thumb_node(&Thumb {
+                name,
+                slot,
+                count: Some(group_count(group)),
+                selected: false,
+                recyclable: false,
+                unseen: false,
+                overlay: Overlay::of(group.category, &group.peek().data),
+            }),
+            Offered::Token(stack) => {
+                let face = TokenFace { free: stack.assets.len(), selected: false, unseen: false };
+                self.tokens.node(name, &slot, &stack.item, face, self.icons, self.catalogue)
+            }
+        }
+    }
+}
+
+pub fn update_grid(full: &mut Node, cells: &mut Cells, side: Side, party: &Party) {
     let Some(grid) = full.find_tag_mut(side.grid_tag()) else { return };
+    let mut offered = party.cells();
     for (i, cell) in grid.children.iter_mut().enumerate() {
         cell.children.clear();
-        let Some(group) = party.groups.get(i) else { continue };
-        let mut thumb = inventory.thumb_node(&Thumb { name: side.item(i), slot: side.slot(i), count: Some(group_count(group)), selected: false, recyclable: false, overlay: None });
+        let Some(offered) = offered.next() else { continue };
+        let mut thumb = cells.thumb(side, i, offered);
         thumb.resize(ITEM_SIZE, ITEM_SIZE);
         for child in &mut thumb.children {
             (child.rect.x, child.rect.y) = (0, 0);
@@ -181,15 +245,39 @@ fn highlight(full: &mut Node, info: Option<String>) {
     }
 }
 
-pub fn update_action_state(full: &mut Node, model: &TradingModel, texts: &Texts<impl Fn(&str) -> Option<String>>, warning_enabled: bool) {
+fn silver_fee(full: &mut Node, model: &TradingModel, texts: &Texts<impl Fn(&str) -> Option<String>>, silver: i32) {
+    let SilverFee { required, paid } = model.silver;
+    show(full, "silver_container", model.trades_tokens());
+    for (name, amount) in [("your_silver", paid.own), ("other_silver", paid.other)] {
+        if let Some(label) = full.find_mut(name) {
+            label.caption = amount.to_string();
+        }
+    }
+    let changeable = matches!(model.state(), TradeState::Ready | TradeState::Running);
+    enable(full.find_mut("silver_minus_button"), paid.own > 0 && changeable);
+    enable(full.find_mut("silver_plus_button"), model.silver.total() < required && paid.own < silver && changeable);
+    if model.trades_tokens()
+        && let Some(info) = full.find_mut("silver_fee_info_text")
+    {
+        info.caption = texts.key(if required <= 0 { FREE_FEE_NOTE } else { FEE_NOTE });
+    }
+}
+
+pub fn update_action_state(
+    full: &mut Node,
+    model: &TradingModel,
+    texts: &Texts<impl Fn(&str) -> Option<String>>,
+    warning_enabled: bool,
+    silver: i32,
+) {
     if warning_enabled {
         let credits = model.credit_furni_present().then(|| texts.key("inventory.trading.warning.credits"));
         highlight(full, credits);
     }
-    show(full, "silver_container", false);
+    silver_fee(full, model, texts, silver);
     if warning_enabled {
-        offer_info(full, texts, Side::Own, model.own.num_items, model.own.num_credits);
-        offer_info(full, texts, Side::Other, model.other.num_items, model.other.num_credits);
+        offer_info(full, texts, Side::Own, model.own.total_items(), model.own.num_credits);
+        offer_info(full, texts, Side::Other, model.other.total_items(), model.other.num_credits);
     }
     let help = |full: &mut Node, key: &str| text(full, "help_text", texts.get(key));
     let caption = |full: &mut Node, caption: String| {
@@ -230,11 +318,17 @@ pub fn update_action_state(full: &mut Node, model: &TradingModel, texts: &Texts<
         }
         TradeState::Cancelled => {}
     }
-    enable(full.find_mut("button_cancel"), true);
+    enable(full.find_mut("button_cancel"), !model.confirming_tokens());
 }
 
-pub fn update_user_interface(full: &mut Node, model: &TradingModel, texts: &Texts<impl Fn(&str) -> Option<String>>, warning_enabled: bool) {
-    update_action_state(full, model, texts, warning_enabled);
+pub fn update_user_interface(
+    full: &mut Node,
+    model: &TradingModel,
+    texts: &Texts<impl Fn(&str) -> Option<String>>,
+    warning_enabled: bool,
+    silver: i32,
+) {
+    update_action_state(full, model, texts, warning_enabled, silver);
     if let Some(n) = full.find_tag_mut("OTHER_USER_NAME") {
         n.caption = model.other.name.clone();
     }

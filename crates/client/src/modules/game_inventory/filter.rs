@@ -317,14 +317,15 @@ impl FurniFilter {
 
     pub fn compare(&self, a: &Group, b: &Group) -> Ordering {
         let names = locale_cmp(&a.name, &b.name);
-        match SORTS.get(self.sort).map_or("classic", |s| s.0) {
+        let order = match SORTS.get(self.sort).map_or("classic", |s| s.0) {
             "newest" => b.creation.cmp(&a.creation),
             "oldest" => a.creation.cmp(&b.creation),
             "most_owned" => b.items.len().cmp(&a.items.len()).then(names),
             "least_owned" => a.items.len().cmp(&b.items.len()).then(names),
             "name_za" => names.reverse(),
             _ => names,
-        }
+        };
+        b.unseen.cmp(&a.unseen).then(order)
     }
 
     pub fn sorted(&self) -> bool {
@@ -361,7 +362,7 @@ mod tests {
             flat_id: -1,
             extra: 0,
         };
-        Group { type_id: 1, wall, category, items: vec![item; count], name: name.into(), description: String::new(), creation }
+        Group { type_id: 1, wall, category, items: vec![item; count], name: name.into(), description: String::new(), creation, unseen: false }
     }
 
     #[test]

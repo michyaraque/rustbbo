@@ -1,0 +1,59 @@
+<div theme="classic" id="limitedItemWidget" class="absolute" params="use_parent_graphic_context">
+  <img id="plaque" src="unique_item_large_background_wide" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <span id="items_left" class="skin-3 regular text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${unique.items.left}</span>
+  <span id="items_left_count" class="skin-3 weight-bold regular" params="use_parent_graphic_context" antialias_type="advanced" auto_size="right" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">1234</span>
+  <span id="items_total" class="skin-3 regular text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${unique.items.number.sold}</span>
+  <span id="items_total_count" class="skin-3 regular text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="right" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">9999</span>
+  <img id="unique_item_sold_out_bitmap" src="unique_item_sold_out_label" params="use_parent_graphic_context" hidden/>
+</div>
+
+<style>
+.text {
+  font-family: Ubuntu;
+}
+
+#limitedItemWidget {
+  width: 200px;
+  height: 40px;
+}
+
+#plaque {
+  width: 170px;
+  height: 29px;
+}
+
+#items_left {
+  left: 40px;
+  top: 2px;
+  width: 44px;
+  height: 14px;
+}
+
+#items_left_count {
+  left: 108px;
+  width: 35px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#items_total {
+  left: 40px;
+  top: 15px;
+  width: 58px;
+  height: 14px;
+}
+
+#items_total_count {
+  left: 120px;
+  top: 15px;
+  width: 23px;
+  height: 14px;
+}
+
+#unique_item_sold_out_bitmap {
+  top: 1px;
+  width: 40px;
+  height: 36px;
+}
+</style>

@@ -1,3 +1,6 @@
+use ui::layout::Node;
+use ui::skin::Rect;
+
 use super::{CatalogView, set_var};
 
 pub const INSCRIPTION: &str = "input_text";
@@ -54,6 +57,22 @@ impl CatalogView {
             }
         }
         self.window.arrange();
+    }
+
+    pub fn set_colour_pairs(&mut self, colours: &[(u32, u32)], selected: Option<usize>, cells: Cells) {
+        let primary: Vec<u32> = colours.iter().map(|(primary, _)| *primary).collect();
+        self.set_colour_cells(&primary, selected, cells);
+        let Some(grid) = self.window.root.find_mut(COLOUR_GRID) else { return };
+        for (index, (primary, secondary)) in colours.iter().enumerate().filter(|(_, (primary, secondary))| primary != secondary) {
+            let Some(cell) = grid.find_mut(&format!("colour_{index}")) else { continue };
+            let Some(at) = cell.children.iter().position(|child| &*child.name == "color") else { continue };
+            let mut half = Node { color: Some(*secondary), name: "".into(), ..cell.children[at].clone() };
+            let (rect, left) = (half.rect, half.rect.w / 2);
+            (half.rect.x, half.rect.y) = (-left, 0);
+            let right = Rect::new(rect.x + left, rect.y, rect.w - left, rect.h);
+            cell.children.insert(at + 1, Node { rect: right, params: half.params, children: vec![half], ..Node::default() });
+            cell.children[at].color = Some(*primary);
+        }
     }
 
     pub fn set_models(&mut self, many: bool) {

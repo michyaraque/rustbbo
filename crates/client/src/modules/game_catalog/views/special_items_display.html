@@ -1,0 +1,362 @@
+<ui-window theme="classic" id="main" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${special_items.title}" margin_bottom="0" margin_left="0" margin_right="0" margin_top="33">
+  <div id="background_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <ui-background id="bg1" class="skin-3 background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-background id="bg2" class="skin-3 background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+    <ui-background id="bg3" class="skin-3 background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+  </div>
+  <div id="header" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <ui-border class="skin-2 border1" params="use_parent_graphic_context">
+      <ui-scrollable-itemlist-vertical class="skin-100 scrollable-itemlist-vertical1" params="use_parent_graphic_context">
+        <span id="set_title" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${special_items.wf15.header.title}</span>
+        <span id="set_desc" class="skin-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${special_items.wf15.header.desc}</span>
+      </ui-scrollable-itemlist-vertical>
+    </ui-border>
+  </div>
+  <div id="center" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+    <div id="item_viewer" class="skin-3" params="use_parent_graphic_context">
+      <img id="platform_img" src="special_items_item_platform" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <img id="spotlight_base_img" src="special_items_spotlight2" class="skin-3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="1.5" zoom_y="1.5"/>
+      <div id="item_rotation" class="skin-3" params="use_parent_graphic_context">
+        <ui-widget id="product_display_template" class="skin-3" params="use_parent_graphic_context 0x100" pivot_point="bottom center" widget_type="product_image"/>
+      </div>
+      <img id="spotlight_img" src="special_items_spotlight1" class="skin-3" tags="BLEND_ADD" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false" zoom_x="1.5" zoom_y="1.5"/>
+    </div>
+    <ui-region id="previous_button" class="skin-3 dynamic-brightness-and-shadow-under-gentle">
+      <img src="icons_back" class="skin-3 static-bitmap1" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region id="next_button" class="skin-3 dynamic-brightness-and-shadow-under-gentle">
+      <img src="icons_forward" class="skin-3 static-bitmap2" tags="#icon" params="use_parent_graphic_context" etching_color="0x48000000" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <div id="page_container" class="skin-3" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal id="page_list" class="skin-3" params="relative_horizontal_scale_center resize_to_accommodate_children on_resize_align_center use_parent_graphic_context" spacing="7">
+        <ui-region name="page_template" class="skin-3 region1" params="input_event_processor use_parent_graphic_context">
+          <img name="page_image" src="progress_disk_etched_on" class="skin-3 static-bitmap3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region name="page_template" class="skin-3 region2" params="input_event_processor use_parent_graphic_context">
+          <img name="page_image" src="progress_disk_etched_off" class="skin-3 static-bitmap4" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+        <ui-region name="page_template" class="skin-3 region3" params="input_event_processor use_parent_graphic_context">
+          <img name="page_image" src="progress_disk_etched_off" class="skin-3 static-bitmap5" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+        </ui-region>
+      </ui-itemlist-horizontal>
+    </div>
+  </div>
+  <div id="claim_spacer" class="skin-3" params="use_parent_graphic_context reflect_vertical_resize_to_parent"/>
+  <ui-border id="claim_container" class="skin-2" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" hidden>
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" spacing="10">
+      <span id="claim_txt" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${special_items.claim_info}</span>
+      <button id="claim_btn" class="skin-4" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${special_items.claim}</button>
+    </ui-itemlist-horizontal>
+  </ui-border>
+  <div id="bottom" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move">
+    <ui-border id="bottomborder_1" class="skin-2" params="use_parent_graphic_context"/>
+    <ui-border id="bottomborder_2" class="skin-2" params="use_parent_graphic_context" hidden/>
+    <ui-border id="bottomborder_3" class="skin-2" params="use_parent_graphic_context"/>
+    <ui-border class="skin-2 border2" params="use_parent_graphic_context">
+      <ui-scrollable-itemlist-vertical id="item_scroll_area" class="skin-100" params="use_parent_graphic_context" spacing="10">
+        <span id="item_title" class="skin-3 weight-bold wrap text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${special_items.wf15.body.wf15_act.title}</span>
+        <span id="item_desc" class="skin-3 wrap text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${special_items.wf15.body.wf15_act.desc}</span>
+      </ui-scrollable-itemlist-vertical>
+      <img id="temp" src="bottom_bar_wired_menu" class="skin-3" params="use_parent_graphic_context on_resize_align_right" hidden fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      <ui-widget id="product_icon" class="skin-3" params="use_parent_graphic_context bound_to_parent_rect" widget_type="product_icon"/>
+    </ui-border>
+  </div>
+</ui-window>
+
+<style>
+.background {
+  background-color: #bfbfbfff;
+}
+
+.text {
+  color: #ffffff;
+}
+
+#main {
+  left: 107px;
+  top: 69px;
+  width: 420px;
+  height: 495px;
+  --color: #2a2a2aff;
+}
+
+#background_container {
+  width: 420px;
+  height: 462px;
+}
+
+#bg1 {
+  left: 3px;
+  width: 414px;
+  height: 455px;
+}
+
+#bg2 {
+  left: 4px;
+  top: 455px;
+  width: 412px;
+  height: 2px;
+}
+
+#bg3 {
+  left: 6px;
+  top: 457px;
+  width: 408px;
+  height: 1px;
+}
+
+#header {
+  width: 420px;
+  height: 107px;
+}
+
+.border1 {
+  left: 13px;
+  top: 13px;
+  width: 394px;
+  height: 94px;
+  --color: #d9d9d900;
+}
+
+.scrollable-itemlist-vertical1 {
+  left: 7px;
+  top: 7px;
+  width: 380px;
+  height: 80px;
+}
+
+#set_title {
+  left: 7px;
+  width: 365px;
+  height: 17px;
+  max-width: 365px;
+}
+
+#set_desc {
+  left: 7px;
+  top: 17px;
+  width: 365px;
+  height: 57px;
+  max-width: 365px;
+}
+
+#center {
+  top: 107px;
+  width: 420px;
+  height: 220px;
+}
+
+#item_viewer {
+  left: 40px;
+  width: 340px;
+  height: 197px;
+}
+
+#platform_img {
+  left: 8px;
+  top: 41px;
+  width: 323px;
+  height: 155px;
+}
+
+#spotlight_base_img {
+  left: 124px;
+  top: 118px;
+  width: 91px;
+  height: 51px;
+}
+
+#item_rotation {
+  width: 340px;
+  height: 197px;
+}
+
+#product_display_template {
+  left: 70px;
+  top: -36px;
+  width: 200px;
+  height: 200px;
+}
+
+#spotlight_img {
+  left: 124px;
+  top: -100px;
+  width: 91px;
+  height: 271px;
+}
+
+#previous_button {
+  left: 8px;
+  top: 97px;
+  width: 33px;
+  height: 38px;
+}
+
+.static-bitmap1 {
+  top: 4px;
+  width: 33px;
+  height: 34px;
+}
+
+#next_button {
+  left: 379px;
+  top: 97px;
+  width: 33px;
+  height: 38px;
+}
+
+.static-bitmap2 {
+  top: 4px;
+  width: 33px;
+  height: 34px;
+}
+
+#page_container {
+  left: 39px;
+  top: 207px;
+  width: 342px;
+  height: 11px;
+}
+
+#page_list {
+  left: 149px;
+  width: 44px;
+  height: 11px;
+}
+
+.region1 {
+  width: 10px;
+  height: 11px;
+}
+
+.static-bitmap3 {
+  width: 10px;
+  height: 11px;
+}
+
+.region2 {
+  left: 17px;
+  width: 10px;
+  height: 11px;
+}
+
+.static-bitmap4 {
+  width: 10px;
+  height: 11px;
+}
+
+.region3 {
+  left: 34px;
+  width: 10px;
+  height: 11px;
+}
+
+.static-bitmap5 {
+  width: 10px;
+  height: 11px;
+}
+
+#claim_spacer {
+  width: 30px;
+  height: 0;
+}
+
+#claim_container {
+  left: 55px;
+  top: 115px;
+  width: 310px;
+  height: 40px;
+  opacity: 0.8;
+}
+
+.itemlist-horizontal1 {
+  left: 16px;
+  top: 5px;
+  width: 277px;
+  height: 30px;
+}
+
+#claim_txt {
+  top: 6px;
+  width: 212px;
+  height: 17px;
+}
+
+#claim_btn {
+  left: 222px;
+  width: 55px;
+  height: 30px;
+}
+
+#bottom {
+  top: 327px;
+  width: 420px;
+  height: 135px;
+}
+
+#bottomborder_1 {
+  left: 13px;
+  top: 16px;
+  width: 394px;
+  height: 110px;
+  --color: #00000000;
+}
+
+#bottomborder_2 {
+  left: 13px;
+  top: 15px;
+  width: 394px;
+  height: 110px;
+  --color: #14141400;
+}
+
+#bottomborder_3 {
+  left: 13px;
+  top: 10px;
+  width: 394px;
+  height: 110px;
+  --color: #5a5a5a00;
+}
+
+.border2 {
+  left: 13px;
+  top: 9px;
+  width: 394px;
+  height: 110px;
+  --color: #26262600;
+}
+
+#item_scroll_area {
+  left: 10px;
+  top: 7px;
+  width: 374px;
+  height: 97px;
+}
+
+#item_title {
+  width: 300px;
+  height: 17px;
+  max-width: 300px;
+}
+
+#item_desc {
+  top: 27px;
+  width: 300px;
+  height: 57px;
+  max-width: 300px;
+}
+
+#temp {
+  left: 330px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+}
+
+#product_icon {
+  left: 330px;
+  top: 9px;
+  width: 40px;
+  height: 40px;
+}
+</style>

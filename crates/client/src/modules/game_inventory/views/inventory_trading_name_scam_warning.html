@@ -1,0 +1,140 @@
+<ui-window theme="classic" id="inventory_trading_name_scam_warning_frame" class="absolute skin-3" params="input_event_processor mouse_dragging_target" title="${inventory.trading.namescam.title}">
+  <ui-itemlist-vertical id="content_list" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech reflect_vertical_resize_to_parent" resize_on_item_update="true" spacing="8">
+    <span id="warning_text" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${inventory.trading.namescam.warning}</span>
+    <ui-border id="trader_section" class="skin-4" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <ui-widget id="trader_avatar" params="use_parent_graphic_context" avatar_image:only_head="true" widget_type="avatar_image"/>
+      <span id="trader_label" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.trading.namescam.trader}</span>
+      <span id="trader_name_text" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Habbo</span>
+      <button id="open_profile_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children on_resize_align_right">${inventory.trading.namescam.open_profile}</button>
+    </ui-border>
+    <div id="room_matches_section" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <span id="room_matches_header" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.trading.namescam.similar_in_room}</span>
+      <span id="room_matches_text" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">User 1</span>
+    </div>
+    <div id="friend_matches_section" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+      <span id="friend_matches_header" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.trading.namescam.similar_in_friends}</span>
+      <span id="friend_matches_text" class="skin-3 wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Friend 1</span>
+    </div>
+    <ui-itemlist-horizontal id="button_container" class="skin-3" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="7">
+      <button id="close_button" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.trading.namescam.close}</button>
+      <span id="close_countdown_text" class="skin-3 text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">3s</span>
+    </ui-itemlist-horizontal>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.text {
+  color: #555555;
+}
+
+#inventory_trading_name_scam_warning_frame {
+  left: 14px;
+  top: 12px;
+  width: 356px;
+  height: 333px;
+  min-width: 356px;
+  max-width: 356px;
+  --color: #d43d59ff;
+}
+
+#content_list {
+  left: 10px;
+  top: 8px;
+  width: 330px;
+  height: 280px;
+}
+
+#warning_text {
+  width: 330px;
+  height: 44px;
+}
+
+#trader_section {
+  top: 52px;
+  width: 330px;
+  height: 58px;
+  --color: #f1f1f100;
+}
+
+#trader_avatar {
+  left: -10px;
+  top: -24px;
+  width: 90px;
+  height: 130px;
+}
+
+#trader_label {
+  left: 63px;
+  top: 11px;
+  width: 72px;
+  height: 17px;
+}
+
+#trader_name_text {
+  left: 63px;
+  top: 29px;
+  width: 44px;
+  height: 18px;
+  font-size: 13px;
+}
+
+#open_profile_button {
+  left: 224px;
+  top: 16px;
+  width: 90px;
+  height: 26px;
+}
+
+#room_matches_section {
+  top: 118px;
+  width: 330px;
+  height: 58px;
+}
+
+#room_matches_header {
+  width: 138px;
+  height: 17px;
+}
+
+#room_matches_text {
+  top: 20px;
+  width: 330px;
+  height: 38px;
+}
+
+#friend_matches_section {
+  top: 184px;
+  width: 330px;
+  height: 58px;
+}
+
+#friend_matches_header {
+  width: 172px;
+  height: 17px;
+}
+
+#friend_matches_text {
+  top: 20px;
+  width: 330px;
+  height: 38px;
+}
+
+#button_container {
+  left: 129px;
+  top: 250px;
+  width: 73px;
+  height: 30px;
+}
+
+#close_button {
+  width: 50px;
+  height: 26px;
+}
+
+#close_countdown_text {
+  left: 57px;
+  top: 4px;
+  width: 16px;
+  height: 17px;
+}
+</style>

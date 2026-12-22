@@ -52,13 +52,13 @@ impl CatalogIndex {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct LimitedEdition {
     pub series_size: i32,
     pub items_left: i32,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CatalogProduct {
     pub kind: String,
     pub class_id: i32,
@@ -91,7 +91,7 @@ impl CatalogProduct {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CatalogOffer {
     pub id: i32,
     pub localization: String,

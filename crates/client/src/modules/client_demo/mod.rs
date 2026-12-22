@@ -7,6 +7,7 @@ mod camera;
 mod campaigns;
 mod catalog;
 mod catalog_cases;
+mod catalog_widgets;
 mod chests;
 mod cinematics;
 mod clothing;
@@ -59,6 +60,7 @@ mod stock;
 mod talents;
 #[cfg(test)]
 mod tests;
+mod token_trading;
 mod trading;
 mod thumbnails;
 mod variable_fx;

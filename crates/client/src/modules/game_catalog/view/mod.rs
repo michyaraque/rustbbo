@@ -8,11 +8,13 @@ mod trophy;
 pub use self::builder::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
 pub use self::bundle::{BundleView, QUANTITY_INPUT};
 pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
-pub use self::page::TROPHY_WIDGET;
+pub use self::page::{PriceEdge, TROPHY_WIDGET};
 pub use self::songs::SONG_WIDGET;
 pub use self::trophy::{Cells, INSCRIPTION, TEASER};
 
 use self::page::assemble_page;
+
+use std::sync::Arc;
 
 use proto::messages::LimitedEdition;
 use ui::layout::Node;
@@ -24,6 +26,7 @@ use super::spaces::GROUPS;
 use super::tree::{Row, RowStyle};
 use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
+use crate::imaging::item_overlay::Overlays;
 
 const NORMAL_FRAME: u32 = 0x418DB0;
 const NORMAL_HEADER_BORDER: u32 = 0x376275;
@@ -145,10 +148,6 @@ pub fn bundle_slot(index: usize) -> String {
     format!("{BUNDLE_SLOT}{index}")
 }
 
-pub fn number_slot(index: usize) -> String {
-    format!("offer_number_{index}")
-}
-
 pub fn offer_slot_cell(index: usize) -> String {
     format!("offer_{index}")
 }
@@ -232,7 +231,7 @@ struct Templates {
     badge: Node,
     pages: Vec<(&'static str, Node)>,
     colour_cell: Node,
-    limited: Node,
+    overlays: Arc<Overlays>,
 }
 
 pub struct CatalogView {
@@ -249,7 +248,7 @@ fn set_var(node: &mut Node, key: &str, value: &str) {
 }
 
 impl CatalogView {
-    pub fn new(layouts: &CatalogLayouts, limited: &Node, builder: bool) -> Option<Self> {
+    pub fn new(layouts: &CatalogLayouts, overlays: Arc<Overlays>, builder: bool) -> Option<Self> {
         let mut root = if builder { layouts.builder_window.root.clone() } else { layouts.window.root.clone() };
         let (kept, dropped) = if builder { ("builders_club", "normal") } else { ("normal", "builders_club") };
         let top = root.take(&format!("{kept}_topitem_template"))?;
@@ -289,7 +288,7 @@ impl CatalogView {
             tab,
             page: assemble_page(layouts, layouts.page.root.clone(), builder),
             colour_cell: layouts.colour_cell.root.clone(),
-            limited: limited.clone(),
+            overlays,
             pages: layouts.pages.iter().map(|(code, l)| (*code, assemble_page(layouts, l.root.clone(), builder))).collect(),
             front,
             featured,

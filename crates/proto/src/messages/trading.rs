@@ -118,7 +118,8 @@ impl TradeItem {
 
     pub fn write(&self, w: &mut Writer) {
         w.int(self.id).str(if self.wall { WALL_ITEM } else { FLOOR_ITEM }).int(self.ref_id).int(self.type_id).int(self.category);
-        w.bool(self.groupable).int(0).str(&self.data.state);
+        w.bool(self.groupable);
+        self.data.write(w);
         w.int(self.created.0).int(self.created.1).int(self.created.2);
         if !self.wall {
             w.int(self.extra);

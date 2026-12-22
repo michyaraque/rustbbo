@@ -1,6 +1,7 @@
-use proto::messages::{StuffData, TradeOpenFailed, TradingClose, TradingItemList};
+use proto::messages::{NftAsset, StuffData, TradeNftAssets, TradeOpenFailed, TradeSilver, TradingClose, TradingItemList};
 
 use super::offer::{TradeGroup, item_group_key};
+use super::tokens::{TokenStack, stack};
 
 pub const MAX_ITEMS_TO_TRADE: usize = 9;
 pub const MAX_ITEMS_IN_TRADE: usize = 1500;
@@ -24,6 +25,9 @@ pub enum Request {
     AddItem(i32),
     AddItems(Vec<i32>),
     RemoveItem(i32),
+    AddTokens(Vec<i64>),
+    RemoveToken(i64),
+    Silver { raise: bool },
     Accept,
     Unaccept,
     ConfirmAccept,
@@ -47,6 +51,7 @@ pub enum Output {
     Alert(TradeAlert),
     OwnNotification(&'static str),
     OtherNotification(&'static str),
+    Notice(&'static str),
     SubViewClosed,
 }
 
@@ -60,11 +65,21 @@ pub struct InvalidTransition {
 pub struct Party {
     pub id: i32,
     pub name: String,
+    pub coins: Option<i32>,
     pub groups: Vec<TradeGroup>,
+    pub tokens: Vec<TokenStack>,
     pub num_items: i32,
+    pub num_tokens: i32,
     pub num_credits: i32,
     pub accepts: bool,
     pub can_trade: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Offered<'a> {
+    Coins(i32),
+    Furni(&'a TradeGroup),
+    Token(&'a TokenStack),
 }
 
 impl Party {
@@ -73,7 +88,22 @@ impl Party {
     }
 
     pub fn has_offer(&self) -> bool {
-        !self.groups.is_empty()
+        self.cells().next().is_some()
+    }
+
+    pub fn cells(&self) -> impl Iterator<Item = Offered<'_>> {
+        let coins = self.coins.map(Offered::Coins).into_iter();
+        coins.chain(self.groups.iter().map(Offered::Furni)).chain(self.tokens.iter().map(Offered::Token))
+    }
+
+    pub fn total_items(&self) -> i32 {
+        self.num_items + self.num_tokens
+    }
+
+    fn set_tokens(&mut self, assets: Vec<NftAsset>) {
+        self.num_tokens = assets.len() as i32;
+        self.tokens = stack(assets);
+        self.accepts = false;
     }
 }
 
@@ -92,11 +122,28 @@ pub struct OfferedKind<'a> {
     pub data: &'a StuffData,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct SilverFee {
+    pub required: i32,
+    pub paid: TradeSilver,
+}
+
+impl SilverFee {
+    pub fn total(self) -> i32 {
+        self.paid.own + self.paid.other
+    }
+
+    pub fn reached(self) -> bool {
+        self.total() >= self.required
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct TradingModel {
     state: TradeState,
     pub own: Party,
     pub other: Party,
+    pub silver: SilverFee,
     countdown: Option<Countdown>,
     counter: u32,
     pub minimized: bool,
@@ -124,9 +171,35 @@ impl TradingModel {
         self.out.push(Output::Send(request));
     }
 
+    pub fn trades_tokens(&self) -> bool {
+        self.silver.required > 0 || !self.own.tokens.is_empty() || !self.other.tokens.is_empty()
+    }
+
+    pub fn confirming_tokens(&self) -> bool {
+        self.trades_tokens() && self.state == TradeState::Confirmed
+    }
+
+    pub fn update_tokens(&mut self, assets: TradeNftAssets) {
+        self.own.set_tokens(assets.own);
+        self.other.set_tokens(assets.other);
+    }
+
+    pub fn change_silver(&mut self, raise: bool) {
+        self.send(Request::Silver { raise });
+    }
+
+    pub fn inventory_closing(&mut self) -> Result<(), InvalidTransition> {
+        if self.confirming_tokens() {
+            self.out.push(Output::Notice(MINIMIZED_NOTICE));
+            return Ok(());
+        }
+        self.close()
+    }
+
     pub fn start(&mut self, own: (i32, String, bool), other: (i32, String, bool)) -> Result<(), InvalidTransition> {
         self.own = Party::start(own.0, own.1, own.2);
         self.other = Party::start(other.0, other.1, other.2);
+        self.silver = SilverFee::default();
         self.set_state(TradeState::Running)?;
         if !self.own.can_trade && !self.other.can_trade {
             self.out.push(Output::OwnNotification(""));
@@ -212,8 +285,15 @@ impl TradingModel {
         Ok(changed)
     }
 
-    pub fn update_items(&mut self, list: TradingItemList, populate: impl Fn(&[proto::messages::TradeItem]) -> Vec<TradeGroup>) {
-        let (own, other) = if list.first.user_id == self.own.id { (list.first, list.second) } else { (list.second, list.first) };
+    pub fn update_items(
+        &mut self,
+        list: TradingItemList,
+        coins: Option<i32>,
+        populate: impl Fn(&[proto::messages::TradeItem]) -> Vec<TradeGroup>,
+    ) {
+        let own_first = list.first.user_id == self.own.id;
+        (self.own.coins, self.other.coins) = if own_first { (None, coins) } else { (coins, None) };
+        let (own, other) = if own_first { (list.first, list.second) } else { (list.second, list.first) };
         self.own.groups = populate(&own.items);
         self.own.num_items = own.num_items;
         self.own.num_credits = own.num_credits;
@@ -237,6 +317,9 @@ impl TradingModel {
     }
 
     pub fn completed(&mut self) -> Result<(), InvalidTransition> {
+        if self.confirming_tokens() {
+            self.out.push(Output::Notice(DONE_NOTICE));
+        }
         self.set_state(TradeState::Completed)
     }
 
@@ -275,11 +358,15 @@ impl TradingModel {
         self.own.groups.iter().flat_map(|g| g.items.iter().map(|i| i.ref_id))
     }
 
+    pub fn own_assets(&self) -> impl Iterator<Item = i64> + '_ {
+        self.own.tokens.iter().flat_map(|stack| stack.assets.iter().copied())
+    }
+
     pub fn can_add_item(&self, kind: &OfferedKind) -> bool {
         if self.own.accepts {
             return false;
         }
-        if self.own.groups.len() < MAX_ITEMS_TO_TRADE {
+        if self.own.groups.len() + usize::from(self.own.coins.is_some()) < MAX_ITEMS_TO_TRADE {
             return true;
         }
         let key = item_group_key(kind.wall, kind.type_id, kind.category, kind.data);
@@ -315,13 +402,24 @@ impl TradingModel {
         if self.own.accepts {
             return;
         }
-        if let Some(id) = self.own.groups.get(index).map(|g| g.peek().id) {
-            self.send(Request::RemoveItem(id));
+        let request = match self.own.cells().nth(index) {
+            Some(Offered::Furni(group)) => Some(Request::RemoveItem(group.peek().id)),
+            Some(Offered::Token(stack)) => stack.assets.first().map(|asset| Request::RemoveToken(*asset)),
+            Some(Offered::Coins(_)) | None => None,
+        };
+        if let Some(request) = request {
+            self.send(request);
         }
     }
 
+    pub fn offer_tokens(&mut self, assets: Vec<i64>) {
+        self.send(Request::AddTokens(assets));
+    }
+
     pub fn request_cancel(&mut self) {
-        self.send(Request::Close);
+        if !self.confirming_tokens() {
+            self.send(Request::Close);
+        }
     }
 
     pub fn press_accept(&mut self) -> Result<(), InvalidTransition> {
@@ -350,7 +448,7 @@ impl TradingModel {
     }
 
     pub fn can_accept(&self) -> bool {
-        self.other.has_offer() || self.own.has_offer()
+        (self.other.has_offer() || self.own.has_offer()) && self.silver.reached()
     }
 
     pub fn credit_furni_present(&self) -> bool {
@@ -358,6 +456,8 @@ impl TradingModel {
     }
 }
 
+const MINIMIZED_NOTICE: &str = "tradingdialog.minimize_web3";
+const DONE_NOTICE: &str = "tradingdialog.done_messsage";
 pub const OWN_DISABLED: &str = "${inventory.trading.warning.own_account_disabled}";
 pub const OTHERS_DISABLED: &str = "${inventory.trading.warning.others_account_disabled}";
 

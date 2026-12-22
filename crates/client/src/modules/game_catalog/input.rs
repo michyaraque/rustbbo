@@ -17,6 +17,8 @@ use super::mode::CatalogType;
 use crate::imaging::furni_image::item_class;
 use crate::session::activity_points::CurrencyIcons;
 use crate::session::club::open_center;
+use crate::session::wallet::Shortage;
+use super::search::SEARCH_PAGE;
 
 const GIFT_BUTTON: &str = "catalog.purchase_confirmation.gift";
 const GIFT_TITLE: &str = "catalog.purchase_confirmation.gift.title";
@@ -31,6 +33,39 @@ fn turn_into_gifting(gamedata: &Gamedata, confirmation: &mut Confirmation) {
 
 impl Catalog {
     pub(super) fn buy(&mut self, ctx: &mut Ctx, gift: bool) {
+        if !self.buy_pet(ctx, gift) {
+            self.confirm(ctx, gift);
+        }
+    }
+
+    fn affordable(&self, ctx: &mut Ctx, price: Price) -> bool {
+        let shortage = if price.credits > ctx.state.wallet.credits {
+            Some(Shortage::Credits)
+        } else if price.points > 0 && price.points > ctx.state.wallet.points(price.points_type) {
+            Some(Shortage::Points(price.points_type))
+        } else {
+            None
+        };
+        let alert = shortage.and_then(|shortage| Some(shortage.alert(&ctx.state.boot.as_ref()?.gamedata)));
+        match alert {
+            Some(alert) => {
+                ctx.emit(alert);
+                false
+            }
+            None => true,
+        }
+    }
+
+    fn selling_page(&self, page_id: i32, offer_id: i32) -> i32 {
+        if page_id != SEARCH_PAGE {
+            return page_id;
+        }
+        let Some(nav) = self.navigation.as_ref() else { return page_id };
+        let path = nav.find(|node| node.visible && node.offer_ids.contains(&offer_id));
+        path.and_then(|path| nav.node(&path)).map_or(page_id, |node| node.page_id)
+    }
+
+    pub(super) fn confirm(&mut self, ctx: &mut Ctx, gift: bool) {
         let (Some(page), Some(index), Some(boot)) = (self.page.as_ref(), self.selected, ctx.state.boot.clone()) else { return };
         let Some(offer) = page.offers.get(index) else { return };
         if offer.club_level > ctx.state.me.as_ref().map_or(0, |m| m.club_level) {
@@ -39,6 +74,9 @@ impl Catalog {
         }
         if let Some(problem) = self.room_ads.missing(offer.id) {
             ctx.emit(alert(AlertKind::Alert, "${roomad.error.title}", problem));
+            return;
+        }
+        if !self.affordable(ctx, Price::of(offer).times(self.quantity())) {
             return;
         }
         let furni = furni_of(&boot.gamedata, offer);
@@ -51,10 +89,10 @@ impl Catalog {
         let picture = match product_image(&offer.localization) {
             Some(image) => Picture::Asset(format!("{}{image}.gif", catalogue_url(&boot.gamedata))),
             None if furni.is_some() => Picture::Empty,
-            None => pictures.preview(offer, Stance::Waving),
+            None => self.pet_picture().unwrap_or_else(|| pictures.preview(offer, Stance::Waving)),
         };
         let purchase = Purchase {
-            page_id: page.page_id,
+            page_id: self.selling_page(page.page_id, offer.id),
             offer_id: offer.id,
             extra: self.extra.clone(),
             quantity: self.quantity(),
@@ -186,6 +224,10 @@ impl Catalog {
                 return;
             }
         }
+        if self.click_guild_popup(ctx, x, y) || self.click_breed_popup(ctx, x, y) || self.click_widgets(ctx, x, y) {
+            self.dirty = true;
+            return;
+        }
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if self.room_ads.click_popup(ctx, &mut view.window, x, y) {
             self.dirty = true;
@@ -233,7 +275,7 @@ impl Catalog {
                 let page = self.rows.get(i).map(|r| r.path.clone()).and_then(|path| self.navigation.as_mut()?.activate(&path));
                 self.navigate(ctx, page);
             }
-            Some(Click::Buy) => self.buy(ctx, false),
+            Some(Click::Buy) if self.can_buy() => self.buy(ctx, false),
             Some(Click::Gift) if view.window.root.find("gift_button").is_some_and(|b| b.state != State::Disabled) => {
                 gifting::log_event(ctx, "click", gifting::BUY_AS_GIFT);
                 self.buy(ctx, true);
@@ -252,6 +294,7 @@ impl Catalog {
             }
             Some(Click::Inscription) => self.focus_inscription(ctx),
             Some(Click::Model(next)) => self.trophy_step(ctx, TrophyStep::Model(next)),
+            Some(Click::Colour(i)) if self.pick_pet_colour(ctx, i) => {}
             Some(Click::Colour(i)) if self.recolor.is_some() => self.pick_colour(i),
             Some(Click::Colour(i)) if self.shelf.groups_colours() => self.pick_group_colour(ctx, i),
             Some(Click::Colour(i)) => self.trophy_step(ctx, TrophyStep::Grade(i)),
@@ -271,7 +314,7 @@ impl Catalog {
             Some(Click::TryBuilder) => self.try_builder(ctx),
             Some(Click::BuilderBuy(i)) => self.builder_buy(ctx, i),
             Some(Click::Subscription(click)) => Self::click_subscription(ctx, click),
-            Some(Click::Gift | Click::Listen | Click::Offer(_) | Click::Featured(_)) | None => {}
+            Some(Click::Buy | Click::Gift | Click::Listen | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
@@ -286,6 +329,8 @@ impl Catalog {
         self.market.hover(x, y);
         self.club.hover(x, y);
         self.room_ads.hover(x, y);
+        self.hover_guild_popup(x, y);
+        self.hover_breed_popup(x, y);
         let Some(view) = self.view.as_mut().filter(|_| self.visible) else { return };
         if let Some((dx, dy)) = self.drag {
             view.window.origin = (x - dx, y - dy);

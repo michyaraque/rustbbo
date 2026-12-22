@@ -166,6 +166,7 @@ impl Inventory {
         }
         if self.wired.sub_view != wired {
             self.wired.sub_view = wired;
+            self.hide_tokens_from_furni(ctx, wired);
             let node = if wired { self.wired.node.clone() } else { None };
             if let Some(view) = self.view.as_mut() {
                 super::trading::frame::set_sub_view(&mut view.window, node);
@@ -179,9 +180,12 @@ impl Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let texts = Texts(|k: &str| boot.gamedata.texts.get(k));
         let seconds = self.wired.model.seconds_left(ctx.time() * 1000.0);
-        let (Some(node), Some(inventory)) = (self.wired.node.as_mut(), self.view.as_ref()) else { return };
-        super::trading::view::update_grid(node, inventory, Side::Own, &self.wired.model.own);
-        super::trading::view::update_grid(node, inventory, Side::Other, &self.wired.model.wired);
+        self.ensure_trade_thumbs(ctx);
+        let Some(mut filled) = self.wired.node.take() else { return };
+        let model = std::mem::take(&mut self.wired.model);
+        self.fill_trade_cells(ctx, &mut filled, &model.own, &model.wired);
+        self.wired.model = model;
+        let node = self.wired.node.insert(filled);
         view::update(node, &self.wired.model, &texts, seconds);
         let pristine = &boot.content.ui.inventory_trading[2].root;
         let mut measure = requirements::Measure { ui: &boot.content.ui, cache: &mut ctx.state.text };

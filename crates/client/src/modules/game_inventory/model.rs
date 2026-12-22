@@ -1,6 +1,8 @@
 use ahash::AHashMap;
 use assets::gamedata::FurniType;
-use proto::messages::{InventoryItem, StuffValues};
+use proto::messages::{InventoryItem, StuffData, StuffValues};
+
+use crate::imaging::item_overlay::Mark;
 
 const POSTIT: i32 = 5;
 const WALL_PAPER: i32 = 2;
@@ -15,24 +17,31 @@ const COINS_CHEST: i32 = 25;
 const ALWAYS_GROUPED: [i32; 3] = [MONSTERPLANT_SEED, FURNI_CHEST, COINS_CHEST];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum OverlayKind {
-    Limited,
-    FurniChest,
-    CoinsChest,
+pub enum Overlay {
+    Item(Mark),
+    FurniChest(i32),
+    CoinsChest(i32),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Overlay {
-    pub kind: OverlayKind,
-    pub number: i32,
+impl Overlay {
+    pub fn of(category: i32, data: &StuffData) -> Option<Self> {
+        if let Some(mark) = Mark::limited(data).or_else(|| Mark::rarity(data)) {
+            return Some(Self::Item(mark));
+        }
+        match category {
+            FURNI_CHEST => Some(Self::FurniChest(contents_count(data))),
+            COINS_CHEST => Some(Self::CoinsChest(contents_count(data))),
+            _ => None,
+        }
+    }
 }
 
-fn contents_count(item: &InventoryItem) -> i32 {
-    item.data.values.get("contents_count").and_then(|v| v.parse().ok()).unwrap_or(0)
+fn contents_count(data: &StuffData) -> i32 {
+    data.values.get("contents_count").and_then(|v| v.parse().ok()).unwrap_or(0)
 }
 
 fn blank_chest(item: &InventoryItem) -> bool {
-    contents_count(item) == 0 && item.data.chest_name.is_empty()
+    contents_count(&item.data) == 0 && item.data.chest_name.is_empty()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -52,6 +61,7 @@ pub struct Group {
     pub name: String,
     pub description: String,
     pub creation: usize,
+    pub unseen: bool,
 }
 
 impl Group {
@@ -106,16 +116,7 @@ impl Group {
     }
 
     pub fn overlay(&self) -> Option<Overlay> {
-        let data = &self.first().data;
-        if let Some((serial, _)) = data.unique_serial.filter(|(serial, _)| *serial > 0) {
-            return Some(Overlay { kind: OverlayKind::Limited, number: serial });
-        }
-        let kind = match self.category {
-            FURNI_CHEST => OverlayKind::FurniChest,
-            COINS_CHEST => OverlayKind::CoinsChest,
-            _ => return None,
-        };
-        Some(Overlay { kind, number: contents_count(self.first()) })
+        Overlay::of(self.category, &self.first().data)
     }
 }
 
@@ -173,6 +174,7 @@ pub fn group(items: &[InventoryItem]) -> Vec<Group> {
             name: String::new(),
             description: String::new(),
             creation: groups.len(),
+            unseen: false,
         });
     }
     groups
@@ -181,7 +183,6 @@ pub fn group(items: &[InventoryItem]) -> Vec<Group> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use proto::messages::StuffData;
 
     fn item(id: i32, type_id: i32, groupable: bool) -> InventoryItem {
         InventoryItem {
@@ -213,7 +214,7 @@ mod tests {
         };
         let groups = group(&[chest(1, "0", ""), chest(2, "0", ""), chest(3, "4", ""), chest(4, "0", "Prizes")]);
         assert_eq!(groups.iter().map(|g| g.items.len()).collect::<Vec<_>>(), [2, 1, 1]);
-        assert_eq!(groups[1].overlay(), Some(Overlay { kind: OverlayKind::FurniChest, number: 4 }));
+        assert_eq!(groups[1].overlay(), Some(Overlay::FurniChest(4)));
     }
 
     #[test]

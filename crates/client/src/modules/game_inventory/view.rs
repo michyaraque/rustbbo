@@ -1,6 +1,11 @@
-use super::model::{Overlay, OverlayKind};
+use super::collectibles::{COUNT_INPUT, OFFER_BUTTON};
+use super::model::Overlay;
 use super::pages::{PAGE_PREFIX, PAGES, Pages};
-use crate::imaging::item_overlay;
+use crate::imaging::item_overlay::{self, Mark, Overlays, Shine};
+use crate::session::rent::RentRequest;
+use std::sync::Arc;
+
+use proto::messages::StuffData;
 use ui::layout::Node;
 use ui::skin::{Rect, State};
 use ui::window::Window;
@@ -8,17 +13,20 @@ use ui::window::Window;
 const CONTENT: &str = "contentArea";
 const ALWAYS_SHOWN_TABS: [&str; 3] = ["furni", "pets", "badges"];
 const HIDDEN_TABS: [&str; 3] = ["furni_by_room", "collectibles", "rentables"];
+pub const TOKEN_PREFIX: &str = "token_";
 const CATEGORIES: [&str; 6] = ["furni", "furni_by_room", "collectibles", "pets", "bots", "badges"];
 pub const NEXT_ITEM: &str = "nextItemButton";
 pub const VIEW_ITEM: &str = "viewItemButton";
 pub const USE_BUTTON: &str = "use_btn";
+pub const EXTEND_RENT: &str = "extendrent_btn";
+pub const BUY_RENTED: &str = "buyrenteditem_btn";
 const HIDDEN: [&str; 11] = [
     "goto_room_btn",
     "offertotrade_cnt",
     "offertotrade_btn",
     USE_BUTTON,
-    "extendrent_btn",
-    "buyrenteditem_btn",
+    EXTEND_RENT,
+    BUY_RENTED,
     NEXT_ITEM,
     VIEW_ITEM,
     "rarity_item_overlay_widget",
@@ -36,6 +44,7 @@ const THUMB_HIDDEN: [&str; 8] = [
     "rent_state",
 ];
 pub const THUMB_NORMAL: u32 = 0xCCCCCC;
+pub const THUMB_UNSEEN: u32 = 0x9CCB65;
 pub const PREVIEW_SLOT: &str = "furni_preview";
 const THUMB_BLEND_NOT_AVAILABLE: f32 = 0.2;
 const FILTER_INPUT: &str = "filter";
@@ -56,23 +65,26 @@ pub struct Thumb {
     pub count: Option<i32>,
     pub selected: bool,
     pub recyclable: bool,
+    pub unseen: bool,
     pub overlay: Option<Overlay>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Category {
     Furni,
+    Collectibles,
     Pets,
     Bots,
     Badges,
 }
 
 impl Category {
-    pub const ALL: [Self; 4] = [Self::Furni, Self::Pets, Self::Bots, Self::Badges];
+    pub const ALL: [Self; 5] = [Self::Furni, Self::Collectibles, Self::Pets, Self::Bots, Self::Badges];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Furni => "furni",
+            Self::Collectibles => "collectibles",
             Self::Pets => "pets",
             Self::Bots => "bots",
             Self::Badges => "badges",
@@ -92,21 +104,24 @@ pub enum Menu {
     PetType,
     PetLocation,
     PetRarity,
+    TokenKind,
 }
 
 impl Menu {
-    const ALL: [Self; 6] = [Self::FurniMain, Self::FurniType, Self::FurniSort, Self::PetType, Self::PetLocation, Self::PetRarity];
+    const ALL: [Self; 7] =
+        [Self::FurniMain, Self::FurniType, Self::FurniSort, Self::PetType, Self::PetLocation, Self::PetRarity, Self::TokenKind];
 
     pub fn category(self) -> Category {
         match self {
             Self::FurniMain | Self::FurniType | Self::FurniSort => Category::Furni,
             Self::PetType | Self::PetLocation | Self::PetRarity => Category::Pets,
+            Self::TokenKind => Category::Collectibles,
         }
     }
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::FurniMain | Self::PetType => "filter.options",
+            Self::FurniMain | Self::PetType | Self::TokenKind => "filter.options",
             Self::FurniType => "placement.options",
             Self::FurniSort => "sort.options",
             Self::PetLocation => "filter.location",
@@ -128,8 +143,13 @@ pub enum Click {
     ClearFilter(Category),
     Place,
     Sell,
+    Rent(RentRequest),
     Select(usize),
     Page(usize),
+    Token(usize),
+    TokenPage(usize),
+    OfferTokens,
+    TokenCount,
     Preview,
     Badge(String),
     WearBadge,
@@ -178,6 +198,12 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, "placeinroom_btn") {
                 return Some(Click::Place);
             }
+            if has(path, EXTEND_RENT) {
+                return Some(Click::Rent(RentRequest::Extend));
+            }
+            if has(path, BUY_RENTED) {
+                return Some(Click::Rent(RentRequest::Buyout));
+            }
             if has(path, "sell_btn") {
                 return Some(Click::Sell);
             }
@@ -194,6 +220,18 @@ pub fn classify(path: &[String]) -> Option<Click> {
                 return Some(Click::Page(page));
             }
             path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
+        }
+        Category::Collectibles => {
+            if has(path, OFFER_BUTTON) {
+                return Some(Click::OfferTokens);
+            }
+            if has(path, COUNT_INPUT) {
+                return Some(Click::TokenCount);
+            }
+            if let Some(page) = path.iter().find_map(|p| p.strip_prefix(PAGE_PREFIX)?.parse().ok()) {
+                return Some(Click::TokenPage(page));
+            }
+            path.iter().find_map(|p| p.strip_prefix(TOKEN_PREFIX)?.parse().ok()).map(Click::Token)
         }
         Category::Pets => {
             if has(path, "place_button") {
@@ -235,24 +273,18 @@ pub fn icon_slot(index: usize) -> String {
     format!("icon_{index}")
 }
 
-pub fn number_slot(icon_slot: &str) -> String {
-    format!("{icon_slot}_number")
-}
-
-pub struct Overlays {
-    pub chest: Node,
-    pub limited: Node,
-}
-
 pub struct InventoryView {
     pub window: Window,
     pub(super) thumb: Node,
     page: Node,
-    overlays: Overlays,
+    chest: Node,
+    overlays: Arc<Overlays>,
+    shine: Shine,
+    subject: Option<PreviewSubject>,
 }
 
 impl InventoryView {
-    pub fn new(root: Node, mut thumb: Node, overlays: Overlays, bots: bool) -> Self {
+    pub fn new(root: Node, mut thumb: Node, chest: Node, overlays: Arc<Overlays>, bots: bool) -> Self {
         for name in THUMB_HIDDEN {
             if let Some(n) = thumb.find_mut(name) {
                 n.visible = false;
@@ -271,13 +303,13 @@ impl InventoryView {
             window.show(name, true);
         }
         window.show(Category::Bots.name(), bots);
-        for category in [Category::Furni, Category::Pets, Category::Bots] {
+        for category in [Category::Furni, Category::Collectibles, Category::Pets, Category::Bots] {
             if let Some(list) = window.node_at_mut(&[CONTENT, category.name(), PAGES]) {
                 list.visible = false;
             }
         }
-        let mut view = Self { window, thumb, page: Node::default(), overlays };
-        let list = view.furni_pages_mut().filter(|list| !list.children.is_empty());
+        let mut view = Self { window, thumb, page: Node::default(), chest, overlays, shine: Shine::default(), subject: None };
+        let list = view.pages_mut(Category::Furni).filter(|list| !list.children.is_empty());
         view.page = list.map(|list| list.children.remove(0)).unwrap_or_default();
         view.show_category(Category::Furni);
         view.prepare_badges();
@@ -387,7 +419,7 @@ impl InventoryView {
         let mut node = self.thumb.clone();
         node.name = thumb.name.clone().into();
         if let Some(border) = node.children.iter_mut().find(|c| &*c.kind == "border") {
-            border.color = Some(THUMB_NORMAL);
+            border.color = Some(if thumb.unseen { THUMB_UNSEEN } else { THUMB_NORMAL });
         }
         if let Some(bitmap) = node.find_mut("bitmap") {
             bitmap.name = thumb.slot.clone().into();
@@ -406,48 +438,59 @@ impl InventoryView {
             n.visible = thumb.recyclable;
         }
         if let Some(overlay) = thumb.overlay {
-            self.add_overlay(&mut node, overlay, &number_slot(&thumb.slot));
+            self.add_overlay(&mut node, overlay);
         }
         node
     }
 
-    fn add_overlay(&self, thumb: &mut Node, overlay: Overlay, slot: &str) {
-        let color = match overlay.kind {
-            OverlayKind::Limited => {
+    fn add_overlay(&self, thumb: &mut Node, overlay: Overlay) {
+        let (color, contents) = match overlay {
+            Overlay::Item(mark @ Mark::Rarity(_)) => return self.overlays.mark_named(thumb, "rarity_item_overlay_container", Some(mark)),
+            Overlay::Item(mark) => {
                 if let Some(background) = thumb.find_mut("unique_item_background_bitmap") {
                     background.visible = true;
                 }
-                if let Some(widget) = thumb.find_mut("unique_item_overlay_container") {
-                    item_overlay::limited(widget, &self.overlays.limited, slot);
-                }
-                return;
+                return self.overlays.mark_named(thumb, "unique_item_overlay_container", Some(mark));
             }
-            OverlayKind::FurniChest => "brown",
-            OverlayKind::CoinsChest => "gold",
+            Overlay::FurniChest(contents) => ("brown", contents),
+            Overlay::CoinsChest(contents) => ("gold", contents),
         };
         if let Some(background) = thumb.find_mut("chest_background_bitmap") {
             background.visible = true;
             background.vars.insert("asset_uri".into(), format!("chest_overlay_{color}_background").into());
         }
         if let Some(widget) = thumb.find_mut("chest_overlay_container") {
-            item_overlay::chest(widget, &self.overlays.chest, color, slot);
+            item_overlay::chest(widget, &self.chest, color, contents);
         }
     }
 
-    fn furni_pages_mut(&mut self) -> Option<&mut Node> {
-        self.window.node_at_mut(&[CONTENT, Category::Furni.name()])?.find_mut(PAGES)
+    pub fn animate(&mut self, now_ms: f64) {
+        self.shine.animate(now_ms, Some(&mut self.window.root));
     }
 
-    pub fn set_pages(&mut self, pages: Pages, hovered: Option<usize>) {
+    pub fn mark_preview(&mut self, data: &StuffData) {
+        let overlays = self.overlays.clone();
+        for (name, mark) in [("unique_limited_item_overlay_widget", Mark::limited(data)), ("rarity_item_overlay_widget", Mark::rarity(data))] {
+            if let Some(widget) = self.tab_node_mut(Category::Furni, name) {
+                overlays.mark(widget, mark);
+            }
+        }
+    }
+
+    fn pages_mut(&mut self, category: Category) -> Option<&mut Node> {
+        self.window.node_at_mut(&[CONTENT, category.name()])?.find_mut(PAGES)
+    }
+
+    pub fn set_pages(&mut self, category: Category, pages: Pages, hovered: Option<usize>) {
         let template = std::mem::take(&mut self.page);
-        if let Some(list) = self.furni_pages_mut() {
+        if let Some(list) = self.pages_mut(category) {
             pages.fill(list, &template, hovered);
         }
         self.page = template;
     }
 
-    pub fn mark_pages(&mut self, pages: Pages, hovered: Option<usize>) {
-        if let Some(list) = self.furni_pages_mut() {
+    pub fn mark_pages(&mut self, category: Category, pages: Pages, hovered: Option<usize>) {
+        if let Some(list) = self.pages_mut(category) {
             pages.mark(list, hovered);
         }
     }
@@ -467,6 +510,11 @@ impl InventoryView {
     }
 
     pub fn set_preview(&mut self, name: String, description: String, subject: PreviewSubject) {
+        let shown = |node: &str, text: &str| self.window.root.find(node).is_some_and(|node| node.caption == text);
+        if self.subject == Some(subject) && shown("furni_name", &name) && shown("furni_description", &description) {
+            return;
+        }
+        self.subject = Some(subject);
         for button in [NEXT_ITEM, VIEW_ITEM] {
             if let Some(node) = self.tab_node_mut(Category::Furni, button) {
                 node.visible = subject == PreviewSubject::Photo;

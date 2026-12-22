@@ -4,28 +4,31 @@ mod rules;
 use ahash::AHashSet;
 use assets::gamedata::color_index;
 use proto::messages::{
-    BuyMarketplaceTokens, GetMarketplaceCanMakeOffer, GetMarketplaceConfiguration, GetMarketplaceItemStats, InventoryItem, MakeOffer,
+    BuyMarketplaceTokens, GetMarketplaceCanMakeOffer, GetMarketplaceConfiguration, GetMarketplaceItemStats, GetNftMarketplaceItemStats, InventoryItem,
+    MakeNftMarketplaceOffer, MakeOffer,
     MakePrivateOffer, MarketplaceCanMakeOfferResult, MarketplaceConfiguration, MarketplaceItemStats, OFFER_FLOOR, OFFER_WALL,
 };
 use proto::wire::Reader;
 use render::Quad;
 use ui::window::Window;
 
-use self::dialog::{AMOUNT_INPUT, Click, IMAGE_SLOT, Limits, OfferDialog, PRICE_INPUT, RECIPIENT_MENU, SEARCH_INPUT};
+use self::dialog::{AMOUNT_INPUT, Click, Currency, IMAGE_SLOT, Limits, OfferDialog, PRICE_INPUT, RECIPIENT_MENU, SEARCH_INPUT};
 use self::rules::{DEFAULT_BULK_LIMIT, Recipient};
 use super::{Inventory, NAME};
 use crate::windows::dropdown::DropPopup;
 use crate::imaging::furni_image::FurniLook;
+use crate::imaging::item_overlay::Mark;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
 
-pub const PACKETS: [&str; 8] = [
+pub const PACKETS: [&str; 9] = [
     "MarketplaceConfiguration",
     "MarketplaceCanMakeOfferResult",
     "MarketplaceMakeOfferResult",
     "MarketplaceMakePrivateOfferResult",
     "NftMarketplaceMakeOfferResult",
     "MarketplaceItemStats",
+    "NftMarketplaceItemStats",
     "NotEnoughBalance",
     "UserRights",
 ];
@@ -33,6 +36,9 @@ const PRICE_FIELD: &str = "sell_price";
 const AMOUNT_FIELD: &str = "sell_amount";
 const SEARCH_FIELD: &str = "sell_recipient";
 const BULK_LIMIT: &str = "marketplace.bulkOfferLimit";
+const TOKEN_CLASS: &str = "nft_";
+const TOKEN_VIEW: &str = "make_nft_marketplace_offer";
+const MINUTES_PER_HOUR: i32 = 60;
 const POSTER: i32 = 6;
 const PREVIEW_BACKGROUND: u32 = 0xEEEEEE;
 const OPAQUE: u8 = 255;
@@ -48,6 +54,7 @@ pub struct Selling {
     config: Option<MarketplaceConfiguration>,
     requested: bool,
     group: Option<Vec<i32>>,
+    token_class: Option<String>,
     offer: Vec<InventoryItem>,
     pub locked: AHashSet<i32>,
     token_pending: bool,
@@ -91,12 +98,24 @@ impl Selling {
 
     fn limits(&self) -> Limits {
         let c = self.config.unwrap_or_default();
+        if self.token_class.is_some() {
+            let tokens = c.nft.unwrap_or_default();
+            return Limits {
+                min: tokens.offer_min_price,
+                max: tokens.offer_max_price,
+                fee: tokens.selling_fee_percentage,
+                half_tax: tokens.half_tax_limit,
+                expiration_minutes: tokens.expiration_minutes,
+                currency: Currency::Emeralds,
+            };
+        }
         Limits {
             min: c.offer_min_price,
             max: c.offer_max_price,
             fee: c.selling_fee_percentage,
             half_tax: c.half_tax_limit,
-            expiration_hours: c.expiration_hours,
+            expiration_minutes: c.expiration_hours * MINUTES_PER_HOUR,
+            currency: Currency::Credits,
         }
     }
 }
@@ -143,7 +162,23 @@ impl Inventory {
         if !sellable || self.selling.group.is_some() {
             return;
         }
-        self.selling.group = Some(group.items.iter().map(|i| i.id).collect());
+        let item = group.peek().clone();
+        let ids = group.items.iter().map(|i| i.id).collect();
+        let class = ctx.state.boot.as_ref().and_then(|boot| {
+            let furnidata = &boot.gamedata.furnidata;
+            let kind = if item.wall { furnidata.wall(item.type_id) } else { furnidata.floor(item.type_id) }?;
+            kind.classname.starts_with(TOKEN_CLASS).then(|| kind.classname.to_string())
+        });
+        if let Some(class) = class {
+            if self.selling.config.and_then(|config| config.nft).is_some_and(|tokens| tokens.enabled) {
+                self.selling.group = Some(ids);
+                self.selling.token_class = Some(class);
+                self.selling.offer = vec![item];
+                self.show_offer_dialog(ctx);
+            }
+            return;
+        }
+        self.selling.group = Some(ids);
         ctx.post(&GetMarketplaceCanMakeOffer);
     }
 
@@ -151,6 +186,7 @@ impl Inventory {
         self.selling.locked.clear();
         self.selling.offer.clear();
         self.selling.group = None;
+        self.selling.token_class = None;
         self.rebuild_thumbs();
     }
 
@@ -179,10 +215,12 @@ impl Inventory {
                 if stats.furni != Some(self.selling.stats_for) {
                     return;
                 }
-                let period = self.selling.config.map_or(0, |c| c.average_price_period);
-                let Some(boot) = ctx.state.boot.clone() else { return };
-                if let Some(d) = self.selling.dialog.as_mut() {
-                    d.update_stats(&boot.gamedata.texts, stats.average_price, period, stats.lowest_current_price, stats.suggested_price);
+                self.show_stats(ctx, &stats);
+            }
+            "NftMarketplaceItemStats" => {
+                let Ok(stats) = MarketplaceItemStats::parse_nft(r) else { return };
+                if self.selling.token_class.is_some() {
+                    self.show_stats(ctx, &stats);
                 }
             }
             "NotEnoughBalance" => {
@@ -192,6 +230,13 @@ impl Inventory {
             }
             "UserRights" if self.selling.requested => ctx.post(&GetMarketplaceConfiguration),
             _ => {}
+        }
+    }
+
+    fn show_stats(&mut self, ctx: &Ctx, stats: &MarketplaceItemStats) {
+        let period = self.selling.config.map_or(0, |c| c.average_price_period);
+        if let (Some(d), Some(boot)) = (self.selling.dialog.as_mut(), ctx.state.boot.as_ref()) {
+            d.update_stats(&boot.gamedata.texts, stats.average_price, period, stats.lowest_current_price, stats.suggested_price);
         }
     }
 
@@ -239,10 +284,23 @@ impl Inventory {
         let max_amount = (self.selling.offer.len() as i32).min(bulk).max(1);
         let friends: Vec<Recipient> = ctx.state.friends.values().map(|f| Recipient { id: f.id, name: f.name.clone() }).collect();
         let limits = self.selling.limits();
-        let mut d = OfferDialog::new(&boot.content.ui.selling.make_offer.root, texts, &name, max_amount, friends, &limits);
+        let layout = match &self.selling.token_class {
+            Some(_) => ctx.state.instantiate(TOKEN_VIEW),
+            None => Some(boot.content.ui.selling.make_offer.root.clone()),
+        };
+        let Some(layout) = layout else { return self.release_offer() };
+        let mut d = OfferDialog::new(&layout, texts, &name, max_amount, friends, &limits);
+        if let Some(overlays) = ctx.state.overlays() {
+            overlays.mark_named(&mut d.window.root, "unique_item_overlay_widget", Mark::limited(&item.data));
+            overlays.mark_named(&mut d.window.root, "rarity_item_overlay_widget", Mark::rarity(&item.data));
+        }
         center(&mut d.window, ctx);
         d.placed = true;
         self.selling.dialog = Some(d);
+        if let Some(class) = &self.selling.token_class {
+            ctx.post(&GetNftMarketplaceItemStats(class.clone()));
+            return;
+        }
         let category = if item.data.unique_serial.is_some_and(|(s, _)| s > 0) {
             GetMarketplaceItemStats::UNIQUE_LIMITED
         } else if item.wall {
@@ -270,9 +328,14 @@ impl Inventory {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let texts = &boot.gamedata.texts;
         let revenue = rules::final_price(price, limits.fee, limits.half_tax);
-        let (key, shown) =
-            if amount > 1 { ("inventory.marketplace.confirm_offer.info.multiple", price) } else { ("inventory.marketplace.confirm_offer.info", revenue) };
-        let currency = texts.get("catalog.marketplace.offer.credits").unwrap_or_default();
+        let (key, shown) = if self.selling.token_class.is_some() {
+            ("inventory.marketplace.confirm_offer.info.emeralds", revenue)
+        } else if amount > 1 {
+            ("inventory.marketplace.confirm_offer.info.multiple", price)
+        } else {
+            ("inventory.marketplace.confirm_offer.info", revenue)
+        };
+        let currency = texts.get(limits.currency.name()).unwrap_or_default();
         let mut text = texts.get(key).unwrap_or_else(|| key.to_string());
         if amount > 1 {
             text = crate::content::localization::fill(&text, "amount", &amount.to_string());
@@ -291,6 +354,12 @@ impl Inventory {
 
     fn make_offer(&mut self, ctx: &mut Ctx, pending: Pending) {
         if self.selling.offer.is_empty() {
+            return;
+        }
+        if self.selling.token_class.is_some() {
+            let item = &self.selling.offer[0];
+            let item_type = if item.wall { OFFER_WALL } else { OFFER_FLOOR };
+            ctx.post(&MakeNftMarketplaceOffer { item_type, ref_id: item.ref_id, price: pending.price });
             return;
         }
         let count = pending.amount.clamp(1, self.selling.offer.len() as i32) as usize;

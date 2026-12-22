@@ -74,10 +74,7 @@ impl MarketConfirm {
             Some(raw) => row::set(&mut root, "offer_count", raw.replace("%count%", &offer.offer_count.to_string())),
             None => row::show(&mut root, "offer_count", false),
         }
-        row::show(&mut root, "unique_item_background_bitmap", offer.is_unique());
-        for name in ["unique_item_overlay_widget", "rarity_item_overlay_widget"] {
-            row::show(&mut root, name, false);
-        }
+        row::overlays(&mut root, env, &offer);
         row::image_slot(&mut root, IMAGE_SLOT);
         let disclaimer = env.gamedata.variables.get(DISCLAIMER_ENABLED).is_some_and(|v| v == "true" || v == "1");
         if !disclaimer && let Some(removed) = root.take(DISCLAIMER) {

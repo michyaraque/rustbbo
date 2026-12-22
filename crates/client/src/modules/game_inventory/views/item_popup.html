@@ -1,0 +1,59 @@
+<ui-border theme="classic" id="item_popup_content" class="absolute" params="">
+  <canvas id="item_image" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+  <span id="item_name_text" class="skin-100 u-headline-small" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">PH Item name</span>
+  <canvas id="arrow_pointer" class="skin-100"/>
+  <img id="nft_overlay_icon" src="collectables_icon_curator_stamp_small" class="skin-3" params="use_parent_graphic_context" hidden stretched_x="false" stretched_y="false"/>
+  <ui-widget id="unique_item_overlay_widget" class="skin-100" params="use_parent_graphic_context" widget_type="limited_item_overlay_preview"/>
+  <ui-widget id="nft_image" class="skin-3" params="use_parent_graphic_context" widget_type="product_image"/>
+</ui-border>
+
+<style>
+#item_popup_content {
+  width: 203px;
+  height: 90px;
+  min-width: 203px;
+  max-width: 203px;
+}
+
+#item_image {
+  left: 8px;
+  top: 22px;
+  width: 190px;
+  height: 55px;
+}
+
+#item_name_text {
+  left: 5px;
+  top: 5px;
+  width: 190px;
+  height: 19px;
+}
+
+#arrow_pointer {
+  left: 180px;
+  top: 6px;
+  width: 18px;
+  height: 24px;
+}
+
+#nft_overlay_icon {
+  left: 17px;
+  top: 171px;
+  width: 20px;
+  height: 20px;
+}
+
+#unique_item_overlay_widget {
+  left: 159px;
+  top: 23px;
+  width: 40px;
+  height: 40px;
+}
+
+#nft_image {
+  left: 16px;
+  top: 29px;
+  width: 170px;
+  height: 146px;
+}
+</style>

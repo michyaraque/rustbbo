@@ -32,7 +32,7 @@ fn offers(model: &mut TradingModel, own: Vec<TradeItem>, other: Vec<TradeItem>) 
         first: TradeOffer { user_id: PEER, num_items: other.len() as i32, items: other, num_credits: 0 },
         second: TradeOffer { user_id: ME, num_items: own.len() as i32, items: own, num_credits: 0 },
     };
-    model.update_items(list, |items| populate(items, |_| false));
+    model.update_items(list, None, |items| populate(items, |_| false));
 }
 
 fn kind(data: &StuffData) -> OfferedKind<'_> {
@@ -182,4 +182,53 @@ fn disabled_accounts_and_open_failures_notify() {
         model.drain(),
         [Output::Alert(TradeAlert::AlreadyOpen), Output::Alert(TradeAlert::OpenFailed { reason: 3, other_user_name: "Teo".into() })]
     );
+}
+
+fn token(asset_id: i64, code: &str) -> NftAsset {
+    NftAsset { asset_id, item: proto::messages::CollectibleItem { product_code: code.into(), ..Default::default() } }
+}
+
+#[test]
+fn tokens_need_their_silver_fee_and_follow_the_furni() {
+    let mut model = started();
+    offers(&mut model, vec![item(1, 30)], Vec::new());
+    assert!(model.can_accept() && !model.trades_tokens());
+    model.update_tokens(TradeNftAssets { own: vec![token(70, "lamp"), token(71, "lamp")], other: Vec::new() });
+    model.silver.required = 10;
+    assert!(model.trades_tokens() && !model.can_accept());
+    model.silver.paid = TradeSilver { own: 4, other: 6 };
+    assert!(model.can_accept());
+    assert_eq!((model.own.total_items(), model.own.cells().count()), (3, 2));
+    model.remove_item(1);
+    model.remove_item(0);
+    model.remove_item(5);
+    assert_eq!(model.drain(), [Output::Send(Request::RemoveToken(70)), Output::Send(Request::RemoveItem(1))]);
+}
+
+#[test]
+fn a_confirmed_token_trade_goes_on_in_the_background() {
+    let mut model = started();
+    model.update_tokens(TradeNftAssets { own: vec![token(70, "lamp")], other: Vec::new() });
+    for state in [TradeState::Countdown, TradeState::Confirming, TradeState::Confirmed] {
+        model.set_state(state).unwrap();
+    }
+    model.request_cancel();
+    model.inventory_closing().unwrap();
+    assert_eq!(model.drain(), [Output::Notice(MINIMIZED_NOTICE)]);
+    assert_eq!(model.state(), TradeState::Confirmed);
+    model.completed().unwrap();
+    assert_eq!(model.drain(), [Output::Notice(DONE_NOTICE), Output::SubViewClosed]);
+}
+
+#[test]
+fn coins_take_the_first_cell_of_the_second_party() {
+    let mut model = started();
+    let list = TradingItemList {
+        first: TradeOffer { user_id: PEER, num_items: 0, items: Vec::new(), num_credits: 0 },
+        second: TradeOffer { user_id: ME, num_items: 1, items: vec![item(1, 30)], num_credits: 40 },
+    };
+    model.update_items(list, Some(40), |items| populate(items, |_| false));
+    assert_eq!(model.own.cells().next(), Some(Offered::Coins(40)));
+    model.remove_item(0);
+    assert!(model.drain().is_empty());
 }
