@@ -6,12 +6,15 @@ mod context_menu;
 mod cinematics;
 mod definitions;
 mod conditions;
+mod contracts;
 mod groups;
 mod highlight;
+mod link_dataframe;
 mod messages;
 mod placeholders;
 mod speech;
 mod progress;
+mod rewards;
 mod time;
 mod trax;
 mod triggers;
@@ -140,6 +143,10 @@ pub trait Logic: Sized {
         None
     }
 
+    fn form_problem(&self, _form: &Form) -> Option<Caption> {
+        None
+    }
+
     fn finalize(&mut self, _form: &mut Form, _history: &mut History) {}
 }
 
@@ -224,6 +231,10 @@ macro_rules! customs {
 
             pub fn validate(&self, form: &Form) -> Option<String> {
                 match self { $(Self::$name(l) => l.validate(form)),* }
+            }
+
+            pub fn form_problem(&self, form: &Form) -> Option<Caption> {
+                match self { $(Self::$name(l) => l.form_problem(form)),* }
             }
 
             pub fn finalize(&mut self, form: &mut Form, history: &mut History) {
@@ -350,6 +361,11 @@ customs! {
     BotTalkDirectToAvatar => messages::BotTalkDirectToAvatar,
     SendLinkMessage => messages::SendLinkMessage,
     ContextMenuAddon => context_menu::ContextMenuAddon,
+    GiveReward => rewards::GiveReward,
+    InitiateTransaction => contracts::InitiateTransaction,
+    CustomContract => contracts::CustomContract,
+    SendLinkDataframe => link_dataframe::SendLinkDataframe,
+    ReceiveLinkDataframe => link_dataframe::ReceiveLinkDataframe,
 }
 
 pub fn p(name: &str) -> Caption {

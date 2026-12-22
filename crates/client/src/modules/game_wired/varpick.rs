@@ -126,6 +126,8 @@ pub enum PickFilter {
     NoExecutionContext,
     PointerAccessor,
     Capturable,
+    LinkCapture,
+    TextConnector,
     Valued(Box<PickFilter>),
 }
 
@@ -144,6 +146,14 @@ impl PickFilter {
             Self::Intercepts => v.can_intercept_changes && !v.requires_execution_context,
             Self::NoExecutionContext => !v.requires_execution_context,
             Self::Capturable => v.has_value && v.can_create_and_delete && v.can_write_value,
+            Self::LinkCapture => {
+                v.variable_type == vars::TYPE_CUSTOM
+                    && v.target == vars::TARGET_CONTEXT
+                    && v.has_value
+                    && v.can_create_and_delete
+                    && v.can_write_value
+            }
+            Self::TextConnector => v.text_connector.is_some(),
             Self::PointerAccessor => {
                 v.variable_type == vars::TYPE_CUSTOM && v.target == vars::TARGET_CONTEXT && v.has_value && !v.requires_execution_context
             }
@@ -205,6 +215,7 @@ impl Templates {
 pub struct VariablePicker {
     templates: Option<Templates>,
     illumina: bool,
+    input_sized: bool,
     below: bool,
     header: Option<Node>,
     filter: PickFilter,
@@ -232,6 +243,7 @@ impl VariablePicker {
         Self {
             templates: Templates::new(template),
             illumina: false,
+            input_sized: false,
             below: false,
             header: None,
             filter: PickFilter::default(),
@@ -258,6 +270,19 @@ impl VariablePicker {
     pub fn with_illumina_style(mut self) -> Self {
         self.illumina = true;
         self
+    }
+
+    pub fn sized_like_input(mut self) -> Self {
+        self.input_sized = true;
+        self
+    }
+
+    pub fn is_input_sized(&self) -> bool {
+        self.input_sized
+    }
+
+    pub fn set_filter(&mut self, filter: PickFilter) {
+        self.filter = filter;
     }
 
     pub fn set_header(&mut self, header: Option<Node>) {
@@ -311,6 +336,10 @@ impl VariablePicker {
             self.hover.clear();
         }
         Some(event)
+    }
+
+    pub fn chosen(&self) -> Option<&WiredVariable> {
+        self.selected.as_ref()
     }
 
     pub fn selected_id(&self) -> String {

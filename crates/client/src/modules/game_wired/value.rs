@@ -13,6 +13,7 @@ pub const OPTION_VARIABLE: i32 = 1;
 pub enum ValueError {
     Invalid,
     Ambiguous,
+    VariableOrEmpty,
 }
 
 impl ValueError {
@@ -20,6 +21,10 @@ impl ValueError {
         match self {
             Self::Invalid => ("wiredfurni.params.variables.reference_value.invalid", "Enter a valid whole number or variable name."),
             Self::Ambiguous => ("wiredfurni.params.variables.reference_value.ambiguous", "More than one variable has this name."),
+            Self::VariableOrEmpty => (
+                "wiredfurni.params.variables.reference_value.variable_or_empty",
+                "Select an available variable or leave this field empty.",
+            ),
         }
     }
 }
@@ -31,6 +36,13 @@ pub struct Init<'a> {
     pub literal: i32,
     pub primary: Option<i32>,
     pub same_holder: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Accepts {
+    #[default]
+    NumberOrVariable,
+    VariableOrEmpty,
 }
 
 #[derive(Debug, Clone)]
@@ -56,6 +68,7 @@ pub struct ValueOrVariable {
     same_holder_selected: bool,
     same_holder_available: bool,
     on_target: bool,
+    accepts: Accepts,
 }
 
 impl ValueOrVariable {
@@ -82,6 +95,35 @@ impl ValueOrVariable {
             same_holder_selected: false,
             same_holder_available: false,
             on_target: false,
+            accepts: Accepts::default(),
+        }
+    }
+
+    pub fn set_filter(&mut self, filter: PickFilter) {
+        self.filter = PickFilter::Valued(Box::new(filter));
+        self.picker.set_filter(self.filter.clone());
+    }
+
+    pub fn set_accepts(&mut self, accepts: Accepts) {
+        self.accepts = accepts;
+    }
+
+    pub fn accepts(&self) -> Accepts {
+        self.accepts
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.text.is_empty()
+    }
+
+    pub fn selected(&self) -> Option<&WiredVariable> {
+        self.selected.as_ref()
+    }
+
+    fn drop_when_empty(&mut self) {
+        if self.accepts == Accepts::VariableOrEmpty && self.text.is_empty() {
+            self.selected = None;
+            self.picker.select_silently(None);
         }
     }
 
@@ -324,6 +366,7 @@ impl ValueOrVariable {
             self.update_on_target();
         }
         self.text = text.to_string();
+        self.drop_when_empty();
     }
 
     pub fn picked(&mut self, variable: Option<WiredVariable>, chosen: bool) {
@@ -341,6 +384,7 @@ impl ValueOrVariable {
     }
 
     pub fn finalize_selection(&mut self, history: &mut History) -> String {
+        self.drop_when_empty();
         let selected = self.picker.selected();
         self.picker.finalize(history);
         selected.map_or_else(|| NO_VARIABLE_ID.to_string(), |v| v.id)
@@ -348,6 +392,9 @@ impl ValueOrVariable {
 
     pub fn error(&self) -> Option<ValueError> {
         let ok = self.valid && (self.option != OPTION_VARIABLE || self.selected.as_ref().is_some_and(|v| self.filter.accepts(v)));
+        if self.accepts == Accepts::VariableOrEmpty {
+            return (!self.text.is_empty() && !(ok && self.option == OPTION_VARIABLE)).then_some(ValueError::VariableOrEmpty);
+        }
         match (ok, self.ambiguous) {
             (true, _) => None,
             (false, true) => Some(ValueError::Ambiguous),

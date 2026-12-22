@@ -261,6 +261,7 @@ impl DemoRoom {
                 Self::object(w, i, f);
             }
         })?;
+        self.wired.contracts.enter(out)?;
         out.send("Items", |w| {
             w.int(1).int(1).str("Demo");
             let hung = || self.wall.iter().enumerate().filter(|(_, (type_id, _, _))| *type_id != super::stickies::REMOVED);

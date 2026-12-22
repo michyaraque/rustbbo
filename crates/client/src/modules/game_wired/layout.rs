@@ -117,25 +117,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     pub fn localize(&self, caption: &Caption) -> String {
-        match caption {
-            Caption::Raw(text) => text.clone(),
-            Caption::Key(key) => self.env.text(key).unwrap_or_else(|| key.clone()),
-            Caption::Replaced { key, replacements } => {
-                let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
-                for (from, to) in replacements {
-                    text = text.replace(from.as_str(), to);
-                }
-                text
-            }
-            Caption::Joined(parts) => parts.iter().map(|p| self.localize(p)).collect::<Vec<_>>().join(" "),
-            Caption::Params { key, params } => {
-                let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
-                for (name, value) in params {
-                    text = text.replace(&format!("%{name}%"), value);
-                }
-                text
-            }
-        }
+        caption.localized(&|key: &str| self.env.text(key))
     }
 
     pub(super) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
@@ -216,6 +198,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 Some(Control::Palette(p)) => Some(p.width()),
+                Some(Control::Checks(c)) if c.is_bare() => Some(self.style.checkbox().rect.w),
                 Some(Control::PackIcon(_)) => Some(super::trax::ICON_SIZE),
                 Some(Control::Container(child)) => {
                     self.static_width(child).map(|w| w + 2 * self.style.m.container_button_padding_left)
@@ -486,6 +469,11 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Footer { save_disabled } => self.footer(*save_disabled, e),
             Block::List(l) => self.list(l, e),
             Block::Spacer => container(e, 0, Vec::new()),
+            Block::Splitter => {
+                let mut splitter = self.style.splitter();
+                splitter.resize(e, splitter.rect.h);
+                splitter
+            }
             Block::Gap(height) => container(e, *height, Vec::new()),
             Block::Bordered(child) => self.bordered(child, e),
             Block::Image(asset) => {
@@ -692,6 +680,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 let caption = self.localize(caption);
                 self.text(&Text::stretch(Caption::Raw(String::new())), &caption, 0)
             }
+            HeaderOption::Link(id) => self.link(id),
             HeaderOption::Expand(id) => {
                 let expanded = self.form.expanded(id);
                 let mut region = self.style.element("expand_collapse_region");

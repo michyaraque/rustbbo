@@ -46,6 +46,7 @@ mod variable_fx;
 mod variable_leaderboard;
 mod wired;
 mod wired_context_menu;
+mod wired_contracts;
 mod wired_menu;
 mod wired_trade;
 

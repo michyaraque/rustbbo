@@ -22,6 +22,7 @@ pub enum Caption {
     Params { key: String, params: Vec<(&'static str, String)> },
     Replaced { key: String, replacements: Vec<(String, String)> },
     Joined(Vec<Caption>),
+    Filled { key: String, params: Vec<(&'static str, Caption)> },
 }
 
 impl Caption {
@@ -31,6 +32,20 @@ impl Caption {
 
     pub fn params(key: impl Into<String>) -> Self {
         Self::Key(format!("wiredfurni.params.{}", key.into()))
+    }
+
+    pub fn localized<F: Fn(&str) -> Option<String>>(&self, text: &F) -> String {
+        let named = |key: &String| text(key).unwrap_or_else(|| key.clone());
+        match self {
+            Self::Raw(raw) => raw.clone(),
+            Self::Key(key) => named(key),
+            Self::Replaced { key, replacements } => replacements.iter().fold(named(key), |text, (from, to)| text.replace(from.as_str(), to)),
+            Self::Joined(parts) => parts.iter().map(|p| p.localized(text)).collect::<Vec<_>>().join(" "),
+            Self::Params { key, params } => params.iter().fold(named(key), |text, (name, value)| text.replace(&format!("%{name}%"), value)),
+            Self::Filled { key, params } => {
+                params.iter().fold(named(key), |filled, (name, value)| filled.replace(&format!("%{name}%"), &value.localized(text)))
+            }
+        }
     }
 }
 
@@ -102,6 +117,14 @@ impl Checks {
         let beside = vec![None; options.len()];
         let icons = vec![None; options.len()];
         Self { options, selected, disabled, under, beside, icons, columns: 1, last_toggled: None }
+    }
+
+    pub fn bare() -> Self {
+        Self::new(vec![(0, Caption::Raw(String::new()))])
+    }
+
+    pub fn is_bare(&self) -> bool {
+        matches!(self.options.as_slice(), [(_, Caption::Raw(text))] if text.is_empty())
     }
 
     pub fn with_beside(mut self, id: i32, block: Block) -> Self {
@@ -274,6 +297,7 @@ pub enum HeaderOption {
     Expand(ControlId),
     SourceType(ControlId),
     Text(Caption),
+    Link(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -427,6 +451,7 @@ pub enum Block {
     Footer { save_disabled: bool },
     List(List),
     Spacer,
+    Splitter,
     Gap(i32),
     Bordered(Box<Block>),
     Image(&'static str),
@@ -709,8 +734,11 @@ impl Form {
         match block {
             Block::Section(s) => {
                 for o in s.left.iter().chain(&s.right) {
-                    let (HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id) | HeaderOption::SourceType(id)) =
-                        o
+                    let (HeaderOption::Number(id)
+                    | HeaderOption::DelayMode(id)
+                    | HeaderOption::Expand(id)
+                    | HeaderOption::SourceType(id)
+                    | HeaderOption::Link(id)) = o
                     else {
                         continue;
                     };
