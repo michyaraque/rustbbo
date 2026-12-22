@@ -1,0 +1,102 @@
+<ui-region theme="classic" id="playlist_item" class="absolute overflow-visible" params="input_event_processor use_parent_graphic_context">
+  <ui-border id="selected" tags="SELECTED" params="use_parent_graphic_context"/>
+  <ui-border id="background" class="skin-2" tags="BG_COLOR" params="use_parent_graphic_context"/>
+  <canvas id="disk_image" tags="ICON" params="use_parent_graphic_context"/>
+  <div id="action_buttons" tags="BUTTONS" params="use_parent_graphic_context">
+    <ui-border id="button_border" class="skin-2" params="use_parent_graphic_context">
+      <ui-container-button id="button_remove_from_playlist" tags="REMOVE_FROM_PLAYLIST" params="input_event_processor use_parent_graphic_context">
+        <canvas id="button_remove_from_playlist_image" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      </ui-container-button>
+    </ui-border>
+  </div>
+  <span id="song_title_text" tags="SONG_TITLE" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false"/>
+  <span id="song_author_text" tags="SONG_AUTHOR" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false"/>
+  <canvas id="song_name_icon_bitmap" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_disc"/>
+  <canvas id="author_name_icon_bitmap" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_composer"/>
+</ui-region>
+
+<style>
+#playlist_item {
+  width: 229px;
+  height: 52px;
+}
+
+#selected {
+  width: 229px;
+  height: 52px;
+}
+
+#background {
+  left: 3px;
+  top: 3px;
+  width: 223px;
+  height: 46px;
+  --color: #f1f1f100;
+}
+
+#disk_image {
+  left: 7px;
+  top: 7px;
+  width: 38px;
+  height: 38px;
+}
+
+#action_buttons {
+  left: 4px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
+}
+
+#button_border {
+  width: 44px;
+  height: 44px;
+  --color: #658da000;
+}
+
+#button_remove_from_playlist {
+  left: 4px;
+  top: 4px;
+  width: 36px;
+  height: 36px;
+}
+
+#button_remove_from_playlist_image {
+  left: 3px;
+  top: 3px;
+  width: 30px;
+  height: 30px;
+}
+
+#song_title_text {
+  left: 70px;
+  top: 11px;
+  width: 4px;
+  height: 4px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#song_author_text {
+  left: 70px;
+  top: 27px;
+  width: 4px;
+  height: 4px;
+  font-family: Ubuntu;
+  font-size: 10px;
+}
+
+#song_name_icon_bitmap {
+  left: 54px;
+  top: 13px;
+  width: 14px;
+  height: 14px;
+}
+
+#author_name_icon_bitmap {
+  left: 54px;
+  top: 27px;
+  width: 14px;
+  height: 14px;
+}
+</style>

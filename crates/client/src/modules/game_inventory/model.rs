@@ -88,6 +88,10 @@ impl Group {
         self.items.last().expect("groups are never empty")
     }
 
+    pub fn is_song(&self) -> bool {
+        self.category == TRAX_SONG
+    }
+
     fn accepts(&self, item: &InventoryItem) -> bool {
         if self.type_id != item.type_id || self.wall != item.wall {
             return false;

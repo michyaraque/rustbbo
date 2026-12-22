@@ -103,6 +103,11 @@ fn surfaces(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
     numbered(page, found)
 }
 
+fn songs(furnidata: &Furnidata, page: i32) -> Vec<CatalogOffer> {
+    let disk = furnidata.find_floor(super::music::SONG_DISK).map_or(0, |f| f.id);
+    numbered(page, super::music::disks().map(|(name, extra)| (name.to_string(), vec![product(FLOOR, disk, &extra, 1)])))
+}
+
 fn pets(page: i32) -> Vec<CatalogOffer> {
     numbered(page, [("a0 pet0".to_string(), vec![product("p", 0, "0", 1)])])
 }
@@ -120,6 +125,7 @@ impl CatalogCases {
             Case { name: "case_spaces", title: "Spaces", layout: "spaces_new", offers: surfaces(furnidata, FIRST_PAGE + 2) },
             Case { name: "case_pets", title: "Pets", layout: "pets", offers: pets(FIRST_PAGE + 3) },
             Case { name: "case_unknown", title: "Unknown layout", layout: "camera1", offers: product_kinds(furnidata, FIRST_PAGE + 4) },
+            Case { name: "trax_songs", title: "Song disks", layout: "soundmachine", offers: songs(furnidata, FIRST_PAGE + 5) },
         ];
         let (mut children, mut pages) = (Vec::new(), Vec::new());
         for (page_id, case) in (FIRST_PAGE..).zip(cases) {

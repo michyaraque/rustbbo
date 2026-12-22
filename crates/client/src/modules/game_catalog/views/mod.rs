@@ -40,6 +40,7 @@ pub const VIEWS: &[View] = framework::views![
     "layout_recycler_info",
     "layout_roomads",
     "layout_single_bundle",
+    "layout_soundmachine",
     "layout_spaces_new",
     "layout_trophies",
     "layout_vip_buy",

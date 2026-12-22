@@ -4,6 +4,7 @@ use super::bundle::Quantity;
 use super::search::SearchBox;
 use super::tree::{Navigation, Row};
 use super::recolor::Recolor;
+use super::song_preview::SongPreview;
 use super::trophy::TrophyPicker;
 use super::pictures::Drawings;
 use super::shelf::Shelf;
@@ -70,6 +71,7 @@ pub(super) struct Pane {
     bundle: bool,
     trophies: Option<TrophyPicker>,
     recolor: Option<Recolor>,
+    songs: Option<SongPreview>,
     shelf: Shelf,
     drawings: Drawings,
     preview: Option<Preview>,
@@ -120,6 +122,7 @@ impl Catalog {
         std::mem::swap(&mut self.bundle, &mut p.bundle);
         std::mem::swap(&mut self.trophies, &mut p.trophies);
         std::mem::swap(&mut self.recolor, &mut p.recolor);
+        std::mem::swap(&mut self.songs, &mut p.songs);
         std::mem::swap(&mut self.shelf, &mut p.shelf);
         std::mem::swap(&mut self.drawings, &mut p.drawings);
         std::mem::swap(&mut self.preview, &mut p.preview);

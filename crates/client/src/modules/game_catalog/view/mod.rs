@@ -2,12 +2,14 @@ mod builder;
 mod bundle;
 mod localization;
 mod page;
+mod songs;
 mod trophy;
 
 pub use self::builder::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
 pub use self::bundle::{BundleView, QUANTITY_INPUT};
 pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
 pub use self::page::TROPHY_WIDGET;
+pub use self::songs::SONG_WIDGET;
 pub use self::trophy::{Cells, INSCRIPTION, TEASER};
 
 use self::page::assemble_page;
@@ -62,6 +64,7 @@ pub enum Click {
     Surface(usize),
     Model(bool),
     Inscription,
+    Listen,
     StartGuildPurchase,
     PlaceOne,
     PlaceMany,
@@ -112,6 +115,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if path.iter().any(|p| p == QUANTITY_INPUT) {
         return Some(Click::Quantity);
+    }
+    if path.iter().any(|p| p == songs::LISTEN) {
+        return Some(Click::Listen);
     }
     if path.iter().any(|p| p == INSCRIPTION) {
         return Some(Click::Inscription);

@@ -4,6 +4,7 @@ use proto::messages::{InventoryItem, StuffData, StuffValues};
 use super::room::{DemoRoom, Furni, Sink};
 use super::special::Stuff;
 
+const TRAX_SONG: i32 = 8;
 const FURNI_CHEST: i32 = 24;
 const PET_PRODUCTS: std::ops::RangeInclusive<i32> = 13..=22;
 const CHEST_COUNT: &str = "12";
@@ -66,6 +67,11 @@ pub fn crowd(furnidata: &Furnidata, stock: &mut Vec<Stocked>, total: usize) {
     stock.extend(added.map(|((kind, wall), id)| Stocked { id, kind: kind.clone(), wall, guild: false }));
 }
 
+pub fn crowd_with(stock: &mut Vec<Stocked>, kind: &FurniType, count: usize) {
+    let first = stock.iter().map(|s| s.id + 1).max().unwrap_or(FIRST_ID);
+    stock.extend((first..).take(count).map(|id| Stocked { id, kind: kind.clone(), wall: false, guild: false }));
+}
+
 fn state(id: i32, f: &FurniType) -> String {
     if *f.classname == *super::camera::PHOTO_CLASS { super::camera::photo_data(id) } else { "0".into() }
 }
@@ -88,16 +94,24 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
         wall,
         ref_id: id,
         type_id: f.id,
-        category: if guild { 17 } else if f.special_type == FURNI_CHEST || PET_PRODUCTS.contains(&f.special_type) { f.special_type } else { 1 },
+        category: if guild {
+            17
+        } else if *f.classname == *super::music::SONG_DISK {
+            TRAX_SONG
+        } else if f.special_type == FURNI_CHEST || PET_PRODUCTS.contains(&f.special_type) {
+            f.special_type
+        } else {
+            1
+        },
         data,
         recyclable: RECYCLABLE.contains(&&*f.classname),
         tradeable: !NOT_TRADEABLE.contains(&&*f.classname),
-        groupable: true,
+        groupable: *f.classname != *super::music::SONG_DISK,
         sellable: true,
         expires_in: -1,
         rent_started: false,
         flat_id: -1,
-        extra: 0,
+        extra: if *f.classname == *super::music::SONG_DISK { super::music::song_of(id) } else { 0 },
     }
 }
 

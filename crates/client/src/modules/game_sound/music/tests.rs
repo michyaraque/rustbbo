@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use proto::messages::{NowPlaying, PlayList, PlayListEntry, SongInfo};
+use proto::messages::{JukeboxSongDisks, NowPlaying, PlayList, PlayListEntry, SongInfo};
 use sound::decode::Pcm;
 use sound::output::Output;
 use sound::trax::SAMPLES_PER_BAR;
@@ -144,4 +144,44 @@ fn disk_inventory_requests_unknown_songs_without_samples() {
     music.on_song_info(vec![info(12, "1:7,1")], &mut audio);
     assert!(music.sample_requests().is_empty());
     assert!(music.pending_disk_songs.is_empty());
+}
+
+#[test]
+fn the_jukebox_announces_its_playlist_once_every_song_is_known() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.on_jukebox_init(&mut audio);
+    let disks = vec![SongDisk { disk_id: 1, song_id: 30 }, SongDisk { disk_id: 2, song_id: 31 }];
+    music.on_jukebox_song_disks(JukeboxSongDisks { max_length: 8, disks });
+    assert!(music.events.is_empty());
+    music.on_song_info(vec![info(30, "1:7,1")], &mut audio);
+    assert_eq!(music.events, [MusicEvent::SongInfoReceived { song_id: 30 }]);
+    music.on_song_info(vec![info(31, "1:7,1")], &mut audio);
+    assert_eq!(music.events[1..], [MusicEvent::SongInfoReceived { song_id: 31 }, MusicEvent::PlaylistUpdated]);
+    let Some(playlist) = &music.playlist else { panic!("jukebox") };
+    assert_eq!(playlist.entries().iter().map(|song| song.card.name.as_str()).collect::<Vec<_>>(), ["song 30", "song 31"]);
+}
+
+#[test]
+fn owned_disks_are_reported_after_their_songs_arrive() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.on_song_disk_inventory(vec![SongDisk { disk_id: 70, song_id: 12 }]);
+    assert!(music.events.is_empty());
+    music.on_song_info(vec![info(12, "1:7,1")], &mut audio);
+    assert_eq!(music.events, [MusicEvent::SongInfoReceived { song_id: 12 }, MusicEvent::DisksReceived]);
+    music.events.clear();
+    music.on_song_disk_inventory(Vec::new());
+    assert_eq!(music.events, [MusicEvent::DisksReceived]);
+}
+
+#[test]
+fn only_songs_the_user_asked_for_report_when_they_start_and_stop() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    ready_song(&mut music, &mut audio, 3, "1:7,8");
+    ready_song(&mut music, &mut audio, 4, "1:7,8");
+    music.events.clear();
+    music.play_song(request(3, SongPriority::RoomPlaylist, 0.0), &mut audio);
+    assert!(music.events.is_empty() && music.announced.take().is_some_and(|song| song.name == "song 3"));
+    music.play_song(request(4, SongPriority::SongPlay, 0.0), &mut audio);
+    music.stop(SongPriority::SongPlay.level(), &mut audio);
+    assert_eq!(music.events, [MusicEvent::SongStarted { song_id: 4 }, MusicEvent::SongStopped { song_id: 4 }]);
 }

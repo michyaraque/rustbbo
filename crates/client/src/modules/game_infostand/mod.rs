@@ -3,6 +3,7 @@ mod badge_glows;
 mod bot_view;
 mod furni;
 mod furni_purchase;
+mod music;
 mod pet;
 mod pet_request;
 mod pet_view;

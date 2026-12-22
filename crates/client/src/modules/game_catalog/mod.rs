@@ -19,6 +19,7 @@ mod recolor;
 mod room_ad;
 mod search;
 mod shelf;
+mod song_preview;
 mod spaces;
 mod suggestions;
 mod tree;
@@ -31,7 +32,7 @@ use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, RoomAdPurchaseInfo, parse_catalog_index,
+    BundleDiscountRuleset, CatalogOffer, CatalogPage, FrontPageItem, GiftWrappingConfiguration, OfficialSongId, RoomAdPurchaseInfo, parse_catalog_index,
     parse_catalog_page, parse_event_categories, parse_not_enough_balance,
 };
 use proto::wire::Reader;
@@ -48,6 +49,7 @@ use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
 use self::shelf::Shelf;
 use self::view::{CANVAS, CatalogView, Preview, TEASER};
+use crate::modules::game_sound::MusicEvent;
 use crate::session::activity_points::CurrencyIcons;
 use crate::session::wallet::Shortage;
 use crate::imaging::furni_image::{FurniImages, FurniLook, item_class};
@@ -122,6 +124,7 @@ pub struct Catalog {
     figure: (String, Vec<FigureEntry>),
     trophies: Option<TrophyPicker>,
     recolor: Option<recolor::Recolor>,
+    songs: Option<song_preview::SongPreview>,
     trophy_image: Vec<Quad>,
     market: market::Market,
     room_ads: room_ad::RoomAds,
@@ -167,6 +170,7 @@ impl ModuleDef<Client> for Catalog {
             "PrivateMarketplaceCancelOffersResult",
             "ClubOffers",
             "ClubGiftInfo",
+            "OfficialSongId",
         ]);
 }
 
@@ -232,6 +236,15 @@ impl Catalog {
             let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
             self.images.oriented(&mut ctx.state.assets, gamedata, look, TROPHY_DIRECTION, center, &mut self.trophy_image);
         }
+        if self.songs.is_some()
+            && self.preview == Some(Preview::Item)
+            && let Some(kind) = selected.and_then(|offer| furni_of(gamedata, offer))
+            && let Some(rect) = view.window.rect_of(TEASER)
+        {
+            let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
+            let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
+            self.images.oriented(&mut ctx.state.assets, gamedata, look, PREVIEW_DIRECTION, center, &mut self.trophy_image);
+        }
         self.product_image.clear();
         if let Some(c) = self.confirmation.as_ref().filter(|c| !c.purchase.class.is_empty())
             && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
@@ -277,6 +290,7 @@ impl Catalog {
             self.dirty = false;
             if let Some(view) = self.view.as_mut() {
                 crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);
+                view.place_song_description();
             }
         }
         self.draw_images(ctx);
@@ -346,6 +360,7 @@ impl Module<Client> for Catalog {
         self.observe_quantity(ctx);
         self.observe_inscription(ctx);
         self.observe_gift(ctx);
+        self.observe_song(ctx);
         if let Some(view) = self.view.as_mut().filter(|v| v.has(room_ad::WIDGET)) {
             self.room_ads.observe(ctx, &mut view.window);
         }
@@ -434,6 +449,14 @@ impl Module<Client> for Catalog {
                     g.window.enable("header_button_close", true);
                 }
             }
+            "OfficialSongId" => {
+                let Ok(answer) = OfficialSongId::parse(r) else { return };
+                self.in_mode(ctx, CatalogType::Normal, |c, _| {
+                    if let Some(songs) = c.songs.as_mut() {
+                        songs.official(&answer);
+                    }
+                });
+            }
             "BundleDiscountRuleset" => self.ruleset = BundleDiscountRuleset::parse(r).ok(),
             "GiftWrappingConfiguration" => self.wrapping = GiftWrappingConfiguration::parse(r).ok(),
             "GiftReceiverNotFound" => self.gift_receiver_not_found(ctx),
@@ -502,6 +525,11 @@ impl Module<Client> for Catalog {
             Event::RoomEntered { room_id } => self.in_mode(ctx, CatalogType::Normal, |c, ctx| {
                 if let Some(view) = c.view.as_mut().filter(|v| v.has(room_ad::WIDGET)) {
                     c.room_ads.set_default_room(ctx, &mut view.window, room_id, false);
+                }
+            }),
+            Event::Music(MusicEvent::SongInfoReceived { song_id }) => self.in_mode(ctx, CatalogType::Normal, |c, _| {
+                if let Some(songs) = c.songs.as_mut() {
+                    songs.received(song_id);
                 }
             }),
             Event::OpenCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Normal),

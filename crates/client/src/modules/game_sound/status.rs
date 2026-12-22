@@ -1,3 +1,10 @@
+use std::rc::Rc;
+
+use ahash::AHashMap;
+use proto::messages::SongDisk;
+
+use super::song_card::SongCard;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Cue {
     CameraShutter,
@@ -103,6 +110,7 @@ pub enum SoundRequest {
     PreviewVolumes(Volumes),
     Mute(bool),
     PlaySong(SongRequest),
+    RequestSongInfo(i32),
     StopSong(SongPriority),
     ForceNoFadeout(SongPriority),
     RequestUserSongDisks,
@@ -111,18 +119,34 @@ pub enum SoundRequest {
     StopSamplePreview,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MusicEvent {
+    SongInfoReceived { song_id: i32 },
+    DisksReceived,
+    PlaylistUpdated,
+    PlaylistFull,
+    NowPlaying { song_id: i32, position: i32 },
+    SongStarted { song_id: i32 },
+    SongStopped { song_id: i32 },
+    JukeboxRemoved,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Song {
     pub id: i32,
-    pub length: i32,
-    pub name: String,
-    pub creator: String,
+    pub card: Rc<SongCard>,
     pub disk_id: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Playing {
     pub priority: i32,
+    pub song_id: i32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct PlaylistStatus {
+    pub playing: bool,
     pub song_id: i32,
     pub position: i32,
 }
@@ -131,7 +155,14 @@ pub struct Playing {
 pub struct SoundStatus {
     pub volumes: Volumes,
     pub playing: Option<Playing>,
+    pub room_playlist: Option<PlaylistStatus>,
     pub playlist: Vec<Song>,
-    pub playlist_full: bool,
-    pub disks: Vec<proto::messages::SongDisk>,
+    pub disks: Vec<SongDisk>,
+    pub songs: AHashMap<i32, Rc<SongCard>>,
+}
+
+impl SoundStatus {
+    pub fn song_playing_at(&self, priority: SongPriority) -> Option<i32> {
+        self.playing.filter(|playing| playing.priority == priority.level()).map(|playing| playing.song_id)
+    }
 }

@@ -1,0 +1,72 @@
+<div theme="classic" id="now_playing_container" class="absolute" params="use_parent_graphic_context">
+  <ui-container-button id="button_pause" class="skin-2" tags="PAUSE_PLAYBACK" params="input_event_processor use_parent_graphic_context">
+    <canvas id="pause_image" params="use_parent_graphic_context"/>
+  </ui-container-button>
+  <span class="weight-bold bold text1" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">${playlist.editor.text.now.playing.in.your.room}</span>
+  <span id="now_playing_track_name" tags="SONG_NAME" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">Song Name</span>
+  <span id="now_playing_author_name" tags="AUTHOR_NAME" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">Author Name</span>
+  <canvas id="song_name_icon_bitmap" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_disc"/>
+  <canvas id="author_name_icon_bitmap" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_composer"/>
+</div>
+
+<style>
+#now_playing_container {
+  width: 261px;
+  height: 56px;
+}
+
+#button_pause {
+  left: 8px;
+  top: 3px;
+  width: 46px;
+  height: 46px;
+  --color: #cc000000;
+}
+
+#pause_image {
+  left: 14px;
+  top: 13px;
+  width: 18px;
+  height: 20px;
+}
+
+.text1 {
+  left: 63px;
+  width: 299px;
+  height: 19px;
+  font-family: Ubuntu;
+  font-size: 14px;
+}
+
+#now_playing_track_name {
+  left: 82px;
+  top: 19px;
+  width: 69px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#now_playing_author_name {
+  left: 82px;
+  top: 35px;
+  width: 63px;
+  height: 15px;
+  font-family: Ubuntu;
+  font-size: 10px;
+}
+
+#song_name_icon_bitmap {
+  left: 66px;
+  top: 21px;
+  width: 14px;
+  height: 14px;
+}
+
+#author_name_icon_bitmap {
+  left: 66px;
+  top: 35px;
+  width: 14px;
+  height: 14px;
+}
+</style>

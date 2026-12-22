@@ -134,6 +134,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_pet::seed::PlantSeeds>()
         .register::<game_session::Session>()
         .register::<game_sound::SoundManager>()
+        .register::<game_sound::playlist_editor::PlaylistEditor>()
         .register::<game_walk::Walk>()
         .register::<game_furni::wall_items::WallItems>()
         .register::<game_wired::Wired>()

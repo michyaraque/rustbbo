@@ -1,6 +1,6 @@
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
-use crate::modules::game_furni::widget::FurniWidget;
+use crate::modules::game_furni::widget::{DEFAULT_STATE, FurniWidget};
 use crate::modules::game_pet::PetRequest;
 
 const FLOOR: i32 = 2;
@@ -47,7 +47,7 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => {
             if tag.is_switch() {
-                change_state(ctx, target);
+                change_state(ctx, target, DEFAULT_STATE);
             } else {
                 ctx.emit(Event::AreaHideRequested { furni_id: id });
             }
@@ -80,6 +80,7 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
 }
 
 pub fn use_object(ctx: &mut Ctx, target: Target) {
+    let mut state = DEFAULT_STATE;
     let object = match target {
         Target::Furni(id) => Some((id, logic_of(ctx.state, id))),
         Target::WallItem(id) => Some((id, wall_logic_of(ctx.state, id))),
@@ -92,23 +93,24 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
         if !widget.also_uses_the_furni() {
             return;
         }
+        state = widget.used_state();
     }
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => ctx.emit(Event::AreaHideRequested { furni_id: id }),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(CLOTHING_LOGIC) => ctx.emit(Event::ClothingFurniUsed { furni_id: id }),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(PLANT_SEED_LOGIC) => ctx.emit(Event::Pet(PetRequest::PlantSeed { furni_id: id })),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(PET_PRODUCT_LOGIC) => ctx.emit(Event::Pet(PetRequest::UseFurni { furni_id: id })),
-        _ => change_state(ctx, target),
+        _ => change_state(ctx, target, state),
     }
 }
 
-fn change_state(ctx: &mut Ctx, target: Target) {
+fn change_state(ctx: &mut Ctx, target: Target, state: i32) {
     if !ctx.state.may_change_state(target) {
         return;
     }
     match target {
         Target::Furni(id) => ctx.send("UseFurniture", |w| {
-            w.int(id).int(0);
+            w.int(id).int(state);
         }),
         Target::WallItem(id) => ctx.send("UseWallItem", |w| {
             w.int(id).int(0);

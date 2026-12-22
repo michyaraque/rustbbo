@@ -12,6 +12,7 @@ mod pages;
 mod pets;
 mod pets_ui;
 mod selling;
+mod songs;
 mod trading;
 mod wired_trading;
 mod view;
@@ -46,6 +47,7 @@ use crate::scene::preview::{Placement as PreviewPlacement, RoomPreview, Subject}
 use room::furni::GuildData;
 use crate::host::{Client, Ctx, Event, Focus, Frame, Placement, ToolbarIcon};
 use crate::session::unseen::UnseenCategory;
+use crate::modules::game_sound::MusicEvent;
 use crate::windows::{WindowPainter, drop_list};
 
 const NAME: &str = "game_inventory";
@@ -107,6 +109,7 @@ pub struct Inventory {
     pressed: Option<usize>,
     mover: Vec<Quad>,
     popup: Option<(Menu, Window)>,
+    unnamed_songs: bool,
     pets: Pets,
     holiday: holiday::Holiday,
     pets_allowed: Option<(i32, bool)>,
@@ -276,6 +279,7 @@ impl Inventory {
                 let kind = if g.wall { boot.gamedata.furnidata.wall(g.type_id) } else { boot.gamedata.furnidata.floor(g.type_id) };
                 (g.name, g.description) = model::label(g, kind, lookup);
             }
+            self.unnamed_songs = self.groups.iter().any(Group::is_song);
         }
         self.slot_names = (0..self.groups.len()).map(icon_slot).collect();
         let kinds: AHashSet<(i32, bool, GuildData)> =
@@ -334,9 +338,13 @@ impl Inventory {
         let group = self.groups.get(self.selected)?;
         let gamedata = &ctx.state.boot.as_ref()?.gamedata;
         let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) }?;
+        let (name, description) = match group.is_song() {
+            true => (group.name.as_str(), group.description.as_str()),
+            false => (&*kind.name, &*kind.description),
+        };
         Some((
-            kind.name.to_string(),
-            kind.description.to_string(),
+            name.to_string(),
+            description.to_string(),
             kind.classname.to_string(),
             assets::gamedata::color_index(&kind.classname),
         ))
@@ -917,6 +925,7 @@ impl Module<Client> for Inventory {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.tick_trading(ctx, dt);
         self.tick_wired(ctx, dt);
+        self.name_songs(ctx);
     }
 
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
@@ -1102,6 +1111,7 @@ impl Module<Client> for Inventory {
                 self.bots.pressed = None;
             }
             &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
+            &Event::Music(MusicEvent::SongInfoReceived { song_id }) => self.song_received(ctx, song_id),
             &Event::DoubleClick { x, y } => {
                 let hit = self.view.as_ref().filter(|_| self.visible).and_then(|v| v.window.hit(x as i32, y as i32));
                 if let Some(Click::Select(_)) = hit.and_then(|p| classify(&p)) {

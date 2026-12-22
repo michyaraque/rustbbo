@@ -1,0 +1,71 @@
+<div theme="classic" id="preview_play_container" class="absolute" params="use_parent_graphic_context">
+  <canvas id="preview_play_background_image" params="use_parent_graphic_context"/>
+  <span class="weight-bold bold text1" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">${playlist.editor.text.preview.playing.for.you}</span>
+  <span id="preview_play_track_name" params="use_parent_graphic_context" antialias_type="advanced" mouse_wheel_enabled="false">preview_track_name</span>
+  <span id="preview_play_author_name" params="use_parent_graphic_context" antialias_type="advanced" mouse_wheel_enabled="false">preview_author_name</span>
+  <canvas id="song_name_icon_bitmap" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_disc"/>
+  <canvas id="author_name_icon_bitmap" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_composer"/>
+  <ui-button-thick id="stop_preview_button" class="skin-5" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${playlist.editor.button.preview.stop}</ui-button-thick>
+</div>
+
+<style>
+#preview_play_container {
+  width: 278px;
+  height: 110px;
+  background-color: #ffffffff;
+}
+
+#preview_play_background_image {
+  width: 278px;
+  height: 110px;
+}
+
+.text1 {
+  left: 15px;
+  top: 21px;
+  width: 287px;
+  height: 19px;
+  font-family: Ubuntu;
+  font-size: 14px;
+}
+
+#preview_play_track_name {
+  left: 31px;
+  top: 40px;
+  width: 193px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#preview_play_author_name {
+  left: 31px;
+  top: 56px;
+  width: 193px;
+  height: 18px;
+  font-family: Ubuntu;
+  font-size: 10px;
+}
+
+#song_name_icon_bitmap {
+  left: 15px;
+  top: 42px;
+  width: 14px;
+  height: 14px;
+}
+
+#author_name_icon_bitmap {
+  left: 15px;
+  top: 56px;
+  width: 14px;
+  height: 14px;
+}
+
+#stop_preview_button {
+  left: 15px;
+  top: 76px;
+  width: 219px;
+  height: 28px;
+  --color: #cc000000;
+}
+</style>

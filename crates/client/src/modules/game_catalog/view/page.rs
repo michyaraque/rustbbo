@@ -1,7 +1,7 @@
 use ui::layout::Node;
 
 use super::{
-    CANVAS, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, Preview, Product, ROTATE, bundle_slot, number_slot, offer_slot, set_var,
+    CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, Preview, Product, ROTATE, bundle_slot, number_slot, offer_slot, set_var,
 };
 use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay;
@@ -24,6 +24,7 @@ const CLUB_ICON: i32 = 11;
 const VIP_ICON: i32 = 12;
 const CLUB_ICON_SHIFT: i32 = 3;
 pub const TROPHY_WIDGET: &str = "trophyWidget";
+const EMBEDDED: &str = "EMBEDDED";
 const PALETTE: &str = "palette";
 const GRID_LAYOUTS: [&str; 10] = [
     "default_3x3",
@@ -72,6 +73,15 @@ const GRID_HIDDEN: [&str; 7] = [
     "clubLevelIcon",
     "badge_add_on",
 ];
+
+fn product_view(root: &mut Node) -> Option<&mut Node> {
+    let name = if root.find(SONG_WIDGET).is_some() { SONG_WIDGET } else { "productViewWidget" };
+    root.find_mut(name)
+}
+
+fn product_panel(view: &mut Node) -> Option<&mut Node> {
+    if view.has_tag(EMBEDDED) { Some(view) } else { view.children.first_mut() }
+}
 
 fn attach(page: &mut Node, name: &str, widget: &Node, stretch: bool) {
     let Some(holder) = page.find_mut(name) else { return };
@@ -408,7 +418,7 @@ impl CatalogView {
     }
     fn set_product_view(&mut self, product: Option<&Product>) {
         let badge = product.filter(|p| p.price_on_product && !self.builder).map(|p| self.price_badge(&p.price));
-        let Some(view) = self.window.root.find_mut("productViewWidget") else { return };
+        let Some(view) = product_view(&mut self.window.root) else { return };
         let image = match product.map(|p| &p.preview) {
             None => self.teaser.as_deref(),
             Some(Preview::Image(image)) => image.as_deref(),
@@ -430,7 +440,8 @@ impl CatalogView {
             Some(p) => (p.name.clone(), p.description.clone()),
             None => (String::new(), self.page_description.clone()),
         };
-        let in_room = product.is_some_and(|p| matches!(p.preview, Preview::Item | Preview::Surface));
+        let room_canvas = view.find("room_canvas_container").is_some();
+        let in_room = room_canvas && product.is_some_and(|p| matches!(p.preview, Preview::Item | Preview::Surface));
         let rotates = product.is_some_and(|p| p.preview == Preview::Item);
         let color = if in_room { PRODUCT_TEXT_ON_ROOM } else { PRODUCT_TEXT };
         for (field, text) in [("ctlg_product_name", name), ("ctlg_description", description)] {
@@ -444,13 +455,13 @@ impl CatalogView {
                 n.visible = shown;
             }
         }
-        if let Some(main) = view.children.first_mut() {
+        if let Some(main) = product_panel(view) {
             main.children.retain(|c| &*c.name != "price_badge");
             main.children.extend(badge);
         }
     }
     pub(super) fn place_badge(&mut self) {
-        let Some(main) = self.window.root.find_mut("productViewWidget").and_then(|v| v.children.first_mut()) else { return };
+        let Some(main) = product_view(&mut self.window.root).and_then(product_panel) else { return };
         let canvas = main.find("room_canvas_container").map_or(main.rect, |c| c.rect);
         if let Some(badge) = main.children.iter_mut().find(|c| &*c.name == "price_badge") {
             badge.rect.x = canvas.x + canvas.w - BADGE_MARGIN - badge.rect.w;

@@ -1,0 +1,111 @@
+<div theme="classic" id="ctlg_soundmachine" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <span id="ctlg_selectproduct" class="skin-3 u-small wrap" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${catalog_selectproduct}</span>
+  <div id="itemGridWidget" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+  <div id="songDiskProductViewWidget" tags="EMBEDDED" params="use_parent_graphic_context">
+    <canvas id="ctlg_teaserimg_1" params="use_parent_graphic_context"/>
+    <ui-formatted-text id="ctlg_product_name" class="skin-3 u-bold wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${lorem.title}</ui-formatted-text>
+    <ui-formatted-text id="ctlg_description" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${lorem.title}</ui-formatted-text>
+    <ui-formatted-text id="ctlg_song_length" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">00:00</ui-formatted-text>
+    <div id="playPreviewContainer" params="use_parent_graphic_context">
+      <ui-border class="skin-2 border1" params="use_parent_graphic_context"/>
+      <button id="listen" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${play_preview_button}</button>
+      <span id="play_preview_text" class="skin-3 u-small" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${play_preview}</span>
+    </div>
+  </div>
+  <div id="specialInfoWidget" params="use_parent_graphic_context"/>
+  <div id="purchaseWidget" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+#ctlg_soundmachine {
+  width: 360px;
+  height: 460px;
+}
+
+#ctlg_selectproduct {
+  left: 6px;
+  top: 130px;
+  width: 130px;
+  height: 15px;
+}
+
+#itemGridWidget {
+  top: 245px;
+  width: 360px;
+  height: 180px;
+}
+
+#songDiskProductViewWidget {
+  width: 360px;
+  height: 240px;
+}
+
+#ctlg_teaserimg_1 {
+  width: 360px;
+  height: 240px;
+}
+
+#ctlg_product_name {
+  left: 10px;
+  top: 16px;
+  width: 175px;
+  height: 17px;
+}
+
+#ctlg_description {
+  left: 10px;
+  top: 34px;
+  width: 62px;
+  height: 15px;
+}
+
+#ctlg_song_length {
+  left: 10px;
+  top: 53px;
+  width: 31px;
+  height: 15px;
+}
+
+#playPreviewContainer {
+  left: 7px;
+  top: 195px;
+  width: 175px;
+  height: 36px;
+}
+
+.border1 {
+  width: 175px;
+  height: 36px;
+  --color: #cccccc00;
+  opacity: 0.5;
+}
+
+#listen {
+  left: 102px;
+  top: 8px;
+  width: 66px;
+  height: 22px;
+  min-width: 66px;
+  max-width: 66px;
+}
+
+#play_preview_text {
+  left: 9px;
+  top: 11px;
+  width: 64px;
+  height: 15px;
+}
+
+#specialInfoWidget {
+  left: 110px;
+  top: 28px;
+  width: 142px;
+  height: 73px;
+}
+
+#purchaseWidget {
+  top: 430px;
+  width: 360px;
+  height: 30px;
+}
+</style>

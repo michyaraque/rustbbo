@@ -1,0 +1,228 @@
+<ui-itemlist-vertical theme="classic" class="absolute itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25" spacing="10">
+  <ui-border id="info_border" class="skin-2" params="use_parent_graphic_context">
+    <ui-closebutton class="skin-1 fill closebutton1" tags="close" params="input_event_processor use_parent_graphic_context"/>
+    <ui-itemlist-vertical id="infostand_element_list" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" scroll_step_h="25" scroll_step_v="25" spacing="5">
+      <span id="name_text" class="wrap" params="use_parent_graphic_context relative_horizontal_scale_strech" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Furni name</span>
+      <div id="images_spacer" class="container" params="use_parent_graphic_context"/>
+      <canvas id="image" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <div id="owner_spacer" class="container" params="use_parent_graphic_context"/>
+      <ui-region id="owner_region" params="input_event_processor use_parent_graphic_context">
+        <ui-icon id="owner_link" class="skin-21" params="use_parent_graphic_context"/>
+        <span id="owner_name" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      </ui-region>
+      <div id="description_spacer" class="container" params="use_parent_graphic_context"/>
+      <span id="now_playing_text" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.jukebox.text.not.playing}</span>
+      <div id="trackname_container" params="use_parent_graphic_context">
+        <canvas id="icon_disc" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_disc"/>
+        <span id="track_name_text" class="bold wrap" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.jukebox.text.track.name}</span>
+      </div>
+      <div id="creatorname_container" params="use_parent_graphic_context">
+        <canvas id="icon_composer" params="use_parent_graphic_context" bitmap_asset_name="jb_icon_composer"/>
+        <span id="track_creator_text" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.jukebox.text.creator}</span>
+      </div>
+      <span id="expiration_text" class="wrap text" params="use_parent_graphic_context" antialias_type="advanced" kerning="false" leading="0" margin_top="6" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${infostand.rent.expiration}</span>
+      <ui-itemlist-horizontal id="purchase_buttons" class="skin-100" params="use_parent_graphic_context" scroll_step_h="25" scroll_step_v="25" spacing="5">
+        <button id="catalog_button" class="button-regular" tags="catalog" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.buy}</button>
+        <button id="rent_button" class="button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.rent}</button>
+        <button id="extend_button" class="button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.extend}</button>
+        <button id="buyout_button" class="button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.buyout}</button>
+      </ui-itemlist-horizontal>
+    </ui-itemlist-vertical>
+  </ui-border>
+  <ui-itemlist-horizontal id="button_list" params="use_parent_graphic_context" scroll_step_h="25" scroll_step_v="25" spacing="10">
+    <button id="move" class="skin-1 button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.move}</button>
+    <button id="rotate" class="skin-1 button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.rotate}</button>
+    <button id="pickup" class="skin-1 button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.pickup}</button>
+    <button id="use" class="skin-1 button-regular" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${infostand.button.use}</button>
+  </ui-itemlist-horizontal>
+</ui-itemlist-vertical>
+
+<style>
+.container {
+  background-color: #333333ff;
+}
+
+.text {
+  color: #ffffff;
+}
+
+.itemlist-vertical1 {
+  width: 429px;
+  height: 345px;
+}
+
+#info_border {
+  width: 190px;
+  height: 310px;
+  --color: #3d3d3d00;
+}
+
+.closebutton1 {
+  left: 168px;
+  top: 6px;
+  width: 18px;
+  height: 16px;
+}
+
+#infostand_element_list {
+  left: 10px;
+  top: 10px;
+  width: 170px;
+  height: 290px;
+}
+
+#name_text {
+  width: 158px;
+  height: 12px;
+  font-family: Volter Bold;
+  color: #ffffff;
+}
+
+#images_spacer {
+  top: 17px;
+  width: 170px;
+  height: 1px;
+}
+
+#image {
+  top: 23px;
+  width: 140px;
+  height: 120px;
+}
+
+#owner_spacer {
+  top: 148px;
+  width: 170px;
+  height: 1px;
+}
+
+#owner_region {
+  top: 154px;
+  width: 170px;
+  height: 17px;
+}
+
+#owner_link {
+  top: 2px;
+  width: 20px;
+  height: 15px;
+}
+
+#owner_name {
+  left: 20px;
+  width: 150px;
+  height: 15px;
+}
+
+#description_spacer {
+  top: 176px;
+  width: 170px;
+  height: 1px;
+}
+
+#now_playing_text {
+  top: 182px;
+  width: 170px;
+  height: 14px;
+}
+
+#trackname_container {
+  top: 201px;
+  width: 170px;
+  height: 14px;
+}
+
+#icon_disc {
+  width: 14px;
+  height: 14px;
+}
+
+#track_name_text {
+  left: 20px;
+  width: 150px;
+  height: 14px;
+  font-family: Volter;
+  color: #ffffff;
+}
+
+#creatorname_container {
+  top: 220px;
+  width: 170px;
+  height: 15px;
+}
+
+#icon_composer {
+  width: 14px;
+  height: 14px;
+}
+
+#track_creator_text {
+  left: 20px;
+  width: 150px;
+  height: 15px;
+}
+
+#expiration_text {
+  top: 240px;
+  width: 170px;
+  height: 23px;
+}
+
+#purchase_buttons {
+  top: 268px;
+  width: 170px;
+  height: 22px;
+}
+
+#catalog_button {
+  width: 60px;
+  height: 22px;
+}
+
+#rent_button {
+  left: 65px;
+  width: 130px;
+  height: 22px;
+}
+
+#extend_button {
+  left: 200px;
+  width: 143px;
+  height: 22px;
+}
+
+#buyout_button {
+  left: 348px;
+  width: 143px;
+  height: 22px;
+}
+
+#button_list {
+  top: 320px;
+  width: 1280px;
+  height: 25px;
+}
+
+#move {
+  width: 134px;
+  height: 25px;
+}
+
+#rotate {
+  left: 144px;
+  width: 141px;
+  height: 25px;
+}
+
+#pickup {
+  left: 295px;
+  width: 139px;
+  height: 25px;
+}
+
+#use {
+  left: 444px;
+  width: 126px;
+  height: 25px;
+}
+</style>

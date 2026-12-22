@@ -1,6 +1,7 @@
 use super::help::HELP_BUNDLE;
 
 pub const MODERATION_BUNDLE: &str = "moderation-com";
+const ROOM_BUNDLE: &str = "room-ui-com";
 
 pub struct Deferred {
     pub bundle: &'static str,
@@ -84,6 +85,21 @@ pub const DEFERRED: &[Deferred] = &[
             "user_info_frame_xml",
             "user_info_xml",
             "userclassification_frame_xml",
+        ],
+    },
+    Deferred {
+        bundle: ROOM_BUNDLE,
+        layouts: &[
+            "jukebox_view",
+            "playlisteditor_inventory_subwindow_get_more_music",
+            "playlisteditor_inventory_subwindow_play_preview",
+            "playlisteditor_main_window",
+            "playlisteditor_music_inventory_item",
+            "playlisteditor_playlist_item",
+            "playlisteditor_playlist_subwindow_add_songs",
+            "playlisteditor_playlist_subwindow_nowplaying",
+            "playlisteditor_playlist_subwindow_play_now",
+            "songdisk_view",
         ],
     },
 ];

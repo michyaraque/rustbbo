@@ -1,8 +1,11 @@
+use std::rc::Rc;
+
 use proto::messages::{JukeboxSongDisks, NowPlaying, PlayList, PlayListEntry};
 use sound::output::Output;
 
 use super::{Music, PRIORITY_ROOM_PLAYLIST, Query, SongEntry};
-use crate::modules::game_sound::status::{SongPriority, SongRequest};
+use crate::modules::game_sound::song_card::SongCard;
+use crate::modules::game_sound::status::{MusicEvent, PlaylistStatus, SongPriority, SongRequest};
 
 const SYNC_PER_SECOND: f64 = 1000.0;
 const JUKEBOX_FADE: f64 = 1.0;
@@ -15,31 +18,24 @@ fn room_song(song_id: i32, start: f64, fade: f64) -> SongRequest {
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlaylistSong {
     pub id: i32,
-    pub length: i32,
-    pub name: String,
-    pub creator: String,
+    pub card: Rc<SongCard>,
     pub disk_id: i32,
     start_play_head: f64,
 }
 
 impl PlaylistSong {
     fn placeholder(id: i32) -> Self {
-        Self { id, length: -1, name: String::new(), creator: String::new(), disk_id: -1, start_play_head: 0.0 }
+        let card = SongCard::without_data(String::new(), String::new(), -1);
+        Self { id, card: Rc::new(card), disk_id: -1, start_play_head: 0.0 }
     }
 
     fn from_entry(entry: &SongEntry) -> Self {
-        Self {
-            id: entry.id,
-            length: entry.length,
-            name: entry.name.clone(),
-            creator: entry.creator.clone(),
-            disk_id: -1,
-            start_play_head: 0.0,
-        }
+        Self { id: entry.id, card: entry.card.clone(), disk_id: -1, start_play_head: 0.0 }
     }
 
     fn from_wire(entry: PlayListEntry) -> Self {
-        Self { id: entry.id, length: entry.length, name: entry.name, creator: entry.creator, disk_id: -1, start_play_head: 0.0 }
+        let card = SongCard::without_data(entry.name, entry.creator, entry.length);
+        Self { id: entry.id, card: Rc::new(card), disk_id: -1, start_play_head: 0.0 }
     }
 }
 
@@ -49,7 +45,6 @@ pub struct Jukebox {
     pub entries: Vec<PlaylistSong>,
     pub now_playing: i32,
     pub play_position: i32,
-    pub full: bool,
     missing: Vec<i32>,
 }
 
@@ -89,6 +84,13 @@ impl RoomPlaylist {
         match self {
             Self::Jukebox(j) => &j.entries,
             Self::Machine(m) => &m.entries,
+        }
+    }
+
+    pub fn status(&self) -> PlaylistStatus {
+        match self {
+            Self::Jukebox(j) => PlaylistStatus { playing: j.is_playing, song_id: j.now_playing, position: j.play_position },
+            Self::Machine(m) => PlaylistStatus { playing: m.is_playing, song_id: m.now_playing, position: -1 },
         }
     }
 }
@@ -163,6 +165,7 @@ impl Music {
         if let Some(j) = self.jukebox() {
             j.play_position = msg.current_position;
         }
+        self.events.push(MusicEvent::NowPlaying { song_id: msg.current_song_id, position: msg.current_position });
     }
 
     pub fn on_jukebox_song_disks(&mut self, msg: JukeboxSongDisks) {
@@ -190,29 +193,36 @@ impl Music {
         if let Some(j) = self.jukebox() {
             j.entries = entries;
         }
+        self.jukebox_updated();
+    }
+
+    fn jukebox_updated(&mut self) {
+        if self.jukebox().is_some_and(|j| j.missing.is_empty()) {
+            self.events.push(MusicEvent::PlaylistUpdated);
+        }
     }
 
     pub fn on_jukebox_full(&mut self) {
-        if let Some(j) = self.jukebox() {
-            j.full = true;
+        if self.jukebox().is_some() {
+            self.events.push(MusicEvent::PlaylistFull);
         }
     }
 
     fn jukebox_song_info_received(&mut self, song: i32) {
-        let Some(index) = self.jukebox().and_then(|j| j.entries.iter().position(|e| e.id == song)) else {
-            if let Some(j) = self.jukebox() {
-                j.missing.retain(|&m| m != song);
-            }
-            return;
-        };
+        self.fill_jukebox_song(song);
+        if let Some(j) = self.jukebox() {
+            j.missing.retain(|&m| m != song);
+        }
+        self.jukebox_updated();
+    }
+
+    fn fill_jukebox_song(&mut self, song: i32) {
+        let Some(index) = self.jukebox().and_then(|j| j.entries.iter().position(|e| e.id == song)) else { return };
         if let Some(mut fresh) = self.song_info(song).map(PlaylistSong::from_entry)
             && let Some(j) = self.jukebox()
         {
             fresh.disk_id = j.entries[index].disk_id;
             j.entries[index] = fresh;
-        }
-        if let Some(j) = self.jukebox() {
-            j.missing.retain(|&m| m != song);
         }
     }
 
@@ -299,13 +309,14 @@ impl Music {
             return;
         }
         m.entries = entries;
-        let total: i64 = m.entries.iter().map(|e| e.length as i64).sum();
+        let total: i64 = m.entries.iter().map(|e| i64::from(e.card.length)).sum();
         let mut sync = (msg.sync_count as i64).max(0);
         sync = if total != 0 { sync % total } else { 0 };
         let mut current = None;
         for e in m.entries.iter_mut() {
-            if sync > e.length as i64 {
-                sync -= e.length as i64;
+            let length = i64::from(e.card.length);
+            if sync > length {
+                sync -= length;
             } else {
                 e.start_play_head = sync as f64 / SYNC_PER_SECOND;
                 current = Some(e.id);
@@ -315,8 +326,10 @@ impl Music {
         if let Some(id) = current {
             m.now_playing = id;
         }
+        let playing = m.is_playing;
+        self.events.push(MusicEvent::PlaylistUpdated);
         if let Some(id) = current
-            && m.is_playing
+            && playing
         {
             self.machine_play_current_song(id, audio);
         }
@@ -327,10 +340,12 @@ impl Music {
         let song = PlaylistSong::from_wire(entry);
         let id = song.id;
         m.entries.push(song);
-        if !m.is_playing {
+        let (playing, only) = (m.is_playing, m.entries.len() == 1);
+        self.events.push(MusicEvent::PlaylistUpdated);
+        if !playing {
             return;
         }
-        if m.entries.len() == 1 {
+        if only {
             self.machine_play_current_song(id, audio);
         } else {
             self.machine_check_song_play_state(id, audio);

@@ -1,0 +1,129 @@
+<ui-window theme="classic" name="playlist.editor" class="absolute frame1" tags="PLAYLIST_EDITOR" params="mouse_dragging_trigger mouse_dragging_target" title="${playlist.editor.title}">
+  <ui-border id="my_music_border" class="fill" params="use_parent_graphic_context">
+    <ui-itemgrid-vertical id="music_inventory_itemgrid" tags="MUSICINVENTORY" params="input_event_processor use_parent_graphic_context"/>
+    <ui-scrollbar-vertical id="music_inventory_scrollbar" params="input_event_processor use_parent_graphic_context" scrollable="music_inventory_itemgrid"/>
+    <ui-border class="skin-2 border1" params="use_parent_graphic_context"/>
+    <canvas id="music_inventory_splash_image" params="relative_horizontal_scale_strech"/>
+    <span class="weight-bold bold text text1" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">${playlist.editor.my.music}</span>
+    <div id="preview_play_container" params=""/>
+  </ui-border>
+  <ui-border id="playlist_border" class="fill" params="use_parent_graphic_context">
+    <ui-itemlist-vertical id="playlist_editor_itemlist" params="input_event_processor use_parent_graphic_context"/>
+    <ui-scrollbar-vertical id="playlist_scrollbar" params="input_event_processor use_parent_graphic_context" scrollable="playlist_editor_itemlist"/>
+    <ui-border class="skin-2 border2" params="use_parent_graphic_context"/>
+    <canvas id="playlist_editor_splash_image" params="use_parent_graphic_context"/>
+    <span class="weight-bold bold text text2" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">${playlist.editor.playlist}</span>
+    <div id="now_playing_container" class="fill" params="use_parent_graphic_context"/>
+  </ui-border>
+</ui-window>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.frame1 {
+  width: 582px;
+  height: 437px;
+  --color: #418cafff;
+}
+
+#my_music_border {
+  width: 303px;
+  height: 407px;
+}
+
+#music_inventory_itemgrid {
+  left: 2px;
+  top: 89px;
+  width: 277px;
+  height: 315px;
+}
+
+#music_inventory_scrollbar {
+  left: 280px;
+  top: 93px;
+  width: 17px;
+  height: 306px;
+}
+
+.border1 {
+  left: 4px;
+  top: 4px;
+  width: 295px;
+  height: 79px;
+  --color: #60863b00;
+}
+
+#music_inventory_splash_image {
+  left: 1px;
+  top: 1px;
+  width: 9px;
+  height: 100px;
+}
+
+.text1 {
+  left: 96px;
+  top: 29px;
+  width: 234px;
+  height: 26px;
+}
+
+#preview_play_container {
+  left: 1px;
+  top: 295px;
+  width: 278px;
+  height: 110px;
+}
+
+#playlist_border {
+  left: 307px;
+  width: 263px;
+  height: 407px;
+}
+
+#playlist_editor_itemlist {
+  left: 2px;
+  top: 89px;
+  width: 236px;
+  height: 262px;
+}
+
+#playlist_scrollbar {
+  left: 239px;
+  top: 94px;
+  width: 17px;
+  height: 254px;
+}
+
+.border2 {
+  left: 5px;
+  top: 5px;
+  width: 255px;
+  height: 79px;
+  --color: #34637a00;
+}
+
+#playlist_editor_splash_image {
+  left: 1px;
+  top: 1px;
+  width: 100px;
+  height: 100px;
+}
+
+.text2 {
+  left: 96px;
+  top: 29px;
+  width: 217px;
+  height: 26px;
+}
+
+#now_playing_container {
+  left: 1px;
+  top: 350px;
+  width: 261px;
+  height: 56px;
+}
+</style>

@@ -9,7 +9,7 @@ use super::search::{SEARCH_PAGE, results_page, search};
 use super::shelf::Shelf;
 use super::trophy::{COLOURS, TrophyPicker};
 use super::view::{
-    BUNDLE_SLOT, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, TEASER, TROPHY_WIDGET,
+    BUNDLE_SLOT, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, SONG_WIDGET, TEASER, TROPHY_WIDGET,
     bundle_slot, image_field, number_slot, offer_slot, text_field,
 };
 use super::{
@@ -173,6 +173,13 @@ impl Catalog {
         self.fill_shelf(ctx);
         let (Some(page), Some(view)) = (self.page.as_ref(), self.view.as_mut()) else { return };
         let single_bundle = view.has(BUNDLE_SCROLL) && page.offers.len() == 1;
+        if let Some(mut songs) = self.songs.take() {
+            songs.stop(ctx);
+        }
+        if view.has(SONG_WIDGET) {
+            view.prepare_songs();
+            self.songs = Some(super::song_preview::SongPreview::default());
+        }
         self.trophies = view.has(TROPHY_WIDGET).then(|| TrophyPicker::new(page.offers.iter().map(|o| o.localization.as_str())));
         self.recolor = view.has(super::recolor::WIDGET).then(super::recolor::Recolor::default);
         if self.recolor.is_some() && !page.offers.is_empty() {
@@ -286,6 +293,13 @@ impl Catalog {
             view.clear_teaser();
         }
         view.set_product(product.as_ref());
+        if let (Some(songs), Some(offer)) = (self.songs.as_mut(), offer) {
+            let extra = main_product(offer).map_or("", |product| product.extra.as_str());
+            if !extra.is_empty() {
+                view.offer_song();
+            }
+            songs.pick(extra);
+        }
         if view.has(BUNDLE_SCROLL) || self.preview == Some(Preview::Bundle) {
             let bundled = offer.into_iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)));
             let cells: Vec<(i32, Picture)> = bundled.map(|p| (p.count, pictures.product(p))).collect();

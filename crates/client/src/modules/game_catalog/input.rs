@@ -237,6 +237,11 @@ impl Catalog {
                 self.redeem(ctx, &code);
             }
             Some(Click::Quantity) => self.focus_quantity(ctx),
+            Some(Click::Listen) if !view.window.is_disabled_at(x, y) => {
+                if let Some(songs) = self.songs.as_mut() {
+                    songs.play(ctx);
+                }
+            }
             Some(Click::Inscription) => self.focus_inscription(ctx),
             Some(Click::Model(next)) => self.trophy_step(ctx, TrophyStep::Model(next)),
             Some(Click::Colour(i)) if self.recolor.is_some() => self.pick_colour(i),
@@ -258,7 +263,7 @@ impl Catalog {
             Some(Click::TryBuilder) => self.try_builder(ctx),
             Some(Click::BuilderBuy(i)) => self.builder_buy(ctx, i),
             Some(Click::Subscription(click)) => Self::click_subscription(ctx, click),
-            Some(Click::Gift | Click::Offer(_) | Click::Featured(_)) | None => {}
+            Some(Click::Gift | Click::Listen | Click::Offer(_) | Click::Featured(_)) | None => {}
         }
     }
     pub(super) fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {

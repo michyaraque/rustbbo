@@ -20,7 +20,7 @@ use crate::modules::game_furni::FurniRegistry;
 use crate::modules::game_furni::widget::{FurniWidget, OwnedItem};
 use crate::modules::game_room::RoomView;
 use crate::modules::game_settings::Preferences;
-use crate::modules::game_sound::{SoundRequest, SoundStatus};
+use crate::modules::game_sound::{MusicEvent, SoundRequest, SoundStatus};
 use crate::session::notification::{HelpRequest, Notification, NotificationId};
 use crate::scene::painter::Painter;
 
@@ -106,6 +106,7 @@ pub enum Event {
     FlyToIcon(Box<Flight>),
     ShowAchievements { category: Option<String> },
     Sound(SoundRequest),
+    Music(MusicEvent),
     FriendList(FriendListAction),
     AskForFriend { id: i32, name: String },
     FriendRequestAnswered { id: i32 },

@@ -128,6 +128,7 @@ pub struct DemoRoom {
     pub(super) dialogs: super::furni_dialogs::DemoFurniDialogs,
     pub(super) guest: super::furni_dialogs::Guest,
     pub(super) garden: super::garden::DemoGarden,
+    pub(super) jukebox: Option<i32>,
 }
 
 impl Grid for DemoRoom {
@@ -196,6 +197,7 @@ impl DemoRoom {
             dialogs: Default::default(),
             guest: super::furni_dialogs::Guest::Owner,
             garden: Default::default(),
+            jukebox: None,
         };
         room.chests = super::chests::DemoChests::new(furnidata, &mut room);
         room
@@ -486,6 +488,12 @@ impl DemoRoom {
 
     pub(super) fn stuff_mut(&mut self, id: i32) -> Option<&mut super::special::Stuff> {
         self.furni.get_mut(Self::index(id)).map(|f| &mut f.stuff)
+    }
+
+    pub(super) fn set_state(&mut self, id: i32, state: &str) {
+        if let Some(furni) = self.furni.get_mut(Self::index(id)) {
+            furni.state = state.to_string();
+        }
     }
 
     pub(super) fn send_data(&self, out: &mut impl Sink, id: i32) -> Result<(), String> {

@@ -108,7 +108,7 @@ async fn serve(
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
     let mut profiles = DemoProfiles::default();
-    let music = DemoMusic::default();
+    let mut music = DemoMusic::default();
     let mut wired_menu = DemoWiredMenu::default();
     wired_menu.set_stock(&room.stock);
     let mut wired_trade = DemoWiredTrade::default();
@@ -372,7 +372,9 @@ async fn serve(
                 }
                 "UseFurniture" => {
                     let id = r.int().unwrap_or(0);
-                    if chests.is_chest(id) {
+                    if room.jukebox == Some(id) {
+                        music.use_jukebox(&mut out, &mut room, id, r.int().unwrap_or(-1))?;
+                    } else if chests.is_chest(id) {
                         out.send("OpenChest", |w| {
                             w.int(id);
                         })?;

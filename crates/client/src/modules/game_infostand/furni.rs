@@ -16,6 +16,7 @@ use crate::wired::access::inspect_furni_link;
 use crate::session::ownership::Ownership;
 
 use super::furni_purchase::{Offers, Owner, PurchaseButtons, open_owner, place_more};
+use super::music::{JukeboxSong, MusicFurni};
 use super::place;
 
 const TEXT_SPACER: i32 = 5;
@@ -85,6 +86,8 @@ pub struct FurniStand {
     pickup: Pickup,
     offers: Option<(Offers, Owner)>,
     kind: Option<(i32, bool)>,
+    music: Option<MusicFurni>,
+    jukebox: JukeboxSong,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -234,8 +237,10 @@ impl FurniStand {
             return;
         };
         let hits = crackable_hits(ctx.state, target);
+        let music = MusicFurni::of(ctx.state, target);
         let layout = if hits.is_some() { &boot.content.ui.crackable_view } else { &boot.content.ui.furni_view };
-        let mut window = Window::new(layout.root.clone()).in_context(Context::Widgets);
+        let root = music.and_then(|music| music.view(ctx.state)).unwrap_or_else(|| layout.root.clone());
+        let mut window = Window::new(root).in_context(Context::Widgets);
         for name in HIDDEN {
             window.show(name, false);
         }
@@ -319,7 +324,7 @@ impl FurniStand {
         let can_move = free || (!testing && (controller || data.is_owner || rights.room_owner || rights.any_controller));
         let can_rotate = can_move && !data.wall;
         let can_use = hits.is_some() || boot.gamedata.variables.get(USE_BUTTON).is_some_and(|v| matches!(v.as_str(), "1" | "true"))
-            && (free || data.usage_policy == POLICY_EVERYBODY || (data.usage_policy == POLICY_CONTROLLER && controller));
+            && (free || data.usage_policy == POLICY_EVERYBODY || ((data.usage_policy == POLICY_CONTROLLER || music == Some(MusicFurni::Jukebox)) && controller));
         let pickup = if testing || data.stickie {
             Pickup::None
         } else if data.is_owner || rights.any_controller {
@@ -350,6 +355,12 @@ impl FurniStand {
             window.caption("pickup", text);
         }
         window.show("button_list", can_move || can_rotate || pickup != Pickup::None || can_use || data.label_settings || can_recolor);
+        if let Some(music) = music {
+            if music == MusicFurni::Jukebox {
+                self.jukebox.follow(ctx.state);
+            }
+            self.jukebox.write(ctx, &mut window, music);
+        }
         crate::windows::autosize(&mut window, &boot.content.ui, &mut ctx.state.text);
         window.arrange();
         Self::fit(&mut window);
@@ -357,6 +368,7 @@ impl FurniStand {
         self.pickup = pickup;
         self.offers = Some((data.offers, owner));
         self.kind = Some((data.type_id, data.wall));
+        self.music = music;
         self.window = Some(window);
         self.target = Some(target);
     }
@@ -389,6 +401,7 @@ impl FurniStand {
         self.target = None;
         self.offers = None;
         self.kind = None;
+        self.music = None;
     }
 
     fn act(&mut self, ctx: &mut Ctx, button: &str) {
@@ -428,6 +441,17 @@ impl FurniStand {
 impl FurniStand {
     pub fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
+            Event::Music(event) => {
+                if self.jukebox.changes(event, self.music)
+                    && let (Some(window), Some(music)) = (self.window.as_mut(), self.music)
+                {
+                    self.jukebox.write(ctx, window, music);
+                    window.arrange();
+                    Self::fit(window);
+                    window.arrange();
+                }
+            }
+            Event::RoomEntered { .. } | Event::RoomLeft => self.jukebox.forget(),
             Event::PresentOpening { furni_id } if self.target == Some(Target::Furni(furni_id)) => self.close(),
             Event::Hover { x, y } => {
                 if let Some(w) = self.window.as_mut() {

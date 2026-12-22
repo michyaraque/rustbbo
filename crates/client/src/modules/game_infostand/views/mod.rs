@@ -5,9 +5,11 @@ pub const VIEWS: &[View] = framework::views![
     "bot_view",
     "crackable_furni_view",
     "furni_view",
+    "jukebox_view",
     "pet_commands",
     "pet_view",
     "rarity_item_overlay_preview",
     "rentable_bot_view",
+    "songdisk_view",
     "user_view",
 ];

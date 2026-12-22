@@ -4,6 +4,7 @@ mod sequencer;
 #[cfg(test)]
 mod tests;
 
+use std::rc::Rc;
 use std::sync::Arc;
 
 use ahash::AHashMap;
@@ -12,7 +13,8 @@ use sound::decode::Pcm;
 use sound::output::{Output, VoiceId};
 use sound::trax::TraxData;
 
-use super::status::SongRequest;
+use super::song_card::SongCard;
+use super::status::{MusicEvent, SongPriority, SongRequest};
 
 pub use playlist::RoomPlaylist;
 use samples::{Processed, TraxSamples};
@@ -41,9 +43,7 @@ pub enum Query {
 
 pub struct SongEntry {
     pub id: i32,
-    pub length: i32,
-    pub name: String,
-    pub creator: String,
+    pub card: Rc<SongCard>,
     data: String,
     sound: Option<SeqId>,
 }
@@ -88,6 +88,9 @@ pub struct Music {
     pub trax_volume: f32,
     pub generic_volume: f32,
     pub outgoing: Vec<Query>,
+    pub events: Vec<MusicEvent>,
+    pub fresh_songs: Vec<(i32, Rc<SongCard>)>,
+    pub announced: Option<Rc<SongCard>>,
 }
 
 impl Default for Music {
@@ -116,6 +119,9 @@ impl Default for Music {
             trax_volume: 1.0,
             generic_volume: 0.0,
             outgoing: Vec::new(),
+            events: Vec::new(),
+            fresh_songs: Vec::new(),
+            announced: None,
         }
     }
 }
@@ -475,15 +481,21 @@ impl Music {
             }
             let requested = self.samples_requested.get(&s.id).copied().unwrap_or(false);
             let sound = requested.then(|| self.load_trax_song(s.id, &s.data));
-            self.entries.insert(s.id, SongEntry { id: s.id, length: s.length, name: s.name, creator: s.creator, data: s.data, sound });
+            let card = Rc::new(SongCard::of(&s));
+            self.fresh_songs.push((s.id, card.clone()));
+            self.entries.insert(s.id, SongEntry { id: s.id, card, data: s.data, sound });
             let top = self.top_request_priority();
             let wanted = self.requested_at_priority(top);
             if sound.is_some_and(|id| self.ready(id)) && s.id == wanted {
                 self.play_song_object(top, wanted, audio);
             }
+            self.events.push(MusicEvent::SongInfoReceived { song_id: s.id });
             self.playlist_song_info_received(s.id);
             while let Some(i) = self.pending_disk_songs.iter().position(|&p| p == s.id) {
                 self.pending_disk_songs.remove(i);
+                if self.pending_disk_songs.is_empty() {
+                    self.events.push(MusicEvent::DisksReceived);
+                }
             }
         }
     }
@@ -494,7 +506,7 @@ impl Music {
         }
         let stopped = self.stop_song_at_priority(self.playing_priority, audio);
         let Some(entry) = self.entries.get(&song) else { return false };
-        let (length, sound) = (entry.length, entry.sound);
+        let (length, sound) = (entry.card.length, entry.sound);
         let Some(id) = sound.filter(|&id| self.ready(id)) else { return false };
         if stopped {
             return true;
@@ -525,13 +537,16 @@ impl Music {
         if self.playing_priority <= MAXIMUM_NOTIFY_PRIORITY {
             self.notify_song_playing(song);
         }
+        if priority > PRIORITY_ROOM_PLAYLIST {
+            self.events.push(MusicEvent::SongStarted { song_id: song });
+        }
         true
     }
 
     fn notify_song_playing(&mut self, song: i32) {
         let Some(entry) = self.entries.get(&song) else { return };
-        if entry.length >= NOTIFY_MIN_LENGTH && (self.notified_song != entry.id || self.now > self.notified_at + NOTIFY_REPEAT_MS) {
-            log::info!("now playing {} by {}", entry.name, entry.creator);
+        if entry.card.length >= NOTIFY_MIN_LENGTH && (self.notified_song != entry.id || self.now > self.notified_at + NOTIFY_REPEAT_MS) {
+            self.announced = Some(entry.card.clone());
             self.notified_song = entry.id;
             self.notified_at = self.now;
         }
@@ -546,6 +561,9 @@ impl Music {
                 self.request_song_info_without_samples(disk.song_id);
             }
         }
+        if self.pending_disk_songs.is_empty() {
+            self.events.push(MusicEvent::DisksReceived);
+        }
     }
 
     fn on_song_finished(&mut self, song: i32, audio: &mut Output) {
@@ -555,7 +573,11 @@ impl Music {
         if self.top_request_priority() == self.playing_priority && self.request_count(self.playing_priority) == self.playing_count {
             self.reset_request(self.playing_priority);
         }
+        let stopped = self.playing_priority;
         self.play_song_with_highest_priority(audio);
+        if stopped >= SongPriority::SongPlay.level() {
+            self.events.push(MusicEvent::SongStopped { song_id: song });
+        }
     }
 
     pub fn dispose(&mut self, audio: &mut Output) {

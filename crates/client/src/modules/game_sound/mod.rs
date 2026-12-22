@@ -3,8 +3,12 @@ pub mod generic;
 mod loader;
 mod logic;
 mod music;
+pub mod playlist_editor;
+mod song_card;
 mod status;
 mod trax_samples;
+
+use std::rc::Rc;
 
 use assets::gamedata::{Variables, base_class};
 use framework::{Manifest, Module, ModuleDef};
@@ -15,18 +19,22 @@ use proto::messages::{
 use proto::wire::{Reader, WireResult};
 use sound::output::{Output, VoiceId};
 
+use crate::content::localization::fill;
 use crate::host::{Client, Ctx, Event};
+use crate::session::notification::{Notification, NotificationStyle};
 use furni::FurniSamples;
 use generic::Generic;
 use loader::{Fetched, Job, Loader};
 use logic::{RoomLogic, RoomSound};
 use music::{Music, Query, RoomPlaylist};
 use trax_samples::{ANY_ROOM, Play, TraxSamples};
-pub use status::{Cue, Playing, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, Volumes};
+pub use song_card::SongCard;
+pub use status::{Cue, MusicEvent, Playing, PlaylistStatus, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, Volumes};
 
 const DOWNLOAD_URL: &str = "flash.dynamic.download.url";
 const SAMPLES_TEMPLATE: &str = "flash.dynamic.download.samples.template";
 const MEMORY_PURGE: &str = "trax.player.sample.memory.purge.enabled";
+const NOW_PLAYING: &str = "soundmachine.notification.playing";
 const TYPE_ID: &str = "%typeid%";
 const PERCENT: f32 = 100.0;
 const LEGACY_FULL_UI_VOLUME: i32 = 1;
@@ -79,6 +87,14 @@ impl ModuleDef<Client> for SoundManager {
 pub fn sample_url(variables: &Variables, id: i32) -> Option<String> {
     let url = format!("{}{}", variables.get(DOWNLOAD_URL)?, variables.get(SAMPLES_TEMPLATE)?);
     Some(url.replacen(TYPE_ID, &id.to_string(), 1))
+}
+
+pub fn song_info(ctx: &mut Ctx, song_id: i32) -> Option<Rc<SongCard>> {
+    let known = ctx.state.sound.songs.get(&song_id).cloned();
+    if known.is_none() {
+        ctx.emit(Event::Sound(SoundRequest::RequestSongInfo(song_id)));
+    }
+    known
 }
 
 fn active_room(ctx: &Ctx) -> i32 {
@@ -283,6 +299,7 @@ impl SoundManager {
                     self.music.play_song(s, audio);
                 }
             }
+            SoundRequest::RequestSongInfo(song) => self.music.request_song_info_without_samples(song),
             SoundRequest::StopSong(priority) => {
                 if let Some(audio) = self.audio.as_mut() {
                     self.music.stop(priority.level(), audio);
@@ -319,7 +336,11 @@ impl SoundManager {
                 RoomSound::PlayAtPitch { cue, pitch } => self.generic.play_at_pitch(cue, pitch, loader, audio),
                 RoomSound::JukeboxInit => self.music.on_jukebox_init(audio),
                 RoomSound::MachineInit => self.music.on_machine_init(audio),
-                RoomSound::JukeboxDispose | RoomSound::MachineDispose => self.music.dispose_room_playlist(audio),
+                RoomSound::JukeboxDispose => {
+                    self.music.dispose_room_playlist(audio);
+                    self.music.events.push(MusicEvent::JukeboxRemoved);
+                }
+                RoomSound::MachineDispose => self.music.dispose_room_playlist(audio),
                 RoomSound::MachineStart => self.music.on_machine_switched(true, audio),
                 RoomSound::MachineStop => self.music.on_machine_switched(false, audio),
                 RoomSound::JukeboxStart | RoomSound::JukeboxStop => {}
@@ -366,30 +387,33 @@ impl SoundManager {
                 Query::UserSongDisks => ctx.send("GetUserSongDisks", |_| {}),
             }
         }
+        if let Some(song) = self.music.announced.take()
+            && let Some(text) = ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.texts.get(NOW_PLAYING))
+        {
+            let text = fill(&fill(&text, "songname", &song.name), "songauthor", &song.creator);
+            ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::SoundMachine)));
+        }
+        if !self.music.events.is_empty() {
+            self.publish(&mut ctx.state.sound);
+            for event in self.music.events.drain(..) {
+                ctx.emit(Event::Music(event));
+            }
+        }
     }
 
     fn publish(&mut self, status: &mut SoundStatus) {
         status.volumes = self.volumes;
-        let position = match &self.music.playlist {
-            Some(RoomPlaylist::Jukebox(j)) => j.play_position,
-            _ => -1,
-        };
-        status.playing = self.music.playing().map(|(priority, song_id)| Playing { priority, song_id, position });
+        status.playing = self.music.playing().map(|(priority, song_id)| Playing { priority, song_id });
+        status.room_playlist = self.music.playlist.as_ref().map(RoomPlaylist::status);
+        status.songs.extend(self.music.fresh_songs.drain(..));
         if !self.playlist_dirty {
             return;
         }
         self.playlist_dirty = false;
         status.playlist.clear();
         if let Some(list) = &self.music.playlist {
-            status.playlist.extend(list.entries().iter().map(|e| Song {
-                id: e.id,
-                length: e.length,
-                name: e.name.clone(),
-                creator: e.creator.clone(),
-                disk_id: e.disk_id,
-            }));
+            status.playlist.extend(list.entries().iter().map(|e| Song { id: e.id, card: e.card.clone(), disk_id: e.disk_id }));
         }
-        status.playlist_full = matches!(&self.music.playlist, Some(RoomPlaylist::Jukebox(j)) if j.full);
         status.disks.clear();
         status.disks.extend_from_slice(self.music.disks());
     }

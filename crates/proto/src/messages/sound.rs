@@ -1,3 +1,4 @@
+use crate::messages::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -190,6 +191,80 @@ pub fn parse_song_ids(r: &mut Reader) -> WireResult<Vec<i32>> {
     (0..r.int()?.max(0)).map(|_| r.int()).collect()
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AddJukeboxDisk {
+    pub disk_id: i32,
+    pub slot: i32,
+}
+
+impl AddJukeboxDisk {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { disk_id: r.int()?, slot: r.int()? })
+    }
+}
+
+impl Outgoing for AddJukeboxDisk {
+    const NAME: &'static str = "AddJukeboxDisk";
+
+    fn write(&self, w: &mut Writer) {
+        w.int(self.disk_id).int(self.slot);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RemoveJukeboxDisk {
+    pub slot: i32,
+}
+
+impl RemoveJukeboxDisk {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { slot: r.int()? })
+    }
+}
+
+impl Outgoing for RemoveJukeboxDisk {
+    const NAME: &'static str = "RemoveJukeboxDisk";
+
+    fn write(&self, w: &mut Writer) {
+        w.int(self.slot);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GetOfficialSongId {
+    pub code: String,
+}
+
+impl GetOfficialSongId {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { code: r.string()? })
+    }
+}
+
+impl Outgoing for GetOfficialSongId {
+    const NAME: &'static str = "GetOfficialSongId";
+
+    fn write(&self, w: &mut Writer) {
+        w.str(&self.code);
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OfficialSongId {
+    pub code: String,
+    pub song_id: i32,
+}
+
+impl OfficialSongId {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        Ok(Self { code: r.string()?, song_id: r.int()? })
+    }
+
+    pub fn write(&self, w: &mut Writer) {
+        w.str(&self.code).int(self.song_id);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,5 +323,21 @@ mod tests {
                 w.int(30).int(20).int(10).int(40);
             })
         );
+    }
+
+    #[test]
+    fn jukebox_changes_carry_the_disk_and_its_slot() {
+        let add = AddJukeboxDisk { disk_id: 70, slot: 3 };
+        assert_eq!(AddJukeboxDisk::parse(&mut Reader::new(&body(|w| add.write(w)))), Ok(add));
+        let remove = RemoveJukeboxDisk { slot: 2 };
+        assert_eq!(RemoveJukeboxDisk::parse(&mut Reader::new(&body(|w| remove.write(w)))), Ok(remove));
+    }
+
+    #[test]
+    fn official_songs_are_looked_up_by_their_code() {
+        let ask = GetOfficialSongId { code: "demo_tune".into() };
+        assert_eq!(GetOfficialSongId::parse(&mut Reader::new(&body(|w| ask.write(w)))), Ok(ask));
+        let answer = OfficialSongId { code: "demo_tune".into(), song_id: 41 };
+        assert_eq!(OfficialSongId::parse(&mut Reader::new(&body(|w| answer.write(w)))), Ok(answer));
     }
 }

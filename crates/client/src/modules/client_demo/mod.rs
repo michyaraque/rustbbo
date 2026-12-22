@@ -127,6 +127,9 @@ impl Module<Client> for Demo {
         if boot.gamedata.variables.get(garden::PETS).is_some_and(|v| v == "true") {
             room = room.with_garden(furnidata);
         }
+        if boot.gamedata.variables.get(music::MUSIC).is_some_and(|v| v == "true") {
+            room = room.with_music(furnidata);
+        }
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
         room.spectator = boot.gamedata.variables.get(room_widgets::SPECTATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
