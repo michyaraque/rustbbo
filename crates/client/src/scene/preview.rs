@@ -3,12 +3,11 @@ use glam::DVec3;
 use render::{DrawList, Quad, TexRect};
 use room::furni::{FurniState, Layer, Visualizer, gift};
 use room::heightmap::FloorMap;
-use room::materials::PlaneLayer;
 
 use crate::engine::assets::AssetStore;
 use crate::imaging::furni_image::FurniLook;
 use crate::host::Boot;
-use crate::modules::game_room::{PlanePainter, RoomView};
+use crate::modules::game_room::{PlaneCache, PlanePainter, RoomView};
 use crate::scene::painter::Painter;
 use proto::messages::StuffValues;
 
@@ -38,7 +37,7 @@ pub struct Subject<'a> {
 pub struct RoomPreview {
     view: RoomView,
     painter: Painter,
-    planes: Vec<PlaneLayer>,
+    planes: PlaneCache,
     layers: Vec<Layer>,
     visualizer: Visualizer,
     list: DrawList,
@@ -60,7 +59,7 @@ impl RoomPreview {
         Self {
             view,
             painter: Painter::default(),
-            planes: Vec::new(),
+            planes: PlaneCache::default(),
             layers: Vec::new(),
             visualizer: Visualizer::default(),
             list: DrawList::default(),
@@ -147,7 +146,7 @@ impl RoomPreview {
     ) {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
         self.painter.clear();
-        PlanePainter { view: &self.view, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
+        PlanePainter { view: &self.view, openings: None, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
         let mut bounds = [-1, -1, 1, 1];
         if let Some(subject) = subject {
             let FurniLook { class, state, color } = subject.look;

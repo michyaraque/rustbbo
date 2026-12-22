@@ -1,10 +1,11 @@
 use glam::{DVec2, DVec3};
 use super::camera::Scene;
+use super::openings::Window;
 use proto::messages::{AreaHide, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
 use room::planes::{FloorHole, PlaneData, RoomPlanes, TileArea};
-use room::scene::{LegacyWalls, WallLocation, WallSpot};
+use room::scene::{LegacyWalls, WallItemSize, WallLocation, WallSpot};
 use room::scene::{PlaneShape, plane_shapes, tile_at};
 
 use crate::scene::area_selection::{Area, Highlight};
@@ -78,6 +79,9 @@ pub struct RoomView {
     pub stack_width: i32,
     pub floor_type: String,
     pub wall_type: String,
+    pub landscape_type: String,
+    windows: Vec<Window>,
+    revision: u64,
     planes: Vec<PlaneData>,
     parser: Option<RoomPlanes>,
     legacy: Option<RoomPlanes>,
@@ -109,6 +113,9 @@ impl RoomView {
             stack_width: 0,
             floor_type: "111".into(),
             wall_type: "201".into(),
+            landscape_type: "1".into(),
+            windows: Vec::new(),
+            revision: 0,
             planes: Vec::new(),
             parser: None,
             shapes: Vec::new(),
@@ -150,6 +157,26 @@ impl RoomView {
         for shape in &mut self.highlight_shapes {
             shape.sort += HIGHLIGHT_DEPTH;
         }
+    }
+
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    pub fn windows(&self) -> &[Window] {
+        &self.windows
+    }
+
+    pub fn set_windows(&mut self, windows: &[Window]) {
+        if self.windows != windows {
+            self.windows.clear();
+            self.windows.extend_from_slice(windows);
+            self.revision += 1;
+        }
+    }
+
+    pub fn planes(&self) -> &[PlaneData] {
+        &self.planes
     }
 
     pub fn plane(&self, index: usize) -> Option<&PlaneData> {
@@ -297,6 +324,7 @@ impl RoomView {
 
     fn rebuild(&mut self) {
         let Some(map) = &self.map else { return };
+        self.revision += 1;
         self.door = map.door(self.entry);
         if let Some(d) = self.door {
             let offset = if d.direction == 90 { DVec3::new(-2000.0, 0.0, 0.0) } else { DVec3::new(0.0, -2000.0, 0.0) };
@@ -435,6 +463,11 @@ impl RoomView {
 
     pub fn wall_spot(&self, local: DVec2) -> Option<WallSpot> {
         let (point, direction) = room::scene::wall_at(&self.geometry, &self.planes, local)?;
+        self.wall_spot_at(point, direction)
+    }
+
+    pub fn wall_item_spot(&self, local: DVec2, size: WallItemSize) -> Option<WallSpot> {
+        let (point, direction) = room::scene::wall_item_at(&self.geometry, &self.planes, local, size)?;
         self.wall_spot_at(point, direction)
     }
 

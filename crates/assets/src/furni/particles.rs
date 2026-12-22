@@ -5,6 +5,8 @@ use super::num;
 
 const DEFAULT_OFFSET_Y: f64 = 10.0;
 const DEFAULT_BURST_PULSE: f64 = 1.0;
+const DEFAULT_BLEND: f64 = 1.0;
+const BLACK: u32 = 0xFF_00_00_00;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -44,6 +46,8 @@ pub struct ParticleSystem {
     pub size: i32,
     pub canvas: Option<usize>,
     pub offset_y: f64,
+    pub blend: f64,
+    pub background: u32,
     pub emitters: Vec<Emitter>,
 }
 
@@ -87,6 +91,11 @@ fn emitter(value: &Value) -> Option<Emitter> {
     })
 }
 
+fn background(system: &Value) -> u32 {
+    let color = system.get("bgColor").and_then(Value::as_str).filter(|color| !color.is_empty());
+    color.map_or(BLACK, |color| u32::from_str_radix(color, 16).unwrap_or_default())
+}
+
 pub(super) fn particle_systems(logic: Option<&Value>) -> Vec<ParticleSystem> {
     let Some(logic) = logic else { return Vec::new() };
     list(logic, "particleSystems")
@@ -95,6 +104,8 @@ pub(super) fn particle_systems(logic: Option<&Value>) -> Vec<ParticleSystem> {
             size: number(system, "size") as i32,
             canvas: index(system, "canvasId"),
             offset_y: num(system.get("offsetY")).unwrap_or(DEFAULT_OFFSET_Y),
+            blend: num(system.get("blend")).unwrap_or(DEFAULT_BLEND).min(1.0),
+            background: background(system),
             emitters: list(system, "emitters").iter().filter_map(emitter).collect(),
         })
         .collect()
@@ -107,7 +118,7 @@ mod tests {
     #[test]
     fn systems_keep_their_emitters_and_particles() {
         let logic = serde_json::json!({"particleSystems": [
-            {"size": 64, "canvasId": 5, "offsetY": 12, "emitters": [{"id": 1, "spriteId": 1, "maxNumParticles": 150, "particlesPerFrame": 30,
+            {"size": 64, "canvasId": 5, "offsetY": 12, "blend": 0.35, "bgColor": "ffffff", "emitters": [{"id": 1, "spriteId": 1, "maxNumParticles": 150, "particlesPerFrame": 30,
              "burstPulse": 2, "fuseTime": 1, "simulation": {"force": 300, "direction": -1, "gravity": 30, "airFriction": 0.2, "shape": "cone", "energy": 150},
              "particles": [{"lifeTime": 30, "fade": true, "frames": ["a", "b"]}]}]},
             {"size": 1}
@@ -118,6 +129,8 @@ mod tests {
         let emitter = &systems[0].emitters[0];
         assert_eq!((emitter.sprite, emitter.max_particles, emitter.burst_pulse, emitter.shape), (Some(1), 150, 2, EmissionShape::Cone));
         assert_eq!(emitter.particles, vec![ParticleKind { life_time: 30.0, fades: true, frames: vec!["a".into(), "b".into()] }]);
+        assert_eq!((systems[0].blend, systems[0].background), (0.35, 0xFF_FF_FF));
+        assert_eq!((systems[1].blend, systems[1].background), (DEFAULT_BLEND, BLACK));
         assert_eq!((systems[1].canvas, systems[1].offset_y, systems[1].emitters.len()), (None, DEFAULT_OFFSET_Y, 0));
         assert!(particle_systems(None).is_empty());
     }

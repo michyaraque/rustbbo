@@ -5,6 +5,7 @@ pub mod color;
 pub mod doorbell;
 pub mod event;
 pub mod help_bubble;
+pub mod openings;
 mod planes;
 pub mod poll;
 pub mod queue;
@@ -24,6 +25,7 @@ use glam::{DVec2, DVec3};
 use proto::messages::{AreaHide, ConfigurationItemStates, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
+use room::scene::WallItemSize;
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL, Placement, State, ToolbarIcon};
@@ -31,7 +33,7 @@ use crate::modules::game_avatar::{moving, own_unit};
 use crate::modules::game_furni::actions;
 use camera::{Camera, Following};
 use click::{ClickInput, ObjectHit, Operation, RoomAction, Surface};
-pub use planes::PlanePainter;
+pub use planes::{PlaneCache, PlanePainter};
 pub use state::RoomView;
 
 const ALWAYS_CENTER: &str = "room.dragging.always_center";
@@ -52,12 +54,13 @@ pub struct Room {
     camera: Camera,
     dragging: Dragging,
     manual: bool,
-    layers: Vec<room::materials::PlaneLayer>,
+    planes: planes::PlaneCache,
     hover: Option<(i32, i32)>,
     tile_cursor: Option<TileCursor>,
     cursor: room::furni::Visualizer,
     cursor_layers: Vec<room::furni::Layer>,
     zoom: zoom::ZoomAnimation,
+    openings: openings::Openings,
 }
 
 impl ModuleDef<Client> for Room {
@@ -167,8 +170,8 @@ impl Room {
         self.tile_cursor = surface.or_else(|| {
             floor.map(|(tx, ty, tz)| TileCursor { location: DVec3::new(tx as f64, ty as f64, (tz + 0.499).trunc()), height: 0.0 })
         });
-        let placing_wall = matches!(ctx.state.placing, Some(Placement::MoveWall(_))) || ctx.state.placing.and_then(Placement::insert).is_some_and(|i| i.wall);
-        ctx.state.hover_wall = if placing_wall { ctx.state.room.as_ref().and_then(|v| v.wall_spot(local)) } else { None };
+        let size = placed_wall_item(ctx.state);
+        ctx.state.hover_wall = size.and_then(|size| ctx.state.room.as_ref()?.wall_item_spot(local, size));
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: f32, y: f32) {
@@ -284,6 +287,7 @@ impl Room {
                 match p.key.as_str() {
                     "floor" => view.floor_type = p.value,
                     "wallpaper" => view.wall_type = p.value,
+                    "landscape" => view.landscape_type = p.value,
                     _ => {}
                 }
             }
@@ -323,6 +327,22 @@ impl Room {
         }
         Ok(())
     }
+}
+
+fn placed_wall_item(state: &State) -> Option<WallItemSize> {
+    let class = match state.placing? {
+        Placement::MoveWall(id) => &state.furni.wall.get(&id)?.class,
+        placement => {
+            let insert = placement.insert().filter(|insert| insert.wall)?;
+            &state.boot.as_ref()?.gamedata.furnidata.wall(insert.type_id)?.classname
+        }
+    };
+    let library = state.assets.peek(assets::gamedata::base_class(class));
+    let model = library.and_then(|loaded| loaded.library.furni.as_ref());
+    Some(model.map_or_else(WallItemSize::default, |model| {
+        let [width, _, height] = model.dimensions.map(f64::from);
+        WallItemSize { width, height, center: f64::from(model.center_z) }
+    }))
 }
 
 pub fn hit_at(state: &crate::host::State, x: f32, y: f32) -> Option<&crate::engine::pick::Hit> {
@@ -491,15 +511,24 @@ impl Module<Client> for Room {
         let (Some(view), Some(boot)) = (state.room.as_ref(), state.boot.as_ref()) else {
             return;
         };
+        self.openings.update(&mut openings::Sources {
+            view,
+            content: &boot.content,
+            assets: &mut state.assets,
+            compositions: &mut state.compositions,
+            white: state.screen.white,
+        });
+        self.openings.draw(&mut frame.painter, state.screen.center());
         planes::PlanePainter {
             view,
+            openings: Some(&self.openings),
             content: &boot.content,
             assets: &mut state.assets,
             painter: &mut frame.painter,
             white: state.screen.white,
             center: state.screen.center(),
         }
-        .paint(&mut self.layers);
+        .paint(&mut self.planes);
         if let (Some(tile), Some(cursor)) = (self.tile_cursor, state.assets.peek(CURSOR)) {
             let center = state.screen.center();
             if let (Some(sheet), Some((sx, sy, depth))) = (cursor.sheet, view.screen(tile.location)) {

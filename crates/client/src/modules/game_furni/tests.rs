@@ -201,12 +201,15 @@ mod moves {
             logic_type: logic.into(),
             visualization: Visualization::Static,
             dimensions: [x, y, 1.0],
+            center_z: 0.5,
             directions: directions.to_vec(),
             sizes: Vec::new(),
             sound_sample: None,
             credits: None,
             action: None,
             particle_systems: Vec::new(),
+            planets: Vec::new(),
+            plane_mask: None,
         }
     }
 

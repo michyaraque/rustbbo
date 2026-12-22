@@ -79,6 +79,17 @@ pub fn visible(geometry: &RoomGeometry, p: &PlaneData) -> bool {
     faces(p.normal) && p.secondary.iter().all(|&n| faces(n))
 }
 
+pub fn texture_size(p: &PlaneData, scale: f64) -> (i32, i32) {
+    let pixels = |length: f64| (length * scale / 2.0).round() as i32;
+    (pixels(p.left.length()), pixels(p.right.length()))
+}
+
+fn snapped(axis: DVec2, size: i32) -> DVec2 {
+    let size = f64::from(size);
+    let fit = |v: f64| if (v - size).abs() <= 1.0 { size } else { v };
+    DVec2::new(fit(axis.x), fit(axis.y))
+}
+
 fn round(p: DVec2) -> DVec2 {
     DVec2::new(p.x.round(), p.y.round())
 }
@@ -100,7 +111,11 @@ pub fn plane_shape(geometry: &RoomGeometry, index: usize, p: &PlaneData) -> Opti
     if thin && p.kind != PlaneKind::Floor {
         sort += 500.0;
     }
-    let (u, v) = (b - c, d - c);
+    let (mut u, mut v) = (b - c, d - c);
+    if p.kind != PlaneKind::Floor {
+        let (width, height) = texture_size(p, geometry.scale());
+        (u, v) = (snapped(u, width), snapped(v, height));
+    }
     Some(PlaneShape {
         index,
         kind: p.kind,
@@ -155,8 +170,51 @@ pub fn tile_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> 
     best.map(|(_, x, y, z)| (x, y, z))
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct WallItemSize {
+    pub width: f64,
+    pub height: f64,
+    pub center: f64,
+}
+
+fn fitted(at: f64, low: f64, high: f64) -> Option<f64> {
+    let at = if at < low && at <= high {
+        low
+    } else if at >= low && at > high {
+        high
+    } else {
+        at
+    };
+    (at >= low && at <= high).then_some(at)
+}
+
+impl WallItemSize {
+    fn place(self, wall: &PlaneData, at: DVec2) -> Option<DVec3> {
+        let (width, height) = (wall.left.length(), wall.right.length());
+        let x = fitted(at.x, self.width / 2.0, width - self.width / 2.0)?;
+        let y = fitted(at.y, self.center, height - (self.height - self.center))?;
+        Some(wall.loc + wall.left * (x / width) + wall.right * (y / height))
+    }
+}
+
+struct WallHit<'a> {
+    point: DVec3,
+    direction: i32,
+    wall: &'a PlaneData,
+    at: DVec2,
+}
+
 pub fn wall_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> Option<(DVec3, i32)> {
-    let mut best: Option<(f64, DVec3, i32)> = None;
+    wall_under(geometry, planes, screen).map(|hit| (hit.point, hit.direction))
+}
+
+pub fn wall_item_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2, size: WallItemSize) -> Option<(DVec3, i32)> {
+    let hit = wall_under(geometry, planes, screen)?;
+    Some((size.place(hit.wall, hit.at)?, hit.direction))
+}
+
+fn wall_under<'a>(geometry: &RoomGeometry, planes: &'a [PlaneData], screen: DVec2) -> Option<WallHit<'a>> {
+    let mut best: Option<(f64, WallHit)> = None;
     for p in planes.iter().filter(|p| p.kind == PlaneKind::Wall) {
         let Some(uv) = geometry.plane_position(screen, p.loc, p.left, p.right) else { continue };
         if uv.x < 0.0 || uv.y < 0.0 || uv.x >= p.left.length() || uv.y >= p.right.length() {
@@ -165,11 +223,11 @@ pub fn wall_at(geometry: &RoomGeometry, planes: &[PlaneData], screen: DVec2) -> 
         let hit = p.loc + p.left * (uv.x / p.left.length()) + p.right * (uv.y / p.right.length());
         let direction = if p.normal.x.abs() > p.normal.y.abs() { LEFT_WALL } else { RIGHT_WALL };
         let depth = geometry.depth(hit);
-        if best.is_none_or(|b| depth < b.0) {
-            best = Some((depth, hit, direction));
+        if best.as_ref().is_none_or(|b| depth < b.0) {
+            best = Some((depth, WallHit { point: hit, direction, wall: p, at: uv }));
         }
     }
-    best.map(|(_, hit, direction)| (hit, direction))
+    best.map(|(_, hit)| hit)
 }
 
 const LEFT_WALL: i32 = 90;
@@ -356,6 +414,19 @@ impl WallSpot {
 #[cfg(test)]
 mod wall_tests {
     use super::*;
+
+    #[test]
+    fn wall_items_stay_whole_on_their_wall() {
+        let (left, right) = (DVec3::new(0.0, -4.0, 0.0), DVec3::new(0.0, 0.0, 3.6));
+        let wall = PlaneData { kind: PlaneKind::Wall, loc: DVec3::new(0.5, 4.5, 0.0), left, right, normal: left.cross(right), secondary: Vec::new() };
+        let size = WallItemSize { width: 2.0, height: 1.6, center: 0.8 };
+        let placed = |x, y| size.place(&wall, DVec2::new(x, y)).map(|p| (p.y, (p.z * 1e6).round() / 1e6));
+        assert_eq!(placed(2.0, 1.5), Some((2.5, 1.5)));
+        assert_eq!(placed(0.1, 0.2), Some((3.5, 0.8)));
+        assert_eq!(placed(3.9, 3.5), Some((1.5, 2.8)));
+        let wide = WallItemSize { width: 5.0, ..size };
+        assert_eq!(wide.place(&wall, DVec2::new(2.0, 1.5)), None);
+    }
 
     #[test]
     fn parses_and_places_wall_spots() {

@@ -3,6 +3,8 @@ pub mod actions;
 pub mod background_color;
 pub mod branding;
 mod chest_icons;
+mod clicks;
+mod composed;
 pub mod context_menu;
 pub mod crafting;
 pub mod credit;
@@ -31,6 +33,7 @@ pub mod rentable_space;
 pub mod requirements;
 mod slider;
 pub mod stack_height;
+mod step_on;
 pub mod stickies;
 pub mod teleport_relink;
 #[cfg(test)]
@@ -41,7 +44,7 @@ pub mod wall_items;
 pub mod widget;
 
 use ahash::AHashMap;
-use assets::furni::Visualization;
+use assets::furni::{FurniModel, Visualization};
 use assets::gamedata::{base_class, color_index};
 use framework::{Manifest, Module, ModuleDef};
 use glam::DVec3;
@@ -51,7 +54,8 @@ use proto::messages::{
     parse_wired_movements,
 };
 use proto::wire::{Reader, WireResult};
-use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, gift, pushable};
+use room::furni::bounce::Bounce;
+use room::furni::{FurniState, FurniVisualization, Layer, Visualizer, cuboid, gift, pushable};
 use room::motion::{Move, MovingObject};
 
 use crate::engine::pick::Target;
@@ -59,6 +63,7 @@ use crate::imaging::furni_image::FurniImages;
 use crate::imaging::mannequin_image::{self, MannequinImages};
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
 use crate::modules::game_furni::furni_labels::LabelLogic;
+use crate::scene::painter::PlaneFill;
 use crate::wired::effects::{EffectTarget, GlowScratch, LayerSet, sprite_filter};
 use room::planes::FloorHole;
 
@@ -103,6 +108,10 @@ pub struct Furni {
     pub high_score: bool,
     pub video: bool,
     pub hole_size: Option<(i32, i32)>,
+    pub step_on: Option<(f64, f64)>,
+    pub forum: bool,
+    pub cuboid: Option<(f64, f64)>,
+    pub bounce: Bounce,
 }
 
 fn floor_hole(id: i32, object: &FloorObject, size: Option<(i32, i32)>) -> Option<FloorHole> {
@@ -168,6 +177,10 @@ pub struct FurniLayer {
     chest_icons: chest_icons::ChestIcons,
     mannequins: MannequinImages,
     screens: video::screens::Screens,
+    composed: composed::ComposedImages,
+    step_on: step_on::StepOn,
+    guild_badges: Vec<Box<str>>,
+    guilds_found: Option<(u64, usize)>,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -208,7 +221,12 @@ impl FurniLayer {
         let floor = &mut ctx.state.furni.floor;
         let (state, values) = (object.data.state_number(), object.data.values.clone());
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
-            f.visual.set_direction(object.direction);
+            let turned = object.direction != f.visual.look().direction_degrees;
+            if turned && object_location(&object) == f.motion.position() {
+                f.bounce.start(object.direction, received_ms);
+            } else {
+                f.visual.set_direction(object.direction);
+            }
             f.visual.set_wrapping(Some(gift::wrapping(object.extra)));
             f.visual.receive(state, values);
             let location = object_location(&object);
@@ -245,6 +263,10 @@ impl FurniLayer {
                 high_score: false,
                 video: false,
                 hole_size: None,
+                step_on: None,
+                forum: false,
+                cuboid: None,
+                bounce: Bounce::default(),
             },
         );
     }
@@ -461,6 +483,19 @@ impl FurniLayer {
         }
     }
 
+    fn sync_guild_badges(&mut self, furni: &FurniRegistry) {
+        let codes = || furni.floor.values().filter_map(|f| f.visual.guild()).map(|guild| &guild.badge).filter(|code| !code.is_empty());
+        let found = Some((furni.revision, codes().count()));
+        if self.guilds_found == found {
+            return;
+        }
+        self.guilds_found = found;
+        self.guild_badges.clear();
+        self.guild_badges.extend(codes().cloned());
+        self.guild_badges.sort_unstable();
+        self.guild_badges.dedup();
+    }
+
     fn sync_holes(&mut self, state: &mut crate::host::State) {
         let key = (state.furni.revision, state.room.as_ref().map(|v| v.room_id));
         if self.holes_revision == Some(key) {
@@ -509,6 +544,7 @@ impl Module<Client> for FurniLayer {
                 self.removals.clear();
                 self.opening_presents.clear();
             }
+            Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.placing.is_none() => clicks::single_click(ctx, x, y),
             Event::PresentOpening { furni_id } => self.opening_presents.push(furni_id),
             Event::Wheel { steps, x, y } if steps != 0 && ctx.state.modifiers.none() && !ctx.state.over_ui(x, y) => {
                 Self::rotate_preview(ctx.state, steps > 0);
@@ -524,23 +560,13 @@ impl Module<Client> for FurniLayer {
             self.remove_picked(ctx, &removed);
         }
         Self::sync_move(ctx.state);
+        self.step_on.follow(ctx.state);
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.sync_holes(ctx.state);
-        let mut badges: Vec<Box<str>> = ctx
-            .state
-            .furni
-            .floor
-            .values()
-            .filter_map(|f| f.visual.guild())
-            .filter(|guild| !guild.badge.is_empty())
-            .map(|guild| guild.badge.clone())
-            .collect();
-        badges.sort();
-        badges.dedup();
-        for code in badges {
-            crate::imaging::group_badge::ensure(ctx, &code);
+        for code in &self.guild_badges {
+            crate::imaging::group_badge::ensure(ctx, code);
         }
         let ctx_time_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
@@ -561,7 +587,9 @@ impl Module<Client> for FurniLayer {
             if key.is_empty() {
                 continue;
             }
-            let image = if f.visual.guild().is_some() {
+            let image = if f.visual.badge().is_some() {
+                self.composed.badge(&mut state.assets, &boot.content.ui, id, &mut f.visual)
+            } else if f.visual.guild().is_some() {
                 crate::imaging::group_badge::furni_image(&mut state.assets, &state.social, &mut f.visual)
             } else if f.video {
                 self.screens.image(&mut state.assets, &boot.gamedata.variables, id, &f.object.data.values, &mut f.visual)
@@ -574,9 +602,15 @@ impl Module<Client> for FurniLayer {
             let Some(sheet) = content.loaded.sheet else { continue };
             if !f.ready {
                 f.ready = true;
+                f.visual.set_composed(true);
                 let logic_type = content.loaded.library.furni.as_ref().map(|m| &*m.logic_type);
                 f.label_logic = logic_type.map_or(LabelLogic::Other, LabelLogic::of);
                 f.video = content.loaded.library.furni.as_ref().is_some_and(|m| m.visualization == Visualization::Youtube);
+                let model = content.loaded.library.furni.as_ref();
+                f.forum = model.is_some_and(|m| m.visualization == Visualization::GuildIsometricBadge);
+                let tiles = |m: &FurniModel| (f64::from(m.dimensions[0]), f64::from(m.dimensions[1]));
+                f.step_on = model.filter(|m| &*m.logic_type == step_on::LOGIC).map(tiles);
+                f.cuboid = model.filter(|m| m.visualization == Visualization::Cuboid).map(tiles);
                 f.pushable = logic_type == Some(pushable::LOGIC_TYPE);
                 f.high_score = logic_type == Some(HIGH_SCORE);
                 if f.high_score {
@@ -602,15 +636,41 @@ impl Module<Client> for FurniLayer {
                 Some((moved, valid)) if moved == id => (None, Some(valid)),
                 _ => (Some(Target::Furni(id)), None),
             };
-            let Some((sx, sy, depth)) = view.screen(f.motion.position()) else {
+            let mut position = f.motion.position();
+            f.visual.set_altitude(position.z);
+            if let Some(hop) = f.bounce.advance(now) {
+                position.z += hop.lift;
+                f.visual.set_lift(hop.lift);
+                if let Some(direction) = hop.turn {
+                    f.visual.set_direction(direction);
+                }
+            }
+            let Some((sx, sy, depth)) = view.screen(position) else {
                 continue;
             };
+            if let Some(size) = f.cuboid {
+                if let Some(shape) = cuboid::shape(&view.geometry, position, depth, size, f.visual.look().direction_degrees) {
+                    let fill = PlaneFill { tex: state.screen.white, color: cuboid::COLOR, repeat: [1.0, 1.0], offset: [0.0, 0.0] };
+                    frame.painter.plane(&shape, center, fill, None);
+                }
+                continue;
+            }
             let furni_chest = content.loaded.library.furni.as_ref().is_some_and(|m| m.visualization == Visualization::FurniChest);
             f.visual.set_invisible_hidden(hidden);
             if f.visual.outfit().is_some() {
                 f.visual.set_avatar_image(Some(mannequin_image::SIZE));
             }
+            let slot = f.visual.thumbnail_slot().filter(|_| f.forum);
+            if let (Some(_), Some(slot)) = (image, slot) {
+                f.visual.set_thumbnail(Some((slot.width, slot.height)));
+            }
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
+            let image = match (image, slot) {
+                (Some(badge), Some(slot)) => Some(self.composed.thumbnail(&mut state.compositions, badge, id, slot)),
+                _ => image,
+            };
+            let sources = composed::Sheet { furni: sheet, white: state.screen.white };
+            let image = self.composed.painted(&mut state.compositions, &sources, id, &f.visual).or(image);
             let doll = f.visual.outfit().map(|outfit| {
                 let mut sources = mannequin_image::Sources {
                     avatar: &boot.content.avatar,
@@ -658,9 +718,11 @@ impl Module<Client> for FurniLayer {
             let set = LayerSet { layers: f.visual.body_layers(), sheet, image, at, depth };
             self.glow.draw(&mut frame.painter, &mut state.compositions, EffectTarget::Floor(id), f.visual.wired_look(), set);
         }
+        self.sync_guild_badges(&state.furni);
         frame.painter.set_light(0);
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
         self.screens.retain(&mut state.assets, state.furni.revision, |id| state.furni.floor.contains_key(&id));
+        self.composed.retain(state.furni.revision, |id| state.furni.floor.contains_key(&id));
         self.mannequins.retain(|id| state.furni.floor.contains_key(&id));
         self.mover.clear();
         if let Some(m) = state.furni.moving.as_ref().filter(|m| !m.valid)

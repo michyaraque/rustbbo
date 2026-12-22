@@ -2,7 +2,7 @@ use assets::furni::FurniModel;
 
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
-use crate::modules::game_furni::links;
+use crate::modules::game_furni::{clicks, links};
 use crate::modules::game_furni::widget::{DEFAULT_STATE, FurniWidget};
 use crate::modules::game_pet::PetRequest;
 
@@ -70,6 +70,12 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
         links::calm(ctx.state, id);
     }
     match target {
+        Target::Furni(id)
+            if let Some(used) =
+                logic_of(ctx.state, id).and_then(|logic| clicks::double_clicked(logic, tag, clicks::state_of(ctx.state, id))) =>
+        {
+            clicks::apply(ctx, id, used);
+        }
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => {
             if tag.is_switch() {
                 change_state(ctx, target, DEFAULT_STATE);

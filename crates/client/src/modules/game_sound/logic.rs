@@ -1,10 +1,9 @@
 use ahash::AHashMap;
 use assets::furni::FurniModel;
+use room::furni::sound_block::{Pitch, pitch_at};
 
 use super::status::Cue;
 
-const HIGHEST_SEMITONE: i32 = 12;
-const LOWEST_SEMITONE: i32 = -12;
 const UNINITIALIZED: i32 = -1;
 const CUCKOO_PITCH_BASE: f64 = 1.2;
 
@@ -56,11 +55,7 @@ impl Logic {
 }
 
 pub fn pitch_for_height(z: f64, no_pitch: bool) -> f64 {
-    let mut semitone = (z * 2.0) as i32;
-    if semitone > HIGHEST_SEMITONE {
-        semitone = 0.min(LOWEST_SEMITONE + (semitone - HIGHEST_SEMITONE - 1));
-    }
-    if no_pitch { 1.0 } else { 2f64.powf(semitone as f64 / 12.0) }
+    pitch_at(z, if no_pitch { Pitch::Fixed } else { Pitch::ByHeight })
 }
 
 struct Object {
@@ -210,12 +205,15 @@ mod tests {
             logic_type: logic.into(),
             visualization: Visualization::Animated,
             dimensions: [1.0; 3],
+            center_z: 0.5,
             directions: Vec::new(),
             sizes: Vec::new(),
             sound_sample: sample.map(|id| SoundSample { id, no_pitch: false }),
             credits: None,
             action: None,
             particle_systems: Vec::new(),
+            planets: Vec::new(),
+            plane_mask: None,
         }
     }
 

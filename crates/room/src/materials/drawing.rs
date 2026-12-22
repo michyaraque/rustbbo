@@ -9,6 +9,7 @@ const RANDOM_MODULUS: i32 = 16_777_216;
 const RANDOM_MULTIPLIER: i64 = 69_069;
 const RANDOM_INCREMENT: i64 = 5;
 const COLUMN_SPREAD: i32 = 17_631;
+const MAX_DISTINCT: usize = 1_000;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlaneDrawing {
@@ -17,19 +18,34 @@ pub struct PlaneDrawing {
     pub columns: Vec<Vec<Arc<str>>>,
 }
 
-struct Randomizer(i32);
+pub(super) struct Randomizer(i32);
 
 impl Randomizer {
+    pub(super) fn new(seed: i32) -> Self {
+        Self(seed)
+    }
+
+    fn below(&mut self, limit: i32) -> usize {
+        let value = self.next();
+        if limit < 1 { 0 } else { (f64::from(value) / f64::from(RANDOM_MODULUS) * f64::from(limit)) as usize }
+    }
+
+    pub(super) fn distinct(&mut self, count: usize, total: usize) -> Vec<usize> {
+        if count > total || total > MAX_DISTINCT {
+            return Vec::new();
+        }
+        let mut left: Vec<usize> = (0..=total).collect();
+        (0..count).map(|_| left.remove(self.below(left.len() as i32 - 1))).collect()
+    }
+
     fn next(&mut self) -> i32 {
         let value = (RANDOM_MULTIPLIER * i64::from(self.0) + RANDOM_INCREMENT) as i32;
         self.0 = value.wrapping_abs() % RANDOM_MODULUS;
         self.0
     }
 
-    fn column(&mut self, count: usize) -> usize {
-        let limit = count as i32 * COLUMN_SPREAD;
-        let value = (f64::from(self.next()) / f64::from(RANDOM_MODULUS) * f64::from(limit)) as i32;
-        (value as usize).checked_rem(count).unwrap_or_default()
+    pub(super) fn column(&mut self, count: usize) -> usize {
+        self.below(count as i32 * COLUMN_SPREAD).checked_rem(count).unwrap_or_default()
     }
 }
 
@@ -61,12 +77,12 @@ impl RoomMaterials {
                 if layer.material.is_none() {
                     return Some(PlaneDrawing { color: layer.color, bottom_aligned: false, columns: Vec::new() });
                 }
-                let matrix = section.matrix(layer, normal)?;
+                let matrix = section.matrix(layer.material.as_deref()?, normal)?;
                 let columns: Vec<Vec<Arc<str>>> = matrix
                     .picked(width, seed)
                     .into_iter()
                     .filter_map(|column| {
-                        let mut names: Vec<Arc<str>> = column.textures.iter().filter_map(|t| section.bitmap(t, normal)).cloned().collect();
+                        let mut names: Vec<Arc<str>> = column.cells.iter().filter_map(|cell| section.bitmap(&cell.texture, normal)).cloned().collect();
                         if names.is_empty() {
                             return None;
                         }

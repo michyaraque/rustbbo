@@ -1,6 +1,8 @@
+use assets::furni::FurniModel;
 use proto::messages::StuffValues;
 
 use super::behaviour::ModelData;
+use super::sound_block::{Pitch, pitch_at};
 
 const SCORE_INTERVAL: f64 = 50.0;
 const SCORE_MAX_TIME: f64 = 3000.0;
@@ -15,6 +17,7 @@ const RENTER: &str = "renterId";
 const SPACE_FREE: i32 = 0;
 const SPACE_RENTED: i32 = 1;
 const SPACE_RENTED_BY_VIEWER: i32 = 2;
+const DELAY_RANGE: i32 = 1000;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Ticker {
@@ -76,6 +79,26 @@ pub fn rental_state(values: &StuffValues, viewer: i32) -> i32 {
 }
 
 #[derive(Debug, Clone, Copy)]
+pub struct Received {
+    pub time_ms: f64,
+    pub updated_ms: f64,
+    pub altitude: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tick {
+    Idle,
+    State,
+    Data,
+}
+
+impl Tick {
+    fn state(changed: bool) -> Self {
+        if changed { Self::State } else { Self::Idle }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
 pub enum Logic {
     Plain,
     Score(Ticker),
@@ -88,11 +111,13 @@ pub enum Logic {
     Pushable,
     RentableSpace,
     Link,
+    SoundBlock { state: Option<i32>, pitch: Pitch },
+    IceStorm { next: Option<(f64, i32)> },
 }
 
 impl Logic {
-    pub fn of(logic_type: &str) -> Self {
-        match logic_type {
+    pub fn of(model: &FurniModel) -> Self {
+        match &*model.logic_type {
             "furniture_score" => Self::Score(Ticker::new(SCORE_INTERVAL, SCORE_MAX_TIME)),
             "furniture_vote_counter" => Self::VoteCounter(Ticker::new(VOTE_INTERVAL, VOTE_MAX_TIME)),
             "furniture_vote_majority" => Self::VoteMajority,
@@ -103,15 +128,21 @@ impl Logic {
             super::pushable::LOGIC_TYPE => Self::Pushable,
             "furniture_rentable_space" => Self::RentableSpace,
             "furniture_internal_link" | "furniture_editable_internal_link" => Self::Link,
+            "furniture_soundblock" => {
+                let fixed = model.sound_sample.is_some_and(|sample| sample.no_pitch);
+                Self::SoundBlock { state: None, pitch: if fixed { Pitch::Fixed } else { Pitch::ByHeight } }
+            }
+            "furniture_es" => Self::IceStorm { next: None },
             _ => Self::Plain,
         }
     }
 
-    pub fn receive(&mut self, state: i32, values: &StuffValues, object_state: &mut i32, data: &mut ModelData, now: f64) {
+    pub fn receive(&mut self, state: i32, values: &StuffValues, object_state: &mut i32, data: &mut ModelData, received: Received) -> Tick {
+        let now = received.time_ms;
         match self {
             Self::Score(ticker) => {
                 ticker.aim(state, *object_state, now);
-                return;
+                return Tick::Data;
             }
             Self::VoteCounter(ticker) => {
                 if let StuffValues::VoteResult(result) = *values {
@@ -139,19 +170,35 @@ impl Logic {
             }
             Self::Branding => {
                 *object_state = 0;
-                return;
+                return Tick::Data;
             }
             Self::Pushable => {
                 *object_state = super::pushable::animation_value(state);
-                return;
+                return Tick::Data;
             }
             Self::RentableSpace => {
                 *object_state = rental_state(values, data.viewer);
-                return;
+                return Tick::Data;
+            }
+            Self::SoundBlock { state: last, pitch } => {
+                if last.replace(state).is_some_and(|last| last != state) {
+                    data.sound_pace = Some(pitch_at(received.altitude, *pitch));
+                }
+            }
+            Self::IceStorm { next } => {
+                let (shown, delay) = (state.div_euclid(DELAY_RANGE), state % DELAY_RANGE);
+                if delay != 0 {
+                    *next = Some((received.updated_ms + f64::from(delay), shown));
+                    return Tick::Idle;
+                }
+                *next = None;
+                *object_state = shown;
+                return Tick::Data;
             }
             Self::Plain | Self::Stickie | Self::Link => {}
         }
         *object_state = state;
+        Tick::Data
     }
 
     pub fn item_color(&self, data: &str) -> Option<u16> {
@@ -161,13 +208,20 @@ impl Logic {
         }
     }
 
-    pub fn tick(&mut self, object_state: &mut i32, data: &mut ModelData, now: f64) -> bool {
+    pub fn tick(&mut self, object_state: &mut i32, data: &mut ModelData, now: f64) -> Tick {
         match self {
-            Self::Score(ticker) => ticker.step(*object_state, now).map(|s| *object_state = s).is_some(),
+            Self::Score(ticker) => Tick::state(ticker.step(*object_state, now).map(|s| *object_state = s).is_some()),
             Self::VoteCounter(ticker) => {
-                ticker.step(data.vote_count.unwrap_or(0), now).map(|count| data.vote_count = Some(count)).is_some()
+                Tick::state(ticker.step(data.vote_count.unwrap_or(0), now).map(|count| data.vote_count = Some(count)).is_some())
             }
-            _ => false,
+            Self::IceStorm { next } => match next.take_if(|(due, _)| now >= *due) {
+                Some((_, state)) => {
+                    *object_state = state;
+                    Tick::Data
+                }
+                None => Tick::Idle,
+            },
+            _ => Tick::Idle,
         }
     }
 }

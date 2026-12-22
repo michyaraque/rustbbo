@@ -3,6 +3,7 @@ use render::{Blend, DrawList, Filter, Quad, SceneFilter, TexRect};
 
 use crate::engine::pick::{Hit, Target};
 use room::furni::{Layer, SpriteTag};
+use room::planes::PlaneKind;
 use room::scene::PlaneShape;
 
 pub fn multiply(a: u32, b: u32) -> u32 {
@@ -118,7 +119,7 @@ impl Painter {
             filter,
             opacity: 1.0,
         }
-        .tint(multiply(fill.color, self.colors.planes), 255);
+        .tint(if shape.kind == PlaneKind::Landscape { fill.color } else { multiply(fill.color, self.colors.planes) }, 255);
         self.add(shape.sort, quad);
     }
 

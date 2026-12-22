@@ -1,5 +1,5 @@
 use assets::furni::{EmissionShape, Emitter, FurniModel, ParticleSystem};
-use assets::library::Library;
+use assets::library::{AssetFrame, Library};
 use glam::DVec3;
 
 use super::Layer;
@@ -11,6 +11,8 @@ const FLOOR_Y: f64 = 10.0;
 const MIN_LIFE: f64 = 10.0;
 const DEFAULT_LIFE: f64 = 20.0;
 const DEPTH_STEP: f64 = 1e-7;
+const OPAQUE: u32 = 0xFF;
+const FADED: f64 = 0.5 / 255.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Body {
@@ -63,11 +65,36 @@ struct Emission {
     particles: Vec<Particle>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Spark {
+    pub frame: Option<AssetFrame>,
+    pub x: i32,
+    pub y: i32,
+    pub alpha: u8,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct SparkCanvas {
+    pub size: (u16, u16),
+    pub background: u32,
+    pub kept: f32,
+    pub sparks: Vec<Spark>,
+    pub serial: u64,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Particles {
     system: Option<usize>,
     emission: Option<Emission>,
     ready: bool,
+    canvas: SparkCanvas,
+    composed: bool,
+    fresh: bool,
+    fading: u32,
+}
+
+fn trail_length(blend: f64) -> u32 {
+    if blend >= 1.0 { 1 } else { (FADED.ln() / (1.0 - blend).ln()).ceil().max(1.0) as u32 }
 }
 
 fn random_sign(dice: &mut impl Dice) -> f64 {
@@ -151,7 +178,21 @@ impl Particles {
         Some((system, system.emitters.get(emission.emitter)?, emission))
     }
 
+    pub fn set_composed(&mut self, composed: bool) {
+        self.composed = composed;
+    }
+
+    pub fn canvas(&self) -> Option<&SparkCanvas> {
+        (self.fading > 0).then_some(&self.canvas)
+    }
+
+    fn paints(&self, system: &ParticleSystem) -> bool {
+        self.composed && system.background >> 24 == OPAQUE
+    }
+
     pub fn start(&mut self, model: &FurniModel, animation: i32) {
+        self.fading = 0;
+        self.fresh = true;
         let Some(system) = self.system.and_then(|index| model.particle_systems.get(index)) else { return };
         let index = system.emitters.iter().position(|emitter| emitter.id == animation);
         self.emission = index.map(|index| Emission::new(index, &system.emitters[index]));
@@ -167,6 +208,8 @@ impl Particles {
         if system == self.system {
             return;
         }
+        self.fading = 0;
+        self.fresh = true;
         let previous = self.current(model).map(|(system, emitter, emission)| (system.size, emitter.id, emission.clone()));
         self.system = system;
         self.emission = None;
@@ -181,12 +224,18 @@ impl Particles {
     }
 
     pub fn step(&mut self, model: &FurniModel, dice: &mut impl Dice) -> bool {
-        let Some((_, emitter, emission)) = self.current(model) else { return false };
-        if !emission.active(emitter) {
-            return false;
+        let Some((system, emitter, emission)) = self.current(model) else { return false };
+        let (active, paints) = (emission.active(emitter), self.paints(system));
+        if !active {
+            let fading = self.fading > 0;
+            self.fading = self.fading.saturating_sub(1);
+            return fading;
         }
         if let Some(emission) = self.emission.as_mut() {
             emission.step(emitter, dice);
+            if paints && emission.exploded {
+                self.fading = trail_length(system.blend);
+            }
         }
         true
     }
@@ -197,12 +246,50 @@ impl Particles {
     }
 
     pub fn hides(&self, model: &FurniModel, layer: usize) -> bool {
-        self.current(model).is_some_and(|(_, emitter, emission)| emission.exploded && emitter.sprite == Some(layer))
+        self.current(model).is_some_and(|(system, emitter, emission)| {
+            (emission.exploded && emitter.sprite == Some(layer)) || (system.canvas == Some(layer) && self.paints(system))
+        })
     }
 
-    pub fn draw(&self, model: &FurniModel, library: &Library, slots: &[Option<Layer>], out: &mut Vec<Layer>) {
+    fn paint(&mut self, model: &FurniModel, library: &Library, area: &Layer) -> Option<Layer> {
+        let mut canvas = std::mem::take(&mut self.canvas);
+        canvas.sparks.clear();
+        let shown = self.current(model).filter(|_| self.fading > 0).map(|(system, emitter, emission)| {
+            canvas.size = (area.frame.w, area.frame.h);
+            canvas.background = system.background;
+            canvas.kept = if self.fresh { 0.0 } else { (1.0 - system.blend) as f32 };
+            canvas.serial += 1;
+            let scale = f64::from(system.size) / FULL_SIZE;
+            canvas.sparks.extend(emission.particles.iter().map(|particle| {
+                let kind = emitter.particles.get(particle.kind);
+                let frame = kind.and_then(|kind| kind.frames.get(particle.age as usize % kind.frames.len().max(1)));
+                let frame = frame.and_then(|name| library.asset(name)).copied();
+                let DVec3 { x, y, z } = particle.body.at;
+                let (dx, dy) = frame.map_or((-1, -1), |frame| frame.draw_offset());
+                Spark {
+                    frame,
+                    x: (f64::from(dx - area.x) + (x - z) * scale) as i32,
+                    y: (f64::from(dy - area.y) - system.offset_y * scale + (y + (x + z) / 2.0) * scale) as i32,
+                    alpha: (particle.alpha(kind.is_some_and(|kind| kind.fades)) * 255.0).round() as u8,
+                }
+            }));
+            let frame = AssetFrame { w: area.frame.w, h: area.frame.h, ..AssetFrame::default() };
+            Layer { frame, external: true, ..*area }
+        });
+        self.canvas = canvas;
+        self.fresh &= shown.is_none();
+        shown
+    }
+
+    pub fn draw(&mut self, model: &FurniModel, library: &Library, slots: &[Option<Layer>], out: &mut Vec<Layer>) {
         let Some((system, emitter, emission)) = self.current(model).filter(|(_, _, emission)| emission.exploded) else { return };
         let Some(canvas) = system.canvas.and_then(|canvas| slots.get(canvas)?.as_ref()) else { return };
+        if self.paints(system) {
+            if canvas.frame.w > 1 && canvas.frame.h > 1 {
+                out.extend(self.paint(model, library, canvas));
+            }
+            return;
+        }
         let scale = f64::from(system.size) / FULL_SIZE;
         for (order, particle) in emission.particles.iter().enumerate() {
             let Some(kind) = emitter.particles.get(particle.kind).filter(|kind| !kind.frames.is_empty()) else { continue };
@@ -251,17 +338,20 @@ mod tests {
             shape: EmissionShape::Sphere,
             particles: vec![ParticleKind { life_time: 30.0, fades: false, frames: vec!["spark".into()] }],
         };
-        let system = |size| ParticleSystem { size, canvas: Some(5), offset_y: 10.0, emitters: vec![emitter.clone()] };
+        let system = |size| ParticleSystem { size, canvas: Some(5), offset_y: 10.0, blend: 1.0, background: 0xFF_FF_FF, emitters: vec![emitter.clone()] };
         FurniModel {
             logic_type: "furniture_present".into(),
             visualization: Visualization::GiftWrappedFireworks,
             dimensions: [1.0; 3],
+            center_z: 0.5,
             directions: vec![0],
             sizes: Vec::new(),
             sound_sample: None,
             credits: None,
             action: None,
             particle_systems: vec![system(64), system(32)],
+            planets: Vec::new(),
+            plane_mask: None,
         }
     }
 

@@ -36,6 +36,7 @@ pub enum ComposeKind {
     Half,
     Glow { first: OuterGlow, second: Option<OuterGlow> },
     Filters([Option<GlowFilter>; 2]),
+    Masked { masks: u32 },
 }
 
 pub struct Composite<'a> {
@@ -79,6 +80,7 @@ pub(crate) struct Compositor {
     glow_first: wgpu::RenderPipeline,
     glow_over: wgpu::RenderPipeline,
     half: wgpu::RenderPipeline,
+    mask: wgpu::RenderPipeline,
     layout: wgpu::BindGroupLayout,
     uniforms: wgpu::Buffer,
     stride: u64,
@@ -180,6 +182,7 @@ impl Compositor {
         let glow_first = make("compose glow", "fs_glow", None);
         let glow_over = make("compose glow over", "fs_glow", Some(wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING));
         let half = make("compose half", "fs_half", None);
+        let mask = make("compose mask", "fs_mask", None);
         let align = device.limits().min_uniform_buffer_offset_alignment as u64;
         let stride = (std::mem::size_of::<PassData>() as u64).div_ceil(align) * align;
         let uniforms = device.create_buffer(&wgpu::BufferDescriptor {
@@ -209,6 +212,7 @@ impl Compositor {
             glow_first,
             glow_over,
             half,
+            mask,
             layout,
             uniforms,
             stride,
@@ -342,7 +346,7 @@ impl Compositor {
         let extent = [w as f32, h as f32, 0.0, 0.0];
         let mut passes = [PassData::zeroed(); SLOTS];
         let glows = match job.kind {
-            ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) => [None, None],
+            ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) | ComposeKind::Masked { .. } => [None, None],
             ComposeKind::Glow { first, second } => [Some(first), second],
         };
         let filters = match job.kind {
@@ -366,29 +370,43 @@ impl Compositor {
         if halved {
             passes[SLOTS - 1] = PassData { size: [sw as f32, sh as f32, 0.0, 0.0], ..PassData::zeroed() };
         }
+        let masks = match job.kind {
+            ComposeKind::Masked { masks } => masks.min(needed as u32),
+            _ => 0,
+        };
+        let painted = needed as u32 - masks;
+        if masks > 0 {
+            passes[SLOTS - 1] = PassData { size: extent, ..PassData::zeroed() };
+        }
         for (i, p) in passes.iter().enumerate() {
             queue.write_buffer(&self.uniforms, i as u64 * self.stride, bytemuck::bytes_of(p));
         }
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("compose") });
-        {
-            let view = self.view(SOURCE).clone();
+        let layers = [(SOURCE, 0..painted), (FIRST, painted..needed as u32)];
+        for (target, range) in layers.into_iter().take(if masks > 0 { 2 } else { 1 }) {
+            let view = self.view(target).clone();
             let mut pass = Self::pass(&mut encoder, &view, true, sw, sh);
-            if needed > 0 {
+            if !range.is_empty() {
                 let pipeline = match job.kind {
-                    ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) => &self.pipelines.image,
+                    ComposeKind::Image | ComposeKind::Half | ComposeKind::Filters(_) | ComposeKind::Masked { .. } => &self.pipelines.image,
                     ComposeKind::Glow { .. } => &self.pipelines.silhouette,
                 };
                 pass.set_pipeline(pipeline);
                 pass.set_bind_group(0, &self.globals_bg, &[]);
                 pass.set_bind_group(1, atlas.bind_group(), &[]);
                 pass.set_vertex_buffer(0, self.instances.slice(..));
-                pass.draw(0..6, 0..needed as u32);
+                pass.draw(0..6, range);
             }
         }
         let mut result = SOURCE;
         if halved {
             let half = self.half.clone();
             self.full_pass(device, &mut encoder, &half, SLOTS - 1, (SOURCE, SOURCE, OUTPUT), true, (w, h));
+            result = OUTPUT;
+        }
+        if masks > 0 {
+            let mask = self.mask.clone();
+            self.full_pass(device, &mut encoder, &mask, SLOTS - 1, (SOURCE, FIRST, OUTPUT), true, (w, h));
             result = OUTPUT;
         }
         for (i, g) in glows.iter().enumerate() {

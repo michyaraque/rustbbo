@@ -8,7 +8,7 @@ use crate::furni::{FurniJson, FurniModel};
 use crate::hab::{HabArchive, HabError};
 use crate::palette::{Palette, parse_palettes};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct AssetFrame {
     pub x: u16,
     pub y: u16,

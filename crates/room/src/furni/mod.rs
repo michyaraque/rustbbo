@@ -1,24 +1,33 @@
+mod badge;
+mod beams;
 mod behaviour;
+pub mod bounce;
 mod branding;
+pub mod cuboid;
 pub mod floating;
 pub mod gift;
 mod guild;
 mod logic;
 pub mod mannequin;
 mod particles;
+mod planets;
 pub mod pushable;
+mod shore;
+pub mod sound_block;
 #[cfg(test)]
 mod tests;
 mod visualization;
 
 use std::fmt::Write;
 
-use assets::furni::{Ink, Visualization};
+use assets::furni::Ink;
 use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
 pub use guild::GuildData;
 pub use logic::{recolor_of, rental_state};
+pub use particles::{Spark, SparkCanvas};
+pub use shore::{Shore, Strip};
 pub use visualization::{FurniVisualization, ThumbnailSlot, thumbnail_slot, view_direction};
 
 const LETTERS: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
@@ -34,6 +43,13 @@ pub enum SpriteTag {
     Color1,
     Color2,
     Badge,
+    StartStop,
+    Reset,
+    Increase,
+    Decrease,
+    Off,
+    Activate,
+    Deactivate,
 }
 
 impl SpriteTag {
@@ -44,12 +60,19 @@ impl SpriteTag {
             "COLOR1" => Self::Color1,
             "COLOR2" => Self::Color2,
             "BADGE" => Self::Badge,
+            "start_stop" => Self::StartStop,
+            "reset" => Self::Reset,
+            "inc" => Self::Increase,
+            "dec" => Self::Decrease,
+            "off" => Self::Off,
+            "activate" => Self::Activate,
+            "deactivate" => Self::Deactivate,
             _ => Self::Plain,
         }
     }
 
     pub fn is_switch(self) -> bool {
-        self != Self::Plain
+        matches!(self, Self::TurnOn | Self::TurnOff)
     }
 }
 
@@ -115,7 +138,7 @@ impl Visualizer {
         let model = library.furni.as_ref();
         let size = model.and_then(|m| m.icon());
         let guild = model
-            .filter(|m| m.visualization == Visualization::GuildCustomized)
+            .filter(|m| visualization::wears_guild(m.visualization))
             .map(|_| requested.cloned().unwrap_or_default());
         let direction = size.map_or(0, |s| s.direction(0));
         let count = size.map_or(1, |s| s.layer_count().max(1));

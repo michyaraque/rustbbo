@@ -1,4 +1,7 @@
+mod assets;
 mod drawing;
+mod masks;
+mod raster;
 
 use ahash::AHashMap;
 use glam::DVec3;
@@ -6,7 +9,10 @@ use quick_xml::events::{BytesStart, Event};
 
 use crate::planes::PlaneKind;
 
+pub use assets::{RoomAsset, RoomAssets};
 pub use drawing::PlaneDrawing;
+pub use masks::{DOOR, PlaneMasks};
+pub use raster::{Area, MissingTexture, Piece, PlaneTexture, Texture};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct NormalRange {
@@ -36,16 +42,29 @@ struct Bitmap {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Repeat {
-    Cells,
+    All,
     Once,
+    Borders,
+    Center,
+    First,
+    Last,
     Random,
+}
+
+#[derive(Debug, Clone, Default)]
+struct Cell {
+    texture: Box<str>,
+    extras: Vec<std::sync::Arc<str>>,
+    offsets: Vec<(i32, i32)>,
+    limit: Option<usize>,
+    extra_count: usize,
 }
 
 #[derive(Debug, Clone)]
 struct Column {
     width: i32,
     repeat: Repeat,
-    textures: Vec<Box<str>>,
+    cells: Vec<Cell>,
 }
 
 #[derive(Debug, Clone)]
@@ -57,12 +76,22 @@ struct Matrix {
 }
 
 impl Repeat {
-    fn parse(mode: Option<&str>) -> Self {
+    fn shared(mode: Option<&str>) -> Self {
         match mode {
-            Some("random") => Self::Random,
-            Some("none") => Self::Once,
-            _ => Self::Cells,
+            Some("borders") => Self::Borders,
+            Some("center") => Self::Center,
+            Some("first") => Self::First,
+            Some("last") => Self::Last,
+            _ => Self::All,
         }
+    }
+
+    fn of_matrix(mode: Option<&str>) -> Self {
+        if mode == Some("random") { Self::Random } else { Self::shared(mode) }
+    }
+
+    fn of_column(mode: Option<&str>) -> Self {
+        if mode == Some("none") { Self::Once } else { Self::shared(mode) }
     }
 }
 
@@ -85,6 +114,7 @@ pub struct RoomMaterials {
     floor: Section,
     wall: Section,
     landscape: Section,
+    masks: PlaneMasks,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -92,6 +122,34 @@ pub struct PlaneLayer {
     pub asset: Option<std::sync::Arc<str>>,
     pub color: u32,
     pub offset: i32,
+}
+
+impl Cell {
+    fn add_extra(&mut self, e: &BytesStart) {
+        let number = |key: &str| attr(e, key).and_then(|value| int(&value)).map(|value| value as i32);
+        match e.name().as_ref() {
+            "extraItemType" => self.extras.extend(attr(e, "assetName").map(std::sync::Arc::from)),
+            "offset" => self.offsets.extend(number("x").zip(number("y"))),
+            _ => self.limit = number("limitMax").map(|limit| limit.max(0) as usize),
+        }
+        self.extra_count = self.limit.unwrap_or(self.offsets.len());
+    }
+}
+
+fn nearest_size<T>(sizes: &[(u16, T)], size: u16) -> Option<&T> {
+    let mut nearest = 0;
+    for index in 1..sizes.len() {
+        let (before, here) = (i32::from(sizes[index - 1].0), i32::from(sizes[index].0));
+        let size = i32::from(size);
+        if here > size {
+            if here - size < size - before {
+                nearest = index;
+            }
+            break;
+        }
+        nearest = index;
+    }
+    sizes.get(nearest).map(|(_, value)| value)
 }
 
 fn attr(e: &BytesStart, name: &str) -> Option<String> {
@@ -125,6 +183,7 @@ impl RoomMaterials {
         let mut current_size: u16 = 0;
         let mut current_material: Option<Box<str>> = None;
         let mut current_texture: Option<Box<str>> = None;
+        let mut current_mask: Option<String> = None;
         loop {
             let event = reader.read_event()?;
             let (e, closing) = match &event {
@@ -136,6 +195,7 @@ impl RoomMaterials {
                         "floor" | "wall" | "landscape" => current_type = None,
                         "material" => current_material = None,
                         "texture" => current_texture = None,
+                        "mask" => current_mask = None,
                         _ => {}
                     }
                     (None, true)
@@ -163,7 +223,10 @@ impl RoomMaterials {
                     let sizes = out.section_mut(kind).types.entry(t).or_default();
                     match sizes.iter_mut().find(|(s, _)| *s == current_size) {
                         Some((_, layers)) => layers.push(layer),
-                        None => sizes.push((current_size, vec![layer])),
+                        None => {
+                            sizes.push((current_size, vec![layer]));
+                            sizes.sort_by_key(|(size, _)| *size);
+                        }
                     }
                 }
                 "material" if !closing => current_material = attr(&e, "id").map(Into::into),
@@ -173,7 +236,7 @@ impl RoomMaterials {
                     };
                     out.section_mut(kind).materials.entry(m).or_default().push(Matrix {
                         range: range(&e),
-                        repeat: Repeat::parse(attr(&e, "repeatMode").as_deref()),
+                        repeat: Repeat::of_matrix(attr(&e, "repeatMode").as_deref()),
                         bottom_aligned: attr(&e, "align").as_deref() == Some("bottom"),
                         columns: Vec::new(),
                     });
@@ -185,8 +248,8 @@ impl RoomMaterials {
                     if let Some(matrix) = out.section_mut(kind).materials.get_mut(&m).and_then(|v| v.last_mut()) {
                         matrix.columns.push(Column {
                             width: attr(&e, "width").and_then(|w| int(&w)).map_or(1, |w| w.max(1) as i32),
-                            repeat: Repeat::parse(attr(&e, "repeatMode").as_deref()),
-                            textures: Vec::new(),
+                            repeat: Repeat::of_column(attr(&e, "repeatMode").as_deref()),
+                            cells: Vec::new(),
                         });
                     }
                 }
@@ -196,7 +259,29 @@ impl RoomMaterials {
                     };
                     let matrix = out.section_mut(kind).materials.get_mut(&m).and_then(|v| v.last_mut());
                     if let Some(column) = matrix.and_then(|matrix| matrix.columns.last_mut()) {
-                        column.textures.push(t.into());
+                        column.cells.push(Cell { texture: t.into(), ..Cell::default() });
+                    }
+                }
+                "extraItemData" | "extraItemType" | "offset" => {
+                    let (Some(kind), Some(m)) = (section, current_material.as_deref()) else {
+                        continue;
+                    };
+                    let matrix = out.section_mut(kind).materials.get_mut(m).and_then(|v| v.last_mut());
+                    let cell = matrix.and_then(|matrix| matrix.columns.last_mut()).and_then(|column| column.cells.last_mut());
+                    if let Some(cell) = cell {
+                        cell.add_extra(&e);
+                    }
+                }
+                "mask" => current_mask = attr(&e, "id"),
+                "maskVisualization" => {
+                    current_size = attr(&e, "size").and_then(|s| s.parse().ok()).unwrap_or(0);
+                    if let Some(mask) = current_mask.as_deref() {
+                        out.masks.add_size(mask, current_size);
+                    }
+                }
+                "bitmap" if let Some(mask) = current_mask.as_deref() => {
+                    if let Some(asset) = attr(&e, "assetName") {
+                        out.masks.add_bitmap(mask, current_size, Bitmap { asset: asset.into(), range: range(&e) });
                     }
                 }
                 "texture" if !closing => current_texture = attr(&e, "id").map(Into::into),
@@ -228,14 +313,19 @@ impl RoomMaterials {
         }
     }
 
+    pub fn masks(&self) -> &PlaneMasks {
+        &self.masks
+    }
+
     pub fn layers(&self, kind: PlaneKind, type_id: &str, size: u16, normal: DVec3, out: &mut Vec<PlaneLayer>) {
         out.clear();
         let section = self.section(kind);
         out.extend(section.visual_layers(type_id, size).iter().map(|layer| {
-            let asset = section
-                .matrix(layer, normal)
-                .and_then(|m| m.columns.iter().flat_map(|c| &c.textures).next())
-                .and_then(|t| section.bitmap(t, normal))
+            let material = layer.material.as_deref();
+            let asset = material
+                .and_then(|material| section.matrix(material, normal))
+                .and_then(|m| m.columns.iter().flat_map(|c| &c.cells).next())
+                .and_then(|cell| section.bitmap(&cell.texture, normal))
                 .cloned();
             PlaneLayer { asset, color: layer.color, offset: layer.offset }
         }));
@@ -245,18 +335,16 @@ impl RoomMaterials {
 impl Section {
     fn visual_layers(&self, type_id: &str, size: u16) -> &[VisualLayer] {
         let sizes = self.types.get(type_id).or_else(|| self.types.get("default"));
-        let nearest = sizes.and_then(|sizes| sizes.iter().min_by_key(|(s, _)| (*s as i32 - size as i32).abs()));
-        nearest.map_or(&[], |(_, layers)| layers)
+        sizes.and_then(|sizes| nearest_size(sizes, size)).map_or(&[], Vec::as_slice)
     }
 
-    fn matrix(&self, layer: &VisualLayer, normal: DVec3) -> Option<&Matrix> {
-        let matrices = self.materials.get(layer.material.as_deref()?)?;
-        matrices.iter().find(|m| m.range.contains(normal)).or(matrices.first())
+    fn matrix(&self, material: &str, normal: DVec3) -> Option<&Matrix> {
+        self.materials.get(material)?.iter().find(|matrix| matrix.range.contains(normal))
     }
 
     fn bitmap(&self, texture: &str, normal: DVec3) -> Option<&std::sync::Arc<str>> {
         let bitmaps = self.textures.get(texture)?;
-        bitmaps.iter().find(|b| b.range.contains(normal)).or(bitmaps.first()).map(|b| &b.asset)
+        bitmaps.iter().find(|bitmap| bitmap.range.contains(normal)).map(|bitmap| &bitmap.asset)
     }
 }
 

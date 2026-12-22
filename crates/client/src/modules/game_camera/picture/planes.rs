@@ -1,11 +1,14 @@
 use glam::{DVec2, DVec3};
 use proto::messages::{PictureColumn, PictureMask, PicturePlane, PicturePoint};
-use room::materials::{PlaneDrawing, RoomMaterials};
+use room::materials::PlaneDrawing;
 use room::planes::PlaneKind;
-use room::scene::PlaneShape;
+use room::scene::{PlaneShape, plane_shape, texture_size};
 
 use super::Area;
+use crate::content::ClientContent;
+use crate::engine::assets::AssetStore;
 use crate::modules::game_room::RoomView;
+use crate::modules::game_room::openings::placement;
 use crate::scene::capture::RoomShot;
 use crate::scene::painter::multiply;
 
@@ -46,8 +49,14 @@ fn outside(corners: &[DVec2; 4], size: DVec2) -> bool {
 
 fn door_mask(view: &RoomView, shape: &PlaneShape, normal: DVec3) -> Option<PictureMask> {
     let (door, plane) = (view.door?, view.plane(shape.index)?);
-    view.door_hole(shape.index)?;
     let scale = view.geometry.scale();
+    let opened = match shape.kind {
+        PlaneKind::Landscape => placement(plane, DVec3::new(door.x, door.y, door.z), texture_size(plane, scale)).is_some(),
+        _ => view.door_hole(shape.index).is_some(),
+    };
+    if !opened {
+        return None;
+    }
     let mask = if scale <= SMALL_SCALE { DOOR_SMALL } else { DOOR_LARGE };
     let from = DVec3::new(door.x, door.y, door.z) - plane.loc;
     let along = |side: DVec3| from.dot(side) / side.length_squared();
@@ -60,10 +69,42 @@ fn door_mask(view: &RoomView, shape: &PlaneShape, normal: DVec3) -> Option<Pictu
     Some(PictureMask { name: mask.name.into(), location, flip_h: normal.x < 0.0, flip_v: false })
 }
 
+fn window_masks<'a>(
+    view: &'a RoomView,
+    content: &'a ClientContent,
+    assets: &'a AssetStore,
+    shape: &PlaneShape,
+    normal: DVec3,
+) -> impl Iterator<Item = PictureMask> + 'a {
+    let plane = view.plane(shape.index).filter(|plane| plane.kind == PlaneKind::Wall);
+    let scale = view.geometry.scale();
+    plane.into_iter().flat_map(move |plane| {
+        view.windows().iter().filter_map(move |window| {
+            let (x, y) = placement(plane, window.location, texture_size(plane, scale))?;
+            let name = content.materials.masks().asset(&window.mask, scale as u16, normal)?;
+            let asset = content.room_assets.get(name)?;
+            let image = assets.peek_image(&asset.source)?;
+            let (dx, dy) = asset.offset((i32::from(image.w), i32::from(image.h)));
+            let location = PicturePoint { x: x + dx, y: y + dy };
+            Some(PictureMask { name: asset.source.to_string(), location, flip_h: asset.flip, flip_v: false })
+        })
+    })
+}
+
+fn landscapes(view: &RoomView) -> impl Iterator<Item = PlaneShape> + '_ {
+    let landscapes = view.planes().iter().enumerate().filter(|(_, plane)| plane.kind == PlaneKind::Landscape);
+    landscapes.filter_map(|(index, plane)| {
+        let size = texture_size(plane, view.geometry.scale());
+        view.windows().iter().find_map(|window| placement(plane, window.location, size))?;
+        plane_shape(&view.geometry, index, plane)
+    })
+}
+
 pub fn drawn(
     shot: &RoomShot,
     view: &RoomView,
-    materials: &RoomMaterials,
+    content: &ClientContent,
+    assets: &AssetStore,
     first_sprite: Option<f64>,
     sprite_count: usize,
     area: &Area,
@@ -75,7 +116,9 @@ pub fn drawn(
     );
     let scale = view.geometry.scale();
     let mut planes = Vec::new();
-    for shape in view.shapes() {
+    let mut shapes: Vec<PlaneShape> = landscapes(view).chain(view.shapes().iter().copied()).collect();
+    shapes.sort_by(|a, b| b.sort.total_cmp(&a.sort));
+    for shape in &shapes {
         let Some(plane) = view.plane(shape.index) else { continue };
         let corners = [plane.loc, plane.loc + plane.left, plane.loc + plane.right, plane.loc + plane.left + plane.right]
             .map(|corner| view.geometry.screen_point(corner) + shift);
@@ -85,11 +128,15 @@ pub fn drawn(
         let [a, b, c, d] = corners;
         let corner_points = sorted(a, b, c, d);
         let normal = view.geometry.coordinate_position(shape.normal.normalize_or_zero());
-        let type_id = if shape.kind == PlaneKind::Floor { &view.floor_type } else { &view.wall_type };
+        let type_id = match shape.kind {
+            PlaneKind::Floor => &view.floor_type,
+            PlaneKind::Wall => &view.wall_type,
+            PlaneKind::Landscape => &view.landscape_type,
+        };
         let width = (shape.left_len * scale / 2.0).round() as i32;
-        let tint = multiply(shape.color, shot.planes_tint);
+        let tint = if shape.kind == PlaneKind::Landscape { shape.color } else { multiply(shape.color, shot.planes_tint) };
         let textured = shape.kind == PlaneKind::Floor || (shape.left_len >= 1.0 && shape.right_len >= 1.0);
-        let mut drawings = materials.drawings(shape.kind, type_id, scale as u16, normal, (width, view.plane_seed(shape.index)));
+        let mut drawings = content.materials.drawings(shape.kind, type_id, scale as u16, normal, (width, view.plane_seed(shape.index)));
         if !textured {
             for drawing in &mut drawings {
                 (drawing.bottom_aligned, drawing.columns) = (false, Vec::new());
@@ -98,7 +145,7 @@ pub fn drawn(
         if drawings.is_empty() {
             drawings.push(PlaneDrawing { color: 0xFF_FF_FF, bottom_aligned: false, columns: Vec::new() });
         }
-        let masks: Vec<PictureMask> = door_mask(view, shape, normal).into_iter().collect();
+        let masks: Vec<PictureMask> = door_mask(view, shape, normal).into_iter().chain(window_masks(view, content, assets, shape, normal)).collect();
         planes.extend(drawings.into_iter().map(|drawing| PicturePlane {
             z: shape.sort,
             corner_points,

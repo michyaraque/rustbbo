@@ -43,7 +43,7 @@ pub fn describe(shot: &RoomShot, state: &State, now_ms: i64) -> Option<RoomPictu
     for extra in sprites.iter_mut().filter(|s| s.name.starts_with("http")).skip(MAX_EXTERNAL_IMAGES) {
         extra.name = REPLACED_IMAGE.into();
     }
-    let planes = planes::drawn(shot, view, &boot.content.materials, sprites.first().map(|s| s.z), sprites.len(), &area);
+    let planes = planes::drawn(shot, view, &boot.content, &state.assets, sprites.first().map(|s| s.z), sprites.len(), &area);
     let security = state.me.as_ref().map_or(0, |me| me.security_level);
     RoomPicture::new(&planes, &sprites, view.room_id, security, now_ms).map_err(|e| log::warn!("room picture: {e}")).ok()
 }

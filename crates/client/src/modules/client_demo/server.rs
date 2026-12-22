@@ -400,6 +400,7 @@ async fn serve(
                         w.int(0).int(style);
                     })?;
                 }
+                "ThrowDice" | "DiceOff" => room.use_furni(&mut out, r.int().unwrap_or(0))?,
                 "UseFurniture" => {
                     let id = r.int().unwrap_or(0);
                     if room.jukebox == Some(id) {

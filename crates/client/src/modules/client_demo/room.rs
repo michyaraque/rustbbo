@@ -131,6 +131,8 @@ pub struct DemoRoom {
     pub(super) guest: super::furni_dialogs::Guest,
     pub(super) garden: super::garden::DemoGarden,
     pub(super) jukebox: Option<i32>,
+    pub(super) showcase: super::showcase::Showcase,
+    pub(super) rockets: Vec<i32>,
 }
 
 impl Grid for DemoRoom {
@@ -202,6 +204,8 @@ impl DemoRoom {
             guest: super::furni_dialogs::Guest::Owner,
             garden: Default::default(),
             jukebox: None,
+            showcase: Default::default(),
+            rockets: Vec::new(),
         };
         room.chests = super::chests::DemoChests::new(furnidata, &mut room);
         room
@@ -247,7 +251,7 @@ impl DemoRoom {
         out.send("RoomReady", |w| {
             w.str("model_demo").int(1);
         })?;
-        for (key, value) in [("floor", "111"), ("wallpaper", "201")] {
+        for (key, value) in [("floor", "111"), ("wallpaper", "201"), ("landscape", self.showcase.landscape.as_str())] {
             out.send("RoomProperty", |w| {
                 w.str(key).str(value);
             })?;
@@ -456,6 +460,7 @@ impl DemoRoom {
 
     pub fn tick(&mut self, out: &mut impl Sink) -> Result<(), String> {
         self.rollers.tick(out, &mut self.furni)?;
+        self.tick_showcase(out)?;
         let Some(next) = self.path.pop_front() else {
             if std::mem::take(&mut self.arriving) {
                 self.arrive();

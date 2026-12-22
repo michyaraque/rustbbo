@@ -1,6 +1,7 @@
 mod animation;
 mod particles;
 mod pet;
+mod planets;
 mod visualization;
 
 use serde::Deserialize;
@@ -9,6 +10,7 @@ use serde_json::Value;
 pub use animation::{Animation, AnimationLayer, DirectionalOffset, Frame, Sequence, TRANSITION_FROM, TRANSITION_TO};
 pub use particles::{EmissionShape, Emitter, ParticleKind, ParticleSystem};
 pub use pet::{ANIMATION_NOT_DEFINED, PetPostures, layer_id_for_tag};
+pub use planets::Planet;
 pub use visualization::Visualization;
 
 #[derive(Debug, Default, Deserialize)]
@@ -85,12 +87,15 @@ pub struct FurniModel {
     pub logic_type: Box<str>,
     pub visualization: Visualization,
     pub dimensions: [f32; 3],
+    pub center_z: f32,
     pub directions: Vec<u16>,
     pub sizes: Vec<SizeData>,
     pub sound_sample: Option<SoundSample>,
     pub credits: Option<i32>,
     pub action: Option<LinkAction>,
     pub particle_systems: Vec<ParticleSystem>,
+    pub planets: Vec<Planet>,
+    pub plane_mask: Option<Box<str>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -212,9 +217,12 @@ impl FurniModel {
         let credits = credits(json.logic.as_ref());
         let action = action(json.logic.as_ref());
         let particle_systems = particles::particle_systems(json.logic.as_ref());
+        let planets = planets::planets(json.logic.as_ref());
+        let plane_mask = json.logic.as_ref().and_then(|l| l.get("maskType")).and_then(Value::as_str).filter(|mask| !mask.is_empty()).map(Box::from);
         let model = json.logic.as_ref().and_then(|l| l.get("model"));
         let dims = model.and_then(|m| m.get("dimensions"));
         let dim = |k| dims.and_then(|d| num(d.get(k))).unwrap_or(1.0) as f32;
+        let center_z = dims.and_then(|d| num(d.get("centerZ"))).map_or(dim("z") / 2.0, |z| z as f32);
         let directions = model
             .and_then(|m| m.get("directions"))
             .and_then(Value::as_array)
@@ -230,12 +238,15 @@ impl FurniModel {
             logic_type: json.logic_type.unwrap_or_default().into(),
             visualization,
             dimensions: [dim("x"), dim("y"), dim("z")],
+            center_z,
             directions,
             sizes,
             sound_sample,
             credits,
             action,
             particle_systems,
+            planets,
+            plane_mask,
         })
     }
 

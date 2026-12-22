@@ -20,6 +20,7 @@ const QUEUE_DURATION: i32 = 15;
 const HIDE_COUNTER_SCORE: i32 = -1;
 const RESULT_HIDDEN: i32 = -1;
 const HIDE_RESULTS_STATES: [i32; 2] = [-1, 1];
+const FRAME_INCREASE: i32 = 1;
 const RECOLORABLE_TAG: &str = "recolorable";
 const WIRED_EMBLEM_TAG: &str = "wired_emblem";
 
@@ -55,6 +56,9 @@ pub enum Behaviour {
     Static,
     GiftWrapped,
     GiftWrappedFireworks,
+    Fireworks,
+    WaterArea,
+    SoundBlock { remainder: f64 },
     Animated { resetting: bool },
     CounterClock,
     ScoreBoard,
@@ -79,6 +83,9 @@ impl Behaviour {
         match visualization {
             Visualization::GiftWrapped => Self::GiftWrapped,
             Visualization::GiftWrappedFireworks => Self::GiftWrappedFireworks,
+            Visualization::Fireworks => Self::Fireworks,
+            Visualization::WaterArea => Self::WaterArea,
+            Visualization::SoundBlock => Self::SoundBlock { remainder: 0.0 },
             Visualization::ResettingAnimated => Self::Animated { resetting: true },
             Visualization::CounterClock => Self::CounterClock,
             Visualization::ScoreBoard => Self::ScoreBoard,
@@ -103,6 +110,18 @@ impl Behaviour {
 
     pub fn resetting(&self) -> bool {
         matches!(self, Self::Animated { resetting: true } | Self::QueueTile { .. })
+    }
+
+    pub fn has_particles(&self) -> bool {
+        matches!(self, Self::Fireworks | Self::GiftWrappedFireworks)
+    }
+
+    pub fn frame_increase(&mut self, data: &ModelData) -> i32 {
+        let Self::SoundBlock { remainder } = self else { return FRAME_INCREASE };
+        *remainder += data.sound_pace.unwrap_or(1.0);
+        let whole = remainder.trunc();
+        *remainder -= whole;
+        whole as i32
     }
 
     pub fn fixed_animation(&self) -> bool {
@@ -173,6 +192,7 @@ impl Behaviour {
                 }
                 Request::Play(id)
             }
+            Self::WaterArea => Request::Play(0),
             _ => Request::Play(id),
         }
     }
@@ -250,7 +270,7 @@ impl Behaviour {
     }
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModelData {
     pub vote_count: Option<i32>,
     pub vote_result: Option<i32>,
@@ -259,4 +279,5 @@ pub struct ModelData {
     pub invisible_hidden: bool,
     pub guild: Option<GuildData>,
     pub viewer: i32,
+    pub sound_pace: Option<f64>,
 }

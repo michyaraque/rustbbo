@@ -51,6 +51,10 @@ impl MovingObject {
         self.location
     }
 
+    pub fn destination(&self) -> Option<DVec3> {
+        self.is_moving().then(|| self.loc + self.delta)
+    }
+
     pub fn is_moving(&self) -> bool {
         self.delta.length() > 0.0
     }

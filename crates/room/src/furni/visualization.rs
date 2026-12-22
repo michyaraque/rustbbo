@@ -4,12 +4,16 @@ use assets::furni::{FurniModel, Ink, SizeData, Visualization};
 use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
+use super::badge::{self, BadgeDisplay};
+use super::beams::Beams;
 use super::behaviour::{Behaviour, ModelData, Request};
 use super::branding::{BRANDED_IMAGE_TAG, Branding};
 use super::guild::GuildData;
-use super::logic::Logic;
+use super::logic::{Logic, Received, Tick};
 use super::mannequin::{AVATAR_TAG, Outfit};
-use super::particles::Particles;
+use super::particles::{Particles, SparkCanvas};
+use super::planets::Planets;
+use super::shore::{SHORE_TAG, Shore, ShoreCut};
 use super::{FurniState, Layer, SpriteTag, Z_MULTIPLIER, gift};
 use crate::wired_effect::Look as WiredLook;
 use crate::animation::{
@@ -27,6 +31,32 @@ const BADGE_TAG: &str = "BADGE";
 const THUMBNAIL_TAG: &str = "THUMBNAIL";
 const START_STATE_UPDATES: u8 = 20;
 const START_STATE: i32 = 1;
+
+#[derive(Debug, Clone, Default)]
+enum Special {
+    #[default]
+    None,
+    Badge(BadgeDisplay),
+    Planets(Planets),
+    Beams(Beams),
+    Shore(Box<Shore>),
+}
+
+impl Special {
+    fn of(visualization: Visualization) -> Self {
+        match visualization {
+            Visualization::BadgeDisplay => Self::Badge(BadgeDisplay::default()),
+            Visualization::PlanetSystem => Self::Planets(Planets::default()),
+            Visualization::PartyBeamer => Self::Beams(Beams::default()),
+            Visualization::WaterArea => Self::Shore(Box::default()),
+            _ => Self::None,
+        }
+    }
+}
+
+pub(super) fn wears_guild(visualization: Visualization) -> bool {
+    matches!(visualization, Visualization::GuildCustomized | Visualization::GuildIsometricBadge)
+}
 
 pub struct FurniVisualization {
     look: FurniState,
@@ -71,6 +101,11 @@ pub struct FurniVisualization {
     lifted: Option<(usize, f64)>,
     shown_state: Option<i32>,
     start_updates: u8,
+    special: Special,
+    composed: bool,
+    altitude: f64,
+    updated_ms: f64,
+    lift: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -138,6 +173,11 @@ impl FurniVisualization {
             lifted: None,
             shown_state: None,
             start_updates: 0,
+            special: Special::None,
+            composed: false,
+            altitude: 0.0,
+            updated_ms: 0.0,
+            lift: 0.0,
         }
     }
 
@@ -189,7 +229,6 @@ impl FurniVisualization {
     pub fn receive(&mut self, state: i32, values: StuffValues) {
         self.pending = Some((state, values));
         self.object_revision += 1;
-        self.data_revision += 1;
     }
 
     pub fn receive_item(&mut self, data: &str) {
@@ -230,6 +269,40 @@ impl FurniVisualization {
         self.data.guild.as_ref()
     }
 
+    pub fn badge(&self) -> Option<&str> {
+        match &self.special {
+            Special::Badge(display) => display.code(),
+            _ => None,
+        }
+    }
+
+    pub fn canvas(&self) -> Option<&SparkCanvas> {
+        self.particles.canvas()
+    }
+
+    pub fn shore(&self) -> Option<&Shore> {
+        match &self.special {
+            Special::Shore(shore) if self.composed && !shore.strips.is_empty() => Some(shore),
+            _ => None,
+        }
+    }
+
+    pub fn set_composed(&mut self, composed: bool) {
+        self.composed = composed;
+        self.particles.set_composed(composed);
+    }
+
+    pub fn set_lift(&mut self, lift: f64) {
+        if self.lift != lift {
+            self.lift = lift;
+            self.object_revision += 1;
+        }
+    }
+
+    pub fn set_altitude(&mut self, altitude: f64) {
+        self.altitude = altitude;
+    }
+
     pub fn size_value(&self) -> i32 {
         self.size_value
     }
@@ -238,6 +311,9 @@ impl FurniVisualization {
         if self.guild_badge_image != dims {
             self.guild_badge_image = dims;
             self.guild_badge_changed = true;
+            if let (Special::Badge(display), Some(_)) = (&mut self.special, dims) {
+                display.lock();
+            }
         }
     }
 
@@ -281,9 +357,21 @@ impl FurniVisualization {
 
     pub fn update(&mut self, kind: &str, library: &Library, scale: i32, time_ms: f64) -> bool {
         let Some(model) = library.furni.as_ref() else { return false };
-        let logic = self.logic.get_or_insert_with(|| Logic::of(&model.logic_type));
+        let logic = self.logic.get_or_insert_with(|| {
+            self.special = Special::of(model.visualization);
+            Logic::of(model)
+        });
         if let Some((state, values)) = self.pending.take() {
-            logic.receive(state, &values, &mut self.look.state, &mut self.data, time_ms);
+            let received = Received { time_ms, updated_ms: self.updated_ms, altitude: self.altitude };
+            if logic.receive(state, &values, &mut self.look.state, &mut self.data, received) == Tick::Data {
+                self.data_revision += 1;
+            }
+            if let Special::Badge(display) = &mut self.special {
+                display.receive(&model.logic_type, &values);
+                if self.guild_badge_image.is_some() {
+                    display.lock();
+                }
+            }
             if matches!(logic, Logic::Branding) && self.branding.receive(&values) {
                 self.branding_changed = true;
             }
@@ -293,7 +381,7 @@ impl FurniVisualization {
                 self.avatar_changed |= self.outfit.as_ref() != Some(&outfit);
                 self.outfit = Some(outfit);
             }
-            if model.visualization == Visualization::GuildCustomized {
+            if wears_guild(model.visualization) {
                 let guild = match &values {
                     StuffValues::Strings(_) => GuildData::from_values(&values),
                     _ => self.data.guild.clone().unwrap_or_default(),
@@ -301,7 +389,7 @@ impl FurniVisualization {
                 self.data.guild = Some(guild);
             }
         }
-        if model.visualization == Visualization::GuildCustomized && self.data.guild.is_none() {
+        if wears_guild(model.visualization) && self.data.guild.is_none() {
             self.data.guild = Some(GuildData::default());
         }
         if let Some(state) = self.settle.take()
@@ -314,9 +402,10 @@ impl FurniVisualization {
             self.look.color_id = color;
             self.object_revision += 1;
         }
-        if logic.tick(&mut self.look.state, &mut self.data, time_ms) {
-            self.object_revision += 1;
-        }
+        let tick = logic.tick(&mut self.look.state, &mut self.data, time_ms);
+        self.object_revision += u64::from(tick != Tick::Idle);
+        self.data_revision += u64::from(tick == Tick::Data);
+        self.updated_ms = time_ms;
         if !self.clock.due(time_ms) {
             return false;
         }
@@ -327,7 +416,7 @@ impl FurniVisualization {
             }
         }
         let behaviour = *self.behaviour.get_or_insert_with(|| Behaviour::of(model.visualization));
-        self.photo = matches!(model.visualization, Visualization::ExternalImage | Visualization::Youtube);
+        self.photo = matches!(model.visualization, Visualization::ExternalImage | Visualization::Youtube | Visualization::GuildIsometricBadge);
         let mut full = self.update_object(model, scale);
         if self.wired_pending != self.wired {
             full |= self.wired_pending.sprite_changed(&self.wired);
@@ -336,17 +425,30 @@ impl FurniVisualization {
         if std::mem::take(&mut self.avatar_changed) {
             full = true;
         }
-        if self.seen_data != Some(self.data.clone()) || self.branding_changed || self.guild_badge_changed || self.thumbnail_changed {
+        if self.seen_data.as_ref() != Some(&self.data) || self.branding_changed || self.guild_badge_changed || self.thumbnail_changed {
             self.seen_data = Some(self.data.clone());
             self.branding_changed = false;
             self.guild_badge_changed = false;
             self.thumbnail_changed = false;
             full = true;
         }
-        if matches!(behaviour, Behaviour::GiftWrappedFireworks) {
+        if behaviour.has_particles() {
             full |= self.particles.step(model, &mut self.dice);
         }
-        let changed = if behaviour.is_animated() { self.update_animation(model, scale) } else { 0 };
+        let mut changed = 0;
+        let mut animated = behaviour.is_animated();
+        match &mut self.special {
+            Special::Planets(_) if self.slots.is_empty() || model.planets.is_empty() => animated = false,
+            Special::Planets(planets) => changed = planets.step(&model.planets, f64::from(scale)),
+            Special::Beams(beams) => beams.step(scale, self.slots.len(), &mut self.dice),
+            _ => {}
+        }
+        if animated {
+            changed |= self.update_animation(model, scale);
+        }
+        if full && self.composed && matches!(self.special, Special::Shore(_)) {
+            self.cut_shore(kind, library, model, scale);
+        }
         if full || changed != 0 {
             self.update_sprites(kind, library, model, scale, full, changed);
             return true;
@@ -374,7 +476,7 @@ impl FurniVisualization {
         if let Some(index) = self.shown_state {
             self.set_animation(model, state_animation(size_data(model, self.animation_scale), index));
         }
-        if matches!(self.behaviour, Some(Behaviour::GiftWrappedFireworks)) {
+        if self.behaviour.is_some_and(|b| b.has_particles()) {
             self.particles.select(model, scale);
         }
         true
@@ -406,6 +508,7 @@ impl FurniVisualization {
             self.animated_layer_count = size_data(model, scale).map_or(0, SizeData::layer_count);
             self.animation.set_layer_count(self.animated_layer_count, &mut self.dice);
         }
+        let increase = self.behaviour.as_mut().map_or(FRAME_INCREASE, |b| b.frame_increase(&self.data));
         let mut changed = 0;
         if !self.animation.over || self.reset_animation {
             let size = size_data(model, scale);
@@ -414,7 +517,7 @@ impl FurniVisualization {
                 direction: self.direction,
                 layer_count: self.animated_layer_count,
                 reset: self.reset_animation,
-                increase: FRAME_INCREASE,
+                increase,
             };
             changed = advance_frames(&mut self.animation, playback, size, &mut self.dice);
             let id = self.animation.animation_id();
@@ -426,6 +529,22 @@ impl FurniVisualization {
         }
         self.reset_animation = false;
         changed
+    }
+
+    fn cut_shore(&mut self, kind: &str, library: &Library, model: &FurniModel, scale: i32) {
+        let Some(size) = size_data(model, scale) else { return };
+        let shore = (0..size.layer_count().min(LAYER_NAMES.len()))
+            .rev()
+            .find(|&layer| size.layer(self.direction as u16, layer).is_some_and(|l| l.tag.as_deref() == Some(SHORE_TAG)));
+        let Some(layer) = shore else { return };
+        let size_value = size_value(model, scale);
+        let frame = self.animation.frame(layer).map_or(0, |frame| frame.id(&mut self.dice));
+        let mut letter = [0; 4];
+        self.asset_name(kind, size_value, (LAYER_NAMES[layer] as char).encode_utf8(&mut letter), frame);
+        let area = (model.dimensions[0] as usize, model.dimensions[1] as usize);
+        if let (Special::Shore(shore), Some(&source)) = (&mut self.special, library.asset(&self.name)) {
+            shore.update(ShoreCut { state: self.look.state, area, size: size_value, source });
+        }
     }
 
     fn frames_animation(&self, size: Option<&SizeData>) -> i32 {
@@ -477,7 +596,8 @@ impl FurniVisualization {
             }
         }
         if full {
-            self.slots[count] = self.shadow(kind, library, size_value, count);
+            let drop = (self.lift * f64::from(scale) / 2.0).ceil() as i32;
+            self.slots[count] = self.shadow(kind, library, size_value, count).map(|shadow| Layer { y: shadow.y + drop, ..shadow });
         }
         self.layers.clear();
         let (sprites, shadow) = self.slots.split_at(count);
@@ -521,6 +641,19 @@ impl FurniVisualization {
             }
             z -= oz as f64;
         }
+        match &self.special {
+            Special::Planets(planets) => {
+                if let Some(at) = planets.offset(layer) {
+                    (x, y, z) = at.into();
+                }
+            }
+            Special::Beams(beams) => {
+                if let Some(at) = beams.offset(layer) {
+                    (x, y) = at;
+                }
+            }
+            _ => {}
+        }
         if let Some((_, lift)) = self.lifted.filter(|(lifted, _)| *lifted == layer) {
             y = lift;
         }
@@ -533,7 +666,12 @@ impl FurniVisualization {
         let tag = data.tag.as_deref().unwrap_or("");
         let frame = self.frame_number(behaviour, tag, layer);
         let branded = self.branded_asset(tag, size_value);
-        let badge = self.data.guild.is_some() && tag == BADGE_TAG;
+        let displayed = match &self.special {
+            Special::Badge(display) if tag == BADGE_TAG && !display.is_loaded() => return None,
+            Special::Badge(display) if tag == BADGE_TAG => Some(display.shows(self.look.state)),
+            _ => None,
+        };
+        let badge = tag == BADGE_TAG && (self.data.guild.is_some() || displayed == Some(true));
         let avatar = self.avatar_image.filter(|_| tag == AVATAR_TAG && self.outfit.is_some());
         let image = |w: u16, h: u16| AssetFrame { x: 0, y: 0, w, h, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false };
         let asset = if let Some(asset) = branded {
@@ -563,9 +701,19 @@ impl FurniVisualization {
         if let Some((w, h)) = avatar {
             (ox, oy) = (-f64::from(w / 2), -f64::from(h));
         }
+        if let (Some(_), Some(size)) = (displayed, self.guild_badge_image) {
+            let (dx, dy) = badge::centred(kind, scale, self.direction, size);
+            (ox, oy) = (ox + dx, oy + dy);
+        }
         let base = if behaviour.hides(tag, self.look.state, &self.data) { 0 } else { data.alpha };
         let mut alpha = self.wired.layer_alpha(base);
+        let shore = tag == SHORE_TAG && size_value != 1 && self.composed && matches!(self.special, Special::Shore(_));
+        if shore {
+            self.shore()?;
+            asset = AssetFrame { x: 0, y: 0, flip_h: false, flip_v: false, ..asset };
+        }
         let mut ignore_mouse =
+            shore ||
             data.ignore_mouse || matches!(behaviour, Behaviour::Branding { background: true }) || self.wired.click_through;
         if self.data.invisible_hidden && tag == INVISIBLE_TAG {
             alpha = 0;
@@ -580,7 +728,7 @@ impl FurniVisualization {
             color: behaviour.color(tag, &self.data).unwrap_or_else(|| size.color(self.look.color_id, layer)),
             ink: data.ink,
             ignore_mouse,
-            external: branded.is_some() || badge || pictured || avatar.is_some(),
+            external: branded.is_some() || badge || pictured || avatar.is_some() || shore,
             shadow: false,
             tag: SpriteTag::of(tag),
         })

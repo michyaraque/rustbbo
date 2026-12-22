@@ -18,7 +18,7 @@ use avatar::compose::Inputs;
 use avatar::effects::{EffectAnimation, EffectMap, Effects};
 use avatar::figure::{FigureData, FigureMap};
 use avatar::geometry::AvatarGeometry;
-use room::materials::RoomMaterials;
+use room::materials::{RoomAssets, RoomMaterials};
 use ui::expand::Templates;
 use ui::layout::Layout;
 use ui::paint::Theme;
@@ -850,6 +850,7 @@ impl Include {
 pub struct ClientContent {
     pub room: Bundle,
     pub materials: RoomMaterials,
+    pub room_assets: RoomAssets,
     pub avatar: AvatarContent,
     pub chat: ChatSkins,
     pub ui: UiContent,
@@ -864,6 +865,7 @@ impl ClientContent {
     pub async fn load(http: &Http, root: &str, gamedata: &Gamedata, views: &Library) -> Result<Self, String> {
         let room = Bundle::load(http, root, "room-content").await?;
         let materials = RoomMaterials::parse(&room.text(http, "room_visualization").await?).map_err(|e| e.to_string())?;
+        let room_assets = RoomAssets::parse(&room.text(http, "room_assets").await?).map_err(|e| e.to_string())?;
         let avatar = AvatarContent::load(http, root, gamedata).await?;
         let chat = ChatSkins::load(http, root).await?;
         let ui = UiContent::load(
@@ -882,7 +884,7 @@ impl ClientContent {
         }
         let sound = Bundle::load(http, root, crate::modules::game_sound::generic::BUNDLE).await?;
         let products = load_products(http, gamedata).await;
-        Ok(Self { room, materials, avatar, chat, ui, includes, sound, products })
+        Ok(Self { room, materials, room_assets, avatar, chat, ui, includes, sound, products })
     }
 }
 

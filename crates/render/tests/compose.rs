@@ -128,3 +128,22 @@ fn chained_glow_filters_feed_each_result_into_the_next() {
         }
     }
 }
+
+#[test]
+fn masks_open_the_image_below_and_the_last_one_wins() {
+    let Some(mut r) = headless() else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let mut colored = |color: [u8; 4]| r.upload(1, 1, &color).unwrap().rect;
+    let (wall, black, white) = (colored([90, 160, 30, 255]), colored([0, 0, 0, 255]), colored([255; 4]));
+    let at = |tex, x: f32, width: f32| Quad::sprite(tex, x, 0.0, false).scaled(width, 1.0);
+    let quads = [at(wall, 0.0, 6.0), at(black, 1.0, 4.0), at(white, 3.0, 1.0)];
+    let job = Composite { width: 6, height: 1, quads: &quads, kind: ComposeKind::Masked { masks: 2 } };
+    let composed = r.compose(&job).unwrap();
+    let mut list = render::DrawList::default();
+    list.push(Quad::sprite(composed.rect, 0.0, 0.0, false));
+    let img = r.render_to_rgba((6, 1), 1, &list);
+    let shown: Vec<bool> = img.chunks(4).map(|pixel| pixel[..3] == [90, 160, 30]).collect();
+    assert_eq!(shown, [true, false, false, true, false, true]);
+}
