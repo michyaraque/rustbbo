@@ -52,7 +52,7 @@ impl Module<Client> for HighScoreDisplay {
         match *event {
             Event::HighScoreDisplay { id, show: true } => self.show(ctx, id),
             Event::HighScoreDisplay { id, show: false } if self.open.as_ref().is_some_and(|o| o.id == id) => self.open = None,
-            Event::RoomLeft => self.open = None,
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => self.open = None,
             Event::Hover { x, y } => {
                 if let Some(open) = self.open.as_mut() {
                     open.window.hover(x as i32, y as i32, false);

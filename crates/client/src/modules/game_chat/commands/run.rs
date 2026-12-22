@@ -165,6 +165,7 @@ pub fn run(ctx: &mut Ctx, command: Command) {
             w.str(&name);
         }),
         Command::VisitRoom(room_id) if ctx.state.room.as_ref().is_none_or(|room| room.room_id != room_id) => {
+            ctx.emit(Event::RoomSessionStarted { room_id });
             ctx.send("OpenFlatConnection", |w| {
                 w.int(room_id).str("").int(-1);
             });

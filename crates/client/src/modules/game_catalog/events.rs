@@ -25,7 +25,7 @@ impl Catalog {
             Event::Toolbar(ToolbarIcon::Catalogue) => self.toggle_catalog(ctx, CatalogType::Normal, false, true),
             Event::Toolbar(ToolbarIcon::Builder) => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
             Event::PurchasePlaced(spot) => self.purchase_placed(ctx, spot),
-            Event::RoomLeft => self.release_purchase(ctx),
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => self.release_purchase(ctx),
             Event::GiveGift { ref receiver } => self.give_gift_to(ctx, receiver.as_deref()),
             Event::KeyUp { code } if ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, gift::NAME_FIELD)) => {
                 self.gift_name_key(ctx, code)

@@ -323,7 +323,7 @@ impl Module<Client> for Wired {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
             Event::WiredEditorReset => self.close(ctx),
-            Event::RoomLeft => {
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.pending = None;
                 self.close(ctx);
             }

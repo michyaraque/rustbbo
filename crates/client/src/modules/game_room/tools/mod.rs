@@ -317,7 +317,7 @@ impl Module<Client> for RoomTools {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::RoomLeft = event {
+        if let Event::RoomLeft | Event::RoomSessionStarted { .. } = event {
             if let Some(info) = self.info.as_mut() {
                 info.hide();
             }

@@ -273,7 +273,7 @@ impl Module<Client> for WiredMenu {
                     self.link(ctx, &link);
                 }
             }
-            Event::RoomLeft => {
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 if let Some(mut view) = self.view.take() {
                     let mut env = menu_env!(self, ctx);
                     view.hide(&mut env);

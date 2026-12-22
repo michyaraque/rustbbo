@@ -465,7 +465,7 @@ impl Module<Client> for WiredDialogs {
                     ctx.state.focus = Some(Focus::new(NAME, KEYBOARD_FOCUS, ""));
                 }
             }
-            Event::RoomLeft => {
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.clear(ctx.time());
                 self.configuration.clear(ctx);
             }

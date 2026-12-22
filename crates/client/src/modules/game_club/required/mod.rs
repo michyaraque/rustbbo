@@ -89,7 +89,7 @@ impl Module<Client> for ClubRequired {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         let Some((dialog, _)) = self.view.as_mut() else { return };
         match *event {
-            Event::RoomLeft => self.view = None,
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => self.view = None,
             Event::Press { x, y } => {
                 dialog.press(&ctx.state.ui, x as i32, y as i32);
             }

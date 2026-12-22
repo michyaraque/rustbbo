@@ -183,7 +183,7 @@ impl Module<Client> for RoomDoorbell {
                     w.hover(px, py, false);
                 }
             }
-            Event::RoomLeft => {
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.ringing = Ringing::default();
                 self.window = None;
             }
@@ -214,5 +214,17 @@ mod tests {
         assert!(r.remove("u3") && !r.remove("u3"));
         assert_eq!(r.deny_all().len(), MAX_USERS - 1);
         assert!(r.users.is_empty());
+    }
+
+    #[test]
+    fn nobody_keeps_ringing_after_going_straight_to_another_room() {
+        let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |_| {});
+        let mut bus = framework::Bus::default();
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: "game_room_doorbell" };
+        for event in [Event::RoomLeft, Event::RoomSessionStarted { room_id: 4 }] {
+            let mut doorbell = RoomDoorbell { ringing: Ringing { users: vec!["Tester".into()] }, ..RoomDoorbell::default() };
+            doorbell.event(&mut ctx, &event);
+            assert!(doorbell.ringing.users.is_empty(), "{event:?}");
+        }
     }
 }

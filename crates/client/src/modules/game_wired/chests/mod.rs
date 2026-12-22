@@ -460,7 +460,7 @@ impl Module<Client> for Chests {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
-            Event::RoomLeft => {
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 self.requested = 0;
                 self.hide(ctx);
             }

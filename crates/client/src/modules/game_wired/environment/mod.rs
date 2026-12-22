@@ -84,11 +84,10 @@ impl Module<Client> for WiredEnvironment {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::RoomLeft => {
+            Event::RoomLeft | Event::RoomSessionStarted { .. } => {
                 leave_room(ctx);
                 ctx.state.wired_environment.ui_inputs.clear();
             }
-            Event::RoomSessionStarted { .. } => leave_room(ctx),
             Event::NotificationToggled { id: NotificationId::WiredClickSettings, stopped } => ctx.state.wired_clicks.ignore(stopped),
             Event::Selected(Some(Target::Unit(index))) if ctx.state.wired_environment.has_click_user_wired => {
                 ctx.send("WiredClickUser", |w| {
