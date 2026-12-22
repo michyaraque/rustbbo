@@ -1,12 +1,13 @@
 use std::cell::Cell;
 
 use ::assets::aliases::ObjectAliases;
-use ::assets::fetch::{Decode, Fetcher, Http};
+use ::assets::fetch::{Decode, FetchError, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
 use ::assets::image::{Rgba, average_color, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
 use ::assets::library::{AssetFrame, Library};
 use ::assets::packing::{Packing, fit_sheet};
 use ahash::AHashMap;
+use platform::clock::{Duration, Instant};
 use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
 
@@ -90,6 +91,7 @@ enum Content {
     Image { rect: TexRect, average: u32 },
 }
 
+const UPLOAD_TIME: Duration = Duration::from_millis(6);
 const MAX_AVERAGED_SIZE: u32 = 200;
 const NO_AVERAGE: u32 = 0xFF_FF_FF;
 
@@ -305,47 +307,55 @@ impl AssetStore {
             renderer.free(region);
         }
         let mut arrived = 0;
-        let adopted = std::mem::take(&mut self.adopted).into_iter().map(|(key, d)| (key.to_string(), Ok(d)));
-        let fetched = std::iter::from_fn(|| self.fetcher.poll()).map(|done| (done.key, done.result.map_err(|e| e.to_string())));
-        let results: Vec<(String, Result<Decoded, String>)> = adopted.chain(fetched).collect();
-        for (key, result) in results {
-            let slot = match result {
-                Ok(decoded) => {
-                    let upload = |p: &Rgba, renderer: &mut Renderer| renderer.upload(p.width, p.height, &p.pixels);
-                    let (content, region) = match decoded {
-                        Decoded::Library(library, pixels, palette_source) => {
-                            let region = pixels.as_ref().and_then(|p| upload(p, renderer));
-                            if let (Some(r), Some(p)) = (&region, &pixels) {
-                                self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
-                            }
-                            let sheet = region.as_ref().map(|r| r.rect);
-                            (Content::Library(Box::new(Loaded { library: *library, sheet, palette_source })), region)
-                        }
-                        Decoded::Image(pixels) => {
-                            let region = upload(&pixels, renderer);
-                            let rect = region.as_ref().map(|r| r.rect).unwrap_or_default();
-                            let average = if is_small(&pixels) {
-                                self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
-                                average_color(&pixels)
-                            } else {
-                                NO_AVERAGE
-                            };
-                            (Content::Image { rect, average }, region)
-                        }
-                    };
-                    arrived += 1;
-                    Slot::Ready { content, region, last_used: Cell::new(self.frame) }
-                }
-                Err(e) => {
-                    log::warn!("asset {key}: {e}");
-                    Slot::Failed
-                }
-            };
-            self.slots.insert(key.into(), slot);
+        for (key, decoded) in std::mem::take(&mut self.adopted) {
+            arrived += self.settle(key, Ok(decoded), renderer);
+        }
+        let started = Instant::now();
+        while started.elapsed() < UPLOAD_TIME
+            && let Some(done) = self.fetcher.poll()
+        {
+            arrived += self.settle(done.key.into(), done.result, renderer);
         }
         if renderer.atlas.used_bytes() > self.gpu_budget && self.frame >= self.evict_after {
             self.evict(renderer);
         }
+        arrived
+    }
+
+    fn settle(&mut self, key: Box<str>, result: Result<Decoded, FetchError>, renderer: &mut Renderer) -> usize {
+        let slot = match result {
+            Ok(decoded) => {
+                let upload = |p: &Rgba, renderer: &mut Renderer| renderer.upload(p.width, p.height, &p.pixels);
+                let (content, region) = match decoded {
+                    Decoded::Library(library, pixels, palette_source) => {
+                        let region = pixels.as_ref().and_then(|p| upload(p, renderer));
+                        if let (Some(r), Some(p)) = (&region, &pixels) {
+                            self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
+                        }
+                        let sheet = region.as_ref().map(|r| r.rect);
+                        (Content::Library(Box::new(Loaded { library: *library, sheet, palette_source })), region)
+                    }
+                    Decoded::Image(pixels) => {
+                        let region = upload(&pixels, renderer);
+                        let rect = region.as_ref().map(|r| r.rect).unwrap_or_default();
+                        let average = if is_small(&pixels) {
+                            self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
+                            average_color(&pixels)
+                        } else {
+                            NO_AVERAGE
+                        };
+                        (Content::Image { rect, average }, region)
+                    }
+                };
+                Slot::Ready { content, region, last_used: Cell::new(self.frame) }
+            }
+            Err(e) => {
+                log::warn!("asset {key}: {e}");
+                Slot::Failed
+            }
+        };
+        let arrived = usize::from(matches!(slot, Slot::Ready { .. }));
+        self.slots.insert(key, slot);
         arrived
     }
 

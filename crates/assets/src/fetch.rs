@@ -17,6 +17,17 @@ const RETRIES: usize = 2;
 pub struct FetchError {
     pub url: String,
     pub reason: String,
+    passing: bool,
+}
+
+impl FetchError {
+    pub fn lasting(url: impl Into<String>, reason: impl ToString) -> Self {
+        Self { url: url.into(), reason: reason.to_string(), passing: false }
+    }
+
+    fn request(url: &str, error: &RequestError) -> Self {
+        Self { url: url.into(), reason: error.to_string(), passing: error.is_passing() }
+    }
 }
 
 pub fn absolute(url: &str) -> String {
@@ -51,7 +62,7 @@ impl Http {
     fn mounted(&self, url: &str) -> Option<Result<Bytes, FetchError>> {
         let mounts = self.mounts.read().unwrap_or_else(|e| e.into_inner());
         let (archive, index) = mounts.get(url)?;
-        Some(archive.read(&archive.entries[*index]).map_err(|e| FetchError { url: url.into(), reason: e.to_string() }))
+        Some(archive.read(&archive.entries[*index]).map_err(|e| FetchError::lasting(url, e)))
     }
 
     pub async fn get(&self, url: &str) -> Result<Bytes, FetchError> {
@@ -68,7 +79,7 @@ impl Http {
             return entry;
         }
         if let Some(path) = url.strip_prefix("file://") {
-            return platform::files::read(path).map(Bytes::from).map_err(|e| FetchError { url: url.clone(), reason: e.to_string() });
+            return platform::files::read(path).map(Bytes::from).map_err(|e| FetchError::lasting(&url, e));
         }
         let kept = match freshness {
             Freshness::Kept => self.kept.as_ref().zip(keep_for(&url)),
@@ -79,7 +90,7 @@ impl Http {
         {
             return Ok(Bytes::from(hit));
         }
-        let body = self.client.get(&url).await.map_err(|e| FetchError { url: url.clone(), reason: e.to_string() })?;
+        let body = self.client.get(&url).await.map_err(|e| FetchError::request(&url, &e))?;
         if let Some((cache, _)) = kept {
             cache.put(&url, &body).await;
         }
@@ -96,14 +107,14 @@ impl Http {
 
     pub async fn get_text(&self, url: &str) -> Result<String, FetchError> {
         let bytes = self.get(url).await?;
-        String::from_utf8(bytes.to_vec()).map_err(|_| FetchError { url: url.into(), reason: "not utf-8".into() })
+        String::from_utf8(bytes.to_vec()).map_err(|_| FetchError::lasting(url, "not utf-8"))
     }
 }
 
-async fn attempt<T, E>(retries: usize, mut request: impl AsyncFnMut() -> Result<T, E>) -> Result<T, E> {
+async fn attempt<T>(retries: usize, mut request: impl AsyncFnMut() -> Result<T, FetchError>) -> Result<T, FetchError> {
     let mut result = request().await;
     for _ in 0..retries {
-        if result.is_ok() {
+        if !result.as_ref().is_err_and(|error| error.passing) {
             break;
         }
         result = request().await;
@@ -145,7 +156,7 @@ impl<T: Portable + 'static> Fetcher<T> {
             task::spawn(&format!("fetch-{i}"), async move || {
                 while let Ok(Job { key, url, decode }) = waiting.recv().await {
                     let fetched = attempt(RETRIES, async || http.get(&url).await).await;
-                    let result = fetched.and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
+                    let result = fetched.and_then(|bytes| decode(bytes).map_err(|reason| FetchError::lasting(&url, reason)));
                     if sender.send(Done { key, result }).is_err() {
                         break;
                     }
@@ -178,19 +189,27 @@ impl<T: Portable + 'static> Fetcher<T> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_failed_request_is_repeated_twice() {
+    fn attempts(fails: usize, error: RequestError) -> (bool, usize) {
         let mut calls = 0;
-        let mut request = |fails: usize| {
-            calls = 0;
-            let result = task::block_on(attempt(RETRIES, async || {
-                calls += 1;
-                if calls > fails { Ok(calls) } else { Err("timeout") }
-            }));
-            (result, calls)
-        };
-        assert_eq!(request(0), (Ok(1), 1));
-        assert_eq!(request(2), (Ok(3), 3));
-        assert_eq!(request(5), (Err("timeout"), 3));
+        let result = task::block_on(attempt(RETRIES, async || {
+            calls += 1;
+            if calls > fails { Ok(()) } else { Err(FetchError::request("https://site.test/a", &error)) }
+        }));
+        (result.is_ok(), calls)
+    }
+
+    #[test]
+    fn a_passing_failure_is_repeated_twice() {
+        for error in [RequestError::Transport("timeout".into()), RequestError::Status(503)] {
+            assert_eq!(attempts(0, error.clone()), (true, 1));
+            assert_eq!(attempts(2, error.clone()), (true, 3));
+            assert_eq!(attempts(5, error), (false, 3));
+        }
+    }
+
+    #[test]
+    fn a_missing_file_is_asked_for_once() {
+        assert_eq!(attempts(5, RequestError::Status(404)), (false, 1));
+        assert_eq!(attempts(5, RequestError::Status(403)), (false, 1));
     }
 }

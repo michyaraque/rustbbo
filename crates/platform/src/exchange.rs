@@ -6,6 +6,20 @@ pub enum RequestError {
     Transport(String),
 }
 
+const REQUEST_TIMEOUT: u16 = 408;
+const TOO_EARLY: u16 = 425;
+const TOO_MANY_REQUESTS: u16 = 429;
+const SERVER_ERRORS: std::ops::RangeInclusive<u16> = 500..=599;
+
+impl RequestError {
+    pub fn is_passing(&self) -> bool {
+        match self {
+            Self::Status(status) => matches!(*status, REQUEST_TIMEOUT | TOO_EARLY | TOO_MANY_REQUESTS) || SERVER_ERRORS.contains(status),
+            Self::Transport(_) => true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Method {
     Get,

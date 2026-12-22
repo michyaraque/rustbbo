@@ -29,6 +29,7 @@ use crate::host::{ToolbarIcon, Event, Frame, Link, Modules, Net, NetCommand, Pha
 use ui::edit::Selection;
 
 const GPU_MEMORY_PERIOD: f32 = 0.5;
+const DOWNLOADS: usize = 16;
 
 struct Connection {
     session: Session,
@@ -62,7 +63,7 @@ impl Engine {
         let disk = settings.cache_dir.clone().map(ResponseCache::new);
         let (options_file, options) = OptionsFile::load(settings.cache_dir.as_deref());
         let mut state = State {
-            assets: AssetStore::new(Http::new(disk), 4, options.display.image_bytes()),
+            assets: AssetStore::new(Http::new(disk), DOWNLOADS, options.display.image_bytes()),
             options,
             binding: None,
             settings,

@@ -4,6 +4,7 @@ use crate::exchange::RequestError;
 
 const MAX_BODY: u64 = 64 << 20;
 const TIMEOUT: Duration = Duration::from_secs(60);
+const KEPT_CONNECTIONS: usize = 32;
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36";
 
 #[derive(Debug, Clone)]
@@ -30,7 +31,13 @@ impl Default for Client {
 
 impl Client {
     pub fn new() -> Self {
-        let agent = ureq::Agent::config_builder().timeout_global(Some(TIMEOUT)).user_agent(USER_AGENT).build().new_agent();
+        let agent = ureq::Agent::config_builder()
+            .timeout_global(Some(TIMEOUT))
+            .user_agent(USER_AGENT)
+            .max_idle_connections(KEPT_CONNECTIONS)
+            .max_idle_connections_per_host(KEPT_CONNECTIONS)
+            .build()
+            .new_agent();
         Self { agent }
     }
 
