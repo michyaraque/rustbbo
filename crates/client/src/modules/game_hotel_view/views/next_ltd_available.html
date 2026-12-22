@@ -1,0 +1,59 @@
+<ui-border theme="classic" class="absolute skin-100 border1" params="use_parent_graphic_context">
+  <img src="${image.library.url}reception/new_limited_released.png" class="static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <ui-widget id="countdown" params="resize_to_accommodate_children use_parent_graphic_context" widget_type="countdown"/>
+  <span id="header" class="u-bold" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.next.ltd.header}</span>
+  <button id="get" class="skin-100" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children on_resize_align_right" hidden>${landing.view.next.ltd.get}</button>
+  <div id="button_container" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context">
+    <button id="catalogue_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.next.ltd.opencatalogue}</button>
+  </div>
+</ui-border>
+
+<style>
+.border1 {
+  width: 541px;
+  height: 60px;
+}
+
+.static-bitmap1 {
+  left: 7px;
+  top: 8px;
+  width: 44px;
+  height: 38px;
+}
+
+#countdown {
+  left: 427px;
+  top: 11px;
+  width: 99px;
+  height: 37px;
+}
+
+#header {
+  left: 73px;
+  top: 5px;
+  width: 151px;
+  height: 16px;
+  font-size: 11px;
+}
+
+#get {
+  left: 367px;
+  top: -1px;
+  width: 173px;
+  height: 46px;
+  min-width: 125px;
+  max-width: 200px;
+}
+
+#button_container {
+  left: 60px;
+  top: 20px;
+  width: 230px;
+  height: 38px;
+}
+
+#catalogue_button {
+  width: 230px;
+  height: 43px;
+}
+</style>

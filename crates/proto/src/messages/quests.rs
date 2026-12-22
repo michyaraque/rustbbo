@@ -1,3 +1,4 @@
+use crate::messages::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -167,6 +168,37 @@ pub fn parse_quest_daily(r: &mut Reader) -> WireResult<Option<DailyQuest>> {
         return Ok(None);
     }
     Ok(Some(DailyQuest { quest: QuestData::parse(r)?, easy_quest_count: r.int()?, hard_quest_count: r.int()? }))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetDailyQuest {
+    pub easy: bool,
+    pub index: i32,
+}
+
+impl Outgoing for GetDailyQuest {
+    const NAME: &'static str = "GetDailyQuest";
+    fn write(&self, w: &mut Writer) {
+        w.bool(self.easy).int(self.index);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActivateQuest(pub i32);
+
+impl Outgoing for ActivateQuest {
+    const NAME: &'static str = "ActivateQuest";
+    fn write(&self, w: &mut Writer) {
+        w.int(self.0);
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CancelQuest;
+
+impl Outgoing for CancelQuest {
+    const NAME: &'static str = "CancelQuest";
+    fn write(&self, _: &mut Writer) {}
 }
 
 #[cfg(test)]

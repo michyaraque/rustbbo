@@ -1,0 +1,96 @@
+<div theme="classic" class="absolute skin-100 container1" params="resize_to_accommodate_children use_parent_graphic_context">
+  <ui-window class="skin-101 frame1" title="${citizenship.promo.popup.title}" margin_bottom="1" margin_left="1" margin_right="1" margin_top="30">
+    <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" spacing="10">
+      <span class="skin-100 il-heading-1 wrap text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${citizenship.promo.popup.heading}</span>
+      <span class="skin-100 wrap text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${citizenship.promo.popup.description.1}</span>
+      <span class="skin-100 wrap text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${citizenship.promo.popup.description.2}</span>
+      <div class="skin-100 container2" params="use_parent_graphic_context">
+        <button id="show_citizenship" class="skin-100" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${citizenship.promo.popup.open.button}</button>
+        <ui-region id="postpone_citizenship" class="skin-100" params="relative_horizontal_scale_center resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+          <label class="skin-100 il-link-regular label1" params="use_parent_graphic_context">${citizenship.promo.popup.close.button}</label>
+        </ui-region>
+      </div>
+    </ui-itemlist-vertical>
+    <img src="${image.library.url}talent/welcome.png" class="skin-100 static-bitmap1" fit_size_to_contents="true"/>
+  </ui-window>
+  <label class="skin-100 il-small-white label2">${citizenship.promo.popup.subtitle}</label>
+</div>
+
+<style>
+.container1 {
+  width: 480px;
+  height: 302px;
+}
+
+.frame1 {
+  top: 20px;
+  width: 480px;
+  height: 282px;
+}
+
+.itemlist-vertical1 {
+  left: 14px;
+  top: 37px;
+  width: 469px;
+  height: 212px;
+}
+
+.text1 {
+  left: 7px;
+  width: 334px;
+  height: 35px;
+}
+
+.text2 {
+  left: 7px;
+  top: 45px;
+  width: 294px;
+  height: 40px;
+}
+
+.text3 {
+  left: 7px;
+  top: 95px;
+  width: 294px;
+  height: 28px;
+}
+
+.container2 {
+  top: 133px;
+  width: 449px;
+  height: 79px;
+}
+
+#show_citizenship {
+  left: 155px;
+  width: 139px;
+  height: 52px;
+}
+
+#postpone_citizenship {
+  left: 110px;
+  top: 40px;
+  width: 228px;
+  height: 22px;
+}
+
+.label1 {
+  top: 6px;
+  width: 228px;
+  height: 16px;
+}
+
+.static-bitmap1 {
+  left: 330px;
+  top: 28px;
+  width: 178px;
+  height: 193px;
+}
+
+.label2 {
+  left: 10px;
+  top: 7px;
+  width: 98px;
+  height: 14px;
+}
+</style>

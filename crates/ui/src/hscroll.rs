@@ -1,5 +1,5 @@
-use ui::layout::Node;
-use ui::skin::{Rect, State};
+use crate::layout::Node;
+use crate::skin::{Rect, State};
 
 const STEP: i32 = 15;
 const MIN_LIFT: i32 = 12;

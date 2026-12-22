@@ -51,6 +51,7 @@ pub struct Navigator {
     view: Option<NavigatorView>,
     visible: bool,
     placed: bool,
+    requested_at: Option<(i32, i32)>,
     contexts: Vec<String>,
     collapsed: Vec<String>,
     last: Option<(String, String)>,
@@ -129,7 +130,7 @@ impl Navigator {
             return;
         }
         open_room(ctx, home);
-        let tracking = ctx.state.boot.as_ref().and_then(|b| home::tracking(&b.gamedata.variables));
+        let tracking = ctx.state.boot.as_ref().and_then(|b| home::tracking(&b.gamedata.variables, &ctx.state.hotel));
         if let Some(t) = tracking {
             ctx.send("EventLog", |w| {
                 w.str("Navigation").str(t.category).str(t.action).str(&home.to_string()).int(0);
@@ -312,6 +313,7 @@ impl Module<Client> for Navigator {
             Event::Authenticated { .. } => ctx.send("NewNavigatorInit", |_| {}),
             Event::Toolbar(ToolbarIcon::Navigator) => self.toggle(ctx),
             Event::Toolbar(ToolbarIcon::Home) => self.go_home(ctx),
+            &Event::OpenNavigator { at } => self.open(ctx, at),
             Event::StartRoomCreation => self.show_create(ctx),
             Event::NavigatorSearch { code } => {
                 self.visible = true;

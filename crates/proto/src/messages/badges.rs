@@ -1,3 +1,4 @@
+use crate::messages::Outgoing;
 use crate::wire::{Reader, WireResult, Writer};
 
 pub const MAX_WORN_BADGES: usize = 5;
@@ -109,6 +110,31 @@ pub fn parse_activated_badges(r: &mut Reader) -> WireResult<Vec<String>> {
     Ok(worn)
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BadgePointLimit {
+    pub code: String,
+    pub limit: i32,
+}
+
+pub fn parse_badge_point_limits(r: &mut Reader) -> WireResult<Vec<BadgePointLimit>> {
+    let mut limits = Vec::new();
+    for _ in 0..r.int()?.max(0) {
+        let base = r.string()?;
+        for _ in 0..r.int()?.max(0) {
+            limits.push(BadgePointLimit { code: format!("ACH_{base}{}", r.int()?), limit: r.int()? });
+        }
+    }
+    Ok(limits)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GetBadgePointLimits;
+
+impl Outgoing for GetBadgePointLimits {
+    const NAME: &'static str = "GetBadgePointLimits";
+    fn write(&self, _: &mut Writer) {}
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +174,14 @@ mod tests {
         assert_eq!((up.badge.code.as_str(), up.removed_badge.as_str(), up.badge.owner_count), ("ACH_Login2", "ACH_Login1", 3));
         let b = body(|w| write_activated_badges(w, &["ADM", "ACH_Login1"]));
         assert_eq!(parse_activated_badges(&mut Reader::new(&b)).unwrap(), vec!["ADM".to_string(), "ACH_Login1".to_string()]);
+    }
+
+    #[test]
+    fn point_limits_name_every_level_of_a_badge() {
+        let bytes = body(|w| {
+            w.int(2).str("Login").int(2).int(1).int(5).int(2).int(10).str("Tester").int(0);
+        });
+        let limit = |code: &str, limit: i32| BadgePointLimit { code: code.into(), limit };
+        assert_eq!(parse_badge_point_limits(&mut Reader::new(&bytes)).unwrap(), [limit("ACH_Login1", 5), limit("ACH_Login2", 10)]);
     }
 }

@@ -1,21 +1,26 @@
-use proto::messages::SecondsUntil;
 use ui::layout::Node;
+use ui::param::RESIZE_TO_CHILDREN;
 use ui::window::Window;
 
 use super::config::{LandingConfig, parse_int, property};
-use super::elements::{self, Outcome};
-use super::kit::{Kit, Request, accommodate, colorize};
-use super::timer::Timer;
+use super::elements::{self, Element, Outcome};
+use super::kit::{Kit, accommodate, colorize};
+use super::live::{Headings, Live, Outbox, Reply, named};
 
 const CONTENT_AREA_START_X: i32 = 230;
 const BITMAP: &str = "bitmap";
 const CONTENT: &str = "content_container";
 
 pub struct GenericWidget {
-    pub node: Node,
-    bitmap_uri: Option<String>,
-    fitted: Option<(i32, i32)>,
-    timers: Vec<Timer>,
+    node: Node,
+    placard: Placard,
+    elements: Vec<Element>,
+    headings: Option<Headings>,
+}
+
+pub struct Placard {
+    uri: Option<String>,
+    size: Option<(i32, i32)>,
 }
 
 fn conf_key(slot: usize, code: &str, key: &str) -> String {
@@ -26,36 +31,38 @@ fn child_index(node: &Node, name: &str) -> Option<usize> {
     node.children.iter().position(|c| &*c.name == name)
 }
 
-fn configure_column(kit: &mut Kit, root: &mut Node, slot: usize, code: &str) -> Result<Vec<Timer>, String> {
-    let mut timers = Vec::new();
+fn configure_column(kit: &mut Kit, root: &mut Node, slot: usize, code: &str) -> Result<Vec<Element>, String> {
+    let mut elements: Vec<Element> = Vec::new();
     let conf = property(kit.variables, &conf_key(slot, code, "conf"));
     if conf.is_empty() {
-        return Ok(timers);
+        return Ok(elements);
     }
     let wide = LandingConfig::is_wide_slot(slot);
     let pane = kit.config.pane_width(slot);
-    for (index, entry) in conf.split(';').enumerate() {
-        match elements::build(kit, index, entry, wide, pane) {
-            Outcome::Built(element) => {
-                timers.extend(element.timer);
+    for entry in conf.split(';') {
+        match elements::build(kit, entry, wide, pane) {
+            Outcome::Built(mut element) => {
+                element.first = elements.iter().all(|other| other.kind != element.kind);
+                let node = element.live.node().clone();
                 if element.floating {
-                    root.children.push(element.node);
+                    root.children.push(node);
                 } else if let Some(content) = root.find_mut(CONTENT) {
-                    content.children.push(element.node);
+                    content.children.push(node);
                 }
+                elements.push(*element);
             }
-            Outcome::Unported(name) => return Err(name),
-            Outcome::Stop => return Ok(timers),
+            Outcome::Broken(name) => return Err(name),
+            Outcome::Stop => break,
         }
     }
-    Ok(timers)
+    Ok(elements)
 }
 
 fn relocate(root: &mut Node, index: Option<usize>, apply: impl FnOnce(&mut Node)) {
     let Some(i) = index else { return };
     let before = root.children[i].rect;
     apply(&mut root.children[i]);
-    if root.children[i].rect != before {
+    if root.children[i].rect != before && root.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN {
         accommodate(root);
     }
 }
@@ -92,54 +99,126 @@ fn configure_layout(root: &mut Node, layout: &str, wide: bool, pane: i32) -> Opt
     uri.filter(|u| !u.is_empty())
 }
 
+impl Placard {
+    pub fn configure(kit: &Kit, root: &mut Node, slot: usize, code: &str) -> Self {
+        let layout = property(kit.variables, &conf_key(slot, code, "layout"));
+        Self { uri: configure_layout(root, &layout, LandingConfig::is_wide_slot(slot), kit.config.pane_width(slot)), size: None }
+    }
+
+    pub fn fit(&mut self, kit: &Kit, root: &mut Node) -> bool {
+        let Some(uri) = self.uri.as_deref().filter(|_| self.size.is_none()) else { return false };
+        self.size = kit.image_size(uri);
+        self.apply(root);
+        self.size.is_some()
+    }
+
+    pub fn apply(&self, root: &mut Node) {
+        let Some((width, height)) = self.size else { return };
+        let index = child_index(root, BITMAP);
+        relocate(root, index, |bitmap| {
+            bitmap.rect.w = width;
+            bitmap.rect.h = height;
+        });
+    }
+}
+
+fn place(root: &mut Node, node: &Node) -> bool {
+    let Some(current) = root.find_mut(&node.name) else { return false };
+    let resized = (current.rect.w, current.rect.h) != (node.rect.w, node.rect.h);
+    let mut node = node.clone();
+    (node.rect.x, node.rect.y) = (current.rect.x, current.rect.y);
+    *current = node;
+    resized
+}
+
 impl GenericWidget {
-    pub fn build(kit: &mut Kit, slot: usize, code: &str) -> Result<Self, String> {
+    pub fn build(kit: &mut Kit, slot: usize, code: &str) -> Option<Self> {
         let mut root = kit.layouts().generic.root.clone();
-        let timers = configure_column(kit, &mut root, slot, code)?;
+        root.name = kit.actions.widget_name();
+        let elements = configure_column(kit, &mut root, slot, code)
+            .map_err(|element| log::info!("landing view: generic widget {code} uses the element {element}, which never shows"))
+            .ok()?;
         let mut window = Window::new(root);
         window.arrange();
-        let mut root = window.root;
-        accommodate(&mut root);
-        let layout = property(kit.variables, &conf_key(slot, code, "layout"));
-        let bitmap_uri = configure_layout(&mut root, &layout, LandingConfig::is_wide_slot(slot), kit.config.pane_width(slot));
-        colorize(&mut root, &kit.config.common);
-        Ok(Self { node: root, bitmap_uri, fitted: None, timers })
+        let mut node = window.root;
+        accommodate(&mut node);
+        let placard = Placard::configure(kit, &mut node, slot, code);
+        colorize(&mut node, &kit.config.common);
+        Some(Self { node, placard, elements, headings: None })
     }
 
-    pub fn refresh(&self, requests: &mut Vec<Request>) {
-        requests.extend(self.timers.first().map(|timer| Request::SecondsUntil(timer.time().to_string())));
+    fn rearrange(&mut self) {
+        let mut window = Window::new(std::mem::take(&mut self.node));
+        window.arrange();
+        self.node = window.root;
+        accommodate(&mut self.node);
     }
 
-    pub fn on_seconds_until(&mut self, reply: &SecondsUntil, now: f64) {
-        for timer in &mut self.timers {
-            timer.on_seconds_until(reply, now);
+    fn override_headings(&mut self, kit: &mut Kit) -> Option<bool> {
+        let headings = self.elements.iter().find_map(|element| element.live.overrides())?;
+        if self.headings.as_ref() == Some(&headings) {
+            return None;
         }
-    }
-
-    pub fn prepare(&mut self, kit: &mut Kit) -> bool {
-        let (mut changed, now) = (false, kit.now);
-        for timer in self.timers.iter_mut().filter(|timer| timer.outdated(now)) {
-            let mut node = timer.node(kit);
-            if let Some(current) = self.node.find_mut(&timer.name) {
-                (node.rect.x, node.rect.y) = (current.rect.x, current.rect.y);
-                *current = node;
-                changed = true;
+        let mut resized = false;
+        for (kind, text) in [("caption", &headings.caption), ("bodytext", &headings.body)] {
+            let Some(name) = self.elements.iter().find(|element| element.kind == kind).map(|element| element.live.node().name.clone())
+            else {
+                continue;
+            };
+            if let Some(mut node) = self.node.find(&name).cloned() {
+                node.caption.clone_from(text);
+                resized |= place(&mut self.node, &kit.autosize(node));
             }
         }
-        changed
+        self.headings = Some(headings);
+        Some(resized)
+    }
+}
+
+impl Live for GenericWidget {
+    fn node(&self) -> &Node {
+        &self.node
     }
 
-    pub fn bitmap_uri(&self) -> Option<&str> {
-        self.bitmap_uri.as_deref().filter(|_| self.fitted.is_none())
+    fn refresh(&mut self, out: &mut Outbox) {
+        for element in self.elements.iter_mut().filter(|element| element.first) {
+            element.live.refresh(out);
+        }
     }
 
-    pub fn fit_bitmap(&mut self, size: (i32, i32)) {
-        self.fitted = Some(size);
-        let index = child_index(&self.node, BITMAP);
-        relocate(&mut self.node, index, |b| {
-            b.rect.w = size.0;
-            b.rect.h = size.1;
-        });
+    fn receive(&mut self, reply: &Reply, out: &mut Outbox) {
+        for element in &mut self.elements {
+            element.live.receive(reply, out);
+        }
+    }
+
+    fn prepare(&mut self, kit: &mut Kit, out: &mut Outbox) -> bool {
+        let (mut changed, mut resized) = (false, false);
+        for element in &mut self.elements {
+            if element.live.prepare(kit, out) {
+                changed = true;
+                resized |= place(&mut self.node, element.live.node());
+            }
+        }
+        if changed && let Some(moved) = self.override_headings(kit) {
+            resized |= moved;
+        }
+        if resized {
+            self.rearrange();
+        }
+        self.placard.fit(kit, &mut self.node) || changed
+    }
+
+    fn click(&mut self, path: &[String], out: &mut Outbox) {
+        if let Some(element) = self.elements.iter_mut().find(|element| named(path, &element.live.node().name)) {
+            element.live.click(path, out);
+        }
+    }
+
+    fn hover(&mut self, path: &[String]) {
+        for element in &mut self.elements {
+            element.live.hover(path);
+        }
     }
 }
 
@@ -152,6 +231,7 @@ mod tests {
         let child = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
         Node {
             rect: Rect::new(0, 0, 250, 140),
+            params: RESIZE_TO_CHILDREN,
             children: vec![child(BITMAP, Rect::new(10, 10, 20, 20)), child(CONTENT, Rect::new(0, 0, 250, 140))],
             ..Node::default()
         }
@@ -181,9 +261,19 @@ mod tests {
     fn a_loaded_bitmap_resizes_the_widget_to_its_children() {
         let mut root = widget();
         configure_layout(&mut root, "bitmap.uri,u;bitmap.x,50;bitmap.y,0;container.height,250", true, 500);
-        let mut generic = GenericWidget { node: root, bitmap_uri: Some("u".into()), fitted: None, timers: Vec::new() };
-        generic.fit_bitmap((160, 220));
-        assert_eq!(generic.node.rect, Rect::new(0, 0, 480, 220));
-        assert_eq!(generic.bitmap_uri(), None);
+        Placard { uri: Some("u".into()), size: Some((160, 220)) }.apply(&mut root);
+        assert_eq!(root.rect, Rect::new(0, 0, 480, 220));
+        let mut fixed = Node { params: 0, ..widget() };
+        Placard { uri: Some("u".into()), size: Some((900, 220)) }.apply(&mut fixed);
+        assert_eq!(fixed.rect, Rect::new(0, 0, 250, 140));
+    }
+
+    #[test]
+    fn a_changed_element_keeps_its_place() {
+        let mut root = widget();
+        let changed = Node { name: BITMAP.into(), rect: Rect::new(0, 0, 20, 20), caption: "new".into(), ..Node::default() };
+        assert!(!place(&mut root, &changed));
+        assert_eq!((root.children[0].caption.as_str(), root.children[0].rect), ("new", Rect::new(10, 10, 20, 20)));
+        assert!(place(&mut root, &Node { rect: Rect::new(0, 0, 20, 40), ..changed }));
     }
 }

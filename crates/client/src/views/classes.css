@@ -583,6 +583,10 @@
   --text-style: il_small;
 }
 
+.il-small-white {
+  --text-style: il_small_white;
+}
+
 .italic {
   font-style: italic;
 }

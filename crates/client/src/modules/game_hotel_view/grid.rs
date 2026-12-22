@@ -11,8 +11,6 @@ const INITIAL_LIST_HEIGHT: i32 = 767;
 const INITIAL_LIST_WIDTH: i32 = 925;
 const INITIAL_CENTER_HEIGHT: i32 = 681;
 const INITIAL_TOP_SLOT_HEIGHT: i32 = 75;
-const LAYOUT_WIDTH: i32 = 1172;
-const LAYOUT_HEIGHT: i32 = 822;
 const MINIMUM_HEIGHT: i32 = 360;
 const TOP_LIST_MIN_SPACING: i32 = 10;
 const COLUMN_MIN_SPACING: i32 = 10;
@@ -52,6 +50,7 @@ pub struct GridLayout {
     left: i32,
     right: i32,
     ignore_bottom_right: bool,
+    layout: (i32, i32),
     content: Option<i32>,
     gap: i32,
     width_excess: i32,
@@ -59,8 +58,8 @@ pub struct GridLayout {
 }
 
 impl GridLayout {
-    pub fn new(left: i32, right: i32, ignore_bottom_right: bool) -> Self {
-        Self { left, right, ignore_bottom_right, content: None, gap: 0, width_excess: 0, list_width: INITIAL_LIST_WIDTH }
+    pub fn new(left: i32, right: i32, ignore_bottom_right: bool, layout: (i32, i32)) -> Self {
+        Self { left, right, ignore_bottom_right, layout, content: None, gap: 0, width_excess: 0, list_width: INITIAL_LIST_WIDTH }
     }
 
     fn initial_content(&self, input: &GridInput) -> i32 {
@@ -72,8 +71,8 @@ impl GridLayout {
     }
 
     pub fn resize_to(&mut self, screen: (i32, i32), input: &GridInput) -> GridPlacement {
-        let height = (INITIAL_LIST_HEIGHT - (LAYOUT_HEIGHT - screen.1)).clamp(MINIMUM_HEIGHT, INITIAL_LIST_HEIGHT);
-        self.list_width = (INITIAL_LIST_WIDTH - (LAYOUT_WIDTH - screen.0)).min(INITIAL_LIST_WIDTH);
+        let height = (INITIAL_LIST_HEIGHT - (self.layout.1 - screen.1)).clamp(MINIMUM_HEIGHT, INITIAL_LIST_HEIGHT);
+        self.list_width = (INITIAL_LIST_WIDTH - (self.layout.0 - screen.0)).min(INITIAL_LIST_WIDTH);
         self.width_excess = INITIAL_LIST_WIDTH - self.list_width;
         let content = self.content.unwrap_or_else(|| self.initial_content(input));
         self.gap = content - height;
@@ -161,13 +160,15 @@ impl GridLayout {
 mod tests {
     use super::*;
 
+    const LAYOUT: (i32, i32) = (1172, 822);
+
     fn input(slots: [Option<(i32, i32)>; GRID_SLOTS]) -> GridInput {
         GridInput { slots: slots.map(|s| s.map(|(w, h)| Size { w, h })), separators: [0, 0] }
     }
 
     #[test]
     fn first_activation_on_a_tall_screen_keeps_thirty_pixels_between_rows() {
-        let mut grid = GridLayout::new(500, 250, false);
+        let mut grid = GridLayout::new(500, 250, false, LAYOUT);
         let slots = input([None, Some((480, 250)), Some((250, 180)), Some((480, 200)), Some((250, 90))]);
         let p = grid.resize_to((1920, 1080), &slots);
         assert_eq!(p.slots[1].h, 250);
@@ -182,7 +183,7 @@ mod tests {
 
     #[test]
     fn later_activations_use_the_compact_content_and_open_the_rows() {
-        let mut grid = GridLayout::new(500, 250, false);
+        let mut grid = GridLayout::new(500, 250, false, LAYOUT);
         let slots = input([None, Some((480, 250)), None, Some((480, 200)), None]);
         grid.resize_to((1920, 1080), &slots);
         let p = grid.resize_to((1920, 1080), &slots);
@@ -192,7 +193,7 @@ mod tests {
 
     #[test]
     fn short_screens_tighten_the_rows_and_narrow_screens_the_columns() {
-        let mut grid = GridLayout::new(500, 250, false);
+        let mut grid = GridLayout::new(500, 250, false, LAYOUT);
         let slots = input([Some((602, 75)), Some((480, 250)), None, None, None]);
         let p = grid.resize_to((1024, 700), &slots);
         assert_eq!(p.slot_roots[0].y, 250 + 10);
@@ -204,7 +205,7 @@ mod tests {
 
     #[test]
     fn ignoring_the_bottom_right_slot_keeps_top_heights_apart() {
-        let mut grid = GridLayout::new(500, 250, true);
+        let mut grid = GridLayout::new(500, 250, true, LAYOUT);
         let p = grid.resize_to((1920, 1080), &input([None, Some((480, 250)), Some((250, 100)), None, None]));
         assert_eq!((p.slots[1].h, p.slots[2].h), (250, 100));
     }

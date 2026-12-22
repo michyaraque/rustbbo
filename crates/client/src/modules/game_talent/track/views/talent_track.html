@@ -1,0 +1,790 @@
+<div theme="classic" class="absolute skin-101 container1">
+  The Habbo Way
+  <ui-window id="frame" class="skin-101" margin_bottom="1" margin_left="1" margin_right="1" margin_top="50">
+    <ui-itemlist-horizontal id="panorama" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <div id="begin_helper" class="skin-100" params="use_parent_graphic_context">
+        <span class="skin-100 il-heading-title text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.helper.guide.begin.title}</span>
+        <ui-formatted-text class="skin-100 wrap formatted-text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.helper.guide.begin.description}</ui-formatted-text>
+        <img src="talent_citizenship_accomplished" class="skin-100 static-bitmap1" params="use_parent_graphic_context"/>
+        <span class="skin-100 il-button wrap text2" params="on_resize_align_middle use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.helper.begin.citizenship}</span>
+        <button id="citizenship_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${talent.track.citizenship.button}</button>
+      </div>
+      <div id="begin_helper_no_citizenship" class="skin-100" params="use_parent_graphic_context">
+        <span class="skin-100 il-heading-title text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.helper.begin.title}</span>
+        <ui-formatted-text class="skin-100 wrap formatted-text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.helper.begin.description}</ui-formatted-text>
+        <ui-widget name="avatar_image" class="skin-100 widget1" params="use_parent_graphic_context" widget_type="avatar_image"/>
+        <img src="talent_check_mark_circle" class="skin-100 static-bitmap2" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span class="skin-100 il-button wrap text4" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.helper.begin.register}</span>
+      </div>
+      <div id="begin_citizenship" class="skin-100" params="use_parent_graphic_context">
+        <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="use_parent_graphic_context expand_to_accommodate_children" spacing="6">
+          <span class="skin-100 il-heading-title wrap text5" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.citizenship.begin.title}</span>
+          <ui-formatted-text class="skin-100 wrap formatted-text3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.citizenship.begin.description}</ui-formatted-text>
+        </ui-itemlist-vertical>
+        <ui-widget name="avatar_image" class="skin-100 widget2" params="use_parent_graphic_context" widget_type="avatar_image"/>
+        <img src="talent_check_mark_circle" class="skin-100 static-bitmap3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        <span class="skin-100 il-button wrap text6" params="use_parent_graphic_context" auto_size="right" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.citizenship.begin.register}</span>
+      </div>
+      <div id="level_pane" class="skin-100" params="use_parent_graphic_context">
+        <ui-widget id="level_separator" class="skin-100" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+        <img id="level_illustration" src="" class="skin-100" params="use_parent_graphic_context" pivot_point="bottom center" stretched_x="false" stretched_y="false"/>
+        <span id="level_title" class="skin-100 il-heading-1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">Level title</span>
+        <span id="level_description" class="skin-100 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Level description</span>
+        <ui-itemlist-horizontal id="status_list" class="skin-100" params="use_parent_graphic_context" spacing="10">
+          <div id="level_reward" class="skin-100" params="use_parent_graphic_context">
+            <ui-border name="border" class="skin-104 border border1" params="use_parent_graphic_context">
+              <span id="unlocked" class="skin-100 il-small text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.common.unlocked}</span>
+              <span id="title_achieved" class="skin-100 il-heading-2 text" params="use_parent_graphic_context" auto_size="left" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <span id="title_locked" class="skin-100 il-heading-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+              <span id="description_achieved" class="skin-100 il-regular-white wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Reward description achieved</span>
+              <span id="description_locked" class="skin-100 wrap" params="use_parent_graphic_context" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Reward description locked</span>
+              <ui-itemlist-horizontal id="reward_list" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10">
+                <ui-border id="reward_product" class="skin-104 border-2" params="use_parent_graphic_context">
+                  <ui-border class="skin-105 border2" params="use_parent_graphic_context">
+                    <img id="product_icon" class="skin-100" params="use_parent_graphic_context bound_to_parent_rect" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                  </ui-border>
+                </ui-border>
+                <ui-border id="reward_vip" class="skin-104 border-2" params="resize_to_accommodate_children use_parent_graphic_context">
+                  <img src="talent_vip_reward" class="static-bitmap4" params="relative_vertical_scale_center use_parent_graphic_context bound_to_parent_rect" fit_size_to_contents="true"/>
+                  <span id="vip_length" class="skin-100 weight-bold il-regular-white" params="relative_vertical_scale_center use_parent_graphic_context" auto_size="left" leading="0" margin_right="12" mouse_wheel_enabled="false" spacing="0"/>
+                </ui-border>
+                <ui-border id="reward_achieved" class="skin-104 border-2" params="use_parent_graphic_context">
+                  <ui-widget name="achieved" class="skin-100 widget3" params="use_parent_graphic_context bound_to_parent_rect" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="perk" widget_type="badge_image"/>
+                  <span name="title" class="skin-100 il-heading-3 text text7" params="use_parent_graphic_context" auto_size="left" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0">Reward name</span>
+                  <span name="description" class="skin-100 il-regular-white wrap text8" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Reward description</span>
+                </ui-border>
+                <ui-border id="reward_locked" class="skin-104" params="use_parent_graphic_context">
+                  <img name="locked" src="talent_locked_achievement" class="skin-100 static-bitmap5" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                  <span name="title" class="skin-100 il-heading-3 text text9" params="use_parent_graphic_context" auto_size="left" etching_color="0x0" leading="0" mouse_wheel_enabled="false" spacing="0">Reward name</span>
+                  <span name="description" class="skin-100 il-regular-white wrap text10" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Reward description</span>
+                </ui-border>
+              </ui-itemlist-horizontal>
+            </ui-border>
+            <img name="locked" src="talent_locked_stripe" class="skin-100 static-bitmap6" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+            <img name="achieved" src="talent_check_mark_circle" class="skin-100 static-bitmap7" params="use_parent_graphic_context relative_horizontal_scale_move" stretched_x="false" stretched_y="false"/>
+          </div>
+          <div id="level_task" class="skin-100 overflow-visible" params="use_parent_graphic_context">
+            <ui-itemlist-horizontal id="task_list_top" class="skin-100 overflow-visible" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10">
+              <div id="task_achieved" class="skin-100" params="use_parent_graphic_context">
+                <ui-border name="border" class="skin-102 border3" params="use_parent_graphic_context">
+                  <ui-widget name="badge" class="skin-100 widget4" params="use_parent_graphic_context" badge_image:badge_id="ACH_RegistrationDuration3" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+                  <span name="title" class="skin-100 il-heading-3 wrap text11" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">TASK NAME</span>
+                  <span name="description" class="skin-100 wrap text12" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Task description!</span>
+                </ui-border>
+                <img name="achieved" src="talent_check_mark_circle" class="skin-100 static-bitmap8" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+              </div>
+              <div id="task_ongoing" class="skin-100 overflow-visible" params="use_parent_graphic_context">
+                <ui-border name="border" class="skin-101 border4" params="use_parent_graphic_context">
+                  <ui-widget name="badge" class="skin-100 widget5" params="use_parent_graphic_context" badge_image:badge_id="ACH_RegistrationDuration3" badge_image:greyscale="true" badge_image:pivot_point="top center" badge_image:stretched_x="false" badge_image:stretched_y="false" widget_type="badge_image"/>
+                  <span name="title" class="skin-100 il-heading-3 wrap text13" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">TASK NAME</span>
+                  <span name="description" class="skin-100 wrap text14" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Task description!</span>
+                  <div id="task_progress" class="skin-100" params="use_parent_graphic_context">
+                    <img id="task_progress_left" src="talent_task_progress_left" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                    <img id="task_progress_right" src="talent_task_progress_right" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+                    <img id="task_progress_bg" src="talent_task_progress_bg" class="skin-100" params="use_parent_graphic_context" stretched_y="false"/>
+                    <img id="task_progress_fg" src="talent_task_progress_fg" class="skin-100" params="use_parent_graphic_context" stretched_y="false"/>
+                  </div>
+                </ui-border>
+                <ui-region id="task_ongoing_region" title="${talent.track.common.view.progress.tooltip}" class="skin-100 overflow-visible" params="input_event_processor use_parent_graphic_context" tool_tip_delay="100"/>
+              </div>
+              <div id="task_locked" class="skin-100" params="use_parent_graphic_context">
+                <ui-border name="border" class="skin-104 border border5" params="use_parent_graphic_context">
+                  <img name="locked" src="talent_locked_achievement" class="skin-100 static-bitmap9" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                  <span name="title" class="skin-100 il-heading-3 wrap text15" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">TASK NAME</span>
+                  <span name="description" class="skin-100 wrap text16" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Task description!</span>
+                </ui-border>
+              </div>
+            </ui-itemlist-horizontal>
+            <ui-itemlist-horizontal id="task_list_bottom" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" spacing="10"/>
+          </div>
+        </ui-itemlist-horizontal>
+        <div id="action_overlay" class="skin-100 overflow-visible" params="use_parent_graphic_context" hidden>
+          <img src="talent_action_overlay" class="skin-100 overflow-visible static-bitmap10" params="use_parent_graphic_context"/>
+          <span class="skin-100 weight-bold il-regular-white text-2 text17" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="left" etching_color="0xff000000" etching_position="top" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.action.overlay}</span>
+        </div>
+      </div>
+      <div id="end_padding" class="skin-100" params="use_parent_graphic_context"/>
+    </ui-itemlist-horizontal>
+    <ui-scrollbar-horizontal id="panorama_scrollbar" class="skin-100" params="input_event_processor use_parent_graphic_context" scrollable="panorama"/>
+    <img id="mask_left" src="talent_mask_left" class="skin-100" params="use_parent_graphic_context" stretched_x="false"/>
+    <img id="mask_right" src="talent_mask_right" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move" stretched_x="false"/>
+    <ui-region id="progress_container" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <span id="progress_text" class="skin-100 il-heading-2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.common.progress.title}</span>
+      <img id="unachieved_mid" src="talent_unachieved_mid" class="skin-100" params="use_parent_graphic_context" stretched_y="false"/>
+      <img id="achieved_mid" src="talent_achieved_mid" class="skin-100" params="use_parent_graphic_context" stretched_y="false"/>
+      <img id="progress_level_divider" src="talent_achieved_div" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <img id="avatar_glow" src="talent_avatar_glow" class="skin-100" params="use_parent_graphic_context" pivot_point="center"/>
+      <ui-widget id="progress_needle" class="skin-100" params="use_parent_graphic_context on_resize_align_bottom" avatar_image:cropped="true" avatar_image:figure="hr-1863-45.hd-180-2.ch-210-66.lg-270-82.sh-300-91.wa-2007-.ri-1-" avatar_image:only_head="true" widget_type="avatar_image"/>
+      <ui-widget id="progress_balloon" class="skin-100" params="resize_to_accommodate_children" widget_type="balloon">
+        <span class="skin-100 weight-bold il-regular-white text-2 text18" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="5" margin_left="10" margin_right="10" margin_top="5" mouse_wheel_enabled="false" spacing="0">${talent.track.common.progress.position}</span>
+      </ui-widget>
+    </ui-region>
+    <button id="button_track_citizenship" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>C</button>
+    <button id="button_track_helper" class="skin-102" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>H</button>
+  </ui-window>
+  <div class="skin-100 container2">
+    <span id="frame_subtitle" class="skin-100 il-frame-modal-title" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.helper.frame.subtitle}</span>
+    <span id="frame_title" class="skin-100 il-frame-modal-title" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${talent.track.helper.frame.title}</span>
+  </div>
+</div>
+
+<style>
+.border {
+  --color: #bdbdbd00;
+}
+
+.text {
+  color: #ffffff;
+}
+
+.border-2 {
+  opacity: 0.3;
+}
+
+.text-2 {
+  font-size: 10px;
+}
+
+.container1 {
+  width: 1000px;
+  height: 490px;
+  min-width: 100px;
+  min-height: 50px;
+}
+
+#frame {
+  top: 22px;
+  width: 1000px;
+  height: 445px;
+  min-width: 100px;
+}
+
+#panorama {
+  top: 20px;
+  width: 998px;
+  height: 280px;
+  min-height: 280px;
+  max-height: 280px;
+}
+
+#begin_helper {
+  width: 250px;
+  height: 280px;
+}
+
+.text1 {
+  left: 20px;
+  top: 20px;
+  width: 311px;
+  height: 24px;
+}
+
+.formatted-text1 {
+  left: 20px;
+  top: 49px;
+  width: 230px;
+  height: 16px;
+}
+
+.static-bitmap1 {
+  left: 203px;
+  top: 182px;
+  width: 32px;
+  height: 46px;
+}
+
+.text2 {
+  left: 124px;
+  top: 166px;
+  width: 76px;
+  height: 37px;
+  color: #333333;
+}
+
+#citizenship_button {
+  left: 54px;
+  top: 227px;
+  width: 200px;
+  height: 43px;
+}
+
+#begin_helper_no_citizenship {
+  left: 250px;
+  width: 250px;
+  height: 280px;
+}
+
+.text3 {
+  left: 20px;
+  top: 20px;
+  width: 259px;
+  height: 24px;
+}
+
+.formatted-text2 {
+  left: 20px;
+  top: 49px;
+  width: 230px;
+  height: 16px;
+}
+
+.widget1 {
+  left: 169px;
+  top: 144px;
+  width: 90px;
+  height: 130px;
+}
+
+.static-bitmap2 {
+  left: 216px;
+  top: 172px;
+  width: 17px;
+  height: 18px;
+}
+
+.text4 {
+  left: 113px;
+  top: 201px;
+  width: 76px;
+  height: 37px;
+}
+
+#begin_citizenship {
+  left: 500px;
+  width: 250px;
+  height: 280px;
+}
+
+.itemlist-vertical1 {
+  left: 20px;
+  top: 20px;
+  width: 228px;
+  height: 66px;
+}
+
+.text5 {
+  width: 228px;
+  height: 44px;
+}
+
+.formatted-text3 {
+  top: 50px;
+  width: 230px;
+  height: 16px;
+}
+
+.widget2 {
+  left: 169px;
+  top: 144px;
+  width: 90px;
+  height: 130px;
+}
+
+.static-bitmap3 {
+  left: 216px;
+  top: 172px;
+  width: 17px;
+  height: 18px;
+}
+
+.text6 {
+  left: 113px;
+  top: 201px;
+  width: 76px;
+  height: 37px;
+}
+
+#level_pane {
+  left: 750px;
+  width: 1000px;
+  height: 280px;
+  min-width: 320px;
+}
+
+#level_separator {
+  top: 30px;
+  width: 50px;
+  height: 250px;
+}
+
+#level_illustration {
+  left: 700px;
+  width: 170px;
+  height: 120px;
+}
+
+#level_title {
+  left: 50px;
+  top: 30px;
+  width: 71px;
+  height: 19px;
+}
+
+#level_description {
+  left: 50px;
+  top: 55px;
+  width: 320px;
+  height: 16px;
+}
+
+#status_list {
+  left: 10px;
+  top: 100px;
+  width: 1000px;
+  height: 180px;
+}
+
+#level_reward {
+  width: 350px;
+  height: 180px;
+}
+
+.border1 {
+  top: 20px;
+  width: 350px;
+  height: 155px;
+}
+
+#unlocked {
+  left: 10px;
+  top: 8px;
+  width: 127px;
+  height: 14px;
+}
+
+#title_achieved {
+  left: 10px;
+  top: 22px;
+  width: 4px;
+  height: 4px;
+}
+
+#title_locked {
+  left: 10px;
+  top: 22px;
+  width: 4px;
+  height: 4px;
+}
+
+#description_achieved {
+  left: 10px;
+  top: 38px;
+  width: 330px;
+  height: 16px;
+}
+
+#description_locked {
+  left: 10px;
+  top: 38px;
+  width: 330px;
+  height: 16px;
+}
+
+#reward_list {
+  left: 10px;
+  top: 80px;
+  width: 560px;
+  height: 60px;
+}
+
+#reward_product {
+  width: 61px;
+  height: 60px;
+}
+
+.border2 {
+  left: 14px;
+  top: 14px;
+  width: 33px;
+  height: 33px;
+  --color: #cccccc00;
+}
+
+#product_icon {
+  left: 1px;
+  top: 1px;
+  width: 31px;
+  height: 30px;
+}
+
+#reward_vip {
+  left: 71px;
+  width: 69px;
+  height: 60px;
+  min-height: 60px;
+  max-height: 60px;
+}
+
+.static-bitmap4 {
+  left: 14px;
+  top: 14px;
+  width: 33px;
+  height: 33px;
+}
+
+#vip_length {
+  left: 53px;
+  top: 28px;
+  width: 16px;
+  height: 4px;
+}
+
+#reward_achieved {
+  left: 150px;
+  width: 200px;
+  height: 60px;
+}
+
+.widget3 {
+  width: 60px;
+  height: 60px;
+}
+
+.text7 {
+  left: 60px;
+  top: 10px;
+  width: 68px;
+  height: 15px;
+}
+
+.text8 {
+  left: 60px;
+  top: 25px;
+  width: 135px;
+  height: 16px;
+}
+
+#reward_locked {
+  left: 360px;
+  width: 200px;
+  height: 60px;
+  --color: #97979700;
+  opacity: 0.6;
+}
+
+.static-bitmap5 {
+  width: 60px;
+  height: 60px;
+}
+
+.text9 {
+  left: 60px;
+  top: 10px;
+  width: 68px;
+  height: 15px;
+}
+
+.text10 {
+  left: 60px;
+  top: 25px;
+  width: 135px;
+  height: 16px;
+}
+
+.static-bitmap6 {
+  left: 1px;
+  top: 21px;
+  width: 70px;
+  height: 25px;
+}
+
+.static-bitmap7 {
+  left: 320px;
+  top: 11px;
+  width: 20px;
+  height: 20px;
+}
+
+#level_task {
+  left: 360px;
+  width: 600px;
+  height: 180px;
+}
+
+#task_list_top {
+  width: 650px;
+  height: 80px;
+}
+
+#task_achieved {
+  width: 210px;
+  height: 80px;
+}
+
+.border3 {
+  top: 20px;
+  width: 210px;
+  height: 60px;
+}
+
+.widget4 {
+  width: 60px;
+  height: 60px;
+}
+
+.text11 {
+  left: 60px;
+  top: 10px;
+  width: 145px;
+  height: 15px;
+  max-height: 28px;
+}
+
+.text12 {
+  left: 60px;
+  top: 25px;
+  width: 145px;
+  height: 16px;
+}
+
+.static-bitmap8 {
+  left: 182px;
+  top: 11px;
+  width: 20px;
+  height: 20px;
+}
+
+#task_ongoing {
+  left: 220px;
+  width: 210px;
+  height: 80px;
+}
+
+.border4 {
+  top: 20px;
+  width: 210px;
+  height: 60px;
+}
+
+.widget5 {
+  top: 5px;
+  width: 60px;
+  height: 45px;
+}
+
+.text13 {
+  left: 60px;
+  top: 10px;
+  width: 145px;
+  height: 15px;
+  max-height: 28px;
+}
+
+.text14 {
+  left: 60px;
+  top: 25px;
+  width: 145px;
+  height: 16px;
+}
+
+#task_progress {
+  left: 5px;
+  top: 48px;
+  width: 50px;
+  height: 6px;
+}
+
+#task_progress_left {
+  width: 2px;
+  height: 6px;
+}
+
+#task_progress_right {
+  left: 48px;
+  width: 2px;
+  height: 6px;
+}
+
+#task_progress_bg {
+  left: 2px;
+  width: 46px;
+  height: 6px;
+}
+
+#task_progress_fg {
+  left: 1px;
+  width: 48px;
+  height: 6px;
+}
+
+#task_ongoing_region {
+  width: 210px;
+  height: 80px;
+}
+
+#task_locked {
+  left: 440px;
+  width: 210px;
+  height: 80px;
+}
+
+.border5 {
+  top: 20px;
+  width: 210px;
+  height: 60px;
+}
+
+.static-bitmap9 {
+  width: 60px;
+  height: 60px;
+}
+
+.text15 {
+  left: 60px;
+  top: 10px;
+  width: 145px;
+  height: 15px;
+  max-height: 28px;
+}
+
+.text16 {
+  left: 60px;
+  top: 25px;
+  width: 145px;
+  height: 16px;
+}
+
+#task_list_bottom {
+  top: 80px;
+  width: 170px;
+  height: 80px;
+}
+
+#action_overlay {
+  left: -2px;
+  top: -1px;
+  width: 214px;
+  height: 84px;
+}
+
+.static-bitmap10 {
+  width: 214px;
+  height: 84px;
+}
+
+.text17 {
+  left: 41px;
+  top: 4px;
+  width: 133px;
+  height: 15px;
+}
+
+#end_padding {
+  left: 1750px;
+  width: 100px;
+  height: 280px;
+}
+
+#panorama_scrollbar {
+  top: 300px;
+  width: 998px;
+  height: 10px;
+}
+
+#mask_left {
+  top: 20px;
+  width: 24px;
+  height: 280px;
+}
+
+#mask_right {
+  left: 976px;
+  top: 20px;
+  width: 24px;
+  height: 280px;
+}
+
+#progress_container {
+  top: 309px;
+  width: 998px;
+  height: 80px;
+}
+
+#progress_text {
+  left: 24px;
+  top: 18px;
+  width: 196px;
+  height: 17px;
+}
+
+#unachieved_mid {
+  top: 40px;
+  width: 1000px;
+  height: 16px;
+}
+
+#achieved_mid {
+  top: 40px;
+  width: 500px;
+  height: 16px;
+}
+
+#progress_level_divider {
+  left: 100px;
+  top: 40px;
+  width: 2px;
+  height: 11px;
+}
+
+#avatar_glow {
+  left: 25px;
+  top: 15px;
+  width: 55px;
+  height: 55px;
+}
+
+#progress_needle {
+  left: 36px;
+  top: 27px;
+  width: 33px;
+  height: 34px;
+}
+
+#progress_balloon {
+  left: 42px;
+  top: 64px;
+  width: 215px;
+  height: 30px;
+  --color: #a3201d00;
+}
+
+.text18 {
+  width: 215px;
+  height: 25px;
+}
+
+#button_track_citizenship {
+  left: 10px;
+  top: 10px;
+  width: 36px;
+  height: 32px;
+}
+
+#button_track_helper {
+  left: 51px;
+  top: 10px;
+  width: 36px;
+  height: 32px;
+}
+
+.container2 {
+  width: 500px;
+  height: 53px;
+  min-width: 100px;
+}
+
+#frame_subtitle {
+  left: 18px;
+  width: 179px;
+  height: 16px;
+  font-size: 11px;
+  color: #cccccc;
+}
+
+#frame_title {
+  left: 18px;
+  top: 16px;
+  width: 352px;
+  height: 30px;
+}
+</style>

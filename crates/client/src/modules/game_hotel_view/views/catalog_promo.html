@@ -1,0 +1,72 @@
+<div theme="classic" id="catalog_promo" class="absolute" params="resize_to_accommodate_children use_parent_graphic_context">
+  <ui-itemlist-vertical id="info_container" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="5">
+    <ui-formatted-text id="catalog_promo_caption" class="skin-100 il-heading-1" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="-0.6">${landing.view.catalogpromo.caption}</ui-formatted-text>
+    <ui-formatted-text id="catalog_promo_info" class="skin-100 wrap" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.catalogpromo.info}</ui-formatted-text>
+    <button id="open_page_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.catalogpromo.opencatalog}</button>
+  </ui-itemlist-vertical>
+  <div id="picture_container" params="use_parent_graphic_context 0x4000">
+    <ui-formatted-text id="catalog_promo_status" class="skin-100 weight-bold wrap" tags="COLORABLE" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.catalog.promo.picture.text}</ui-formatted-text>
+    <img id="picture" src="${image.library.url}reception/meter_level_0.png" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  </div>
+</div>
+
+<style>
+#catalog_promo {
+  width: 507px;
+  height: 188px;
+}
+
+#info_container {
+  left: 11px;
+  top: 9px;
+  width: 300px;
+  height: 98px;
+}
+
+#catalog_promo_caption {
+  width: 300px;
+  height: 24px;
+  min-width: 300px;
+  max-width: 300px;
+  font-size: 18px;
+}
+
+#catalog_promo_info {
+  top: 29px;
+  width: 300px;
+  height: 16px;
+}
+
+#open_page_button {
+  left: -11px;
+  top: 50px;
+  width: 250px;
+  height: 48px;
+  min-width: 250px;
+  max-width: 250px;
+  min-height: 48px;
+  max-height: 48px;
+}
+
+#picture_container {
+  left: 281px;
+  top: 11px;
+  width: 226px;
+  height: 177px;
+}
+
+#catalog_promo_status {
+  left: 10px;
+  top: 145px;
+  width: 200px;
+  height: 28px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+#picture {
+  left: 20px;
+  width: 183px;
+  height: 144px;
+}
+</style>

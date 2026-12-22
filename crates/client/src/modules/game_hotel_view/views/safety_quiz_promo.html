@@ -1,0 +1,60 @@
+<ui-border theme="classic" id="safety_quiz_overlay" class="absolute skin-2" params="relative_horizontal_scale_center">
+  <ui-border class="skin-106 border1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <label class="skin-100 il-heading-1 label1" params="use_parent_graphic_context">${safety.promo.widget.title}</label>
+  <span class="skin-100 weight-bold text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${safety.promo.widget.message}</span>
+  <button id="safety_quiz_button" class="skin-100" params="relative_vertical_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${safety.promo.widget.button}</button>
+  <ui-widget id="avatar" class="skin-100" params="use_parent_graphic_context" avatar_image:direction="south" avatar_image:only_head="true" widget_type="avatar_image"/>
+  <img src="help_bandaid" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="bottom center" stretched_x="false" stretched_y="false"/>
+</ui-border>
+
+<style>
+#safety_quiz_overlay {
+  left: 186px;
+  width: 577px;
+  height: 57px;
+  --color: #9b000000;
+}
+
+.border1 {
+  left: 3px;
+  top: 3px;
+  width: 571px;
+  height: 51px;
+}
+
+.label1 {
+  left: 73px;
+  top: 11px;
+  width: 174px;
+  height: 19px;
+  color: #9b0000;
+}
+
+.text1 {
+  left: 74px;
+  top: 30px;
+  width: 160px;
+  height: 16px;
+}
+
+#safety_quiz_button {
+  left: 386px;
+  top: 3px;
+  width: 188px;
+  height: 51px;
+}
+
+#avatar {
+  left: -8px;
+  top: -28px;
+  width: 90px;
+  height: 130px;
+}
+
+.static-bitmap1 {
+  left: 9px;
+  top: 34px;
+  width: 57px;
+  height: 18px;
+}
+</style>

@@ -1,0 +1,121 @@
+<div theme="classic" class="absolute container container1" params="resize_to_accommodate_children use_parent_graphic_context">
+  <div id="col1" class="container" params="use_parent_graphic_context">
+    <img id="teaser_image" src="${image.library.url}reception/reception_widget_habboway.png" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img name="counter_bg" src="${image.library.url}reception/reception_counter_bg.png" class="static-bitmap1" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <ui-formatted-text id="counter_info_txt" class="skin-100 il-heading-3 wrap" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.habbowaypromo.counterinfo}</ui-formatted-text>
+    <span id="counter_txt" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="10">00000000</span>
+  </div>
+  <ui-itemlist-vertical class="itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+    <ui-formatted-text id="caption_txt" class="skin-100 il-heading-1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="-0.6">${landing.view.habbowaypromo.caption}</ui-formatted-text>
+    <div id="spacing" class="container" params="use_parent_graphic_context"/>
+    <ui-formatted-text name="info_txt" class="skin-100 wrap formatted-text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.habbowaypromo.info}</ui-formatted-text>
+    <button id="go_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.habbowaypromo.doit}</button>
+    <ui-formatted-text id="ps_title_txt" class="skin-100 il-heading-3 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.habbowaypromo.ps.title}</ui-formatted-text>
+    <ui-border class="skin-100 border1" params="use_parent_graphic_context">
+      <img name="counter_bg" src="${image.library.url}album1584/ACH_HabboWayGraduate1.png" class="static-bitmap2" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+      <span name="info_txt" class="skin-100 wrap text1" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.habbowaypromo.ps.info}</span>
+    </ui-border>
+  </ui-itemlist-vertical>
+</div>
+
+<style>
+.container {
+  background-color: #00000000;
+}
+
+.container1 {
+  width: 500px;
+  height: 245px;
+}
+
+#col1 {
+  width: 230px;
+  height: 245px;
+}
+
+#teaser_image {
+  width: 198px;
+  height: 158px;
+}
+
+.static-bitmap1 {
+  left: 35px;
+  top: 178px;
+  width: 137px;
+  height: 23px;
+}
+
+#counter_info_txt {
+  left: 6px;
+  top: 210px;
+  width: 201px;
+  height: 14px;
+  font-size: 9px;
+}
+
+#counter_txt {
+  left: 38px;
+  top: 180px;
+  width: 140px;
+  height: 17px;
+  color: #ffffff;
+}
+
+.itemlist-vertical1 {
+  left: 230px;
+  width: 270px;
+  height: 190px;
+}
+
+#caption_txt {
+  width: 307px;
+  height: 24px;
+  font-size: 18px;
+}
+
+#spacing {
+  top: 24px;
+  width: 250px;
+  height: 6px;
+}
+
+.formatted-text1 {
+  top: 30px;
+  width: 270px;
+  height: 16px;
+}
+
+#go_button {
+  left: -11px;
+  top: 46px;
+  width: 220px;
+  height: 50px;
+}
+
+#ps_title_txt {
+  top: 96px;
+  width: 270px;
+  height: 15px;
+}
+
+.border1 {
+  top: 111px;
+  width: 270px;
+  height: 79px;
+}
+
+.static-bitmap2 {
+  left: 16px;
+  top: 17px;
+  width: 38px;
+  height: 38px;
+}
+
+.text1 {
+  left: 63px;
+  top: 15px;
+  width: 201px;
+  height: 60px;
+  font-size: 10px;
+}
+</style>

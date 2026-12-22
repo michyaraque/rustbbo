@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::skin::State;
 use ui::window::{Context, Window};
 
-use super::hscroll::{self, HPart, HRange};
+use ui::hscroll::{self, HPart, HRange};
 use super::tools::DrawMode;
 use crate::windows::dropdown::Menus;
 

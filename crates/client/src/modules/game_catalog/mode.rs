@@ -47,6 +47,7 @@ impl CatalogType {
 pub enum Requested {
     Name(String),
     Offer(i32),
+    Page { page_id: i32, offer_id: i32 },
 }
 
 #[derive(Default)]
@@ -217,6 +218,24 @@ impl Catalog {
         self.requested_page = Some(Requested::Offer(offer_id));
     }
 
+    pub(super) fn open_catalog_page_by_id(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
+        if self.initialized(CatalogType::Normal) {
+            self.toggle_catalog(ctx, CatalogType::Normal, true, false);
+            self.open_page_by_id(ctx, page_id, offer_id);
+            return;
+        }
+        self.toggle_catalog(ctx, CatalogType::Normal, false, true);
+        self.requested_page = Some(Requested::Page { page_id, offer_id });
+    }
+
+    fn open_page_by_id(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
+        let Some(nav) = self.navigation.as_mut() else { return };
+        let Some(path) = nav.find(|n| n.page_id == page_id) else { return };
+        nav.open_at(&path);
+        self.load_page(ctx, page_id, offer_id);
+        self.refresh_tree(ctx);
+    }
+
     pub(super) fn open_offer_page(&mut self, ctx: &mut Ctx, offer_id: i32, visible_only: bool) {
         let Some(nav) = self.navigation.as_mut() else { return };
         let Some(path) = nav.find(|n| n.offer_ids.contains(&offer_id) && (n.visible || !visible_only)) else { return };
@@ -261,6 +280,7 @@ impl Catalog {
         self.rebuild_tabs(ctx);
         match self.requested_page.take() {
             Some(Requested::Name(name)) => self.open_page(ctx, &name),
+            Some(Requested::Page { page_id, offer_id }) => self.open_page_by_id(ctx, page_id, offer_id),
             Some(Requested::Offer(offer_id)) => self.open_offer_page(ctx, offer_id, true),
             None => {
                 let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));

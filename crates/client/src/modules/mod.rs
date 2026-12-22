@@ -40,6 +40,7 @@ pub mod game_room;
 pub mod game_session;
 pub mod game_settings;
 pub mod game_sound;
+pub mod game_talent;
 pub mod game_tracking;
 pub mod game_walk;
 pub mod game_wired;
@@ -132,6 +133,11 @@ pub fn register(modules: &mut Modules) {
         .register::<game_quests::Quests>()
         .register::<game_quests::daily_tasks::DailyTasks>()
         .register::<game_quests::reward_track::RewardTrackModule>()
+        .register::<game_talent::Talents>()
+        .register::<game_talent::track::Track>()
+        .register::<game_talent::level_up::LevelUp>()
+        .register::<game_talent::promo::TalentPromo>()
+        .register::<game_talent::citizenship::CitizenshipWelcome>()
         .register::<game_avatar::Avatars>()
         .register::<game_avatar::menu::AvatarMenu>()
         .register::<game_avatar::editor::AvatarEditor>()

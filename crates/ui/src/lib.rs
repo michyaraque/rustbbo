@@ -8,6 +8,7 @@ pub mod dom;
 pub mod dropmenu;
 pub mod edit;
 pub mod expand;
+pub mod hscroll;
 pub mod html;
 pub mod layout;
 pub mod paint;

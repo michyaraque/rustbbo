@@ -1,0 +1,93 @@
+<ui-background theme="classic" class="absolute background background1">
+  <ui-background id="content_background" class="background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+    <img id="background_horizon" src="${image.library.url}reception/furnimatic_backdrop_bg.png" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <div id="moving_objects_container" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+    <ui-icon id="placeholder_dynamic_widget_slots" params="resize_to_accommodate_children use_parent_graphic_context"/>
+    <img id="background_right" src="${image.library.url}reception/furnimatic_backdrop_right.png" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right on_resize_align_bottom" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="background_left" src="${image.library.url}reception/furnimatic_backdrop_left.png" params="on_resize_align_middle use_parent_graphic_context relative_vertical_scale_move" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <ui-icon id="widget_placeholder_avatarimage" class="skin-4" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    <ui-icon id="widget_placeholder_personalmessages" class="skin-4" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    <ui-icon id="widget_placeholder_bottom_slot" class="skin-4" params="use_parent_graphic_context relative_vertical_scale_move"/>
+    <ui-background class="background2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move"/>
+    <img id="logo" src="${image.library.url}reception/reception_logo_drape.png" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+  </ui-background>
+</ui-background>
+
+<style>
+.background {
+  background-color: #000000ff;
+}
+
+.background1 {
+  width: 1182px;
+  height: 822px;
+}
+
+#content_background {
+  width: 1182px;
+  height: 822px;
+}
+
+#background_horizon {
+  width: 1019px;
+  height: 852px;
+}
+
+#moving_objects_container {
+  width: 1182px;
+  height: 822px;
+  background-color: #00000000;
+}
+
+#placeholder_dynamic_widget_slots {
+  left: 180px;
+  width: 8px;
+  height: 11px;
+}
+
+#background_right {
+  left: 751px;
+  top: 417px;
+  width: 431px;
+  height: 367px;
+}
+
+#background_left {
+  top: 565px;
+  width: 798px;
+  height: 219px;
+}
+
+#widget_placeholder_avatarimage {
+  left: 69px;
+  top: 523px;
+  width: 10px;
+  height: 10px;
+}
+
+#widget_placeholder_personalmessages {
+  top: 340px;
+  width: 10px;
+  height: 10px;
+}
+
+#widget_placeholder_bottom_slot {
+  left: 120px;
+  top: 570px;
+  width: 10px;
+  height: 10px;
+}
+
+.background2 {
+  top: 784px;
+  width: 1182px;
+  height: 38px;
+  background-color: #333333ff;
+}
+
+#logo {
+  left: 85px;
+  width: 145px;
+  height: 200px;
+}
+</style>

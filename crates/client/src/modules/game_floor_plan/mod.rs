@@ -1,7 +1,6 @@
 mod colors;
 mod draw;
 mod heightmap;
-mod hscroll;
 mod import;
 mod input;
 mod plan;

@@ -1,36 +1,43 @@
 use assets::gamedata::Variables;
 use assets::products::Products;
-use ui::layout::Node;
+use ui::layout::{Node, localize};
 use ui::window::Window;
 
-use super::config::{CommonSettings, LandingConfig};
+use super::config::{CommonSettings, LandingConfig, boolean, property};
 use crate::content::UiContent;
-use crate::engine::text::TextCache;
 use crate::content::layouts::LandingLayouts;
+use crate::content::localization::fill;
+use crate::engine::assets::AssetStore;
+use crate::engine::text::TextCache;
+use crate::views::Views;
+use crate::widgets::composite;
 
 const COLORABLE: &str = "COLORABLE";
 const ACTION_PREFIX: &str = "landing_action_";
+const WIDGET_PREFIX: &str = "landing_widget_";
+const ASSET: &str = "asset_uri";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     Catalog(String),
+    CatalogOffer { page_id: i32, offer_id: i32 },
     WebLink(String),
+    WebPage(String),
     ClientLink(String),
     Credits,
     PromotedRoom(String),
     RequestBadge(String),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Request {
-    TimingCode(String),
-    SecondsUntil(String),
-    BonusRare,
+    HomeRoom,
+    RoomNetwork(i32),
+    Talents,
+    WayBooklet,
+    SafetyBooklet,
 }
 
 #[derive(Debug, Default)]
 pub struct Actions {
     entries: Vec<(Box<str>, Action)>,
+    widgets: usize,
 }
 
 impl Actions {
@@ -38,6 +45,11 @@ impl Actions {
         let name: Box<str> = format!("{ACTION_PREFIX}{}", self.entries.len()).into();
         self.entries.push((name.clone(), action));
         name
+    }
+
+    pub fn widget_name(&mut self) -> Box<str> {
+        self.widgets += 1;
+        format!("{WIDGET_PREFIX}{}", self.widgets).into()
     }
 
     pub fn find(&self, path: &[String]) -> Option<&Action> {
@@ -50,6 +62,8 @@ pub struct Env<'a> {
     pub variables: &'a Variables,
     pub texts: &'a Variables,
     pub products: &'a Products,
+    pub assets: &'a AssetStore,
+    pub views: &'a mut Views,
     pub text: &'a mut TextCache,
     pub now: f64,
 }
@@ -59,6 +73,8 @@ pub struct Kit<'a> {
     pub variables: &'a Variables,
     pub texts: &'a Variables,
     pub products: &'a Products,
+    pub assets: &'a AssetStore,
+    pub views: &'a mut Views,
     pub text: &'a mut TextCache,
     pub now: f64,
     pub config: &'a LandingConfig,
@@ -67,7 +83,8 @@ pub struct Kit<'a> {
 
 impl<'a> Kit<'a> {
     pub fn new(env: Env<'a>, config: &'a LandingConfig, actions: &'a mut Actions) -> Self {
-        Self { ui: env.ui, variables: env.variables, texts: env.texts, products: env.products, text: env.text, now: env.now, config, actions }
+        let Env { ui, variables, texts, products, assets, views, text, now } = env;
+        Self { ui, variables, texts, products, assets, views, text, now, config, actions }
     }
 
     pub fn layouts(&self) -> &LandingLayouts {
@@ -78,10 +95,61 @@ impl<'a> Kit<'a> {
         self.texts.get(key).unwrap_or_default()
     }
 
+    pub fn text_with(&self, key: &str, params: &[(&str, &str)]) -> String {
+        params.iter().fold(self.localize(key), |text, (name, value)| fill(&text, name, value))
+    }
+
+    pub fn property(&self, key: &str) -> String {
+        property(self.variables, key)
+    }
+
+    pub fn flag(&self, key: &str) -> bool {
+        boolean(self.variables, key)
+    }
+
+    pub fn image_size(&self, uri: &str) -> Option<(i32, i32)> {
+        self.assets.peek_image(uri).map(|image| (i32::from(image.w), i32::from(image.h)))
+    }
+
+    pub fn view(&mut self, name: &str) -> Option<Node> {
+        let texts = self.texts;
+        let mut root = self.views.root(name, self.ui, texts, self.text, &[])?;
+        composite::build(&mut root, self.ui, &|text: &str| localize(text, |key| texts.get(key)));
+        Some(root)
+    }
+
+    pub fn widget(&mut self, view: &str) -> Option<Node> {
+        let mut root = self.view(view)?;
+        root.name = self.actions.widget_name();
+        Some(root)
+    }
+
     pub fn autosize(&mut self, node: Node) -> Node {
         let mut window = Window::new(node);
         crate::windows::autosize(&mut window, self.ui, self.text);
         window.root
+    }
+}
+
+pub fn caption(node: &mut Node, name: &str, text: String) {
+    if let Some(target) = node.find_mut(name) {
+        target.set_caption(&text);
+    }
+}
+
+pub fn show(node: &mut Node, name: &str, visible: bool) {
+    if let Some(target) = node.find_mut(name) {
+        target.visible = visible;
+    }
+}
+
+pub fn set_image(node: &mut Node, uri: impl Into<Box<str>>) {
+    node.vars.insert(ASSET.into(), uri.into());
+}
+
+pub fn image(node: &mut Node, name: &str, uri: impl Into<Box<str>>) {
+    if let Some(target) = node.find_mut(name) {
+        set_image(target, uri);
     }
 }
 

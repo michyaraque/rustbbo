@@ -5,7 +5,6 @@ mod flow;
 pub mod guide;
 mod links;
 mod lists;
-mod panel;
 pub mod pending;
 pub mod quiz;
 mod registry;
@@ -19,7 +18,6 @@ pub mod welcome;
 
 use std::time::Duration;
 
-use assets::gamedata::Variables;
 use avatar::compose::{Composer, Portrait, Scale};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
@@ -40,7 +38,7 @@ use self::view::{Click, Templates, UserData};
 use crate::engine::browser;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::session::notification::HelpRequest;
-use crate::windows::{self, WindowPainter};
+use crate::windows::{self, WindowPainter, view_panel as panel};
 
 const NAME: &str = "game_help";
 const FIELDS: [&str; 3] = ["message", "name", "email"];
@@ -50,7 +48,6 @@ const LICENSES_KEY: &str = "memenu.settings.other.licenses";
 const LICENSES_FALLBACK: &str = "Third-party licenses";
 const MIN_LENGTH_VAR: &str = "help.cfh.length.minimum";
 const WHEEL_STEP: i32 = 21;
-const NEW_IDENTITY: &str = "new.identity";
 const WAY_ENABLED: &str = "habboway.enabled";
 const WAY_URL: &str = "habboway.url";
 const ACCOUNT_URL: &str = "zendesk.url";
@@ -110,10 +107,6 @@ impl ModuleDef<Client> for Help {
             "GuideTicketCreationResult",
         ])
         .layer(210);
-}
-
-fn is_new_identity(variables: &Variables) -> bool {
-    variables.get(NEW_IDENTITY).and_then(|value| value.trim().parse::<i32>().ok()).is_some_and(|value| value > 0)
 }
 
 fn track_event(ctx: &mut Ctx, [category, kind, action, text]: [&str; 4], value: i32) {
@@ -379,7 +372,7 @@ impl Help {
             Click::ReportsStatus => self.leave_to(ctx, HelpRequest::ReportStatus),
             Click::Instructions => self.leave_to(ctx, HelpRequest::Guide(GuideTicket::Instructions)),
             Click::Tour => {
-                let new = ctx.state.boot.as_ref().is_some_and(|boot| is_new_identity(&boot.gamedata.variables));
+                let new = ctx.state.boot.as_ref().is_some_and(|boot| ctx.state.hotel.is_new_identity(&boot.gamedata.variables));
                 self.leave_to(ctx, HelpRequest::Guide(if new { GuideTicket::NewUserTour } else { GuideTicket::UserTour }));
             }
             Click::Bully => {

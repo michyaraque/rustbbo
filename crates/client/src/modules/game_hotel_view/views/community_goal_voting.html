@@ -1,0 +1,183 @@
+<div theme="classic" id="community_goal" class="absolute" params="resize_to_accommodate_children use_parent_graphic_context">
+  <img id="border_bar" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  <span id="community_title" class="skin-100 il-heading-3" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.community.headline}</span>
+  <img id="hdr_line" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  <ui-itemlist id="info_container" params="resize_to_accommodate_children use_parent_graphic_context" spacing="0">
+    <ui-formatted-text id="goal_caption" class="skin-100 il-heading-1" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="-0.6">${landing.view.community.caption}</ui-formatted-text>
+    <ui-formatted-text id="goal_info" class="skin-100 wrap" tags="COLORABLE" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.community.info}</ui-formatted-text>
+    <button id="community_vote_one_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.community_catalog_button.text}</button>
+    <button id="community_vote_two_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.community_catalog_button.text}</button>
+  </ui-itemlist>
+  <div id="meter_container" params="use_parent_graphic_context 0x4000">
+    <ui-formatted-text id="community_total_status" class="skin-100 weight-bold wrap" tags="COLORABLE" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.community.meter}</ui-formatted-text>
+    <img id="meter_level_0" src="${image.library.url}reception/meter_level_0.png" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_1" src="${image.library.url}reception/meter_level_1.png" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_1_icon" src="" params="use_parent_graphic_context" hidden pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_1_icon_locked" src="" params="use_parent_graphic_context" hidden pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_2" src="${image.library.url}reception/meter_level_2.png" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_2_icon" src="" params="use_parent_graphic_context" hidden pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_2_icon_locked" src="" params="use_parent_graphic_context" hidden pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_3" src="${image.library.url}reception/meter_level_3.png" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_3_icon" src="" params="use_parent_graphic_context" hidden pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_level_3_icon_locked" src="" params="use_parent_graphic_context" hidden pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <img id="meter_needle" src="landing_view_needle_meter_needle0" params="use_parent_graphic_context" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+  </div>
+</div>
+
+<style>
+#community_goal {
+  width: 516px;
+  height: 200px;
+}
+
+#border_bar {
+  left: 7px;
+  top: 10px;
+  width: 12px;
+  height: 4px;
+}
+
+#community_title {
+  left: 24px;
+  top: 4px;
+  width: 154px;
+  height: 14px;
+  font-size: 9px;
+}
+
+#hdr_line {
+  left: 193px;
+  top: 10px;
+  width: 310px;
+  height: 4px;
+}
+
+#info_container {
+  top: 20px;
+  width: 300px;
+  height: 150px;
+}
+
+#goal_caption {
+  width: 300px;
+  height: 24px;
+  min-width: 300px;
+  max-width: 300px;
+  font-size: 18px;
+}
+
+#goal_info {
+  top: 29px;
+  width: 300px;
+  height: 16px;
+  min-width: 300px;
+  max-width: 300px;
+}
+
+#community_vote_one_button {
+  top: 50px;
+  width: 250px;
+  height: 45px;
+  min-width: 250px;
+  max-width: 250px;
+}
+
+#community_vote_two_button {
+  top: 70px;
+  width: 250px;
+  height: 45px;
+  min-width: 250px;
+  max-width: 250px;
+}
+
+#meter_container {
+  left: 290px;
+  width: 226px;
+  height: 200px;
+}
+
+#community_total_status {
+  left: 10px;
+  top: 145px;
+  width: 200px;
+  height: 16px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+#meter_level_0 {
+  left: 20px;
+  width: 183px;
+  height: 144px;
+}
+
+#meter_level_1 {
+  left: 30px;
+  top: 39px;
+  width: 88px;
+  height: 93px;
+}
+
+#meter_level_1_icon {
+  left: 30px;
+  top: 39px;
+  width: 88px;
+  height: 93px;
+}
+
+#meter_level_1_icon_locked {
+  left: 30px;
+  top: 39px;
+  width: 88px;
+  height: 93px;
+}
+
+#meter_level_2 {
+  left: 50px;
+  top: 10px;
+  width: 133px;
+  height: 78px;
+}
+
+#meter_level_2_icon {
+  left: 50px;
+  top: 10px;
+  width: 133px;
+  height: 78px;
+}
+
+#meter_level_2_icon_locked {
+  left: 50px;
+  top: 10px;
+  width: 133px;
+  height: 78px;
+}
+
+#meter_level_3 {
+  left: 125px;
+  top: 39px;
+  width: 69px;
+  height: 93px;
+}
+
+#meter_level_3_icon {
+  left: 125px;
+  top: 39px;
+  width: 69px;
+  height: 93px;
+}
+
+#meter_level_3_icon_locked {
+  left: 125px;
+  top: 39px;
+  width: 69px;
+  height: 93px;
+}
+
+#meter_needle {
+  left: 60px;
+  top: 48px;
+  width: 96px;
+  height: 85px;
+}
+</style>

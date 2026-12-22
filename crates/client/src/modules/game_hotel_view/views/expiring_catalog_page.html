@@ -1,0 +1,94 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context">
+  <img id="border_bar" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  <span id="page_expiry_title" class="skin-100 il-heading-3" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.pageexpiry.title}</span>
+  <img id="hdr_line" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  <ui-itemlist-vertical class="itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+    <ui-widget id="countdown_widget" params="resize_to_accommodate_children use_parent_graphic_context" countdown:running="true" widget_type="countdown"/>
+    <div id="spacing" params="use_parent_graphic_context"/>
+    <span id="page_header_txt" class="skin-100 il-heading-1" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="-0.6">Get your Executive on!</span>
+    <span id="page_desc_txt" class="skin-100 wrap" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">...and everything must go, so get yourself some of the sweet, sweet plastic fantastic while you still can! You don't want to miss out on the classics!</span>
+    <button id="open_catalog_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.pageexpiry.opencatalog}</button>
+  </ui-itemlist-vertical>
+  <img id="promo_bitmap" src="${image.library.catalogue.url}kitchen_teaser_de.gif" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+</div>
+
+<style>
+.container1 {
+  width: 500px;
+  height: 186px;
+  max-width: 500px;
+  background-color: #00000000;
+}
+
+#border_bar {
+  left: 7px;
+  top: 10px;
+  width: 12px;
+  height: 4px;
+  min-height: 4px;
+  max-height: 4px;
+}
+
+#page_expiry_title {
+  left: 24px;
+  top: 4px;
+  width: 133px;
+  height: 14px;
+  font-size: 9px;
+}
+
+#hdr_line {
+  left: 167px;
+  top: 10px;
+  width: 330px;
+  height: 4px;
+  min-height: 4px;
+  max-height: 4px;
+}
+
+.itemlist-vertical1 {
+  left: 239px;
+  top: 19px;
+  width: 259px;
+  height: 155px;
+}
+
+#countdown_widget {
+  width: 99px;
+  height: 37px;
+}
+
+#spacing {
+  top: 37px;
+  width: 30px;
+  height: 6px;
+}
+
+#page_header_txt {
+  top: 43px;
+  width: 183px;
+  height: 24px;
+  font-size: 18px;
+}
+
+#page_desc_txt {
+  top: 67px;
+  width: 260px;
+  height: 40px;
+}
+
+#open_catalog_button {
+  top: 107px;
+  width: 233px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+}
+
+#promo_bitmap {
+  left: 52px;
+  top: 20px;
+  width: 162px;
+  height: 162px;
+}
+</style>

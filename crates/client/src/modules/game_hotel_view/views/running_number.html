@@ -1,0 +1,38 @@
+<div theme="classic" class="absolute skin-100 container1" params="use_parent_graphic_context">
+  <img id="left" src="illumina_light_clock_background_left_png" class="skin-100" params="use_parent_graphic_context"/>
+  <img id="middle" src="illumina_light_clock_background_mid_png" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+  <img id="right" src="illumina_light_clock_background_right_png" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move on_resize_align_right"/>
+  <span id="number_field" class="skin-100 u-bold" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" margin_left="5" margin_right="5" mouse_wheel_enabled="false" spacing="1"/>
+</div>
+
+<style>
+.container1 {
+  width: 60px;
+  height: 23px;
+}
+
+#left {
+  width: 3px;
+  height: 23px;
+}
+
+#middle {
+  left: 3px;
+  width: 54px;
+  height: 23px;
+}
+
+#right {
+  left: 57px;
+  width: 3px;
+  height: 23px;
+}
+
+#number_field {
+  top: 3px;
+  width: 60px;
+  height: 4px;
+  min-width: 60px;
+  color: #ffffff;
+}
+</style>

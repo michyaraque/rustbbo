@@ -54,13 +54,17 @@ fn boolean(ctx: &Ctx, key: &str) -> bool {
     variable(ctx, key).is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
 }
 
+fn is_new_identity(ctx: &Ctx) -> bool {
+    ctx.state.boot.as_ref().is_some_and(|boot| ctx.state.hotel.is_new_identity(&boot.gamedata.variables))
+}
+
 fn integer(ctx: &Ctx, key: &str, default: i32) -> i32 {
     variable(ctx, key).and_then(|v| v.trim().parse().ok()).unwrap_or(default)
 }
 
 impl RoomEvent {
     fn enabled(ctx: &Ctx) -> bool {
-        let identity = integer(ctx, "new.identity", 0) == 0 || !boolean(ctx, "new.identity.hide.ui");
+        let identity = !is_new_identity(ctx) || !boolean(ctx, "new.identity.hide.ui");
         boolean(ctx, "eventinfo.enabled") && identity
     }
 

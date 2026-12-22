@@ -68,6 +68,9 @@ impl Navigator {
             }
             self.placed = true;
         }
+        if let Some((x, y)) = self.requested_at.take() {
+            place(view, x, y);
+        }
         match state.focus.as_ref().filter(|f| f.is(NAME, SEARCH_FIELD)) {
             Some(focus) => {
                 self.typed.clone_from(&focus.text);

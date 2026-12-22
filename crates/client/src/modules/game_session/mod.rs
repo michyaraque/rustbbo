@@ -1,6 +1,6 @@
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    BlockListInit, BlockUpdate, FigureUpdate, GetIgnoredUsers, IgnoreResult, NameCheck, NameResult, UserNameChanged, UserObject,
+    BlockListInit, BlockUpdate, FigureUpdate, GetIgnoredUsers, IgnoreResult, NameCheck, NameResult, PERK_CITIZEN, PerkAllowances, UserNameChanged, UserObject,
     parse_account_preferences, parse_block_list, parse_ignored_users, parse_style_change, parse_style_ids,
 };
 use proto::messages::HotelAvailability;
@@ -53,6 +53,7 @@ impl ModuleDef<Client> for Session {
         "CustomUserNotification",
         "AvailabilityStatus",
         "NoobnessLevel",
+        "PerkAllowances",
         "IsFirstLoginOfDay",
         "ChangeUserNameResult",
     ]);
@@ -111,6 +112,11 @@ impl Module<Client> for Session {
             "NoobnessLevel" => {
                 if let Ok(level) = r.int() {
                     ctx.state.hotel.newcomer = Newcomer::from_level(level);
+                }
+            }
+            "PerkAllowances" => {
+                if let Ok(perks) = PerkAllowances::parse(r) {
+                    ctx.state.hotel.citizen = perks.is_allowed(PERK_CITIZEN);
                 }
             }
             "IsFirstLoginOfDay" => {

@@ -16,6 +16,7 @@ pub enum Extension {
     ClubPromotion,
     ClubQuests,
     ClubGift,
+    TalentPromo,
     MysteryBox,
 }
 
@@ -39,6 +40,7 @@ impl Listing {
                         | Extension::TargetedOffer
                         | Extension::ClubPromotion
                         | Extension::ClubQuests
+                        | Extension::TalentPromo
                 )
             }
             Self::Cinematic => extension == Extension::Purse,

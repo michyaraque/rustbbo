@@ -10,6 +10,15 @@ const CONTAINER_WIDGET: &str = "widgetcontainer";
 const TEXT_COLOR_DEFAULT: u32 = 0xFF00_0000;
 const ETCHING_COLOR_DEFAULT: u32 = 0xFFFF_FFFF;
 const ETCHING_POSITION_DEFAULT: &str = "bottom";
+const LAYOUT: &str = "landing.view.layoutxml";
+const DIMMER_HIDDEN: &str = "landing.view.right_pane_dimmer.hidden";
+const LAYOUTS: [&str; 3] = ["landing_view_furnimatic", "landing_view_jetset", "landing_view_generic_reception"];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Identity {
+    New,
+    Old,
+}
 
 pub fn parse_int(value: &str) -> Option<i32> {
     let trimmed = value.trim_start();
@@ -82,10 +91,17 @@ pub struct LandingConfig {
     pub ignore_bottom_right: bool,
     pub separators: [Option<String>; 2],
     pub common: CommonSettings,
+    pub layout: Option<&'static str>,
+    pub hides_dimmer: bool,
+}
+
+fn chosen_layout(variables: &Variables) -> Option<&'static str> {
+    let name = property(variables, LAYOUT);
+    LAYOUTS.into_iter().find(|layout| *layout == name)
 }
 
 impl LandingConfig {
-    pub fn load(variables: &Variables) -> Self {
+    pub fn load(variables: &Variables, identity: Identity) -> Self {
         let slot_key = |slot: usize, key: &str| format!("landing.view.dynamic.slot.{slot}.{key}");
         let mut slots: [SlotConfig; SLOTS] = std::array::from_fn(|i| SlotConfig {
             widget: property(variables, &slot_key(i + 1, "widget")),
@@ -95,7 +111,7 @@ impl LandingConfig {
             integer(variables, "landing.view.dynamic.leftPaneWidth", DEFAULT_LEFT_PANE),
             integer(variables, "landing.view.dynamic.rightPaneWidth", DEFAULT_RIGHT_PANE),
         );
-        if integer(variables, "new.identity", 0) > 0 && boolean(variables, "landing.view.new_identity_override_enabled") {
+        if identity == Identity::New && boolean(variables, "landing.view.new_identity_override_enabled") {
             let widgets = property(variables, "landing.view.new_identity_widgets");
             let widgets: Vec<&str> = widgets.split(',').collect();
             for (i, slot) in slots.iter_mut().enumerate() {
@@ -118,6 +134,8 @@ impl LandingConfig {
             ignore_bottom_right: boolean(variables, &slot_key(5, "ignore")),
             separators: [separator(4), separator(5)],
             common: CommonSettings::load(variables),
+            layout: chosen_layout(variables),
+            hides_dimmer: boolean(variables, DIMMER_HIDDEN),
         }
     }
 
@@ -150,7 +168,7 @@ mod tests {
         let v = variables(
             "landing.view.dynamic.slot.2.widget=widgetcontainer\nlanding.view.dynamic.slot.2.conf=2001-01-01 00:00,a\nlanding.view.dynamic.slot.4.separator=true\nlanding.view.dynamic.slot.4.title=t.key\nlanding.view.common.textcolor=ffffff\nlanding.view.common.etchingcolor=000000\nlanding.view.common.etchingposition=top\n",
         );
-        let config = LandingConfig::load(&v);
+        let config = LandingConfig::load(&v, Identity::New);
         assert_eq!((config.left_pane, config.right_pane), (500, 250));
         assert_eq!(config.slots[1].widget, "widgetcontainer");
         assert_eq!(config.slots[1].conf, "2001-01-01 00:00,a");
@@ -163,13 +181,22 @@ mod tests {
     #[test]
     fn new_identity_override_fills_the_middle_slots_with_containers() {
         let v = variables(
-            "new.identity=1\nlanding.view.new_identity_override_enabled=true\nlanding.view.new_identity_widgets=a,b\nlanding.view.dynamic.slot.1.widget=x\n",
+            "landing.view.new_identity_override_enabled=true\nlanding.view.new_identity_widgets=a,b\nlanding.view.dynamic.slot.1.widget=x\n",
         );
-        let config = LandingConfig::load(&v);
+        assert_eq!(LandingConfig::load(&v, Identity::Old).slots[0].widget, "x");
+        let config = LandingConfig::load(&v, Identity::New);
         assert_eq!(config.slots[0].widget, "");
         assert_eq!(config.slots[1].conf, "2001-01-01 00:00,a");
         assert_eq!(config.slots[2].conf, "2001-01-01 00:00,b");
         assert_eq!(config.slots[3].conf, "2001-01-01 00:00,");
         assert_eq!((config.left_pane, config.right_pane), (400, 400));
+    }
+
+    #[test]
+    fn only_known_layouts_replace_the_default_one() {
+        let layout = |name: &str| LandingConfig::load(&variables(&format!("landing.view.layoutxml={name}\n")), Identity::Old).layout;
+        assert_eq!(layout("landing_view_generic_reception"), Some("landing_view_generic_reception"));
+        assert_eq!(layout("landing_view_default_dynamic_layout"), None);
+        assert_eq!(layout("talent_track"), None);
     }
 }

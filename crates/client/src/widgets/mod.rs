@@ -1,3 +1,4 @@
+pub mod badge;
 pub mod balloon;
 pub mod chat_bubble;
 pub mod composite;

@@ -1,0 +1,188 @@
+<ui-window theme="classic" class="absolute skin-100 frame1" title="${talent.track.common.levelup.caption}">
+  <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent">
+    <label class="skin-100 il-heading-title label1" params="use_parent_graphic_context">${talent.track.common.levelup.title}</label>
+    <span id="level_up_message" class="skin-100 il-heading-2 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" margin_bottom="15" margin_top="5" mouse_wheel_enabled="false" multiline="true" spacing="0">${talent.track.helper.levelup.message}</span>
+    <ui-border class="skin-102 border1" params="resize_to_accommodate_children use_parent_graphic_context">
+      <ui-itemlist-vertical id="level_up_layout" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context" spacing="1">
+        <span id="level_title" class="skin-100 il-heading-2 wrap" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Frank's Little Helper</span>
+        <span id="level_description" class="skin-100 wrap" params="use_parent_graphic_context" caption="Now that you know your  Now that you know way around  Now that you knowthe hotel, it's... Now that you know your way around the hotel, it's... Now that you know your way around the hotel, it's..." auto_size="left" leading="0" margin_bottom="12" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+        <div id="level_rewards" class="skin-100" params="use_parent_graphic_context">
+          <img src="illumina_horizontal_separator" class="skin-100 static-bitmap1" params="use_parent_graphic_context" pivot_point="center" stretched_y="false"/>
+          <label class="skin-100 il-border label2" params="use_parent_graphic_context">${talent.track.common.levelup.rewards}</label>
+          <ui-itemlist-horizontal id="reward_list" class="skin-100" params="use_parent_graphic_context">
+            <div id="reward_vip_template" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+              <img src="talent_vip_reward" class="skin-100 static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+              <label id="vip_length" class="skin-100 il-heading-2 label" params="relative_vertical_scale_center use_parent_graphic_context">x 10 days</label>
+            </div>
+            <img id="reward_product_template" src="" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+            <div id="reward_perk_template" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context">
+              <ui-widget id="perk_image" class="skin-100" params="use_parent_graphic_context" badge_image:pivot_point="center" badge_image:stretched_x="false" badge_image:stretched_y="false" badge_image:type="perk" widget_type="badge_image"/>
+              <label id="perk_name" class="skin-100 il-heading-2 label" params="relative_vertical_scale_center use_parent_graphic_context">perk name</label>
+            </div>
+            <label id="plus_template" class="skin-100 il-heading-1 label" params="relative_vertical_scale_center use_parent_graphic_context" margin_left="5" margin_right="5">+</label>
+          </ui-itemlist-horizontal>
+        </div>
+      </ui-itemlist-vertical>
+    </ui-border>
+    <button id="talent_button" class="skin-101" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">${talent.track.common.levelup.check}</button>
+    <a id="close_button" class="skin-100 underline" params="relative_horizontal_scale_center input_event_processor" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${alert.close.button}</a>
+  </ui-itemlist-vertical>
+  <img id="level_decoration" src="" class="skin-100" params="relative_vertical_scale_move" pivot_point="bottom center" stretched_x="false" stretched_y="false"/>
+</ui-window>
+
+<style>
+.label {
+  color: #222222;
+}
+
+.frame1 {
+  left: 395px;
+  top: 28px;
+  width: 430px;
+  height: 362px;
+}
+
+.itemlist-vertical1 {
+  left: 10px;
+  top: 10px;
+  width: 408px;
+  height: 306px;
+}
+
+.label1 {
+  width: 291px;
+  height: 24px;
+}
+
+#level_up_message {
+  top: 24px;
+  width: 410px;
+  height: 37px;
+  color: #444444;
+}
+
+.border1 {
+  left: 1px;
+  top: 61px;
+  width: 406px;
+  height: 176px;
+  min-width: 406px;
+  min-height: 70px;
+}
+
+#level_up_layout {
+  left: 14px;
+  top: 12px;
+  width: 378px;
+  height: 164px;
+}
+
+#level_title {
+  left: 4px;
+  width: 340px;
+  height: 17px;
+}
+
+#level_description {
+  left: 4px;
+  top: 18px;
+  width: 309px;
+  height: 65px;
+}
+
+#level_rewards {
+  top: 84px;
+  width: 378px;
+  height: 80px;
+}
+
+.static-bitmap1 {
+  width: 378px;
+  height: 2px;
+}
+
+.label2 {
+  left: 4px;
+  top: 12px;
+  width: 185px;
+  height: 15px;
+  color: #333333;
+}
+
+#reward_list {
+  left: 4px;
+  top: 34px;
+  width: 370px;
+  height: 35px;
+}
+
+#reward_vip_template {
+  width: 93px;
+  height: 33px;
+}
+
+.static-bitmap2 {
+  width: 33px;
+  height: 33px;
+}
+
+#vip_length {
+  left: 37px;
+  top: 8px;
+  width: 56px;
+  height: 17px;
+}
+
+#reward_product_template {
+  left: 93px;
+  width: 35px;
+  height: 35px;
+}
+
+#reward_perk_template {
+  left: 128px;
+  width: 99px;
+  height: 35px;
+}
+
+#perk_image {
+  width: 35px;
+  height: 35px;
+}
+
+#perk_name {
+  left: 37px;
+  top: 9px;
+  width: 62px;
+  height: 17px;
+}
+
+#plus_template {
+  left: 227px;
+  top: 8px;
+  width: 22px;
+  height: 19px;
+}
+
+#talent_button {
+  left: 94px;
+  top: 237px;
+  width: 221px;
+  height: 53px;
+  --color: #bbbbbb00;
+}
+
+#close_button {
+  left: 157px;
+  top: 290px;
+  width: 94px;
+  height: 16px;
+}
+
+#level_decoration {
+  left: 280px;
+  top: 89px;
+  width: 260px;
+  height: 260px;
+}
+</style>

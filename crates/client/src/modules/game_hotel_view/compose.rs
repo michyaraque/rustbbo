@@ -79,9 +79,18 @@ fn grid(kit: &Kit, parts: &Parts, p: &GridPlacement) -> Node {
     grid
 }
 
+pub fn has_grid(root: &Node) -> bool {
+    root.find(GRID_PLACEHOLDER).is_some()
+}
+
+pub fn centred_origin(root: &Node, screen: (i32, i32)) -> (i32, i32) {
+    if has_grid(root) { (0, 0) } else { (((screen.0 - root.rect.w) / 2).max(0), ((screen.1 - root.rect.h) / 2).max(0)) }
+}
+
 pub fn compose(kit: &Kit, parts: &Parts, placement: &GridPlacement, screen: (i32, i32)) -> Node {
     let mut root = parts.background.clone();
-    let grid = grid(kit, parts, placement);
+    let origin = centred_origin(&root, screen);
+    let scales = has_grid(&root);
     if let Some(content) = root.find_mut(CONTENT) {
         for (placeholder, widget) in parts.fixed {
             let Some(index) = content.children.iter().position(|c| &*c.name == placeholder.as_str()) else { continue };
@@ -95,15 +104,58 @@ pub fn compose(kit: &Kit, parts: &Parts, placement: &GridPlacement, screen: (i32
             movers.children.extend(parts.movers.nodes(&kit.layouts().moving_object.root));
         }
         if let Some(index) = content.children.iter().position(|c| &*c.name == GRID_PLACEHOLDER) {
-            content.children[index] = grid;
+            content.children[index] = grid(kit, parts, placement);
         }
     }
-    root.resize(screen.0, screen.1);
+    if scales {
+        root.resize(screen.0, screen.1);
+    } else {
+        (root.rect.x, root.rect.y) = origin;
+    }
     root
+}
+
+pub fn patch(root: &mut Node, node: &Node) -> bool {
+    let Some(shown) = root.find_mut(&node.name) else { return false };
+    if (shown.rect.w, shown.rect.h, shown.visible) != (node.rect.w, node.rect.h, node.visible) {
+        return false;
+    }
+    let (x, y) = (shown.rect.x, shown.rect.y);
+    shown.clone_from(node);
+    (shown.rect.x, shown.rect.y) = (x, y);
+    true
 }
 
 pub fn movers_path(root: &Node) -> Option<(usize, usize)> {
     let content = root.children.iter().position(|c| &*c.name == CONTENT)?;
     let movers = root.children[content].children.iter().position(|c| &*c.name == MOVING_OBJECTS)?;
     Some((content, movers))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn node(name: &str, rect: Rect) -> Node {
+        Node { name: name.into(), rect, ..Node::default() }
+    }
+
+    #[test]
+    fn a_redrawn_widget_is_swapped_in_place_unless_its_size_changes() {
+        let mut root = Node { children: vec![node("widget", Rect::new(30, 40, 100, 50))], ..Node::default() };
+        let redrawn = Node { caption: "new".into(), ..node("widget", Rect::new(0, 0, 100, 50)) };
+        assert!(patch(&mut root, &redrawn));
+        assert_eq!((root.children[0].caption.as_str(), root.children[0].rect), ("new", Rect::new(30, 40, 100, 50)));
+        assert!(!patch(&mut root, &node("widget", Rect::new(0, 0, 100, 51))));
+        assert!(!patch(&mut root, &Node { visible: false, ..redrawn }));
+        assert!(!patch(&mut root, &node("other", Rect::default())));
+    }
+
+    #[test]
+    fn a_layout_without_a_grid_is_centred() {
+        let mut root = node("reception", Rect::new(0, 0, 1172, 822));
+        assert_eq!(centred_origin(&root, (1372, 700)), (100, 0));
+        root.children.push(node(GRID_PLACEHOLDER, Rect::default()));
+        assert_eq!(centred_origin(&root, (1372, 900)), (0, 0));
+    }
 }

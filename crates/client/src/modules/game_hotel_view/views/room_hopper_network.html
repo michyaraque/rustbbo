@@ -1,0 +1,91 @@
+<div theme="classic" class="absolute container container1" params="resize_to_accommodate_children use_parent_graphic_context">
+  <img id="border_bar" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  <span id="title" class="skin-100 il-heading-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.roomhoppernetwork.title}</span>
+  <img id="hdr_line" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  <ui-itemlist-vertical class="itemlist-vertical1" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+    <span id="header" class="skin-100 il-heading-1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="-0.6">${landing.view.roomhoppernetwork.caption}</span>
+    <div id="spacing" params="use_parent_graphic_context"/>
+    <div class="container container2" params="use_parent_graphic_context 0x4000">
+      <img id="bitmap" src="${image.library.url}reception/catalog_teaser_set_mnstr_gothic.png" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+      <span id="info" class="skin-100 wrap" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.roomhoppernetwork.info}</span>
+    </div>
+    <button id="button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.roomhoppernetwork.gotoroom}</button>
+  </ui-itemlist-vertical>
+</div>
+
+<style>
+.container {
+  background-color: #00000000;
+}
+
+.container1 {
+  width: 250px;
+  height: 218px;
+  max-width: 250px;
+}
+
+#border_bar {
+  top: 10px;
+  width: 12px;
+  height: 4px;
+}
+
+#title {
+  left: 18px;
+  top: 4px;
+  width: 174px;
+  height: 14px;
+  font-size: 9px;
+}
+
+#hdr_line {
+  left: 167px;
+  top: 10px;
+  width: 100px;
+  height: 4px;
+}
+
+.itemlist-vertical1 {
+  top: 20px;
+  width: 250px;
+  height: 198px;
+}
+
+#header {
+  width: 341px;
+  height: 24px;
+  font-size: 18px;
+}
+
+#spacing {
+  top: 24px;
+  width: 30px;
+  height: 6px;
+}
+
+.container2 {
+  top: 30px;
+  width: 250px;
+  height: 120px;
+}
+
+#bitmap {
+  left: 126px;
+  width: 120px;
+  height: 120px;
+}
+
+#info {
+  width: 124px;
+  height: 120px;
+}
+
+#button {
+  left: -11px;
+  top: 150px;
+  width: 271px;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+}
+</style>

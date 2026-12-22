@@ -1,6 +1,8 @@
 use super::help::HELP_BUNDLE;
 
 pub const MODERATION_BUNDLE: &str = "moderation-com";
+const FRIEND_BAR_BUNDLE: &str = "friend-bar-com";
+const WINDOW_BUNDLE: &str = "window-manager-com";
 const ROOM_BUNDLE: &str = "room-ui-com";
 
 pub struct Deferred {
@@ -11,6 +13,42 @@ pub struct Deferred {
 const ROOM_UI_BUNDLE: &str = "room-ui-com";
 
 pub const DEFERRED: &[Deferred] = &[
+    Deferred {
+        bundle: FRIEND_BAR_BUNDLE,
+        layouts: &[
+            "achievement_competition_prizes_xml",
+            "catalog_promo_xml",
+            "catalog_promo_small_xml",
+            "citizenship_welcome_xml",
+            "community_goal_xml",
+            "community_goal_voting_xml",
+            "competition_user_popup_xml",
+            "daily_quest_xml",
+            "element_community_goal_score_xml",
+            "element_concurrentusersinfo_xml",
+            "element_concurrentusersmeter_xml",
+            "element_dailyquest_xml",
+            "element_image_xml",
+            "expiring_catalog_page_xml",
+            "habbo_moderation_promo_xml",
+            "habbo_talents_promo_xml",
+            "habbo_way_promo_xml",
+            "landing_view_furnimatic_xml",
+            "landing_view_generic_reception_xml",
+            "landing_view_jetset_xml",
+            "level_up_xml",
+            "next_ltd_available_xml",
+            "promo_article_xml",
+            "room_hopper_network_xml",
+            "safety_quiz_promo_xml",
+            "talent_track_xml",
+            "task_progress_dialog_xml",
+            "tour_task_progress_dialog_xml",
+            "track_promo_xml",
+            "user_entry_xml",
+            "user_list_xml",
+        ],
+    },
     Deferred {
         bundle: ROOM_UI_BUNDLE,
         layouts: &[
@@ -86,6 +124,10 @@ pub const DEFERRED: &[Deferred] = &[
             "user_info_xml",
             "userclassification_frame_xml",
         ],
+    },
+    Deferred {
+        bundle: WINDOW_BUNDLE,
+        layouts: &["running_number_xml"],
     },
     Deferred {
         bundle: ROOM_UI_BUNDLE,

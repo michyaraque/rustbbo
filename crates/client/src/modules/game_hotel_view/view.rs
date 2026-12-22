@@ -1,18 +1,21 @@
 use assets::gamedata::Variables;
-use proto::messages::{BonusRareInfo, SecondsUntil};
 use ui::layout::Node;
 use ui::window::{Context, Window};
 
 use super::compose::{self, CONTENT, Parts};
 use super::config::{GRID_SLOTS, LandingConfig, SLOTS, property};
 use super::grid::GridLayout;
-use super::kit::{Actions, Env, Kit, Request};
+use super::kit::{Actions, Env, Kit};
+use super::live::{Outbox, Reply, Request};
 use super::movers::{Bounds, Movers};
-use super::widget::{FIXED, Widget};
+use super::portraits::Seat;
+use super::widget::{Change, FIXED, Widget};
 
 const TIMING_VARIABLE: &str = "landing.view.bgtiming";
 const PLACEHOLDER_PREFIX: &str = "widget_placeholder_";
 const BOTTOM_PLACEHOLDER: &str = "widget_placeholder_bottom_slot";
+const DIMMER: &str = "right_pane_dimmer";
+const NAVIGATOR_PLACER: &str = "navigator_placer";
 const BACKGROUNDS: [&str; 9] = [
     "background_back",
     "background_front",
@@ -28,7 +31,7 @@ const BACKGROUNDS: [&str; 9] = [
 pub struct LandingView {
     pub config: LandingConfig,
     pub actions: Actions,
-    requests: Vec<Request>,
+    out: Outbox,
     background: Node,
     scheduling: String,
     timing_code: String,
@@ -48,7 +51,8 @@ pub struct LandingView {
 fn images_settled(node: &Node, loaded: &impl Fn(&str) -> bool) -> bool {
     let drawn = node.rect.w > 0 && node.rect.h > 0;
     !node.visible
-        || (node.var("asset_uri").filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded) && node.children.iter().all(|c| images_settled(c, loaded)))
+        || (node.var("asset_uri").filter(|uri| drawn && !uri.is_empty()).is_none_or(loaded)
+            && node.children.iter().all(|c| images_settled(c, loaded)))
 }
 
 fn content_children(root: &Node) -> impl Iterator<Item = &Node> {
@@ -56,11 +60,11 @@ fn content_children(root: &Node) -> impl Iterator<Item = &Node> {
 }
 
 impl LandingView {
-    pub fn new(template: &Node, variables: &Variables) -> Self {
-        let config = LandingConfig::load(variables);
-        let mut background = template.clone();
-        if let Some(warning) = background.find_mut("warning") {
-            warning.visible = false;
+    pub fn new(mut background: Node, config: LandingConfig, variables: &Variables) -> Self {
+        for (name, hidden) in [("warning", true), (DIMMER, config.hides_dimmer)] {
+            if let Some(node) = background.find_mut(name).filter(|_| hidden) {
+                node.visible = false;
+            }
         }
         if let Some(bottom) = background.find_mut(CONTENT).and_then(|c| c.children.iter_mut().find(|c| &*c.name == BOTTOM_PLACEHOLDER)) {
             match config.slots[SLOTS - 1].widget.as_str() {
@@ -77,15 +81,16 @@ impl LandingView {
                 Widget::create(kind, 0, String::new(), scheduling).map(|w| (placeholder, w))
             })
             .collect();
+        let has_grid = compose::has_grid(&background);
         let slots = std::array::from_fn(|i| {
-            let slot = &config.slots[i];
+            let slot = has_grid.then_some(&config.slots[i])?;
             Widget::create(&slot.widget, i + 1, slot.conf.clone(), slot.conf.clone())
         });
-        let grid = GridLayout::new(config.left_pane, config.right_pane, config.ignore_bottom_right);
+        let grid = GridLayout::new(config.left_pane, config.right_pane, config.ignore_bottom_right, (background.rect.w, background.rect.h));
         Self {
             config,
             actions: Actions::default(),
-            requests: Vec::new(),
+            out: Outbox::default(),
             background,
             scheduling: property(variables, TIMING_VARIABLE),
             timing_code: String::new(),
@@ -108,37 +113,66 @@ impl LandingView {
     }
 
     pub fn take_requests(&mut self) -> Vec<Request> {
-        std::mem::take(&mut self.requests)
+        std::mem::take(&mut self.out.requests)
     }
 
-    pub fn activate(&mut self) {
-        for widget in self.fixed.iter().map(|(_, w)| w).chain(self.slots.iter().flatten()) {
-            widget.refresh(&mut self.requests);
+    pub fn navigator_position(&self) -> Option<(i32, i32)> {
+        fn walk(node: &Node, origin: (i32, i32)) -> Option<(i32, i32)> {
+            let at = (origin.0 + node.rect.x, origin.1 + node.rect.y);
+            if *node.name == *NAVIGATOR_PLACER { Some(at) } else { node.children.iter().find_map(|child| walk(child, at)) }
         }
-        self.requests.push(Request::TimingCode(self.scheduling.clone()));
+        let origin = compose::centred_origin(&self.background, self.screen);
+        walk(&self.background, origin)
+    }
+
+    pub fn activate(&mut self, now: f64, screen: (i32, i32)) {
+        self.out.now = now;
+        self.screen = screen;
+        let Self { fixed, slots, out, .. } = self;
+        for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
+            widget.refresh(out);
+        }
+        self.out.push(Request::TimingCode(self.scheduling.clone()));
         self.resize = true;
         self.dirty = true;
     }
 
-    pub fn on_seconds_until(&mut self, reply: &SecondsUntil, now: f64) {
-        self.widgets_mut().for_each(|widget| widget.on_seconds_until(reply, now));
+    pub fn receive(&mut self, reply: &Reply, now: f64) {
+        self.out.now = now;
+        let Self { fixed, slots, out, .. } = self;
+        for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
+            widget.receive(reply, out);
+        }
     }
 
-    pub fn on_bonus_rare(&mut self, info: &BonusRareInfo) {
-        self.widgets_mut().for_each(|widget| widget.on_bonus_rare(info));
-    }
-
-    pub fn on_timing_code(&mut self, variables: &Variables, scheduling: &str, code: &str) {
+    pub fn on_timing_code(&mut self, variables: &Variables, scheduling: String, code: String, now: f64) {
         if scheduling == self.scheduling {
-            self.set_backgrounds(variables, code);
+            self.set_backgrounds(variables, &code);
             self.movers.initialize(variables, &self.timing_code);
-            self.timing_code = code.to_string();
+            self.timing_code.clone_from(&code);
             self.timed = true;
             self.dirty = true;
         }
-        for widget in self.widgets_mut() {
-            widget.on_timing_code(scheduling, code);
+        self.receive(&Reply::TimingCode { scheduling, code }, now);
+    }
+
+    pub fn click(&mut self, path: &[String], now: f64) {
+        self.out.now = now;
+        let Self { fixed, slots, out, .. } = self;
+        for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
+            widget.click(path, out);
         }
+    }
+
+    pub fn hover(&mut self, x: i32, y: i32) {
+        let Some(window) = self.window.as_mut() else { return };
+        window.hover(x, y, false);
+        let path = window.hit(x, y).unwrap_or_default();
+        self.widgets_mut().for_each(|widget| widget.hover(&path));
+    }
+
+    pub fn seats(&mut self) -> impl Iterator<Item = &mut Seat> {
+        self.widgets_mut().flat_map(|widget| widget.seats().iter_mut())
     }
 
     fn set_backgrounds(&mut self, variables: &Variables, code: &str) {
@@ -157,27 +191,8 @@ impl LandingView {
         }
     }
 
-    pub fn fit_images(&mut self, image: impl Fn(&str) -> Option<(i32, i32)>) {
-        let mut changed = false;
-        for widget in self.widgets_mut() {
-            if let Some(size) = widget.bitmap_uri().and_then(&image) {
-                widget.fit_bitmap(size);
-                changed = true;
-            }
-        }
-        self.dirty |= changed;
-    }
-
     pub fn settled(&self, loaded: impl Fn(&str) -> bool) -> bool {
         self.timed && self.window.as_ref().is_some_and(|w| images_settled(&w.root, &loaded))
-    }
-
-    pub fn set_avatar_size(&mut self, size: (i32, i32)) {
-        let mut changed = false;
-        for widget in self.widgets_mut() {
-            changed |= widget.set_avatar_size(size);
-        }
-        self.dirty |= changed;
     }
 
     pub fn update_movers(&mut self, ms: f64, image: impl Fn(&str) -> Option<(i32, i32)>) {
@@ -201,14 +216,32 @@ impl LandingView {
             self.screen = screen;
             self.resize = true;
         }
-        let Self { config, actions, requests, background, fixed, slots, separators, grid, movers, window, movers_path, dirty, resize, .. } = self;
+        self.out.now = env.now;
+        let Self { config, actions, out, background, fixed, slots, separators, grid, movers, window, movers_path, dirty, resize, .. } =
+            self;
         let mut kit = Kit::new(env, config, actions);
+        let mut patched = false;
         for widget in fixed.iter_mut().map(|(_, w)| w).chain(slots.iter_mut().flatten()) {
-            *dirty |= widget.prepare(&mut kit, requests);
+            match widget.prepare(&mut kit, out) {
+                Change::None => {}
+                Change::Replaced => *dirty = true,
+                Change::Redrawn => {
+                    let swapped = !*dirty
+                        && window
+                            .as_mut()
+                            .zip(widget.content())
+                            .is_some_and(|(window, content)| compose::patch(&mut window.root, content.node()));
+                    patched |= swapped;
+                    *dirty |= !swapped;
+                }
+            }
         }
         let separators =
             separators.get_or_insert_with(|| kit.config.separators.clone().map(|t| t.map(|t| compose::separator(&mut kit, &t))));
         if !*dirty && !*resize {
+            if let Some(window) = window.as_mut().filter(|_| patched) {
+                window.hover(pointer.0, pointer.1, false);
+            }
             return;
         }
         let input = compose::grid_input(&kit, slots, separators);

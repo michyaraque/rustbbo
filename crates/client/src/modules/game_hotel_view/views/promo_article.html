@@ -1,0 +1,238 @@
+<div theme="classic" id="root" class="absolute overflow-visible" params="resize_to_accommodate_children use_parent_graphic_context">
+  <ui-itemlist-horizontal id="title" params="resize_to_accommodate_children use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" scale_to_fit_items="true" spacing="4">
+    <img id="border_bar" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+    <span id="header_txt" class="skin-100 il-heading-3" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.promo.article.header}</span>
+    <img id="hdr_line" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+  </ui-itemlist-horizontal>
+  <div id="navigation" class="skin-100" params="">
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region1" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region2" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap2" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region3" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap3" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region4" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap4" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region5" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap5" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region6" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap6" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region7" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap7" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region8" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap8" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region9" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap9" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-region name="article_navigation" title="${promo.article.widget.tooltip.go.to.article}" class="skin-100 region10" params="input_event_processor use_parent_graphic_context" tool_tip_delay="250">
+      <img name="navigation_disk" src="progress_disk_flat_off" class="skin-100 overflow-visible static-bitmap10" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+  </div>
+  <div id="article" class="skin-100" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent">
+    <img id="promo_image" src="" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    <ui-itemlist-vertical id="content" class="overflow-visible" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="6">
+      <span id="promo_title" class="skin-100 il-heading-title wrap" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${promo.article.widget.loading}</span>
+      <ui-formatted-text id="promo_text" class="skin-100 wrap" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0"/>
+      <button id="button" class="skin-100" params="input_event_processor expand_to_accommodate_children" hidden/>
+    </ui-itemlist-vertical>
+  </div>
+</div>
+
+<style>
+#root {
+  width: 500px;
+  height: 118px;
+  max-width: 500px;
+}
+
+#title {
+  width: 500px;
+  height: 18px;
+  min-width: 500px;
+  max-width: 500px;
+}
+
+#border_bar {
+  top: 10px;
+  width: 12px;
+  height: 4px;
+}
+
+#header_txt {
+  left: 16px;
+  top: 4px;
+  width: 155px;
+  height: 14px;
+  font-size: 9px;
+}
+
+#hdr_line {
+  left: 175px;
+  top: 10px;
+  width: 500px;
+  height: 4px;
+}
+
+#navigation {
+  left: 10px;
+  top: 23px;
+  width: 160px;
+  height: 10px;
+}
+
+.region1 {
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap1 {
+  width: 8px;
+  height: 8px;
+}
+
+.region2 {
+  left: 10px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap2 {
+  width: 8px;
+  height: 8px;
+}
+
+.region3 {
+  left: 20px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap3 {
+  width: 8px;
+  height: 8px;
+}
+
+.region4 {
+  left: 30px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap4 {
+  width: 8px;
+  height: 8px;
+}
+
+.region5 {
+  left: 40px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap5 {
+  width: 8px;
+  height: 8px;
+}
+
+.region6 {
+  left: 50px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap6 {
+  width: 8px;
+  height: 8px;
+}
+
+.region7 {
+  left: 60px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap7 {
+  width: 8px;
+  height: 8px;
+}
+
+.region8 {
+  left: 70px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap8 {
+  width: 8px;
+  height: 8px;
+}
+
+.region9 {
+  left: 80px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap9 {
+  width: 8px;
+  height: 8px;
+}
+
+.region10 {
+  left: 90px;
+  width: 8px;
+  height: 8px;
+}
+
+.static-bitmap10 {
+  width: 8px;
+  height: 8px;
+}
+
+#article {
+  top: 17px;
+  width: 500px;
+  height: 101px;
+}
+
+#promo_image {
+  left: 10px;
+  top: 19px;
+  width: 150px;
+  height: 82px;
+  max-width: 150px;
+}
+
+#content {
+  left: 170px;
+  width: 330px;
+  height: 34px;
+}
+
+#promo_title {
+  width: 330px;
+  height: 24px;
+}
+
+#promo_text {
+  top: 30px;
+  width: 330px;
+  height: 4px;
+}
+
+#button {
+  left: -10px;
+  top: 40px;
+  width: 52px;
+  height: 48px;
+  max-width: 330px;
+}
+</style>

@@ -16,7 +16,7 @@ use proto::messages::{
     GetPendingCallsForHelp, GuideChatLine, GuideOnDutyStatus, GuideQueues, GuideRoomInvitation, GuideSessionAttached, GuideSessionCreate,
     GuideSessionEnd, GuideSessionError, GuideSessionFeedback, GuideSessionGetRequesterRoom, GuideSessionGuideDecides,
     GuideSessionInviteRequester, GuideSessionIsTyping, GuideSessionMessage, GuideSessionOnDutyUpdate, GuideSessionReport,
-    GuideSessionRequesterCancels, GuideSessionResolved, GuideSessionStarted, GuideTicket, PerkAllowances, VoteStatus, parse_voting_status,
+    GuideSessionRequesterCancels, GuideSessionResolved, GuideSessionStarted, GuideTicket, PerkAllowances, TALENT_HELPER, VoteStatus, parse_voting_status,
 };
 use proto::wire::Reader;
 use render::Quad;
@@ -28,11 +28,11 @@ use self::session::{Role, Session, Stage};
 use self::watch::{IdleWatch, TypingWatch};
 use self::windows::{INPUT, integer, text, text_with};
 use super::panel::{Layer, Panel, has, is_close};
-use super::track_event;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, State};
 use crate::imaging::portrait::Faces;
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::session::notification::HelpRequest;
+use crate::session::talents;
 use crate::widgets::chat_bubble::Side;
 use crate::widgets::input::{self, InputField};
 
@@ -48,8 +48,6 @@ const COUNTDOWN_DIGITS: usize = 2;
 const REQUESTER_AVATAR: &str = "requester_avatar";
 const ANIMATION_INTERVAL: f64 = 0.5;
 const GUIDES_ENABLED: &str = "guides.enabled";
-const TALENTS_ENABLED: &str = "talent.track.enabled";
-const HELPER_TALENTS: &str = "helper";
 const TOOL_PERK: &str = "USE_GUIDE_TOOL";
 const REVIEW_PERK: &str = "JUDGE_CHAT_REVIEWS";
 const TOUR_LINK: &str = "help/tour";
@@ -563,11 +561,8 @@ impl Guide {
             Click::Help => self.toggle_queue(ctx.state, |queues| queues.help = !queues.help),
             Click::Reviews => self.toggle_queue(ctx.state, |queues| queues.reviews = !queues.reviews),
             Click::Skills => {
-                if flag(ctx.state, TALENTS_ENABLED) {
-                    track_event(ctx, ["Talent", HELPER_TALENTS, "talent.open", "guidetool"], 0);
-                    ctx.send("GetTalentTrack", |w| {
-                        w.str(HELPER_TALENTS);
-                    });
+                if talents::enabled(ctx.state) {
+                    talents::open_track(ctx, TALENT_HELPER, "guidetool");
                 }
             }
             Click::Create => self.submit_request(ctx),

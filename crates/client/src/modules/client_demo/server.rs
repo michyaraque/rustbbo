@@ -135,6 +135,7 @@ async fn serve(
     let mut progression = DemoProgression::default();
     let mut forums = DemoForums::default();
     let mut help = super::help::DemoHelp::default();
+    let mut promos = super::landing_promos::DemoPromos::default();
     loop {
         match out.peer.receive().await? {
             Received::Data(data) => deframer.push(&data),
@@ -252,6 +253,9 @@ async fn serve(
                 }
                 "GetSecondsUntil" => landing::seconds_until(&mut out, &r.string().unwrap_or_default())?,
                 "GetBonusRareInfo" => landing::bonus_rare(&mut out)?,
+                name if super::landing_promos::HANDLED.contains(&name) => promos.handle(&mut out, name, &mut r)?,
+                name if super::talents::HANDLED.contains(&name) => super::talents::handle(&mut out, name, &mut r)?,
+                "ActivateQuest" if landing.stay_in_hotel_view => promos.accept(&mut out)?,
                 "GetQuests" => quests.send_list(&mut out)?,
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,

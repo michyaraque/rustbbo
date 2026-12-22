@@ -1,0 +1,36 @@
+<ui-region theme="classic" id="bg_region" title="${group.members.showinfo}" class="absolute region" params="input_event_processor use_parent_graphic_context">
+  <ui-widget id="avatar_image_widget" params="use_parent_graphic_context" widget_type="avatar_image"/>
+  <ui-region id="extra_link_region" class="region" params="input_event_processor use_parent_graphic_context">
+    <img id="extra_link_icon" src="icons_go_to_room_icon" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+  </ui-region>
+</ui-region>
+
+<style>
+.region {
+  --color: #00000000;
+}
+
+#bg_region {
+  width: 48px;
+  height: 158px;
+}
+
+#avatar_image_widget {
+  left: -23px;
+  top: -15px;
+  width: 90px;
+  height: 130px;
+}
+
+#extra_link_region {
+  left: 12px;
+  top: 112px;
+  width: 26px;
+  height: 24px;
+}
+
+#extra_link_icon {
+  width: 26px;
+  height: 24px;
+}
+</style>

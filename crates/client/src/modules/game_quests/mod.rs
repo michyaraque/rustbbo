@@ -31,7 +31,6 @@ use crate::windows::{self, WindowPainter};
 
 const CLUB_PAGE: &str = "hc_membership";
 const SHOW_DETAILS_FOR_NEXT_QUEST: &str = "questing.showDetailsForNextQuest";
-const NEW_IDENTITY: &str = "new.identity";
 const REMINDER: WelcomePrompt =
     WelcomePrompt { anchor: Anchor::Icon(ToolbarIcon::Progression), text: "quests.rejectnotification", side: Side::Left, target: None };
 const EXPIRED_TITLE: &str = "${quests.expired.title}";
@@ -162,8 +161,7 @@ impl Quests {
     }
 
     fn remind(&mut self, ctx: &mut Ctx) {
-        let identity = ctx.state.boot.as_ref().and_then(|boot| boot.gamedata.variables.get(NEW_IDENTITY));
-        let is_new = identity.and_then(|value| value.trim().parse::<i32>().ok()).is_some_and(|value| value > 0);
+        let is_new = ctx.state.boot.as_ref().is_some_and(|boot| ctx.state.hotel.is_new_identity(&boot.gamedata.variables));
         if is_new && self.list.take_reminder() {
             ctx.emit(Event::Help(HelpRequest::Welcome(REMINDER)));
         }

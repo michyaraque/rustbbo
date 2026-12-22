@@ -1,0 +1,154 @@
+<div theme="classic" class="absolute container container1" params="use_parent_graphic_context">
+  <div id="questdata_container" class="container" params="use_parent_graphic_context">
+    <ui-container-button id="accept_button" class="skin-102" params="input_event_processor use_parent_graphic_context 0x4000" hidden>
+      <ui-itemlist-vertical class="skin-100 itemlist-vertical1" params="resize_to_accommodate_children use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true">
+        <span id="caption_txt" class="skin-100 weight-bold" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">DQ Title</span>
+        <span id="accept_text" class="skin-100" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" margin_bottom="2" margin_right="5" mouse_wheel_enabled="false" spacing="0">${landing.view.quest.accept}</span>
+      </ui-itemlist-vertical>
+    </ui-container-button>
+    <ui-region id="next_quest_region" class="skin-100" params="input_event_processor use_parent_graphic_context" hidden>
+      <span id="next_quest_txt" class="skin-100 underline text" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">PH: Show me another easy quest</span>
+    </ui-region>
+    <ui-region id="cancel_quest_region" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <span id="cancel_quest_txt" class="skin-100 underline text" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.quest.cancel}</span>
+    </ui-region>
+    <ui-border id="current_quest_border" class="skin-100" params="use_parent_graphic_context">
+      <button id="go_button" class="skin-100" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_move expand_to_accommodate_children">${landing.view.quest.go}</button>
+      <ui-formatted-text id="current_quest_txt" class="skin-100 wrap" tags="COLORABLE" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.quest.currenttask}</ui-formatted-text>
+    </ui-border>
+  </div>
+  <div id="difficulty_container" params="use_parent_graphic_context" hidden>
+    <ui-region id="easy_region" params="input_event_processor use_parent_graphic_context">
+      <span name="label_txt" class="skin-100 underline text text1" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.quest.easy}</span>
+    </ui-region>
+    <img id="divider" src="landing_view_reception_horizontal" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" stretched_x="false"/>
+    <ui-region id="hard_region" params="input_event_processor use_parent_graphic_context">
+      <span name="label_txt" class="skin-100 underline text text2" tags="COLORABLE" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.quest.hard}</span>
+    </ui-region>
+  </div>
+</div>
+
+<style>
+.container {
+  background-color: #00000000;
+}
+
+.text {
+  font-size: 9px;
+}
+
+.container1 {
+  width: 250px;
+  height: 70px;
+}
+
+#questdata_container {
+  width: 250px;
+  height: 70px;
+}
+
+#accept_button {
+  top: 2px;
+  width: 250px;
+  height: 39px;
+  min-width: 250px;
+  max-width: 250px;
+}
+
+.itemlist-vertical1 {
+  left: 5px;
+  top: 3px;
+  width: 240px;
+  height: 36px;
+}
+
+#caption_txt {
+  width: 58px;
+  height: 18px;
+  font-size: 13px;
+}
+
+#accept_text {
+  top: 18px;
+  width: 142px;
+  height: 18px;
+}
+
+#next_quest_region {
+  top: 45px;
+  width: 250px;
+  height: 12px;
+}
+
+#next_quest_txt {
+  width: 137px;
+  height: 14px;
+}
+
+#cancel_quest_region {
+  top: 55px;
+  width: 250px;
+  height: 14px;
+}
+
+#cancel_quest_txt {
+  width: 105px;
+  height: 14px;
+}
+
+#current_quest_border {
+  width: 250px;
+  height: 55px;
+}
+
+#go_button {
+  left: 164px;
+  top: 3px;
+  width: 88px;
+  height: 50px;
+  min-width: 88px;
+  max-width: 88px;
+}
+
+#current_quest_txt {
+  left: 13px;
+  top: 10px;
+  width: 157px;
+  height: 43px;
+}
+
+#difficulty_container {
+  left: 39px;
+  top: 45px;
+  width: 211px;
+  height: 17px;
+}
+
+#easy_region {
+  width: 100px;
+  height: 18px;
+}
+
+.text1 {
+  width: 98px;
+  height: 14px;
+}
+
+#divider {
+  left: 103px;
+  width: 2px;
+  height: 20px;
+  opacity: 0.8;
+}
+
+#hard_region {
+  left: 112px;
+  width: 99px;
+  height: 18px;
+}
+
+.text2 {
+  width: 99px;
+  height: 14px;
+}
+</style>

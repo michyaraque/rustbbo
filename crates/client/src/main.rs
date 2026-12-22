@@ -258,7 +258,10 @@ fn snapshot(o: Options) {
             }
         }
         let sessionless = (!engine.state.settings.demo || engine.state.settings.ask_ticket) && engine.state.settings.ticket.is_none();
-        if !acted && (sessionless || engine.state.room.as_ref().is_some_and(|r| r.is_ready())) && simulated > o.seconds / 3.0 {
+        let state = &engine.state;
+        let in_hotel_view = state.room.is_none() && state.boot.is_some() && !state.loading.visible;
+        let ready = sessionless || in_hotel_view || state.room.as_ref().is_some_and(|r| r.is_ready());
+        if !acted && ready && simulated > o.seconds / 3.0 {
             acted = true;
             if let Some((x, y)) = o.walk {
                 engine.emit(Event::TileClicked { x, y });

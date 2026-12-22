@@ -1,0 +1,103 @@
+<ui-background theme="classic" class="absolute background1">
+  <ui-background id="content_background" params="use_parent_graphic_context">
+    <img id="background_back" src="${image.library.url}reception/generic_reception_back.png" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <ui-background id="right_pane_dimmer" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech"/>
+    <img id="reception_divider" src="landing_view_reception_horizontal" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_strech" stretched_x="false"/>
+    <ui-itemlist-horizontal class="skin-100 itemlist-horizontal1" params="use_parent_graphic_context" spacing="5">
+      <span id="daily_content" class="skin-100 il-heading-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${landing.view.generic.content.title}</span>
+      <img id="border_bar" src="illumina_light_border_top_center" class="skin-100" params="use_parent_graphic_context" pivot_point="center left" stretched_y="false"/>
+    </ui-itemlist-horizontal>
+    <div id="navigator_placer" params="use_parent_graphic_context"/>
+    <img id="background_front" src="${image.library.url}reception/generic_reception_front.png" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
+    <ui-icon id="widget_placeholder_avatarinfo" class="skin-4" params="relative_vertical_scale_move"/>
+    <ui-icon id="widget_placeholder_avatarimage" class="skin-4" params="relative_vertical_scale_move"/>
+    <img id="dive" src="${image.library.url}reception/generic_reception_dive.png" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_move" stretched_x="false" stretched_y="false"/>
+  </ui-background>
+</ui-background>
+
+<style>
+.background1 {
+  width: 1172px;
+  height: 822px;
+  background-color: #000000ff;
+}
+
+#content_background {
+  width: 1172px;
+  height: 822px;
+  min-width: 950px;
+  max-width: 1172px;
+  min-height: 600px;
+  max-height: 822px;
+  background-color: #aae0f0ff;
+}
+
+#background_back {
+  width: 1172px;
+  height: 822px;
+}
+
+#right_pane_dimmer {
+  left: 883px;
+  width: 289px;
+  height: 822px;
+  background-color: #75bfe370;
+}
+
+#reception_divider {
+  left: 882px;
+  width: 2px;
+  height: 822px;
+  opacity: 0.8;
+}
+
+.itemlist-horizontal1 {
+  left: 310px;
+  top: 74px;
+  width: 299px;
+  height: 30px;
+}
+
+#daily_content {
+  width: 167px;
+  height: 15px;
+}
+
+#border_bar {
+  left: 172px;
+  top: 7px;
+  width: 240px;
+  height: 4px;
+}
+
+#navigator_placer {
+  left: 310px;
+  top: 99px;
+  width: 30px;
+  height: 30px;
+}
+
+#background_front {
+  width: 1172px;
+  height: 822px;
+}
+
+#widget_placeholder_avatarinfo {
+  top: 443px;
+  width: 10px;
+  height: 10px;
+}
+
+#widget_placeholder_avatarimage {
+  left: 154px;
+  top: 588px;
+  width: 10px;
+  height: 10px;
+}
+
+#dive {
+  left: 600px;
+  width: 182px;
+  height: 70px;
+}
+</style>

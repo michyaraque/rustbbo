@@ -1,0 +1,57 @@
+<div theme="classic" class="absolute skin-100 container1" params="use_parent_graphic_context">
+  <div name="state.active" class="skin-100 container2" params="use_parent_graphic_context">
+    <ui-formatted-text id="users_desc" class="skin-100 il-heading-3 wrap" tags="COLORABLE" params="use_parent_graphic_context relative_horizontal_scale_strech" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.concurrentusers.info}</ui-formatted-text>
+  </div>
+  <div name="state.achieved" class="skin-100 container3" params="use_parent_graphic_context" hidden>
+    <img id="badge_image" class="skin-100" params="use_parent_graphic_context" fit_size_to_contents="true"/>
+    <ui-formatted-text id="badge_desc" class="skin-100 il-heading-3 wrap" tags="COLORABLE" params="use_parent_graphic_context" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${landing.view.concurrentusers.reward}</ui-formatted-text>
+    <button id="action_button" class="skin-100" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${landing.view.concurrentusers.redeem}</button>
+  </div>
+</div>
+
+<style>
+.container1 {
+  width: 185px;
+  height: 70px;
+}
+
+.container2 {
+  width: 185px;
+  height: 30px;
+}
+
+#users_desc {
+  width: 185px;
+  height: 33px;
+}
+
+.container3 {
+  width: 185px;
+  height: 80px;
+}
+
+#badge_image {
+  left: 9px;
+  top: 3px;
+  width: 38px;
+  height: 38px;
+}
+
+#badge_desc {
+  left: 50px;
+  top: 7px;
+  width: 130px;
+  height: 33px;
+}
+
+#action_button {
+  left: -10px;
+  top: 30px;
+  width: 200px;
+  height: 48px;
+  min-width: 160px;
+  max-width: 200px;
+  min-height: 48px;
+  max-height: 48px;
+}
+</style>

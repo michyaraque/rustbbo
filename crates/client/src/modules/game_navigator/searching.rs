@@ -93,6 +93,12 @@ impl Navigator {
         }
     }
 
+    pub(super) fn open(&mut self, ctx: &mut Ctx, at: Option<(i32, i32)>) {
+        self.visible = true;
+        self.requested_at = at;
+        self.reveal(ctx);
+    }
+
     pub(super) fn reveal(&mut self, ctx: &mut Ctx) {
         self.ensure_view(ctx);
         if self.results.is_some() {

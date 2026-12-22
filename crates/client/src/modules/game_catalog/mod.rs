@@ -515,6 +515,7 @@ impl Module<Client> for Catalog {
             Event::GiveGift { ref receiver } => self.give_gift_to(ctx, receiver.as_deref()),
             Event::KeyUp { code } if ctx.state.focus.as_ref().is_some_and(|f| f.is(NAME, gift::NAME_FIELD)) => self.gift_name_key(ctx, code),
             Event::OpenCatalogPage(ref name) => self.open_catalog_page(ctx, name, CatalogType::Normal),
+            Event::OpenCatalogPageById { page_id, offer_id } => self.open_catalog_page_by_id(ctx, page_id, offer_id),
             Event::ExtendRoomAd(ref extension) => {
                 self.room_ads.extend(ctx, extension);
                 self.open_catalog_page(ctx, room_ad::PAGE, CatalogType::Normal);

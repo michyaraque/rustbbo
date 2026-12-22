@@ -1,37 +1,47 @@
-mod bonus_rare;
 mod compose;
 mod config;
-mod content;
+mod count;
 mod elements;
 mod generic;
 mod grid;
 mod kit;
+mod live;
 mod movers;
-mod timer;
+mod parts;
+mod portraits;
+mod promos;
+mod quest;
 mod view;
-mod widget;
 mod views;
+mod widget;
 
-use avatar::compose::{Composer, Portrait, Scale};
-use avatar::figure::parse_figure;
+use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    BonusRareInfo, CurrentTimingCode, ForwardToRandomPromotedRoom, GetBonusRareInfo, GetCurrentTimingCode, GetSecondsUntil, NavigatorSettings,
-    RequestBadge, SecondsUntil,
+    ActivateQuest, CancelQuest, CommunityGoalVote, CurrentTimingCode, ForwardToRandomPromotedRoom, ForwardToSubmittableRoom,
+    GetBonusRareInfo, GetCatalogPageWithEarliestExpiry, GetCommunityGoalHallOfFame, GetCommunityGoalProgress,
+    GetConcurrentUsersGoalProgress, GetConcurrentUsersReward, GetCurrentTimingCode, GetExtendedProfile, GetIsUserPartOfCompetition,
+    GetLimitedOfferAppearingNext, GetPromoArticles, GetSecondsUntil, NavigatorSettings, RequestBadge, RoomNetworkOpenConnection,
 };
 use proto::wire::Reader;
 use render::Quad;
 
-use self::kit::{Action, Env, Request};
+use self::config::{Identity, LandingConfig};
+use self::kit::{Action, Env};
+use self::live::{PACKETS, Reply, Request};
 use self::view::LandingView;
-use self::widget::AVATAR_IMAGE;
+use crate::content::UiContent;
+use crate::engine::assets::AssetStore;
 use crate::engine::browser;
-use crate::host::{Client, Ctx, Event, Frame};
-use crate::imaging::portrait::Faces;
-use crate::session::wallet;
-use crate::windows::WindowPainter;
+use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
+use crate::session::notification::HelpRequest;
+use crate::session::{talents, wallet};
+use crate::windows::{WindowPainter, autosize};
 
-const SOUTH_EAST: u8 = 2;
+const NAVIGATOR_SETTINGS: &str = "NavigatorSettings";
+const TIMING_CODE: &str = "CurrentTimingCode";
+const NETWORK_ROOM: i32 = 1;
+const PROMO_SOURCE: &str = "landingpagepromo";
 
 #[derive(Default)]
 pub struct HotelView {
@@ -39,42 +49,97 @@ pub struct HotelView {
     active: bool,
     ready: bool,
     composer: Composer,
-    avatar: Vec<Quad>,
     pointer: (i32, i32),
 }
 
+const fn packets() -> [&'static str; PACKETS.len() + 2] {
+    let mut names = [NAVIGATOR_SETTINGS; PACKETS.len() + 2];
+    names[1] = TIMING_CODE;
+    let mut index = 0;
+    while index < PACKETS.len() {
+        names[index + 2] = PACKETS[index];
+        index += 1;
+    }
+    names
+}
+
 impl ModuleDef<Client> for HotelView {
-    const MANIFEST: Manifest = Manifest::new("game_hotel_view").views(views::VIEWS)
+    const MANIFEST: Manifest = Manifest::new("game_hotel_view")
+        .views(views::VIEWS)
         .describe("Hotel view shown outside rooms")
         .autoload(36)
-        .packets(&["NavigatorSettings", "CurrentTimingCode", "SecondsUntil", "BonusRareInfo"])
+        .packets(&packets())
         .layer(1);
+}
+
+fn landing_view(ctx: &mut Ctx) -> Option<LandingView> {
+    let boot = ctx.state.boot.clone()?;
+    let variables = &boot.gamedata.variables;
+    let identity = if ctx.state.hotel.is_new_identity(variables) { Identity::New } else { Identity::Old };
+    let config = LandingConfig::load(variables, identity);
+    let ui = &boot.content.ui;
+    let layout = config.layout.and_then(|layout| {
+        let mut window = ctx.state.views.window(layout, ui, &boot.gamedata.texts, &mut ctx.state.text, &[])?;
+        autosize(&mut window, ui, &mut ctx.state.text);
+        Some(window.root)
+    });
+    Some(LandingView::new(layout.unwrap_or_else(|| ui.hotel_view.root.clone()), config, variables))
 }
 
 impl HotelView {
     fn activate(&mut self, ctx: &mut Ctx) {
-        let Some(boot) = ctx.state.boot.clone() else { return };
+        if self.view.is_none() {
+            self.view = landing_view(ctx);
+        }
+        let Some(view) = self.view.as_mut() else { return };
         self.active = true;
-        let view = self.view.get_or_insert_with(|| LandingView::new(&boot.content.ui.hotel_view.root, &boot.gamedata.variables));
-        view.activate();
-        Self::send(ctx, view.take_requests());
+        view.activate(ctx.time(), ctx.state.screen.size());
+        if let Some(at) = view.navigator_position() {
+            ctx.emit(Event::OpenNavigator { at: Some(at) });
+        }
+        self.flush(ctx);
     }
 
-    fn send(ctx: &mut Ctx, requests: Vec<Request>) {
-        for request in requests {
-            match request {
-                Request::TimingCode(scheduling) => ctx.post(&GetCurrentTimingCode(scheduling)),
-                Request::SecondsUntil(time) => ctx.post(&GetSecondsUntil(time)),
-                Request::BonusRare => ctx.post(&GetBonusRareInfo),
-            }
+    fn flush(&mut self, ctx: &mut Ctx) {
+        for request in self.view.as_mut().map(LandingView::take_requests).unwrap_or_default() {
+            Self::send(ctx, request);
+        }
+    }
+
+    fn send(ctx: &mut Ctx, request: Request) {
+        match request {
+            Request::TimingCode(scheduling) => ctx.post(&GetCurrentTimingCode(scheduling)),
+            Request::SecondsUntil(time) => ctx.post(&GetSecondsUntil(time)),
+            Request::BonusRare => ctx.post(&GetBonusRareInfo),
+            Request::Goal => ctx.post(&GetCommunityGoalProgress),
+            Request::HallOfFame(code) => ctx.post(&GetCommunityGoalHallOfFame(code)),
+            Request::Vote(option) => ctx.post(&CommunityGoalVote(option)),
+            Request::DailyQuest(wanted) => ctx.post(&wanted),
+            Request::ActivateQuest(id) => ctx.post(&ActivateQuest(id)),
+            Request::CancelQuest => ctx.post(&CancelQuest),
+            Request::ExpiringPage => ctx.post(&GetCatalogPageWithEarliestExpiry),
+            Request::NextLimited => ctx.post(&GetLimitedOfferAppearingNext),
+            Request::Articles => ctx.post(&GetPromoArticles),
+            Request::Competition(goal) => ctx.post(&GetIsUserPartOfCompetition(goal)),
+            Request::SubmittableRoom => ctx.post(&ForwardToSubmittableRoom),
+            Request::CompetitionRoom(room) => ctx.post(&room),
+            Request::ConcurrentUsers => ctx.post(&GetConcurrentUsersGoalProgress),
+            Request::ConcurrentUsersReward => ctx.post(&GetConcurrentUsersReward),
+            Request::Profile(user_id) => ctx.post(&GetExtendedProfile { user_id, open: true }),
+            Request::Room(id) => ctx.send("GetGuestRoom", |w| {
+                w.int(id).int(0).int(1);
+            }),
+            Request::Perform(action) => Self::perform(ctx, action),
         }
     }
 
     fn perform(ctx: &mut Ctx, action: Action) {
         match action {
             Action::Catalog(page) => ctx.emit(Event::OpenCatalogPage(page)),
+            Action::CatalogOffer { page_id, offer_id } => ctx.emit(Event::OpenCatalogPageById { page_id, offer_id }),
             Action::ClientLink(link) => ctx.emit(Event::ClientLink(link)),
             Action::WebLink(url) => browser::open_page(ctx, &url),
+            Action::WebPage(url) => browser::open(&url),
             Action::Credits => {
                 if let Some(boot) = ctx.state.boot.as_ref() {
                     wallet::open_shop(&boot.gamedata.variables);
@@ -82,57 +147,70 @@ impl HotelView {
             }
             Action::PromotedRoom(category) => ctx.post(&ForwardToRandomPromotedRoom(category)),
             Action::RequestBadge(code) => ctx.post(&RequestBadge(code)),
+            Action::HomeRoom => ctx.emit(Event::Toolbar(ToolbarIcon::Home)),
+            Action::RoomNetwork(network_id) => {
+                ctx.emit(Event::RoomSessionStarted { room_id: NETWORK_ROOM });
+                ctx.post(&RoomNetworkOpenConnection { network_id, room_id: 0 });
+            }
+            Action::Talents => talents::open_track(ctx, talents::current_track(ctx.state), PROMO_SOURCE),
+            Action::WayBooklet => ctx.emit(Event::Help(HelpRequest::Way)),
+            Action::SafetyBooklet => ctx.emit(Event::Help(HelpRequest::SafetyBooklet)),
         }
     }
 
-    fn draw_avatar(&mut self, ctx: &mut Ctx) {
-        let state = &mut *ctx.state;
-        let (Some(boot), Some(view)) = (state.boot.clone(), self.view.as_mut()) else { return };
-        let Some(me) = state.me.as_ref() else { return };
-        let figure = parse_figure(&me.figure);
-        let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-        let portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: false };
-        self.avatar.clear();
-        if let Some(tex) = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, false, None) {
-            self.avatar.push(Quad::sprite(tex, 0.0, 0.0, false));
-            view.set_avatar_size((tex.w as i32, tex.h as i32));
+    fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(view) = self.view.as_mut() else { return };
+        let Some(path) = view.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x, y)).and_then(|w| w.hit(x, y)) else { return };
+        match view.actions.find(&path).cloned() {
+            Some(action) => Self::perform(ctx, action),
+            None => {
+                view.click(&path, ctx.time());
+                self.flush(ctx);
+            }
+        }
+    }
+
+    fn portray(&mut self, ctx: &mut Ctx) {
+        let (Some(view), Some(me)) = (self.view.as_mut(), ctx.state.me.as_mut()) else { return };
+        let figure = std::mem::take(&mut me.figure);
+        for seat in view.seats() {
+            seat.show(&mut self.composer, ctx.state, &figure);
+        }
+        if let Some(me) = ctx.state.me.as_mut() {
+            me.figure = figure;
         }
     }
 }
 
-fn assets_settled(assets: &crate::engine::assets::AssetStore, uri: &str) -> bool {
-    assets.peek_image(uri).is_some() || assets.is_failed(uri)
+fn is_settled(ui: &UiContent, assets: &AssetStore, uri: &str) -> bool {
+    let asset = ui.sprite(uri).map_or(uri, |sprite| &*sprite.sheet);
+    assets.peek_image(asset).is_some() || assets.is_failed(asset)
 }
 
 impl Module<Client> for HotelView {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        let now = ctx.time();
         match name {
-            "NavigatorSettings" => {
-                if let Ok(s) = NavigatorSettings::parse(r)
-                    && s.room_to_enter <= 0
-                {
+            NAVIGATOR_SETTINGS => {
+                if NavigatorSettings::parse(r).is_ok_and(|settings| settings.room_to_enter <= 0) {
                     self.activate(ctx);
                 }
             }
-            "CurrentTimingCode" => {
+            TIMING_CODE => {
                 let (Ok(timing), Some(boot), Some(view)) = (CurrentTimingCode::parse(r), ctx.state.boot.as_ref(), self.view.as_mut())
                 else {
                     return;
                 };
-                view.on_timing_code(&boot.gamedata.variables, &timing.scheduling, &timing.code);
+                view.on_timing_code(&boot.gamedata.variables, timing.scheduling, timing.code, now);
+                self.flush(ctx);
             }
-            "SecondsUntil" => {
-                let now = ctx.time();
-                if let (Ok(reply), Some(view)) = (SecondsUntil::parse(r), self.view.as_mut()) {
-                    view.on_seconds_until(&reply, now);
+            _ => {
+                let Some(view) = self.view.as_mut() else { return };
+                if let Some(reply) = Reply::parse(name, r) {
+                    view.receive(&reply, now);
+                    self.flush(ctx);
                 }
             }
-            "BonusRareInfo" => {
-                if let (Ok(info), Some(view)) = (BonusRareInfo::parse(r), self.view.as_mut()) {
-                    view.on_bonus_rare(&info);
-                }
-            }
-            _ => {}
         }
     }
 
@@ -148,18 +226,11 @@ impl Module<Client> for HotelView {
             Event::RoomLeft => self.activate(ctx),
             Event::Hover { x, y } if self.active => {
                 self.pointer = (x as i32, y as i32);
-                if let Some(window) = self.view.as_mut().and_then(|v| v.window.as_mut()) {
-                    window.hover(x as i32, y as i32, false);
+                if let Some(view) = self.view.as_mut() {
+                    view.hover(x as i32, y as i32);
                 }
             }
-            Event::Click { x, y } if self.active && ctx.state.room.is_none() => {
-                let Some(view) = self.view.as_ref() else { return };
-                let Some(window) = view.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x as i32, y as i32)) else { return };
-                let Some(path) = window.hit(x as i32, y as i32) else { return };
-                if let Some(action) = view.actions.find(&path).cloned() {
-                    Self::perform(ctx, action);
-                }
-            }
+            Event::Click { x, y } if self.active && ctx.state.room.is_none() => self.click(ctx, x as i32, y as i32),
             _ => {}
         }
     }
@@ -168,31 +239,30 @@ impl Module<Client> for HotelView {
         if !self.active || ctx.state.room.is_some() || self.view.is_none() {
             return;
         }
-        self.draw_avatar(ctx);
+        self.portray(ctx);
         let now = ctx.time();
         let state = &mut *ctx.state;
         let (Some(boot), Some(view)) = (state.boot.clone(), self.view.as_mut()) else { return };
-        let assets = &state.assets;
-        view.fit_images(|uri| assets.peek_image(uri).map(|t| (t.w as i32, t.h as i32)));
-        let screen = state.screen.size();
         let env = Env {
             ui: &boot.content.ui,
             variables: &boot.gamedata.variables,
             texts: &boot.gamedata.texts,
             products: &boot.content.products,
+            assets: &state.assets,
+            views: &mut state.views,
             text: &mut state.text,
             now,
         };
-        view.prepare(env, screen, self.pointer);
-        let requests = view.take_requests();
-        let Some(window) = view.window.as_mut() else { return };
-        let slots = [(AVATAR_IMAGE, self.avatar.as_slice())];
+        view.prepare(env, state.screen.size(), self.pointer);
+        let Some(mut window) = view.window.take() else { return };
+        let slots: Vec<(&str, &[Quad])> = view.seats().filter_map(|seat| seat.bitmap()).collect();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .without_placeholders()
-            .window(window, &mut state.ui);
-        let settled = !self.ready && view.settled(|uri| assets_settled(&state.assets, uri));
-        Self::send(ctx, requests);
+            .window(&mut window, &mut state.ui);
+        view.window = Some(window);
+        let settled = !self.ready && view.settled(|uri| is_settled(&boot.content.ui, &state.assets, uri));
+        self.flush(ctx);
         if settled {
             self.ready = true;
             ctx.emit(Event::HotelViewReady);

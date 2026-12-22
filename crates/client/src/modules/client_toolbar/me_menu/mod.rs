@@ -7,14 +7,16 @@ use ui::window::{Context, Window};
 use super::submenu::{self, highlight};
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::session::notification::HelpRequest;
+use crate::session::talents;
 use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
 
-const HIDDEN: [&str; 4] = [GUIDE, "minimail", "collectibles", "talents"];
+const HIDDEN: [&str; 2] = ["minimail", "collectibles"];
+const TALENTS: &str = "talents";
 const GUIDE: &str = "guide";
 const GUIDES_ENABLED: &str = "guides.enabled";
 const GUIDE_PERK: &str = "USE_GUIDE_TOOL";
-const ITEMS: [&str; 9] = ["guide", "talents", "minimail", "profile", "groups", "rooms", "clothes", "forums", "collectibles"];
+const ITEMS: [&str; 9] = [GUIDE, TALENTS, "minimail", "profile", "groups", "rooms", "clothes", "forums", "collectibles"];
 const OWN_ROOMS: &str = "myworld_view";
 
 #[derive(Default)]
@@ -42,6 +44,7 @@ impl MeMenu {
             window.show(item, false);
         }
         window.show(GUIDE, guide);
+        window.show(TALENTS, talents::enabled(ctx.state));
         for item in ITEMS {
             highlight(&mut window, item, false);
         }
@@ -58,6 +61,7 @@ impl MeMenu {
                 ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true });
             }
             "clothes" => ctx.emit(Event::OpenAvatarEditor),
+            TALENTS => talents::request_track(ctx, talents::current_track(ctx.state)),
             GUIDE => {
                 ctx.emit(Event::Help(HelpRequest::GuideTool));
                 super::Toolbar::track_click(ctx, "GUIDE");

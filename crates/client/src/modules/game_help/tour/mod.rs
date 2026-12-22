@@ -5,7 +5,7 @@ use proto::messages::GuideTicket;
 use proto::wire::Reader;
 
 use super::panel::{Layer, Panel, has, is_close};
-use super::{is_new_identity, track_event};
+use super::track_event;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::session::notification::HelpRequest;
 
@@ -78,7 +78,7 @@ impl Module<Client> for TourPopup {
     fn packet(&mut self, ctx: &mut Ctx, _: &str, _: &mut Reader) {
         let Some(boot) = ctx.state.boot.as_ref() else { return };
         let variables = &boot.gamedata.variables;
-        let new_identity = is_new_identity(variables);
+        let new_identity = ctx.state.hotel.is_new_identity(variables);
         if self.opened || !variables.boolean(ENABLED) || !new_identity || ctx.state.hotel.newcomer.enters_newcomer_rooms() {
             return;
         }

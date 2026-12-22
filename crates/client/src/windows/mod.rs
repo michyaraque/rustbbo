@@ -12,6 +12,7 @@ pub mod placeholders;
 pub mod rich_html;
 pub mod shapes;
 pub mod table;
+pub mod view_panel;
 
 use std::borrow::Cow;
 use std::hash::{Hash, Hasher};

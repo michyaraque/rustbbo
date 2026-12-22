@@ -22,6 +22,7 @@ mod groups;
 mod habbicons;
 mod help;
 mod landing;
+mod landing_promos;
 mod leaderboard;
 mod marketplace;
 mod messenger;
@@ -46,6 +47,7 @@ mod server;
 mod special;
 mod stickies;
 mod stock;
+mod talents;
 #[cfg(test)]
 mod tests;
 mod trading;
