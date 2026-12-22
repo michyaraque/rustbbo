@@ -1,6 +1,6 @@
 use std::process::Command;
 
-pub fn open(url: &str) {
+pub(crate) fn open(url: &str) {
     #[cfg(windows)]
     let mut command = {
         let mut c = Command::new("rundll32");

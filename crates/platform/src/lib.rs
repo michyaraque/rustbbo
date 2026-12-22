@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod browser;
 pub mod clock;
 mod exchange;
 #[cfg(not(target_family = "wasm"))]
@@ -44,4 +45,4 @@ use native as imp;
 #[cfg(target_family = "wasm")]
 use web as imp;
 
-pub use imp::{browser, cache, clipboard, files, storage, task};
+pub use imp::{cache, clipboard, files, storage, task};
