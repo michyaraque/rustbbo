@@ -297,6 +297,7 @@ const EXTRAS: &[PageDef] = &[
 ];
 
 const CLUB_ONLY: [(&str, i32); 2] = [("plant_yukka", 1), ("plant_fruittree", 2)];
+const ROOM_AD_BADGE: &str = "ACH_Login5";
 const ROOM_AD_OFFER: (i32, i32) = (39, 3501);
 
 struct Item {
@@ -425,7 +426,8 @@ impl DemoCatalog {
             if tabs.len() == 1 {
                 let (page_id, offer_id) = ROOM_AD_OFFER;
                 children.push(node(true, 1, page_id, "room_ad", "Promote a room", vec![offer_id], Vec::new()));
-                let ad = offer(offer_id, "room_ad_plus_badge", (5, 0), Vec::new());
+                let badge = CatalogProduct { kind: "b".into(), class_id: 0, extra: ROOM_AD_BADGE.into(), count: 1, limited: None };
+                let ad = offer(offer_id, "room_ad_plus_badge", (5, 0), vec![badge]);
                 offers.push(Offer { page: page_id, data: ad.clone(), items: Vec::new() });
                 pages.push((
                     page_id,
@@ -446,6 +448,9 @@ impl DemoCatalog {
         }
         tabs.push(super::club::tab());
         pages.extend(super::club::pages());
+        let cases = super::catalog_cases::CatalogCases::new(furnidata);
+        tabs.push(cases.tab);
+        pages.extend(cases.pages);
         offers.extend(super::club::offers().into_iter().map(|(page, data)| Offer { page, data, items: Vec::new() }));
         let index =
             CatalogIndex { root: node(true, 0, -1, "root", "", Vec::new(), tabs), new_additions: false, catalog_type: CATALOG_TYPE.into() };

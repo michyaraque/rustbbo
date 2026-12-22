@@ -191,6 +191,7 @@ pub struct FurniType {
 }
 
 pub const NO_OFFER: i32 = -1;
+const POSTER: &str = "poster";
 
 fn no_offer() -> i32 {
     NO_OFFER
@@ -293,7 +294,9 @@ impl Furnidata {
     }
 
     pub fn revision(&self, class: &str) -> u32 {
-        self.revisions.get(base_class(class)).copied().unwrap_or(0)
+        let base = base_class(class);
+        let library = if base.starts_with(POSTER) { POSTER } else { base };
+        self.revisions.get(library).copied().unwrap_or(0)
     }
 
     pub fn len(&self) -> usize {
@@ -342,12 +345,12 @@ impl Gamedata {
         Some(hab(format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
     }
 
-    pub fn furni_icon_url(&self, kind: &FurniType) -> Option<String> {
+    pub fn furni_icon_url(&self, class: &str, aliases: &ObjectAliases) -> Option<String> {
         let template = self.variables.get("flash.dynamic.icon.download.name.template")?;
-        let param = kind.classname.split_once('*').map_or_else(String::new, |(_, color)| format!("_{color}"));
-        let base = base_class(&kind.classname);
+        let param = class.split_once('*').map_or_else(String::new, |(_, color)| format!("_{color}"));
+        let base = base_class(class);
         let name = template
-            .replacen("%typeid%", base, 1)
+            .replacen("%typeid%", aliases.alias(base), 1)
             .replacen("%revision%", &self.furnidata.revision(base).to_string(), 1)
             .replacen("%param%", &param, 1);
         Some(crate::fetch::absolute(&format!("{}{name}", self.variables.get("flash.dynamic.download.url")?)))
@@ -476,9 +479,11 @@ mod tests {
         assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja.hab");
         aliases.set("chair_norja", "chair_norja_v2");
         assert_eq!(g.furni_url("chair_norja*2", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_v2.hab");
-        let icon = |id: i32| g.furni_icon_url(g.furnidata.floor(id).unwrap()).unwrap();
-        assert_eq!(icon(31), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_2_icon.png");
-        assert_eq!(icon(30), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_icon.png");
+        let icon = |class: &str| g.furni_icon_url(class, &aliases).unwrap();
+        assert_eq!(icon("chair_norja*2"), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_v2_2_icon.png");
+        assert_eq!(icon("chair_norja"), "https://images.habbo.com/dcr/hof_furni/61856/chair_norja_v2_icon.png");
+        assert_eq!(icon("poster12"), "https://images.habbo.com/dcr/hof_furni/5/poster12_icon.png");
+        assert_eq!(g.furni_url("poster12", &aliases).unwrap(), "https://images.habbo.com/dcr/hof_furni/5/poster12.hab");
         assert_eq!(g.figure_url("hh_human_body", "1").unwrap(), "https://images.habbo.com/gordon/X/hh_human_body.hab");
     }
 }

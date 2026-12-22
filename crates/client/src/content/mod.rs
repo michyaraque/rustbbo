@@ -287,7 +287,7 @@ pub struct GroupLayouts {
     pub no_groups: Layout,
 }
 
-pub const CATALOG_PAGE_LAYOUTS: [&str; 22] = [
+pub const CATALOG_PAGE_LAYOUTS: [&str; 23] = [
     "info_duckets",
     "info_loyalty",
     "info_rentables",
@@ -297,6 +297,7 @@ pub const CATALOG_PAGE_LAYOUTS: [&str; 22] = [
     "recycler_info",
     "guild_frontpage",
     "single_bundle",
+    "spaces_new",
     "trophies",
     "roomads",
     "marketplace",

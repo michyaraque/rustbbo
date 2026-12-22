@@ -5,6 +5,7 @@ mod badges;
 mod builders_club;
 mod camera;
 mod catalog;
+mod catalog_cases;
 mod chests;
 mod cinematics;
 mod clothing;

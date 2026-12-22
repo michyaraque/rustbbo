@@ -5,7 +5,9 @@ use super::search::SearchBox;
 use super::tree::{Navigation, Row};
 use super::recolor::Recolor;
 use super::trophy::TrophyPicker;
-use super::view::CatalogView;
+use super::pictures::Drawings;
+use super::shelf::Shelf;
+use super::view::{CatalogView, Preview};
 use super::{Catalog, DEEP_HIERARCHY};
 use crate::host::{Ctx, Placement};
 
@@ -68,6 +70,9 @@ pub(super) struct Pane {
     bundle: bool,
     trophies: Option<TrophyPicker>,
     recolor: Option<Recolor>,
+    shelf: Shelf,
+    drawings: Drawings,
+    preview: Option<Preview>,
     visible: bool,
 }
 
@@ -115,6 +120,9 @@ impl Catalog {
         std::mem::swap(&mut self.bundle, &mut p.bundle);
         std::mem::swap(&mut self.trophies, &mut p.trophies);
         std::mem::swap(&mut self.recolor, &mut p.recolor);
+        std::mem::swap(&mut self.shelf, &mut p.shelf);
+        std::mem::swap(&mut self.drawings, &mut p.drawings);
+        std::mem::swap(&mut self.preview, &mut p.preview);
         std::mem::swap(&mut self.visible, &mut p.visible);
     }
 
@@ -259,13 +267,19 @@ impl Catalog {
     }
 
     pub(super) fn receive_page(&mut self, ctx: &mut Ctx, mut page: CatalogPage) {
-        if self.mode == CatalogType::Builder {
-            page.offers.retain(|o| !super::product::bundle_or_multi(o));
+        if let Some(boot) = ctx.state.boot.as_ref() {
+            for offer in &mut page.offers {
+                super::product::count_storage_sets(offer, &boot.gamedata.furnidata);
+            }
         }
-        self.loading = None;
+        page.offers.retain(|offer| super::product::is_listed(offer, self.mode));
         if !page.front_page.is_empty() {
             self.front_items = page.front_page.clone();
         }
+        if self.loading.is_some_and(|requested| requested != page.page_id) {
+            return;
+        }
+        self.loading = None;
         self.page = Some(page);
         self.show_page(ctx);
     }

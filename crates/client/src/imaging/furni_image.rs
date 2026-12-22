@@ -17,11 +17,17 @@ pub struct FurniLook<'a> {
 }
 
 const POSTER_CLASS: &str = "poster";
+const POST_IT: &str = "post.it";
+const POST_IT_VD: &str = "post.it.vd";
 
 pub fn item_class(furnidata: &Furnidata, wall: bool, type_id: i32, poster: &str) -> Option<String> {
     let kind = if wall { furnidata.wall(type_id) } else { furnidata.floor(type_id) }?;
-    let class = kind.classname.to_string();
-    Some(if class == POSTER_CLASS { class + poster } else { class })
+    Some(match &*kind.classname {
+        POSTER_CLASS => format!("{POSTER_CLASS}{poster}"),
+        POST_IT if wall => "post_it".into(),
+        POST_IT_VD if wall => "post_it_vd".into(),
+        class => class.into(),
+    })
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -42,6 +48,14 @@ fn layer_quad(sheet: TexRect, image: Option<TexRect>, l: &Layer, origin: [f32; 2
     let tex = sheet.sub(l.frame.x, l.frame.y, l.frame.w, l.frame.h)?;
     let quad = Quad::sprite(tex, origin[0] + l.x as f32, origin[1] + l.y as f32, l.frame.flip_h);
     Some(if l.ink == Ink::Add { quad.blend(Blend::Add).tint(0xFFFFFF, l.alpha) } else { quad.tint(l.color, l.alpha) })
+}
+
+pub fn thumbnail(assets: &mut AssetStore, gamedata: &Gamedata, class: &str, center: [f32; 2], out: &mut Vec<Quad>) {
+    let Some(url) = gamedata.furni_icon_url(class, &assets.aliases) else { return };
+    let Some(image) = assets.image(&url, || Some(url.clone())) else { return };
+    let x = (center[0] - f32::from(image.w) / 2.0).floor();
+    let y = (center[1] - f32::from(image.h) / 2.0).floor();
+    out.push(Quad::sprite(image, x, y, false));
 }
 
 impl FurniImages {
@@ -162,5 +176,25 @@ impl FurniImages {
         self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers);
         let Some(origin) = self.centered(center) else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, None, l, origin)));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wall_items_use_the_class_of_their_content() {
+        let furnidata = Furnidata::parse(
+            br#"{"roomitemtypes":{"furnitype":[{"id":1,"classname":"chair*2"}]},
+                "wallitemtypes":{"furnitype":[{"id":1,"classname":"post.it"},{"id":2,"classname":"post.it.vd"},{"id":3,"classname":"poster"}]}}"#,
+        )
+        .unwrap();
+        let class = |wall: bool, id: i32, poster: &str| item_class(&furnidata, wall, id, poster);
+        assert_eq!(class(false, 1, "5").as_deref(), Some("chair*2"));
+        assert_eq!(class(true, 1, "").as_deref(), Some("post_it"));
+        assert_eq!(class(true, 2, "").as_deref(), Some("post_it_vd"));
+        assert_eq!(class(true, 3, "5").as_deref(), Some("poster5"));
+        assert_eq!(class(true, 4, ""), None);
     }
 }

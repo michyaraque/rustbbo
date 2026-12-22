@@ -30,7 +30,6 @@ use super::product::alert;
 use crate::session::activity_points::EMERALD;
 use crate::content::UiContent;
 use crate::windows::dropdown::DropPopup;
-use crate::imaging::furni_image::FurniImages;
 use crate::host::{AlertKind, ConfirmAction, Ctx, Event, Focus};
 
 pub use self::pages::{has_layout, insert_private_pages, is_navigable};
@@ -94,7 +93,6 @@ pub struct Market {
     widget: Option<Widget>,
     confirm: Option<MarketConfirm>,
     popup: Option<DropPopup>,
-    images: FurniImages,
     slots: Vec<(String, Vec<Quad>)>,
     confirm_image: Vec<Quad>,
     chart: public::ChartImage,
@@ -126,7 +124,6 @@ impl Default for Market {
             widget: None,
             confirm: None,
             popup: None,
-            images: FurniImages::default(),
             slots: Vec::new(),
             confirm_image: Vec::new(),
             chart: public::ChartImage::default(),

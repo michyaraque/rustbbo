@@ -88,6 +88,14 @@ impl Confirmation {
         Self { window, purchase, pending: false, gift: false }
     }
 
+    pub fn show_picture(&mut self, asset: &str) {
+        if let Some(n) = self.window.node_mut(IMAGE_SLOT) {
+            for (key, value) in [("asset_uri", asset), ("pivot_point", "center"), ("stretched_x", "false"), ("stretched_y", "false")] {
+                n.vars.insert(key.into(), value.into());
+            }
+        }
+    }
+
     pub fn turn_into_gifting(&mut self, button: &str, title: &str) {
         self.gift = true;
         if let Some(n) = self.window.node_mut("buy_button") {

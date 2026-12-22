@@ -11,18 +11,22 @@ mod gifting;
 mod input;
 mod market;
 mod mode;
+mod pictures;
 pub(crate) mod price;
 mod product;
+mod product_images;
 mod recolor;
 mod room_ad;
 mod search;
+mod shelf;
+mod spaces;
 mod suggestions;
 mod tree;
 mod trophy;
 mod view;
 mod views;
 
-use assets::gamedata::{FurniType, color_index};
+use assets::gamedata::color_index;
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use framework::{Manifest, Module, ModuleDef};
@@ -37,14 +41,16 @@ use self::bundle::Quantity;
 use self::confirm::{Confirmation, IMAGE_SLOT};
 use self::gift::GiftDialog;
 use self::mode::{CatalogType, Requested};
-use self::product::{alert, furni_of, is_badge, is_wall, product_furni};
+use self::pictures::Drawings;
+use self::product::{WALL, alert, count_storage_sets, furni_of, is_listed, main_product, product_furni};
 use self::search::{SEARCH_PAGE, SearchBox, SearchStep};
 use self::tree::{Navigation, Row};
 use self::trophy::TrophyPicker;
-use self::view::{CANVAS, CatalogView, TEASER, bundle_slot, offer_slot};
+use self::shelf::Shelf;
+use self::view::{CANVAS, CatalogView, Preview, TEASER};
 use crate::session::activity_points::CurrencyIcons;
 use crate::session::wallet::Shortage;
-use crate::imaging::furni_image::{FurniImages, FurniLook};
+use crate::imaging::furni_image::{FurniImages, FurniLook, item_class};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
 use crate::scene::preview::{Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
@@ -66,7 +72,11 @@ const PREVIEW_DIRECTION: i32 = 90;
 const FRONT_LAYOUTS: [&str; 2] = ["frontpage4", "frontpage_featured"];
 const IMAGE_LIBRARY: &str = "${image.library.url}";
 const WALL_MIRRORED: i32 = 180;
-const BUNDLE_GRID: &str = "bundleGrid";
+const BUNDLE_SCROLL: &str = "bundleGridScrollWidget";
+const DEFAULT_SURFACE: &str = "101";
+const WALLPAPER: i32 = 2;
+const FLOOR_PATTERN: i32 = 3;
+const LANDSCAPE: i32 = 4;
 
 #[derive(Default)]
 pub struct Catalog {
@@ -85,7 +95,12 @@ pub struct Catalog {
     extra: String,
     confirmation: Option<Confirmation>,
     images: FurniImages,
-    icons: Vec<(String, Vec<Quad>)>,
+    shelf: Shelf,
+    spaces: spaces::SpacesPreview,
+    confirmation_drawing: Drawings,
+    spaces_image: Vec<Quad>,
+    drawings: Drawings,
+    preview: Option<Preview>,
     room: RoomPreview,
     canvas: Vec<Quad>,
     direction: i32,
@@ -160,39 +175,48 @@ impl Catalog {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let (Some(page), Some(view)) = (self.page.as_ref(), self.view.as_ref()) else { return };
-        let bundle = self.selected.and_then(|i| page.offers.get(i)).filter(|_| view.has(BUNDLE_GRID));
-        let bundled = bundle.into_iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)));
-        let requests: Vec<(String, Option<&FurniType>)> = page
-            .offers
-            .iter()
-            .enumerate()
-            .map(|(i, o)| (offer_slot(i), furni_of(gamedata, o)))
-            .chain(bundled.enumerate().map(|(i, p)| (bundle_slot(i), product_furni(gamedata, p))))
-            .collect();
-        self.icons.resize_with(requests.len(), Default::default);
-        self.icons.truncate(requests.len());
-        for (slot, (name, furni)) in self.icons.iter_mut().zip(requests) {
-            slot.0 = name;
-            slot.1.clear();
-            let size = view.window.rect_of(&slot.0).map_or([36.0, 36.0], |r| [r.w as f32, r.h as f32]);
-            if let Some(kind) = furni {
-                let color = color_index(&kind.classname);
-                self.images.icon(&mut ctx.state.assets, gamedata, &kind.classname, color, [size[0] / 2.0, size[1] / 2.0], &mut slot.1);
+        self.drawings.draw(&boot, ctx.state, &view.window);
+        self.canvas.clear();
+        self.spaces_image.clear();
+        if let Some([wall, floor, _]) = self.shelf.surface_picks()
+            && let Some(rect) = view.window.rect_of(spaces::CANVAS)
+        {
+            let pattern = |offer: usize| page.offers.get(offer).and_then(main_product).map(|p| p.extra.as_str());
+            if let (Some(floor), Some(wall)) = (pattern(floor), pattern(wall)) {
+                let surfaces = spaces::Surfaces { floor, wall };
+                let white = ctx.state.screen.white;
+                self.spaces.paint(&boot, &mut ctx.state.assets, white, surfaces, (rect.w, rect.h), &mut self.spaces_image);
             }
         }
-        self.canvas.clear();
-        if let Some(offer) = self.selected.and_then(|i| page.offers.get(i))
-            && let Some(kind) = furni_of(gamedata, offer)
+        let selected = self.selected.and_then(|i| page.offers.get(i));
+        let white = ctx.state.screen.white;
+        if self.preview == Some(Preview::Surface)
+            && let Some(product) = selected.and_then(main_product)
+            && let Some(kind) = product_furni(&gamedata.furnidata, product)
             && let Some(rect) = view.canvas_rect()
         {
-            let placement = if is_wall(offer) { Placement::Wall } else { Placement::Floor };
-            let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
+            let room = ctx.state.room.as_ref().map(|room| (room.floor_type.as_str(), room.wall_type.as_str()));
+            let (floor, wall) = room.unwrap_or((DEFAULT_SURFACE, DEFAULT_SURFACE));
+            match kind.special_type {
+                WALLPAPER => self.room.set_surfaces(Some(floor), Some(&product.extra)),
+                FLOOR_PATTERN => self.room.set_surfaces(Some(&product.extra), Some(wall)),
+                _ => self.room.set_surfaces(Some(floor), Some(wall)),
+            }
+            self.room.paint_room(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), &mut self.canvas);
+        }
+        if self.preview == Some(Preview::Item)
+            && let Some(product) = selected.and_then(main_product)
+            && let Some(class) = item_class(&gamedata.furnidata, product.kind == WALL, product.class_id, &product.extra)
+            && let Some(rect) = view.canvas_rect()
+        {
+            self.room.set_surfaces(None, None);
+            let placement = if product.kind == WALL { Placement::Wall } else { Placement::Floor };
+            let look = FurniLook { class: &class, state: 0, color: color_index(&class) };
             let values = self.recolor.as_ref().and_then(|r| r.preview.as_ref());
             let subject = Subject { look, values, direction: self.direction, placement, extra: 0 };
-            let white = ctx.state.screen.white;
             self.room.paint(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.canvas);
             if self.rotatable.is_none() && placement == Placement::Floor {
-                let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, gamedata, &kind.classname);
+                let allowed = RoomPreview::allowed_directions(&mut ctx.state.assets, gamedata, &class);
                 if !allowed.is_empty() {
                     self.rotatable = Some(allowed.len() > 1);
                 }
@@ -226,7 +250,7 @@ impl Catalog {
         let ui = &boot.content.ui;
         if self.view.is_none() {
             let builder = self.mode == CatalogType::Builder;
-            let Some(mut view) = CatalogView::new(&ui.catalog, builder) else {
+            let Some(mut view) = CatalogView::new(&ui.catalog, &ui.chests.limited_overlay.root, builder) else {
                 log::warn!("catalogue window layout is incomplete");
                 self.visible = false;
                 return;
@@ -280,9 +304,10 @@ impl Catalog {
             && let Some(view) = self.view.as_mut()
         {
             self.position = Some(view.window.origin);
-            let mut slots: Vec<(&str, &[Quad])> = self.icons.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+            let mut slots: Vec<(&str, &[Quad])> = self.drawings.slots().collect();
             slots.push((CANVAS, &self.canvas));
             slots.push((TEASER, &self.trophy_image));
+            slots.push((spaces::CANVAS, &self.spaces_image));
             slots.extend(self.market.slots());
             let club = &mut self.club;
             let texts: &[Quad] = if self.mode == CatalogType::Normal { club.html.quads(&view.window, &mut state.text) } else { &[] };
@@ -343,7 +368,13 @@ impl Module<Client> for Catalog {
                 self.in_mode(ctx, mode, |c, ctx| c.receive_page(ctx, page));
             }
             "ProductOffer" => {
-                let Ok(offer) = CatalogOffer::parse(r) else { return };
+                let Ok(mut offer) = CatalogOffer::parse(r) else { return };
+                if offer.products.is_empty() || !is_listed(&offer, self.mode) {
+                    return;
+                }
+                if let Some(boot) = ctx.state.boot.as_ref() {
+                    count_storage_sets(&mut offer, &boot.gamedata.furnidata);
+                }
                 self.search.resolve(offer.id);
                 let Some(page) = self.page.as_mut().filter(|p| p.page_id == SEARCH_PAGE) else { return };
                 let Some(index) = page.offers.iter().position(|o| o.id == offer.id) else { return };
@@ -547,12 +578,16 @@ impl Module<Client> for Catalog {
             self.in_mode(ctx, other, |c, ctx| c.draw_window(ctx, frame));
         }
         self.draw_window(ctx, frame);
+        if let Some(c) = self.confirmation.as_ref() {
+            self.confirmation_drawing.draw(&boot, ctx.state, &c.window);
+        }
         self.market.draw_overlays(ctx, frame);
         self.club.draw_overlays(ctx, frame);
         let state = &mut *ctx.state;
         if let Some(c) = self.confirmation.as_mut() {
             crate::windows::autosize(&mut c.window, ui, &mut state.text);
-            let slots: [(&str, &[Quad]); 1] = [(IMAGE_SLOT, &self.product_image)];
+            let drawn = self.confirmation_drawing.slots().next().map_or(self.product_image.as_slice(), |(_, quads)| quads);
+            let slots: [(&str, &[Quad]); 1] = [(IMAGE_SLOT, drawn)];
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
                 .window(&mut c.window, &mut state.ui);

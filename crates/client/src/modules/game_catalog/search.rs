@@ -1,4 +1,5 @@
-use assets::gamedata::{Furnidata, NO_OFFER};
+use assets::gamedata::{Furnidata, NO_OFFER, base_class};
+use assets::products::Products;
 use proto::messages::{CatalogOffer, CatalogPage, CatalogProduct};
 
 use super::tree::Navigation;
@@ -105,10 +106,14 @@ pub struct Results {
     pub lines: Vec<String>,
 }
 
-pub fn search(furnidata: &Furnidata, navigation: &Navigation, typed: &str, builder: bool) -> Results {
+pub fn search(furnidata: &Furnidata, products: &Products, navigation: &Navigation, typed: &str, builder: bool) -> Results {
     let needle = typed.to_lowercase();
     let listed = |f: &assets::gamedata::FurniType| if builder { f.builders_club } else { !f.excluded_dynamic };
-    let mut types: Vec<_> = furnidata.types().filter(|(f, _)| listed(f) && f.name.to_lowercase().contains(&needle)).collect();
+    let named = |f: &assets::gamedata::FurniType| {
+        let matches = |name: &str| name.to_lowercase().contains(&needle);
+        matches(&f.name) || products.name(base_class(&f.classname)).is_some_and(matches)
+    };
+    let mut types: Vec<_> = furnidata.types().filter(|(f, _)| listed(f) && named(f)).collect();
     types.sort_by_key(|(f, wall)| (*wall, f.id));
     let mut results = Results { hits: Vec::new(), pages: Vec::new(), lines: Vec::new() };
     for (furni, wall) in types {
@@ -215,10 +220,13 @@ mod tests {
         .unwrap();
         let root = node(-1, "root", vec![], vec![node(-1, "furni", vec![], vec![node(10, "norja", vec![7, 9], vec![])])]);
         let nav = Navigation::new(root, true);
-        let results = search(&furnidata, &nav, "CHAIR", false);
+        let results = search(&furnidata, &Products::default(), &nav, "CHAIR", false);
         let ids: Vec<(i32, bool)> = results.hits.iter().map(|h| (h.class_id, h.rent)).collect();
         assert_eq!(ids, vec![(30, false), (33, true)]);
         assert_eq!(results.pages, vec![10]);
+        let products = Products::parse(br#"{"productdata":{"product":[{"code":"chair_plasto","name":"Stool"},{"code":"chair_norja","name":"Stool"}]}}"#).unwrap();
+        let stools: Vec<i32> = search(&furnidata, &products, &nav, "stool", false).hits.iter().map(|h| h.class_id).collect();
+        assert_eq!(stools, vec![30]);
         let page = results_page(&results.hits, "NORMAL");
         assert_eq!((page.page_id, page.offers.len()), (SEARCH_PAGE, 2));
     }

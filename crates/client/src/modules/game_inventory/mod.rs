@@ -51,7 +51,6 @@ const NAME: &str = "game_inventory";
 const LINK_ID: &str = "inventory";
 const LINK_OPEN: &str = "open";
 const ICON_CENTER: [f32; 2] = [20.0, 20.0];
-const OVERLAY_NUMBER_WIDTH: i32 = 24;
 const START: (i32, i32) = (120, 150);
 const WHEEL_STEP: i32 = 21;
 const PREVIEW_PHOTO: i32 = 0;
@@ -806,7 +805,7 @@ impl Inventory {
         for &i in &visible {
             let Some(overlay) = self.groups.get(i).and_then(model::Group::overlay) else { continue };
             let mut quads = Vec::new();
-            item_overlay::number_quads(&boot.content.ui, &mut ctx.state.assets, overlay.number, OVERLAY_NUMBER_WIDTH, &mut quads);
+            item_overlay::number_quads(&boot.content.ui, &mut ctx.state.assets, overlay.number, item_overlay::GRID_NUMBER_WIDTH, &mut quads);
             self.numbers.push((view::number_slot(&self.slot_names[i]), quads));
         }
         self.visible_thumbs = visible;

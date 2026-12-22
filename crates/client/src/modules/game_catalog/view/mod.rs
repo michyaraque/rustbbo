@@ -12,10 +12,13 @@ pub use self::trophy::{Cells, INSCRIPTION, TEASER};
 
 use self::page::assemble_page;
 
+use proto::messages::LimitedEdition;
 use ui::layout::Node;
 use ui::window::Window;
 
 use super::price::Price;
+use super::product::Addon;
+use super::spaces::GROUPS;
 use super::tree::{Row, RowStyle};
 use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
@@ -56,6 +59,7 @@ pub enum Click {
     Redeem,
     Quantity,
     Colour(usize),
+    Surface(usize),
     Model(bool),
     Inscription,
     StartGuildPurchase,
@@ -115,6 +119,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
     if let Some(next) = path.iter().find_map(|p| MODEL_BUTTONS.iter().position(|b| b == p)) {
         return Some(Click::Model(next == 1));
     }
+    if let Some(group) = path.iter().find_map(|p| GROUPS.iter().position(|g| g == p)) {
+        return Some(Click::Surface(group));
+    }
     if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
         return Some(Click::Rotate(left == 0));
     }
@@ -126,8 +133,14 @@ pub fn classify(path: &[String]) -> Option<Click> {
         .or_else(|| index_in(path, "colour_").map(Click::Colour))
 }
 
+pub const BUNDLE_SLOT: &str = "bundle_icon_";
+
 pub fn bundle_slot(index: usize) -> String {
-    format!("bundle_icon_{index}")
+    format!("{BUNDLE_SLOT}{index}")
+}
+
+pub fn number_slot(index: usize) -> String {
+    format!("offer_number_{index}")
 }
 
 pub fn offer_slot_cell(index: usize) -> String {
@@ -145,10 +158,36 @@ pub struct RowView {
     pub hovered: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Counter {
+    Hidden,
+    Copies(i32),
+    Bundle(usize),
+}
+
 pub struct OfferCard {
     pub price: Price,
     pub club_level: i32,
     pub selected: bool,
+    pub picture: Option<String>,
+    pub counter: Counter,
+    pub addon: Option<Addon>,
+    pub limited: Option<LimitedEdition>,
+    pub width: CellWidth,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CellWidth {
+    Narrow,
+    Wide,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Preview {
+    Item,
+    Surface,
+    Bundle,
+    Image(Option<String>),
 }
 
 pub struct Product {
@@ -157,7 +196,7 @@ pub struct Product {
     pub price: Price,
     pub giftable: bool,
     pub rent: bool,
-    pub in_room: bool,
+    pub preview: Preview,
     pub price_on_product: bool,
 }
 
@@ -187,6 +226,7 @@ struct Templates {
     badge: Node,
     pages: Vec<(&'static str, Node)>,
     colour_cell: Node,
+    limited: Node,
 }
 
 pub struct CatalogView {
@@ -203,7 +243,7 @@ fn set_var(node: &mut Node, key: &str, value: &str) {
 }
 
 impl CatalogView {
-    pub fn new(layouts: &CatalogLayouts, builder: bool) -> Option<Self> {
+    pub fn new(layouts: &CatalogLayouts, limited: &Node, builder: bool) -> Option<Self> {
         let mut root = if builder { layouts.builder_window.root.clone() } else { layouts.window.root.clone() };
         let (kept, dropped) = if builder { ("builders_club", "normal") } else { ("normal", "builders_club") };
         let top = root.take(&format!("{kept}_topitem_template"))?;
@@ -243,6 +283,7 @@ impl CatalogView {
             tab,
             page: assemble_page(layouts, layouts.page.root.clone(), builder),
             colour_cell: layouts.colour_cell.root.clone(),
+            limited: limited.clone(),
             pages: layouts.pages.iter().map(|(code, l)| (*code, assemble_page(layouts, l.root.clone(), builder))).collect(),
             front,
             featured,
@@ -357,6 +398,12 @@ impl CatalogView {
             }
         }
         self.window.arrange();
+    }
+
+    pub fn select_surface(&mut self, open: usize) {
+        for (group, name) in GROUPS.iter().enumerate() {
+            self.window.select(name, group == open);
+        }
     }
 
     pub fn set_loading(&mut self, loading: bool) {

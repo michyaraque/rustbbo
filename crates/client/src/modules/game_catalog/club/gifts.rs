@@ -1,4 +1,4 @@
-use assets::gamedata::{Gamedata, color_index};
+use assets::gamedata::Gamedata;
 use proto::messages::{CatalogOffer, ClubGiftInfo, ClubGiftTerms};
 use render::Quad;
 use ui::layout::Node;
@@ -8,7 +8,7 @@ use ui::window::Window;
 use super::Writer;
 use crate::content::localization::Params;
 use crate::engine::assets::AssetStore;
-use crate::imaging::furni_image::FurniImages;
+use crate::imaging::furni_image::thumbnail;
 use crate::modules::game_catalog::product::{furni_of, product_name};
 use crate::session::club::Subscription;
 
@@ -128,7 +128,6 @@ pub fn show(writer: &Writer, window: &mut Window, info: &ClubGiftInfo, purse: &S
 
 #[derive(Default)]
 pub struct GiftIcons {
-    images: FurniImages,
     slots: Vec<(String, Vec<Quad>)>,
 }
 
@@ -140,7 +139,7 @@ impl GiftIcons {
             slot.1.clear();
             if let (Some(kind), Some(area)) = (furni_of(gamedata, offer), window.rect_of(&slot.0)) {
                 let center = [(area.w / 2) as f32, (area.h / 2) as f32];
-                self.images.icon(assets, gamedata, &kind.classname, color_index(&kind.classname), center, &mut slot.1);
+                thumbnail(assets, gamedata, &kind.classname, center, &mut slot.1);
             }
         }
     }
