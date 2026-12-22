@@ -1,8 +1,7 @@
 mod detect;
-mod fetch;
 pub mod language;
+mod models;
 pub mod settings;
-mod text;
 mod worker;
 
 use std::collections::VecDeque;
@@ -142,9 +141,7 @@ impl Translation {
     }
 
     fn cached(&self, pair: Pair) -> bool {
-        let cache = fxtranslate::cache::Cache::with_root(self.models_dir());
-        let has = |from: Language, to: Language| cache.cached_model(from.tag(), to.tag()).is_some();
-        has(pair.from, pair.to) || (has(pair.from, Language::English) && has(Language::English, pair.to))
+        models::cached(&self.models_dir(), pair)
     }
 
     fn ensure(&mut self, pair: Pair) -> bool {
@@ -189,7 +186,7 @@ impl Translation {
         if !self.settings.translates_incoming() {
             return Request::Skip;
         }
-        let from = detect::language(text).or_else(|| text::has_words(text, MIN_LETTERS).then_some(self.native));
+        let from = detect::language(text).or_else(|| detect::has_words(text, MIN_LETTERS).then_some(self.native));
         match from.and_then(|from| Pair::new(from, self.settings.read)) {
             Some(pair) => self.translate(pair, text, false),
             None => Request::Skip,
@@ -235,7 +232,7 @@ impl Translation {
 
     pub fn pump(&mut self) {
         if !self.jobs.is_empty() && self.worker.is_none() {
-            self.worker = Worker::spawn(self.models_dir());
+            self.worker = Some(Worker::spawn(self.models_dir()));
         }
         if let Some(worker) = self.worker.as_ref() {
             for job in self.jobs.drain(..) {

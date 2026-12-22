@@ -31,6 +31,10 @@ pub fn language(text: &str) -> Option<Language> {
     Language::detected(info.lang())
 }
 
+pub fn has_words(text: &str, letters: usize) -> bool {
+    text.chars().filter(|c| c.is_alphabetic()).count() >= letters
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,5 +50,12 @@ mod tests {
         assert_eq!(language("ok"), None);
         assert_eq!(language("lol xd"), None);
         assert_eq!(language("12345"), None);
+    }
+
+    #[test]
+    fn words_need_enough_letters() {
+        assert!(!has_words("xd", 3));
+        assert!(has_words("le llamais techno", 3));
+        assert!(!has_words("</3", 3));
     }
 }

@@ -1,4 +1,4 @@
-use std::time::{Duration, Instant};
+use platform::clock::{Duration, Instant};
 
 use proto::wire::{Reader, Writer};
 

@@ -3,6 +3,7 @@ use assets::fetch::Http;
 use assets::gamedata::Variables;
 use assets::image::Rgba;
 use crossbeam_channel::{Receiver, bounded};
+use platform::task;
 
 use super::localization::DEFAULT;
 use crate::content::{Bundle, load_fonts};
@@ -43,12 +44,9 @@ pub struct Loaded {
 
 pub fn start(http: Http, root: String) -> Receiver<Result<Loaded, String>> {
     let (tx, rx) = bounded(1);
-    std::thread::Builder::new()
-        .name("login-flow".into())
-        .spawn(move || {
-            let _ = tx.send(load(&http, &root));
-        })
-        .expect("spawn login flow");
+    task::spawn("login-flow", async move || {
+        let _ = tx.send(load(&http, &root).await);
+    });
     rx
 }
 
@@ -56,23 +54,23 @@ fn art() -> impl Iterator<Item = &'static Art> {
     [&LOGO, &TILE, &INPUT_FIELD].into_iter().chain(GREEN.iter())
 }
 
-fn load(http: &Http, root: &str) -> Result<Loaded, String> {
-    let fonts = load_fonts(http, root)?;
+async fn load(http: &Http, root: &str) -> Result<Loaded, String> {
+    let fonts = load_fonts(http, root).await?;
     let mut bundles: AHashMap<&str, Bundle> = AHashMap::new();
     for name in [LOADER_UI, AIR, LOCALIZATION, CONFIGURATION] {
-        bundles.insert(name, Bundle::load(http, root, name)?);
+        bundles.insert(name, Bundle::load(http, root, name).await?);
     }
     let mut images = Vec::new();
     for art in art() {
         let url = bundles[art.bundle].url(art.entry).ok_or_else(|| format!("{} missing from {}", art.entry, art.bundle))?;
-        let bytes = http.get(&url).map_err(|e| e.to_string())?;
+        let bytes = http.get(&url).await.map_err(|e| e.to_string())?;
         images.push((art.key, assets::image::decode_png_premultiplied(&bytes).map_err(|e| format!("{}: {e}", art.entry))?));
     }
     let localization = &bundles[LOCALIZATION];
     let mut localizations = AHashMap::new();
     for name in localization.files().keys().filter(|n| n.starts_with(DEFAULT)) {
-        localizations.insert(name.clone(), localization.text(http, name)?);
+        localizations.insert(name.clone(), localization.text(http, name).await?);
     }
-    let configuration = Variables::parse(&bundles[CONFIGURATION].text(http, COMMON_CONFIGURATION)?);
+    let configuration = Variables::parse(&bundles[CONFIGURATION].text(http, COMMON_CONFIGURATION).await?);
     Ok(Loaded { fonts, images, localizations, configuration })
 }

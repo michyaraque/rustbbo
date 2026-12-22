@@ -1,5 +1,6 @@
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
+use platform::storage;
 use proto::crypto::{OsRandom, Random, hex_encode};
 
 const FILE: &str = "identity";
@@ -10,10 +11,6 @@ pub struct Identity {
     pub fingerprint: String,
 }
 
-fn path(dir: Option<&Path>) -> Option<PathBuf> {
-    dir.map(|d| d.join(FILE))
-}
-
 fn parse(text: &str) -> Option<Identity> {
     let mut lines = text.lines();
     let (machine_id, fingerprint) = (lines.next()?, lines.next()?);
@@ -21,13 +18,13 @@ fn parse(text: &str) -> Option<Identity> {
 }
 
 fn store(dir: Option<&Path>, identity: &Identity) {
-    if let Some(p) = path(dir) {
-        let _ = std::fs::write(p, format!("{}\n{}\n", identity.machine_id, identity.fingerprint));
+    if let Err(e) = storage::write(dir, FILE, &format!("{}\n{}\n", identity.machine_id, identity.fingerprint)) {
+        log::warn!("identity not saved: {e}");
     }
 }
 
 pub fn load(dir: Option<&Path>) -> Identity {
-    if let Some(identity) = path(dir).and_then(|p| std::fs::read_to_string(p).ok()).as_deref().and_then(parse) {
+    if let Some(identity) = storage::read(dir, FILE).as_deref().and_then(parse) {
         return identity;
     }
     let mut raw = [0u8; 16];

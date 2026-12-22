@@ -256,8 +256,10 @@ pub struct PagesLayouts {
 }
 
 impl PagesLayouts {
-    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>, text: impl Fn(&str) -> Result<String, String>) -> Result<Self, String> {
-        Ok(Self { window: parse("habbopedia_xml")?, style_sheet: ui::html::StyleSheet::parse(&text("habbopedia_css")?) })
+    pub const STYLE_SHEET: &str = "habbopedia_css";
+
+    pub fn load(parse: impl Fn(&str) -> Result<Layout, String>, style_sheet: &str) -> Result<Self, String> {
+        Ok(Self { window: parse("habbopedia_xml")?, style_sheet: ui::html::StyleSheet::parse(style_sheet) })
     }
 }
 

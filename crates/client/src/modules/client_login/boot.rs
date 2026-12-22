@@ -3,6 +3,7 @@ use std::sync::Arc;
 use assets::fetch::Http;
 use assets::gamedata::Gamedata;
 use crossbeam_channel::{Receiver, bounded};
+use platform::task;
 use proto::protocol::Protocol;
 
 use super::hotel::origin;
@@ -31,23 +32,21 @@ pub struct Booting {
 pub fn start(http: Http, copy: String, client_assets: String, hotel: String, overrides: Vec<String>, views: Arc<Library>) -> Booting {
     let (tx, result) = bounded(1);
     let (step, progress) = crossbeam_channel::unbounded();
-    std::thread::Builder::new()
-        .name("boot".into())
-        .spawn(move || {
-            let report = |p: Progress| {
-                let _ = step.send(p);
-            };
-            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, &views, report));
-        })
-        .expect("spawn boot");
+    task::spawn("boot", async move || {
+        let report = |p: Progress| {
+            let _ = step.send(p);
+        };
+        let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, &views, report).await);
+    });
     Booting { result, progress }
 }
 
+const HOTEL: &str = "{hotel}";
 const URL_PREFIX: &str = "url.prefix";
 const LOCALIZATION_BUNDLE: &str = "localization-com";
 const EMBEDDED_LOCALIZATIONS: [&str; 2] = ["default_localizations", "development_localizations"];
 
-fn boot(
+async fn boot(
     http: &Http,
     copy: &str,
     client_assets: &str,
@@ -57,30 +56,30 @@ fn boot(
     report: impl Fn(Progress),
 ) -> Result<Booted, String> {
     report(Progress::Step(STEPS[0]));
-    report(Progress::Fonts(load_fonts(http, client_assets)?));
+    report(Progress::Fonts(load_fonts(http, client_assets).await?));
     report(Progress::Step(STEPS[1]));
     let protocol = Protocol::built_in();
-    let site = if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').to_string() };
-    let mut gamedata = Gamedata::load(http, &site).map_err(|e| e.to_string())?;
+    let site = if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').replace(HOTEL, hotel) };
+    let mut gamedata = Gamedata::load(http, &site).await.map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
     gamedata.variables.extend(&overrides.join("\n"));
     if !gamedata.variables.boolean("furni.descriptions.enabled") {
         gamedata.furnidata.clear_descriptions();
     }
-    embedded_localizations(http, client_assets, &mut gamedata);
+    embedded_localizations(http, client_assets, &mut gamedata).await;
     report(Progress::Step(STEPS[2]));
-    let content = ClientContent::load(http, client_assets, &gamedata, views)?;
+    let content = ClientContent::load(http, client_assets, &gamedata, views).await?;
     log::info!("protocol {} and gamedata ready", protocol.hello.release);
     Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
 }
 
-fn embedded_localizations(http: &Http, client_assets: &str, gamedata: &mut Gamedata) {
-    let bundle = match Bundle::load(http, client_assets, LOCALIZATION_BUNDLE) {
+async fn embedded_localizations(http: &Http, client_assets: &str, gamedata: &mut Gamedata) {
+    let bundle = match Bundle::load(http, client_assets, LOCALIZATION_BUNDLE).await {
         Ok(b) => b,
         Err(e) => return log::warn!("embedded localizations unavailable: {e}"),
     };
     for name in EMBEDDED_LOCALIZATIONS {
-        match bundle.text(http, name) {
+        match bundle.text(http, name).await {
             Ok(text) => gamedata.texts.fill_missing(&text),
             Err(e) => log::warn!("{name} unavailable: {e}"),
         }

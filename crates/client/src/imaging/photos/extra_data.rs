@@ -1,6 +1,7 @@
 use std::sync::mpsc::{Receiver, Sender, channel};
 
 use assets::fetch::{Http, RequestError};
+use platform::task;
 use serde::Deserialize;
 
 use super::data::PhotoData;
@@ -48,11 +49,7 @@ fn parse_batch(body: &str) -> Vec<(String, Resolved)> {
     entries.into_iter().filter_map(resolve).collect()
 }
 
-fn run(work: impl FnOnce() + Send + 'static) {
-    if let Err(e) = std::thread::Builder::new().name("photo-data".into()).spawn(work) {
-        log::warn!("photo data: {e}");
-    }
-}
+const TASK: &str = "photo-data";
 
 impl ThumbnailNames {
     pub fn request(&mut self, id: &str) {
@@ -63,8 +60,8 @@ impl ThumbnailNames {
 
     pub fn request_single(&self, http: &Http, service: &str, id: &str) {
         let (http, url, id, sender) = (http.clone(), format!("{service}{id}"), id.to_string(), self.sender.clone());
-        run(move || {
-            let named = http.read_text(&url).ok().and_then(|body| Some(PhotoData::parse(&body)?.image_name()?.to_string()));
+        task::spawn(TASK, async move || {
+            let named = http.read_text(&url).await.ok().and_then(|body| Some(PhotoData::parse(&body)?.image_name()?.to_string()));
             if let Some(name) = named {
                 sender.send((id, Resolved::Named(name))).ok();
             }
@@ -78,8 +75,8 @@ impl ThumbnailNames {
         self.next_batch_ms = now_ms + BATCH_INTERVAL_MS;
         let ids: Vec<String> = self.queue.drain(..self.queue.len().min(BATCH_SIZE)).collect();
         let (http, url, sender) = (http.clone(), service.to_string(), self.sender.clone());
-        run(move || {
-            let answer = http.post_json(&url, &serde_json::json!(ids).to_string());
+        task::spawn(TASK, async move || {
+            let answer = http.post_json(&url, &serde_json::json!(ids).to_string()).await;
             for entry in answer.as_deref().map(parse_batch).unwrap_or_default() {
                 sender.send(entry).ok();
             }
@@ -97,8 +94,8 @@ impl ExtraDataRequest {
     pub fn start(http: &Http, service: &str, id: &str) -> Self {
         let (sender, receiver) = channel();
         let (http, url) = (http.clone(), format!("{service}{id}"));
-        run(move || {
-            sender.send(http.read_text(&url)).ok();
+        task::spawn(TASK, async move || {
+            sender.send(http.read_text(&url).await).ok();
         });
         Self(receiver)
     }

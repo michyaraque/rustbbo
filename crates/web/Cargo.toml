@@ -1,0 +1,17 @@
+[package]
+name = "web"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+doctest = false
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+client = { path = "../client" }
+console_error_panic_hook = "0.1.7"
+log = "0.4.35"
+wasm-bindgen = "0.2.130"
+web-sys = { version = "0.3.107", features = ["console"] }

@@ -1,0 +1,419 @@
+use std::sync::Arc;
+use std::sync::mpsc::{Receiver, channel};
+use std::time::Duration;
+
+use platform::clipboard::Clipboard;
+use platform::clock::Instant;
+use platform::notice::{Failure, failed};
+use render::Renderer;
+use ui::edit::Modifiers as EditModifiers;
+use ui::window::Pointer;
+use winit::application::ApplicationHandler;
+use winit::event::{ElementState, KeyEvent, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow};
+use winit::window::{CursorIcon, Window, WindowId};
+
+use super::gpu::{Gpu, TICK, present_mode};
+use super::keys::{bound_key, edit_key, key_code};
+use super::{Pacing, host, window_title};
+use crate::engine::Engine;
+use crate::engine::input::PointerInput;
+use crate::engine::keybinds;
+use crate::engine::options::BackgroundRate;
+use crate::engine::pace::Pace;
+use crate::host::{Event, Exit, Modifiers, Phase, Settings};
+use crate::modules;
+
+const EARLY: Duration = Duration::from_millis(1);
+
+pub fn relaunch(engine: &mut Engine, settings: &Settings) {
+    let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
+    let screen = engine.state.screen;
+    let options = engine.state.options.clone();
+    let adapter = std::mem::take(&mut engine.state.stats.adapter);
+    engine.shutdown();
+    let mut next = Engine::new(settings, modules::register);
+    next.state.screen.native_zoom = screen.native_zoom;
+    next.state.screen.focused = screen.focused;
+    next.state.screen.monitor = screen.monitor;
+    next.state.screen.refresh_hz = screen.refresh_hz;
+    next.state.options = options;
+    next.state.stats.adapter = adapter;
+    next.start();
+    *engine = next;
+}
+
+fn monitor_size(window: &Window) -> Option<(u32, u32)> {
+    window.current_monitor().map(|m| m.size()).filter(|s| s.width > 0 && s.height > 0).map(|s| (s.width, s.height))
+}
+
+fn native_zoom(scale_factor: f64) -> u32 {
+    (scale_factor.floor() as u32).max(1)
+}
+
+enum Shown {
+    Presented,
+    Unchanged,
+    Retry,
+    Occluded,
+}
+
+pub struct App {
+    engine: Engine,
+    settings: Settings,
+    title: (Option<String>, Option<String>),
+    gpu: Option<Gpu>,
+    opening: Option<Receiver<Result<Gpu, String>>>,
+    clipboard: Clipboard,
+    fullscreen: host::FullscreenSwitch,
+    last: Instant,
+    due: Instant,
+    cursor: (f32, f32),
+    pointer: PointerInput,
+    ctrl: bool,
+    shortcut: bool,
+    cursor_icon: CursorIcon,
+    minimized: bool,
+    occluded: bool,
+}
+
+impl App {
+    pub fn new(engine: Engine, settings: Settings) -> Self {
+        Self {
+            engine,
+            settings,
+            title: (None, None),
+            gpu: None,
+            opening: None,
+            clipboard: Clipboard::default(),
+            fullscreen: host::FullscreenSwitch::new(),
+            last: Instant::now(),
+            due: Instant::now(),
+            cursor: (0.0, 0.0),
+            pointer: PointerInput::default(),
+            ctrl: false,
+            shortcut: false,
+            cursor_icon: CursorIcon::Default,
+            minimized: false,
+            occluded: false,
+        }
+    }
+
+    fn adopt_gpu(&mut self) {
+        let Some(opened) = self.opening.as_ref().and_then(|opening| opening.try_recv().ok()) else { return };
+        self.opening = None;
+        let mut gpu = match opened {
+            Ok(gpu) => gpu,
+            Err(reason) => return failed(Failure::Graphics, &reason),
+        };
+        let size = gpu.window.inner_size();
+        if (size.width, size.height) != (gpu.config.width, gpu.config.height) {
+            gpu.resize(size.width, size.height);
+        }
+        let screen = &mut self.engine.state.screen;
+        screen.native_zoom = native_zoom(gpu.window.scale_factor());
+        screen.monitor = monitor_size(&gpu.window);
+        screen.refresh_hz = host::refresh_rate(&gpu.window);
+        self.engine.state.stats.adapter = gpu.adapter.clone();
+        gpu.window.set_window_icon(host::app_icon());
+        gpu.window.request_redraw();
+        self.gpu = Some(gpu);
+    }
+
+    fn paste(&mut self) {
+        if let Some(pasted) = self.clipboard.take() {
+            self.engine.state.type_text(&pasted);
+        }
+    }
+
+    fn finish(&mut self, event_loop: &ActiveEventLoop) -> bool {
+        if let Some(copied) = self.engine.state.clipboard.take() {
+            self.clipboard.write(copied);
+        }
+        self.paste();
+        match self.engine.state.exit.take() {
+            None => false,
+            Some(Exit::Quit) => {
+                self.engine.shutdown();
+                host::quit(event_loop);
+                true
+            }
+            Some(Exit::Login) => {
+                self.relogin();
+                false
+            }
+        }
+    }
+
+    fn relogin(&mut self) {
+        relaunch(&mut self.engine, &self.settings);
+        if let Some(gpu) = self.gpu.as_mut() {
+            let mut renderer = Renderer::new(gpu.renderer.device.clone(), gpu.renderer.queue.clone(), gpu.config.format);
+            renderer.clear_color = gpu.renderer.clear_color;
+            gpu.renderer = renderer;
+        }
+        self.pointer = Default::default();
+        self.due = Instant::now();
+    }
+
+    fn tick(&mut self) -> f32 {
+        let Some(gpu) = self.gpu.as_mut() else { return 0.0 };
+        let now = Instant::now();
+        let dt = (now - self.last).as_secs_f32().min(0.25);
+        self.last = now;
+        let size = (gpu.config.width, gpu.config.height);
+        self.engine.tick(&mut gpu.renderer, size, dt);
+        dt
+    }
+
+    fn pace(&self, monitor: Duration) -> Pace {
+        let display = &self.engine.state.options.display;
+        let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
+        Pace::new(monitor, display, background)
+    }
+
+    fn next_frame(&self, shown: Shown, now: Instant) -> Instant {
+        let monitor = self.gpu.as_ref().map_or(TICK, |g| g.interval);
+        let pace = self.pace(monitor);
+        match shown {
+            Shown::Presented => pace.next(self.due, now),
+            Shown::Retry => now,
+            Shown::Unchanged => now + pace.idle,
+            Shown::Occluded => now + TICK,
+        }
+    }
+
+    fn background(&mut self) -> Shown {
+        self.tick();
+        Shown::Occluded
+    }
+
+    fn redraw(&mut self) -> Shown {
+        let dt = self.tick();
+        let Some(gpu) = self.gpu.as_mut() else { return Shown::Retry };
+        let size = (gpu.config.width, gpu.config.height);
+        self.engine.draw(&mut gpu.renderer, dt);
+        let icon = match self.engine.state.ui.pointer {
+            Pointer::Arrow => CursorIcon::Default,
+            Pointer::Hand => CursorIcon::Pointer,
+            Pointer::Text => CursorIcon::Text,
+        };
+        if icon != self.cursor_icon {
+            self.cursor_icon = icon;
+            gpu.window.set_cursor(icon);
+        }
+        let state = &self.engine.state;
+        let (hotel, name) = (state.net.hotel.as_deref(), state.me.as_ref().map(|m| m.name.as_str()));
+        if (hotel, name) != (self.title.0.as_deref(), self.title.1.as_deref()) {
+            gpu.window.set_title(&window_title(hotel, name));
+            self.title = (hotel.map(str::to_string), name.map(str::to_string));
+        }
+        let display = &mut self.engine.state.options.display;
+        self.fullscreen.follow(&gpu.window, &mut display.fullscreen);
+        if gpu.config.present_mode != present_mode(display.vsync) {
+            gpu.config.present_mode = present_mode(display.vsync);
+            gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+            gpu.renderer.invalidate();
+        }
+        let start = Instant::now();
+        let changed = gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list);
+        if !changed {
+            self.engine.state.stats.record(Phase::Render, start);
+            return Shown::Unchanged;
+        }
+        let render = start.elapsed();
+        let start = Instant::now();
+        let acquired = gpu.surface.get_current_texture();
+        self.engine.state.stats.record(Phase::Acquire, start);
+        let texture = match acquired {
+            wgpu::CurrentSurfaceTexture::Success(t) | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+                gpu.renderer.invalidate();
+                return Shown::Retry;
+            }
+            _ => {
+                gpu.renderer.invalidate();
+                return Shown::Occluded;
+            }
+        };
+        let view = texture.texture.create_view(&Default::default());
+        let now = Instant::now();
+        let start = now.checked_sub(render).unwrap_or(now);
+        gpu.renderer.draw(&view);
+        gpu.window.pre_present_notify();
+        gpu.renderer.queue.present(texture);
+        self.engine.state.stats.record(Phase::Render, start);
+        Shown::Presented
+    }
+}
+
+impl ApplicationHandler for App {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        self.adopt_gpu();
+        let Some(gpu) = self.gpu.as_ref() else {
+            return event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now() + TICK));
+        };
+        let hidden = self.minimized || self.occluded;
+        if host::PACING == Pacing::Display && !hidden {
+            gpu.window.request_redraw();
+            return event_loop.set_control_flow(ControlFlow::Wait);
+        }
+        let now = Instant::now();
+        if now >= self.due {
+            let shown = if hidden { self.background() } else { self.redraw() };
+            if self.finish(event_loop) {
+                return;
+            }
+            self.due = self.next_frame(shown, now);
+        }
+        event_loop.set_control_flow(if self.due > Instant::now() { ControlFlow::WaitUntil(self.due) } else { ControlFlow::Poll });
+    }
+
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.gpu.is_some() || self.opening.is_some() {
+            return;
+        }
+        let window = Arc::new(event_loop.create_window(host::window_attributes()).expect("create window"));
+        let display = self.engine.state.options.display;
+        let (sender, opening) = channel();
+        self.opening = Some(opening);
+        host::complete(async move {
+            let _ = sender.send(Gpu::open(window, display).await);
+        });
+        self.adopt_gpu();
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => {
+                self.engine.shutdown();
+                event_loop.exit();
+            }
+            WindowEvent::Occluded(occluded) => {
+                self.occluded = occluded;
+                if let Some(gpu) = self.gpu.as_mut().filter(|_| !occluded) {
+                    gpu.renderer.invalidate();
+                }
+            }
+            WindowEvent::Focused(focused) => self.engine.state.screen.focused = focused,
+            WindowEvent::Resized(size) => {
+                self.minimized = size.width == 0 || size.height == 0;
+                if let Some(gpu) = self.gpu.as_mut().filter(|_| !self.minimized) {
+                    gpu.resize(size.width, size.height);
+                    gpu.interval = host::refresh_interval(&gpu.window);
+                    self.engine.state.screen.monitor = monitor_size(&gpu.window);
+                    self.engine.state.screen.refresh_hz = host::refresh_rate(&gpu.window);
+                }
+            }
+            WindowEvent::Moved(_) => {
+                if let Some(gpu) = self.gpu.as_mut() {
+                    gpu.interval = host::refresh_interval(&gpu.window);
+                    self.engine.state.screen.monitor = monitor_size(&gpu.window);
+                    self.engine.state.screen.refresh_hz = host::refresh_rate(&gpu.window);
+                }
+            }
+            WindowEvent::RedrawRequested if self.minimized || self.occluded => {}
+            WindowEvent::RedrawRequested if host::PACING == Pacing::Display => {
+                let now = Instant::now();
+                if self.gpu.is_some() && now + EARLY >= self.due {
+                    let shown = self.redraw();
+                    if !self.finish(event_loop) {
+                        self.due = self.next_frame(shown, now);
+                    }
+                }
+            }
+            WindowEvent::RedrawRequested => {
+                if let Some(gpu) = self.gpu.as_mut() {
+                    gpu.renderer.invalidate();
+                }
+                self.redraw();
+                self.finish(event_loop);
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let steps = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y.signum() as i32,
+                    MouseScrollDelta::PixelDelta(p) => p.y.signum() as i32,
+                };
+                if steps != 0 {
+                    self.engine.emit(Event::Wheel { steps, x: self.cursor.0, y: self.cursor.1 });
+                }
+            }
+            WindowEvent::ModifiersChanged(m) => {
+                let state = m.state();
+                self.ctrl = state.control_key();
+                self.shortcut = if cfg!(target_os = "macos") { state.super_key() } else { state.control_key() && !state.alt_key() };
+                self.engine.state.modifiers = Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
+            }
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                self.engine.state.screen.native_zoom = native_zoom(scale_factor);
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
+                self.engine.state.ui.mouse = (p.0 as i32, p.1 as i32);
+                self.engine.emit(Event::Hover { x: p.0, y: p.1 });
+                if let Some((dx, dy)) = self.pointer.moved(p) {
+                    self.engine.emit(Event::Drag { dx, dy });
+                }
+                self.cursor = p;
+            }
+            WindowEvent::MouseInput { state, button, .. } => match (button, state) {
+                (MouseButton::Left, ElementState::Pressed) => {
+                    let (x, y) = self.cursor;
+                    self.engine.blur(x, y);
+                    self.engine.state.pointer_captured = false;
+                    let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
+                    self.pointer.press(self.cursor, !room);
+                    self.engine.emit(Event::Press { x, y });
+                }
+                (MouseButton::Left, ElementState::Released) => {
+                    let (x, y) = self.cursor;
+                    if self.pointer.release() {
+                        self.engine.emit(Event::Click { x, y });
+                        if self.pointer.double_click((x, y), Instant::now()) {
+                            self.engine.emit(Event::DoubleClick { x, y });
+                        }
+                    }
+                    self.engine.emit(Event::Release { x, y });
+                }
+                _ => {}
+            },
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Released, .. }, .. } => {
+                if let Some(code) = key_code(&logical_key) {
+                    self.engine.emit(Event::KeyUp { code });
+                }
+            }
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => {
+                if let Some(code) = key_code(&logical_key) {
+                    self.engine.emit(Event::KeyDown { code });
+                }
+                let mods = keybinds::Mods { ctrl: self.ctrl, alt: self.engine.state.modifiers.alt, shortcut: self.shortcut };
+                let key = bound_key(&logical_key);
+                if key.is_some_and(|key| self.engine.bind(key, mods)) {
+                    return;
+                }
+                match key.and_then(|key| self.engine.key(key, mods)) {
+                    Some(keybinds::Action::Paste) => {
+                        self.clipboard.request();
+                        self.paste();
+                    }
+                    Some(action) => self.engine.perform(action),
+                    None => match edit_key(&logical_key, self.shortcut) {
+                        Some(edit) => {
+                            let mods = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
+                            if let Some(copied) = self.engine.state.edit(edit, mods).clipboard {
+                                self.clipboard.write(copied);
+                            }
+                        }
+                        None => {
+                            if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
+                                self.engine.state.type_text(&t);
+                            }
+                        }
+                    },
+                }
+            }
+            _ => {}
+        }
+    }
+}

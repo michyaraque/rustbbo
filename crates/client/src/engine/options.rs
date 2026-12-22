@@ -2,6 +2,8 @@ use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use platform::storage;
+
 use super::keybinds::{Chord, Shortcut, Shortcuts};
 
 const FILE: &str = "options";
@@ -105,7 +107,9 @@ impl GraphicsApi {
     const ALL: [GraphicsApi; 5] = [Self::Automatic, Self::Vulkan, Self::Dx12, Self::Metal, Self::OpenGl];
 
     pub fn available() -> &'static [GraphicsApi] {
-        if cfg!(windows) {
+        if cfg!(target_family = "wasm") {
+            &[Self::Automatic, Self::OpenGl]
+        } else if cfg!(windows) {
             &[Self::Automatic, Self::Vulkan, Self::Dx12]
         } else if cfg!(target_os = "macos") {
             &[Self::Automatic]
@@ -130,6 +134,7 @@ impl GraphicsApi {
             Self::Vulkan => "Vulkan",
             Self::Dx12 => "DirectX 12",
             Self::Metal => "Metal",
+            Self::OpenGl if cfg!(target_family = "wasm") => "WebGL",
             Self::OpenGl => "OpenGL",
         }
     }
@@ -272,16 +277,14 @@ impl Options {
 
 #[derive(Debug, Default)]
 pub struct OptionsFile {
-    path: Option<PathBuf>,
+    dir: Option<PathBuf>,
     stored: Options,
 }
 
 impl OptionsFile {
     pub fn load(dir: Option<&Path>) -> (Self, Options) {
-        let path = dir.map(|dir| dir.join(FILE));
-        let text = path.as_ref().and_then(|path| std::fs::read_to_string(path).ok());
-        let options = text.map_or_else(Options::default, |text| Options::decode(&text));
-        (Self { path, stored: options.clone() }, options)
+        let options = storage::read(dir, FILE).map_or_else(Options::default, |text| Options::decode(&text));
+        (Self { dir: dir.map(Path::to_path_buf), stored: options.clone() }, options)
     }
 
     pub fn store(&mut self, options: &Options) {
@@ -289,9 +292,7 @@ impl OptionsFile {
             return;
         }
         self.stored.clone_from(options);
-        if let Some(path) = &self.path
-            && let Err(e) = std::fs::write(path, options.encode())
-        {
+        if let Err(e) = storage::write(self.dir.as_deref(), FILE, &options.encode()) {
             log::warn!("options not saved: {e}");
         }
     }

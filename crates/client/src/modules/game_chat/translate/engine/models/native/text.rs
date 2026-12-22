@@ -4,10 +4,6 @@ fn translatable(c: char) -> bool {
     c.is_alphanumeric() || c.is_whitespace() || c.is_ascii_punctuation() || KEPT_PUNCTUATION.contains(c)
 }
 
-pub fn has_words(text: &str, letters: usize) -> bool {
-    text.chars().filter(|c| c.is_alphabetic()).count() >= letters
-}
-
 const TAG_MAX: usize = 24;
 
 fn tag_len(text: &str) -> Option<usize> {
@@ -150,12 +146,5 @@ mod tests {
     #[test]
     fn runs_without_words_are_left_alone() {
         assert_eq!(translate_with("♡ :) ♡", |_| unreachable!()), "♡ :) ♡");
-    }
-
-    #[test]
-    fn words_need_enough_letters() {
-        assert!(!has_words("xd", 3));
-        assert!(has_words("le llamais techno", 3));
-        assert!(!has_words("</3", 3));
     }
 }

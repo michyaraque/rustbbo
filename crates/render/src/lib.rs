@@ -15,7 +15,7 @@ pub use atlas::{Region, TexRect};
 use bytemuck::{Pod, Zeroable};
 
 pub use atlas::premultiply;
-pub use capture::{CaptureScene, CaptureSurface};
+pub use capture::{CaptureScene, CaptureSurface, Pixels, Readback};
 use compose::Compositor;
 pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
 use filter::FilterTable;
@@ -692,7 +692,7 @@ pub fn headless() -> Option<Renderer> {
     Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
 }
 
-pub fn pollster_block<F: std::future::Future>(f: F) -> F::Output {
+fn pollster_block<F: std::future::Future>(f: F) -> F::Output {
     let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
     let mut f = std::pin::pin!(f);
     loop {

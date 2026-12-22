@@ -1,5 +1,6 @@
 use ahash::AHashMap;
 use assets::fetch::Http;
+use platform::task;
 
 use crate::content::Bundle;
 use crate::engine::text::FontFace;
@@ -111,9 +112,9 @@ const DEFAULT_BUBBLE: &str = "normal";
 const SKIN_LOADERS: usize = 8;
 
 impl ChatSkins {
-    pub fn load(http: &Http, root: &str) -> Result<Self, String> {
-        let bundle = Bundle::load(http, root, "free-flow-chat-com")?;
-        let xml = bundle.text(http, "chatstyles_xml")?;
+    pub async fn load(http: &Http, root: &str) -> Result<Self, String> {
+        let bundle = Bundle::load(http, root, "free-flow-chat-com").await?;
+        let xml = bundle.text(http, "chatstyles_xml").await?;
         let mut styles = AHashMap::new();
         let mut order = Vec::new();
         for tag in xml.split("<style ").skip(1) {
@@ -140,25 +141,11 @@ impl ChatSkins {
         assets.push(DEFAULT_BUBBLE);
         assets.sort_unstable();
         assets.dedup();
-        let per_thread = assets.len().div_ceil(SKIN_LOADERS).max(1);
-        let skins: AHashMap<Box<str>, BubbleSkin> = std::thread::scope(|scope| {
-            let workers: Vec<_> = assets
-                .chunks(per_thread)
-                .map(|chunk| {
-                    let bundle = &bundle;
-                    scope.spawn(move || {
-                        chunk
-                            .iter()
-                            .filter_map(|&asset| {
-                                let text = bundle.text(http, &format!("style_{asset}_regpoints")).ok()?;
-                                Some((Box::<str>::from(asset), BubbleSkin::parse(&text)))
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                })
-                .collect();
-            workers.into_iter().flat_map(|w| w.join().unwrap_or_default()).collect()
+        let parsed = task::gather(&assets, SKIN_LOADERS, async |&asset| {
+            let text = bundle.text(http, &format!("style_{asset}_regpoints")).await.ok()?;
+            Some((Box::<str>::from(asset), BubbleSkin::parse(&text)))
         });
+        let skins: AHashMap<Box<str>, BubbleSkin> = parsed.await.into_iter().flatten().collect();
         order.retain(|id| styles.get(id).is_some_and(|s| skins.contains_key(&s.asset)));
         Ok(Self { bundle, styles, order, skins })
     }

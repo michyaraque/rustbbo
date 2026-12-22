@@ -23,6 +23,7 @@ use ui::text::TextStyles;
 
 pub use crate::chat::skins::{BubbleSkin, ChatSkins, StyleFlags};
 use crate::engine::text::FontFace;
+use crate::content::layouts::PagesLayouts;
 use crate::content::help::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
 use crate::views::{Library, ViewLayouts};
 use serde::Deserialize;
@@ -73,22 +74,22 @@ pub struct Bundle {
 }
 
 impl Bundle {
-    pub fn load(http: &Http, root: &str, folder: &str) -> Result<Self, String> {
+    pub async fn load(http: &Http, root: &str, folder: &str) -> Result<Self, String> {
         let root = root.trim_end_matches('/');
         if root.starts_with("http") {
-            return Self::archive(http, &format!("{root}/{ARCHIVE_PREFIX}{folder}.hab"));
+            return Self::archive(http, &format!("{root}/{ARCHIVE_PREFIX}{folder}.hab")).await;
         }
         let base = format!("file://{root}/{folder}");
         let index: BundleIndex =
-            serde_json::from_str(&http.get_text(&format!("{base}/bundle.json")).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+            serde_json::from_str(&http.get_text(&format!("{base}/bundle.json")).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let mut files: AHashMap<Box<str>, Box<str>> =
             index.entries.into_iter().map(|e| (e.name.into_boxed_str(), e.file.into_boxed_str())).collect();
         alias(&mut files, index.meta.aliases.into_iter().filter(|a| a.params.is_empty()).map(|a| (a.name, a.target)));
         Ok(Self { base, files })
     }
 
-    fn archive(http: &Http, url: &str) -> Result<Self, String> {
-        let archive = assets::hab::HabArchive::parse(http.get(url).map_err(|e| e.to_string())?).map_err(|e| format!("{url}: {e}"))?;
+    async fn archive(http: &Http, url: &str) -> Result<Self, String> {
+        let archive = assets::hab::HabArchive::parse(http.get(url).await.map_err(|e| e.to_string())?).map_err(|e| format!("{url}: {e}"))?;
         let mut files: AHashMap<Box<str>, Box<str>> =
             archive.entries.iter().map(|e| (e.name.clone().into_boxed_str(), e.name.clone().into_boxed_str())).collect();
         alias(&mut files, archive.aliases.iter().filter(|a| a.is_rename()).map(|a| (a.name.clone(), a.target.clone())));
@@ -108,9 +109,9 @@ impl Bundle {
         self.files.get(name).map(|f| format!("{}/{f}", self.base))
     }
 
-    pub fn text(&self, http: &Http, name: &str) -> Result<String, String> {
+    pub async fn text(&self, http: &Http, name: &str) -> Result<String, String> {
         let url = self.url(name).ok_or_else(|| format!("{name} missing from bundle"))?;
-        http.get_text(&url).map_err(|e| e.to_string())
+        http.get_text(&url).await.map_err(|e| e.to_string())
     }
 }
 
@@ -146,32 +147,34 @@ impl AvatarContent {
 const ACTION_OFFSETS: [&str; 2] = ["lay", "swim"];
 
 impl AvatarContent {
-    pub fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
+    pub async fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
         let figure_url = gamedata.figure_data_url().ok_or("gamedata has no figurepartlist_json")?;
-        let figure = FigureData::parse_json(&http.get_text(figure_url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let figure = FigureData::parse_json(&http.get_text(figure_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let map_url = gamedata.figure_map_url().ok_or("no figure map url")?;
-        let mut map = FigureMap::parse(&http.get_text(&map_url).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-        let lib = Bundle::load(http, root, "avatar-render-lib")?;
-        let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation")?).map_err(|e| e.to_string())?;
-        let geometry = AvatarGeometry::parse(&lib.text(http, "HabboAvatarGeometry")?).map_err(|e| e.to_string())?;
+        let mut map = FigureMap::parse(&http.get_text(&map_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        let lib = Bundle::load(http, root, "avatar-render-lib").await?;
+        let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation").await?).map_err(|e| e.to_string())?;
+        let geometry = AvatarGeometry::parse(&lib.text(http, "HabboAvatarGeometry").await?).map_err(|e| e.to_string())?;
         let actions_url = gamedata.avatar_actions_url().ok_or("no avatar actions url")?;
-        let actions_xml = http.get_text(&actions_url).map_err(|e| e.to_string())?;
-        let mut actions = Actions::parse(&actions_xml, &lib.text(http, "HabboAvatarPartSets")?).map_err(|e| e.to_string())?;
+        let actions_xml = http.get_text(&actions_url).await.map_err(|e| e.to_string())?;
+        let mut actions = Actions::parse(&actions_xml, &lib.text(http, "HabboAvatarPartSets").await?).map_err(|e| e.to_string())?;
         for state in ACTION_OFFSETS {
-            let xml = lib.text(http, &format!("action_offset_{state}"))?;
+            let xml = lib.text(http, &format!("action_offset_{state}")).await?;
             actions.add_offsets(state, &xml).map_err(|e| e.to_string())?;
         }
-        let effect_map = match gamedata.effect_map_url().map(|u| http.get_text(&u)) {
-            Some(Ok(xml)) => EffectMap::parse(&xml, &mut map).map_err(|e| e.to_string())?,
-            Some(Err(e)) => {
-                log::warn!("effect map: {e}");
-                EffectMap::default()
-            }
+        let effect_map = match gamedata.effect_map_url() {
+            Some(url) => match http.get_text(&url).await {
+                Ok(xml) => EffectMap::parse(&xml, &mut map).map_err(|e| e.to_string())?,
+                Err(e) => {
+                    log::warn!("effect map: {e}");
+                    EffectMap::default()
+                }
+            },
             None => EffectMap::default(),
         };
         let mut effects = Effects::default();
         for n in 1..=4 {
-            let json = Include::json(http, root, &format!("Dance{n}"))?;
+            let json = Include::json(http, root, &format!("Dance{n}")).await?;
             if let Some(dance) = EffectAnimation::parse(&json).map_err(|e| e.to_string())? {
                 effects.register(dance);
             }
@@ -417,7 +420,7 @@ pub struct UiContent {
     pub help: HelpLayouts,
     pub avatar_editor: crate::content::layouts::AvatarEditorLayouts,
     pub habbicons: crate::content::layouts::HabbiconLayouts,
-    pub pages: crate::content::layouts::PagesLayouts,
+    pub pages: PagesLayouts,
     pub floor_plan: crate::content::layouts::FloorPlanLayouts,
     pub badge_leaderboard: Layout,
     pub name_change: crate::content::layouts::NameChangeLayouts,
@@ -436,27 +439,27 @@ pub struct UiContent {
 }
 
 impl UiContent {
-    pub fn load(http: &Http, root: &str, variables: &Variables, source: &impl LayoutSource) -> Result<Self, String> {
+    pub async fn load(http: &Http, root: &str, variables: &Variables, source: &impl LayoutSource) -> Result<Self, String> {
         let mut bundles = vec![
-            Bundle::load(http, root, "window-manager-com")?,
-            Bundle::load(http, root, "room-ui-com")?,
-            Bundle::load(http, root, "toolbar-com")?,
-            Bundle::load(http, root, "friend-bar-com")?,
-            Bundle::load(http, root, "navigator-com")?,
-            Bundle::load(http, root, "new-navigator")?,
-            Bundle::load(http, root, "inventory-com")?,
-            Bundle::load(http, root, "catalog-com")?,
-            Bundle::load(http, root, "quest-engine-com")?,
-            Bundle::load(http, root, GROUPS_BUNDLE)?,
-            Bundle::load(http, root, "user-defined-room-events-com")?,
-            Bundle::load(http, root, "friend-list-com")?,
-            Bundle::load(http, root, "messenger-com")?,
-            Bundle::load(http, root, NOTIFICATIONS_BUNDLE)?,
-            Bundle::load(http, root, HELP_BUNDLE)?,
-            Bundle::load(http, root, crate::content::layouts::AVATAR_EDITOR_BUNDLE)?,
+            Bundle::load(http, root, "window-manager-com").await?,
+            Bundle::load(http, root, "room-ui-com").await?,
+            Bundle::load(http, root, "toolbar-com").await?,
+            Bundle::load(http, root, "friend-bar-com").await?,
+            Bundle::load(http, root, "navigator-com").await?,
+            Bundle::load(http, root, "new-navigator").await?,
+            Bundle::load(http, root, "inventory-com").await?,
+            Bundle::load(http, root, "catalog-com").await?,
+            Bundle::load(http, root, "quest-engine-com").await?,
+            Bundle::load(http, root, GROUPS_BUNDLE).await?,
+            Bundle::load(http, root, "user-defined-room-events-com").await?,
+            Bundle::load(http, root, "friend-list-com").await?,
+            Bundle::load(http, root, "messenger-com").await?,
+            Bundle::load(http, root, NOTIFICATIONS_BUNDLE).await?,
+            Bundle::load(http, root, HELP_BUNDLE).await?,
+            Bundle::load(http, root, crate::content::layouts::AVATAR_EDITOR_BUNDLE).await?,
         ];
         let Skinning { descriptions, templates, skins } = source.skinning(&bundles[0])?;
-        let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css")?) };
+        let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css").await?) };
         let parse = |bundle: usize, name: &str| source.layout(&bundles[bundle], name, &theme.descriptions, &templates);
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
@@ -622,13 +625,14 @@ impl UiContent {
         let offers = crate::content::layouts::OfferLayouts::load(|name| parse(7, name))?;
         let notices = bundles.iter().position(|b| b.url("layout_notification_xml").is_some()).unwrap_or_default();
         let help = bundles.iter().position(|b| b.url("topics_flow_help_xml").is_some()).unwrap_or_default();
-        let config = bundles[notices].text(http, "habbo_notifications_config_xml")?;
+        let config = bundles[notices].text(http, "habbo_notifications_config_xml").await?;
         let notifications = NotificationLayouts::load(&|name| parse(notices, name), config)?;
         let help = HelpLayouts::load(&|name| parse(help, name))?;
         let editor = bundles.iter().position(|b| b.url("AvatarEditorContent").is_some()).unwrap_or_default();
         let avatar_editor = crate::content::layouts::AvatarEditorLayouts::load(|name| parse(editor, name))?;
         let habbicons = crate::content::layouts::HabbiconLayouts::load(|name| parse(1, name), |name| parse(12, name), |name| parse(7, name))?;
-        let pages = crate::content::layouts::PagesLayouts::load(|name| parse(0, name), |name| bundles[0].text(http, name))?;
+        let page_style = bundles[0].text(http, PagesLayouts::STYLE_SHEET).await?;
+        let pages = PagesLayouts::load(|name| parse(0, name), &page_style)?;
         let floor_plan = crate::content::layouts::FloorPlanLayouts::load(|name| parse(0, name))?;
         let leaderboard = bundles.iter().position(|b| b.url("badge_leaderboard_view").is_some()).unwrap_or(groups_bundle);
         let badge_leaderboard = parse(leaderboard, "badge_leaderboard_view")?;
@@ -650,7 +654,7 @@ impl UiContent {
         let gifts = crate::content::layouts::GiftLayouts::load(|name| parse(1, name))?;
         let mystery_box = crate::content::layouts::MysteryBoxLayouts::load(|name| parse(1, name))?;
         let crackable_view = parse(1, "crackable_furni_view")?;
-        bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY)?);
+        bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY).await?);
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
         let questing_library = variables.get(QUESTING_LIBRARY).unwrap_or_default();
         Ok(Self {
@@ -776,31 +780,32 @@ const ARCHIVE_ROOT: &str = "/generated";
 const INCLUDE_ROOT: &str = "/local_include";
 const LOCAL_INCLUDE_ROOT: &str = "/include";
 
-fn include_bundle(http: &Http, root: &str, name: &str) -> Result<Bundle, String> {
+async fn include_bundle(http: &Http, root: &str, name: &str) -> Result<Bundle, String> {
     let root = root.trim_end_matches('/');
     match root.strip_suffix(ARCHIVE_ROOT) {
-        Some(release) if root.starts_with("http") => Bundle::archive(http, &format!("{release}{INCLUDE_ROOT}/{name}.hab")),
-        _ => Bundle::load(http, &format!("{}{LOCAL_INCLUDE_ROOT}", root.trim_end_matches("/assets")), name),
+        Some(release) if root.starts_with("http") => Bundle::archive(http, &format!("{release}{INCLUDE_ROOT}/{name}.hab")).await,
+        _ => Bundle::load(http, &format!("{}{LOCAL_INCLUDE_ROOT}", root.trim_end_matches("/assets")), name).await,
     }
 }
 
-fn bundle_bytes(http: &Http, bundle: &Bundle, entry: &str) -> Result<bytes::Bytes, String> {
-    bundle.url(entry).ok_or(format!("{entry} missing")).and_then(|u| http.get(&u).map_err(|e| e.to_string()))
+async fn bundle_bytes(http: &Http, bundle: &Bundle, entry: &str) -> Result<bytes::Bytes, String> {
+    let url = bundle.url(entry).ok_or(format!("{entry} missing"))?;
+    http.get(&url).await.map_err(|e| e.to_string())
 }
 
 impl Include {
-    pub fn load(http: &Http, root: &str, name: &'static str) -> Result<Self, String> {
-        let bundle = include_bundle(http, root, name)?;
+    pub async fn load(http: &Http, root: &str, name: &'static str) -> Result<Self, String> {
+        let bundle = include_bundle(http, root, name).await?;
         Ok(Self {
             name,
-            json: bundle_bytes(http, &bundle, &format!("{name}.json"))?,
-            png: bundle_bytes(http, &bundle, &format!("{name}.png"))?,
+            json: bundle_bytes(http, &bundle, &format!("{name}.json")).await?,
+            png: bundle_bytes(http, &bundle, &format!("{name}.png")).await?,
         })
     }
 
-    pub fn json(http: &Http, root: &str, name: &str) -> Result<String, String> {
-        let bundle = include_bundle(http, root, name)?;
-        String::from_utf8(bundle_bytes(http, &bundle, &format!("{name}.json"))?.to_vec()).map_err(|e| e.to_string())
+    pub async fn json(http: &Http, root: &str, name: &str) -> Result<String, String> {
+        let bundle = include_bundle(http, root, name).await?;
+        String::from_utf8(bundle_bytes(http, &bundle, &format!("{name}.json")).await?.to_vec()).map_err(|e| e.to_string())
     }
 }
 
@@ -815,47 +820,58 @@ pub struct ClientContent {
     pub products: Products,
 }
 
+const INCLUDES: [&str; 2] = ["TileCursor", "SelectionArrow"];
+
 impl ClientContent {
-    pub fn load(http: &Http, root: &str, gamedata: &Gamedata, views: &Library) -> Result<Self, String> {
-        let room = Bundle::load(http, root, "room-content")?;
-        let materials = RoomMaterials::parse(&room.text(http, "room_visualization")?).map_err(|e| e.to_string())?;
-        let avatar = AvatarContent::load(http, root, gamedata)?;
-        let chat = ChatSkins::load(http, root)?;
+    pub async fn load(http: &Http, root: &str, gamedata: &Gamedata, views: &Library) -> Result<Self, String> {
+        let room = Bundle::load(http, root, "room-content").await?;
+        let materials = RoomMaterials::parse(&room.text(http, "room_visualization").await?).map_err(|e| e.to_string())?;
+        let avatar = AvatarContent::load(http, root, gamedata).await?;
+        let chat = ChatSkins::load(http, root).await?;
         let ui = UiContent::load(
             http,
             root,
             &gamedata.variables,
             &ViewLayouts { library: views, shared: crate::views::components(), texts: &gamedata.texts },
-        )?;
-        let includes = ["TileCursor", "SelectionArrow"]
-            .into_iter()
-            .filter_map(|n| Include::load(http, root, n).map_err(|e| log::warn!("{n}: {e}")).ok())
-            .collect();
-        let sound = Bundle::load(http, root, crate::modules::game_sound::generic::BUNDLE)?;
-        let products = load_products(http, gamedata);
+        )
+        .await?;
+        let mut includes = Vec::with_capacity(INCLUDES.len());
+        for name in INCLUDES {
+            match Include::load(http, root, name).await {
+                Ok(include) => includes.push(include),
+                Err(e) => log::warn!("{name}: {e}"),
+            }
+        }
+        let sound = Bundle::load(http, root, crate::modules::game_sound::generic::BUNDLE).await?;
+        let products = load_products(http, gamedata).await;
         Ok(Self { room, materials, avatar, chat, ui, includes, sound, products })
     }
 }
 
 const PRODUCT_DATA: &str = "productdata";
 
-fn load_products(http: &Http, gamedata: &Gamedata) -> Products {
+async fn load_products(http: &Http, gamedata: &Gamedata) -> Products {
     let Some(url) = gamedata.resources.get(PRODUCT_DATA) else { return Products::default() };
-    let parsed = http.get(url).map_err(|e| e.to_string()).and_then(|json| Products::parse(&json).map_err(|e| e.to_string()));
+    let parsed = http.get(url).await.map_err(|e| e.to_string()).and_then(|json| Products::parse(&json).map_err(|e| e.to_string()));
     parsed.unwrap_or_else(|e| {
         log::warn!("product data: {e}");
         Products::default()
     })
 }
 
-pub fn load_fonts(http: &Http, root: &str) -> Result<Vec<(FontFace, text::Font)>, String> {
-    let bundle = Bundle::load(http, root, "window-manager-com")?;
-    Ok(FontFace::ALL
-        .iter()
-        .filter_map(|&face| {
-            let bytes = bundle.url(face.asset()).ok_or("missing".to_string()).and_then(|u| http.get(&u).map_err(|e| e.to_string()));
-            let font = bytes.and_then(|b| text::Font::parse(&b).map_err(|e| e.to_string()));
-            font.map(|f| (face, f)).map_err(|e| log::warn!("font {}: {e}", face.asset())).ok()
-        })
-        .collect())
+pub async fn load_fonts(http: &Http, root: &str) -> Result<Vec<(FontFace, text::Font)>, String> {
+    let bundle = Bundle::load(http, root, "window-manager-com").await?;
+    let mut fonts = Vec::with_capacity(FontFace::ALL.len());
+    for face in FontFace::ALL {
+        match load_font(http, &bundle, face).await {
+            Ok(font) => fonts.push((face, font)),
+            Err(e) => log::warn!("font {}: {e}", face.asset()),
+        }
+    }
+    Ok(fonts)
+}
+
+async fn load_font(http: &Http, bundle: &Bundle, face: FontFace) -> Result<text::Font, String> {
+    let bytes = bundle_bytes(http, bundle, face.asset()).await?;
+    text::Font::parse(&bytes).map_err(|e| e.to_string())
 }

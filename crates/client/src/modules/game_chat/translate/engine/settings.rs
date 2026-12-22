@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use platform::storage;
+
 use super::language::Language;
 
 const FILE: &str = "translation";
@@ -48,12 +50,12 @@ impl Settings {
     }
 
     pub fn load(dir: Option<&Path>, defaults: Settings) -> Settings {
-        dir.and_then(|d| std::fs::read_to_string(d.join(FILE)).ok()).map_or(defaults, |t| Settings::decode(&t, defaults))
+        storage::read(dir, FILE).map_or(defaults, |t| Settings::decode(&t, defaults))
     }
 
     pub fn store(&self, dir: Option<&Path>) {
-        if let Some(dir) = dir {
-            let _ = std::fs::write(dir.join(FILE), self.encode());
+        if let Err(e) = storage::write(dir, FILE, &self.encode()) {
+            log::warn!("translation settings not saved: {e}");
         }
     }
 }

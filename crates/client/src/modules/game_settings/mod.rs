@@ -142,7 +142,7 @@ impl Settings {
         view.turn(page, texts(ctx.state));
         self.seen = None;
         match page {
-            Page::Sound => self.devices = sound::output::device_names(),
+            Page::Sound => self.devices = sound::device::names(),
             Page::Account => {
                 self.account.status = None;
                 ctx.post(&GetLinkedAccounts);

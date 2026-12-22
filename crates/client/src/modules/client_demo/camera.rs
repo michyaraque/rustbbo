@@ -1,7 +1,5 @@
-use std::io::{BufRead, BufReader, Read, Write};
-use std::net::{TcpListener, TcpStream};
-
 use assets::gamedata::Furnidata;
+use platform::local::{self, Method, Response};
 use proto::messages::{CameraPublishStatus, CompetitionStatus, InitCamera, ThumbnailStatus, inflate_picture};
 use proto::wire::Reader;
 
@@ -128,65 +126,31 @@ fn image(name: &str, size: u32) -> Vec<u8> {
     out
 }
 
-fn photo_answer(method: &str, path: &str, body: &str) -> Option<(&'static str, Vec<u8>)> {
+fn photo_answer(method: Method, path: &str, body: &str) -> Option<Response> {
     if let Some(name) = path.split_once(PHOTOS).map(|(_, name)| name) {
         let size = if name.ends_with(SMALL_SUFFIX) { SMALL_SIZE } else { PHOTO_SIZE };
-        return Some(("image/png", image(name.trim_end_matches(SMALL_SUFFIX).trim_end_matches(".png"), size)));
+        return Some(Response::ok("image/png", image(name.trim_end_matches(SMALL_SUFFIX).trim_end_matches(".png"), size)));
     }
     let id = path.split_once(PHOTO_DATA)?.1;
-    let answer = if method == "POST" {
-        let ids: Vec<String> = serde_json::from_str(body).ok()?;
-        let entry = |id: String| match id.as_str() {
-            REJECTED_ID => serde_json::json!({ "id": id, "status": "REJECTED" }),
-            _ => serde_json::json!({ "id": id, "url": format!("{id}.png") }),
-        };
-        ids.into_iter().map(entry).collect::<Vec<_>>().into()
-    } else {
-        (id != REJECTED_ID).then(|| {
+    let answer = match method {
+        Method::Post => {
+            let ids: Vec<String> = serde_json::from_str(body).ok()?;
+            let entry = |id: String| match id.as_str() {
+                REJECTED_ID => serde_json::json!({ "id": id, "status": "REJECTED" }),
+                _ => serde_json::json!({ "id": id, "url": format!("{id}.png") }),
+            };
+            ids.into_iter().map(entry).collect::<Vec<_>>().into()
+        }
+        Method::Get => (id != REJECTED_ID).then(|| {
             serde_json::json!({ "w": id, "creator_name": "Ruth", "creator_id": 3, "unique_id": id, "time": TAKEN_MS, "caption": "Sunset" })
-        })?
+        })?,
     };
-    Some(("application/json", answer.to_string().into_bytes()))
-}
-
-fn respond(mut stream: TcpStream) -> std::io::Result<()> {
-    let mut reader = BufReader::new(stream.try_clone()?);
-    let (mut request, mut length) = (String::new(), 0);
-    reader.read_line(&mut request)?;
-    loop {
-        let mut header = String::new();
-        if reader.read_line(&mut header)? <= 2 {
-            break;
-        }
-        if let Some((name, value)) = header.split_once(':').filter(|(name, _)| name.eq_ignore_ascii_case("content-length")) {
-            log::trace!("demo photos: {name}{value}");
-            length = value.trim().parse().unwrap_or(0);
-        }
-    }
-    let mut body = vec![0; length];
-    reader.read_exact(&mut body)?;
-    let mut words = request.split_whitespace();
-    let (method, path) = (words.next().unwrap_or_default(), words.next().unwrap_or_default());
-    match photo_answer(method, path, &String::from_utf8_lossy(&body)) {
-        Some((kind, answer)) => {
-            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", answer.len())?;
-            stream.write_all(&answer)
-        }
-        None => stream.write_all(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"),
-    }
+    Some(Response::ok("application/json", answer.to_string().into_bytes()))
 }
 
 pub fn serve() -> std::io::Result<Vec<String>> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
-    let root = format!("http://{}", listener.local_addr()?);
-    std::thread::Builder::new().name("demo-photos".into()).spawn(move || {
-        for stream in listener.incoming().flatten() {
-            std::thread::spawn(move || {
-                if let Err(e) = respond(stream) {
-                    log::debug!("demo photos: {e}");
-                }
-            });
-        }
+    let root = local::serve("demo-photos", async |request| {
+        photo_answer(request.method, &request.path, &request.body).unwrap_or_else(|| Response::refused(403))
     })?;
     Ok(vec![format!("stories.image_url_base={root}{PHOTOS}"), format!("extra_data_service_url={root}{PHOTO_DATA}")])
 }
@@ -197,12 +161,12 @@ mod tests {
 
     #[test]
     fn the_photo_service_answers_pictures_batches_and_rejections() {
-        let (kind, small) = photo_answer("GET", "/photos/beach-0_small.png", "").unwrap();
-        let decoded = assets::image::decode_png(&small).unwrap();
-        assert_eq!((kind, decoded.width), ("image/png", SMALL_SIZE));
-        let (_, batch) = photo_answer("POST", PHOTO_DATA, r#"["sunset-1","hidden-2"]"#).unwrap();
-        let batch = String::from_utf8(batch).unwrap();
+        let small = photo_answer(Method::Get, "/photos/beach-0_small.png", "").unwrap();
+        let decoded = assets::image::decode_png(&small.body).unwrap();
+        assert_eq!((small.kind, decoded.width), ("image/png", SMALL_SIZE));
+        let batch = photo_answer(Method::Post, PHOTO_DATA, r#"["sunset-1","hidden-2"]"#).unwrap();
+        let batch = String::from_utf8(batch.body).unwrap();
         assert!(batch.contains("sunset-1.png") && batch.contains("REJECTED"), "{batch}");
-        assert!(photo_answer("GET", "/photodata/hidden-2", "").is_none());
+        assert!(photo_answer(Method::Get, "/photodata/hidden-2", "").is_none());
     }
 }

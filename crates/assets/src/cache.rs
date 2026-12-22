@@ -1,8 +1,8 @@
 use std::hash::Hash;
-use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
+use std::time::Duration;
 
 use ahash::AHashMap;
+pub use platform::cache::ResponseCache;
 
 pub trait Weigh {
     fn weight(&self) -> usize;
@@ -192,59 +192,6 @@ pub fn keep_for(url: &str) -> Option<Duration> {
         return Some(Duration::from_secs(14 * 24 * 3600));
     }
     None
-}
-
-pub struct DiskCache {
-    root: PathBuf,
-}
-
-impl DiskCache {
-    pub fn new(root: impl Into<PathBuf>) -> Self {
-        let root = root.into();
-        let _ = std::fs::create_dir_all(&root);
-        Self { root }
-    }
-
-    pub fn root(&self) -> &Path {
-        &self.root
-    }
-
-    fn path(&self, url: &str) -> PathBuf {
-        let mut h: u128 = 0x6c62272e07bb014262b821756295c58d;
-        for b in url.bytes() {
-            h ^= b as u128;
-            h = h.wrapping_mul(0x0000000001000000000000000000013B);
-        }
-        let name = format!("{h:032x}");
-        self.root.join(&name[..2]).join(&name[2..])
-    }
-
-    pub fn get(&self, url: &str) -> Option<Vec<u8>> {
-        let keep = keep_for(url)?;
-        let path = self.path(url);
-        let meta = std::fs::metadata(&path).ok()?;
-        if keep != Duration::MAX {
-            let age = SystemTime::now().duration_since(meta.modified().ok()?).unwrap_or_default();
-            if age > keep {
-                return None;
-            }
-        }
-        std::fs::read(path).ok()
-    }
-
-    pub fn put(&self, url: &str, bytes: &[u8]) {
-        if keep_for(url).is_none() {
-            return;
-        }
-        let path = self.path(url);
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let tmp = path.with_extension("part");
-        if std::fs::write(&tmp, bytes).is_ok() {
-            let _ = std::fs::rename(&tmp, &path);
-        }
-    }
 }
 
 #[cfg(test)]

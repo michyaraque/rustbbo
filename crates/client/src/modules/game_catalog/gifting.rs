@@ -1,7 +1,6 @@
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use ahash::AHashMap;
 use avatar::figure::parse_figure;
+use proto::crypto::{OsRandom, Random};
 use proto::messages::Friend;
 
 use super::gift::{BOX_IMAGE, GiftClick, GiftDialog, MESSAGE_FIELD, MESSAGE_MAX, NAME_FIELD, NAME_MAX, Sender, Target};
@@ -34,7 +33,9 @@ fn friend_names(friends: &AHashMap<i32, Friend>) -> impl Iterator<Item = &str> {
 }
 
 fn random_pick() -> usize {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.subsec_nanos() as usize)
+    let mut bytes = [0; 4];
+    OsRandom.fill(&mut bytes);
+    u32::from_le_bytes(bytes) as usize
 }
 
 impl Catalog {

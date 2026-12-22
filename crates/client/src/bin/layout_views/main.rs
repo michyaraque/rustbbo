@@ -7,13 +7,14 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 
 use ahash::AHashMap;
-use assets::cache::DiskCache;
+use assets::cache::ResponseCache;
 use assets::fetch::Http;
 use assets::gamedata::Variables;
 use client::content::{Bundle, DEFAULT_CLIENT_ASSETS, LayoutSource, Skinning, UiContent};
 use client::views::{self, view_name};
 use framework::View;
 use markup::Theme;
+use platform::task::block_on;
 use ui::expand::{Templates, expand};
 use ui::layout::{Layout, Node};
 use ui::skin::{Descriptions, Skin};
@@ -36,7 +37,7 @@ struct XmlLayouts<'a> {
 
 impl LayoutSource for XmlLayouts<'_> {
     fn skinning(&self, bundle: &Bundle) -> Result<Skinning, String> {
-        let elements = bundle.text(self.http, DESCRIPTIONS)?;
+        let elements = block_on(bundle.text(self.http, DESCRIPTIONS))?;
         let descriptions = Descriptions::parse(&elements).map_err(|e| e.to_string())?;
         let mut seen = self.seen.borrow_mut();
         seen.elements = elements;
@@ -45,7 +46,7 @@ impl LayoutSource for XmlLayouts<'_> {
         names.sort_unstable();
         names.dedup();
         for name in names {
-            let xml = bundle.text(self.http, name)?;
+            let xml = block_on(bundle.text(self.http, name))?;
             templates.insert(name, &xml).map_err(|e| format!("{name}: {e}"))?;
             seen.controls.push((name.to_string(), xml));
         }
@@ -54,7 +55,7 @@ impl LayoutSource for XmlLayouts<'_> {
         assets.sort_unstable();
         assets.dedup();
         for name in assets {
-            let Ok(xml) = bundle.text(self.http, name) else { continue };
+            let Ok(xml) = block_on(bundle.text(self.http, name)) else { continue };
             skins.insert(name.into(), Skin::parse(&xml).map_err(|e| format!("{name}: {e}"))?);
             seen.skins.push((name.to_string(), xml));
         }
@@ -62,7 +63,7 @@ impl LayoutSource for XmlLayouts<'_> {
     }
 
     fn layout(&self, bundle: &Bundle, name: &str, descriptions: &Descriptions, templates: &Templates) -> Result<Layout, String> {
-        let xml = bundle.text(self.http, name)?;
+        let xml = block_on(bundle.text(self.http, name))?;
         let mut seen = self.seen.borrow_mut();
         match seen.layouts.iter().find(|(n, _)| n == name) {
             Some((_, known)) if *known != xml => return Err(format!("{name} differs between bundles")),
@@ -141,10 +142,10 @@ fn main() {
     }
     let update = args.iter().any(|a| a == "--update");
     let inbox = PathBuf::from(args.iter().find(|a| !a.starts_with("--")).expect("usage: layout_views <inbox folder> [--update]"));
-    let http = Http::new(Some(DiskCache::new("cache")));
+    let http = Http::new(Some(ResponseCache::new("cache")));
     let (texts, variables) = (Variables::default(), Variables::default());
     let source = XmlLayouts { http: &http, texts: &texts, seen: RefCell::new(Reference::default()) };
-    let content = UiContent::load(&http, DEFAULT_CLIENT_ASSETS, &variables, &source).expect("ui content");
+    let content = block_on(UiContent::load(&http, DEFAULT_CLIENT_ASSETS, &variables, &source)).expect("ui content");
     let seen = source.seen.into_inner();
     let reference = Skinning { descriptions: content.theme.descriptions, templates: content.templates, skins: content.skins };
     let tree = files::Tree::new("crates/client/src");

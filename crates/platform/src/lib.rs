@@ -1,0 +1,42 @@
+#![forbid(unsafe_code)]
+
+pub mod clock;
+mod exchange;
+#[cfg(not(target_family = "wasm"))]
+mod native;
+#[cfg(target_family = "wasm")]
+mod web;
+
+pub const RUNS_IN_A_PAGE: bool = cfg!(target_family = "wasm");
+
+pub mod http {
+    pub use crate::exchange::RequestError;
+    pub use crate::imp::http::Client;
+}
+
+pub mod local {
+    pub use crate::exchange::{Method, Received, Request, Response};
+    pub use crate::imp::local::{Listener, Peer, Visitor, serve};
+}
+
+pub mod notice {
+    pub use crate::exchange::Failure;
+    pub use crate::imp::notice::failed;
+}
+
+pub mod socket {
+    pub use crate::exchange::{Endpoint, NetEvent};
+    pub use crate::imp::socket::Transport;
+}
+
+pub mod usage {
+    pub use crate::exchange::Usage;
+    pub use crate::imp::usage::Meter;
+}
+
+#[cfg(not(target_family = "wasm"))]
+use native as imp;
+#[cfg(target_family = "wasm")]
+use web as imp;
+
+pub use imp::{browser, cache, clipboard, files, storage, task};

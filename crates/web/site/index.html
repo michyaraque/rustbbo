@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rustbbo</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="page.css?v={{build}}">
+<script type="module" src="page.js?v={{build}}"></script>
+</head>
+<body data-gamedata="{{gamedata}}" data-build="{{build}}" data-state="starting">
+<canvas id="screen" tabindex="0"></canvas>
+<section data-for="starting">
+<p>Starting Rustbbo…</p>
+</section>
+<section data-for="not-loaded">
+<h1>The game data could not be loaded</h1>
+<p>The hotel only hands its game data to its own pages, so this page needs the address of a copy that other pages may read.</p>
+<p>Open it with <code>?gamedata=</code> followed by that address. The browser console has the exact error.</p>
+</section>
+<section data-for="not-connected">
+<h1>The hotel closed the connection</h1>
+<p>A login ticket works once and only for a few minutes: reload the page and paste a new one. The hotel can also refuse pages that are not its own.</p>
+<p>The browser console has the exact error.</p>
+</section>
+<section data-for="no-graphics">
+<h1>This browser cannot draw the game</h1>
+<p>It needs WebGPU or WebGL 2. Turn on hardware acceleration or try another browser. The browser console has the exact error.</p>
+</section>
+<section data-for="crashed">
+<h1>Rustbbo stopped</h1>
+<p>Something went wrong. Reload the page to start again. The browser console has the exact error.</p>
+</section>
+</body>
+</html>

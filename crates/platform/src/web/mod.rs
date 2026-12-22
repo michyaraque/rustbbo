@@ -1,0 +1,20 @@
+pub mod browser;
+pub mod cache;
+pub mod clipboard;
+pub mod files;
+pub mod http;
+pub mod local;
+pub mod notice;
+pub mod socket;
+pub mod storage;
+pub mod task;
+pub mod usage;
+
+use wasm_bindgen::{JsCast, JsValue};
+
+fn reason(error: &JsValue) -> String {
+    match error.dyn_ref::<js_sys::Error>() {
+        Some(error) => String::from(error.message()),
+        None => error.as_string().unwrap_or_else(|| format!("{error:?}")),
+    }
+}

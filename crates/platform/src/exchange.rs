@@ -1,0 +1,71 @@
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RequestError {
+    #[error("http status {0}")]
+    Status(u16),
+    #[error("{0}")]
+    Transport(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Method {
+    Get,
+    Post,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    pub method: Method,
+    pub path: String,
+    pub body: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Response {
+    pub status: u16,
+    pub kind: &'static str,
+    pub body: Vec<u8>,
+}
+
+impl Response {
+    pub fn ok(kind: &'static str, body: Vec<u8>) -> Self {
+        Self { status: 200, kind, body }
+    }
+
+    pub fn refused(status: u16) -> Self {
+        Self { status, kind: "text/plain", body: Vec::new() }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Received {
+    Data(Vec<u8>),
+    Nothing,
+    Closed,
+}
+
+#[derive(Debug, Clone)]
+pub struct Endpoint {
+    pub url: String,
+    pub subprotocol: String,
+    pub origin: Option<String>,
+}
+
+#[derive(Debug)]
+pub enum NetEvent {
+    Opened,
+    Data(Vec<u8>),
+    Closed(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Failure {
+    Connection,
+    Graphics,
+    Loading,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Usage {
+    pub memory: u64,
+    pub cpu: Option<f32>,
+}

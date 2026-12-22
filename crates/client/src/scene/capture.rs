@@ -3,7 +3,7 @@ use std::ops::Range;
 use assets::image::Rgba;
 use avatar::compose::{EffectSprite, Placed};
 use room::furni::Layer;
-use render::{CaptureScene, CaptureSurface, DrawList, Quad, Renderer, TexRect};
+use render::{CaptureScene, CaptureSurface, DrawList, Pixels, Quad, Readback, Renderer, TexRect};
 use ui::skin::Rect;
 
 use super::painter::{Painter, RoomColors};
@@ -83,6 +83,7 @@ pub struct RoomCapture {
     scene: Scene,
     aimed: Option<(Finder, Rect)>,
     painted: Painted,
+    developing: Option<(Finder, RoomShot, Readback)>,
     shot: Option<(Finder, RoomShot)>,
 }
 
@@ -101,6 +102,7 @@ impl RoomCapture {
 
     pub fn shoot(&mut self, finder: Finder, view: Rect) {
         self.aimed = Some((finder, view));
+        self.developing = None;
         self.shot = None;
     }
 
@@ -145,13 +147,13 @@ impl RoomCapture {
         }
         if let Some((finder, view)) = self.aimed.take() {
             let size = (view.w.max(1) as u32, view.h.max(1) as u32);
-            let pixels = renderer.capture_pixels(list, &self.scene_at(view), size);
+            let readback = renderer.capture_pixels(list, &self.scene_at(view), size);
             let center = screen.center();
             let half = [(screen.width / 2) as f32, (screen.height / 2) as f32];
             let shift = |axis: usize| half[axis] * (1.0 - screen.room_scale);
             let shot = RoomShot {
                 view,
-                image: Rgba { width: size.0, height: size.1, pixels },
+                image: Rgba { width: size.0, height: size.1, pixels: Vec::new() },
                 sprites: std::mem::take(&mut self.scene.sprites),
                 painted: std::mem::take(&mut self.painted),
                 planes_tint: self.scene.colors.planes,
@@ -159,7 +161,20 @@ impl RoomCapture {
                 center,
                 shift: [shift(0), shift(1)],
             };
-            self.shot = Some((finder, shot));
+            self.developing = readback.map(|readback| (finder, shot, readback));
+        }
+        self.develop(renderer);
+    }
+
+    fn develop(&mut self, renderer: &Renderer) {
+        let Some((finder, mut shot, readback)) = self.developing.take() else { return };
+        match renderer.read_back(&readback) {
+            Pixels::Waiting => self.developing = Some((finder, shot, readback)),
+            Pixels::Ready(pixels) => {
+                shot.image.pixels = pixels;
+                self.shot = Some((finder, shot));
+            }
+            Pixels::Lost(reason) => log::warn!("room picture: {reason}"),
         }
     }
 }

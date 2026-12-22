@@ -1,0 +1,80 @@
+use std::time::Duration;
+
+use platform::task;
+use winit::dpi::PhysicalSize;
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::window::{Fullscreen, Icon, Window, WindowAttributes};
+
+use super::app::App;
+use super::gpu::TICK;
+use super::{PRODUCT, Pacing};
+use crate::engine::Engine;
+use crate::host::Settings;
+
+pub const PACING: Pacing = Pacing::Clock;
+
+const APP_ICON: &[u8] = include_bytes!("../../branding/icon.png");
+#[cfg(windows)]
+const APP_ICON_RESOURCE: u16 = 1;
+
+pub fn app_icon() -> Option<Icon> {
+    #[cfg(windows)]
+    {
+        use winit::platform::windows::IconExtWindows;
+        if let Ok(icon) = Icon::from_resource(APP_ICON_RESOURCE, None) {
+            return Some(icon);
+        }
+    }
+    let image = assets::image::decode_png(APP_ICON).ok()?;
+    Icon::from_rgba(image.pixels, image.width, image.height).ok()
+}
+
+pub fn window_attributes() -> WindowAttributes {
+    let attributes =
+        Window::default_attributes().with_title(PRODUCT).with_window_icon(app_icon()).with_inner_size(PhysicalSize::new(1280, 800));
+    #[cfg(windows)]
+    let attributes = {
+        use winit::platform::windows::WindowAttributesExtWindows;
+        attributes.with_taskbar_icon(app_icon())
+    };
+    attributes
+}
+
+pub fn complete(work: impl Future<Output = ()> + 'static) {
+    task::block_on(work);
+}
+
+fn millihertz(window: &Window) -> Option<u32> {
+    window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|&mhz| mhz > 0)
+}
+
+pub fn refresh_rate(window: &Window) -> Option<u32> {
+    millihertz(window).map(|mhz| (mhz + 500) / 1000)
+}
+
+pub fn refresh_interval(window: &Window) -> Duration {
+    millihertz(window).map_or(TICK, |mhz| Duration::from_nanos(1_000_000_000_000 / mhz as u64))
+}
+
+pub struct FullscreenSwitch;
+
+impl FullscreenSwitch {
+    pub fn new() -> Self {
+        Self
+    }
+
+    pub fn follow(&mut self, window: &Window, wanted: &mut bool) {
+        if *wanted != window.fullscreen().is_some() {
+            window.set_fullscreen(wanted.then_some(Fullscreen::Borderless(None)));
+        }
+    }
+}
+
+pub fn quit(event_loop: &ActiveEventLoop) {
+    event_loop.exit();
+}
+
+pub fn run(engine: Engine, settings: Settings) {
+    let event_loop = EventLoop::new().expect("event loop");
+    event_loop.run_app(&mut App::new(engine, settings)).expect("run app");
+}

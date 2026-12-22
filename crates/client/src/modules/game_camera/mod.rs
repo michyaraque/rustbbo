@@ -351,9 +351,8 @@ impl Camera {
             lab::Click::Close => self.close_lab(ctx),
             lab::Click::Help => ctx.emit(Event::ClientLink(HELP_LINK.into())),
             lab::Click::Save => {
-                let Some(folder) = photo_file::downloads() else { return log::warn!("no downloads folder to save the photo in") };
-                match photo_file::save(&folder, &photo_file::file_name(&jiff::ZonedDateTime::now()), lab.image()) {
-                    Ok(path) => log::info!("photo saved to {}", path.display()),
+                match photo_file::save(&photo_file::file_name(&jiff::ZonedDateTime::now()), lab.image()) {
+                    Ok(path) => log::info!("photo saved to {path}"),
                     Err(e) => log::warn!("photo not saved: {e}"),
                 }
             }

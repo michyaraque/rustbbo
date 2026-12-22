@@ -1,5 +1,6 @@
 use assets::fetch::Http;
 use crossbeam_channel::{Receiver, bounded};
+use platform::task;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -32,8 +33,8 @@ pub fn parse(body: &[u8]) -> Option<Release> {
 
 pub fn check(http: Http, url: String, current: &'static str) -> Receiver<Option<Release>> {
     let (tx, rx) = bounded(1);
-    let spawned = std::thread::Builder::new().name("update-check".into()).spawn(move || {
-        let found = match http.get_fresh(&url) {
+    task::spawn("update-check", async move || {
+        let found = match http.get_fresh(&url).await {
             Ok(body) => parse(&body).filter(|r| is_newer(&r.tag_name, current)),
             Err(e) => {
                 log::info!("update check: {e}");
@@ -42,9 +43,6 @@ pub fn check(http: Http, url: String, current: &'static str) -> Receiver<Option<
         };
         let _ = tx.send(found);
     });
-    if let Err(e) = spawned {
-        log::warn!("update check: {e}");
-    }
     rx
 }
 

@@ -325,14 +325,14 @@ pub struct Gamedata {
 }
 
 impl Gamedata {
-    pub fn load(http: &Http, site: &str) -> Result<Self, FetchError> {
+    pub async fn load(http: &Http, site: &str) -> Result<Self, FetchError> {
         let base = format!("{}/gamedata/hashes2", site.trim_end_matches('/'));
         let invalid = |what: &str| FetchError { url: base.clone(), reason: format!("invalid {what}") };
-        let resources = resources(&http.get_text(&base)?).map_err(|_| invalid("hashes2"))?;
+        let resources = resources(&http.get_text(&base).await?).map_err(|_| invalid("hashes2"))?;
         let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));
-        let variables = Variables::parse(&http.get_text(&need("external_variables")?)?);
-        let texts = Variables::localization(&http.get_text(&need("external_texts")?)?);
-        let furnidata = Furnidata::parse(&http.get(&need("furnidata")?)?).map_err(|_| invalid("furnidata"))?;
+        let variables = Variables::parse(&http.get_text(&need("external_variables")?).await?);
+        let texts = Variables::localization(&http.get_text(&need("external_texts")?).await?);
+        let furnidata = Furnidata::parse(&http.get(&need("furnidata")?).await?).map_err(|_| invalid("furnidata"))?;
         let pets = PetTypes::from_variables(&variables);
         Ok(Self { variables, texts, furnidata, resources, pets })
     }

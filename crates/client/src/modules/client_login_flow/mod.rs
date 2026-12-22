@@ -9,6 +9,7 @@ mod view;
 
 use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef, Request};
+use platform::notice::{Failure, failed};
 
 use crate::engine::assets::Decoded;
 use crate::host::{Client, Ctx, Event, Exit, Focus, Frame};
@@ -72,7 +73,7 @@ impl Module<Client> for LoginFlow {
             self.loading = None;
             match result {
                 Ok(loaded) => self.adopt(ctx, loaded),
-                Err(e) => log::error!("login screen: {e}"),
+                Err(e) => failed(Failure::Loading, &format!("login screen: {e}")),
             }
         }
         let typed = Self::focused(ctx).map(|f| f.text.clone());
