@@ -1,4 +1,6 @@
 use ui::layout::{Node, TOOL_TIP_CAPTION};
+use ui::param::PARENT_CONTEXT;
+use ui::skin::Rect;
 
 const ROW_HEIGHT: i32 = 20;
 const SCROLLBAR_OFFSET: i32 = 21;
@@ -63,6 +65,11 @@ impl Cell {
         self
     }
 
+    pub fn colored(mut self, color: u32) -> Self {
+        self.color = color;
+        self
+    }
+
     pub fn highlight(mut self, on_change: bool) -> Self {
         self.highlight_on_change = on_change;
         self
@@ -86,13 +93,12 @@ pub enum Align {
 
 impl Align {
     fn apply(self, node: &mut Node) {
-        node.vars.remove("auto_size");
-        node.params &= !ui::param::ALIGN_CENTER;
-        node.params |= match self {
-            Self::None => 0,
-            Self::Right => ui::param::ALIGN_RIGHT,
-            Self::Center => ui::param::ALIGN_CENTER,
+        let value = match self {
+            Self::None => "none",
+            Self::Right => "right",
+            Self::Center => "center",
         };
+        node.vars.insert("auto_size".into(), value.into());
     }
 }
 
@@ -427,11 +433,7 @@ impl<R: TableRow> Table<R> {
             let mut title_row = t.title_row.clone();
             title_row.rect.w = row_width;
             for c in &self.columns {
-                let mut cell = t.title_cell.clone();
-                cell.caption = c.title.clone();
-                cell.rect.w = (row_width as f32 * c.width_factor) as i32;
-                c.align.apply(&mut cell);
-                title_row.children.push(cell);
+                title_row.children.push(title_node(&t.title_cell, c, (row_width as f32 * c.width_factor) as i32));
             }
             let mut splitter = t.splitter.clone();
             splitter.rect.w = row_width;
@@ -559,6 +561,15 @@ impl<R: TableRow> Table<R> {
     }
 }
 
+fn title_node(template: &Node, column: &Column, width: i32) -> Node {
+    let mut text = template.clone();
+    text.caption = column.title.clone();
+    text.rect.w = width;
+    column.align.apply(&mut text);
+    let rect = Rect { w: width, h: text.rect.y + text.rect.h, ..Rect::default() };
+    Node { kind: "container".into(), params: PARENT_CONTEXT, rect, children: vec![text], ..Node::default() }
+}
+
 fn fit(text: &str, room: i32, mut measure: impl FnMut(&str) -> i32) -> (String, bool) {
     if text.is_empty() || measure(text) <= room {
         return (text.to_string(), false);
@@ -632,6 +643,23 @@ mod tests {
         let path = vec!["root".to_string(), "t_r1_0".into(), "t_l1_0".into()];
         assert_eq!(t.click(&path), Some(TableEvent::Link(1, 0)));
         assert_eq!(t.press(&path), vec![TableEvent::Clicked(1), TableEvent::Selected(Some(1))]);
+    }
+
+    #[test]
+    fn columns_align_their_text_and_not_their_node() {
+        let mut node = Node { kind: "text".into(), ..Node::default() };
+        for (align, expected) in [(Align::None, "none"), (Align::Right, "right"), (Align::Center, "center")] {
+            align.apply(&mut node);
+            assert_eq!((node.var("auto_size"), node.params), (Some(expected), 0));
+        }
+    }
+
+    #[test]
+    fn titles_keep_the_width_of_their_column() {
+        let template = Node { rect: Rect::new(0, 2, 100, 17), ..Node::default() };
+        let title = title_node(&template, &Column::new("Points", 0.2, Align::Center), 126);
+        assert_eq!((title.rect.w, title.rect.h, title.children[0].rect.y), (126, 19, 2));
+        assert_eq!(title.children[0].var("auto_size"), Some("center"));
     }
 
     #[test]
