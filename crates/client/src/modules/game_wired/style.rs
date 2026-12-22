@@ -45,6 +45,7 @@ pub struct Metrics {
     pub yellow_text_color: u32,
     pub soft_text_color: u32,
     pub red_text_color: u32,
+    pub vertical_splitter_color: u32,
     pub container_button_padding_left: i32,
     pub container_button_padding_top: i32,
     pub padded_section_top: i32,
@@ -86,6 +87,7 @@ const ILLUMINA: Metrics = Metrics {
     yellow_text_color: 7_501_076,
     soft_text_color: 4_473_924,
     red_text_color: 15_544_371,
+    vertical_splitter_color: 0xAAAAAA,
     container_button_padding_left: 0,
     container_button_padding_top: 0,
     padded_section_top: 0,
@@ -109,6 +111,7 @@ const VOLTER: Metrics = Metrics {
     yellow_text_color: 16_777_130,
     soft_text_color: 13_619_151,
     red_text_color: 15_573_410,
+    vertical_splitter_color: 0x232323,
     volter: true,
     ..ILLUMINA
 };
@@ -144,6 +147,7 @@ const UBUNTU: Metrics = Metrics {
     yellow_text_color: 8_685_354,
     soft_text_color: 6_710_886,
     red_text_color: 16_069_173,
+    vertical_splitter_color: 0,
     container_button_padding_left: 10,
     container_button_padding_top: 5,
     padded_section_top: 10,

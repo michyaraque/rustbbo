@@ -42,6 +42,11 @@ impl Wired {
                     toast(ctx, notice);
                 }
                 Request::Area(request) => self.serve_area(ctx, request),
+                Request::PreferNeighborhood(size) => {
+                    if let Some(editor) = self.editor.as_ref() {
+                        self.neighborhood_sizes.insert(editor.spec.code, size);
+                    }
+                }
                 Request::PreviewSample(sample) => ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample))),
                 Request::StopSamplePreview => ctx.emit(Event::Sound(SoundRequest::StopSamplePreview)),
                 Request::CaptureHandItem => {

@@ -208,6 +208,8 @@ pub const RULES: &[Spec] = &[
     custom(Selector, 19, Kind::RemoteSelector),
     custom(Selector, 7, Kind::InArea),
     custom(Selector, 13, Kind::InArea),
+    Spec { force_hide_pick_furni: true, ..custom(Selector, 6, Kind::InNeighborhood) },
+    Spec { force_hide_pick_furni: true, ..custom(Selector, 12, Kind::InNeighborhood) },
     Spec { force_hide_pick_furni: true, ..custom(Condition, 45, Kind::ChestHasAmount) },
     Spec { force_hide_pick_furni: true, ..custom(Condition, 46, Kind::ChestHasItemTypes) },
 ];

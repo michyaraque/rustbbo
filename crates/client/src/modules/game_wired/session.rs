@@ -39,6 +39,7 @@ impl Wired {
         self.menu_open = false;
         self.menu_window = None;
         self.knob = None;
+        self.drawn_floor = None;
         self.drag = None;
         self.popup = None;
         if self.searching.take().is_some() && ctx.state.focus.as_ref().is_some_and(|f| f.owner == NAME) {
@@ -132,6 +133,8 @@ impl Wired {
         let achievements = ctx.state.wired_environment.enabled_achievements.clone();
         let class = ctx.state.boot.as_ref().and_then(|b| b.gamedata.furnidata.floor(def.stuff_type_id).map(|f| f.classname.clone()));
         let style = StyleKind::for_class(class.as_deref().unwrap_or_default(), ctx.state.wired_style);
+        let neighborhood = self.neighborhood_sizes.get(&def.code).copied().unwrap_or_default();
+        self.floor_bitmap.reset();
         let setup = editor::Setup {
             variables,
             context_visible,
@@ -143,6 +146,7 @@ impl Wired {
             achievements,
             darken_levels,
             sound_packs,
+            neighborhood,
             style,
         };
         self.editor = Editor::open(def, name, can_write, setup);

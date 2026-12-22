@@ -16,9 +16,11 @@ struct RoomBox {
     ints: &'static [i32],
 }
 
-const BOXES: [RoomBox; 2] = [
+const BOXES: [RoomBox; 4] = [
     RoomBox { class: "wf_slc_furni_area", at: (4, 6), specifics: SELECTOR, code: 7, ints: &[8, 5, 3, 2] },
     RoomBox { class: "wf_slc_users_area", at: (5, 6), specifics: SELECTOR, code: 13, ints: &[0, 0, 0, 0] },
+    RoomBox { class: "wf_slc_furni_neighborhood", at: (4, 7), specifics: SELECTOR, code: 6, ints: &[0, 1, -1, 0b1_1010_1011] },
+    RoomBox { class: "wf_slc_users_neighborhood", at: (5, 7), specifics: SELECTOR, code: 12, ints: &[1, 0, 0, 7, 0, 0, i32::MIN] },
 ];
 
 fn definition(id: i32, type_id: i32, b: &RoomBox) -> WiredDefinition {

@@ -18,6 +18,7 @@ mod input_sources;
 mod hit;
 mod input;
 mod layout;
+mod neighborhood;
 mod palette;
 mod pickers;
 mod requests;
@@ -189,6 +190,9 @@ pub struct Wired {
     detached: Vec<Option<Window>>,
     placements: Vec<Option<Placement>>,
     knob: Option<ControlId>,
+    drawn_floor: Option<ControlId>,
+    floor_bitmap: neighborhood::bitmap::FloorBitmap,
+    neighborhood_sizes: HashMap<i32, neighborhood::Size>,
     mode_menu: Option<ModeMenu>,
     hierarchy_popup: Option<(ControlId, Window)>,
     confirm: Option<ConfirmDialog>,
@@ -393,10 +397,13 @@ impl Wired {
                 bitmaps.push((id.avatar_slot(), quads));
             }
         }
+        let mut floor_bitmap = std::mem::take(&mut self.floor_bitmap);
         if let Some(editor) = self.editor.as_ref() {
             self.pack_icons.bitmaps(&editor.form, &self.detached, ui, &boot.gamedata, &mut state.assets, &mut bitmaps);
+            floor_bitmap.refresh(&editor.form, ui, &mut state.assets, state.screen.white);
         }
-        let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+        let named: Vec<(&str, &[Quad])> =
+            bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).chain(floor_bitmap.named()).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
         let detached = self.detached.iter_mut().flatten();
         for window in [self.window.as_mut()]
@@ -422,6 +429,7 @@ impl Wired {
             }
             painter.window(&mut c.window, &mut state.ui);
         }
+        self.floor_bitmap = floor_bitmap;
     }
 }
 
@@ -584,6 +592,7 @@ impl Module<Client> for Wired {
             Event::Release { .. } => {
                 self.drag = None;
                 self.knob = None;
+                self.release_floor();
             }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),

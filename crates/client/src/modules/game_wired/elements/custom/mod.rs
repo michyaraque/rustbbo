@@ -71,6 +71,7 @@ pub enum Request {
     GenerateApiKey { read: bool },
     Copy { text: String, notice: &'static str },
     Area(super::super::area::AreaRequest),
+    PreferNeighborhood(super::super::neighborhood::Size),
     PreviewSample(i32),
     StopSamplePreview,
 }
@@ -116,6 +117,10 @@ pub trait Logic: Sized {
 
     fn closed(&self) -> Request {
         Request::None
+    }
+
+    fn width_modifier(&self) -> Option<f32> {
+        None
     }
 
     fn user_sources(&self, _form: &Form, _sources: &mut Vec<i32>) {}
@@ -200,6 +205,10 @@ macro_rules! customs {
 
             pub fn closed(&self) -> Request {
                 match self { $(Self::$name(l) => l.closed()),* }
+            }
+
+            pub fn width_modifier(&self) -> Option<f32> {
+                match self { $(Self::$name(l) => l.width_modifier()),* }
             }
 
             pub fn user_sources(&self, form: &Form, sources: &mut Vec<i32>) {
@@ -363,6 +372,7 @@ customs! {
     SendLinkMessage => messages::SendLinkMessage,
     ContextMenuAddon => context_menu::ContextMenuAddon,
     InArea => room_selectors::InArea,
+    InNeighborhood => room_selectors::InNeighborhood,
 }
 
 pub fn p(name: &str) -> Caption {

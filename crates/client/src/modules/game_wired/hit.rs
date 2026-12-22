@@ -24,6 +24,7 @@ pub enum Hit {
     Source(ControlId, i32),
     Palette(ControlId, i32),
     Embed(ControlId),
+    Floor(ControlId),
     Sample(ControlId, i32),
     Pack(ControlId, i32),
 }
@@ -57,6 +58,7 @@ impl Hit {
             Self::Source(c, v) => format!("{PREFIX}{}_source_{v}", c.0),
             Self::Palette(c, v) => format!("{PREFIX}{}_palette_{v}", c.0),
             Self::Embed(c) => format!("{PREFIX}{}_embed", c.0),
+            Self::Floor(c) => format!("{PREFIX}{}_floor", c.0),
             Self::Sample(c, v) => format!("{PREFIX}{}_sample_{v}", c.0),
             Self::Pack(c, v) => format!("{PREFIX}{}_pack_{v}", c.0),
         }
@@ -97,6 +99,7 @@ impl Hit {
             ("source", Some(v)) => Self::Source(control, v),
             ("palette", Some(v)) => Self::Palette(control, v),
             ("embed", None) => Self::Embed(control),
+            ("floor", None) => Self::Floor(control),
             ("sample", Some(v)) => Self::Sample(control, v),
             ("pack", Some(v)) => Self::Pack(control, v),
             _ => return None,
@@ -119,7 +122,8 @@ impl Hit {
             | Self::Picker(c)
             | Self::Value(c)
             | Self::ValueIcon(c)
-            | Self::Embed(c) => Some(c),
+            | Self::Embed(c)
+            | Self::Floor(c) => Some(c),
         }
     }
 
@@ -171,6 +175,7 @@ mod tests {
             Hit::Picker(c),
             Hit::Value(c),
             Hit::ValueIcon(c),
+            Hit::Floor(c),
             Hit::Source(c, -20),
             Hit::Palette(c, 4),
             Hit::Sample(c, 9),

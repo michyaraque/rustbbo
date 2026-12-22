@@ -1,5 +1,5 @@
 use super::colors::LEVELS;
-use super::line;
+use room::line;
 use super::plan::{FloorPlan, Growth};
 use super::tools::DrawMode;
 

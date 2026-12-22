@@ -4,7 +4,6 @@ mod heightmap;
 mod hscroll;
 mod import;
 mod input;
-mod line;
 mod plan;
 mod preview;
 mod sprites;

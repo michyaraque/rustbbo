@@ -213,7 +213,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 }
                 Some(Control::Number(n)) => Some(self.number_width(n.width)),
                 Some(Control::Input(t)) => t.width.map(|w| self.number_width(w)),
-                Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
+                Some(Control::Asset(_) | Control::Toggle(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 Some(Control::Palette(p)) => Some(p.width()),
                 Some(Control::PackIcon(_)) => Some(super::trax::ICON_SIZE),
@@ -223,6 +223,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 _ => None,
             },
             Block::Image(asset) => self.env.image_size(asset).map(|(w, _)| w).or(Some(0)),
+            Block::VerticalSplitter => Some(self.vertical_splitter().rect.w),
             Block::List(l) if !l.vertical => {
                 let widths = l.items.iter().map(|i| self.static_width(i)).collect::<Option<Vec<i32>>>()?;
                 let spacing = l.spacing.unwrap_or(self.style.m.generic_vertical_spacing);
@@ -488,6 +489,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Spacer => container(e, 0, Vec::new()),
             Block::Gap(height) => container(e, *height, Vec::new()),
             Block::Bordered(child) => self.bordered(child, e),
+            Block::Right(child) => self.right(child, e),
+            Block::VerticalSplitter => self.vertical_splitter(),
             Block::Image(asset) => {
                 let (w, h) = self.env.image_size(asset).unwrap_or((0, 0));
                 let mut image = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
@@ -504,6 +507,13 @@ impl<'a, E: Env> Layouter<'a, E> {
         border.resize(e, child.rect.h + 2 * top);
         border.children = vec![at(child, left, top)];
         at(border, 0, 0)
+    }
+
+    fn right(&mut self, child: &Block, e: i32) -> Node {
+        let width = self.static_width(child).unwrap_or(e);
+        let child = self.block(child, width);
+        let h = child.rect.h;
+        container(e, h, vec![at(child, (e - width).max(0), 0)])
     }
 
     fn center(&mut self, child: &Block, e: i32) -> Node {

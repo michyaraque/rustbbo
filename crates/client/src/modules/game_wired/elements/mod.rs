@@ -94,6 +94,7 @@ pub struct EditContext<'a> {
     pub achievements: &'a [String],
     pub darken_levels: &'a str,
     pub sound_packs: &'a [super::trax::SoundPack],
+    pub neighborhood: super::neighborhood::Size,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -294,6 +295,13 @@ impl Element {
         match self {
             Self::Custom(custom) => custom.closed(),
             _ => custom::Request::None,
+        }
+    }
+
+    pub fn width_modifier(&self) -> Option<f32> {
+        match self {
+            Self::Custom(custom) => custom.width_modifier(),
+            _ => None,
         }
     }
 

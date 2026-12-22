@@ -12,7 +12,7 @@ const CONFIRM_OK: &str = "_alert_button_ok";
 const CONFIRM_CANCEL: [&str; 2] = ["_alert_button_cancel", "header_button_close"];
 
 impl Wired {
-    fn with_control(&mut self, id: ControlId, f: impl FnOnce(&mut Control)) {
+    pub(super) fn with_control(&mut self, id: ControlId, f: impl FnOnce(&mut Control)) {
         let Some(editor) = self.editor.as_mut() else { return };
         if let Some(control) = editor.form.control_mut(id) {
             f(control);
@@ -171,6 +171,12 @@ impl Wired {
             self.knob = Some(id);
             return;
         }
+        if let Some(Hit::Floor(id)) = window.hit(x, y).and_then(|p| Hit::from_path(&p))
+            && self.enabled(id)
+        {
+            self.press_floor(ctx, id, x, y);
+            return;
+        }
         if window.drag_handle(x, y) {
             self.drag = Some((surface, (x - window.origin.0, y - window.origin.1)));
         }
@@ -185,6 +191,7 @@ impl Wired {
         if let Some(id) = self.knob {
             self.drag_knob(id, x);
         }
+        self.drag_floor(x, y);
         if let Some(c) = self.confirm.as_mut() {
             c.window.hover(x, y, false);
             return;
@@ -381,7 +388,7 @@ impl Wired {
                     _ => {}
                 });
             }
-            Hit::Knob(_) | Hit::Embed(_) => {}
+            Hit::Knob(_) | Hit::Embed(_) | Hit::Floor(_) => {}
             Hit::Mode(id) => self.open_mode_menu(ctx, id),
             Hit::Dropdown(id) => self.open_dropdown(ctx, id),
             Hit::Button(id) => {
