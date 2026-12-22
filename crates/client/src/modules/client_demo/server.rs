@@ -470,6 +470,13 @@ async fn serve(
                     room.walk_to(x, y);
                 }
                 "StartTyping" | "CancelTyping" => avatar_actions.own_typing(&mut out, name == "StartTyping")?,
+                "Whisper" => {
+                    let line = r.string().unwrap_or_default();
+                    let text = line.split_once(' ').map_or("", |(_, text)| text);
+                    out.send("Whisper", |w| {
+                        w.int(0).str(text).int(0).int(0).int(0).int(0);
+                    })?;
+                }
                 "Chat" | "Shout" => {
                     let text = r.string().unwrap_or_default();
                     let event = if name == "Shout" { "Shout" } else { "Chat" };

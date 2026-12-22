@@ -91,7 +91,7 @@ impl Chat {
             commands::run(ctx, command);
         }
         if is_said {
-            self.say(ctx, text, shift);
+            self.say(ctx, text, shift, caller.selected.as_deref());
         }
     }
 

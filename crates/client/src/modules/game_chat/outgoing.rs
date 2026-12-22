@@ -1,7 +1,10 @@
-use super::Chat;
+use proto::messages::UnitKind;
+
 use super::incoming::strip_entities;
 use super::mode;
-use crate::host::Ctx;
+use super::{Chat, own_unit};
+use crate::engine::pick::Target;
+use crate::host::{Ctx, State};
 use crate::modules::game_chat::translate::engine::{Request, Ticket};
 
 const OUTGOING_WAIT_MS: f64 = 3000.0;
@@ -50,16 +53,37 @@ fn with_modes<T>(ctx: &Ctx, f: impl FnOnce(&mode::Modes) -> T) -> T {
 }
 
 pub fn start_whisper(ctx: &mut Ctx, name: &str) {
-    ctx.state.input = with_modes(ctx, |m| m.whisper_prefix(name));
-    ctx.state.input_selection = ui::edit::Selection::at(ctx.state.input.chars().count());
+    let prefix = with_modes(ctx, |m| m.whisper_prefix(name));
+    write(ctx, prefix);
     ctx.state.focus = None;
 }
 
+pub(super) fn revise_whisper(ctx: &mut Ctx, before: &str) {
+    let revised = with_modes(ctx, |m| m.revised(before, &ctx.state.input, selected_peer(ctx.state)));
+    if let Some(line) = revised {
+        write(ctx, line);
+    }
+}
+
+fn write(ctx: &mut Ctx, line: String) {
+    ctx.state.input_selection = ui::edit::Selection::at(line.chars().count());
+    ctx.state.input = line;
+}
+
+fn selected_peer(state: &State) -> Option<&str> {
+    let Some(Target::Unit(index)) = state.selected else { return None };
+    let unit = state.units.get(index).filter(|unit| unit.info.kind == UnitKind::User)?;
+    (own_unit(state) != Some(index)).then_some(unit.info.name.as_str())
+}
+
 impl Chat {
-    pub(super) fn say(&mut self, ctx: &mut Ctx, text: &str, shift: bool) {
+    pub(super) fn say(&mut self, ctx: &mut Ctx, text: &str, shift: bool, selected: Option<&str>) {
+        let out = with_modes(ctx, |m| m.split(text, shift, selected));
+        write(ctx, out.keep);
+        if out.text.is_empty() {
+            return;
+        }
         let style = chat_style(ctx);
-        let out = with_modes(ctx, |m| m.split(text, shift));
-        ctx.state.input = out.keep;
         let request = match out.text.starts_with(COMMAND_PREFIX) {
             true => Request::Skip,
             false => ctx.state.translation.outgoing(&out.text),

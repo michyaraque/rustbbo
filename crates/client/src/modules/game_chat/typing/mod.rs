@@ -3,6 +3,7 @@ mod status;
 use framework::{Manifest, Module, ModuleDef};
 
 use self::status::{PasteGuard, Status, TypingStatus};
+use super::outgoing::revise_whisper;
 use crate::host::{Client, Ctx, Event};
 
 #[derive(Default)]
@@ -58,6 +59,7 @@ impl Module<Client> for ChatTyping {
                 ctx.state.input.clear();
                 ctx.state.input_selection = Default::default();
             }
+            revise_whisper(ctx, &self.last);
             self.last.clone_from(&ctx.state.input);
             self.status.input_changed(self.last.is_empty(), now);
         }
