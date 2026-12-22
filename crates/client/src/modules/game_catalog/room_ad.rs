@@ -2,8 +2,8 @@ use proto::messages::{AdRoom, CatalogOffer, EventCategory, PurchaseRoomAd, RoomA
 use ui::layout::Node;
 use ui::window::Window;
 
-use super::NAME;
 use super::price::{Price, fill_price};
+use super::{Catalog, NAME};
 use crate::content::localization::Params;
 use crate::host::{Ctx, Focus, RoomAdExtension};
 use crate::session::activity_points::{CurrencyIcons, flag};
@@ -285,6 +285,19 @@ impl RoomAds {
         if let Some(purchase) = self.purchase.as_mut() {
             purchase.clear();
         }
+    }
+}
+
+impl Catalog {
+    pub(super) fn room_ad_info(&mut self, ctx: &mut Ctx, info: RoomAdPurchaseInfo) {
+        let (Some(view), Some(page)) = (self.view.as_mut().filter(|v| v.has(WIDGET)), self.page.as_ref()) else { return };
+        self.room_ads.received(ctx, &mut view.window, info);
+        let index = self.room_ads.offer(&page.offers);
+        self.select(ctx, index);
+        if let (Some(view), Some(offer)) = (self.view.as_mut(), index.and_then(|i| self.page.as_ref()?.offers.get(i))) {
+            view.show_room_ad_price(&Price::of(offer));
+        }
+        self.dirty = true;
     }
 }
 

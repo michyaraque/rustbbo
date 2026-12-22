@@ -5,10 +5,10 @@ use proto::wire::{Reader, WireResult};
 
 use super::actions::{GuideStatus, words};
 use super::additions::{AdditionPainter, Avatar, Model, Posture, body_angle};
+use super::stage::Stage;
 use super::{Unit, Units};
 use crate::engine::pick::Target;
 use crate::scene::painter::Owner;
-use crate::wired::cinematic::Cinematic;
 
 const NOTIFICATION_STYLE: i32 = 34;
 const NOTIFICATION_STYLES: std::ops::Range<i32> = 200..300;
@@ -124,12 +124,12 @@ pub fn frame(units: &mut Units, context: &Context, is_muted: impl Fn(i32) -> boo
     }
 }
 
-pub fn paint(units: &Units, view: &crate::modules::game_room::RoomView, center: [f32; 2], cinematic: &Cinematic, out: &mut AdditionPainter) {
-    for u in units.map.values().filter(|u| u.pet.is_none()) {
-        let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
-        out.painter.set_light(cinematic.light(Target::Unit(u.info.index), [sx, sy]));
-        out.painter.set_owner(Some(Owner::Object(Target::Unit(u.info.index))));
-        out.paint(&u.additions, [sx as f32 + center[0], sy as f32 + center[1]], depth);
+pub fn paint(units: &Units, stage: &Stage, out: &mut AdditionPainter) {
+    for unit in units.map.values().filter(|unit| unit.pet.is_none()) {
+        let Some(spot) = stage.unit(unit) else { continue };
+        out.painter.set_light(spot.light);
+        out.painter.set_owner(Some(Owner::Object(Target::Unit(unit.info.index))));
+        out.paint(&unit.additions, spot.at, spot.depth);
     }
     out.painter.set_light(0);
     out.painter.set_owner(None);

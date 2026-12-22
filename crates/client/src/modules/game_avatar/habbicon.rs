@@ -1,12 +1,14 @@
 use render::{Quad, TexRect};
 
+use super::Units;
+use super::stage::{Spot, Stage};
 use crate::engine::assets::AssetStore;
 use crate::habbicons::bitmap::{OUTLINE_THICKNESS, SHADOW_PADDING};
 use crate::habbicons::library::{Library, Runtime, Step};
 use crate::habbicons::sections::seeded_color;
 use crate::habbicons::{ImageKey, Source, Variant};
-use crate::scene::stacked_additions::StackY;
 use crate::scene::painter::Painter;
+use crate::scene::stacked_additions::{StackY, StackedAdditions};
 
 const VISIBLE_MS: f64 = 3000.0;
 const INTRO_MS: f64 = 180.0;
@@ -151,18 +153,30 @@ pub struct Bubble<'a> {
     pub small: bool,
 }
 
+pub struct Stance<'a> {
+    pub body_degrees: i32,
+    pub posture: Option<&'a str>,
+    pub stack_target: f64,
+}
+
+pub fn paint_all(units: &mut Units, stage: &Stage, stacked: &StackedAdditions, bubble: &mut Bubble) {
+    for unit in units.map.values_mut().filter(|unit| unit.habbicon.current.is_some()) {
+        let Some(spot) = stage.unit(unit) else { continue };
+        bubble.painter.set_light(spot.light);
+        let stance = Stance {
+            body_degrees: unit.body + unit.habbicon.spin_offset(stage.time_ms),
+            posture: unit.posture.as_deref(),
+            stack_target: stacked.above_variable_fx(unit.info.index),
+        };
+        bubble.paint(&mut unit.habbicon, stance, spot, stage.time_ms);
+    }
+    bubble.painter.set_light(0);
+}
+
 impl Bubble<'_> {
-    #[allow(clippy::too_many_arguments)]
-    pub fn paint(
-        &mut self,
-        state: &mut HabbiconState,
-        body_degrees: i32,
-        posture: Option<&str>,
-        at: [f32; 2],
-        depth: f64,
-        stack_target: f64,
-        now: f64,
-    ) {
+    pub fn paint(&mut self, state: &mut HabbiconState, stance: Stance, spot: Spot, now: f64) {
+        let Stance { body_degrees, posture, stack_target } = stance;
+        let Spot { at, depth, .. } = spot;
         let Some(current) = state.current else { return };
         let t = timing(current.start_ms);
         if now >= t.icon_end.max(t.background_end) {

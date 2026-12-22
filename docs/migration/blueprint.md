@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2085 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 302 865 |
-| largest file | | 1136 lines; 5 files over the 600 hard limit, see phase E |
+| files | 6411 | 2104 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 303 159 |
+| largest file | | 1136 lines; 2 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 577 | 636 | 90.7 |
 | protocol (overall) | 1177 | 1289 | 91.3 |
 | interfaces (window layouts the reference uses, ported as views) | 559 | 646 | 86.5 |
-| roadmap items checked (only what has been planned so far) | 257 | 272 | 94.5 |
+| roadmap items checked (only what has been planned so far) | 258 | 275 | 93.8 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -214,7 +214,10 @@ Phase E, consolidation
 - [x] game_wired split by concern, no file over 600 lines: form, controls, varpick, layout, widgets, menu, menu::view, chests::window, elements::leaderboard::addon and elements::custom::{variables, placeholders, cinematics, actions, context_menu} are folders; boxes of a family live in a folder of custom/ grouped by what they act on, re-exported by its mod.rs
 - [x] second batch of file splits, every file under 400 lines: friend list, avatar editor, menu and additions, furni infostand, chat and its flow, demo room, window painter
 - [x] third batch of file splits, every file under 400 lines: inventory and its view, content loader, furni layer, incoming notifications, room furni visualization
-- [ ] split the files over 600 lines still left: game_avatar (mod), game_catalog, host.rs, game_room (mod), client_demo::server
+- [x] split by concern, every new file under 260 lines: game_catalog (packets, purchase_replies, publication, events, page_images, window), game_avatar (unit, unit_effect, incoming, movements, events, stage, drawing), game_room (viewport, pointing, click_outcome, tile_cursor, incoming, events)
+- [ ] split the files over 600 lines still left: host.rs, client_demo::server
+- [ ] redraw the catalog page images only when the page, the selection or an animation frame changes
+- [ ] keep the own unit index in Units instead of searching it every frame
 - [x] split by concern, all under 400 lines: game_group (info, forums), game_habbicons::hub, game_help (window, guide), game_snowwar::session, snowwar::stage, game_camera, game_messenger::model, client_demo::snowstorm, proto marketplace, render lib, avatar::compose, windows::table
 - [x] group the arguments of Visualizer::layers_with_guild, FurniImages::oriented_guild and FurniImages::icon_with (clippy too_many_arguments)
 - [x] LARGE_TO_SMALL avatars for zoom level 0: not used by the reference while zoom.enabled is on, which halves the canvas as we do

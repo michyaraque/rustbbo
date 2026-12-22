@@ -5,7 +5,7 @@ use room::motion::MovingObject;
 
 use super::pet::PetUnit;
 use super::{Unit, UnitEffect};
-use crate::host::PlacingUnit;
+use crate::host::{Placement, PlacingUnit};
 
 pub const PREVIEW_INDEX: i32 = i32::MIN;
 pub const PREVIEW_ALPHA: f64 = 0.5;
@@ -75,6 +75,10 @@ fn build(placing: &PlacingUnit) -> Unit {
         habbicon: Default::default(),
         info,
     }
+}
+
+pub fn is_placing_unit(placing: Option<Placement>) -> bool {
+    matches!(placing, Some(Placement::Pet(_) | Placement::Bot(_) | Placement::MoveUnit(_)))
 }
 
 #[cfg(test)]
