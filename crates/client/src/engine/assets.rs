@@ -338,12 +338,8 @@ impl AssetStore {
                     Decoded::Image(pixels) => {
                         let region = upload(&pixels, renderer);
                         let rect = region.as_ref().map(|r| r.rect).unwrap_or_default();
-                        let average = if is_small(&pixels) {
-                            self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
-                            average_color(&pixels)
-                        } else {
-                            NO_AVERAGE
-                        };
+                        self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
+                        let average = if is_small(&pixels) { average_color(&pixels) } else { NO_AVERAGE };
                         (Content::Image { rect, average }, region)
                     }
                 };

@@ -41,16 +41,21 @@ impl HitMasks {
         let words = self.words();
         let bits = self.pages[page].get_or_insert_with(|| vec![0; words]);
         let size = self.page_size as usize;
-        for y in 0..rect.h as usize {
-            for x in 0..rect.w as usize {
-                let alpha = premultiplied[(y * rect.w as usize + x) * 4 + 3];
-                let i = (rect.y as usize + y) * size + rect.x as usize + x;
-                if alpha >= OPAQUE {
-                    bits[i / 64] |= 1 << (i % 64);
-                } else {
-                    bits[i / 64] &= !(1 << (i % 64));
+        if rect.w == 0 {
+            return;
+        }
+        for (y, row) in premultiplied.chunks_exact(rect.w as usize * 4).take(rect.h as usize).enumerate() {
+            let start = (rect.y as usize + y) * size + rect.x as usize;
+            let (mut word, mut touched, mut opaque) = (start / 64, 0u64, 0u64);
+            for (i, pixel) in (start..).zip(row.as_chunks::<4>().0) {
+                if i / 64 != word {
+                    bits[word] = bits[word] & !touched | opaque;
+                    (word, touched, opaque) = (i / 64, 0, 0);
                 }
+                touched |= 1 << (i % 64);
+                opaque |= u64::from(pixel[3] >= OPAQUE) << (i % 64);
             }
+            bits[word] = bits[word] & !touched | opaque;
         }
     }
 
@@ -77,6 +82,20 @@ impl HitMasks {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wide_images_are_marked_across_words_without_touching_their_neighbours() {
+        let mut masks = HitMasks::new(256);
+        let pixels = |w: u32, opaque: &dyn Fn(u32) -> bool| (0..w).flat_map(|x| [0, 0, 0, if opaque(x) { 255 } else { 0 }]).collect::<Vec<u8>>();
+        let row = |x: u32, w: u32| TexRect { page: 0, x: x as _, y: 1, w: w as _, h: 1 };
+        masks.mark(row(0, 256), &pixels(256, &|_| true));
+        masks.mark(row(60, 140), &pixels(140, &|x| x % 3 == 0));
+        for x in 0..256 {
+            let expected = !(60..200).contains(&x) || (x - 60) % 3 == 0;
+            assert_eq!(masks.opaque(0, x, 1), expected, "{x}");
+        }
+        assert!(!masks.opaque(0, 0, 0) && !masks.opaque(0, 0, 2));
+    }
 
     #[test]
     fn marks_and_tests_mirrored_pixels() {
