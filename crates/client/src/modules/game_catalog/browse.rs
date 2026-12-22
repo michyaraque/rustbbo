@@ -254,7 +254,7 @@ impl Catalog {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let Some(nav) = self.navigation.as_mut() else { return };
         let builder = self.mode == super::mode::CatalogType::Builder;
-        let results = search(&boot.gamedata.furnidata, nav, typed, builder);
+        let results = search(&boot.gamedata.furnidata, &boot.content.products, nav, typed, builder);
         nav.filter(&typed.to_lowercase(), &results.lines, &results.pages);
         if let Some(current) = self.page.as_ref().map(|p| p.page_id).filter(|&id| super::market::has_layout(id) && id != 0) {
             self.search.previous_page = Some(current);
