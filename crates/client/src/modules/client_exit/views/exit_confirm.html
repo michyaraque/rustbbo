@@ -1,39 +1,78 @@
-<ui-window theme="illumina" title="${toolbar.logout}">
-  <section>
-    <p id="question" class="il-heading-2">${toolbar.logout.confirmation}</p>
-  </section>
-  <footer>
-    <button id="login">${settings.general.logout}</button>
-    <button id="quit">${habbo.way.quiz.exit.button}</button>
-  </footer>
-  <button id="cancel">${toolbar.logout.cancel}</button>
+<ui-window theme="classic" id="exit_window" class="absolute skin-3" title="" margin_bottom="1" margin_left="1" margin_right="1" margin_top="33">
+  <img id="exit_picture" src="reward_track_frank_tips" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <span id="question" class="skin-3 weight-bold wrap" params="use_parent_graphic_context" multiline="true"/>
+  <span id="hint" class="skin-3 wrap" params="use_parent_graphic_context" multiline="true"/>
+  <div id="exit_line" params="use_parent_graphic_context"/>
+  <button id="cancel" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+  <button id="login" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+  <button id="quit" class="skin-5 button-shiny-regular-white" params="input_event_processor use_parent_graphic_context"/>
 </ui-window>
 
 <style>
-ui-window {
-  width: 360px;
+#exit_window {
+  width: 420px;
+  height: 200px;
+  --color: #418db0ff;
 }
 
-section {
-  padding: 16px 8px 14px 8px;
+#exit_picture {
+  left: 20px;
+  top: 14px;
+  width: 52px;
+  height: 88px;
 }
 
 #question {
+  left: 92px;
+  top: 26px;
+  width: 306px;
+  height: 22px;
+  font-size: 15px;
   color: #000000;
-  white-space: normal;
-  text-align: center;
 }
 
-footer {
-  flex-direction: row;
-  justify-content: space-between;
+#hint {
+  left: 92px;
+  top: 52px;
+  width: 306px;
+  height: 36px;
+  font-size: 12px;
+  color: #5a5a5a;
 }
 
-button {
-  height: 56px;
+#exit_line {
+  left: 16px;
+  top: 112px;
+  width: 386px;
+  height: 1px;
+  background-color: #cdd1caff;
 }
 
-footer button {
-  flex-grow: 1;
+#cancel {
+  left: 16px;
+  top: 124px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#login {
+  left: 149px;
+  top: 124px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#quit {
+  left: 282px;
+  top: 124px;
+  width: 120px;
+  height: 30px;
+  min-width: 120px;
+  max-width: 120px;
+  --color: #418db0ff;
 }
 </style>
