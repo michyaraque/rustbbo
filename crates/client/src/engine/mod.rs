@@ -119,6 +119,7 @@ impl Engine {
             leaderboard_edit: None,
             wired_variables: Default::default(),
             wired_variable_history: Default::default(),
+            variable_fx_assets: None,
             avatar_effects: Default::default(),
             builders_club: Default::default(),
             club: Default::default(),

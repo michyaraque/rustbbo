@@ -43,6 +43,11 @@ impl Wired {
                 }
                 Request::PreviewSample(sample) => ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample))),
                 Request::StopSamplePreview => ctx.emit(Event::Sound(SoundRequest::StopSamplePreview)),
+                Request::RememberVariable(id) => {
+                    if let Some(picker) = self.editor.as_mut().and_then(|e| e.form.variable_mut(id)) {
+                        picker.finalize(&mut ctx.state.wired_variable_history);
+                    }
+                }
                 Request::CaptureHandItem => {
                     let me = ctx.state.me.as_ref().map(|m| m.id);
                     let carry = ctx

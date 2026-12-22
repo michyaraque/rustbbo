@@ -86,7 +86,11 @@ impl Wired {
         let request = editor.element.changed(&mut editor.form, Some(id));
         self.requests.push(request);
         self.dirty = true;
-        let accepted = editor.form.input(id).map_or(accepted, |t| t.text.clone());
+        let accepted = match editor.form.control(id) {
+            Some(Control::Input(t)) => t.text.clone(),
+            Some(Control::Number(n)) => n.text.clone(),
+            _ => accepted,
+        };
         (accepted != text).then_some(accepted)
     }
 
@@ -414,7 +418,7 @@ impl Wired {
         let width = super::hierarchy::Hierarchy::column_width(selector.w, desktop);
         let mut nodes = Vec::new();
         for depth in 0..h.columns.len() {
-            let mut node = h.column(depth, column, row, width, desktop);
+            let mut node = h.column(depth, (column, row), width, desktop, &|key| boot.gamedata.texts.get(key));
             let (w, height) = (node.rect.w, node.rect.h);
             let (x, y) = if depth == 0 {
                 let x = selector.x.min(desktop.0 - w).max(0);
@@ -424,7 +428,7 @@ impl Wired {
             } else {
                 let parent = h.columns[depth - 1].rect;
                 let hovered = h.columns[depth - 1].hovered.unwrap_or(0) as i32;
-                let row_y = parent.y + 2 + hovered * row.rect.h;
+                let row_y = parent.y + 2 + hovered * row.rect.h - h.columns[depth - 1].scroll;
                 let mut x = parent.x + parent.w - 1;
                 if x + w > desktop.0 {
                     x = parent.x - w + 1;
@@ -442,11 +446,30 @@ impl Wired {
         self.hierarchy_popup = Some((id, window));
     }
 
+    pub(super) fn wheel_popups(&mut self, ctx: &Ctx, x: i32, y: i32, delta: i32) -> bool {
+        if let Some(menu) = self.mode_menu.as_mut().filter(|m| m.window.contains(x, y)) {
+            menu.window.scroll_at(x, y, delta);
+            return true;
+        }
+        let Some((id, window)) = self.hierarchy_popup.as_mut() else { return false };
+        let id = *id;
+        let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return false };
+        let Some(depth) = h.columns.iter().position(|c| c.rect.contains(x, y)) else { return false };
+        if window.scroll_at(x, y, delta) {
+            h.scroll_to(depth, super::hierarchy::column_scroll(&window.root, depth));
+            self.rebuild_hierarchy(ctx, id);
+        }
+        true
+    }
+
     fn hierarchy_hover(&mut self, ctx: &Ctx, x: i32, y: i32) {
         let Some((id, window)) = self.hierarchy_popup.as_ref() else { return };
         let id = *id;
         let Some((depth, row)) = window.hit(x, y).and_then(|p| super::hierarchy::row_at(&p)) else { return };
         let Some(h) = self.editor.as_mut().and_then(|e| e.form.hierarchy_mut(id)) else { return };
+        for (at, column) in h.columns.iter_mut().enumerate() {
+            column.scroll = super::hierarchy::column_scroll(&window.root, at);
+        }
         let before = h.columns.clone();
         h.hover(depth, row);
         if h.columns != before {

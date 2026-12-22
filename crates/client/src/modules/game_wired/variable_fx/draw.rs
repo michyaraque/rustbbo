@@ -1,4 +1,4 @@
-use std::fmt::Write;
+use std::fmt::{self, Write};
 
 use render::Quad;
 use room::furni::Layer;
@@ -58,7 +58,7 @@ pub struct Uploader<'a> {
 }
 
 impl Uploader<'_> {
-    fn sync(&mut self, entity: Entity, addition: u64, texture: &mut Texture, frame: Option<(&super::bitmap::Bitmap, (u32, u32))>) {
+    pub fn upload(&mut self, owner: fmt::Arguments, texture: &mut Texture, frame: Option<(&super::bitmap::Bitmap, (u32, u32))>) {
         if let Some((bitmap, version)) = frame
             && texture.version != Some(version)
             && bitmap.width > 0
@@ -69,8 +69,7 @@ impl Uploader<'_> {
             }
             *self.generation += 1;
             self.key.clear();
-            let (kind, id) = entity.tag();
-            let _ = write!(self.key, "{KEY_PREFIX}:{kind}{id}:{addition}:{}", self.generation);
+            let _ = write!(self.key, "{KEY_PREFIX}:{owner}:{}", self.generation);
             self.assets.adopt(self.key, Decoded::Image(bitmap.to_premultiplied()));
             texture.pending = Some(self.key.clone());
             texture.version = Some(version);
@@ -102,6 +101,7 @@ pub fn paint(
     uploader: &mut Uploader,
     painter: &mut Painter,
 ) -> Option<StackBounds> {
+    let (kind, id) = entity.tag();
     let Holder { stack, textures, .. } = holder;
     textures.retain(|id, texture| {
         let alive = stack.visible_entries().any(|e| e.addition.id == *id);
@@ -114,7 +114,7 @@ pub fn paint(
     let mut bounds: Option<StackBounds> = None;
     for (i, entry) in holder.stack.visible_entries().enumerate() {
         let texture = holder.textures.entry(entry.addition.id).or_default();
-        uploader.sync(entity, entry.addition.id, texture, entry.addition.frame());
+        uploader.upload(format_args!("{kind}{id}:{}", entry.addition.id), texture, entry.addition.frame());
         let Some((_, tex)) = texture.current else { continue };
         let s = entry.sprite;
         let (dx, dy) = (anchor.x - tex.w as i32 / 2, anchor.y + entry.y() - tex.h as i32);

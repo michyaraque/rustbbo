@@ -1,16 +1,17 @@
 mod animation;
-mod assets;
+pub mod assets;
 mod bitmap;
-mod color;
+pub(super) mod color;
 mod composer;
-mod draw;
-mod holder;
-mod ids;
+pub(super) mod draw;
+pub(super) mod holder;
+pub(super) mod ids;
 mod layout;
 mod logic;
-mod model;
-mod renderers;
+pub(super) mod model;
+pub(super) mod renderers;
 mod stack;
+pub(super) mod styles;
 mod visual;
 
 use std::rc::Rc;
@@ -27,6 +28,7 @@ use proto::wire::{Reader, WireResult};
 use self::assets::{FxAssets, Loaded};
 use self::draw::{Uploader, avatar_anchor, furni_anchor, paint};
 use self::holder::{Configs, Entity, Holder};
+use self::ids::Category;
 use self::logic::{LogicConfig, StatusUpdate};
 use self::model::ConfigData;
 use crate::engine::pick::Target;
@@ -36,7 +38,6 @@ const NAME: &str = "game_wired_variable_fx";
 
 #[derive(Default)]
 pub struct VariableFx {
-    assets: Option<Rc<FxAssets>>,
     loading: Option<Receiver<Result<Loaded, String>>>,
     furni: Configs,
     avatar: Configs,
@@ -123,7 +124,7 @@ impl VariableFx {
                     kind.logic.upsert(c.config_id, LogicConfig::from_message(c));
                 }
                 for c in &configs {
-                    if !visual::style_defined(c.category_id, c.style_id) {
+                    if Category::from_id(c.category_id).and_then(|k| k.style(c.style_id)).is_none() {
                         log::warn!("variable fx config {} has no style {} in category {}", c.config_id, c.style_id, c.category_id);
                         break;
                     }
@@ -205,11 +206,11 @@ impl VariableFx {
         self.hovered = None;
     }
 
-    fn poll_assets(&mut self) {
+    fn poll_assets(&mut self, state: &mut State) {
         let Some(rx) = self.loading.as_ref() else { return };
         match rx.try_recv() {
             Ok(Ok(loaded)) => {
-                self.assets = Some(Rc::new(FxAssets::from_loaded(loaded)));
+                state.variable_fx_assets = Some(Rc::new(FxAssets::from_loaded(loaded)));
                 self.loading = None;
             }
             Ok(Err(e)) => {
@@ -307,7 +308,7 @@ impl Module<Client> for VariableFx {
 
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         let now = ctx.time() * 1000.0;
-        self.poll_assets();
+        self.poll_assets(ctx.state);
         if !self.pending.is_empty() {
             self.restore_pending(ctx.state, now);
         }
@@ -315,7 +316,7 @@ impl Module<Client> for VariableFx {
         if self.hovered.is_some_and(|e| !ready(ctx.state, e)) {
             self.hovered = None;
         }
-        let assets = self.assets.clone();
+        let assets = ctx.state.variable_fx_assets.clone();
         for (&entity, holder) in self.holders.iter_mut() {
             let configs = if entity.is_user() { &self.avatar } else { &self.furni };
             holder.tick(configs, assets.as_ref(), &mut self.next_addition, now);

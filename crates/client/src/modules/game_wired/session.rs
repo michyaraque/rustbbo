@@ -30,6 +30,7 @@ impl Wired {
         }
         self.detached.clear();
         self.placements.clear();
+        self.fx_player.clear(&mut ctx.state.assets);
         if let Some(editor) = self.editor.take() {
             self.requests.push(editor.element.closed());
         }

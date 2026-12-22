@@ -48,6 +48,7 @@ mod wired;
 mod wired_context_menu;
 mod wired_menu;
 mod wired_trade;
+mod wired_variable_fx;
 
 use framework::{Manifest, Module, ModuleDef};
 
