@@ -157,11 +157,12 @@ pub struct Mixer {
     voices: Vec<Voice>,
     finished: Vec<VoiceId>,
     rate: u32,
+    gain: f32,
 }
 
 impl Mixer {
     fn new(rate: u32) -> Self {
-        Self { voices: Vec::new(), finished: Vec::new(), rate }
+        Self { voices: Vec::new(), finished: Vec::new(), rate, gain: 1.0 }
     }
 
     fn render(&mut self, out: &mut [f32], channels: usize) {
@@ -185,7 +186,7 @@ impl Mixer {
             true
         });
         for v in out.iter_mut() {
-            *v = v.clamp(-1.0, 1.0);
+            *v = (*v * self.gain).clamp(-1.0, 1.0);
         }
     }
 
@@ -222,17 +223,29 @@ impl Output {
         Self { mixer: Arc::new(Mutex::new(Mixer::new(SAMPLE_RATE))), device: None, next: 0 }
     }
 
-    pub fn open() -> Self {
+    pub fn open(device: Option<&str>) -> Self {
         let mut output = Self::headless();
-        match start_device(output.mixer.clone()) {
+        output.switch(device);
+        output
+    }
+
+    pub fn switch(&mut self, device: Option<&str>) {
+        self.device = None;
+        match start_device(self.mixer.clone(), device.map(str::to_string)) {
             Ok((rate, stop)) => {
-                output.lock().rate = rate;
-                output.device = Some(Device { _stop: stop });
+                self.lock().rate = rate;
+                self.device = Some(Device { _stop: stop });
                 log::info!("audio output at {rate} Hz");
             }
-            Err(e) => log::warn!("no audio output, sound runs silent: {e}"),
+            Err(e) => {
+                self.lock().rate = SAMPLE_RATE;
+                log::warn!("no audio output, sound runs silent: {e}");
+            }
         }
-        output
+    }
+
+    pub fn set_gain(&mut self, gain: f32) {
+        self.lock().gain = gain;
     }
 
     pub fn has_device(&self) -> bool {
@@ -297,12 +310,23 @@ impl Output {
     }
 }
 
-fn start_device(mixer: Arc<Mutex<Mixer>>) -> Result<(u32, Sender<()>), String> {
+fn name(device: &cpal::Device) -> Option<String> {
+    device.description().ok().map(|description| description.name().to_string())
+}
+
+pub fn device_names() -> Vec<String> {
+    let devices = cpal::default_host().output_devices().map_err(|e| log::warn!("audio devices: {e}"));
+    let mut names: Vec<String> = devices.into_iter().flatten().filter_map(|device| name(&device)).collect();
+    names.dedup();
+    names
+}
+
+fn start_device(mixer: Arc<Mutex<Mixer>>, device: Option<String>) -> Result<(u32, Sender<()>), String> {
     let (ready_tx, ready_rx) = channel();
     let (stop_tx, stop_rx) = channel::<()>();
     std::thread::Builder::new()
         .name("audio".into())
-        .spawn(move || match build(mixer) {
+        .spawn(move || match build(mixer, device.as_deref()) {
             Ok((stream, rate)) => {
                 let _ = ready_tx.send(Ok(rate));
                 let _ = stop_rx.recv();
@@ -317,9 +341,10 @@ fn start_device(mixer: Arc<Mutex<Mixer>>) -> Result<(u32, Sender<()>), String> {
     Ok((rate, stop_tx))
 }
 
-fn build(mixer: Arc<Mutex<Mixer>>) -> Result<(cpal::Stream, u32), String> {
+fn build(mixer: Arc<Mutex<Mixer>>, wanted: Option<&str>) -> Result<(cpal::Stream, u32), String> {
     let host = cpal::default_host();
-    let device = host.default_output_device().ok_or("no default output device")?;
+    let chosen = wanted.and_then(|wanted| host.output_devices().ok()?.find(|device| name(device).as_deref() == Some(wanted)));
+    let device = chosen.or_else(|| host.default_output_device()).ok_or("no default output device")?;
     let supported = device.default_output_config().map_err(|e| e.to_string())?;
     let config = supported.config();
     let rate = config.sample_rate;
@@ -390,6 +415,19 @@ mod tests {
         let mut buf = vec![0.0f32; 4];
         out.render(&mut buf, 1);
         assert_eq!(buf, vec![1.0; 4]);
+    }
+
+    #[test]
+    fn the_gain_scales_the_whole_mix() {
+        let mut out = Output::headless();
+        out.play(clip(&[0.8; 4]), 1.0);
+        out.set_gain(0.5);
+        let mut buf = vec![0.0f32; 2];
+        out.render(&mut buf, 1);
+        assert_eq!(buf, vec![0.4; 2]);
+        out.set_gain(0.0);
+        out.render(&mut buf, 1);
+        assert_eq!(buf, vec![0.0; 2]);
     }
 
     #[test]

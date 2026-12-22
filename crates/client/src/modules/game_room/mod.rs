@@ -279,7 +279,7 @@ pub fn object_at(state: &State, x: f32, y: f32, click: bool) -> Option<Target> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
     let op = operation(state.placing);
-    let users_through = click && state.modifiers.none() && state.preferences.avatar_actions_collapsed && op == Operation::Idle;
+    let users_through = click && state.modifiers.none() && state.options.click_through_avatars && op == Operation::Idle;
     state.hits.iter().filter(|h| masks.test(h, px, py)).map(|h| h.target).filter(|&t| state.cinematic.clickable(t)).find(|&t| match t {
         Target::Unit(index) => {
             op == Operation::Idle && !(users_through && state.units.get(index).is_some_and(|u| u.info.kind == proto::messages::UnitKind::User))

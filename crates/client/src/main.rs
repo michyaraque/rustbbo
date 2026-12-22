@@ -8,6 +8,8 @@ use std::time::{Duration, Instant};
 use client::engine::Engine;
 use client::host::{Event, Exit, Settings};
 use client::engine::keybinds;
+use client::engine::options::{BackgroundRate, Display, GraphicsApi};
+use client::engine::pace::Pace;
 use client::modules;
 use render::Renderer;
 use winit::application::ApplicationHandler;
@@ -121,12 +123,31 @@ fn key_code(key: &Key) -> Option<i32> {
     }
 }
 
+fn function_key(key: NamedKey) -> Option<u8> {
+    const KEYS: [NamedKey; 12] = [
+        NamedKey::F1,
+        NamedKey::F2,
+        NamedKey::F3,
+        NamedKey::F4,
+        NamedKey::F5,
+        NamedKey::F6,
+        NamedKey::F7,
+        NamedKey::F8,
+        NamedKey::F9,
+        NamedKey::F10,
+        NamedKey::F11,
+        NamedKey::F12,
+    ];
+    KEYS.iter().zip(1..).find(|(named, _)| **named == key).map(|(_, number)| number)
+}
+
 fn bound_key(key: &Key) -> Option<keybinds::Key> {
     match key {
         Key::Named(NamedKey::Escape) => Some(keybinds::Key::Escape),
         Key::Named(NamedKey::Enter) => Some(keybinds::Key::Enter),
         Key::Named(NamedKey::Tab) => Some(keybinds::Key::Tab),
-        Key::Named(NamedKey::F11) => Some(keybinds::Key::F11),
+        Key::Named(NamedKey::Backspace | NamedKey::Delete) => Some(keybinds::Key::Erase),
+        Key::Named(named) => function_key(*named).map(keybinds::Key::Function),
         Key::Character(c) => {
             let mut chars = c.chars();
             chars.next().filter(|_| chars.next().is_none()).map(keybinds::Key::Char)
@@ -165,6 +186,7 @@ struct Options {
     settings: Settings,
     snapshot: Option<PathBuf>,
     seconds: f32,
+    size: (u32, u32),
     walk: Option<(i32, i32)>,
     hover: Option<(i32, i32)>,
     select: Option<client::engine::pick::Target>,
@@ -175,6 +197,7 @@ struct Options {
     steps: Vec<Step>,
 }
 
+const SNAPSHOT_SIZE: (u32, u32) = (1100, 720);
 const CLICK_INTERVAL: f32 = 0.6;
 
 fn options() -> Options {
@@ -190,6 +213,7 @@ fn options() -> Options {
         settings: Settings::default(),
         snapshot: None,
         seconds: 6.0,
+        size: SNAPSHOT_SIZE,
         walk: None,
         hover: None,
         select: None,
@@ -214,6 +238,7 @@ fn options() -> Options {
             "--stats" => settings.stats = true,
             "--snapshot" => o.snapshot = args.next().map(PathBuf::from),
             "--seconds" => o.seconds = args.next().and_then(|s| s.parse().ok()).unwrap_or(6.0),
+            "--size" => o.size = point(args.next()).map_or(SNAPSHOT_SIZE, |(w, h)| (w as u32, h as u32)),
             "--walk" => o.walk = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--hover" => o.hover = args.next().and_then(|s| s.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?)))),
             "--click" => {
@@ -253,11 +278,15 @@ fn options() -> Options {
 fn relaunch(engine: &mut Engine, settings: &Settings) {
     let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
     let screen = engine.state.screen;
+    let options = engine.state.options.clone();
     let adapter = std::mem::take(&mut engine.state.stats.adapter);
     engine.shutdown();
     let mut next = Engine::new(settings, modules::register);
-    next.state.screen.zoom = screen.zoom;
-    next.state.screen.fullscreen = screen.fullscreen;
+    next.state.screen.native_zoom = screen.native_zoom;
+    next.state.screen.focused = screen.focused;
+    next.state.screen.monitor = screen.monitor;
+    next.state.screen.refresh_hz = screen.refresh_hz;
+    next.state.options = options;
     next.state.stats.adapter = adapter;
     next.start();
     *engine = next;
@@ -267,8 +296,9 @@ fn snapshot(o: Options) {
     let path = o.snapshot.clone().expect("snapshot path");
     let mut renderer = render::headless().expect("no gpu adapter");
     let mut engine = Engine::new(o.settings.clone(), modules::register);
+    engine.forget_options();
     engine.start();
-    let size = (1100, 720);
+    let size = o.size;
     let step = 1.0 / 60.0;
     let start = Instant::now();
     let mut acted = false;
@@ -405,15 +435,25 @@ struct Gpu {
 }
 
 const TICK: Duration = Duration::from_micros(16_667);
-const VSYNC_LEAD: u32 = 8;
 
 fn monitor_size(window: &Window) -> Option<(u32, u32)> {
     window.current_monitor().map(|m| m.size()).filter(|s| s.width > 0 && s.height > 0).map(|s| (s.width, s.height))
 }
 
+fn native_zoom(scale_factor: f64) -> u32 {
+    (scale_factor.floor() as u32).max(1)
+}
+
+fn millihertz(window: &Window) -> Option<u32> {
+    window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|&mhz| mhz > 0)
+}
+
+fn refresh_rate(window: &Window) -> Option<u32> {
+    millihertz(window).map(|mhz| (mhz + 500) / 1000)
+}
+
 fn refresh_interval(window: &Window) -> Duration {
-    let millihertz = window.current_monitor().and_then(|m| m.refresh_rate_millihertz()).filter(|&mhz| mhz > 0);
-    millihertz.map_or(TICK, |mhz| Duration::from_nanos(1_000_000_000_000 / mhz as u64))
+    millihertz(window).map_or(TICK, |mhz| Duration::from_nanos(1_000_000_000_000 / mhz as u64))
 }
 
 enum Shown {
@@ -421,6 +461,19 @@ enum Shown {
     Unchanged,
     Retry,
     Occluded,
+}
+
+fn present_mode(vsync: bool) -> wgpu::PresentMode {
+    if vsync { wgpu::PresentMode::AutoVsync } else { wgpu::PresentMode::AutoNoVsync }
+}
+
+fn graphics(window: &Arc<Window>, api: GraphicsApi) -> Option<(wgpu::Surface<'static>, wgpu::Adapter)> {
+    let descriptor = wgpu::InstanceDescriptor { backends: api.backends(), ..wgpu::InstanceDescriptor::new_without_display_handle() };
+    let instance = wgpu::Instance::new(descriptor);
+    let surface = instance.create_surface(window.clone()).map_err(|e| log::warn!("graphics {api:?}: {e}")).ok()?;
+    let options = wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() };
+    let adapter = render::pollster_block(instance.request_adapter(&options)).map_err(|e| log::warn!("graphics {api:?}: {e}")).ok()?;
+    Some((surface, adapter))
 }
 
 struct App {
@@ -437,22 +490,16 @@ struct App {
     cursor_icon: winit::window::CursorIcon,
     minimized: bool,
     occluded: bool,
-    keybinds: keybinds::Keybinds,
 }
 
 impl App {
-    fn create_gpu(event_loop: &ActiveEventLoop) -> Gpu {
+    fn create_gpu(event_loop: &ActiveEventLoop, display: &Display) -> Gpu {
         let window = Arc::new(
             event_loop
                 .create_window(window_attributes())
                 .expect("create window"),
         );
-        let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-        let surface = instance.create_surface(window.clone()).expect("create surface");
-        let adapter = render::pollster_block(
-            instance.request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() }),
-        )
-        .expect("gpu adapter");
+        let (surface, adapter) = graphics(&window, display.api).or_else(|| graphics(&window, GraphicsApi::Automatic)).expect("gpu adapter");
         let timestamps = adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
         let descriptor = wgpu::DeviceDescriptor { required_features: timestamps, ..Default::default() };
         let (device, queue) = render::pollster_block(adapter.request_device(&descriptor)).expect("gpu device");
@@ -462,12 +509,13 @@ impl App {
         if let Some(f) = caps.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f) {
             config.format = f;
         }
-        config.present_mode = wgpu::PresentMode::AutoVsync;
+        config.present_mode = present_mode(display.vsync);
         surface.configure(&device, &config);
         let mut renderer = Renderer::new(device, queue, config.format);
         renderer.clear_color = wgpu::Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
         let info = adapter.get_info();
         let adapter = format!("{} ({:?})", info.name, info.backend);
+        log::info!("graphics {adapter}, {:?}", config.present_mode);
         let interval = refresh_interval(&window);
         Gpu { window, surface, config, renderer, adapter, interval }
     }
@@ -511,6 +559,12 @@ impl App {
         dt
     }
 
+    fn pace(&self, monitor: Duration) -> Pace {
+        let display = &self.engine.state.options.display;
+        let background = if self.engine.state.screen.focused { BackgroundRate::Unchanged } else { display.background_rate };
+        Pace::new(monitor, display, background)
+    }
+
     fn background(&mut self) -> Shown {
         self.tick();
         Shown::Occluded
@@ -536,9 +590,15 @@ impl App {
             gpu.window.set_title(&window_title(hotel, name));
             self.title = (hotel.map(str::to_string), name.map(str::to_string));
         }
-        let wanted = self.engine.state.screen.fullscreen;
+        let display = self.engine.state.options.display;
+        let wanted = display.fullscreen;
         if wanted != gpu.window.fullscreen().is_some() {
             gpu.window.set_fullscreen(wanted.then_some(winit::window::Fullscreen::Borderless(None)));
+        }
+        if gpu.config.present_mode != present_mode(display.vsync) {
+            gpu.config.present_mode = present_mode(display.vsync);
+            gpu.surface.configure(&gpu.renderer.device, &gpu.config);
+            gpu.renderer.invalidate();
         }
         let start = Instant::now();
         let changed = gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list);
@@ -584,11 +644,12 @@ impl ApplicationHandler for App {
             if self.finish(event_loop) {
                 return;
             }
-            let interval = self.gpu.as_ref().map_or(TICK, |g| g.interval);
+            let monitor = self.gpu.as_ref().map_or(TICK, |g| g.interval);
+            let pace = self.pace(monitor);
             self.due = match shown {
-                Shown::Presented => now + interval - interval / VSYNC_LEAD,
+                Shown::Presented => pace.next(self.due, now),
                 Shown::Retry => now,
-                Shown::Unchanged => now + interval,
+                Shown::Unchanged => now + pace.idle,
                 Shown::Occluded => now + TICK,
             };
         }
@@ -597,9 +658,10 @@ impl ApplicationHandler for App {
 
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.gpu.is_none() {
-            let gpu = Self::create_gpu(event_loop);
-            self.engine.state.screen.zoom = (gpu.window.scale_factor().floor() as u32).max(1);
+            let gpu = Self::create_gpu(event_loop, &self.engine.state.options.display);
+            self.engine.state.screen.native_zoom = native_zoom(gpu.window.scale_factor());
             self.engine.state.screen.monitor = monitor_size(&gpu.window);
+            self.engine.state.screen.refresh_hz = refresh_rate(&gpu.window);
             self.engine.state.stats.adapter = gpu.adapter.clone();
             gpu.window.set_window_icon(app_icon());
             gpu.window.request_redraw();
@@ -619,6 +681,7 @@ impl ApplicationHandler for App {
                     gpu.renderer.invalidate();
                 }
             }
+            WindowEvent::Focused(focused) => self.engine.state.screen.focused = focused,
             WindowEvent::Resized(size) => {
                 self.minimized = size.width == 0 || size.height == 0;
                 if let Some(gpu) = self.gpu.as_mut().filter(|_| !self.minimized) {
@@ -628,12 +691,14 @@ impl ApplicationHandler for App {
                     gpu.renderer.invalidate();
                     gpu.interval = refresh_interval(&gpu.window);
                     self.engine.state.screen.monitor = monitor_size(&gpu.window);
+                    self.engine.state.screen.refresh_hz = refresh_rate(&gpu.window);
                 }
             }
             WindowEvent::Moved(_) => {
                 if let Some(gpu) = self.gpu.as_mut() {
                     gpu.interval = refresh_interval(&gpu.window);
                     self.engine.state.screen.monitor = monitor_size(&gpu.window);
+                    self.engine.state.screen.refresh_hz = refresh_rate(&gpu.window);
                 }
             }
             WindowEvent::RedrawRequested if self.minimized || self.occluded => {}
@@ -662,7 +727,7 @@ impl ApplicationHandler for App {
                     client::host::Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
             }
             WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
-                self.engine.state.screen.zoom = (scale_factor.floor() as u32).max(1);
+                self.engine.state.screen.native_zoom = native_zoom(scale_factor);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
@@ -703,8 +768,12 @@ impl ApplicationHandler for App {
                 if let Some(code) = key_code(&logical_key) {
                     self.engine.emit(Event::KeyDown { code });
                 }
-                let mods = keybinds::Mods { ctrl: self.ctrl, shortcut: self.shortcut };
-                match bound_key(&logical_key).and_then(|key| self.keybinds.action(key, mods)) {
+                let mods = keybinds::Mods { ctrl: self.ctrl, alt: self.engine.state.modifiers.alt, shortcut: self.shortcut };
+                let key = bound_key(&logical_key);
+                if key.is_some_and(|key| self.engine.bind(key, mods)) {
+                    return;
+                }
+                match key.and_then(|key| self.engine.key(key, mods)) {
                     Some(keybinds::Action::Paste) => {
                         if let Ok(pasted) = arboard::Clipboard::new().and_then(|mut c| c.get_text())
                             && !pasted.is_empty()
@@ -760,7 +829,6 @@ fn main() {
         cursor_icon: winit::window::CursorIcon::Default,
         minimized: false,
         occluded: false,
-        keybinds: Default::default(),
     };
     event_loop.run_app(&mut app).expect("run app");
 }

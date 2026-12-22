@@ -7,6 +7,8 @@ use std::time::Instant;
 pub mod assets;
 pub mod compose;
 pub mod net;
+pub mod options;
+pub mod pace;
 pub mod pick;
 pub mod text;
 
@@ -19,13 +21,13 @@ use proto::session::{Incoming, Notice, Session};
 use render::{DrawList, Renderer};
 
 use self::assets::AssetStore;
+use self::keybinds::{Action, Binding, Key, Mods, Shortcut};
+use self::options::{InterfaceScale, LARGEST_SCALE, Options, OptionsFile};
 use crate::windows::editing::{FieldId, FieldMemory};
-use crate::host::{Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
+use crate::host::{ToolbarIcon, Event, Frame, Link, Modules, Net, NetCommand, Phase, Screen, Settings, State};
 use ui::edit::Selection;
 use net::{NetEvent, Transport};
 
-const GPU_BUDGET: u64 = 192 << 20;
-const MAX_UI_ZOOM: u32 = 4;
 const GPU_MEMORY_PERIOD: f32 = 0.5;
 
 struct Connection {
@@ -45,6 +47,7 @@ pub struct Engine {
     caret_key: (FieldId, usize, Selection),
     blurred: bool,
     fields: FieldMemory,
+    options_file: OptionsFile,
 }
 
 enum Pumped {
@@ -57,8 +60,11 @@ enum Pumped {
 impl Engine {
     pub fn new(settings: Settings, register: impl FnOnce(&mut Modules)) -> Self {
         let disk = settings.cache_dir.clone().map(DiskCache::new);
+        let (options_file, options) = OptionsFile::load(settings.cache_dir.as_deref());
         let mut state = State {
-            assets: AssetStore::new(Http::new(disk), 4, GPU_BUDGET),
+            assets: AssetStore::new(Http::new(disk), 4, options.display.image_bytes()),
+            options,
+            binding: None,
             settings,
             net: Net::default(),
             screen: Screen::default(),
@@ -71,7 +77,6 @@ impl Engine {
             input: String::new(),
             input_selection: Default::default(),
             stats: Default::default(),
-            debug: false,
             hits: Vec::new(),
             selected: None,
             ui: Default::default(),
@@ -134,6 +139,7 @@ impl Engine {
             caret_key: (FieldId::Chat, 0, Selection::default()),
             blurred: false,
             fields: FieldMemory::default(),
+            options_file,
         }
     }
 
@@ -179,8 +185,48 @@ impl Engine {
         }
     }
 
-    pub fn perform(&mut self, action: crate::engine::keybinds::Action) {
-        use crate::engine::keybinds::Action;
+    pub fn forget_options(&mut self) {
+        self.options_file = OptionsFile::default();
+        self.state.options = Options::default();
+    }
+
+    pub fn key(&mut self, key: Key, mods: Mods) -> Option<Action> {
+        self.state.options.shortcuts.action(key, mods)
+    }
+
+    pub fn bind(&mut self, key: Key, mods: Mods) -> bool {
+        let Some(shortcut) = self.state.binding else { return false };
+        match Binding::of(key, mods) {
+            Binding::Refused => return true,
+            Binding::Cancelled => {}
+            Binding::Cleared => self.state.options.shortcuts.set(shortcut, None),
+            Binding::Bound(chord) => self.state.options.shortcuts.set(shortcut, Some(chord)),
+        }
+        self.state.binding = None;
+        true
+    }
+
+    fn scale_interface(&mut self, zoom: u32) {
+        self.state.options.display.scale = InterfaceScale::Times(zoom.clamp(1, LARGEST_SCALE));
+    }
+
+    fn shortcut(&mut self, shortcut: Shortcut) {
+        let zoom = self.state.screen.zoom;
+        let window = match shortcut {
+            Shortcut::Fullscreen => return self.state.options.display.fullscreen = !self.state.options.display.fullscreen,
+            Shortcut::ZoomIn => return self.scale_interface((zoom + 1).min(InterfaceScale::largest(self.state.screen.window))),
+            Shortcut::ZoomOut => return self.scale_interface(zoom.saturating_sub(1)),
+            Shortcut::Performance => return self.state.options.display.performance = !self.state.options.display.performance,
+            Shortcut::Navigator => ToolbarIcon::Navigator,
+            Shortcut::Inventory => ToolbarIcon::Inventory,
+            Shortcut::Catalog => ToolbarIcon::Catalogue,
+        };
+        if self.state.me.is_some() {
+            self.emit(Event::Toolbar(window));
+        }
+    }
+
+    pub fn perform(&mut self, action: Action) {
         match action {
             Action::Cancel => self.cancel(),
             Action::Submit => match self.state.focus.clone() {
@@ -198,9 +244,7 @@ impl Engine {
                     self.emit(Event::FocusNext { owner, field, backward });
                 }
             }
-            Action::ToggleFullscreen => self.state.screen.fullscreen = !self.state.screen.fullscreen,
-            Action::ZoomIn => self.state.screen.zoom = (self.state.screen.zoom + 1).min(MAX_UI_ZOOM),
-            Action::ZoomOut => self.state.screen.zoom = self.state.screen.zoom.saturating_sub(1).max(1),
+            Action::Shortcut(shortcut) => self.shortcut(shortcut),
             Action::Paste => {}
         }
     }
@@ -377,7 +421,13 @@ impl Engine {
     }
 
     pub fn tick(&mut self, renderer: &mut Renderer, size: (u32, u32), dt: f32) {
-        let zoom = self.state.screen.zoom.max(1);
+        let zoom = self.state.options.display.scale.zoom(self.state.screen.native_zoom, size);
+        self.state.screen.zoom = zoom;
+        self.state.screen.window = size;
+        self.state.assets.gpu_budget = self.state.options.display.image_bytes();
+        if !self.state.ui.down {
+            self.options_file.store(&self.state.options);
+        }
         self.state.screen.width = size.0 / zoom;
         self.state.screen.height = size.1 / zoom;
         self.state.screen.white = renderer.white();

@@ -59,6 +59,12 @@ def strip_xml(name):
     return name[:-4] if name.endswith("_xml") else name
 
 
+REPLACED = {
+    "settings", "setting_category", "me_menu_sound_settings", "toolbar_chat_settings", "me_menu_other_settings",
+    "me_menu_account_connections", "custom_word_filter_settings", "custom_word_filter_item",
+}
+
+
 def interfaces():
     layouts, views = layout_names()
     referenced = set()
@@ -70,6 +76,7 @@ def interfaces():
         ported |= {strip_xml(s) for s in re.findall(r'"([A-Za-z0-9_]+_xml)"', text)}
         ported |= {strip_xml(n) for n in re.findall(r'\bparse\([^()"]*"([A-Za-z0-9_]+)"', text)}
     ported |= {views[Path(p).stem] for p in glob.glob(str(ROOT / "crates/client/src/modules/**/views/*.html"), recursive=True) if Path(p).stem in views}
+    ported |= REPLACED
     ported &= set(layouts)
     used = (set(layouts) & referenced) | ported
     bundles = {}

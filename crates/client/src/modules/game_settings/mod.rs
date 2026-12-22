@@ -1,175 +1,200 @@
-mod chat;
+mod account;
+mod changes;
 mod config;
-mod menu;
-mod other;
+mod controls;
+mod lines;
 mod preferences;
-mod sound;
+mod texts;
 mod views;
+mod window;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{OnlineIndicator, parse_account_preferences};
+use proto::messages::{
+    AddFilteredWord, GetFilteredWords, GetLinkedAccounts, RemoveFilteredWord, UnlinkResult, WordFilterChange, parse_account_preferences,
+    parse_filtered_words, parse_linked_accounts,
+};
 use proto::wire::Reader;
-use ui::window::Window;
 
-use self::chat::ChatView;
+use self::account::Account;
+use self::changes::Stage;
 use self::config::Config;
-use self::menu::Category;
-use self::other::{KEYBOARD_LAYOUT, Lock, OtherClick, OtherView, Toggle};
+use self::controls::{Access, Button, Choice, Click, Page, Slider, WORD_FIELD};
+use self::lines::Model;
 pub use self::preferences::{Preferences, UiFlag};
-use self::sound::{SliderDrag, SoundClick, SoundView};
-use crate::windows::dropdown::{DropPopup, Menus};
-use crate::engine::extensions::{Extension, Extensions};
-use crate::host::{Client, Ctx, Event, Frame, OptOut};
-use crate::modules::game_sound::SoundRequest;
-use crate::windows::WindowPainter;
+use self::texts::Texts;
+use self::window::{Look, SettingsWindow};
+use crate::engine::keybinds::Shortcut;
+use crate::engine::options::Options;
+use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, OptOut, State};
+use crate::modules::game_sound::Volumes;
+use crate::windows::dropdown::DropPopup;
+use crate::windows::{WindowPainter, panel};
 
-const SETTINGS_SLOT: usize = 1;
-const PANEL_RIGHT: i32 = 200;
-const SAVED_VOLUME_SETTERS: usize = 4;
+const NAME: &str = "game_settings";
+const PERFORMANCE_PERIOD: f32 = 0.5;
 
-enum Panel {
-    Sound(SoundView),
-    Chat(ChatView),
-    Other(OtherView),
+#[derive(Debug, Clone, PartialEq)]
+struct Seen {
+    options: Options,
+    preferences: Preferences,
+    volumes: Volumes,
+    translation: u32,
+    account: Account,
+    binding: Option<Shortcut>,
+    refresh_hz: Option<u32>,
+    window: (u32, u32),
+    cinematic: bool,
+    editing: bool,
 }
 
-impl Panel {
-    fn window(&self) -> &Window {
-        match self {
-            Self::Sound(v) => &v.window,
-            Self::Chat(v) => &v.window,
-            Self::Other(v) => &v.window,
-        }
+impl Seen {
+    fn is_current(&self, state: &State, account: &Account) -> bool {
+        self.options == state.options
+            && self.preferences == state.preferences
+            && self.volumes == state.sound.volumes
+            && self.translation == state.translation.revision()
+            && self.account == *account
+            && self.binding == state.binding
+            && self.refresh_hz == state.screen.refresh_hz
+            && self.window == state.screen.window
+            && self.cinematic == state.cinematic.controls_camera()
+            && self.editing == editing_word(state)
     }
 
-    fn window_mut(&mut self) -> &mut Window {
-        match self {
-            Self::Sound(v) => &mut v.window,
-            Self::Chat(v) => &mut v.window,
-            Self::Other(v) => &mut v.window,
-        }
-    }
-
-    fn menu_at(&self, path: &[String]) -> Option<&'static str> {
-        match self {
-            Self::Sound(_) => None,
-            Self::Chat(v) => v.menu_at(path),
-            Self::Other(v) => v.menu_at(path),
+    fn of(state: &State, account: &Account) -> Self {
+        Self {
+            options: state.options.clone(),
+            preferences: state.preferences.clone(),
+            volumes: state.sound.volumes,
+            translation: state.translation.revision(),
+            account: account.clone(),
+            binding: state.binding,
+            refresh_hz: state.screen.refresh_hz,
+            window: state.screen.window,
+            cinematic: state.cinematic.controls_camera(),
+            editing: editing_word(state),
         }
     }
 }
 
 #[derive(Default)]
 pub struct Settings {
-    menu: Option<Window>,
-    visible: bool,
-    panels: Vec<Panel>,
+    view: Option<SettingsWindow>,
     popup: Option<DropPopup>,
-    slider: Option<(usize, SliderDrag)>,
+    drag: panel::Drag,
+    sliding: Option<Slider>,
+    account: Account,
+    devices: Vec<String>,
+    seen: Option<Seen>,
+    performance_clock: f32,
 }
 
 impl ModuleDef<Client> for Settings {
-    const MANIFEST: Manifest = Manifest::new("game_settings").views(views::VIEWS)
-        .describe("Settings dropdown below the purse with sound, chat and other preferences")
+    const MANIFEST: Manifest = Manifest::new(NAME)
+        .views(views::VIEWS)
+        .describe("Settings window: graphics, sound, chat, controls, room, privacy and account")
         .autoload(38)
-        .packets(&["AccountPreferences"])
+        .packets(&["AccountPreferences", "LinkedAccounts", "UnlinkAccountResult", "GetCustomFilterResult", "ModifyCustomFilterResult"])
         .layer(120);
 }
 
+fn texts(state: &State) -> &'static Texts {
+    texts::for_hotel(state.net.hotel.as_deref())
+}
+
+fn editing_word(state: &State) -> bool {
+    state.focus.as_ref().is_some_and(|focus| focus.is(NAME, WORD_FIELD))
+}
+
 impl Settings {
-    fn open(&mut self, ctx: &mut Ctx, category: Category) {
+    fn toggle(&mut self, ctx: &mut Ctx) {
+        if self.view.is_some() {
+            return self.close(ctx);
+        }
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let (layouts, config) = (&boot.content.ui.settings, Config::of(&boot.gamedata));
-        let panel = match category {
-            Category::Sound => Panel::Sound(SoundView::new(&layouts.sound.root, ctx.state.sound.volumes)),
-            Category::Chat => Panel::Chat(ChatView::new(&layouts.chat.root, &config, ctx.state.preferences.chat)),
-            Category::Other => Panel::Other(OtherView::new(&layouts.other.root, &config, &ctx.state.preferences)),
-            Category::AccountConnections | Category::WordFilter => {
-                log::info!("settings: {category:?} is not ported yet");
-                self.visible = !self.visible;
-                return;
-            }
+        let state = &mut *ctx.state;
+        let texts = texts(state);
+        let Some(mut view) = SettingsWindow::new(&mut state.views, &boot.content.ui, &boot.gamedata.texts, &mut state.text, texts) else {
+            return;
         };
-        let mut panel = panel;
-        let window = panel.window_mut();
-        crate::windows::autosize(window, &boot.content.ui, &mut ctx.state.text);
-        let root = window.root.rect;
-        window.origin = (ctx.state.screen.width as i32 - root.w - PANEL_RIGHT - root.x, 0);
-        self.panels.push(panel);
-        self.visible = !self.visible;
+        view.fit(state.screen.size());
+        view.window.center(state.screen.size());
+        view.show_performance(&state.stats, texts);
+        state.ui.activate(view.window.id());
+        self.view = Some(view);
+        self.seen = None;
     }
 
-    fn close(&mut self, ctx: &mut Ctx, index: usize) {
-        if index >= self.panels.len() {
-            return;
+    fn close(&mut self, ctx: &mut Ctx) {
+        self.view = None;
+        self.popup = None;
+        self.sliding = None;
+        ctx.state.binding = None;
+        self.account.status = None;
+        if editing_word(ctx.state) {
+            ctx.state.focus = None;
         }
-        match self.panels.remove(index) {
-            Panel::Sound(view) => {
-                for _ in 0..SAVED_VOLUME_SETTERS {
-                    ctx.emit(Event::Sound(SoundRequest::SetVolumes(view.volumes())));
+        ctx.emit(Event::WiredWarningOptOut(OptOut::Dismiss));
+    }
+
+    fn turn(&mut self, ctx: &mut Ctx, page: Page) {
+        let Some(view) = self.view.as_mut() else { return };
+        view.turn(page, texts(ctx.state));
+        self.seen = None;
+        match page {
+            Page::Sound => self.devices = sound::output::device_names(),
+            Page::Account => {
+                self.account.status = None;
+                ctx.post(&GetLinkedAccounts);
+                if ctx.state.boot.as_ref().is_some_and(|boot| lines::word_filter_enabled(&Config::new(&boot.gamedata.variables))) {
+                    ctx.post(&GetFilteredWords);
                 }
             }
-            Panel::Chat(view) => save_chat(ctx, &view),
-            Panel::Other(_) => ctx.emit(Event::WiredWarningOptOut(OptOut::Dismiss)),
+            _ => {}
         }
-        self.slider = None;
     }
 
     fn picked(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {
         let Some(popup) = self.popup.take() else { return false };
         let inside = popup.window.contains(x, y);
         let Some(index) = popup.picked(x, y) else { return inside };
-        let Some(panel) = self.panels.iter_mut().find(|p| p.window().id() == popup.owner) else { return true };
-        match panel {
-            Panel::Chat(view) => {
-                if view.select(popup.menu, index) {
-                    save_chat(ctx, view);
-                }
-            }
-            Panel::Other(view) => {
-                if popup.menu == KEYBOARD_LAYOUT {
-                    if view.select(popup.menu, index) {
-                        let layout = index as i32;
-                        ctx.state.preferences.keyboard_layout = layout;
-                        ctx.send("SetKeyboardLayout", |w| {
-                            w.int(layout);
-                        });
-                    }
-                } else if view.select(popup.menu, index) {
-                    let indicator = OnlineIndicator::from_wire(index as i32);
-                    ctx.state.preferences.online_indicator = indicator;
-                    ctx.send("SetOnlineIndicatorPreference", |w| {
-                        w.int(indicator.wire());
-                    });
-                }
-            }
-            Panel::Sound(_) => {}
+        if let Some(choice) = Choice::named(popup.menu) {
+            changes::choose(ctx, choice, index, &self.devices);
         }
         true
     }
 
-    fn click_panel(&mut self, ctx: &mut Ctx, index: usize, path: &[String]) {
-        if let Some(menu) = self.panels[index].menu_at(path) {
-            let Some(boot) = ctx.state.boot.clone() else { return };
-            self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, self.panels[index].window(), menu, ctx.state.ui.desktop);
-            return;
+    fn unlink(&mut self, ctx: &mut Ctx, index: usize) {
+        let texts = texts(ctx.state);
+        let Some(account) = self.account.ask_unlink(index) else { return };
+        ctx.emit(Event::Alert(Alert {
+            kind: AlertKind::ConfirmThen(ConfirmAction::UnlinkAccount),
+            title: texts.unlink_title.into(),
+            summary: texts.unlink_confirm.replace("%provider%", account.provider.name()),
+        }));
+    }
+
+    fn add_word(&mut self, ctx: &mut Ctx) {
+        if let Some(word) = self.account.take_new_word() {
+            ctx.post(&AddFilteredWord(word));
+            ctx.state.focus = Some(Focus::new(NAME, WORD_FIELD, ""));
         }
-        match &mut self.panels[index] {
-            Panel::Sound(view) => match view.click(path) {
-                Some(SoundClick::Back) => self.close(ctx, index),
-                Some(SoundClick::Off(kind)) => ctx.emit(Event::Sound(SoundRequest::PreviewVolumes(view.save_volume(kind, 0.0)))),
-                Some(SoundClick::On(kind)) => ctx.emit(Event::Sound(SoundRequest::PreviewVolumes(view.save_volume(kind, 1.0)))),
-                None => {}
-            },
-            Panel::Chat(_) if path.last().is_some_and(|n| n == "back_btn") => self.close(ctx, index),
-            Panel::Chat(_) => {}
-            Panel::Other(view) => match view.click(path) {
-                Some(OtherClick::Back) => self.close(ctx, index),
-                Some(OtherClick::Toggle(toggle, on)) => toggled(ctx, toggle, on),
-                Some(OtherClick::ConfirmWarningOptOut) => ctx.emit(Event::WiredWarningOptOut(OptOut::Ask)),
-                Some(OtherClick::ResetPhoneNumber) => ctx.send("ResetPhoneNumberState", |_| {}),
-                None => {}
-            },
+    }
+
+    fn push(&mut self, ctx: &mut Ctx, button: Button) {
+        match button {
+            Button::LogOut => ctx.emit(Event::ExitRequested),
+            Button::VerifyPhone => {
+                self.account.phone_reset = true;
+                ctx.send("ResetPhoneNumberState", |_| {});
+            }
+            Button::Unlink(index) => self.unlink(ctx, index),
+            Button::AddWord => self.add_word(ctx),
+            Button::RemoveWord(index) => {
+                if let Some(word) = self.account.words.get(index) {
+                    ctx.post(&RemoveFilteredWord(word.clone()));
+                }
+            }
         }
     }
 
@@ -177,141 +202,163 @@ impl Settings {
         if self.picked(ctx, x, y) {
             return;
         }
-        let frame = &ctx.state.ui;
-        if let Some(index) = self.panels.iter().rposition(|p| p.window().accepts(frame, x, y)) {
-            if let Some(path) = self.panels[index].window().hit(x, y) {
-                self.click_panel(ctx, index, &path);
+        let Some(view) = self.view.as_ref() else { return };
+        let click = panel::clicked(&view.window, &ctx.state.ui, x, y).and_then(|path| Click::of(&path));
+        let binding = ctx.state.binding.take();
+        match click {
+            None | Some(Click::Slider(_)) => {}
+            Some(Click::Close) => self.close(ctx),
+            Some(Click::Reset) => changes::reset(ctx, view.page()),
+            Some(Click::Page(page)) => self.turn(ctx, page),
+            Some(Click::Menu(choice)) => {
+                let Some(boot) = ctx.state.boot.clone() else { return };
+                self.popup = DropPopup::open(&boot.content.ui, &mut ctx.state.text, &view.window, choice.name(), ctx.state.ui.desktop);
             }
-            return;
-        }
-        let Some(menu) = self.menu.as_ref().filter(|m| self.visible && m.accepts(frame, x, y)) else { return };
-        if let Some(category) = menu.hit(x, y).as_deref().and_then(Category::classify) {
-            self.open(ctx, category);
+            Some(Click::Segment(segments, index)) => changes::pick_segment(ctx, segments, index),
+            Some(Click::Switch(switch)) => changes::flip(ctx, switch),
+            Some(Click::Key(shortcut)) => ctx.state.binding = (binding != Some(shortcut)).then_some(shortcut),
+            Some(Click::Button(button)) => self.push(ctx, button),
+            Some(Click::WordField) => ctx.state.focus = Some(Focus::new(NAME, WORD_FIELD, self.account.draft.clone())),
         }
     }
 
-    fn press(&mut self, ctx: &Ctx, x: i32, y: i32) {
-        let frame = &ctx.state.ui;
-        let Some(index) = self.panels.iter().rposition(|p| p.window().accepts(frame, x, y)) else { return };
-        if let Panel::Sound(view) = &self.panels[index] {
-            self.slider = view.grab(x, y).map(|drag| (index, drag));
+    fn slide(&mut self, ctx: &mut Ctx, x: i32, stage: Stage) {
+        let (Some(slider), Some(view)) = (self.sliding, self.view.as_ref()) else { return };
+        if let Some(position) = view.slider_value(&Click::Slider(slider).name(), x) {
+            changes::slide(ctx, slider, position, stage);
+        }
+    }
+
+    fn press(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
+        let Some(view) = self.view.as_ref().filter(|_| self.popup.is_none()) else { return };
+        let pressed = panel::clicked(&view.window, &ctx.state.ui, x, y).and_then(|path| Click::of(&path));
+        if let Some(Click::Slider(slider)) = pressed {
+            self.sliding = Some(slider);
+            self.slide(ctx, x, Stage::Moving);
+        } else {
+            self.drag.press(&view.window, &ctx.state.ui, x, y);
         }
     }
 
     fn hover(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        if let Some((index, drag)) = self.slider
-            && let Some(Panel::Sound(view)) = self.panels.get_mut(index)
-        {
-            ctx.emit(Event::Sound(SoundRequest::PreviewVolumes(view.drag(&drag, x))));
-        }
-        for panel in &mut self.panels {
-            panel.window_mut().hover(x, y, false);
-        }
-        if let Some(menu) = self.menu.as_mut().filter(|_| self.visible) {
-            menu.hover(x, y, false);
-        }
+        self.slide(ctx, x, Stage::Moving);
         if let Some(popup) = self.popup.as_mut() {
             popup.window.hover(x, y, false);
         }
-    }
-}
-
-fn save_chat(ctx: &mut Ctx, view: &ChatView) {
-    if chat::update(&mut ctx.state.preferences.chat, view.preferences()) {
-        let preferences = ctx.state.preferences.chat;
-        ctx.send("SetChatPreferences", |w| preferences.write(w));
-    }
-}
-
-fn set_ui_flag(ctx: &mut Ctx, flag: UiFlag, on: bool) {
-    if let Some(flags) = ctx.state.preferences.set_flag(flag, on) {
-        ctx.send("SetUIFlags", |w| {
-            w.int(flags);
-        });
-    }
-}
-
-fn toggled(ctx: &mut Ctx, toggle: Toggle, on: bool) {
-    let preferences = &mut ctx.state.preferences;
-    match toggle {
-        Toggle::IgnoreRoomInvites => {
-            preferences.room_invites_ignored = on;
-            ctx.send("SetIgnoreRoomInvites", |w| {
-                w.bool(on);
-            });
+        if let Some(view) = self.view.as_mut() {
+            self.drag.hover(&mut view.window, x, y);
         }
-        Toggle::DisableWiredWhisper => {
-            preferences.wired.whisper_disabled = on;
-            let wired = preferences.wired.clone();
-            ctx.send("WiredSetPreferences", |w| wired.write(w));
+    }
+
+    fn refresh(&mut self, state: &mut State) {
+        let (Some(view), Some(boot)) = (self.view.as_mut(), state.boot.clone()) else { return };
+        view.fit(state.screen.size());
+        if self.seen.as_ref().is_some_and(|seen| seen.is_current(state, &self.account)) {
+            return;
         }
-        Toggle::IgnoreWiredWarning => set_ui_flag(ctx, UiFlag::WiredWarningIgnored, on),
-        Toggle::CollapseAvatarActions => preferences.avatar_actions_collapsed = on,
-        Toggle::DisableCameraFollow if ctx.state.cinematic.controls_camera() => {}
-        Toggle::DisableCameraFollow => {
-            ctx.send("SetRoomCameraPreferences", |w| {
-                w.bool(on);
-            });
-            ctx.state.preferences.camera_follow_disabled = on;
-        }
+        let model = Model {
+            texts: texts(state),
+            config: Config::new(&boot.gamedata.variables),
+            options: &state.options,
+            preferences: &state.preferences,
+            volumes: state.sound.volumes,
+            translation: state.translation.settings(),
+            account: &self.account,
+            devices: &self.devices,
+            binding: state.binding,
+            refresh_hz: state.screen.refresh_hz,
+            window: state.screen.window,
+            camera: Access::open_if(!state.cinematic.controls_camera()),
+        };
+        let lines = model.lines(view.page());
+        self.seen = Some(Seen::of(state, &self.account));
+        let editing_word = editing_word(state);
+        view.fill(&lines, &mut Look { ui: &boot.content.ui, cache: &mut state.text, draft: &self.account.draft, editing_word });
+        let (x, y) = state.ui.mouse;
+        view.window.hover(x, y, false);
     }
 }
 
 impl Module<Client> for Settings {
-    fn packet(&mut self, ctx: &mut Ctx, _name: &str, r: &mut Reader) {
-        if let Ok(p) = parse_account_preferences(r) {
-            ctx.state.preferences.apply(&p);
+    fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
+        match name {
+            "AccountPreferences" => {
+                if let Ok(preferences) = parse_account_preferences(r) {
+                    ctx.state.preferences.apply(&preferences);
+                }
+            }
+            "LinkedAccounts" => {
+                if let Ok(linked) = parse_linked_accounts(r) {
+                    self.account.linked = Some(linked);
+                }
+            }
+            "UnlinkAccountResult" => {
+                if let Ok(result) = UnlinkResult::parse(r) {
+                    self.account.unlinked(result, texts(ctx.state));
+                }
+            }
+            "GetCustomFilterResult" => {
+                if let Ok(words) = parse_filtered_words(r) {
+                    self.account.known_words(words);
+                }
+            }
+            _ => {
+                if let Ok(change) = WordFilterChange::parse(r) {
+                    self.account.changed(change);
+                }
+            }
+        }
+    }
+
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if let Some(focus) = ctx.state.focus.as_ref().filter(|focus| focus.is(NAME, WORD_FIELD))
+            && self.account.draft != focus.text
+        {
+            self.account.draft.clone_from(&focus.text);
+        }
+        let Some(view) = self.view.as_mut().filter(|view| view.page() == Page::Graphics) else { return };
+        self.performance_clock -= dt;
+        if self.performance_clock <= 0.0 {
+            self.performance_clock = PERFORMANCE_PERIOD;
+            view.show_performance(&ctx.state.stats, texts(ctx.state));
         }
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        match *event {
-            Event::ToggleSettings => self.visible = !self.visible,
-            Event::WiredWarningOptOut(OptOut::Accepted) => {
-                set_ui_flag(ctx, UiFlag::WiredWarningIgnored, true);
-                for panel in &mut self.panels {
-                    if let Panel::Other(view) = panel {
-                        view.warning_ignored();
-                    }
+        match event {
+            Event::ToggleSettings => self.toggle(ctx),
+            Event::WiredWarningOptOut(OptOut::Accepted) => changes::ignore_wired_warning(ctx),
+            Event::Confirmed(ConfirmAction::UnlinkAccount) => {
+                if let Some(request) = self.account.confirm_unlink() {
+                    ctx.post(&request);
                 }
             }
-            Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
-            Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
-            Event::Release { .. } => self.slider = None,
-            Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            Event::Dismissed(ConfirmAction::UnlinkAccount) => self.account.dismiss_unlink(),
+            Event::Submit { focus } if focus.is(NAME, WORD_FIELD) => self.add_word(ctx),
+            &Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
+            &Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
+            &Event::Release { x, .. } => {
+                self.slide(ctx, x as i32, Stage::Settled);
+                self.sliding = None;
+                self.drag.release();
+            }
+            &Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
+            &Event::Wheel { steps, x, y } => {
+                if let Some(view) = self.view.as_mut().filter(|_| self.popup.is_none()) {
+                    panel::wheel(&mut view.window, steps, x as i32, y as i32);
+                }
+            }
             _ => {}
         }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let ui = &boot.content.ui;
         let state = &mut *ctx.state;
-        if !self.visible {
-            state.extensions.detach(Extension::Settings);
-        }
-        if self.visible && self.menu.is_none() {
-            let config = Config::of(&boot.gamedata);
-            let settings = &ui.settings;
-            let mut menu = menu::build(&settings.menu.root, &settings.category.root, &config, &menu::categories(&config));
-            crate::windows::autosize(&mut menu, ui, &mut state.text);
-            self.menu = Some(menu);
-        }
-        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        if let Some(menu) = self.menu.as_mut().filter(|_| self.visible) {
-            state.extensions.attach_at(Extension::Settings, menu.root.rect.h, SETTINGS_SLOT);
-            let top = state.extensions.top(Extension::Settings).unwrap_or_default();
-            menu.origin = (Extensions::left(state.screen.width) - menu.root.rect.x, top - menu.root.rect.y);
-            menu.anchored = true;
-            painter.window(menu, &mut state.ui);
-        }
-        let lock = if state.cinematic.controls_camera() { Lock::Cinematic } else { Lock::Free };
-        for panel in &mut self.panels {
-            if let Panel::Other(view) = panel {
-                view.lock_camera(lock);
-            }
-            painter.window(panel.window_mut(), &mut state.ui);
-        }
+        self.refresh(state);
+        let Some(view) = self.view.as_mut() else { return };
+        let mut painter = WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay);
+        painter.window(&mut view.window, &mut state.ui);
         if let Some(popup) = self.popup.as_mut() {
             painter.window(&mut popup.window, &mut state.ui);
         }

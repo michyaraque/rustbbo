@@ -1,0 +1,373 @@
+use assets::gamedata::Variables;
+use ui::layout::Node;
+use ui::skin::State as WidgetState;
+use ui::window::Window;
+
+use super::controls::{Access, Click, Control, KeyLook, Line, Page, WORD_FIELD};
+use super::texts::Texts;
+use crate::content::UiContent;
+use crate::engine::text::TextCache;
+use crate::host::Stats;
+use crate::views::Views;
+use crate::windows::{disable_section, lists, text_width};
+
+pub const VIEW: &str = "settings_window";
+const CONTROLS: &str = "settings_controls";
+const ROWS: &str = "rows";
+const RESET: &str = "reset";
+const TIP: &str = "tip";
+const PAGE_TEMPLATE: &str = "page_template";
+const PAGE_SELECTED: &str = "page_selected";
+const PAGE_PITCH: i32 = 51;
+const WIDTH: i32 = 720;
+const HEIGHT: i32 = 600;
+const LEAST_HEIGHT: i32 = 360;
+const DESKTOP_MARGIN: i32 = 10;
+const NAVIGATION_PADDING: i32 = 6;
+const PAGE_GAP: i32 = 3;
+const LEAST_HINTED_PITCH: i32 = 40;
+const NAME_AND_HINT: i32 = 34;
+const RIGHT_EDGE: i32 = 464;
+const TEXT_GAP: i32 = 8;
+const LONE_TITLE_Y: i32 = 11;
+const SEGMENT_GAP: i32 = 5;
+const NARROW_SEGMENT: i32 = 35;
+const WIDE_SEGMENTS: usize = 3;
+const LABEL_PADDING: i32 = 10;
+const FAINT_TEXT: &str = "0x999999";
+const WAITING_TEXT: &str = "0x124b8b";
+const CHOSEN_TEXT: &str = "0xffffff";
+const WAITING_BOX: u32 = 0xbdd6ef;
+const UNAVAILABLE: f32 = 0.4;
+const MIB: u64 = 1 << 20;
+
+pub struct SettingsWindow {
+    pub window: Window,
+    templates: Node,
+    page: Page,
+}
+
+fn caption(root: &mut Node, name: &str, text: impl Into<String>) {
+    if let Some(node) = root.find_mut(name) {
+        node.caption = text.into();
+    }
+}
+
+fn picture(root: &mut Node, name: &str, asset: &str) {
+    if let Some(node) = root.find_mut(name) {
+        node.vars.insert("asset_uri".into(), asset.into());
+    }
+}
+
+fn text_color(root: &mut Node, name: &str, color: &str) {
+    if let Some(node) = root.find_mut(name) {
+        node.vars.insert("text_color".into(), color.into());
+    }
+}
+
+fn width(node: &mut Node, width: i32) {
+    let height = node.rect.h;
+    node.resize(width, height);
+}
+
+struct Builder<'a> {
+    templates: &'a Node,
+    ui: &'a UiContent,
+    cache: &'a mut TextCache,
+    editing_word: bool,
+}
+
+impl Builder<'_> {
+    fn template(&self, name: &str) -> Node {
+        self.templates.find(name).cloned().unwrap_or_default()
+    }
+
+    fn section(&mut self, title: &str) -> Node {
+        let mut section = self.template("section");
+        caption(&mut section, "section_title", title);
+        let measured = section.find("section_title").map_or(0, |node| text_width(self.ui, self.cache, node));
+        if let Some(label) = section.find_mut("section_label") {
+            width(label, measured + LABEL_PADDING);
+        }
+        section
+    }
+
+    fn setting(&mut self, title: &str, detail: &str, control: &Control, access: Access) -> Node {
+        let mut row = self.template("setting");
+        let controls = self.control(control);
+        let left = controls.iter().map(|node| node.rect.x).min().unwrap_or(RIGHT_EDGE);
+        for (name, text) in [("setting_title", title), ("setting_detail", detail)] {
+            if let Some(node) = row.find_mut(name) {
+                node.caption = text.into();
+                width(node, left - TEXT_GAP - node.rect.x);
+            }
+        }
+        if detail.is_empty()
+            && let Some(title) = row.find_mut("setting_title")
+        {
+            title.rect.y = LONE_TITLE_Y;
+        }
+        row.children.extend(controls);
+        if access == Access::Locked {
+            disable_section(&mut row, true);
+        }
+        row
+    }
+
+    fn control(&self, control: &Control) -> Vec<Node> {
+        match control {
+            Control::None => Vec::new(),
+            Control::Menu { choice, items, selected } => {
+                let mut menu = self.template("menu");
+                menu.name = choice.name().into();
+                ui::dropmenu::populate(&mut menu, items.clone());
+                ui::dropmenu::select(&mut menu, *selected);
+                vec![menu]
+            }
+            Control::Segments { segments, labels, selected, available } => labels
+                .iter()
+                .enumerate()
+                .map(|(index, label)| {
+                    let name = Click::Segment(*segments, index).name();
+                    self.segment(name, label, (index, labels.len()), index == *selected, index < *available)
+                })
+                .collect(),
+            Control::Switch { switch, on } => {
+                let mut node = self.template("switch");
+                node.name = Click::Switch(*switch).name().into();
+                node.state = if *on { WidgetState::Selected } else { WidgetState::Default };
+                vec![node]
+            }
+            Control::Slider { slider, position, label } => {
+                let mut node = self.template("slider");
+                caption(&mut node, "slider_value", label.as_str());
+                place_slider(&mut node, *position);
+                if let Some(area) = node.find_mut("slider_area") {
+                    area.name = Click::Slider(*slider).name().into();
+                }
+                vec![node]
+            }
+            Control::Key { shortcut, label, look } => {
+                let mut node = self.template("key");
+                node.name = Click::Key(*shortcut).name().into();
+                caption(&mut node, "key_label", label.as_str());
+                match look {
+                    KeyLook::Bound => {}
+                    KeyLook::Unbound => text_color(&mut node, "key_label", FAINT_TEXT),
+                    KeyLook::Waiting => {
+                        text_color(&mut node, "key_label", WAITING_TEXT);
+                        if let Some(key_box) = node.find_mut("key_box") {
+                            key_box.color = Some(WAITING_BOX);
+                        }
+                    }
+                }
+                vec![node]
+            }
+            Control::Button { button, label } => vec![self.action(Click::Button(*button), label)],
+            Control::Word { label } => {
+                let mut field = self.template("field");
+                if let Some(input) = field.find_mut(WORD_FIELD) {
+                    input.vars.insert("caret".into(), if self.editing_word { "true" } else { "false" }.into());
+                }
+                vec![field, self.action(Click::Button(super::controls::Button::AddWord), label)]
+            }
+        }
+    }
+
+    fn action(&self, click: Click, label: &str) -> Node {
+        let mut button = self.template("action");
+        button.set_caption(label);
+        button.name = click.name().into();
+        button
+    }
+
+    fn segment(&self, name: String, label: &str, (index, count): (usize, usize), chosen: bool, available: bool) -> Node {
+        let mut node = self.template("segment");
+        let size = if count > WIDE_SEGMENTS { NARROW_SEGMENT } else { node.rect.w };
+        let shrink = node.rect.w - size;
+        for part in &mut node.children {
+            width(part, part.rect.w - shrink);
+            if !available {
+                part.blend = UNAVAILABLE;
+            }
+        }
+        node.rect.w = size;
+        node.rect.x = RIGHT_EDGE - (count - index) as i32 * (size + SEGMENT_GAP) + SEGMENT_GAP;
+        node.name = name.into();
+        caption(&mut node, "segment_label", label);
+        if chosen {
+            text_color(&mut node, "segment_label", CHOSEN_TEXT);
+        }
+        let hidden = if chosen { "segment_other" } else { "segment_chosen" };
+        node.children.retain(|part| &*part.name != hidden);
+        node
+    }
+}
+
+fn place_slider(node: &mut Node, position: f32) {
+    let Some((track, knob)) = node.find("slider_track").zip(node.find("slider_knob")).map(|(track, knob)| (track.rect, knob.rect)) else {
+        return;
+    };
+    let x = ((track.w - knob.w) as f32 * position.clamp(0.0, 1.0)).round() as i32;
+    if let Some(knob) = node.find_mut("slider_knob") {
+        knob.rect.x = x;
+    }
+    if let Some(fill) = node.find_mut("slider_fill") {
+        fill.visible = x > 0;
+        width(fill, x + knob.w / 2);
+    }
+}
+
+fn slider_value(left: i32, width: i32, knob: i32, x: i32) -> f32 {
+    let room = (width - knob).max(1);
+    ((x - left - knob / 2) as f32 / room as f32).clamp(0.0, 1.0)
+}
+
+fn backend(adapter: &str) -> Option<&str> {
+    adapter.rsplit_once('(').and_then(|(_, tail)| tail.strip_suffix(')'))
+}
+
+pub struct Look<'a> {
+    pub ui: &'a UiContent,
+    pub cache: &'a mut TextCache,
+    pub draft: &'a str,
+    pub editing_word: bool,
+}
+
+impl SettingsWindow {
+    pub fn new(views: &mut Views, ui: &UiContent, localization: &Variables, cache: &mut TextCache, texts: &Texts) -> Option<Self> {
+        let templates = views.root(CONTROLS, ui, localization, cache, &[])?;
+        let captions = [
+            (VIEW, texts.title.to_string()),
+            ("applied", texts.applied.to_string()),
+            (RESET, texts.reset.to_string()),
+            ("tip_title", texts.tip.title.to_string()),
+            ("tip_text", texts.tip.detail.to_string()),
+        ];
+        let mut window = views.window(VIEW, ui, localization, cache, &captions)?;
+        if let Some(navigation) = window.node_mut("navigation") {
+            let at = navigation.children.iter().position(|child| &*child.name == PAGE_TEMPLATE)?;
+            let template = navigation.children.remove(at);
+            navigation.children.extend(Page::ALL.into_iter().zip(texts.pages).enumerate().map(|(index, (page, words))| {
+                let mut entry = template.clone();
+                entry.name = Click::Page(page).name().into();
+                entry.rect.y += index as i32 * PAGE_PITCH;
+                caption(&mut entry, "page_name", words.name);
+                caption(&mut entry, "page_hint", words.hint);
+                picture(&mut entry, "page_image", page.icon());
+                entry
+            }));
+        }
+        let mut view = Self { window, templates, page: Page::Graphics };
+        view.turn(Page::Graphics, texts);
+        Some(view)
+    }
+
+    pub fn page(&self) -> Page {
+        self.page
+    }
+
+    pub fn turn(&mut self, page: Page, texts: &Texts) {
+        self.page = page;
+        for other in Page::ALL {
+            if let Some(mark) = self.window.node_at_mut(&[&Click::Page(other).name(), PAGE_SELECTED]) {
+                mark.visible = other == page;
+            }
+        }
+        let words = texts.pages[page as usize];
+        self.window.caption("page_title", words.name);
+        self.window.caption("page_summary", words.summary);
+        picture(&mut self.window.root, "page_icon", page.icon());
+        for name in ["frame_rate", "graphics_memory"] {
+            self.window.show(name, page == Page::Graphics);
+        }
+        self.window.show(RESET, page != Page::Account);
+        if let Some(items) = lists::items_mut(&mut self.window.root, ROWS) {
+            items.scroll = 0;
+        }
+    }
+
+    pub fn fill(&mut self, lines: &[Line], look: &mut Look) {
+        let mut builder = Builder { templates: &self.templates, ui: look.ui, cache: look.cache, editing_word: look.editing_word };
+        let rows = lines
+            .iter()
+            .map(|line| match line {
+                Line::Section(title) => builder.section(title),
+                Line::Setting { title, detail, control, access } => builder.setting(title, detail, control, *access),
+            })
+            .collect();
+        if let Some(items) = lists::items_mut(&mut self.window.root, ROWS) {
+            items.children = rows;
+        }
+        self.window.caption(WORD_FIELD, look.draft);
+        self.window.arrange();
+    }
+
+    pub fn fit(&mut self, desktop: (i32, i32)) {
+        let height = (desktop.1 - DESKTOP_MARGIN).clamp(LEAST_HEIGHT, HEIGHT);
+        if self.window.root.rect.h == height {
+            return;
+        }
+        self.window.root.resize(WIDTH, height);
+        let room = self.window.root.find("navigation").map_or(0, |navigation| navigation.rect.h);
+        let pages = Page::ALL.len() as i32 * PAGE_PITCH;
+        let tip = self.window.root.find(TIP).map_or(0, |tip| tip.rect.h);
+        self.window.show(TIP, room >= pages + tip);
+        self.stack_pages((room - 2 * NAVIGATION_PADDING) / Page::ALL.len() as i32);
+        self.window.arrange();
+    }
+
+    fn stack_pages(&mut self, room: i32) {
+        let pitch = room.min(PAGE_PITCH);
+        let height = pitch - PAGE_GAP;
+        for (index, page) in (0..).zip(Page::ALL) {
+            let Some(entry) = self.window.node_mut(&Click::Page(page).name()) else { continue };
+            (entry.rect.y, entry.rect.h) = (NAVIGATION_PADDING + index * pitch, height);
+            let hinted = pitch >= LEAST_HINTED_PITCH;
+            for part in &mut entry.children {
+                match &*part.name {
+                    PAGE_SELECTED | "page_image" => part.rect.h = height,
+                    "page_hint" => part.visible = hinted,
+                    "page_name" => part.rect.y = if hinted { (height - NAME_AND_HINT) / 2 } else { (height - part.rect.h) / 2 },
+                    _ => {}
+                }
+            }
+            let below = entry.find("page_name").map_or(0, |name| name.rect.y + name.rect.h);
+            if let Some(hint) = entry.find_mut("page_hint") {
+                hint.rect.y = below;
+            }
+        }
+    }
+
+    pub fn show_performance(&mut self, stats: &Stats, texts: &Texts) {
+        self.window.caption("frame_rate", format!("{:.0} FPS · {:.1} ms", stats.fps, stats.frame_ms));
+        let memory = stats.gpu_memory.map(|bytes| texts.video_memory.replace("%size%", &(bytes / MIB).to_string()));
+        let parts: Vec<String> = backend(&stats.adapter).map(str::to_string).into_iter().chain(memory).collect();
+        self.window.caption("graphics_memory", parts.join(" · "));
+    }
+
+    pub fn slider_value(&self, area: &str, x: i32) -> Option<f32> {
+        let track = self.window.rect_at(&[area, "slider_track"])?;
+        let knob = self.window.rect_at(&[area, "slider_knob"])?;
+        Some(slider_value(track.x, track.w, knob.w, x))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_knob_center_follows_the_pointer_inside_the_track() {
+        assert_eq!(slider_value(100, 140, 14, 107), 0.0);
+        assert_eq!(slider_value(100, 140, 14, 170), 0.5);
+        assert_eq!(slider_value(100, 140, 14, 400), 1.0);
+        assert_eq!(slider_value(100, 140, 14, 0), 0.0);
+    }
+
+    #[test]
+    fn the_adapter_ends_with_its_backend() {
+        assert_eq!(backend("Card 4 (TM) (Vulkan)"), Some("Vulkan"));
+        assert_eq!(backend(""), None);
+    }
+}

@@ -48,6 +48,8 @@ pub struct SoundManager {
     finished: Vec<VoiceId>,
     first_balance: Option<i32>,
     configured: bool,
+    device: Option<String>,
+    gain: Option<f32>,
     playlist_dirty: bool,
 }
 
@@ -237,12 +239,25 @@ impl SoundManager {
     fn store_volume_setting(&self, ctx: &mut Ctx) {
         let v = self.volumes;
         let settings = SoundSettings {
-            trax: (v.trax * PERCENT).floor() as i32,
-            furni: (v.furni * PERCENT).floor() as i32,
-            ui: (v.generic * PERCENT).floor() as i32,
-            samples: (v.samples * PERCENT) as i32,
+            trax: (v.trax * PERCENT).round() as i32,
+            furni: (v.furni * PERCENT).round() as i32,
+            ui: (v.generic * PERCENT).round() as i32,
+            samples: (v.samples * PERCENT).round() as i32,
         };
         ctx.send("SetSoundSettings", |w| settings.write(w));
+    }
+
+    fn follow_options(&mut self, ctx: &Ctx) {
+        let (Some(audio), options) = (self.audio.as_mut(), &ctx.state.options.audio) else { return };
+        if self.device != options.device {
+            self.device.clone_from(&options.device);
+            audio.switch(self.device.as_deref());
+        }
+        let silent = options.mute_in_background && !ctx.state.screen.focused;
+        let gain = if silent { 0.0 } else { f32::from(options.volume) / PERCENT };
+        if self.gain.replace(gain) != Some(gain) {
+            audio.set_gain(gain);
+        }
     }
 
     fn request(&mut self, ctx: &mut Ctx, request: &SoundRequest) {
@@ -382,7 +397,9 @@ impl SoundManager {
 
 impl Module<Client> for SoundManager {
     fn load(&mut self, ctx: &mut Ctx) {
-        self.audio = Some(Output::open());
+        self.device.clone_from(&ctx.state.options.audio.device);
+        self.audio = Some(Output::open(self.device.as_deref()));
+        self.gain = None;
         self.loader = Some(Loader::new(ctx.state.assets.http.clone()));
     }
 
@@ -432,6 +449,7 @@ impl Module<Client> for SoundManager {
             let purge = boot.gamedata.variables.get(MEMORY_PURGE).unwrap_or_default().to_lowercase();
             self.music.set_memory_purge(purge == "1" || purge == "true");
         }
+        self.follow_options(ctx);
         let dt_ms = dt as f64 * 1000.0;
         self.clock += dt_ms;
         let assets = &ctx.state.assets;

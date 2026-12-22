@@ -1,0 +1,222 @@
+<div theme="classic" id="settings_controls" class="absolute">
+  <div id="section" params="use_parent_graphic_context">
+    <div id="section_line" params="use_parent_graphic_context"/>
+    <div id="section_label" params="use_parent_graphic_context">
+      <span id="section_title" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="left"/>
+    </div>
+  </div>
+  <ui-border id="setting" class="skin-15" params="use_parent_graphic_context">
+    <span id="setting_title" class="skin-3 weight-bold" params="use_parent_graphic_context" overflow_replace="..."/>
+    <span id="setting_detail" class="skin-3" params="use_parent_graphic_context" overflow_replace="..."/>
+  </ui-border>
+  <select id="menu" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+  <input type="checkbox" id="switch" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+  <ui-region id="segment" params="input_event_processor use_parent_graphic_context">
+    <button name="segment_chosen" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+    <ui-shape name="segment_other" class="skin-3" radius="4" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2" params="use_parent_graphic_context"/>
+    <span name="segment_label" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="center"/>
+  </ui-region>
+  <div id="slider" params="use_parent_graphic_context">
+    <ui-region name="slider_area" params="input_event_processor use_parent_graphic_context">
+      <ui-shape name="slider_track" class="skin-3" radius="5" shape="round_rectangle" stroke_color="0xff777777" stroke_thickness="1" params="use_parent_graphic_context"/>
+      <ui-shape name="slider_fill" class="skin-3" radius="5" shape="round_rectangle" stroke_color="0xff1f4f86" stroke_thickness="1" params="use_parent_graphic_context"/>
+      <ui-shape name="slider_knob" class="skin-3" radius="4" shape="round_rectangle" stroke_color="0xff333333" stroke_thickness="1" params="use_parent_graphic_context"/>
+    </ui-region>
+    <span name="slider_value" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="right"/>
+  </div>
+  <ui-region id="key" params="input_event_processor use_parent_graphic_context">
+    <ui-shape name="key_box" class="skin-3" radius="4" shape="round_rectangle" stroke_color="0xffb7b7b7" stroke_thickness="2" params="use_parent_graphic_context"/>
+    <span name="key_label" class="skin-3 weight-bold" params="use_parent_graphic_context" auto_size="center"/>
+  </ui-region>
+  <button id="action" class="skin-3 button-shiny-regular" params="input_event_processor use_parent_graphic_context"/>
+  <ui-border id="field" class="skin-3" params="use_parent_graphic_context">
+    <input id="word_input" class="skin-3" max_chars="100" params="input_event_processor use_parent_graphic_context"/>
+  </ui-border>
+</div>
+
+<style>
+#settings_controls {
+  width: 474px;
+  height: 200px;
+}
+
+#section {
+  width: 474px;
+  height: 19px;
+}
+
+#section_line {
+  top: 11px;
+  width: 474px;
+  height: 2px;
+  background-color: #d6d5d3ff;
+}
+
+#section_label {
+  left: 10px;
+  top: 2px;
+  width: 60px;
+  height: 17px;
+  background-color: #f0f0f0ff;
+}
+
+#section_title {
+  left: 4px;
+  width: 52px;
+  height: 17px;
+  font-size: 13px;
+  color: #124b8b;
+}
+
+#setting {
+  width: 474px;
+  height: 39px;
+  --color: #e3e3e300;
+}
+
+#setting_title {
+  left: 12px;
+  top: 4px;
+  width: 250px;
+  height: 18px;
+  font-size: 13px;
+  color: #000000;
+}
+
+#setting_detail {
+  left: 12px;
+  top: 20px;
+  width: 250px;
+  height: 16px;
+  font-size: 11px;
+  color: #5a5a5a;
+}
+
+#menu {
+  left: 298px;
+  top: 7px;
+  width: 166px;
+  height: 24px;
+}
+
+#switch {
+  left: 426px;
+  top: 8px;
+  width: 38px;
+  height: 21px;
+}
+
+#segment {
+  top: 6px;
+  width: 52px;
+  height: 26px;
+}
+
+[name=segment_chosen] {
+  width: 52px;
+  height: 26px;
+  --color: #3576b900;
+}
+
+[name=segment_other] {
+  left: 1px;
+  top: 1px;
+  width: 50px;
+  height: 24px;
+  --color: #dddcdc00;
+}
+
+[name=segment_label] {
+  top: 4px;
+  width: 52px;
+  height: 17px;
+  font-size: 12px;
+  color: #444444;
+}
+
+#slider {
+  left: 254px;
+  top: 4px;
+  width: 212px;
+  height: 30px;
+}
+
+[name=slider_area] {
+  width: 140px;
+  height: 30px;
+}
+
+[name=slider_track] {
+  top: 11px;
+  width: 140px;
+  height: 8px;
+  --color: #cccccc00;
+}
+
+[name=slider_fill] {
+  top: 11px;
+  width: 140px;
+  height: 8px;
+  --color: #3576b900;
+}
+
+[name=slider_knob] {
+  top: 6px;
+  width: 14px;
+  height: 18px;
+  --color: #ffffff00;
+}
+
+[name=slider_value] {
+  left: 144px;
+  top: 7px;
+  width: 66px;
+  height: 17px;
+  font-size: 12px;
+  color: #333333;
+}
+
+#key {
+  left: 354px;
+  top: 7px;
+  width: 110px;
+  height: 24px;
+}
+
+[name=key_box] {
+  width: 110px;
+  height: 24px;
+  --color: #ffffff00;
+}
+
+[name=key_label] {
+  top: 3px;
+  width: 110px;
+  height: 17px;
+  font-size: 12px;
+  color: #444444;
+}
+
+#action {
+  left: 344px;
+  top: 5px;
+  width: 120px;
+  height: 28px;
+  min-width: 120px;
+  max-width: 120px;
+}
+
+#field {
+  left: 218px;
+  top: 7px;
+  width: 120px;
+  height: 24px;
+}
+
+#word_input {
+  left: 4px;
+  top: 4px;
+  width: 112px;
+  height: 17px;
+}
+</style>

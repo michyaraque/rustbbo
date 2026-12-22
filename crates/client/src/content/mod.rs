@@ -408,7 +408,6 @@ pub struct UiContent {
     pub chests: crate::content::layouts::ChestLayouts,
     pub friend_list: FriendListLayouts,
     pub messenger: MessengerLayouts,
-    pub settings: crate::content::layouts::SettingsLayouts,
     pub room_settings: crate::content::layouts::RoomSettingsLayouts,
     pub create_room: crate::content::layouts::CreateRoomLayouts,
     pub offers: crate::content::layouts::OfferLayouts,
@@ -615,7 +614,6 @@ impl UiContent {
             input: parse(0, "illumina_input_xml")?,
             timestamp: parse(0, "updating_timestamp_xml")?,
         };
-        let settings = crate::content::layouts::SettingsLayouts::load(|name| parse(2, name))?;
         let room_settings = crate::content::layouts::RoomSettingsLayouts::load(|name| parse(4, name))?;
         let create_room = crate::content::layouts::CreateRoomLayouts::load(|name| parse(4, name))?;
         let offers = crate::content::layouts::OfferLayouts::load(|name| parse(7, name))?;
@@ -720,7 +718,6 @@ impl UiContent {
             chests,
             friend_list,
             messenger,
-            settings,
             room_settings,
             create_room,
             offers,

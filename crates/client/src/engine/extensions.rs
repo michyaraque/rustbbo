@@ -6,7 +6,6 @@ pub const WIDTH: i32 = 192;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Extension {
     Purse,
-    Settings,
     RoomGroupInfo,
     RoomEvent,
     QuestTracker(u32),
@@ -34,14 +33,13 @@ impl Listing {
                 matches!(
                     extension,
                     Extension::Purse
-                        | Extension::Settings
                         | Extension::SeasonalCurrency(_)
                         | Extension::TargetedOffer
                         | Extension::ClubPromotion
                         | Extension::ClubQuests
                 )
             }
-            Self::Cinematic => matches!(extension, Extension::Purse | Extension::Settings),
+            Self::Cinematic => extension == Extension::Purse,
         }
     }
 }
@@ -138,13 +136,12 @@ mod tests {
     }
 
     #[test]
-    fn a_cinematic_keeps_only_the_purse_and_the_settings() {
+    fn a_cinematic_keeps_only_the_purse() {
         let mut x = Extensions::default();
         x.attach(Extension::Purse, 20);
         x.attach(Extension::SeasonalCurrency(5), 30);
-        x.attach(Extension::Settings, 40);
         x.set_listing(Listing::Cinematic);
-        assert_eq!((x.top(Extension::SeasonalCurrency(5)), x.top(Extension::Settings)), (None, Some(25)));
+        assert_eq!((x.top(Extension::SeasonalCurrency(5)), x.top(Extension::Purse)), (None, Some(3)));
     }
 
     #[test]
@@ -161,14 +158,14 @@ mod tests {
     }
 
     #[test]
-    fn settings_take_the_fixed_slot_below_the_purse() {
+    fn currencies_take_the_fixed_slot_below_the_purse() {
         let mut x = Extensions::default();
         x.attach(Extension::Purse, 77);
         x.attach(Extension::RoomEvent, 25);
-        x.attach_at(Extension::Settings, 36, 1);
-        assert_eq!(x.top(Extension::Settings), Some(74));
+        x.attach_at(Extension::SeasonalCurrency(5), 36, 1);
+        assert_eq!(x.top(Extension::SeasonalCurrency(5)), Some(74));
         assert_eq!(x.top(Extension::RoomEvent), Some(74 + 38));
         x.set_listing(Listing::LandingView);
-        assert_eq!(x.top(Extension::Settings), Some(74));
+        assert_eq!(x.top(Extension::SeasonalCurrency(5)), Some(74));
     }
 }

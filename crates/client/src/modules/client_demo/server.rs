@@ -112,6 +112,7 @@ fn serve(
     let mut saved = navigator::DemoNavigator::default();
     let mut badges = DemoBadges::default();
     let mut pets = DemoPets::default();
+    let mut account = super::account::DemoAccount::default();
     let mut quests = DemoQuests::default();
     let mut groups = DemoGroups::default();
     let mut profiles = DemoProfiles::default();
@@ -236,6 +237,7 @@ fn serve(
                 "AcceptQuest" | "ActivateQuest" => quests.accept(&mut out, r.int().unwrap_or(0))?,
                 "RejectQuest" => quests.reject(&mut out, r.int().unwrap_or(0))?,
                 "OpenQuestTracker" => quests.open_tracker(&mut out)?,
+                name if super::account::HANDLED.contains(&name) => account.handle(&mut out, name, &mut r)?,
                 name if groups::HANDLED.contains(&name) => groups.handle(&mut out, name, &mut r)?,
                 name if super::group_manage::HANDLED.contains(&name) => groups.manage(&mut out, name, &mut r)?,
                 name if profiles::HANDLED.contains(&name) => profiles.handle(&mut out, name, &mut r, &groups)?,
