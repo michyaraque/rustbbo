@@ -44,8 +44,43 @@ pub struct Line {
     pub fragments: Vec<Fragment>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Picture {
+    pub start: usize,
+    pub width: f64,
+    pub height: f64,
+    pub align_right: bool,
+    pub hspace: f64,
+    pub vspace: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlacedPicture {
+    pub picture: Picture,
+    pub x: f64,
+    pub y: f64,
+}
+
+impl PlacedPicture {
+    fn end(&self) -> f64 {
+        self.y + self.picture.height + self.picture.vspace
+    }
+
+    fn right(&self) -> f64 {
+        self.x + self.picture.width + self.picture.hspace
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Field {
+    pub width: f64,
+    pub wraps: bool,
+    pub multiline: bool,
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct RichLayout {
+    pub pictures: Vec<PlacedPicture>,
     pub lines: Vec<Line>,
     pub text_width: f64,
     pub text_height: f64,
@@ -125,12 +160,73 @@ struct Builder<'m, M: Measure> {
     index: usize,
     line_start: usize,
     limit: f64,
+    field: Field,
+    pictures: Vec<PlacedPicture>,
 }
 
 impl<M: Measure> Builder<'_, M> {
     fn start_line(&mut self) {
         self.x = 0.0;
         self.limit = self.wrap;
+        if !self.field.multiline {
+            return;
+        }
+        for placed in self.pictures.iter().filter(|placed| self.y < placed.end()) {
+            if placed.picture.align_right {
+                self.limit = self.limit.min(placed.x - placed.picture.hspace);
+            } else {
+                self.x = self.x.max(placed.right());
+            }
+        }
+    }
+
+    fn picture(&mut self, picture: Picture) {
+        if !self.text.is_empty() {
+            self.push_line();
+        }
+        let same_side = self.pictures.iter().filter(|placed| placed.picture.align_right == picture.align_right);
+        let top = same_side.map(PlacedPicture::end).fold(self.y, f64::max);
+        self.push_lines_to(top);
+        let x = if picture.align_right { self.field.width - picture.width - picture.hspace } else { picture.hspace };
+        let placed = PlacedPicture { picture, x, y: self.y + picture.vspace };
+        self.pictures.push(placed);
+        if !self.field.multiline {
+            self.push_lines_to(placed.end());
+        }
+        self.start_line();
+    }
+
+    fn push_lines_to(&mut self, y: f64) {
+        while self.y < y && self.height > 0.0 {
+            self.push_line();
+        }
+    }
+
+    fn close(&mut self) {
+        let bottom = self.pictures.iter().map(PlacedPicture::end).fold(0.0, f64::max);
+        while self.height > 0.0 && self.y + self.height < bottom {
+            self.push_line();
+        }
+        if !self.fragments.is_empty() || self.lines.is_empty() || self.y < bottom {
+            self.push_line();
+        }
+    }
+
+    fn text(&mut self, text: &str, style: &RunStyle) {
+        let mut words = Vec::new();
+        for piece in split_breaks(text) {
+            if piece == "\n" {
+                self.add_style_metrics(style);
+                self.push_line();
+                self.index += 1;
+                self.line_start = self.index;
+                continue;
+            }
+            split_keeping(piece, is_space, &mut words);
+            for word in words.iter().filter(|w| !w.is_empty()) {
+                self.token(word, style);
+            }
+        }
     }
 
     fn push_line(&mut self) {
@@ -244,9 +340,30 @@ impl<M: Measure> Builder<'_, M> {
     }
 }
 
+fn split_at_utf16(text: &str, units: usize) -> (&str, &str) {
+    let mut seen = 0;
+    let at = text.char_indices().find(|(_, c)| {
+        let reached = seen >= units;
+        seen += c.len_utf16();
+        reached
+    });
+    text.split_at(at.map_or(text.len(), |(at, _)| at))
+}
+
 pub fn layout(runs: &[StyledRun], base: &RunStyle, wrap_width: Option<f64>, measure: &mut impl Measure) -> RichLayout {
+    let field = Field { width: wrap_width.unwrap_or(f64::INFINITY), wraps: wrap_width.is_some(), multiline: true };
+    layout_with_pictures(runs, &[], base, field, measure)
+}
+
+pub fn layout_with_pictures(
+    runs: &[StyledRun],
+    pictures: &[Picture],
+    base: &RunStyle,
+    field: Field,
+    measure: &mut impl Measure,
+) -> RichLayout {
     let metrics = measure.metrics(base);
-    let wrap = wrap_width.unwrap_or(f64::INFINITY);
+    let wrap = if field.wraps { field.width } else { f64::INFINITY };
     let mut b = Builder {
         measure,
         base: base.clone(),
@@ -262,29 +379,27 @@ pub fn layout(runs: &[StyledRun], base: &RunStyle, wrap_width: Option<f64>, meas
         index: 0,
         line_start: 0,
         limit: wrap,
+        field,
+        pictures: Vec::new(),
     };
-    let mut words = Vec::new();
+    let mut pictures = pictures.iter().copied().peekable();
     for run in runs {
-        for piece in split_breaks(&run.text) {
-            if piece == "\n" {
-                b.add_style_metrics(&run.style);
-                b.push_line();
-                b.index += 1;
-                b.line_start = b.index;
-                continue;
-            }
-            split_keeping(piece, is_space, &mut words);
-            for word in words.iter().filter(|w| !w.is_empty()) {
-                b.token(word, &run.style);
-            }
+        let (mut start, mut rest) = (run.start, run.text.as_str());
+        while let Some(picture) = pictures.next_if(|picture| picture.start <= run.end) {
+            let (before, after) = split_at_utf16(rest, picture.start.saturating_sub(start));
+            b.text(before, &run.style);
+            b.picture(picture);
+            start += utf16_len(before);
+            rest = after;
         }
+        b.text(rest, &run.style);
     }
-    if !b.fragments.is_empty() || b.lines.is_empty() {
-        b.push_line();
-    }
-    let text_width = b.lines.iter().map(|l| l.width).fold(0.0, f64::max);
-    let text_height = if runs.iter().all(|r| r.text.is_empty()) { 0.0 } else { b.lines.iter().map(|l| l.height).sum() };
-    RichLayout { lines: b.lines, text_width, text_height }
+    pictures.for_each(|picture| b.picture(picture));
+    b.close();
+    let text_width = b.lines.iter().map(|l| l.width).chain(b.pictures.iter().map(PlacedPicture::right)).fold(0.0, f64::max);
+    let text_height =
+        if b.pictures.is_empty() && runs.iter().all(|r| r.text.is_empty()) { 0.0 } else { b.lines.iter().map(|l| l.height).sum() };
+    RichLayout { pictures: b.pictures, lines: b.lines, text_width, text_height }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

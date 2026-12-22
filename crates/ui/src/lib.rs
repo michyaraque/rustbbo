@@ -19,6 +19,7 @@ pub mod scrollbar;
 pub mod shade;
 pub mod shape;
 pub mod skin;
+pub mod smooth;
 pub mod spec;
 pub mod style;
 pub mod target;

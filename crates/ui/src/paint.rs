@@ -337,6 +337,32 @@ mod tests {
     }
 
     #[test]
+    fn texts_and_labels_are_drawn_with_the_blend_of_their_node() {
+        struct NoSkins;
+        impl Skins for NoSkins {
+            fn skin(&self, _: &str) -> Option<&Skin> {
+                None
+            }
+            fn request(&self, _: &str) {}
+        }
+        let text = |kind: &str, blend: f32| Node {
+            kind: kind.into(),
+            caption: "Hi".into(),
+            rect: Rect::new(0, 0, 40, 20),
+            params: PARENT_CONTEXT,
+            blend,
+            ..Node::default()
+        };
+        let own = Node { rect: Rect::new(0, 0, 40, 20), blend: 0.5, children: vec![text("text", 0.5)], ..Node::default() };
+        let root = Node { rect: Rect::new(0, 0, 40, 20), children: vec![text("text", 0.6), text("label", 0.25), own], ..Node::default() };
+        let theme = Theme::default();
+        let mut out = Vec::new();
+        Painter::new(&theme, &NoSkins).paint(&root, (0, 0), &mut out);
+        let alphas: Vec<f32> = out.iter().filter_map(|c| if let Command::Text { spec, .. } = c { Some(spec.alpha) } else { None }).collect();
+        assert_eq!(alphas, [0.6, 0.25, 0.25]);
+    }
+
+    #[test]
     fn own_context_children_escape_ancestor_clipping() {
         struct NoSkins;
         impl Skins for NoSkins {

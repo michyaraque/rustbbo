@@ -82,6 +82,7 @@ impl WiredMenu {
         self.transaction_details.draw(ui, gamedata, state, frame);
         if let Some(h) = self.holder.as_mut().filter(|h| h.is_showing()) {
             h.draw_tables(ui, &mut state.text, now);
+            self.reading.sync(super::NAME, &mut h.window, state.focus.as_ref());
             if std::mem::take(&mut h.relayout) {
                 crate::windows::autosize(&mut h.window, ui, &mut state.text);
             }

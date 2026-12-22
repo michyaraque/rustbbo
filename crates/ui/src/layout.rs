@@ -368,7 +368,7 @@ impl Node {
             _ => {}
         }
         match self.params & ALIGN_MIDDLE {
-            ALIGN_MIDDLE => self.rect.y -= dh / 2,
+            ALIGN_MIDDLE => self.rect.y = (2 * self.rect.y - dh) / 2,
             ALIGN_BOTTOM => self.rect.y -= dh,
             _ => {}
         }

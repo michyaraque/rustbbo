@@ -29,6 +29,7 @@ pub struct SmoothScroller {
     start: f64,
     end: f64,
     control_y1: f64,
+    bounded: bool,
 }
 
 impl SmoothScroller {
@@ -44,13 +45,26 @@ impl SmoothScroller {
             start: 0.0,
             end: 0.0,
             control_y1: 0.0,
+            bounded: false,
         }
+    }
+
+    pub fn normalized(max_duration_ms: f64, fps: f64, step: f64) -> Self {
+        Self { step, bounded: true, ..Self::new(max_duration_ms, fps) }
+    }
+
+    pub fn is_running(&self) -> bool {
+        self.running
+    }
+
+    fn clamp(&self, position: f64) -> f64 {
+        if self.bounded { position.clamp(0.0, 1.0) } else { position }
     }
 
     pub fn adjust_start(&mut self, delta: f64) {
         if self.running && delta.is_finite() && delta != 0.0 {
-            self.initial += delta;
-            self.target += delta;
+            self.initial = self.clamp(self.initial + delta);
+            self.target = self.clamp(self.target + delta);
         }
     }
 
@@ -59,7 +73,7 @@ impl SmoothScroller {
         if !r.is_finite() || r == 0.0 {
             return Step::default();
         }
-        let o = (if self.running { self.target } else { position }) + r;
+        let o = self.clamp((if self.running { self.target } else { position }) + r);
         if (o - position).abs() < EPSILON && (!self.running || (o - self.target).abs() < EPSILON) {
             self.stop();
             return Step { position: (o != position).then_some(o), completed: false };
@@ -271,6 +285,16 @@ mod tests {
         s.adjust_start(10.0);
         assert_eq!(s.target, 360.0);
         assert_eq!(s.tick(10_000.0).position, Some(360.0));
+    }
+
+    #[test]
+    fn normalized_scrolls_stop_at_both_ends() {
+        let mut s = SmoothScroller::normalized(200.0, 60.0, 0.06);
+        s.scroll_with_wheel(-3.0, 0.0, 0.9);
+        assert_eq!(s.target, 1.0);
+        assert_eq!(s.tick(300.0), Step { position: Some(1.0), completed: true });
+        assert_eq!(s.scroll_with_wheel(-3.0, 400.0, 1.0), Step::default());
+        assert!(!s.is_running());
     }
 
     #[test]

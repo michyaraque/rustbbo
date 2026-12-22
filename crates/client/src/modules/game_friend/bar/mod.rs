@@ -17,7 +17,7 @@ use crate::windows::WindowPainter;
 
 const ALL_FRIENDS: &str = "icon_all_friends";
 const REQUESTS_ENABLED: &str = "friendbar.requests.enabled";
-const COUNTER_RIGHT: i32 = 5;
+const COUNTER_CORNER: (i32, i32) = (5, 0);
 const LINK: &str = "friendbar";
 const CANVAS: i32 = 10;
 const BLINK_INTERVAL: f32 = 0.5;
@@ -279,7 +279,7 @@ impl Module<Client> for FriendBarModule {
         if self.requests != Some(requests) {
             self.requests = Some(requests);
             if let Some(icon) = bar.window.node_mut(ALL_FRIENDS) {
-                counter::pin(icon, requests as i32, ui, &mut ctx.state.text, COUNTER_RIGHT);
+                counter::pin(icon, requests as i32, ui, &mut ctx.state.text, COUNTER_CORNER);
             }
         }
         bar.place(screen_w, screen_h);

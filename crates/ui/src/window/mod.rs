@@ -1,9 +1,9 @@
-use crate::arrange::{self, viewport};
+use crate::arrange::{self, viewport, within};
 pub use crate::desktop::{Context, Frame, Pointer, WindowId};
 use crate::expand::BUTTON_TEXT;
 use crate::layout::Node;
 use crate::paint::{TextSpec, text_spec};
-use crate::param::{ALIGN_BOTTOM, ALIGN_CENTER, ALIGN_MIDDLE, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
+use crate::param::{ALIGN_CENTER, ALIGN_RIGHT, DRAG_TARGET, H_CENTER, INPUT_PROCESSOR, PARENT_CONTEXT, V_CENTER};
 use crate::scrollbar::{self, Range};
 use crate::skin::{Rect, State};
 use crate::target;
@@ -52,11 +52,46 @@ fn centred(parent: i32, size: i32, params: u32) -> i32 {
     if parent < size && params & PARENT_CONTEXT != 0 { 0 } else { parent.div_euclid(2) - size.div_euclid(2) }
 }
 
-fn keeps_width(node: &Node) -> bool {
-    &*node.kind != "label" && matches!(node.var("auto_size"), Some("center" | "right"))
+const TEXT_GUTTER: i32 = 4;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Sizing {
+    Label,
+    Width,
+    Height,
 }
 
-const TEXT_GUTTER: i32 = 4;
+impl Sizing {
+    fn of(node: &Node) -> Option<Self> {
+        match (&*node.kind, node.var("auto_size")) {
+            ("label", _) => Some(Self::Label),
+            ("text" | "formatted_text" | "link", Some("left")) => Some(Self::Width),
+            ("text" | "formatted_text" | "link", Some("center" | "right")) => Some(Self::Height),
+            _ => None,
+        }
+    }
+}
+
+fn fit_text(node: &mut Node, sizing: Sizing, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
+    let old = (node.rect.w, node.rect.h);
+    let [left, top, right, bottom] = node.margins;
+    let (across, down) = (left + right + TEXT_GUTTER, top + bottom + TEXT_GUTTER);
+    let wraps = node.var("word_wrap") == Some("true");
+    let (width, height) = match (node.caption.is_empty(), wraps) {
+        (true, _) if sizing == Sizing::Label => return,
+        (true, false) if sizing == Sizing::Width => (within(across, node.width_limits), down),
+        (true, _) => (old.0, down),
+        (false, true) => (old.0, measure(&node.caption, &text_spec(node, styles), Some(old.0 - across)).1 + down),
+        (false, false) => {
+            let (w, h) = measure(&node.caption, &text_spec(node, styles), None);
+            (if sizing == Sizing::Height { old.0 } else { within(w + across, node.width_limits) }, h + down)
+        }
+    };
+    let keeps_height = sizing == Sizing::Label && width == old.0;
+    node.rect.w = width;
+    node.rect.h = if keeps_height { old.1.max(height) } else { within(height, node.height_limits) };
+    node.realign(old);
+}
 
 fn scroll_at(node: &mut Node, origin: (i32, i32), point: (i32, i32), delta: i32) -> bool {
     if !node.visible {
@@ -238,66 +273,18 @@ impl Window {
 
     pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
         fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
+            let old = (node.rect.w, node.rect.h);
             for i in 0..node.children.len() {
                 let before = (node.children[i].rect.w, node.children[i].rect.h);
                 walk(&mut node.children[i], styles, measure);
                 arrange::recenter(node, i, before);
-                let width = if keeps_width(&node.children[i]) { node.children[i].rect.w } else { before.0 };
-                arrange::reflect(node, i, (width, before.1));
+                arrange::reflect(node, i, before);
             }
+            node.realign(old);
             fit_button(node);
-            let label = &*node.kind == "label";
-            let auto = matches!(&*node.kind, "text" | "formatted_text" | "link")
-                && matches!(node.var("auto_size"), Some("left" | "right" | "center"));
-            if !label && !auto {
-                return;
+            if let Some(sizing) = Sizing::of(node) {
+                fit_text(node, sizing, styles, measure);
             }
-            if node.caption.is_empty() {
-                if auto {
-                    let [_, top, _, bottom] = node.margins;
-                    let (min, max) = node.height_limits;
-                    let height = (TEXT_GUTTER + top + bottom).max(min);
-                    node.rect.h = if max > 0 { height.min(max) } else { height };
-                }
-                return;
-            }
-            if node.var("word_wrap") == Some("true") {
-                let spec = text_spec(node, styles);
-                let [left, top, right, bottom] = node.margins;
-                let (_, h) = measure(&node.caption, &spec, Some(node.rect.w - left - right - TEXT_GUTTER));
-                let (min, max) = node.height_limits;
-                let h = (h + TEXT_GUTTER + top + bottom).max(min);
-                node.rect.h = if max > 0 { h.min(max) } else { h };
-                return;
-            }
-            let [left, top, right, bottom] = node.margins;
-            let (width, height) = {
-                let spec = text_spec(node, styles);
-                let (w, h) = measure(&node.caption, &spec, None);
-                (w + TEXT_GUTTER + left + right, h + TEXT_GUTTER + top + bottom)
-            };
-            let (min, max) = node.width_limits;
-            let width = width.max(min);
-            let width = if max > 0 { width.min(max) } else { width };
-            let old = node.rect.w;
-            let previous = node.rect.h;
-            node.rect.h = if &*node.name == BUTTON_TEXT && width != old { height } else { previous.max(height) };
-            if node.params & ALIGN_MIDDLE == ALIGN_BOTTOM {
-                node.rect.y -= node.rect.h - previous;
-            }
-            let centered_label = &*node.kind == "label" && node.params & H_CENTER == H_CENTER;
-            let anchor = match node.params & ALIGN_CENTER {
-                ALIGN_CENTER => Some("center"),
-                ALIGN_RIGHT => Some("right"),
-                _ if centered_label => Some("center"),
-                _ => node.var("auto_size"),
-            };
-            match anchor {
-                Some("right") => node.rect.x += old - width,
-                Some("center") => node.rect.x += (old - width) / 2,
-                _ => {}
-            }
-            node.rect.w = width;
         }
         walk(&mut self.root, styles, measure);
         self.arrange();

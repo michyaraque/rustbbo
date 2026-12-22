@@ -1,4 +1,5 @@
 mod page;
+mod pictures;
 mod scroll;
 mod view;
 mod views;
@@ -11,6 +12,7 @@ use ui::skin::Rect;
 use self::page::{Page, URL_VARIABLE, page_of, page_url};
 use self::scroll::WHEEL_DELTA;
 use self::view::PageView;
+use crate::engine::browser;
 use crate::host::{Client, Ctx, Event, Frame};
 
 const NAME: &str = "client_pages";
@@ -26,6 +28,10 @@ pub struct Pages {
     view: Option<PageView>,
     fetcher: Option<Fetcher<Page>>,
     above: Option<Rect>,
+}
+
+fn is_external(link: &str) -> bool {
+    link.starts_with("http://") || link.starts_with("https://")
 }
 
 fn place_above(window: &mut ui::window::Window, anchor: Rect) {
@@ -79,7 +85,10 @@ impl Pages {
             return;
         }
         if let Some(link) = view.link_at(x, y) {
-            ctx.emit(Event::ClientLink(link));
+            match is_external(&link) {
+                true => browser::open(&link),
+                false => ctx.emit(Event::ClientLink(link)),
+            }
         }
     }
 
@@ -127,8 +136,9 @@ impl Module<Client> for Pages {
                 }
             }
             &Event::Wheel { steps, x, y } => {
+                let now_ms = ctx.time() * 1000.0;
                 if let Some(view) = self.visible() {
-                    view.wheel(x as i32, y as i32, steps as f64 * WHEEL_DELTA);
+                    view.wheel(x as i32, y as i32, steps as f64 * WHEEL_DELTA, now_ms);
                 }
             }
             _ => {}
@@ -139,6 +149,7 @@ impl Module<Client> for Pages {
         self.arrived(ctx);
         let Some(view) = self.view.as_mut() else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
+        view.tick(ctx.time() * 1000.0);
         let state = &mut *ctx.state;
         view.draw(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay, &mut state.ui);
     }

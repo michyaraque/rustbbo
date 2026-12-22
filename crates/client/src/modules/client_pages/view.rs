@@ -1,13 +1,14 @@
 use render::{Clip, DrawList};
 use ui::html::StyleSheet;
 use ui::layout::Node;
-use ui::rich::RichLayout;
+use ui::rich::{Field, RichLayout};
 use ui::scrollbar::{self, Part, Range};
 use ui::skin::Rect;
 use ui::window::{Frame, Pointer, Window};
 
 use super::page::Page;
-use super::scroll::{STEP, TextScroll};
+use super::pictures::Pictures;
+use super::scroll::{BarWheel, STEP, TextScroll};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
@@ -30,7 +31,9 @@ pub struct PageView {
     parsed: ui::html::Parsed,
     layout: Option<RichLayout>,
     laid_width: i32,
+    pictures: Pictures,
     scroll: TextScroll,
+    bar_wheel: BarWheel,
     lift_grab: Option<i32>,
     pub drag: Option<(i32, i32)>,
 }
@@ -46,7 +49,9 @@ impl PageView {
             parsed: ui::html::Parsed::default(),
             layout: None,
             laid_width: 0,
+            pictures: Pictures::default(),
             scroll: TextScroll::default(),
+            bar_wheel: BarWheel::default(),
             lift_grab: None,
             drag: None,
         }
@@ -55,8 +60,10 @@ impl PageView {
     pub fn show(&mut self, page: &Page) {
         self.window.root.set_caption(&page.caption);
         self.parsed = ui::html::parse(&page.html, Some(&self.sheet));
+        self.pictures = Pictures::new(&self.parsed.images);
         self.layout = None;
         self.scroll.reset();
+        self.bar_wheel = BarWheel::default();
         self.window.visible = true;
     }
 
@@ -70,11 +77,14 @@ impl PageView {
             return;
         }
         let (base, antialias, kerning) = base_style(ui, node);
-        let wrap = node.var("word_wrap") == Some("true");
         let runs = ui::html::resolve(&self.parsed, &base, Some(&self.sheet));
         let mut fonts = Fonts { cache, antialias, kerning };
-        let width = wrap.then(|| (rect.w as f64 - GUTTERS).max(1.0));
-        self.layout = Some(ui::rich::layout(&runs, &base, width, &mut fonts));
+        let field = Field {
+            width: (rect.w as f64 - GUTTERS).max(1.0),
+            wraps: node.var("word_wrap") == Some("true"),
+            multiline: node.var("multiline") == Some("true"),
+        };
+        self.layout = Some(ui::rich::layout_with_pictures(&runs, &self.pictures.placeable(), &base, field, &mut fonts));
         self.laid_width = rect.w;
     }
 
@@ -135,7 +145,7 @@ impl PageView {
             return false;
         }
         let Some(part) = scrollbar::part(bar, origin, (x, y)) else { return false };
-        let (max, max_lines) = (self.max_scroll(), self.max_lines());
+        let (max, max_lines, before) = (self.max_scroll(), self.max_lines(), self.scroll.fraction);
         let visible = self.content().map_or(0.0, |(r, _)| r.h as f64);
         match part {
             Part::Decrement => self.scroll.step(-STEP, max, max_lines),
@@ -150,6 +160,7 @@ impl PageView {
             }
             Part::Lift { grab } => self.lift_grab = Some(grab),
         }
+        self.bar_wheel.follow(self.scroll.fraction - before);
         true
     }
 
@@ -165,8 +176,9 @@ impl PageView {
         }
         let top = (y - track.y - grab).clamp(0, room);
         let fraction = if top != 0 { top as f64 / room as f64 } else { 0.0 };
-        let max_lines = self.max_lines();
+        let (max_lines, before) = (self.max_lines(), self.scroll.fraction);
         self.scroll.set_fraction(fraction, max_lines);
+        self.bar_wheel.follow(self.scroll.fraction - before);
     }
 
     pub fn release(&mut self) {
@@ -174,13 +186,22 @@ impl PageView {
         self.drag = None;
     }
 
-    pub fn wheel(&mut self, x: i32, y: i32, delta: f64) -> bool {
-        let over = self.content().is_some_and(|(r, _)| r.contains(x, y));
-        if over {
-            let max_lines = self.max_lines();
+    pub fn wheel(&mut self, x: i32, y: i32, delta: f64, now_ms: f64) {
+        let max_lines = self.max_lines();
+        if self.window.rect_of(CONTENT).is_some_and(|r| r.contains(x, y)) {
+            let before = self.scroll.fraction;
             self.scroll.wheel(delta, max_lines);
+            self.bar_wheel.follow(self.scroll.fraction - before);
+        } else if self.max_scroll() > 0.0 && self.window.rect_of(SCROLLER).is_some_and(|r| r.contains(x, y)) {
+            self.bar_wheel.scroll(&mut self.scroll, delta, now_ms, max_lines);
         }
-        over
+    }
+
+    pub fn tick(&mut self, now_ms: f64) {
+        if self.bar_wheel.is_running() {
+            let max_lines = self.max_lines();
+            self.bar_wheel.tick(&mut self.scroll, now_ms, max_lines);
+        }
     }
 
     fn pointer_at(&self, x: i32, y: i32) -> Option<Pointer> {
@@ -193,16 +214,19 @@ impl PageView {
         if !self.window.visible {
             return;
         }
+        if self.pictures.load(assets) {
+            self.layout = None;
+        }
         self.ensure_layout(ui, cache);
         self.sync_scrollbar();
         let start = out.quads.len();
         WindowPainter::new(ui, assets, cache, out).paint(&self.window.root, self.window.origin);
-        self.draw_text(ui, cache, out);
+        self.draw_text(ui, assets, cache, out);
         let pointer = self.pointer_at(frame.mouse.0, frame.mouse.1);
         frame.claim_window(self.window.id(), self.window.context, self.window.bounds(), pointer, start..out.quads.len());
     }
 
-    fn draw_text(&self, ui: &UiContent, cache: &mut TextCache, out: &mut DrawList) {
+    fn draw_text(&self, ui: &UiContent, assets: &AssetStore, cache: &mut TextCache, out: &mut DrawList) {
         let (Some((rect, node)), Some(layout)) = (self.content(), self.layout.as_ref()) else { return };
         let (_, antialias, kerning) = base_style(ui, node);
         let fonts = Fonts { cache, antialias, kerning };
@@ -221,6 +245,7 @@ impl PageView {
                 }
             }
         }
+        self.pictures.draw(assets, out, layout, (rect.x as f64 + GUTTER_LEFT, rect.y as f64 + GUTTER_TOP - window.offset_y));
         for quad in &mut out.quads[start..] {
             *quad = quad.clip(clip);
         }

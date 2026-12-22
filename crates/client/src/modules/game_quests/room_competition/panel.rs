@@ -1,6 +1,6 @@
 use assets::gamedata::Gamedata;
 use proto::messages::CompetitionEntrySubmitResult;
-use ui::param::{ALIGN_CENTER, INPUT_PROCESSOR};
+use ui::param::INPUT_PROCESSOR;
 use ui::window::Window;
 
 use super::required::{GRID, RequiredFurnis};
@@ -41,10 +41,7 @@ pub struct Panel {
 
 impl Panel {
     pub fn open(state: &mut State) -> Option<Self> {
-        let mut window = Window::new(state.instantiate(VIEW)?);
-        if let Some(label) = window.node_mut(BUTTON_INFO) {
-            label.params &= !ALIGN_CENTER;
-        }
+        let window = Window::new(state.instantiate(VIEW)?);
         let desktop = state.screen.size();
         Some(Self { window, info: InfoLink::None, required: RequiredFurnis::default(), desktop, unsettled: true })
     }

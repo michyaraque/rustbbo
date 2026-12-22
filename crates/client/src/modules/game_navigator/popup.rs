@@ -52,11 +52,6 @@ fn tag(template: &Node, text: &str, index: usize) -> Node {
     node
 }
 
-fn tag_widths(template: &Node) -> (i32, i32) {
-    let region = template.find("tag_region");
-    (region.map_or(0, |r| r.rect.w), region.and_then(|r| r.find("tag_text")).map_or(0, |t| t.rect.w))
-}
-
 pub struct PopupOptions<'a> {
     pub own_name: &'a str,
     pub report_enabled: bool,
@@ -96,7 +91,6 @@ pub struct RoomInfoPopup {
     hide_in_ms: f32,
     pictures: Pictures,
     badge: BadgeSlots,
-    tag_widths: (i32, i32),
 }
 
 impl RoomInfoPopup {
@@ -167,7 +161,6 @@ impl RoomInfoPopup {
             hide_in_ms: HIDE_DELAY_MS,
             pictures,
             badge,
-            tag_widths: tag_widths(&ui.room_tag.root),
         }
     }
 
@@ -233,18 +226,7 @@ impl RoomInfoPopup {
             self.place(anchor, state.screen.size());
         }
         crate::windows::autosize(&mut self.window, ui, &mut state.text);
-        self.fit_tags();
         state.ui.activate(self.window.id());
-    }
-
-    fn fit_tags(&mut self) {
-        let (region, text) = self.tag_widths;
-        let Some(list) = self.window.node_mut("tag_list") else { return };
-        for tag in &mut list.children {
-            let grown = tag.find("tag_text").map_or(0, |t| t.rect.w - text);
-            tag.rect.w = region + grown;
-        }
-        self.window.arrange();
     }
 
     pub fn expired(&mut self, dt: f32, (x, y): (i32, i32)) -> bool {

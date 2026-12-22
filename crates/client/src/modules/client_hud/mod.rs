@@ -349,7 +349,7 @@ impl Module<Client> for Hud {
         }
         window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         let origin = window.origin;
-        self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, &ui.unseen_counter.root);
+        self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, ui, &mut state.text);
         let (mx, my) = state.ui.mouse;
         state.ui.claim_rect(
             ui::skin::Rect::new(origin.0, origin.1 + INPUT_TOP, CHAT_WIDTH, CHAT_HEIGHT - INPUT_TOP),

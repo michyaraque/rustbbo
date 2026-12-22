@@ -310,6 +310,17 @@ fn fitted_lists_grow_around_their_items() {
 }
 
 #[test]
+fn fitted_lists_respect_their_size_limits() {
+    let xml = r#"<layout><window><itemlist_vertical x="0" y="0" width="140" height="20" width_min="140" width_max="140" height_min="30" params="147472" style="0" name="pet"><variables>
+        <var key="scale_to_fit_items" value="true" type="Boolean"/></variables><children>
+        <region x="1" y="0" width="140" height="17" params="0" style="0" name="name"/>
+    </children></itemlist_vertical></window></layout>"#;
+    let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    w.arrange();
+    assert_eq!((w.root.rect.w, w.root.rect.h), (140, 30));
+}
+
+#[test]
 fn a_vertical_box_stacks_its_children_and_a_horizontal_one_does_not() {
     let child = |visible| Node { rect: Rect::new(3, 4, 10, 20), visible, ..Node::default() };
     let boxed = |vertical: &str| {
@@ -322,4 +333,87 @@ fn a_vertical_box_stacks_its_children_and_a_horizontal_one_does_not() {
     };
     assert_eq!(boxed("true"), (Rect::new(2, 1, 10, 20), Rect::new(2, 27, 10, 20)));
     assert_eq!(boxed("false"), (Rect::new(2, 1, 10, 20), Rect::new(18, 1, 10, 20)));
+}
+
+fn sized(xml: &str, text: (i32, i32)) -> Window {
+    let mut window = Window::new(Layout::parse(xml, |_| None).unwrap().root);
+    window.autosize(&TextStyles::default(), &mut |_, _, _| text);
+    window
+}
+
+fn rect_of(window: &Window, name: &str) -> (i32, i32) {
+    window.root.find(name).map(|node| (node.rect.x, node.rect.w)).unwrap()
+}
+
+#[test]
+fn parents_follow_the_width_of_their_text_and_keep_their_right_edge() {
+    let xml = r#"<layout><window><container x="0" y="0" width="100" height="30" params="0" style="0" name="root"><children>
+        <border x="60" y="0" width="29" height="18" params="262160" style="0" name="counter"><children>
+          <text x="4" y="0" width="21" height="16" params="4194320" style="0" name="count" caption="7"><variables>
+            <var key="auto_size" value="left"/></variables></text>
+          <region x="20" y="0" width="5" height="16" params="64" style="0" name="end"/>
+        </children></border>
+        <border x="0" y="0" width="29" height="18" params="16" style="0" name="tag"><children>
+          <label x="4" y="0" width="21" height="16" params="4194320" style="0" name="caption" caption="7"/>
+        </children></border>
+    </children></container></window></layout>"#;
+    let mut w = sized(xml, (5, 12));
+    assert_eq!(rect_of(&w, "count"), (4, 9));
+    assert_eq!(rect_of(&w, "end").0, 8);
+    assert_eq!(rect_of(&w, "counter"), (72, 17));
+    assert_eq!(rect_of(&w, "tag"), (0, 17));
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (15, 12));
+    assert_eq!(rect_of(&w, "counter"), (62, 27));
+}
+
+#[test]
+fn reflected_widths_stay_within_the_limits_of_the_parent() {
+    let xml = r#"<layout><window><container x="0" y="0" width="60" height="30" width_min="50" width_max="80" params="0" style="0" name="root"><children>
+        <text x="0" y="0" width="40" height="16" params="4194304" style="0" name="name" caption="Alma"><variables>
+          <var key="auto_size" value="left"/></variables></text>
+    </children></container></window></layout>"#;
+    assert_eq!(sized(xml, (6, 12)).root.rect.w, 50);
+    assert_eq!(sized(xml, (200, 12)).root.rect.w, 80);
+}
+
+#[test]
+fn centred_and_right_aligned_texts_keep_their_place_and_width() {
+    let text = |name: &str, params: u32, align: &str| {
+        format!(
+            r#"<text x="50" y="0" width="100" height="16" params="{params}" style="0" name="{name}" caption="Hello"><variables>
+            <var key="auto_size" value="{align}"/></variables></text>"#
+        )
+    };
+    let (right, middle) = (crate::param::ALIGN_RIGHT, crate::param::ALIGN_CENTER);
+    let xml = format!(
+        r#"<layout><window><container x="0" y="0" width="300" height="30" params="0" style="0" name="root"><children>{}{}{}</children></container></window></layout>"#,
+        text("centre", right, "center"),
+        text("right", 0, "right"),
+        text("left", middle, "left"),
+    );
+    let w = sized(&xml, (30, 12));
+    assert_eq!(rect_of(&w, "centre"), (50, 100));
+    assert_eq!(rect_of(&w, "right"), (50, 100));
+    assert_eq!(rect_of(&w, "left"), (83, 34));
+}
+
+#[test]
+fn titles_stay_centred_in_frames_narrower_than_their_template() {
+    let mut header = Node {
+        kind: "header".into(),
+        rect: Rect::new(0, 0, 200, 33),
+        children: vec![Node {
+            kind: "label".into(),
+            name: "title".into(),
+            caption: "Room".into(),
+            rect: Rect::new(94, 2, 12, 15),
+            params: crate::param::H_CENTER | PARENT_CONTEXT,
+            ..Node::default()
+        }],
+        ..Node::default()
+    };
+    header.resize(80, 33);
+    let mut w = Window::new(header);
+    w.autosize(&TextStyles::default(), &mut |_, _, _| (30, 12));
+    assert_eq!(rect_of(&w, "title"), (40 - 17, 34));
 }

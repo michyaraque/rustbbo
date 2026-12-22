@@ -663,12 +663,19 @@ impl ToolbarIcon {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Access {
+    Edit,
+    Read,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Focus {
     pub owner: &'static str,
     pub field: &'static str,
     pub text: String,
     pub selection: Selection,
     pub tabbed: bool,
+    pub access: Access,
 }
 
 pub fn tab_next(order: &[&'static str], current: &str, backward: bool) -> Option<&'static str> {
@@ -683,13 +690,17 @@ impl Focus {
     pub fn new(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
         let text = text.into();
         let selection = Selection::at(text.chars().count());
-        Self { owner, field, text, selection, tabbed: false }
+        Self { owner, field, text, selection, tabbed: false, access: Access::Edit }
     }
 
     pub fn tabbed(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
         let text = text.into();
         let selection = Selection::range(0, text.chars().count());
-        Self { owner, field, text, selection, tabbed: true }
+        Self { owner, field, text, selection, tabbed: true, access: Access::Edit }
+    }
+
+    pub fn reading(owner: &'static str, field: &'static str, text: impl Into<String>) -> Self {
+        Self { access: Access::Read, ..Self::new(owner, field, text) }
     }
 
     pub fn is(&self, owner: &str, field: &str) -> bool {
@@ -869,7 +880,14 @@ impl State {
         self.focus.as_ref().map_or(FieldId::Chat, |f| FieldId::Focus(f.owner, f.field))
     }
 
+    fn is_reading(&self) -> bool {
+        self.focus.as_ref().is_some_and(|focus| focus.access == Access::Read)
+    }
+
     pub fn type_text(&mut self, typed: &str) -> bool {
+        if self.is_reading() {
+            return false;
+        }
         let field = &self.text.field;
         let (text, selection) = match self.focus.as_mut() {
             Some(focus) => (&mut focus.text, &mut focus.selection),
@@ -879,6 +897,9 @@ impl State {
     }
 
     pub fn edit(&mut self, key: Key, modifiers: EditModifiers) -> Outcome {
+        if key.changes_text() && self.is_reading() {
+            return Outcome::default();
+        }
         let field = &self.text.field;
         let (text, selection) = match self.focus.as_mut() {
             Some(focus) => (&mut focus.text, &mut focus.selection),

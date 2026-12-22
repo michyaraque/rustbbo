@@ -30,7 +30,6 @@ pub fn count(ctx: &mut Ctx, window: &mut Window, counts: &[(&str, i32)]) {
         }
     }
     windows::autosize(window, ui, &mut ctx.state.text);
-    counter::fit(&mut window.root, template, COUNTER_MARGIN);
 }
 
 pub fn place(window: &mut Window, screen_height: i32) {

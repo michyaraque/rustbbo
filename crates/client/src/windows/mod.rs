@@ -14,6 +14,7 @@ pub mod menu;
 pub mod modal;
 pub mod panel;
 pub mod placeholders;
+pub mod reading;
 pub mod rich_html;
 pub mod shapes;
 pub mod slices;

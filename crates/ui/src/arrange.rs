@@ -80,9 +80,10 @@ pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
     if dw == 0 && dh == 0 {
         return;
     }
-    node.rect.w += dw;
-    node.rect.h += dh;
-    let (node_w, node_h) = (node.rect.w, node.rect.h);
+    let old = (node.rect.w, node.rect.h);
+    let (node_w, node_h) = (within(old.0 + dw, node.width_limits), within(old.1 + dh, node.height_limits));
+    (node.rect.w, node.rect.h) = (node_w, node_h);
+    let (dw, dh) = (node_w - old.0, node_h - old.1);
     for (j, sibling) in node.children.iter_mut().enumerate() {
         if j != index {
             sibling.follow_parent(dw, dh, (node_w, node_h));
@@ -90,7 +91,7 @@ pub(crate) fn reflect(node: &mut Node, index: usize, before: (i32, i32)) {
     }
 }
 
-fn within(size: i32, (min, max): (i32, i32)) -> i32 {
+pub(crate) fn within(size: i32, (min, max): (i32, i32)) -> i32 {
     let size = size.max(min);
     if max > 0 { size.min(max) } else { size }
 }
@@ -127,9 +128,9 @@ pub(crate) fn arrange(node: &mut Node) {
             }
             node.extent = (y - spacing + if viewport { node.scroll } else { 0 }).max(0);
             if !viewport {
-                node.rect.h = node.extent;
+                node.rect.h = within(node.extent, node.height_limits);
                 if fits_its_items(node) {
-                    node.rect.w = node.rect.w.max(furthest(node, |child| child.rect.x + child.rect.w));
+                    node.rect.w = within(node.rect.w.max(furthest(node, |child| child.rect.x + child.rect.w)), node.width_limits);
                 }
             }
         }
@@ -141,10 +142,10 @@ pub(crate) fn arrange(node: &mut Node) {
             }
             let keeps_width = node.background && node.var(RESIZE_ON_ITEM_UPDATE) != Some("true");
             if &*node.kind == "itemlist_horizontal" && !keeps_width {
-                node.rect.w = (x - spacing).max(0);
+                node.rect.w = within((x - spacing).max(0), node.width_limits);
             }
             if fits_its_items(node) {
-                node.rect.h = node.rect.h.max(furthest(node, |child| child.rect.y + child.rect.h));
+                node.rect.h = within(node.rect.h.max(furthest(node, |child| child.rect.y + child.rect.h)), node.height_limits);
             }
         }
         "boxsizer" => {

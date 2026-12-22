@@ -28,6 +28,7 @@ use super::user_panel::UserPanel;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::windows::WindowPainter;
+use crate::windows::reading::Reading;
 use crate::windows::panel::{self, Drag};
 
 pub const NAME: &str = "game_moderation_issues";
@@ -50,6 +51,7 @@ pub struct Issues {
     drag: Drag,
     handlers: Shelf<Handler>,
     menu: Menu,
+    reading: Reading,
     icons: IconLoader,
     refreshed_at: f64,
     raise: bool,
@@ -364,6 +366,12 @@ impl Issues {
             MenuClick::Dismissed => return,
             MenuClick::Elsewhere => {}
         }
+        if let &Event::Press { x, y } = event {
+            let at = (x as i32, y as i32);
+            if let Some(handler) = self.handlers.iter_mut().find(|handler| handler.window.accepts(&ctx.state.ui, at.0, at.1)) {
+                self.reading.press(ctx.module, &handler.window, at, &mut ctx.state.focus);
+            }
+        }
         if let Some(click) = self.handlers.handle(&ctx.state.ui, event) {
             let Some(boot) = ctx.state.boot.clone() else { return };
             let chosen = self.handlers.get(click.index).and_then(|handler| handler.click(&click.path, &boot.gamedata.variables));
@@ -429,6 +437,9 @@ impl Module<Client> for Issues {
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.draw_browser(ctx, frame);
+        for handler in self.handlers.iter_mut() {
+            self.reading.sync(ctx.module, &mut handler.window, ctx.state.focus.as_ref());
+        }
         self.handlers.draw(ctx, frame);
         self.menu.draw(ctx, frame);
     }

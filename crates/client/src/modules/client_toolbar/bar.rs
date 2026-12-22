@@ -94,10 +94,6 @@ impl BottomBar {
         }
     }
 
-    pub fn fit_counters(&mut self, template: &Node) {
-        counter::fit(&mut self.bar.root, template, COUNTER_MARGIN);
-    }
-
     pub fn width(&self) -> i32 {
         ICON_REGION_WIDTH * (count_visible_toggles(&self.bar.root) + 1) + RIGHT_PADDING + EXTRA_WIDTH
     }

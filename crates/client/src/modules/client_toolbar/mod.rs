@@ -118,7 +118,6 @@ impl Toolbar {
         bar.set_unseen(ToolbarIcon::Progression.region(), pending.progression(), template);
         bar.set_unseen(ToolbarIcon::MeMenu.region(), pending.me_menu(), template);
         crate::windows::autosize(&mut bar.bar, &boot.content.ui, &mut ctx.state.text);
-        bar.fit_counters(template);
     }
 
     fn me_head(&mut self, ctx: &mut Ctx) {

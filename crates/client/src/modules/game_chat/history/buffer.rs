@@ -16,6 +16,7 @@ pub struct ChatLine {
     pub text: String,
     pub style: i32,
     pub kind: ChatKind,
+    pub font_scale: f64,
     pub ignore: Option<i32>,
 }
 

@@ -1,5 +1,11 @@
+use ui::smooth::{SmoothScroller, Step};
+
 pub const STEP: f64 = 15.0;
 pub const WHEEL_DELTA: f64 = 120.0 / 40.0;
+const BAR_WHEEL_MS: f64 = 200.0;
+const BAR_WHEEL_FPS: f64 = 60.0;
+const BAR_SCROLL_STEP: f64 = 0.1;
+const DEFAULT_SCROLL_STEP: f64 = 25.0;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TextScroll {
@@ -57,6 +63,42 @@ impl TextScroll {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct BarWheel(SmoothScroller);
+
+impl Default for BarWheel {
+    fn default() -> Self {
+        Self(SmoothScroller::normalized(BAR_WHEEL_MS, BAR_WHEEL_FPS, STEP * BAR_SCROLL_STEP / DEFAULT_SCROLL_STEP))
+    }
+}
+
+impl BarWheel {
+    pub fn scroll(&mut self, scroll: &mut TextScroll, delta: f64, now_ms: f64, max_lines: usize) {
+        let step = self.0.scroll_with_wheel(delta, now_ms, scroll.fraction);
+        self.apply(scroll, step, max_lines);
+    }
+
+    pub fn tick(&mut self, scroll: &mut TextScroll, now_ms: f64, max_lines: usize) {
+        let step = self.0.tick(now_ms);
+        self.apply(scroll, step, max_lines);
+    }
+
+    pub fn is_running(&self) -> bool {
+        self.0.is_running()
+    }
+
+    pub fn follow(&mut self, moved: f64) {
+        self.0.adjust_start(moved);
+    }
+
+    fn apply(&mut self, scroll: &mut TextScroll, step: Step, max_lines: usize) {
+        if let Some(position) = step.position {
+            scroll.set_fraction(position, max_lines);
+            self.follow(scroll.fraction - position);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,6 +113,19 @@ mod tests {
         assert_eq!((s.line, s.fraction), (1, 0.0));
         s.set_fraction(2.0, 11);
         assert_eq!((s.line, s.fraction), (11, 1.0));
+    }
+
+    #[test]
+    fn the_wheel_over_the_bar_eases_through_the_lines() {
+        let (mut wheel, mut scroll) = (BarWheel::default(), TextScroll::default());
+        wheel.scroll(&mut scroll, -WHEEL_DELTA, 0.0, 101);
+        assert!(scroll.line < 19);
+        wheel.tick(&mut scroll, 100.0, 101);
+        let middle = scroll.line;
+        wheel.tick(&mut scroll, 400.0, 101);
+        assert!(middle > 1 && scroll.line > middle);
+        assert!((17..=21).contains(&scroll.line), "{}", scroll.line);
+        assert!(!wheel.is_running());
     }
 
     #[test]

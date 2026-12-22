@@ -1,19 +1,21 @@
 use render::Quad;
-use ui::layout::Node;
 use ui::skin::Rect;
 use ui::window::Window;
 
+use crate::content::UiContent;
+use crate::engine::assets::AssetStore;
+use crate::engine::text::TextCache;
 use crate::habbicons::picker::{Picker, PickerClick, PickerStyle};
 use crate::habbicons::{Habbicons, ImageKey, OPEN_LINK, placed_quad};
 use crate::host::{Ctx, Event, Focus};
+use crate::widgets::counter;
 
 pub const BUTTON: &str = "chat_extra_button";
 pub const SET_ICON: &str = "chat_extra_set_icon";
 pub const SEARCH_FIELD: &str = "habbicon_search";
-const COUNTER: &str = "unseen_counter";
 const SCREEN_LEFT_BORDER: i32 = 92;
 const POPUP_OFFSET: i32 = 55;
-const COUNTER_MARGIN: i32 = 2;
+const COUNTER_CORNER: (i32, i32) = (2, 2);
 const STYLE: PickerStyle = PickerStyle {
     columns: 5,
     slot: 42,
@@ -165,7 +167,7 @@ impl ChatHabbicons {
         picker.window.origin = (x - picker.window.root.rect.x, y - picker.window.root.rect.y);
     }
 
-    pub fn update_button(&mut self, window: &mut Window, habbicons: &mut Habbicons, assets: &mut crate::engine::assets::AssetStore, counter: &Node) {
+    pub fn update_button(&mut self, window: &mut Window, habbicons: &mut Habbicons, assets: &mut AssetStore, ui: &UiContent, text: &mut TextCache) {
         let enabled = habbicons.enabled;
         window.show(BUTTON, enabled);
         self.set_icon.clear();
@@ -180,19 +182,8 @@ impl ChatHabbicons {
             return;
         }
         self.counter = Some(count);
-        let Some(button) = window.node_mut(BUTTON) else { return };
-        if !button.children.iter().any(|c| &*c.name == COUNTER) {
-            let mut node = counter.clone();
-            node.name = COUNTER.into();
-            node.rect.x = button.rect.w - node.rect.w - COUNTER_MARGIN;
-            node.rect.y = COUNTER_MARGIN;
-            button.children.push(node);
-        }
-        if let Some(node) = button.children.iter_mut().find(|c| &*c.name == COUNTER) {
-            node.visible = count > 0;
-            if let Some(text) = node.find_mut("count") {
-                text.caption = count.to_string();
-            }
+        if let Some(button) = window.node_mut(BUTTON) {
+            counter::pin(button, count as i32, ui, text, COUNTER_CORNER);
         }
     }
 

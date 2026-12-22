@@ -43,7 +43,6 @@ pub struct HistoryPainter<'a> {
     pub composer: &'a mut Composer,
     pub gamedata: &'a Gamedata,
     pub compositions: &'a mut Compositions,
-    pub font_scale: f64,
 }
 
 impl HistoryPainter<'_> {
@@ -70,7 +69,7 @@ impl HistoryPainter<'_> {
             assets: self.assets,
             text: self.text,
             out,
-            font_scale: self.font_scale,
+            font_scale: line.font_scale,
         };
         let anchor = Anchor::Left { x, max_width: max_width(BubbleWidth::Normal) };
         painter.paint_anchored(bubble, anchor, y, self.composer)

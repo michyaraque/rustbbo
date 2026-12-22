@@ -250,6 +250,9 @@ impl WiredMenu {
         {
             self.drag = Some((win, x - w.origin.0, y - w.origin.1));
         }
+        if let Some(h) = self.holder.as_ref().filter(|_| win == Win::Holder) {
+            self.reading.press(NAME, &h.window, (x, y), &mut ctx.state.focus);
+        }
         let path = self.window(win).and_then(|w| w.hit(x, y)).unwrap_or_default();
         let env = menu_env!(self, ctx);
         match win {

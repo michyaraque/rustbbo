@@ -14,7 +14,7 @@ use std::collections::VecDeque;
 use avatar::compose::Composer;
 use avatar::figure::FigureEntry;
 use glam::DVec3;
-use proto::messages::{ChatMode, ScrollSpeed};
+use proto::messages::{ChatMode, ScrollSpeed, UnitKind};
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::Chat as ChatMessage;
@@ -76,6 +76,7 @@ struct Shown {
     dirty: bool,
     layout: bubble::Layout,
     figure: Option<Vec<FigureEntry>>,
+    face: Face,
     location: Option<DVec3>,
 }
 
@@ -94,6 +95,21 @@ pub struct Chat {
     sent: VecDeque<(String, String)>,
     toggles: Vec<([f32; 4], u32)>,
     next_id: u32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Face {
+    Speaker,
+    StyleIcon,
+}
+
+impl Face {
+    fn of(kind: UnitKind) -> Self {
+        match kind {
+            UnitKind::Bot | UnitKind::RentableBot => Self::StyleIcon,
+            _ => Self::Speaker,
+        }
+    }
 }
 
 fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -> f64 {
@@ -513,6 +529,7 @@ impl Module<Client> for Chat {
                 dirty: false,
                 layout,
                 figure: figure.map(<[FigureEntry]>::to_vec),
+                face: unit.map_or(Face::StyleIcon, |u| Face::of(u.info.kind)),
                 location: line.location,
             };
             self.next_id = self.next_id.wrapping_add(1);
@@ -529,7 +546,8 @@ impl Module<Client> for Chat {
             let current = unit.map(|u| u.motion.position()).or(shown.location);
             let (x, y) = (slot.motion.x as f32, slot.motion.y as f32);
             let pointer = (screen_x(&state.screen, Some(view), current) - x as f64) as i32;
-            let painted = painter.draw(&shown.layout, x, y, pointer, shown.figure.as_deref(), &mut self.composer);
+            let figure = shown.figure.as_deref().filter(|_| shown.face == Face::Speaker);
+            let painted = painter.draw(&shown.layout, x, y, pointer, figure, &mut self.composer);
             if shown.text.has_translation()
                 && let Some((quad, rect)) = translated::icon(painter.assets, painted.rect, shown.text.showing_original())
             {
@@ -548,7 +566,15 @@ impl Module<Client> for Chat {
 
 #[cfg(test)]
 mod tests {
-    use super::strip_entities;
+    use proto::messages::UnitKind;
+
+    use super::{Face, strip_entities};
+
+    #[test]
+    fn bots_only_show_the_icon_of_their_bubble_style() {
+        let faces = [UnitKind::User, UnitKind::Pet, UnitKind::Bot, UnitKind::RentableBot].map(Face::of);
+        assert_eq!(faces, [Face::Speaker, Face::Speaker, Face::StyleIcon, Face::StyleIcon]);
+    }
 
     #[test]
     fn numeric_entities_are_removed_from_plain_chat() {

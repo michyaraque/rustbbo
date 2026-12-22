@@ -1,6 +1,6 @@
 use ui::animation::Tween;
 
-use super::smooth::{SmoothScroller, Step};
+use ui::smooth::{SmoothScroller, Step};
 
 const SPRINGBACK_DURATION_MS: f64 = 180.0;
 const AUTO_SCROLL_TO_LATEST_DURATION_MS: f64 = 140.0;

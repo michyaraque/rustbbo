@@ -311,6 +311,7 @@ impl Handler {
             let mut row = templates.message.clone();
             row.background = index % 2 == 0;
             row.rect.w = width;
+            row.vars.insert("editable".into(), "false".into());
             row.caption = format!("{}: {}", case.issue.reporter_name, case.issue.message);
             row.rect.h = look.text_height(&row) + MESSAGE_MARGIN;
             items.children.push(row);

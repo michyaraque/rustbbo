@@ -1,14 +1,13 @@
 mod buffer;
 mod paint;
 mod scroll;
-mod smooth;
 mod tray;
 
 use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
-use crate::modules::game_chat::bubble::ChatKind;
+use crate::modules::game_chat::bubble::{ChatKind, font_scale};
 use crate::modules::game_chat::system;
 use proto::wire::Reader;
 use render::DrawList;
@@ -138,6 +137,7 @@ impl ChatHistory {
             text: message.text,
             style: message.style,
             kind,
+            font_scale: font_scale(ctx.state.chat_style.font_mode),
             ignore,
         };
         self.buffer.push(EntryKind::Chat(line), now_stamp());
@@ -242,7 +242,6 @@ impl Module<Client> for ChatHistory {
             composer: &mut self.composer,
             gamedata: &boot.gamedata,
             compositions: &mut state.compositions,
-            font_scale: crate::modules::game_chat::bubble::font_scale(state.chat_style.font_mode),
         };
         painter.measure(&mut self.buffer, &mut self.scratch);
         let bh = self.buffer.total_height();

@@ -62,6 +62,12 @@ pub struct Modifiers {
     pub ctrl: bool,
 }
 
+impl Key {
+    pub fn changes_text(self) -> bool {
+        matches!(self, Self::Cut | Self::Backspace | Self::Delete)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Outcome {
     pub changed: bool,
