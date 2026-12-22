@@ -42,7 +42,11 @@ const GUILD_STOCK: [(&str, usize); 7] = [
     ("army_c15_groupflag", 1),
 ];
 pub(super) const GUILD_VALUES: [&str; 5] = ["0", "7", "b01014s01024", "FFD601", "E8E8E8"];
-const WALL_STOCK: [(&str, usize); 4] = [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2), (super::camera::PHOTO_CLASS, 2)];
+const POSTER: &str = "poster";
+const POSTER_CATEGORY: i32 = 6;
+const FLAGS: [&str; 3] = ["500", "502", "504"];
+const WALL_STOCK: [(&str, usize); 5] =
+    [("wallmirror", 1), ("hc_wall_lamp", 2), ("post_it", 2), (super::camera::PHOTO_CLASS, 2), (POSTER, 3)];
 const NOT_TRADEABLE: [&str; 1] = ["bed_polyfon*2"];
 const RECYCLABLE: [&str; 4] = ["chair_norja*4", "chair_norja*2", "plant_big_cactus", "table_norja_med*3"];
 const FIRST_ID: i32 = 5000;
@@ -87,7 +91,11 @@ pub fn crowd_with(stock: &mut Vec<Stocked>, kind: &FurniType, count: usize) {
 }
 
 fn state(id: i32, f: &FurniType) -> String {
-    if *f.classname == *super::camera::PHOTO_CLASS { super::camera::photo_data(id) } else { "0".into() }
+    match &*f.classname {
+        super::camera::PHOTO_CLASS => super::camera::photo_data(id),
+        POSTER => FLAGS[id as usize % FLAGS.len()].into(),
+        _ => "0".into(),
+    }
 }
 
 fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
@@ -115,6 +123,8 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
             17
         } else if *f.classname == *super::music::SONG_DISK {
             TRAX_SONG
+        } else if *f.classname == *POSTER {
+            POSTER_CATEGORY
         } else if f.special_type == FURNI_CHEST || PET_PRODUCTS.contains(&f.special_type) {
             f.special_type
         } else {

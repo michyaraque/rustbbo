@@ -103,7 +103,7 @@ impl Engine {
             wired_permissions: Default::default(),
             placing: None,
             placing_unit: None,
-            purchase_class: String::new(),
+            placing_class: String::new(),
             purchase_ghost: None,
             menus_minimized: false,
             social: Default::default(),

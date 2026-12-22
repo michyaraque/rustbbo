@@ -22,4 +22,5 @@ pub(super) const WALL: &[(&str, &str, &str)] = &[
     ("hc_wall_lamp", ":w=7,0 l=14,52 r", "1"),
     ("wallmirror", ":w=10,0 l=8,46 r", "0"),
     ("industrialfan", ":w=3,7 l=10,50 l", "1"),
+    ("poster", ":w=8,0 l=2,30 r", "500"),
 ];

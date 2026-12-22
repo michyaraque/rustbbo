@@ -100,10 +100,6 @@ impl Trading {
         furni.chain(self.token_icons.bitmaps()).chain(self.progress.bitmaps())
     }
 
-    pub(super) fn clear_icons(&mut self) {
-        self.icons.clear();
-    }
-
     pub(super) fn add_slots(&mut self, slots: &[(String, IconKey)]) {
         self.slots.extend(slots.iter().cloned());
     }

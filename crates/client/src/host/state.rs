@@ -58,7 +58,7 @@ pub struct State {
     pub wired_permissions: WiredPermissions,
     pub placing: Option<Placement>,
     pub placing_unit: Option<PlacingUnit>,
-    pub purchase_class: String,
+    pub placing_class: String,
     pub purchase_ghost: Option<crate::scene::placement::PurchaseGhost>,
     pub menus_minimized: bool,
     pub social: crate::session::social::Social,

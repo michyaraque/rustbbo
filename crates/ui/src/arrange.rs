@@ -104,6 +104,15 @@ fn furthest(node: &Node, end: impl Fn(&Node) -> i32) -> i32 {
     node.children.iter().filter(|child| child.visible).map(end).max().unwrap_or(0)
 }
 
+fn raise_to_top(node: &mut Node) -> i32 {
+    let above = node.children.iter().filter(|child| child.visible).map(|child| -child.rect.y).max().unwrap_or(0).max(0);
+    if above > 0 {
+        node.rect.y -= above;
+        node.children.iter_mut().for_each(|child| child.rect.y += above);
+    }
+    above
+}
+
 pub(crate) fn arrange(node: &mut Node) {
     let old = (node.rect.w, node.rect.h);
     let width = node.rect.w;
@@ -191,8 +200,9 @@ pub(crate) fn arrange(node: &mut Node) {
         let bottom = node.children.iter().filter(|c| c.visible).map(|c| c.rect.y + c.rect.h).max().unwrap_or(0);
         let right = node.children.iter().filter(|c| c.visible).map(|c| c.rect.x + c.rect.w).max().unwrap_or(0);
         if node.params & RESIZE_TO_CHILDREN == RESIZE_TO_CHILDREN && right > 0 {
+            let above = raise_to_top(node);
             node.rect.w = within(right, node.width_limits);
-            node.rect.h = within(bottom, node.height_limits);
+            node.rect.h = within(bottom + above, node.height_limits);
         } else {
             node.rect.h = node.rect.h.max(bottom);
             node.rect.w = node.rect.w.max(right);

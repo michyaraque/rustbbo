@@ -2,6 +2,7 @@ use super::Window;
 use crate::layout::Node;
 use crate::param::{H_SCALE_TRIGGER, SCALE_TARGET, V_SCALE_TRIGGER};
 use crate::scrollbar;
+use crate::target;
 
 const TRIGGERS: u32 = H_SCALE_TRIGGER | V_SCALE_TRIGGER;
 
@@ -46,6 +47,10 @@ impl Window {
         self.arrange();
     }
 
+    pub(super) fn scales_at(&self, mouse: (i32, i32)) -> bool {
+        target::under(&self.root, self.origin, mouse).is_some_and(|at| ScaleDrag::begin(&self.root, &at, mouse).is_some())
+    }
+
     pub fn set_scalable(&mut self, scalable: bool) {
         self.root.params = if scalable { self.root.params | SCALE_TARGET } else { self.root.params & !SCALE_TARGET };
         crate::expand::setup_scaling(&mut self.root);
@@ -59,10 +64,11 @@ impl Window {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::desktop::Pointer;
     use crate::layout::Layout;
 
     const XML: &str = r#"<layout><window><frame x="0" y="0" width="200" height="100" width_min="150" params="65536" style="0" name="frame"><children>
-        <region x="190" y="90" width="10" height="10" params="13376" style="0" name="grip"/>
+        <container x="190" y="90" width="10" height="10" params="13377" style="0" name="grip"/>
         </children></frame></window></layout>"#;
 
     #[test]
@@ -78,5 +84,14 @@ mod tests {
         assert_eq!(window.root.rect.w, 150);
         assert_eq!(window.take_resize(), Some((-50, 10)));
         assert_eq!(window.take_resize(), None);
+    }
+
+    #[test]
+    fn the_grip_shows_a_hand_while_the_window_can_be_scaled() {
+        let mut window = Window::new(Layout::parse(XML, |_| None).unwrap().root);
+        assert_eq!(window.pointer_at(195, 95), Some(Pointer::Hand));
+        assert_eq!(window.pointer_at(100, 50), Some(Pointer::Arrow));
+        window.root.params &= !SCALE_TARGET;
+        assert_eq!(window.pointer_at(195, 95), Some(Pointer::Arrow));
     }
 }

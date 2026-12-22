@@ -105,10 +105,8 @@ impl Inventory {
             return;
         }
         self.image_evictions = Some(evictions);
-        self.icons.clear();
         self.pet_thumbs.clear();
         self.pet_assets.clear();
         self.bot_icons.clear();
-        self.trading.clear_icons();
     }
 }

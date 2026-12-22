@@ -1,9 +1,17 @@
+use proto::messages::InventoryItem;
 use room::furni::gift;
 
 use super::view::{Category, InventoryView, thumb_name};
 use super::{FLOOR_ITEM, Inventory, LANDSCAPE, WALL_PAPER, bots_ui, pets_ui, rent};
 use crate::host::{Ctx, Frame, Placement};
-use crate::imaging::furni_image::IconLook;
+use crate::imaging::furni_image::{IconLook, item_class};
+
+pub(super) fn carry(ctx: &mut Ctx, item: &InventoryItem) {
+    let Some(boot) = ctx.state.boot.as_ref() else { return };
+    let Some(class) = item_class(&boot.gamedata.furnidata, item.wall, item.type_id, &item.data.state) else { return };
+    ctx.state.placing_class = class;
+    ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall, extra: item.extra });
+}
 
 impl Inventory {
     pub(super) fn place(&mut self, ctx: &mut Ctx) {
@@ -37,7 +45,7 @@ impl Inventory {
         if ctx.state.room.is_none() {
             return false;
         }
-        ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall, extra: item.extra });
+        carry(ctx, item);
         self.placement.begin();
         self.single_placement = false;
         self.visible = self.recycler_runs;
@@ -96,19 +104,14 @@ impl Inventory {
 
     pub(super) fn draw_mover(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         self.mover.clear();
-        let Some(crate::host::Insert { type_id, wall, extra, .. }) = ctx.state.placing.and_then(Placement::insert) else { return };
+        let Some(crate::host::Insert { wall, extra, .. }) = ctx.state.placing.and_then(Placement::insert) else { return };
         let Some(boot) = ctx.state.boot.clone() else { return };
         let gamedata = &boot.gamedata;
         let valid = if wall { ctx.state.hover_wall.is_some() } else { crate::scene::placement::floor_ghost(ctx.state).is_some() };
-        let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
-        let (Some(kind), false) = (kind, valid) else { return };
-        let class = match ctx.state.placing {
-            Some(Placement::Purchase { .. }) => ctx.state.purchase_class.as_str(),
-            _ => &*kind.classname,
-        };
+        let (Some(class), false) = (crate::scene::placement::insert_class(ctx.state).map(str::to_string), valid) else { return };
         let (mx, my) = ctx.state.ui.mouse;
-        let color = assets::gamedata::color_index(class);
-        let look = IconLook { class, color, guild: None, wrapping: Some(gift::wrapping(extra)) };
+        let color = assets::gamedata::color_index(&class);
+        let look = IconLook { class: &class, color, guild: None, wrapping: Some(gift::wrapping(extra)) };
         self.images.icon_of(&mut ctx.state.assets, gamedata, look, [mx as f32, my as f32], &mut self.mover);
         let start = frame.overlay.quads.len();
         frame.overlay.quads.extend_from_slice(&self.mover);

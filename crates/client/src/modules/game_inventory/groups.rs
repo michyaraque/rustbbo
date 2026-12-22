@@ -6,6 +6,7 @@ use super::model::{Group, group};
 use super::view::{Category, Phase, icon_slot, thumb_name};
 use super::{GRID, Inventory, model, owned, view};
 use crate::host::Ctx;
+use crate::imaging::furni_image::item_class;
 
 impl Inventory {
     pub(super) fn remove_furni(&mut self, ctx: &mut Ctx, ids: &[i32]) {
@@ -97,11 +98,13 @@ impl Inventory {
         let group = self.groups.get(self.selected)?;
         let gamedata = &ctx.state.boot.as_ref()?.gamedata;
         let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) }?;
-        let (name, description) = match group.is_song() {
+        let (name, description) = match group.names_itself() {
             true => (group.name.as_str(), group.description.as_str()),
             false => (&*kind.name, &*kind.description),
         };
-        Some((name.to_string(), description.to_string(), kind.classname.to_string(), assets::gamedata::color_index(&kind.classname)))
+        let class = item_class(&gamedata.furnidata, group.wall, group.type_id, &group.peek().data.state)?;
+        let color = assets::gamedata::color_index(&class);
+        Some((name.to_string(), description.to_string(), class, color))
     }
 
     pub(super) fn shown_item(&self) -> Option<&InventoryItem> {

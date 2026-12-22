@@ -53,7 +53,7 @@ pub fn purchase_spot(state: &State, floor: Option<(i32, i32)>, on_wall: bool) ->
 
 pub fn insert_class(state: &State) -> Option<&str> {
     match state.placing? {
-        Placement::Purchase { .. } => Some(&state.purchase_class),
+        Placement::Purchase { .. } | Placement::Inventory { .. } => Some(&state.placing_class),
         placement => {
             let insert = placement.insert()?;
             let furnidata = &state.boot.as_ref()?.gamedata.furnidata;

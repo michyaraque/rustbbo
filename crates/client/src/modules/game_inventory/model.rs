@@ -8,7 +8,7 @@ const POSTIT: i32 = 5;
 const WALL_PAPER: i32 = 2;
 const FLOOR: i32 = 3;
 const LANDSCAPE: i32 = 4;
-const POSTER: i32 = 6;
+pub const POSTER: i32 = 6;
 const TRAX_SONG: i32 = 8;
 const GUILD_FURNI: i32 = 17;
 const MONSTERPLANT_SEED: i32 = 19;
@@ -96,6 +96,10 @@ impl Group {
 
     pub fn peek(&self) -> &InventoryItem {
         self.items.last().expect("groups are never empty")
+    }
+
+    pub fn names_itself(&self) -> bool {
+        matches!(self.category, TRAX_SONG | POSTER)
     }
 
     pub fn is_song(&self) -> bool {

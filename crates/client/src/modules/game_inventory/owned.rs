@@ -1,9 +1,10 @@
 use ahash::AHashMap;
 
 use super::model::Group;
+use super::placing::carry;
 use super::view::Category;
 use super::{FLOOR_ITEM, Inventory, LANDSCAPE, WALL_PAPER};
-use crate::host::{Ctx, Event, Placement};
+use crate::host::{Ctx, Event};
 use crate::modules::game_furni::widget::OwnedItem;
 use crate::modules::game_pet::PetRequest;
 use crate::session::owned_furni::FurniKind;
@@ -89,7 +90,7 @@ impl Inventory {
         if matches!(item.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE) || ctx.state.room.is_none() {
             return false;
         }
-        ctx.state.placing = Some(Placement::Inventory { item: item.id, type_id: item.type_id, wall: item.wall, extra: item.extra });
+        carry(ctx, item);
         self.single_placement = true;
         true
     }

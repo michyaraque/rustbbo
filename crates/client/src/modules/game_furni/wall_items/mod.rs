@@ -13,6 +13,7 @@ use crate::engine::pick::Target;
 use crate::engine::assets::Loaded;
 use crate::scene::placement::PurchaseSpot;
 use crate::host::{Client, Ctx, Event, Frame, Placement, State};
+use crate::imaging::furni_image::item_class;
 use crate::imaging::photos::data::PhotoSource;
 use crate::imaging::photos::thumbnails::Thumbnails;
 use crate::modules::game_furni::PhotoIcon;
@@ -70,8 +71,9 @@ impl WallItems {
             .state
             .boot
             .as_ref()
-            .and_then(|b| b.gamedata.furnidata.wall(item.type_id))
-            .map_or_else(|| "".into(), |f| f.classname.clone());
+            .and_then(|b| item_class(&b.gamedata.furnidata, true, item.type_id, item.data.trim()))
+            .unwrap_or_default()
+            .into();
         let owner_name = match (item.owner_name.is_empty(), ctx.state.furni.wall.get(&item.id)) {
             (true, Some(old)) => old.owner_name.clone(),
             _ => item.owner_name,
@@ -108,8 +110,8 @@ impl WallItems {
         let Some(boot) = state.boot.as_ref() else { return };
         for (id, item) in self.items.iter_mut().filter(|(_, item)| item.class.is_empty()) {
             let Some(furni) = state.furni.wall.get_mut(id) else { continue };
-            let Some(kind) = boot.gamedata.furnidata.wall(furni.type_id) else { continue };
-            item.class.clone_from(&kind.classname);
+            let Some(class) = item_class(&boot.gamedata.furnidata, true, furni.type_id, furni.data.trim()) else { continue };
+            item.class = class.into();
             item.visual = FurniVisualization::new(FurniState::new(item.spot.direction(), 0, color_index(&item.class)), *id as u64);
             item.visual.receive_item(&furni.data);
             furni.class.clone_from(&item.class);
@@ -381,7 +383,7 @@ impl WallItems {
         let carried = || {
             let insert = state.placing.and_then(Placement::insert).filter(|insert| insert.wall)?;
             let class = match state.placing {
-                Some(Placement::Purchase { .. }) => state.purchase_class.as_str(),
+                Some(Placement::Purchase { .. } | Placement::Inventory { .. }) => state.placing_class.as_str(),
                 _ => &*boot.gamedata.furnidata.wall(insert.type_id)?.classname,
             };
             Some((class, state.hover_wall?))

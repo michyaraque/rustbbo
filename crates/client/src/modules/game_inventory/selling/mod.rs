@@ -16,7 +16,7 @@ use self::dialog::{AMOUNT_INPUT, Click, Currency, IMAGE_SLOT, Limits, OfferDialo
 use self::rules::{DEFAULT_BULK_LIMIT, Recipient};
 use super::{Inventory, NAME};
 use crate::windows::dropdown::DropPopup;
-use crate::imaging::furni_image::FurniLook;
+use crate::imaging::furni_image::{FurniLook, item_class};
 use crate::imaging::item_overlay::Mark;
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, Focus, Frame};
 use crate::windows::WindowPainter;
@@ -505,9 +505,8 @@ impl Inventory {
             && let Some(rect) = d.window.rect_of(IMAGE_SLOT)
         {
             let gamedata = &boot.gamedata;
-            let kind = if item.wall { gamedata.furnidata.wall(item.type_id) } else { gamedata.furnidata.floor(item.type_id) };
-            if let Some(kind) = kind {
-                let look = FurniLook { class: &kind.classname, state: 0, color: color_index(&kind.classname) };
+            if let Some(class) = item_class(&gamedata.furnidata, item.wall, item.type_id, &item.data.state) {
+                let look = FurniLook { class: &class, state: 0, color: color_index(&class) };
                 let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
                 self.images.preview(&mut ctx.state.assets, gamedata, look, center, &mut self.selling.image);
                 if let Some(background) = backdrop(&self.selling.image, ctx.state.screen.white) {
