@@ -36,7 +36,10 @@ fn demo_wired_ui(kind: &str) -> Option<WiredUiConfiguration> {
             title: "-- DEMO --".into(),
             ..WiredUiConfiguration::default()
         }),
-        _ => None,
+        _ => Some(WiredUiConfiguration {
+            keys: kind.strip_prefix("keyboard:")?.split('+').filter_map(|key| key.parse().ok()).collect(),
+            ..demo_wired_ui("keyboard")?
+        }),
     }
 }
 

@@ -187,7 +187,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                 let inner = Rect::new(rect.x + left, rect.y + top, rect.w - left - right, rect.h - top - bottom);
                 out.push(Command::Skeleton { rect: inner, line: spec.size as i32 + SKELETON_LEADING });
             }
-            "static_bitmap" | "bitmap" | "display_object_wrapper" if loading => out.push(Command::Skeleton { rect, line: 0 }),
+            "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper" if loading => out.push(Command::Skeleton { rect, line: 0 }),
             "text" | "input" | "password" | "label" | "formatted_text" | "html" | "link" => {
                 if node.background {
                     out.push(Command::Fill { rect, color: node.color.unwrap_or(TEXT_BACKGROUND) & 0xFF_FFFF, effect: local });
@@ -222,7 +222,7 @@ impl<'a, S: Skins> Painter<'a, S> {
                     }
                 }
             }
-            "static_bitmap" | "bitmap" | "display_object_wrapper" => {
+            "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper" => {
                 let local = Effect { etching: local.etching.or_else(|| bitmap_etching(node)), ..local };
                 match node.var("asset_uri") {
                     Some("") => {}
@@ -265,7 +265,7 @@ impl<'a, S: Skins> Painter<'a, S> {
         let skin_only = node.params & PARENT_CONTEXT != 0
             && !matches!(
                 &*node.kind,
-                "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "display_object_wrapper"
+                "text" | "input" | "label" | "formatted_text" | "link" | "static_bitmap" | "bitmap" | "bitmap_fill" | "display_object_wrapper"
             );
         let inherited_effect = if skin_only { Effect { dx: 0, dy: 0, ..unblended } } else { local };
         let passed = Inherited { clip, forced, viewport, effect: Effect { etching: None, ..inherited_effect }, style, loading };

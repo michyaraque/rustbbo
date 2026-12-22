@@ -115,12 +115,13 @@ impl BitmapFit {
         let defaults = Self::default();
         let flag = |key: &str, default: bool| node.var(key).map_or(default, |v| v == "true");
         let number = |key: &str, default: f32| node.var(key).and_then(|v| v.parse().ok()).unwrap_or(default);
+        let tiled = node.var("fill_mode") == Some("tile");
         Self {
             pivot: node.var("pivot_point").and_then(Pivot::from_name).unwrap_or(defaults.pivot),
-            stretch: [flag("stretched_x", defaults.stretch[0]), flag("stretched_y", defaults.stretch[1])],
+            stretch: [flag("stretched_x", !tiled), flag("stretched_y", !tiled)],
             zoom: [number("zoom_x", defaults.zoom[0]), number("zoom_y", defaults.zoom[1])],
             flip: [flag("flip_x", false), flag("flip_y", false)],
-            wrap: [flag("wrap_x", false), flag("wrap_y", false)],
+            wrap: [flag("wrap_x", tiled), flag("wrap_y", tiled)],
             fit_to_contents: flag("fit_size_to_contents", false),
             align: node.params & (ALIGN_CENTER | ALIGN_MIDDLE),
             square: flag("square_icon", false),
@@ -208,6 +209,16 @@ mod tests {
         assert_eq!((small.x, small.y, small.w, small.h), (18.0, 23.0, 30.0, 20.0));
         let wide = fit.place((100, 50), area).unwrap();
         assert_eq!((wide.x, wide.y, wide.w, wide.h), (8.0, 20.0, 50.0, 25.0));
+    }
+
+    #[test]
+    fn a_tiled_fill_repeats_the_image_at_its_own_size() {
+        let mut node = Node { kind: "bitmap_fill".into(), ..Node::default() };
+        assert_eq!(BitmapFit::from_node(&node), BitmapFit::default());
+        node.vars.insert("fill_mode".into(), "tile".into());
+        let p = BitmapFit::from_node(&node).place((16, 16), Rect::new(3, 47, 40, 20)).unwrap();
+        assert_eq!((p.x, p.y, p.w, p.h, p.clip), (3.0, 47.0, 16.0, 16.0, Rect::new(3, 47, 40, 20)));
+        assert!(p.columns * 16 >= 40 && p.rows * 16 >= 20);
     }
 
     fn fit(pivot: Pivot, stretch: bool) -> BitmapFit {

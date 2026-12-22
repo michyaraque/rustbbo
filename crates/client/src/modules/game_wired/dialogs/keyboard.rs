@@ -27,6 +27,7 @@ const ARROW_COLOR: u32 = 0xFF00_0000;
 const AZERTY: i32 = 1;
 const KEY_PREFIX: &str = "wired_keyboard_key_";
 const TRANSPARENCY: &str = "transparency_button";
+const BACKGROUND: &str = "keyboard_background";
 const TRANSLUCENT: f32 = 0.3;
 const ICON_WIDTH: i32 = 38;
 const ICON_SHIFT: i32 = 4;
@@ -81,17 +82,7 @@ impl Keyboard {
     pub fn new(ui: &UiContent) -> Self {
         let mut root = ui.wired_ui.keyboard.root.clone();
         let template = take(&mut root, "key_template").unwrap_or_default();
-        if let Some(i) = root.children.iter().position(|c| &*c.name == "keyboard_background") {
-            let background = root.children.remove(i);
-            root.children.insert(0, background);
-        }
-        let close = root.find_tag("close").map(|c| c.rect);
-        if let Some(c) = root.find_tag_mut("close") {
-            c.visible = false;
-        }
-        if let (Some(rect), Some(t)) = (close, root.find_mut(TRANSPARENCY)) {
-            t.rect = rect;
-        }
+        raise_to_frame(&mut root);
         if let Some(icon) = root.find_mut("header_icon") {
             icon.vars.insert("asset_uri".into(), "dialog_icons_keyboard".into());
             icon.rect.w = ICON_WIDTH;
@@ -372,6 +363,18 @@ impl Keyboard {
     }
 }
 
+fn raise_to_frame(root: &mut Node) {
+    if let Some(background) = take(root, BACKGROUND) {
+        root.children.insert(0, background);
+    }
+    let Some(close) = root.find_tag_mut("close") else { return };
+    close.visible = false;
+    let rect = close.rect;
+    if let Some(transparency) = take(root, TRANSPARENCY) {
+        root.children.push(Node { rect, ..transparency });
+    }
+}
+
 fn take(node: &mut Node, name: &str) -> Option<Node> {
     if let Some(i) = node.children.iter().position(|c| &*c.name == name) {
         return Some(node.children.remove(i));
@@ -403,6 +406,19 @@ mod tests {
         k.key_up(65);
         assert!(!k.holding());
         assert_eq!(k.key_down(81, 0.0), None);
+    }
+
+    #[test]
+    fn the_transparency_button_takes_the_place_of_the_close_button() {
+        let named = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
+        let place = Rect::new(200, 9, 19, 20);
+        let content = Node { children: vec![named(BACKGROUND, Rect::new(3, 47, 224, 129)), named(TRANSPARENCY, Rect::default()), named("key", Rect::default())], ..named("content", Rect::default()) };
+        let close = Node { tags: vec!["close".into()], ..named("close", place) };
+        let mut root = Node { children: vec![content, close], ..Node::default() };
+        raise_to_frame(&mut root);
+        let order: Vec<(&str, bool)> = root.children.iter().map(|child| (&*child.name, child.visible)).collect();
+        assert_eq!(order, [(BACKGROUND, true), ("content", true), ("close", false), (TRANSPARENCY, true)]);
+        assert_eq!((root.children[3].rect, root.children[1].children.len()), (place, 1));
     }
 
     #[test]
