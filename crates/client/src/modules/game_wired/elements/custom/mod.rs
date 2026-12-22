@@ -8,6 +8,7 @@ mod definitions;
 mod conditions;
 mod groups;
 mod highlight;
+mod level_up;
 mod messages;
 mod placeholders;
 mod speech;
@@ -358,6 +359,7 @@ customs! {
     VariableFxStatusBar => variable_fx::StatusBar,
     VariableFxBossBar => variable_fx::BossBar,
     VariableFxNumberDisplay => variable_fx::NumberDisplay,
+    VariableLevelUp => level_up::VariableLevelUp,
 }
 
 pub fn p(name: &str) -> Caption {
