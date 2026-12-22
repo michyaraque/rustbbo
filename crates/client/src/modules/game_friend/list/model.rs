@@ -74,6 +74,7 @@ impl Category {
 pub struct UpdateOutcome {
     pub status: Vec<(i32, bool)>,
     pub came_online: bool,
+    pub returned: Vec<i32>,
 }
 
 #[derive(Debug, Clone)]
@@ -164,6 +165,9 @@ impl Friends {
                 outcome.came_online |= friend.online;
             }
             let previous = self.remove(friend.id);
+            if friend.online && previous.as_ref().is_some_and(|p| !p.friend.online) {
+                outcome.returned.push(friend.id);
+            }
             self.add(FriendEntry { selected: previous.is_some_and(|p| p.selected), friend });
         }
         for friend in added {
@@ -390,7 +394,7 @@ mod tests {
             FriendChange::Removed(9),
             FriendChange::Added(friend(4, "Cy", true)),
         ]);
-        assert_eq!(outcome, UpdateOutcome { status: vec![(1, false), (3, true)], came_online: true });
+        assert_eq!(outcome, UpdateOutcome { status: vec![(1, false), (3, true)], came_online: true, returned: vec![3] });
         assert!(friends.categories[1].friends[0].selected);
         assert_eq!(friends.count(true), 2);
     }

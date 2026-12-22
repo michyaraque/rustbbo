@@ -13,6 +13,7 @@ pub enum NotificationStyle {
     Wired,
     HabbiconReceived,
     Earning,
+    FriendOnline,
 }
 
 impl NotificationStyle {
@@ -29,6 +30,7 @@ impl NotificationStyle {
             Self::Wired => "wired",
             Self::HabbiconReceived => "habbicon_received",
             Self::Earning => "earning",
+            Self::FriendOnline => "friendonline",
         }
     }
 }
@@ -41,6 +43,7 @@ pub enum NotificationIcon {
     Badge(String),
     Url(String),
     Pet(PetFigure),
+    Face(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,7 +1,7 @@
 use ui::layout::Node;
 use ui::window::Window;
 
-use super::counter;
+use crate::widgets::counter;
 use crate::host::Ctx;
 use crate::windows;
 

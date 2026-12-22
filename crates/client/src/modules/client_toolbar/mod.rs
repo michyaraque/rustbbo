@@ -1,5 +1,4 @@
 mod bar;
-mod counter;
 pub mod me_menu;
 pub mod prog_menu;
 mod submenu;

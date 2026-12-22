@@ -1,6 +1,7 @@
 mod bubble;
 mod config;
 mod dialogs;
+mod face_icon;
 mod incoming;
 mod pet_icon;
 mod stack;
@@ -8,6 +9,7 @@ mod views;
 
 use std::collections::VecDeque;
 
+use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::GetMOTD;
 use proto::wire::Reader;
@@ -16,6 +18,7 @@ use ui::window::Window;
 
 use self::bubble::{Bubble, TEXT_TAG, icon_slot, static_icon};
 use self::config::Config;
+use self::face_icon::FaceImage;
 use self::dialogs::{Motd, PopupDialog, closes};
 use self::incoming::{Incoming, Outcome, PACKETS, ROOM_ENTRY};
 use self::pet_icon::PetIcon;
@@ -24,10 +27,12 @@ use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::pet_image::PetImages;
-use crate::session::notification::{Notification, NotificationIcon};
+use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::windows::{self, WindowPainter};
 
 const WIRED_LAYOUT: &str = "layout_notification_wired_xml";
+const FRIEND_LAYOUT: &str = "layout_notification_friendonline_xml";
+const SWIPE_AWAY: &str = "slide_notification_away";
 const ACHIEVEMENTS_LINK: &str = "questengine/achievements";
 
 #[derive(Default)]
@@ -41,6 +46,8 @@ pub struct Notifications {
     popups: Vec<PopupDialog>,
     transaction_success_id: i32,
     pet_images: PetImages,
+    composer: Composer,
+    faces: Vec<(Notification, FaceImage)>,
 }
 
 impl ModuleDef<Client> for Notifications {
@@ -81,6 +88,7 @@ fn build(
     let from_url = matches!(n.icon, NotificationIcon::Url(_));
     let (layout, view) = match (from_url, style.layout.as_deref()) {
         (false, Some(WIRED_LAYOUT)) => (&ui.notifications.wired, config.view(style.view.as_deref())),
+        (false, Some(FRIEND_LAYOUT)) => (&ui.notifications.friend_online, config.view(style.view.as_deref())),
         (false, Some(_)) => return None,
         (true, _) | (false, None) => (&ui.notifications.bubble, config.view(if from_url { None } else { style.view.as_deref() })),
     };
@@ -94,6 +102,7 @@ fn build(
         NotificationIcon::Asset(asset) | NotificationIcon::Badge(asset) => icon_slot(&mut root, asset),
         NotificationIcon::Url(url) => static_icon(&mut root, url),
         NotificationIcon::Pet(_) => pet_icon::name_slot(&mut root),
+        NotificationIcon::Face(_) => face_icon::name_slot(&mut root),
         NotificationIcon::Style => {}
     }
     let content = localize(&n.text, &texts);
@@ -102,8 +111,8 @@ fn build(
     }
     let mut window = Window::new(root);
     match view.height {
-        Some(_) => fit_text(&mut window, ui, text),
-        None => windows::autosize(&mut window, ui, text),
+        Some(_) if n.style != NotificationStyle::FriendOnline => fit_text(&mut window, ui, text),
+        _ => windows::autosize(&mut window, ui, text),
     }
     window.arrange();
     let link = n.link.clone().or_else(|| if from_url { None } else { style.link.clone() });
@@ -173,6 +182,9 @@ impl Notifications {
         }
         let ui = &ctx.state.ui;
         let Some(bubble) = self.stack.items.iter_mut().find(|b| b.window.accepts(ui, x, y)) else { return };
+        if bubble.window.hit(x, y).is_some_and(|path| path.iter().any(|name| name == SWIPE_AWAY)) {
+            return bubble.swipe_out();
+        }
         let Some(link) = bubble.clicked() else { return };
         ctx.emit(link_event(&link).unwrap_or(Event::ClientLink(link)));
     }
@@ -207,7 +219,10 @@ impl Module<Client> for Notifications {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::Authenticated { .. } => ctx.post(&GetMOTD),
-            Event::Notify(n) => self.add(n.clone()),
+            Event::Notify(n) => match &n.icon {
+                NotificationIcon::Face(figure) => self.faces.push((n.clone(), FaceImage::new(figure))),
+                _ => self.add(n.clone()),
+            },
             Event::NotificationDialog(dialog) => {
                 let Some(boot) = ctx.state.boot.clone() else { return };
                 let ui = &boot.content.ui;
@@ -228,13 +243,23 @@ impl Module<Client> for Notifications {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         let Some(boot) = ctx.state.boot.clone() else { return };
+        for (n, mut face) in std::mem::take(&mut self.faces) {
+            if face.refresh(ctx.state, &mut self.composer) {
+                self.add(n);
+            } else {
+                self.faces.push((n, face));
+            }
+        }
         let ui = &boot.content.ui;
         let config = self.config.get_or_insert_with(|| Config::parse(&ui.notifications.config));
         let desk = desktop(ctx, config);
         if !self.queue.is_empty() && self.stack.has_space(&desk) {
             let n = self.queue.pop_front().expect("queued notification");
             let texts = |k: &str| boot.gamedata.texts.get(k);
-            if let Some(bubble) = build(ui, &mut ctx.state.text, config, &n, texts) {
+            if let Some(mut bubble) = build(ui, &mut ctx.state.text, config, &n, texts) {
+                if let NotificationIcon::Face(figure) = &n.icon {
+                    bubble.face = Some(FaceImage::new(figure));
+                }
                 self.stack.show(bubble, &desk);
             }
         }
@@ -250,7 +275,13 @@ impl Module<Client> for Notifications {
             if let Some(pet) = b.pet.as_mut() {
                 pet.refresh(state, &mut self.pet_images);
             }
-            let images = [(pet_icon::SLOT, b.pet.as_ref().map_or(&[][..], PetIcon::image))];
+            if let Some(face) = b.face.as_mut() {
+                face.refresh(state, &mut self.composer);
+            }
+            let images = [
+                (pet_icon::SLOT, b.pet.as_ref().map_or(&[][..], PetIcon::image)),
+                (face_icon::SLOT, b.face.as_ref().map_or(&[][..], FaceImage::quads)),
+            ];
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&images)
                 .window(&mut b.window, &mut state.ui);

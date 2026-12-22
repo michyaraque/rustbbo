@@ -11,8 +11,12 @@ use render::Quad;
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
 use crate::host::{Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
+use crate::widgets::counter;
 use crate::windows::WindowPainter;
 
+const ALL_FRIENDS: &str = "icon_all_friends";
+const REQUESTS_ENABLED: &str = "friendbar.requests.enabled";
+const COUNTER_RIGHT: i32 = 5;
 const LINK: &str = "friendbar";
 const CANVAS: i32 = 10;
 const BLINK_INTERVAL: f32 = 0.5;
@@ -27,6 +31,7 @@ pub struct FriendBarModule {
     composer: Composer,
     faces: Vec<(String, Vec<Quad>)>,
     faces_ready: Option<u64>,
+    requests: Option<usize>,
     messenger: MessengerIcon,
     blink_clock: f32,
 }
@@ -103,7 +108,7 @@ impl FriendBarModule {
             Some("collapse_right") => bar.collapsed = true,
             Some("button_left_page") => bar.start = bar.start.saturating_sub(1),
             Some("button_right_page") => bar.start += 1,
-            Some("icon_all_friends") => ctx.emit(Event::FriendList(FriendListAction::Toggle)),
+            Some(ALL_FRIENDS) => ctx.emit(Event::FriendList(FriendListAction::Toggle)),
             Some("icon_find_friends") => ctx.emit(Event::FriendList(FriendListAction::OpenSearch)),
             Some("icon_messenger") => {
                 ctx.emit(Event::Messenger(MessengerAction::Toggle));
@@ -267,6 +272,14 @@ impl Module<Client> for FriendBarModule {
             self.width = width;
             self.dirty = false;
             self.faces_ready = None;
+            self.requests = None;
+        }
+        let requests = if boot.gamedata.variables.boolean(REQUESTS_ENABLED) { ctx.state.social.friend_requests } else { 0 };
+        if self.requests != Some(requests) {
+            self.requests = Some(requests);
+            if let Some(icon) = bar.window.node_mut(ALL_FRIENDS) {
+                counter::pin(icon, requests as i32, ui, &mut ctx.state.text, COUNTER_RIGHT);
+            }
         }
         bar.place(screen_w, screen_h);
         ctx.state.hud.friend_bar = bar.reserved();

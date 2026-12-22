@@ -133,7 +133,7 @@ mod tests {
     }
 
     fn sized(text: &str, height: i32) -> Bubble {
-        let view = ViewConfig { fade_in: 1000.0, display: 15000.0, fade_out: 1000.0, height: Some(70) };
+        let view = ViewConfig { fade_in: 1000.0, display: 15000.0, fade_out: 1000.0, swipe_out: 300.0, swipe_distance: 340.0, height: Some(70) };
         let window = Window::new(Node { rect: Rect::new(0, 0, 190, height), ..Node::default() });
         Bubble::new(window, NotificationStyle::Info, text.into(), None, view, None)
     }

@@ -14,6 +14,8 @@ pub struct ViewConfig {
     pub fade_in: f64,
     pub display: f64,
     pub fade_out: f64,
+    pub swipe_out: f64,
+    pub swipe_distance: f64,
     pub height: Option<i32>,
 }
 
@@ -59,6 +61,8 @@ impl Config {
                 fade_in: number(&v, "time_fade_in"),
                 display: number(&v, "time_display"),
                 fade_out: number(&v, "time_fade_out"),
+                swipe_out: number(&v, "time_swipe_out"),
+                swipe_distance: number(&v, "distance_swipe_out"),
                 height: v.get("height").and_then(|h| h.trim().parse().ok()),
             };
             config.views.insert(key.to_string(), view);

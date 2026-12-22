@@ -6,6 +6,7 @@ pub const HELP_BUNDLE: &str = "help-com";
 pub struct NotificationLayouts {
     pub bubble: Layout,
     pub wired: Layout,
+    pub friend_online: Layout,
     pub motd: Layout,
     pub motd_item: Layout,
     pub popup: Layout,
@@ -24,6 +25,7 @@ impl NotificationLayouts {
         Ok(Self {
             bubble: parse("layout_notification_xml")?,
             wired: parse("layout_notification_wired_xml")?,
+            friend_online: parse("layout_notification_friendonline_xml")?,
             motd: parse("motd_notification_xml")?,
             motd_item: parse("motd_notification_item_xml")?,
             popup: parse("layout_notification_popup_xml")?,

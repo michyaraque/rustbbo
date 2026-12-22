@@ -9,7 +9,7 @@ use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    AvatarSearchResults, FriendRequest, FriendRequestQuestComplete, MessengerInit, RequestFriend, SetRelationshipStatus, parse_accept_failures,
+    AvatarSearchResults, Friend, FriendRequest, FriendRequestQuestComplete, MessengerInit, OnlineIndicator, RequestFriend, SetRelationshipStatus, parse_accept_failures,
     parse_friend_fragment, parse_friend_requests, parse_friend_update, parse_room_invite_error, write_decline, write_id_list,
 };
 use proto::wire::Reader;
@@ -24,12 +24,16 @@ use self::view::{Built, Click, Face, Field, Input, Measure, Options, Portrait};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
-use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, FriendListAction, MessengerAction};
+use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, FriendListAction, MessengerAction, State};
 use crate::content::localization::Params;
 use crate::imaging::group_badge;
 use crate::imaging::portrait::Faces;
+use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::windows::WindowPainter;
 
+const NO_RELATIONSHIP: i16 = 0;
+const ONLINE_NOTICES: &str = "friend_online_indicator.enabled";
+const ONLINE_TEXT: &str = "notifications.friend_online";
 const NAME: &str = "game_friend_list";
 const FILTER_FIELD: &str = "filter";
 const QUERY_FIELD: &str = "query";
@@ -311,11 +315,11 @@ impl FriendList {
         let limit = self.limit(ctx);
         let count = self.friends.count(false) as i32;
         let Some(request) = self.requests.get_mut(id) else { return };
-        request.state = RequestState::Accepted;
         if count >= limit {
             self.limit_alert(ctx);
             return;
         }
+        request.state = RequestState::Accepted;
         ctx.send("AcceptFriend", |w| write_id_list(w, &[id]));
     }
 
@@ -685,6 +689,21 @@ impl FriendList {
     }
 }
 
+fn online_notice(state: &State, friend: &Friend) -> Option<Notification> {
+    let gamedata = &state.boot.as_ref()?.gamedata;
+    let wanted = match state.preferences.online_indicator {
+        OnlineIndicator::Everyone => true,
+        OnlineIndicator::RelationshipStatus => friend.relationship_status != NO_RELATIONSHIP,
+        OnlineIndicator::Nobody => false,
+    };
+    if !wanted || !gamedata.variables.boolean(ONLINE_NOTICES) {
+        return None;
+    }
+    let text = gamedata.texts.get(ONLINE_TEXT).unwrap_or_default().fill_param("name", &friend.name);
+    let face = NotificationIcon::Face(friend.figure.clone());
+    Some(Notification::new(text, NotificationStyle::FriendOnline).icon(face).link(format!("messenger/{}", friend.id)))
+}
+
 impl Module<Client> for FriendList {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
         match name {
@@ -704,6 +723,11 @@ impl Module<Client> for FriendList {
                 let outcome = self.friends.apply(parse_friend_update(r).unwrap_or_default());
                 for &(id, online) in &outcome.status {
                     ctx.emit(Event::FriendOnline { id, online });
+                }
+                for &id in &outcome.returned {
+                    if let Some(notice) = self.friends.find(id).and_then(|entry| online_notice(ctx.state, &entry.friend)) {
+                        ctx.emit(Event::Notify(notice));
+                    }
                 }
                 if outcome.came_online {
                     self.tabs.highlight(TabId::Friends);
@@ -784,6 +808,7 @@ impl Module<Client> for FriendList {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.social.friend_list_ready = self.initialized;
+        ctx.state.social.friend_requests = self.requests.open_count();
         ctx.state.social.friend_list_full = (self.friends.count(false) as i32) >= self.limit(ctx);
         self.clock += dt;
         if self.initialized && self.clock >= self.next_update {

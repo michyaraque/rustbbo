@@ -5,6 +5,7 @@ pub struct Social {
     pub ignored: Vec<i32>,
     pub friend_list_ready: bool,
     pub friend_list_full: bool,
+    pub friend_requests: usize,
     pub friend_requests_sent: AHashSet<i32>,
     pub group_badges: AHashMap<i32, String>,
     pub group_badge_assets: AHashMap<String, String>,

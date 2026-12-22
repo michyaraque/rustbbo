@@ -21,6 +21,7 @@ use crate::session::notification::HelpRequest;
 use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
+const LINK: &str = "messenger/";
 const NAME: &str = "game_messenger";
 const MINI_MAIL_ENABLED: &str = "client.minimail.embed.enabled";
 const INPUT_FIELD: &str = "input";
@@ -431,6 +432,11 @@ impl Module<Client> for Messenger {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::Messenger(action) => self.action(ctx, *action),
+            Event::ClientLink(link) => {
+                if let Some(id) = link.strip_prefix(LINK).and_then(|id| id.split('/').next()?.parse().ok()) {
+                    self.action(ctx, MessengerAction::Start(id));
+                }
+            }
             Event::FriendOnline { id, online } => {
                 let (id, online) = (*id, *online);
                 self.with(ctx, |c, cx| c.set_online(cx, id, online));

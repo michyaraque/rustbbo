@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::window::Window;
 
-use super::counter;
+use crate::widgets::counter;
 
 const ICON_REGION_WIDTH: i32 = 45;
 const RIGHT_PADDING: i32 = 10;

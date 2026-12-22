@@ -1,0 +1,101 @@
+<div theme="classic" class="absolute skin-1 container1" tags="border" params="input_event_processor expand_to_accommodate_children">
+  <div id="content" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent">
+    <img src="notification_friendonline_left" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+    <img src="notification_friendonline_middle" class="skin-3 static-bitmap2" params="use_parent_graphic_context relative_horizontal_scale_strech" stretched_y="false"/>
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" resize_on_item_update="true" spacing="5">
+      <ui-region id="slide_notification_away" class="skin-3" tags="slide_notification_away" params="input_event_processor use_parent_graphic_context">
+        <img src="notification_friendonline_slide" class="skin-3 static-bitmap3" tags="slide_notification_away" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+      </ui-region>
+      <span class="skin-3 text1" tags="notification_text" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </ui-itemlist-horizontal>
+  </div>
+  <img src="notification_friendonline_circle_inner" class="skin-3 static-bitmap4" params="use_parent_graphic_context relative_horizontal_scale_move" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+  <div id="bitmaps" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move">
+    <img class="static-bitmap5" tags="notification_icon_static" params="relative_vertical_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <canvas class="bitmap1" tags="notification_icon" params="relative_vertical_scale_center use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  </div>
+  <img src="notification_friendonline_circle" class="skin-3 static-bitmap6" params="use_parent_graphic_context relative_horizontal_scale_move" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+</div>
+
+<style>
+.container1 {
+  width: 86px;
+  height: 58px;
+  min-height: 58px;
+  max-height: 58px;
+}
+
+#content {
+  top: 12px;
+  width: 43px;
+  height: 34px;
+}
+
+.static-bitmap1 {
+  width: 7px;
+  height: 34px;
+}
+
+.static-bitmap2 {
+  left: 7px;
+  width: 40px;
+  height: 34px;
+}
+
+.itemlist-horizontal1 {
+  left: 8px;
+  top: 7px;
+  width: 19px;
+  height: 17px;
+}
+
+#slide_notification_away {
+  width: 10px;
+  height: 17px;
+}
+
+.static-bitmap3 {
+  left: 2px;
+  top: 6px;
+  width: 6px;
+  height: 8px;
+}
+
+.text1 {
+  left: 15px;
+  width: 4px;
+  height: 4px;
+  color: #cfcfcf;
+}
+
+.static-bitmap4 {
+  left: 33px;
+  top: 3px;
+  width: 53px;
+  height: 53px;
+}
+
+#bitmaps {
+  left: 35px;
+  top: 4px;
+  width: 50px;
+  height: 50px;
+}
+
+.static-bitmap5 {
+  width: 50px;
+  height: 50px;
+}
+
+.bitmap1 {
+  width: 50px;
+  height: 50px;
+}
+
+.static-bitmap6 {
+  left: 33px;
+  top: 3px;
+  width: 53px;
+  height: 53px;
+}
+</style>

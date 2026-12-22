@@ -19,6 +19,8 @@ const STRANGERS: &[(i32, &str, &str)] =
     &[(6, "Teo", "hr-100-61.hd-180-1.ch-215-82.lg-275-82.sh-295-62"), (7, "Lena", "hr-515-45.hd-600-1.ch-630-66.lg-700-82.sh-725-80")];
 const HISTORY: &[(bool, &str, i32)] = &[(false, "hey, are you around?", 720), (true, "yes, building a room", 700)];
 const LIMITS: (i32, i32, i32) = (300, 300, 1100);
+const RETURN_COMMAND: &str = ":friendonline";
+const RETURNING: i32 = 2;
 const FOLLOW_HOTEL_VIEW: i32 = 2;
 
 pub const COMPOSERS: [&str; 12] = [
@@ -62,6 +64,19 @@ impl Default for DemoMessenger {
 impl DemoMessenger {
     pub fn handles(name: &str) -> bool {
         COMPOSERS.contains(&name)
+    }
+
+    pub fn command(&mut self, out: &mut impl Sink, text: &str) -> Result<bool, String> {
+        if text.trim() != RETURN_COMMAND {
+            return Ok(false);
+        }
+        let Some(friend) = self.friends.iter_mut().find(|friend| friend.id == RETURNING) else { return Ok(false) };
+        for online in [false, true] {
+            friend.online = online;
+            let changes = [FriendChange::Updated(friend.clone())];
+            out.send("FriendListUpdate", |w| write_friend_update(w, &changes))?;
+        }
+        Ok(true)
     }
 
     fn message_id(&mut self) -> String {

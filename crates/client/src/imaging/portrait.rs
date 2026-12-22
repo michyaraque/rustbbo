@@ -13,6 +13,7 @@ use crate::engine::assets::AssetStore;
 
 pub const ICON_SIZE: i32 = 50;
 const CIRCLE_RADIUS: f32 = 20.0;
+const NOTICE_RADIUS: f32 = 22.0;
 
 const HEAD_SET: PartKind = PartKind::from_bytes(*b"hd\0\0");
 
@@ -43,13 +44,14 @@ impl AssetSource for StoreSource<'_> {
 pub enum FaceIcon {
     MeMenu,
     FriendBar,
+    Notice,
 }
 
 impl FaceIcon {
     fn portrait(self) -> (Portrait, (i32, i32)) {
         match self {
             FaceIcon::MeMenu => (Portrait { scale: Scale::Large, dir: 3, head_only: false }, (21, 30)),
-            FaceIcon::FriendBar => (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28)),
+            FaceIcon::FriendBar | FaceIcon::Notice => (Portrait { scale: Scale::Large, dir: 2, head_only: true }, (21, 28)),
         }
     }
 
@@ -57,6 +59,7 @@ impl FaceIcon {
         let half = ICON_SIZE as f32 / 2.0;
         match self {
             FaceIcon::MeMenu => Clip::Circle { cx: half, cy: half, r: CIRCLE_RADIUS },
+            FaceIcon::Notice => Clip::Circle { cx: half, cy: half, r: NOTICE_RADIUS },
             FaceIcon::FriendBar => Clip::Rect { x: 0.0, y: 0.0, w: ICON_SIZE as f32, h: ICON_SIZE as f32 },
         }
     }

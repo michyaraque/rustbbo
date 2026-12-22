@@ -1,4 +1,8 @@
 use ui::layout::Node;
+use ui::window::Window;
+
+use crate::content::UiContent;
+use crate::engine::text::TextCache;
 
 const COUNTER: &str = "unseen_counter";
 const TEXT: &str = "count";
@@ -17,6 +21,20 @@ pub fn set(icon: &mut Node, count: i32, template: &Node, margin: i32) {
     if let Some(text) = counter.find_mut(TEXT) {
         text.caption = if count < 0 { " ".to_string() } else { count.to_string() };
     }
+}
+
+pub fn pin(icon: &mut Node, count: i32, ui: &UiContent, text: &mut TextCache, right: i32) {
+    let template = &ui.unseen_counter.root;
+    let mut holder = Node { rect: icon.rect, ..Node::default() };
+    set(&mut holder, count, template, right);
+    let mut window = Window::new(holder);
+    crate::windows::autosize(&mut window, ui, text);
+    fit(&mut window.root, template, right);
+    icon.children.retain(|child| &*child.name != COUNTER);
+    icon.children.extend(window.root.children.pop().map(|mut counter| {
+        counter.rect.y = 0;
+        counter
+    }));
 }
 
 pub fn fit(root: &mut Node, template: &Node, margin: i32) {

@@ -322,7 +322,7 @@ fn tab_content(layouts: &FriendListLayouts, input: &Input, tab: TabId, measure: 
     footer.resize(width, footer_height);
     let rows = match tab {
         TabId::Friends => friend_rows(layouts, input, measure, faces),
-        TabId::Requests => request_rows(layouts, input.requests),
+        TabId::Requests => request_rows(layouts, input.requests, measure),
         TabId::Search => search_rows(layouts, input, measure, faces),
     };
     let extent: i32 = rows.iter().map(|r| r.rect.h).sum();
@@ -560,11 +560,11 @@ fn friend_row(layouts: &FriendListLayouts, entry: &FriendEntry, odd: bool, optio
     row
 }
 
-fn request_rows(layouts: &FriendListLayouts, requests: &Requests) -> Vec<Node> {
-    requests.list.iter().enumerate().map(|(i, r)| request_row(layouts, r, i % 2 == 1)).collect()
+fn request_rows(layouts: &FriendListLayouts, requests: &Requests, measure: &impl Measure) -> Vec<Node> {
+    requests.list.iter().enumerate().map(|(i, r)| request_row(layouts, r, i % 2 == 1, measure)).collect()
 }
 
-fn request_row(layouts: &FriendListLayouts, request: &Request, odd: bool) -> Node {
+fn request_row(layouts: &FriendListLayouts, request: &Request, odd: bool, measure: &impl Measure) -> Node {
     let mut row = layouts.request_entry.root.clone();
     hide_children(&mut row);
     row.name = format!("request_{}", request.id).into();
@@ -578,9 +578,9 @@ fn request_row(layouts: &FriendListLayouts, request: &Request, odd: bool) -> Nod
     }
     let info = match request.state {
         RequestState::Open => None,
-        RequestState::Accepted => Some("${friendlist.request.accepted}"),
-        RequestState::Declined => Some("${friendlist.request.declined}"),
-        RequestState::Failed => Some("${friendlist.request.failed}"),
+        RequestState::Accepted => Some("friendlist.request.accepted"),
+        RequestState::Declined => Some("friendlist.request.declined"),
+        RequestState::Failed => Some("friendlist.request.failed"),
     };
     match info {
         None => {
@@ -592,7 +592,7 @@ fn request_row(layouts: &FriendListLayouts, request: &Request, odd: bool) -> Nod
         }
         Some(key) => {
             if let Some(text) = show(&mut row, "info_text", true) {
-                text.caption = key.to_string();
+                text.caption = measure.text(key);
             }
         }
     }

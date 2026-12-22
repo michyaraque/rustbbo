@@ -2,6 +2,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::config::ViewConfig;
+use super::face_icon::FaceImage;
 use super::pet_icon::PetIcon;
 use crate::session::notification::NotificationStyle;
 
@@ -19,6 +20,7 @@ pub enum Phase {
     FadeIn,
     Display,
     FadeOut,
+    SwipeOut,
 }
 
 pub struct Bubble {
@@ -34,6 +36,8 @@ pub struct Bubble {
     target: i32,
     pub hovering: bool,
     pub pet: Option<PetIcon>,
+    pub face: Option<FaceImage>,
+    swipe_start: i32,
 }
 
 impl Bubble {
@@ -58,6 +62,8 @@ impl Bubble {
             target: START_MARGIN,
             hovering: false,
             pet: None,
+            face: None,
+            swipe_start: 0,
         };
         bubble.window.root.blend = 0.0;
         bubble.window.visible = false;
@@ -95,7 +101,8 @@ impl Bubble {
             self.margin = m;
             self.target = m;
         }
-        self.window.origin = (desktop_width - self.window.root.rect.w - SIDE_MARGIN, self.margin);
+        self.swipe_start = desktop_width - self.window.root.rect.w - SIDE_MARGIN;
+        self.window.origin = (self.swipe_start, self.margin);
     }
 
     pub fn start(&mut self) {
@@ -114,6 +121,11 @@ impl Bubble {
     pub fn clicked(&mut self) -> Option<String> {
         self.fade_out();
         self.link.clone()
+    }
+
+    pub fn swipe_out(&mut self) {
+        self.elapsed = 0.0;
+        self.phase = Phase::SwipeOut;
     }
 
     fn fade_out(&mut self) {
@@ -153,6 +165,14 @@ impl Bubble {
                 self.elapsed += dt_ms;
                 self.blend(1.0 - self.elapsed / nonzero(self.view.fade_out));
                 if self.elapsed > self.view.fade_out {
+                    self.idle();
+                }
+            }
+            Phase::SwipeOut => {
+                self.elapsed += dt_ms;
+                let ratio = self.elapsed / nonzero(self.view.swipe_out);
+                self.window.origin.0 = self.swipe_start + (ratio * self.view.swipe_distance) as i32;
+                if self.elapsed > self.view.swipe_out {
                     self.idle();
                 }
             }
@@ -204,7 +224,7 @@ mod tests {
     use ui::skin::Rect;
 
     fn bubble() -> Bubble {
-        let view = ViewConfig { fade_in: 1000.0, display: 15000.0, fade_out: 1000.0, height: Some(70) };
+        let view = ViewConfig { fade_in: 1000.0, display: 15000.0, fade_out: 1000.0, swipe_out: 300.0, swipe_distance: 340.0, height: Some(70) };
         let window = Window::new(Node { rect: Rect::new(0, 0, 190, 66), ..Node::default() });
         Bubble::new(window, NotificationStyle::Info, "hi".into(), None, view, None)
     }
@@ -226,6 +246,19 @@ mod tests {
         b.update(1.0);
         assert!(b.ready_or_fading() && !b.ready());
         b.update(1001.0);
+        assert!(b.ready() && !b.window.visible);
+    }
+
+    #[test]
+    fn a_bubble_swiped_away_slides_out_and_ends() {
+        let mut b = bubble();
+        b.reposition(800, Some(100));
+        b.start();
+        b.update(1100.0);
+        b.swipe_out();
+        b.update(150.0);
+        assert_eq!((b.phase(), b.window.origin.0), (Phase::SwipeOut, 800 - 190 - 5 + 170));
+        b.update(151.0);
         assert!(b.ready() && !b.window.visible);
     }
 
