@@ -11,7 +11,7 @@ use proto::messages::{FigureSetIds, GetGroupDetails, GetGuildFurniContextMenuInf
 use proto::wire::Reader;
 use render::Quad;
 
-use self::clothing::{FIGURE_PURCHASABLE_SET, Pending};
+use self::clothing::Pending;
 use self::dialog::{AVATAR_PREVIEW, Answer, ClothingDialog, Texts};
 use self::menu::{Click, Guild, Kind, MENU_OFFSET, UsableMenu};
 use self::wired::WiredFurniMenu;
@@ -22,6 +22,7 @@ use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::modules::game_furni::actions::{self, CLOTHING_LOGIC};
 use crate::modules::game_furni::widget::FurniWidget;
 use crate::imaging::figure_container::dressed;
+use crate::imaging::purchasable_clothing::{FIGURE_PURCHASABLE_SET, wearable_sets};
 use crate::imaging::portrait::Faces;
 use crate::windows::WindowPainter;
 
@@ -165,7 +166,7 @@ impl FurniContextMenu {
         let (Some(boot), Some(me), Some(furni)) = (state.boot.as_ref(), state.me.as_ref(), state.furni.floor.get(&id)) else { return };
         let Some(data) = boot.gamedata.furnidata.floor(furni.object.type_id) else { return };
         let sets = match data.special_type {
-            FIGURE_PURCHASABLE_SET => clothing::wearable_sets(&data.custom_params, &boot.content.avatar.figure, &me.gender),
+            FIGURE_PURCHASABLE_SET => wearable_sets(&data.custom_params, &boot.content.avatar.figure, &me.gender),
             _ => Vec::new(),
         };
         let figure = dressed(&me.figure, &me.gender, &sets);

@@ -452,6 +452,10 @@ impl DemoCatalog {
         pages.extend(super::club::pages());
         let cases = super::catalog_cases::CatalogCases::new(furnidata);
         tabs.push(cases.tab);
+        let clothing = super::catalog_clothing::ClothingShop::new(furnidata);
+        tabs.push(clothing.tab);
+        offers.extend(clothing.page.offers.iter().map(|data| Offer { page: clothing.page_id, data: data.clone(), items: Vec::new() }));
+        pages.push((clothing.page_id, clothing.page));
         pages.extend(cases.pages);
         offers.extend(super::club::offers().into_iter().map(|(page, data)| Offer { page, data, items: Vec::new() }));
         let index =

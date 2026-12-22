@@ -30,6 +30,7 @@ impl Catalog {
         let shown = match self.preview {
             Some(Preview::Surface) => self.draw_surface(ctx, &boot),
             Some(Preview::Item) => self.draw_item(ctx, &boot),
+            Some(Preview::Avatar(outfit)) => self.draw_avatar(ctx, &boot, outfit),
             _ => None,
         };
         if shown.is_none() {

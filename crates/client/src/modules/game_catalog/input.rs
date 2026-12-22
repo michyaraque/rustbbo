@@ -296,6 +296,8 @@ impl Catalog {
                 self.buy(ctx, true);
             }
             Some(Click::Rotate(left)) => self.rotate(ctx, left),
+            Some(Click::PreviewAction) => self.change_avatar_action(ctx),
+            Some(Click::PreviewZoom) => self.toggle_avatar_zoom(),
             Some(Click::VoucherField) => ctx.state.focus = Some(Focus::new(NAME, VOUCHER_FIELD, self.voucher.clone())),
             Some(Click::Redeem) => {
                 let code = std::mem::take(&mut self.voucher);

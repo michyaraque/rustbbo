@@ -16,6 +16,7 @@ pub mod picture_file;
 pub mod picture_notice;
 pub mod portrait;
 pub mod product_icon;
+pub mod purchasable_clothing;
 pub mod recolor_palette;
 pub mod room_thumbnail;
 pub mod still;

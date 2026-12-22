@@ -1,5 +1,6 @@
 mod additions;
 mod amount;
+mod avatar_preview;
 mod awaited;
 mod browse;
 mod builder;
@@ -110,6 +111,7 @@ pub struct Catalog {
     drawings: Drawings,
     preview: Option<Preview>,
     room: RoomPreview,
+    fitting_room: avatar_preview::FittingRoom,
     canvas: StillImage,
     direction: i32,
     rotatable: Option<bool>,
@@ -212,6 +214,9 @@ impl Module<Client> for Catalog {
             SearchStep::Search(text) => self.run_search(ctx, &text),
             SearchStep::Clear => self.clear_search(ctx),
             SearchStep::Idle => {}
+        }
+        if !self.visible {
+            self.widgets.avatar.reset();
         }
         self.insist(ctx);
         self.builder_tick(ctx);

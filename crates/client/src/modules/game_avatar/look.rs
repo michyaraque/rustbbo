@@ -96,6 +96,14 @@ impl Look {
         self.progress != Progress::Unseen
     }
 
+    pub fn is_waiting(&self) -> bool {
+        !matches!(self.progress, Progress::Settled { .. })
+    }
+
+    pub fn rests(&self, pose: Pose) -> bool {
+        self.is_drawn() && self.is_still() && at_rest(self.pose) == at_rest(pose)
+    }
+
     fn is_still(&self) -> bool {
         self.composed.period <= 1 || self.repeats >= self.composed.period
     }
@@ -115,7 +123,7 @@ impl Look {
             Progress::Waiting { arrivals } => arrivals == painting.assets.arrivals(),
             Progress::Settled { epoch } => epoch == painting.assets.epoch(),
         };
-        settled && self.scale == scale && (self.pose == pose || (self.is_still() && at_rest(self.pose) == at_rest(pose)))
+        settled && self.scale == scale && (self.pose == pose || self.rests(pose))
     }
 
     pub fn refresh(

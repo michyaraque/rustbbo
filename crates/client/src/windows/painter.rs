@@ -1,7 +1,7 @@
 use std::hash::{Hash, Hasher};
 
 use ahash::AHasher;
-use render::{Clip, DrawList, Quad};
+use render::{Clip, DrawList, Filter, Quad};
 use ui::layout::Node;
 use ui::paint::{Command, Painter, Skins};
 use ui::skin::{Rect, Skin};
@@ -30,6 +30,7 @@ pub struct WindowPainter<'a> {
     pub text: &'a mut TextCache,
     pub out: &'a mut DrawList,
     pub bitmaps: &'a [(&'a str, &'a [Quad])],
+    filters: &'a [Filter],
     pub content: &'a [Quad],
     holes: crate::windows::placeholders::Holes,
     placeholders: bool,
@@ -55,11 +56,16 @@ fn settled(q: &Quad) -> bool {
 
 impl<'a> WindowPainter<'a> {
     pub fn new(ui: &'a UiContent, assets: &'a mut AssetStore, text: &'a mut TextCache, out: &'a mut DrawList) -> Self {
-        Self { ui, assets, text, out, bitmaps: &[], content: &[], holes: Default::default(), placeholders: true }
+        Self { ui, assets, text, out, bitmaps: &[], filters: &[], content: &[], holes: Default::default(), placeholders: true }
     }
 
     pub fn with_bitmaps(mut self, bitmaps: &'a [(&'a str, &'a [Quad])]) -> Self {
         self.bitmaps = bitmaps;
+        self
+    }
+
+    pub fn with_filters(mut self, filters: &'a [Filter]) -> Self {
+        self.filters = filters;
         self
     }
 
@@ -188,9 +194,10 @@ impl<'a> WindowPainter<'a> {
                             }
                             for q in quads {
                                 let color = u32::from_be_bytes([0, q.color[0], q.color[1], q.color[2]]);
+                                let filter = q.filter.and_then(|id| id.of(self.filters)).map(|filter| self.out.filter(filter));
                                 push_with_alpha(
                                     self.out,
-                                    q.translated(dest.x as f32, dest.y as f32),
+                                    q.translated(dest.x as f32, dest.y as f32).filter(filter),
                                     color,
                                     q.color[3],
                                     &Effect { etching: None, ..effect },

@@ -2,7 +2,7 @@ use proto::messages::LimitedEdition;
 use ui::layout::Node;
 
 use super::{
-    CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, Preview, Product, ROTATE, bundle_slot, offer_slot, set_var,
+    CANVAS, SONG_WIDGET, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, PREVIEW_ACTION, PREVIEW_ZOOM, ROOM, Preview, Product, ROTATE, bundle_slot, offer_slot, set_var,
 };
 use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay::Mark;
@@ -467,7 +467,7 @@ impl CatalogView {
             None => self.teaser.as_deref(),
             Some(Preview::Image(image)) => image.as_deref(),
             Some(Preview::Bundle) => Some(DEAL_BACKGROUND),
-            Some(Preview::Item | Preview::Surface) => None,
+            Some(Preview::Item | Preview::Avatar(_) | Preview::Surface) => None,
         };
         if let Some(preview) = view.find_mut(PREVIEW) {
             match image {
@@ -484,9 +484,10 @@ impl CatalogView {
             Some(p) => (p.name.clone(), p.description.clone()),
             None => (String::new(), self.page_description.clone()),
         };
-        let room_canvas = view.find("room_canvas_container").is_some();
-        let in_room = room_canvas && product.is_some_and(|p| matches!(p.preview, Preview::Item | Preview::Surface));
-        let rotates = product.is_some_and(|p| p.preview == Preview::Item);
+        let room_canvas = view.find(ROOM).is_some();
+        let in_room = room_canvas && product.is_some_and(|p| matches!(p.preview, Preview::Item | Preview::Avatar(_) | Preview::Surface));
+        let worn = room_canvas && product.is_some_and(|p| matches!(p.preview, Preview::Avatar(_)));
+        let rotates = worn || product.is_some_and(|p| p.preview == Preview::Item);
         let color = if in_room { PRODUCT_TEXT_ON_ROOM } else { PRODUCT_TEXT };
         for (field, text) in [("ctlg_product_name", name), ("ctlg_description", description)] {
             if let Some(n) = view.find_mut(field) {
@@ -494,7 +495,8 @@ impl CatalogView {
                 set_var(n, "text_color", color);
             }
         }
-        for (name, shown) in std::iter::once(("room_canvas_container", in_room)).chain(ROTATE.map(|name| (name, rotates))) {
+        let shown = [(ROOM, in_room), (PREVIEW_ACTION, worn), (PREVIEW_ZOOM, worn)];
+        for (name, shown) in shown.into_iter().chain(ROTATE.map(|name| (name, rotates))) {
             if let Some(n) = view.find_mut(name) {
                 n.visible = shown;
             }
@@ -506,7 +508,7 @@ impl CatalogView {
     }
     pub(super) fn place_badge(&mut self) {
         let Some(main) = product_view(&mut self.window.root).and_then(product_panel) else { return };
-        let canvas = main.find("room_canvas_container").map_or(main.rect, |c| c.rect);
+        let canvas = main.find(ROOM).map_or(main.rect, |c| c.rect);
         if let Some(badge) = main.children.iter_mut().find(|c| &*c.name == "price_badge") {
             badge.rect.x = canvas.x + canvas.w - BADGE_MARGIN - badge.rect.w;
             badge.rect.y = canvas.y + canvas.h - (badge.rect.h + BADGE_MARGIN);
@@ -541,6 +543,9 @@ impl CatalogView {
     }
     pub fn has(&self, name: &str) -> bool {
         self.window.root.find(name).is_some()
+    }
+    pub fn has_room(&self) -> bool {
+        self.has(ROOM)
     }
     pub fn canvas_rect(&self) -> Option<ui::skin::Rect> {
         self.window.rect_of(CANVAS)

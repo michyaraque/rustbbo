@@ -27,21 +27,19 @@ impl Preview {
     }
 }
 
-fn build(placing: &PlacingUnit) -> Unit {
-    let pet = (placing.kind == UnitKind::Pet)
-        .then(|| RoomPet { posture: placing.posture.clone().unwrap_or_default(), ..RoomPet::default() });
-    let info = RoomUnit {
+fn stand_in(index: i32, kind: UnitKind, figure: &str, sex: &str) -> RoomUnit {
+    RoomUnit {
         web_id: 0,
         name: String::new(),
         motto: String::new(),
-        figure: placing.figure.clone(),
-        index: PREVIEW_INDEX,
+        figure: figure.to_string(),
+        index,
         x: 0,
         y: 0,
         z: 0.0,
         direction: DIRECTION,
-        kind: placing.kind,
-        sex: String::new(),
+        kind,
+        sex: sex.to_string(),
         group_id: 0,
         group_name: String::new(),
         achievement_score: 0,
@@ -49,9 +47,21 @@ fn build(placing: &PlacingUnit) -> Unit {
         collectibles: Default::default(),
         badges_rank: -1,
         room_group_role: 0,
-        pet,
+        pet: None,
         rentable: None,
-    };
+    }
+}
+
+impl Unit {
+    pub fn on_display(index: i32, figure: &str, sex: &str, now_ms: f64) -> Self {
+        Self::new(stand_in(index, UnitKind::User, figure, sex), now_ms)
+    }
+}
+
+fn build(placing: &PlacingUnit) -> Unit {
+    let pet = (placing.kind == UnitKind::Pet)
+        .then(|| RoomPet { posture: placing.posture.clone().unwrap_or_default(), ..RoomPet::default() });
+    let info = RoomUnit { pet, ..stand_in(PREVIEW_INDEX, placing.kind, &placing.figure, "") };
     Unit {
         figure: if placing.kind == UnitKind::Pet { Vec::new() } else { parse_figure(&placing.figure) },
         motion: MovingObject::at(DVec3::ZERO),

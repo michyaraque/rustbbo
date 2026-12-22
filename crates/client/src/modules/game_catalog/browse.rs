@@ -1,6 +1,7 @@
 use proto::messages::{CatalogOffer, FrontPageTarget};
 use ui::layout::localize;
 
+use super::avatar_preview::{Outfit, Turn};
 use super::price::Price;
 use super::pictures::{Drawings, Picture, Pictures, Stance};
 use super::product::{Pricing, WALL, addon, catalogue_url, furni_of, is_badge, is_chat_style, is_wall, main_product, offer_name, pricing, product_furni};
@@ -9,7 +10,7 @@ use super::search::{SEARCH_PAGE, results_page, search};
 use super::shelf::Shelf;
 use super::trophy::{COLOURS, TrophyPicker};
 use super::view::{
-    BUNDLE_SLOT, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, SONG_WIDGET, TEASER, TROPHY_WIDGET,
+    BUNDLE_SLOT, CatalogView, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, SONG_WIDGET, TEASER, TROPHY_WIDGET,
     bundle_slot, image_field, offer_slot, text_field,
 };
 use super::{
@@ -271,14 +272,21 @@ impl Catalog {
         let pictures = Pictures::new(boot, &ctx.state.assets.aliases);
         self.drawings.remove(TEASER);
         self.drawings.remove(BUNDLE_SLOT);
-        self.preview = offer.map(|o| preview_of(&self.shelf, &mut self.drawings, &pictures, &catalogue_url(&boot.gamedata), o));
+        let worn = offer.filter(|_| self.view.as_ref().is_some_and(CatalogView::has_room)).and_then(|o| Outfit::of(&boot.gamedata.furnidata, o));
+        match worn {
+            Some(_) => self.widgets.avatar.redress(),
+            None => self.widgets.avatar.reset(),
+        }
+        let worn = worn.map(Preview::Avatar);
+        self.preview = worn.or_else(|| offer.map(|o| preview_of(&self.shelf, &mut self.drawings, &pictures, &catalogue_url(&boot.gamedata), o)));
         let Some(view) = self.view.as_mut() else { return };
         let multiple = super::amount::flag(&boot.gamedata, super::MULTIPLE_PURCHASE) && self.mode != super::mode::CatalogType::Builder;
         self.bundle = multiple && offer.is_some_and(|o| o.bundle_allowed) && view.window.root.find("totalPriceWidget").is_some();
         self.quantity.reset(self.ruleset.as_ref());
         view.select_offer(self.selected.and_then(|i| self.shelf.cell_of(i)));
         self.direction = PREVIEW_DIRECTION;
-        self.rotatable = None;
+        let always_turns = matches!(self.preview, Some(Preview::Avatar(_))) || offer.is_some_and(is_wall);
+        self.rotatable = always_turns.then_some(true);
         if let Some(product) = offer.filter(|o| is_wall(o)).and_then(main_product) {
             self.extra = product.extra.clone();
         }
@@ -415,6 +423,9 @@ impl Catalog {
         self.navigate(ctx, page);
     }
     pub(super) fn rotate(&mut self, ctx: &mut Ctx, left: bool) {
+        if self.turn_avatar(if left { Turn::Left } else { Turn::Right }) {
+            return;
+        }
         let (Some(page), Some(boot)) = (self.page.as_ref(), ctx.state.boot.clone()) else { return };
         let Some(offer) = self.selected.and_then(|i| page.offers.get(i)) else { return };
         if is_wall(offer) {

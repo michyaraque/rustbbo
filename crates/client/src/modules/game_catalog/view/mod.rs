@@ -23,6 +23,7 @@ use proto::messages::LimitedEdition;
 use ui::layout::Node;
 use ui::window::{Caret, Window};
 
+use super::avatar_preview::Outfit;
 use super::price::Price;
 use super::product::Addon;
 use super::spaces::GROUPS;
@@ -48,6 +49,9 @@ const TRIANGLE_DOWN: i32 = 7;
 const TRIANGLE_RIGHT: i32 = 5;
 const ROTATE: [&str; 2] = ["rotate_avatar_left", "rotate_avatar_right"];
 const MODEL_BUTTONS: [&str; 2] = ["ctlg_prevmodel_button", "ctlg_nextmodel_button"];
+const PREVIEW_ACTION: &str = "toggle_preview_magic";
+const PREVIEW_ZOOM: &str = "toggle_preview_zoom";
+const ROOM: &str = "room_canvas_container";
 pub const CANVAS: &str = "room_canvas";
 const PREVIEW: &str = "ctlg_teaserimg_1";
 const SEARCH_ICON: &str = "common_small_pen";
@@ -62,6 +66,8 @@ pub enum Click {
     Buy,
     Gift,
     Rotate(bool),
+    PreviewAction,
+    PreviewZoom,
     Featured(usize),
     SearchField,
     ClearSearch,
@@ -95,7 +101,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
     if path.iter().any(|p| p == "gift_button") {
         return Some(Click::Gift);
     }
-    for (name, click) in [("place_one", Click::PlaceOne), ("place_many", Click::PlaceMany), ("try_button", Click::TryBuilder)] {
+    for (name, click) in [(PREVIEW_ACTION, Click::PreviewAction), (PREVIEW_ZOOM, Click::PreviewZoom), ("place_one", Click::PlaceOne), ("place_many", Click::PlaceMany), ("try_button", Click::TryBuilder)] {
         if path.iter().any(|p| p == name) {
             return Some(click);
         }
@@ -195,6 +201,7 @@ pub enum CellWidth {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Preview {
     Item,
+    Avatar(Outfit),
     Surface,
     Bundle,
     Image(Option<String>),

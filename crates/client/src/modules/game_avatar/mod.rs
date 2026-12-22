@@ -43,9 +43,9 @@ use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::effect_library::EffectLibrary;
 use crate::wired::effects::GlowScratch;
 
-const POSTURE_DEFAULT: &str = "std";
+pub const POSTURE_DEFAULT: &str = "std";
 const MUTED_BUBBLES: &str = "avatar.ignored.bubble.enabled";
-const POSTURE_WALK: &str = "mv";
+pub const POSTURE_WALK: &str = "mv";
 
 #[derive(Default)]
 pub struct Avatars {

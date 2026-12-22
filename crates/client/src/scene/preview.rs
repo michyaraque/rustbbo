@@ -1,6 +1,6 @@
 use assets::gamedata::Gamedata;
 use glam::DVec3;
-use render::{DrawList, Quad, TexRect};
+use render::{DrawList, Filter, Quad, TexRect};
 use room::furni::{FurniState, Layer, StillExtras, Visualizer, gift};
 use room::heightmap::FloorMap;
 
@@ -50,6 +50,18 @@ pub struct BadgedSubject<'a> {
 pub struct LandscapeImages<'a> {
     pub assets: &'a mut AssetStore,
     pub compositions: &'a mut Compositions,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Lens {
+    pub origin: (i32, i32),
+    pub scale: i32,
+}
+
+pub struct PreviewStage<'a> {
+    pub view: &'a RoomView,
+    pub assets: &'a mut AssetStore,
+    pub painter: &'a mut Painter,
 }
 
 struct RenderImages<'a> {
@@ -188,6 +200,36 @@ impl RoomPreview {
         self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, subject, out)
     }
 
+    pub fn filters(&self) -> &[Filter] {
+        self.list.filters()
+    }
+
+    pub fn paint_occupied(
+        &mut self,
+        boot: &Boot,
+        assets: &mut AssetStore,
+        white: TexRect,
+        occupy: impl FnOnce(PreviewStage) -> Lens,
+        out: &mut Vec<Quad>,
+    ) -> Outcome {
+        self.painter.clear();
+        let content = &boot.content;
+        PlanePainter { view: &self.view, openings: None, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }
+            .paint(&mut self.planes);
+        let lens = occupy(PreviewStage { view: &self.view, assets, painter: &mut self.painter });
+        let composing = self.develop(lens, out);
+        if composing { Outcome::Composing } else { Outcome::when_loaded(self.planes.is_loaded()) }
+    }
+
+    fn develop(&mut self, lens: Lens, out: &mut Vec<Quad>) -> bool {
+        let (x, y) = (lens.origin.0 as f32, lens.origin.1 as f32);
+        self.list.clear();
+        self.painter.finish(&mut self.list, [0.0, 0.0], lens.scale as f32, None);
+        let composing = self.list.quads.iter().any(|quad| quad.tex.page == PENDING_PAGE);
+        out.extend(self.list.quads.drain(..).map(|quad| quad.translated(x, y)));
+        composing
+    }
+
     pub fn keeps_landscape(&mut self, compositions: &mut Compositions) -> bool {
         self.openings.is_baked(compositions)
     }
@@ -247,10 +289,7 @@ impl RoomPreview {
         }
         let (dx, dy) = view_offset(canvas, bounds);
         let origin = ((canvas.0 >> 1) + dx, (canvas.1 >> 1) + dy);
-        self.list.clear();
-        self.painter.finish(&mut self.list, [0.0, 0.0], 1.0, None);
-        let composing = self.list.quads.iter().any(|quad| quad.tex.page == PENDING_PAGE);
-        out.extend(self.list.quads.drain(..).map(|q| q.translated(origin.0 as f32, origin.1 as f32)));
+        let composing = self.develop(Lens { origin, scale: 1 }, out);
         if composing { Outcome::Composing } else { Outcome::when_loaded(furnished && opened && self.planes.is_loaded()) }
     }
 }

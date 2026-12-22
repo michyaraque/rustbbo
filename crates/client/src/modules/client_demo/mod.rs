@@ -7,6 +7,7 @@ mod camera;
 mod campaigns;
 mod catalog;
 mod catalog_cases;
+mod catalog_clothing;
 mod catalog_widgets;
 mod chests;
 mod cinematics;

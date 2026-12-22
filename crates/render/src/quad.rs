@@ -34,6 +34,12 @@ pub struct Quad {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct FilterId(pub(crate) u16);
 
+impl FilterId {
+    pub fn of(self, filters: &[Filter]) -> Option<&Filter> {
+        filters.get(usize::from(self.0))
+    }
+}
+
 pub(crate) const GREYSCALE: u8 = 4;
 pub(crate) const ADDITIVE: u8 = 8;
 
@@ -196,7 +202,7 @@ impl DrawList {
     pub fn extend_from(&mut self, filters: &[Filter], quads: impl Iterator<Item = Quad>) {
         let own = &mut self.filters;
         self.quads.extend(quads.map(|mut q| {
-            q.filter = q.filter.and_then(|id| filters.get(id.0 as usize)).map(|f| intern(own, f));
+            q.filter = q.filter.and_then(|id| id.of(filters)).map(|f| intern(own, f));
             q
         }));
     }

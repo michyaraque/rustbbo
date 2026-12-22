@@ -106,6 +106,7 @@ impl Catalog {
         slots.extend(club.icons.slots());
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
+            .with_filters(self.room.filters())
             .with_content(texts)
             .window(&mut view.window, &mut state.ui);
         if let Some(popup) = self.room_ads.popup_mut() {

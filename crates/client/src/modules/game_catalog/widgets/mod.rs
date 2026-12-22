@@ -15,6 +15,7 @@ use self::guild::GuildSelector;
 use self::limited::SupplyRefresh;
 use self::notes::Balance;
 use self::pets::PetShop;
+use super::avatar_preview::AvatarPreview;
 use super::product::{BADGE, HABBICON, main_product};
 use super::{Catalog, NAME};
 use crate::host::{Ctx, Frame, State};
@@ -72,6 +73,7 @@ pub struct PageWidgets {
     extra: Extra,
     withheld: bool,
     values: Option<StuffValues>,
+    pub avatar: AvatarPreview,
     chosen: String,
     shine: Shine,
 }
