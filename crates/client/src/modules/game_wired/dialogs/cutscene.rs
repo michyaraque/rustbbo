@@ -81,12 +81,18 @@ pub fn shown_on_page(options: usize, page: usize) -> (usize, usize) {
 pub struct Room {
     pub screen: (i32, i32),
     pub bar: i32,
+    pub chat_top: Option<i32>,
 }
 
 impl Room {
     pub fn of(state: &crate::host::State) -> Self {
         let screen = state.screen.size();
-        Self { screen, bar: state.cinematic.bottom_bar(screen.1) }
+        Self { screen, bar: state.cinematic.bottom_bar(screen.1), chat_top: state.hud.chat_top }
+    }
+
+    fn bottom(self) -> i32 {
+        let bottom = self.screen.1 - MIN_BOTTOM_SPACE.max(self.bar + BOTTOM_GAP);
+        self.chat_top.map_or(bottom, |chat| bottom.min(chat - BOTTOM_GAP))
     }
 }
 
@@ -126,9 +132,10 @@ impl Cutscene {
         self.window.visible = true;
     }
 
-    pub fn layout(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, Room { screen, bar }: Room) {
-        let top = bar + BOTTOM_GAP;
-        let bottom = screen.1 - MIN_BOTTOM_SPACE.max(top);
+    pub fn layout(&mut self, ui: &UiContent, texts: &Variables, cache: &mut TextCache, room: Room) {
+        let screen = room.screen;
+        let top = room.bar + BOTTOM_GAP;
+        let bottom = room.bottom();
         let width = MAX_WIDTH.min(screen.0 - SCREEN_MARGIN);
         self.render(ui, texts, cache, width, bottom - top);
         let (w, h) = (self.window.root.rect.w, self.window.root.rect.h);
@@ -303,6 +310,15 @@ mod tests {
         assert_eq!(look(&row), (State::Pressed, State::Pressed, 11));
         paint_choice(&mut row, false, false);
         assert_eq!(look(&row), (State::Default, State::Default, 10));
+    }
+
+    #[test]
+    fn the_scene_panel_stays_above_the_chat_input() {
+        let room = Room { screen: (900, 700), bar: 0, chat_top: None };
+        assert_eq!(room.bottom(), 620);
+        assert_eq!(Room { chat_top: Some(656), ..room }.bottom(), 620);
+        assert_eq!(Room { chat_top: Some(600), ..room }.bottom(), 588);
+        assert_eq!(Room { bar: 84, ..room }.bottom(), 604);
     }
 
     #[test]

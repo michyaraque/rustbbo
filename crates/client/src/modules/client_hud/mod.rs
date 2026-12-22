@@ -284,6 +284,7 @@ impl Module<Client> for Hud {
             Self::status(ctx.state, frame);
         }
         ctx.state.hud.chat_extra = None;
+        ctx.state.hud.chat_top = None;
         if ctx.state.boot.is_none() || ctx.state.room.is_none() {
             return;
         }
@@ -358,6 +359,7 @@ impl Module<Client> for Hud {
             .with_bitmaps(&set_icon)
             .paint(&window.root, origin);
         state.hud.chat_extra = window.rect_of(habbicons::BUTTON);
+        state.hud.chat_top = Some(origin.1 + INPUT_TOP);
         let anchor = window.rect_of(STYLES_REGION);
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {
             selector.place(anchor);

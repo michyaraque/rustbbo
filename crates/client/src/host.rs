@@ -668,6 +668,7 @@ pub struct HudLayout {
     pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
     pub bounce: Option<(ToolbarIcon, i32)>,
     pub chat_extra: Option<ui::skin::Rect>,
+    pub chat_top: Option<i32>,
 }
 
 #[derive(Debug, Clone, Default)]
