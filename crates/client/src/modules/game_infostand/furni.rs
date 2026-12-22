@@ -48,9 +48,14 @@ const COINS_CHEST: i32 = 25;
 const CRACKABLE_LOGIC: &str = "furniture_crackable";
 const HITS_TEXT: &str = "infostand.crackable_furni.hits_remaining";
 const HITS: &str = "hits_remaining";
+const NFT_INDICATOR: &str = "nft_indicator";
+const NFT_ICON: &str = "nft_icon";
+const NFT_ASSET: &str = "icon_nft";
+const NFT_CLASS: &str = "nft_";
+const NFT_HEIGHT: i32 = 22;
 const HIDDEN: [&str; 14] = [
     "wired_chest_elements",
-    "nft_indicator",
+    NFT_INDICATOR,
     "group_details_spacer",
     "group_details_container",
     "expiration_text",
@@ -96,6 +101,7 @@ struct FurniData {
     name: String,
     wall: bool,
     stickie: bool,
+    nft: bool,
     usage_policy: i32,
     owner_id: i32,
     owner_name: String,
@@ -157,6 +163,7 @@ impl FurniData {
             name,
             wall,
             stickie: class.contains("post_it"),
+            nft: info.classname.starts_with(NFT_CLASS),
             usage_policy,
             owner_id,
             owner_name,
@@ -168,6 +175,17 @@ impl FurniData {
                 any_controller: me.is_some_and(|m| m.security_level >= MODERATOR),
             },
         })
+    }
+}
+
+fn show_nft(window: &mut Window) {
+    if let Some(icon) = window.node_mut(NFT_ICON) {
+        icon.kind = "static_bitmap".into();
+        icon.vars.insert("asset_uri".into(), NFT_ASSET.into());
+    }
+    if let Some(indicator) = window.node_mut(NFT_INDICATOR) {
+        indicator.visible = true;
+        indicator.rect.h = NFT_HEIGHT;
     }
 }
 
@@ -215,6 +233,9 @@ impl FurniStand {
             window.show(name, false);
         }
         window.show("name_extra_text", false);
+        if data.nft {
+            show_nft(&mut window);
+        }
         let (border_color, spacer_color) = match data.id {
             MIN_CLUB_FURNI_ID..=MAX_CLUB_FURNI_ID => BUILDER_CLUB_COLOR,
             MIN_TEMP_FURNI_ID..=MAX_TEMP_FURNI_ID => TEMP_COLOR,
