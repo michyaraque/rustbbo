@@ -244,9 +244,8 @@ impl FurniLayer {
             "ObjectAdd" => Self::add(ctx, FloorObject::parse_added(r)?),
             "ObjectUpdate" => {
                 let mut object = FloorObject::parse(r)?;
-                if let Some(old) = ctx.state.furni.floor.get(&object.id) {
-                    object.owner_name = old.object.owner_name.clone();
-                }
+                let Some(old) = ctx.state.furni.floor.get(&object.id) else { return Ok(()) };
+                object.owner_name = old.object.owner_name.clone();
                 Self::add(ctx, object);
             }
             "ObjectRemove" => {

@@ -108,7 +108,12 @@ impl WallItems {
                 }
             }
             "ItemAdd" => self.add(ctx, WallItem::parse_added(r)?),
-            "ItemUpdate" => self.add(ctx, WallItem::parse(r)?),
+            "ItemUpdate" => {
+                let item = WallItem::parse(r)?;
+                if self.items.contains_key(&item.id) {
+                    self.add(ctx, item);
+                }
+            }
             "ItemRemove" => {
                 let id = r.str()?.trim().parse().unwrap_or(-1);
                 let picker_id = r.int()?;

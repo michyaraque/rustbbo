@@ -48,6 +48,43 @@ fn floor_hole_furni_open_a_hole_of_their_size_only_in_the_hole_state() {
     assert_eq!(super::floor_hole(7, &object("0"), None), None);
 }
 
+#[test]
+fn updates_never_bring_back_furni_that_left_the_room() {
+    use crate::modules::game_furni::wall_items::WallItems;
+
+    let mut engine = Engine::new(Settings::default(), |m| {
+        m.register::<Room>().register::<FurniLayer>().register::<WallItems>();
+    });
+    for name in ["game_furni", "game_furni_wall_items"] {
+        engine.modules.load(&mut engine.state, name).unwrap();
+    }
+    let feed = |engine: &mut Engine, name: &str, f: &dyn Fn(&mut Writer)| {
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        f(&mut w);
+        w.finish();
+        engine.modules.packet(&mut engine.state, name, &out[6..]);
+    };
+    let block = |w: &mut Writer| {
+        w.int(7).int(1).int(3).int(4).int(0).str("0.5").str("0.0").int(0).int(0).str("0").int(-1).int(0).int(1);
+    };
+    feed(&mut engine, "ObjectAdd", &|w| {
+        block(w);
+        w.str("Tester");
+    });
+    feed(&mut engine, "ObjectUpdate", &block);
+    assert_eq!(engine.state.furni.floor.get(&7).map(|f| f.object.owner_name.as_str()), Some("Tester"));
+    feed(&mut engine, "ObjectRemoveMultiple", &|w| {
+        w.int(1).int(7).int(0).bool(true);
+    });
+    feed(&mut engine, "ObjectUpdate", &block);
+    assert!(engine.state.furni.floor.is_empty());
+    feed(&mut engine, "ItemUpdate", &|w| {
+        w.str("8").int(1).str(":w=1,1 l=1,1 l").str("0").int(-1).int(0).int(1);
+    });
+    assert!(engine.state.furni.wall.is_empty());
+}
+
 mod moves {
     use assets::furni::{FurniModel, Visualization};
     use glam::DVec3;
@@ -182,12 +219,15 @@ mod pushable {
 
     const BALL: i32 = 7;
 
-    fn update(engine: &mut Engine, x: i32, y: i32, state: &str) {
+    fn send(engine: &mut Engine, name: &str, x: i32, y: i32, state: &str) {
         let mut out = Vec::new();
         let mut w = Writer::begin(&mut out, 0);
         w.int(BALL).int(1).int(x).int(y).int(0).str("0").str("0").int(0).int(0).str(state).int(-1).int(2).int(1);
+        if name == "ObjectAdd" {
+            w.str("Tester");
+        }
         w.finish();
-        engine.modules.packet(&mut engine.state, "ObjectUpdate", &out[6..]);
+        engine.modules.packet(&mut engine.state, name, &out[6..]);
     }
 
     #[test]
@@ -196,9 +236,9 @@ mod pushable {
             m.register::<Room>().register::<FurniLayer>();
         });
         engine.modules.load(&mut engine.state, "game_furni").unwrap();
-        update(&mut engine, 3, 3, "0");
+        send(&mut engine, "ObjectAdd", 3, 3, "0");
         engine.state.furni.floor.get_mut(&BALL).unwrap().pushable = true;
-        update(&mut engine, 4, 3, "55");
+        send(&mut engine, "ObjectUpdate", 4, 3, "55");
         let ball = &mut engine.state.furni.floor.get_mut(&BALL).unwrap().motion;
         assert_eq!(ball.position(), DVec3::new(3.0, 3.0, 0.0));
         ball.update(40);
@@ -217,9 +257,9 @@ fn recolor_updates_write_the_channels_into_the_furni_data() {
     engine.modules.load(&mut engine.state, "game_furni").unwrap();
     let mut out = Vec::new();
     let mut w = Writer::begin(&mut out, 0);
-    w.int(4).int(1).int(2).int(2).int(0).str("0").str("0").int(0).int(0).str("1").int(-1).int(2).int(1);
+    w.int(4).int(1).int(2).int(2).int(0).str("0").str("0").int(0).int(0).str("1").int(-1).int(2).int(1).str("Tester");
     w.finish();
-    engine.modules.packet(&mut engine.state, "ObjectUpdate", &out[6..]);
+    engine.modules.packet(&mut engine.state, "ObjectAdd", &out[6..]);
     let mut out = Vec::new();
     let mut w = Writer::begin(&mut out, 0);
     w.int(1).int(2).int(4).int(99).short(12).short(34).short(56);
