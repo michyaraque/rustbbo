@@ -13,6 +13,7 @@ mod cinematics;
 mod clothing;
 mod club;
 mod collectibles;
+mod crowd;
 mod earnings;
 mod effects;
 mod floor_plan;
@@ -160,6 +161,11 @@ impl Module<Client> for Demo {
             room = room.with_music(furnidata);
         }
         room = room.with_showcase(furnidata, &boot.gamedata.variables.get(showcase::SHOWCASE).unwrap_or_default());
+        let count = |name| boot.gamedata.variables.get(name).and_then(|v| v.parse().ok()).unwrap_or(0);
+        room = room.with_crowd(furnidata, count(crowd::CROWD), count(crowd::PILE));
+        if boot.gamedata.variables.get(crowd::QUIET).is_some_and(|v| v == "true") {
+            room = room.quieted(furnidata);
+        }
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
         room.spectator = boot.gamedata.variables.get(room_widgets::SPECTATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");

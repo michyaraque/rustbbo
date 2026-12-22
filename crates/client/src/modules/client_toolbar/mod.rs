@@ -12,6 +12,7 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
 use render::Quad;
+use ui::window::Print;
 
 use self::bar::{BarState, BottomBar, Features};
 use self::promo::Promos;
@@ -43,6 +44,7 @@ pub struct Toolbar {
     unseen_revision: Option<(u32, u32)>,
     camera: bool,
     promos: Option<Promos>,
+    placed: Option<(Print, (i32, i32))>,
 }
 
 fn leave_room(ctx: &mut Ctx, bar: &mut BottomBar) {
@@ -205,8 +207,12 @@ impl Module<Client> for Toolbar {
         });
         state.hud.toolbar_right = bar.bar.bounds().x + bar.bar.bounds().w;
         state.hud.toolbar_area = bar.area();
-        for icon in ToolbarIcon::ALL {
-            state.hud.icons[icon.index()] = bar.bar.rect_of(icon.region()).filter(|r| r.w > 0);
+        let placed = (bar.bar.root.print(), bar.bar.origin);
+        if self.placed != Some(placed) {
+            self.placed = Some(placed);
+            for icon in ToolbarIcon::ALL {
+                state.hud.icons[icon.index()] = bar.bar.rect_of(icon.region()).filter(|r| r.w > 0);
+            }
         }
         let bounced = state.hud.bounce.and_then(|(icon, dy)| bar.bar.node_mut(icon.region()).map(|n| (icon, dy, n.rect.y)));
         if let Some((icon, dy, y)) = bounced
@@ -217,7 +223,7 @@ impl Module<Client> for Toolbar {
         let ui = &boot.content.ui;
         state.ui.claim_rect(bar.border.bounds(), ui::window::Pointer::Arrow);
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.paint(&bar.border.root, bar.border.origin);
+        painter.paint_tree(&bar.border.root, bar.border.origin);
         let slots = [(ME_ICON, self.head.as_slice())];
         painter.with_bitmaps(&slots).window(&mut bar.bar, &mut state.ui);
         state.spotlight.offer(Source::Toolbar, &bar.bar);

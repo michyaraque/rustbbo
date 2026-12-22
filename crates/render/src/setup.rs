@@ -3,6 +3,7 @@ use crate::compose::Compositor;
 use crate::filter::FilterTable;
 use crate::instance::{Globals, Instance};
 use crate::scene::ScenePass;
+use crate::upload::Instances;
 use crate::{Renderer, capture, compose, gpu_timer, zoom_proxy};
 
 impl Renderer {
@@ -115,22 +116,6 @@ impl Renderer {
             },
             "fs_darken",
         );
-        let add = make(
-            "quad add",
-            wgpu::BlendState {
-                color: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Add,
-                },
-                alpha: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::Zero,
-                    dst_factor: wgpu::BlendFactor::One,
-                    operation: wgpu::BlendOperation::Add,
-                },
-            },
-            "fs_main",
-        );
         let multiply = make(
             "quad multiply",
             wgpu::BlendState {
@@ -172,8 +157,7 @@ impl Renderer {
         let capture = capture::CapturePass::new(&device, capture_pipelines, &globals_layout, &filters);
         let proxy = zoom_proxy::ZoomProxyPass::new(&device, format, &globals_layout, &filters);
         let scene = ScenePass::new(&device, format);
-        let instance_capacity = 4096;
-        let instances = Self::instance_buffer(&device, instance_capacity);
+        let instances = Instances::new(&device);
         let mut atlas = Atlas::new(&device, page_layout);
         let white = atlas.insert(&device, &queue, 1, 1, &[255, 255, 255, 255]).unwrap().rect;
         let timer = gpu_timer::GpuTimer::new(&device, &queue);
@@ -183,7 +167,6 @@ impl Renderer {
             atlas,
             format,
             normal,
-            add,
             darken,
             multiply,
             globals,
@@ -191,7 +174,7 @@ impl Renderer {
             filter_table,
             globals_bg,
             instances,
-            instance_capacity,
+            written_globals: None,
             staging: Vec::new(),
             batches: Vec::new(),
             shown_staging: Vec::new(),

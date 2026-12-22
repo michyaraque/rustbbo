@@ -222,7 +222,7 @@ impl LabelView {
         let r = window.root.rect;
         window.origin = (x - r.x, y - r.y);
         let start = out.quads.len();
-        WindowPainter::new(ui, assets, text, out).paint(&window.root, window.origin);
+        WindowPainter::new(ui, assets, text, out).paint_tree(&window.root, window.origin);
         scale_quads(&mut out.quads[start..], (x as f32, y as f32), self.scale as f32);
         if interactive {
             let s = self.scale;

@@ -41,6 +41,11 @@ pub async fn sleep(time: Duration) {
     let _ = JsFuture::from(timer).await;
 }
 
+pub async fn both<A, B>(first: impl AsyncFnOnce() -> A, second: impl AsyncFnOnce() -> B) -> (A, B) {
+    let first = first().await;
+    (first, second().await)
+}
+
 pub async fn gather<T, R>(items: &[T], _workers: usize, work: impl AsyncFn(&T) -> R) -> Vec<R> {
     let mut results = Vec::with_capacity(items.len());
     for item in items {

@@ -237,7 +237,7 @@ impl RoomPreview {
         let (dx, dy) = view_offset(canvas, bounds);
         let origin = ((canvas.0 >> 1) + dx, (canvas.1 >> 1) + dy);
         self.list.clear();
-        self.painter.finish(&mut self.list, [0.0, 0.0], 1.0);
+        self.painter.finish(&mut self.list, [0.0, 0.0], 1.0, None);
         out.extend(self.list.quads.drain(..).map(|q| q.translated(origin.0 as f32, origin.1 as f32)));
     }
 }

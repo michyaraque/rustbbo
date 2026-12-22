@@ -385,20 +385,20 @@ impl CatalogView {
 
     pub fn set_search(&mut self, text: &str, focused: bool) {
         self.window.show("search.helper", text.is_empty() && !focused);
-        if let Some(input) = self.window.node_mut("search.input") {
+        self.window.amend(&["search.input"], |input| {
             input.caption = text.to_string();
             set_var(input, "caret", if focused { "true" } else { "false" });
-        }
-        if let Some(icon) = self.window.node_mut("search.clear.icon") {
+        });
+        self.window.amend(&["search.clear.icon"], |icon| {
             set_var(icon, "asset_uri", if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
-        }
+        });
     }
 
     pub fn set_voucher(&mut self, text: &str, focused: bool) {
-        if let Some(input) = self.window.node_mut("voucher_code") {
+        self.window.amend(&["voucher_code"], |input| {
             input.caption = text.to_string();
             set_var(input, "caret", if focused { "true" } else { "false" });
-        }
+        });
     }
 
     pub fn set_header(&mut self, header: Header) {

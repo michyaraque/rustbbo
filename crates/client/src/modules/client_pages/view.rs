@@ -220,7 +220,7 @@ impl PageView {
         self.ensure_layout(ui, cache);
         self.sync_scrollbar();
         let start = out.quads.len();
-        WindowPainter::new(ui, assets, cache, out).paint(&self.window.root, self.window.origin);
+        WindowPainter::new(ui, assets, cache, out).paint_tree(&self.window.root, self.window.origin);
         self.draw_text(ui, assets, cache, out);
         let pointer = self.pointer_at(frame.mouse.0, frame.mouse.1);
         frame.claim_window(self.window.id(), self.window.context, self.window.bounds(), pointer, start..out.quads.len());

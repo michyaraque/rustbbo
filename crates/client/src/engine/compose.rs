@@ -49,6 +49,7 @@ pub struct Compositions {
     jobs: Vec<Job>,
     quads: Vec<Quad>,
     resolved: Vec<(u16, TexRect)>,
+    baked: u64,
 }
 
 fn hash_glow(h: &mut AHasher, g: &OuterGlow) {
@@ -147,6 +148,22 @@ impl Compositions {
         TexRect { page: PENDING_PAGE, x: slot as u16, y: 0, w: size.0 as u16, h: size.1 as u16 }
     }
 
+    pub fn baked(&self) -> u64 {
+        self.baked
+    }
+
+    pub fn resident_bytes(&self) -> u64 {
+        self.entries.values().filter_map(|e| e.region.as_ref()).map(|r| r.rect.w as u64 * r.rect.h as u64 * 4).sum()
+    }
+
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub fn hold(&mut self, image: TexRect) -> bool {
         let held = self.entries.values_mut().find(|entry| entry.region.as_ref().is_some_and(|region| region.rect == image));
         held.map(|entry| entry.used = true).is_some()
@@ -168,6 +185,7 @@ impl Compositions {
                 renderer.free(old);
             }
             entry.drawn = job.signature;
+            self.baked += 1;
             if let Some(region) = &entry.region {
                 self.resolved.push((slot as u16, region.rect));
             }

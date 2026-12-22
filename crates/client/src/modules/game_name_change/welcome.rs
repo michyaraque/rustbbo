@@ -421,7 +421,7 @@ fn suggestion_items(ui: &UiContent, text: &mut crate::engine::text::TextCache, n
             item.caption = name.clone();
             let mut window = Window::new(item);
             crate::windows::autosize(&mut window, ui, text);
-            window.root
+            window.root.into_node()
         })
         .collect();
     let widths: Vec<(i32, i32)> = sized.iter().map(|n| (n.rect.w, n.rect.h)).collect();

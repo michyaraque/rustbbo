@@ -15,6 +15,9 @@ use scale::ScaleDrag;
 mod lift;
 mod press;
 mod scale;
+mod tree;
+
+pub use tree::{Print, Tree};
 
 const CLOSE_BUTTON: &str = "header_button_close";
 const CLOSE_TAG: &str = "close";
@@ -164,7 +167,7 @@ fn set_states(node: &mut Node, target: Option<&[String]>, depth: usize, state: S
 
 #[derive(Debug, Clone)]
 pub struct Window {
-    pub root: Node,
+    pub root: Tree,
     pub origin: (i32, i32),
     pub anchored: bool,
     pub visible: bool,
@@ -175,12 +178,13 @@ pub struct Window {
     resized: (i32, i32),
     pressed: Option<(Vec<usize>, State)>,
     scratch: Vec<usize>,
+    settled: Option<(Print, u64)>,
 }
 
 impl Window {
     pub fn new(root: Node) -> Self {
         Self {
-            root,
+            root: Tree::new(root),
             origin: (0, 0),
             anchored: false,
             visible: true,
@@ -191,6 +195,7 @@ impl Window {
             resized: (0, 0),
             pressed: None,
             scratch: Vec::new(),
+            settled: None,
         }
     }
 
@@ -204,7 +209,7 @@ impl Window {
     }
 
     pub fn replace_root(&mut self, root: Node) {
-        self.root = root;
+        self.root = Tree::new(root);
         self.lift = None;
         self.pressed = None;
     }
@@ -213,28 +218,51 @@ impl Window {
         self.root.find_mut(name)
     }
 
+    pub fn amend<R>(&mut self, path: &[&str], change: impl FnOnce(&mut Node) -> R) -> Option<R> {
+        self.root.amend(|root| path.iter().try_fold(root, |node, name| node.find_mut(name)), change)
+    }
+
+    pub fn resize(&mut self, width: i32, height: i32) {
+        if (self.root.rect.w, self.root.rect.h) != (width, height) {
+            self.root.resize(width, height);
+        }
+    }
+
+    fn differs(&self, name: &str, test: impl FnOnce(&Node) -> bool) -> bool {
+        self.root.find(name).is_some_and(test)
+    }
+
+    fn set_state(&mut self, name: &str, state: State) {
+        if self.differs(name, |n| n.state != state)
+            && let Some(n) = self.root.find_mut(name)
+        {
+            n.state = state;
+        }
+    }
+
     pub fn show(&mut self, name: &str, visible: bool) {
-        if let Some(n) = self.root.find_mut(name) {
+        if self.differs(name, |n| n.visible != visible)
+            && let Some(n) = self.root.find_mut(name)
+        {
             n.visible = visible;
         }
     }
 
     pub fn caption(&mut self, name: &str, text: impl Into<String>) {
-        if let Some(n) = self.root.find_mut(name) {
-            n.caption = text.into();
+        let text = text.into();
+        if self.differs(name, |n| n.caption != text)
+            && let Some(n) = self.root.find_mut(name)
+        {
+            n.caption = text;
         }
     }
 
     pub fn enable(&mut self, name: &str, enabled: bool) {
-        if let Some(n) = self.root.find_mut(name) {
-            n.state = if enabled { State::Default } else { State::Disabled };
-        }
+        self.set_state(name, if enabled { State::Default } else { State::Disabled });
     }
 
     pub fn select(&mut self, name: &str, selected: bool) {
-        if let Some(n) = self.root.find_mut(name) {
-            n.state = if selected { State::Selected } else { State::Default };
-        }
+        self.set_state(name, if selected { State::Selected } else { State::Default });
     }
 
     pub fn rect_of(&self, name: &str) -> Option<Rect> {
@@ -249,11 +277,11 @@ impl Window {
     }
 
     pub fn node_at(&self, path: &[&str]) -> Option<&Node> {
-        path.iter().try_fold(&self.root, |node, name| node.find(name))
+        path.iter().try_fold(&*self.root, |node, name| node.find(name))
     }
 
     pub fn node_at_mut(&mut self, path: &[&str]) -> Option<&mut Node> {
-        path.iter().try_fold(&mut self.root, |node, name| node.find_mut(name))
+        path.iter().try_fold(&mut *self.root, |node, name| node.find_mut(name))
     }
 
     pub fn rect_at(&self, path: &[&str]) -> Option<Rect> {
@@ -271,7 +299,7 @@ impl Window {
         walk(&self.root, self.origin, path)
     }
 
-    pub fn autosize(&mut self, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
+    pub fn autosize(&mut self, styles: &TextStyles, fonts: u64, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
         fn walk(node: &mut Node, styles: &TextStyles, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {
             let old = (node.rect.w, node.rect.h);
             for i in 0..node.children.len() {
@@ -286,8 +314,13 @@ impl Window {
                 fit_text(node, sizing, styles, measure);
             }
         }
+        let before = self.root.print();
+        if self.settled == Some((before, fonts)) {
+            return;
+        }
         walk(&mut self.root, styles, measure);
         self.arrange();
+        self.settled = (self.root.print() == before).then_some((before, fonts));
     }
 
     pub fn scroll_at(&mut self, x: i32, y: i32, delta: i32) -> bool {
@@ -393,8 +426,10 @@ impl Window {
         let b = self.bounds();
         let x = b.x.min(desktop.0 - b.w).max(0);
         let y = b.y.min(desktop.1 - b.h).max(0);
-        self.root.rect.x += x - b.x;
-        self.root.rect.y += y - b.y;
+        if (x, y) != (b.x, b.y) {
+            self.root.rect.x += x - b.x;
+            self.root.rect.y += y - b.y;
+        }
     }
 
     pub fn contains(&self, x: i32, y: i32) -> bool {

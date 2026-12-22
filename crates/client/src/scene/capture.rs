@@ -107,6 +107,10 @@ impl RoomCapture {
         self.shot = None;
     }
 
+    pub fn is_aimed(&self) -> bool {
+        self.aimed.is_some() || self.slots.iter().any(|slot| slot.watch.is_some())
+    }
+
     pub fn recording(&mut self) -> Option<&mut Painted> {
         self.aimed.is_some().then_some(&mut self.painted)
     }

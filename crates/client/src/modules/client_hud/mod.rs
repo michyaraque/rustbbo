@@ -322,11 +322,9 @@ impl Module<Client> for Hud {
         let ui = &boot.content.ui;
         let Some(window) = self.chat_input.as_mut() else { return };
         self.help.tick(now_ms);
-        if let Some(help) = window.node_mut(HELP_BUTTON) {
-            help.visible = self.help.visible;
-        }
+        window.show(HELP_BUTTON, self.help.visible);
         let blocked = state.chat_block.remaining();
-        if let Some(text) = window.node_mut(BLOCK_TEXT) {
+        window.amend(&[BLOCK_TEXT], |text| {
             if self.block_template.is_empty() {
                 self.block_template = text.caption.clone();
             }
@@ -337,8 +335,8 @@ impl Module<Client> for Hud {
                     text.caption = caption;
                 }
             }
-        }
-        if let Some(input) = window.node_mut(INPUT) {
+        });
+        window.amend(&[INPUT], |input| {
             input.visible = blocked.is_none();
             if self.placeholder.is_empty() {
                 self.placeholder = input.caption.clone();
@@ -368,7 +366,7 @@ impl Module<Client> for Hud {
                     input.vars.insert(key.into(), value.into());
                 }
             }
-        }
+        });
         window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
         window.origin.1 -= self.reminder.lift(now_ms);
         let origin = window.origin;
@@ -381,7 +379,7 @@ impl Module<Client> for Hud {
         let set_icon = [(habbicons::SET_ICON, self.habbicons.set_icon())];
         crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&set_icon)
-            .paint(&window.root, origin);
+            .paint_tree(&window.root, origin);
         state.hud.chat_extra = window.rect_of(habbicons::BUTTON);
         state.hud.chat_top = Some(origin.1 + INPUT_TOP);
         state.hud.chat_reminder = window.rect_of(INPUT).filter(|_| self.reminder.is_nudging());

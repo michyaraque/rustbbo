@@ -110,7 +110,7 @@ impl QuestTracker {
     }
 
     fn root(&mut self) -> Option<&mut Node> {
-        self.window.as_mut().map(|w| &mut w.root)
+        self.window.as_mut().map(|w| &mut *w.root)
     }
 
     fn width(&self) -> i32 {

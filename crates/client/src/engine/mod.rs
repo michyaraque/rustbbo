@@ -79,7 +79,7 @@ impl Engine {
             input: String::new(),
             input_selection: Default::default(),
             stats: Default::default(),
-            hits: Vec::new(),
+            hits: Default::default(),
             selected: None,
             ui: Default::default(),
             me: None,
@@ -483,7 +483,8 @@ impl Engine {
         self.state.ui.restack(&mut self.frame.overlay.quads, &mut self.stacking);
         self.list.clear();
         self.state.capture.collect(&self.frame.painter);
-        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_factor());
+        let shown = (!self.state.capture.is_aimed()).then(|| self.state.screen.extent());
+        self.frame.painter.finish(&mut self.list, self.state.screen.center(), self.state.screen.room_factor(), shown);
         self.frame.painter.take_hits(&mut self.state.hits);
         self.list.append(&mut self.frame.overlay);
         self.state.text.upload(renderer);

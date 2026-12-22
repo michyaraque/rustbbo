@@ -9,8 +9,22 @@ struct Entry<H: Host> {
     manifest: Manifest,
     create: fn() -> Box<dyn Module<H>>,
     instance: Option<Box<dyn Module<H>>>,
-    spent: f32,
+    spent: Cost,
+    last: Cost,
     cost: f32,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Cost {
+    pub packets: f32,
+    pub update: f32,
+    pub draw: f32,
+}
+
+impl Cost {
+    pub fn total(self) -> f32 {
+        self.packets + self.update + self.draw
+    }
 }
 
 const COST_SMOOTHING: f32 = 0.1;
@@ -79,7 +93,7 @@ impl<H: Host> Modules<H> {
         let m = M::MANIFEST;
         assert!(!self.by_name.contains_key(m.name), "module {} registered twice", m.name);
         self.by_name.insert(m.name, self.entries.len());
-        self.entries.push(Entry { manifest: m, create: create::<H, M>, instance: None, spent: 0.0, cost: 0.0 });
+        self.entries.push(Entry { manifest: m, create: create::<H, M>, instance: None, spent: Cost::default(), last: Cost::default(), cost: 0.0 });
         self
     }
 
@@ -228,7 +242,7 @@ impl<H: Host> Modules<H> {
             if let Some(m) = entry.instance.as_mut() {
                 let start = Instant::now();
                 m.packet(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, name, &mut Reader::new(body));
-                entry.spent += start.elapsed().as_secs_f32() * 1000.0;
+                entry.spent.packets += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
         self.settle(state);
@@ -241,7 +255,7 @@ impl<H: Host> Modules<H> {
             if let Some(m) = entry.instance.as_mut() {
                 let start = Instant::now();
                 m.update(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, dt);
-                entry.spent += start.elapsed().as_secs_f32() * 1000.0;
+                entry.spent.update += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
         self.settle(state);
@@ -253,17 +267,21 @@ impl<H: Host> Modules<H> {
             if let Some(m) = entry.instance.as_mut().filter(|_| H::shows(state, &entry.manifest)) {
                 let start = Instant::now();
                 m.draw(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, out);
-                entry.spent += start.elapsed().as_secs_f32() * 1000.0;
+                entry.spent.draw += start.elapsed().as_secs_f32() * 1000.0;
             }
         }
         for entry in &mut self.entries {
-            entry.cost += (entry.spent - entry.cost) * COST_SMOOTHING;
-            entry.spent = 0.0;
+            entry.cost += (entry.spent.total() - entry.cost) * COST_SMOOTHING;
+            entry.last = std::mem::take(&mut entry.spent);
         }
     }
 
     pub fn costs(&self) -> impl Iterator<Item = (&'static str, f32)> + '_ {
         self.entries.iter().filter(|e| e.instance.is_some()).map(|e| (e.manifest.name, e.cost))
+    }
+
+    pub fn last_costs(&self) -> impl Iterator<Item = (&'static str, Cost)> + '_ {
+        self.entries.iter().filter(|e| e.instance.is_some()).map(|e| (e.manifest.name, e.last))
     }
 
     pub fn emit(&mut self, state: &mut H::State, event: H::Event) {

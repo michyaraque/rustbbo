@@ -53,7 +53,7 @@ impl ExitConfirm {
             state.exit = Some(Exit::Quit);
             return;
         };
-        self.window = Some(crate::windows::modal::window(dialog.root));
+        self.window = Some(crate::windows::modal::window(dialog.root.into_node()));
         self.screen = (0, 0);
     }
 }

@@ -13,7 +13,7 @@ use ui::edit::{Editor, FieldLayout, Key, Modifiers as EditModifiers, Outcome, Ru
 use crate::content::ClientContent;
 use crate::windows::editing::FieldId;
 use crate::engine::assets::AssetStore;
-use crate::engine::pick::{Hit, Target};
+use crate::engine::pick::{Hits, Target};
 use crate::engine::text::TextCache;
 use crate::modules::game_avatar::Units;
 use crate::modules::game_furni::FurniRegistry;
@@ -470,6 +470,10 @@ impl Screen {
         (self.width as i32, self.height as i32)
     }
 
+    pub fn extent(&self) -> [f32; 2] {
+        [self.width as f32, self.height as f32]
+    }
+
     pub fn center(&self) -> [f32; 2] {
         [((self.width / 2) as f32 + self.camera[0]).round(), ((self.height / 2) as f32 + self.camera[1]).round()]
     }
@@ -516,7 +520,7 @@ pub struct State {
     pub stats: Stats,
     pub options: crate::engine::options::Options,
     pub binding: Option<crate::engine::keybinds::Shortcut>,
-    pub hits: Vec<Hit>,
+    pub hits: Hits,
     pub selected: Option<Target>,
     pub ui: ui::window::Frame,
     pub me: Option<Me>,
@@ -1002,6 +1006,7 @@ pub struct Stats {
     pub gpu_memory: Option<u64>,
     pub adapter: String,
     pub phases: [f32; Phase::ALL.len()],
+    pub last_phases: [f32; Phase::ALL.len()],
     pub top_modules: [(&'static str, f32); TOP_MODULES],
 }
 
@@ -1038,6 +1043,7 @@ impl Phase {
 impl Stats {
     pub fn record(&mut self, phase: Phase, start: platform::clock::Instant) {
         let ms = start.elapsed().as_secs_f32() * 1000.0;
+        self.last_phases[phase as usize] = ms;
         let slot = &mut self.phases[phase as usize];
         *slot += (ms - *slot) * PHASE_SMOOTHING;
     }

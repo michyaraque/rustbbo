@@ -167,7 +167,7 @@ impl Handler {
         let ModeratorToolPreferences { x, y, width, height } = handler.sent;
         let window = &mut handler.window;
         if shelf.close(&handler.bundle_id) {
-            let root = &mut window.root;
+            let root = &mut *window.root;
             root.resize(limited(width, root.width_limits), limited(height, root.height_limits));
             move_to(window, (x, y));
             handler.fit_lists();

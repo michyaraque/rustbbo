@@ -1,8 +1,10 @@
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use ahash::AHashMap;
 use assets::gamedata::Variables;
 use framework::View;
+use markup::css::Sheet;
+use markup::html::Element;
 use markup::{Document, Templates, Theme};
 use ui::layout::{Layout, Node};
 use ui::skin::Descriptions;
@@ -41,10 +43,24 @@ pub fn measure(ui: &UiContent, cache: &mut TextCache, node: &Node, width: Option
     ((widest + pad).ceil(), (lines.max(1) as f32 * line).round())
 }
 
-fn theme_of(html: &str) -> Option<&'static str> {
-    let roots = markup::html::parse(html).ok()?;
+struct Sheets {
+    classes: Sheet,
+    themes: Vec<(&'static str, Sheet)>,
+}
+
+static SHEETS: LazyLock<Sheets> = LazyLock::new(|| {
+    let parsed = |css: &str| {
+        markup::css::parse(css).unwrap_or_else(|e| {
+            log::error!("shared styles: {e}");
+            Sheet::default()
+        })
+    };
+    Sheets { classes: parsed(CLASSES), themes: THEMES.iter().map(|&(name, css)| (name, parsed(css))).collect() }
+});
+
+fn theme_of(roots: &[Element]) -> Option<&'static Sheet> {
     let name = roots.iter().find(|r| !matches!(&*r.tag, "template" | "style")).and_then(|r| r.attr("theme")).unwrap_or(DEFAULT_THEME);
-    THEMES.iter().find(|(n, _)| *n == name).map(|(_, css)| *css)
+    SHEETS.themes.iter().find(|(theme, _)| *theme == name).map(|(_, sheet)| sheet)
 }
 
 pub fn components() -> Templates {
@@ -58,7 +74,7 @@ pub fn components() -> Templates {
 }
 
 pub fn document(view: &View, shared: &Templates, descriptions: &Descriptions, texts: impl Fn(&str) -> Option<String>) -> Result<Document, String> {
-    document_with(CLASSES, view, shared, descriptions, texts)
+    parse(&SHEETS.classes, view.html, shared, descriptions, texts).map_err(|e| format!("view {}: {e}", view.name))
 }
 
 pub fn document_with(
@@ -68,18 +84,20 @@ pub fn document_with(
     descriptions: &Descriptions,
     texts: impl Fn(&str) -> Option<String>,
 ) -> Result<Document, String> {
-    parse(classes, view.html, shared, descriptions, texts).map_err(|e| format!("view {}: {e}", view.name))
+    let classes = markup::css::parse(classes).map_err(|e| format!("classes: {e}"))?;
+    parse(&classes, view.html, shared, descriptions, texts).map_err(|e| format!("view {}: {e}", view.name))
 }
 
 fn parse(
-    classes: &str,
+    classes: &Sheet,
     html: &str,
     shared: &Templates,
     descriptions: &Descriptions,
     texts: impl Fn(&str) -> Option<String>,
 ) -> Result<Document, String> {
-    let theme = theme_of(html).ok_or("unknown theme")?;
-    Document::parse(html, theme, classes, shared, descriptions, texts).map_err(|e| e.to_string())
+    let roots = markup::html::parse(html).map_err(|e| e.to_string())?;
+    let theme = theme_of(&roots).ok_or("unknown theme")?;
+    Document::build(roots, theme, classes, shared, descriptions, texts).map_err(|e| e.to_string())
 }
 
 pub fn skinning(classes: &str, elements: &str, controls: &[View], skins: &[(&str, &str)]) -> Result<Skinning, String> {
@@ -116,7 +134,7 @@ mod tests {
 #[cfg(test)]
 pub fn fixture(html: &str) -> Node {
     let (descriptions, templates) = (Descriptions::default(), ui::expand::Templates::default());
-    let document = parse(CLASSES, html, &Templates::default(), &descriptions, |_| None).expect("fixture view");
+    let document = parse(&SHEETS.classes, html, &Templates::default(), &descriptions, |_| None).expect("fixture view");
     document.instantiate(Theme { descriptions: &descriptions, templates: &templates }, |_, _| (0.0, 0.0)).expect("fixture layout")
 }
 

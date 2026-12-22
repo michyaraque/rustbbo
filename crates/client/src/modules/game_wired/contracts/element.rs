@@ -279,7 +279,7 @@ impl ElementWindow {
         table.render(slot, 0.0, |n| crate::windows::text_width(ui, text, n));
         let mut fitted = ui::window::Window::new(std::mem::take(slot));
         crate::windows::autosize(&mut fitted, ui, text);
-        *slot = fitted.root;
+        *slot = fitted.root.into_node();
         if !enabled {
             crate::windows::disable_choices(slot, true);
         }

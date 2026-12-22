@@ -395,7 +395,7 @@ fn placed_wall_item(state: &State) -> Option<WallItemSize> {
 pub fn hit_at(state: &crate::host::State, x: f32, y: f32) -> Option<&crate::engine::pick::Hit> {
     let (px, py) = state.screen.unzoom(x, y);
     let masks = state.assets.masks.as_ref()?;
-    state.hits.iter().find(|h| masks.test(h, px, py) && state.clickable(h.target))
+    state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target))
 }
 
 pub fn picked_at(state: &crate::host::State, x: f32, y: f32) -> Option<Target> {
@@ -415,12 +415,13 @@ pub fn object_at(state: &State, x: f32, y: f32, click: bool) -> Option<Target> {
     let masks = state.assets.masks.as_ref()?;
     let op = operation(state.placing);
     let users_through = click && state.modifiers.none() && state.options.click_through_avatars && op == Operation::Idle && !state.is_playing_game();
-    state.hits.iter().filter(|h| masks.test(h, px, py)).map(|h| h.target).filter(|&t| state.clickable(t)).find(|&t| match t {
+    let reachable = |target| match target {
         Target::Unit(index) => {
             op == Operation::Idle && !(users_through && state.units.get(index).is_some_and(|u| u.info.kind == proto::messages::UnitKind::User))
         }
         _ => true,
-    })
+    };
+    state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target) && reachable(h.target)).map(|h| h.target)
 }
 
 pub fn active_surface(state: &State, id: i32, local: DVec2) -> Option<DVec3> {
@@ -449,7 +450,7 @@ fn pointer_wanted(state: &crate::host::State) -> bool {
     let (x, y) = state.ui.mouse;
     let (px, py) = state.screen.unzoom(x as f32, y as f32);
     let Some(masks) = state.assets.masks.as_ref() else { return false };
-    match state.hits.iter().find(|h| masks.test(h, px, py) && state.clickable(h.target)).map(|h| h.target) {
+    match state.hits.first(|h| masks.test(h, px, py) && state.clickable(h.target)).map(|h| h.target) {
         Some(Target::Unit(_)) => true,
         Some(Target::Furni(id)) => state.furni.floor.get(&id).is_some_and(|f| {
             let library = state.assets.peek(assets::gamedata::base_class(&f.class));

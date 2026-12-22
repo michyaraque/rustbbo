@@ -110,10 +110,10 @@ impl BottomBar {
     pub fn place(&mut self, width: i32, height: i32) {
         let border = self.border.root.rect;
         self.border.origin = (-BORDER_OVERHANG - border.x, height - (border.h - BORDER_SINK) - border.y);
-        self.border.root.resize(width + 2 * BORDER_OVERHANG, border.h);
+        self.border.resize(width + 2 * BORDER_OVERHANG, border.h);
         let bar_width = self.width();
         let bar = self.bar.root.rect;
-        self.bar.root.resize(bar_width, bar.h);
+        self.bar.resize(bar_width, bar.h);
         self.bar.origin = (-bar.x, height - bar.h - bar.y);
     }
 }

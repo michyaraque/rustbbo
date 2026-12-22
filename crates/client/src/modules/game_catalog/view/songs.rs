@@ -23,10 +23,11 @@ impl CatalogView {
     }
 
     pub fn place_song_description(&mut self) {
-        let Some(widget) = self.window.node_mut(SONG_WIDGET) else { return };
-        let Some(bottom) = widget.find(NAME).map(|name| name.rect.y + name.rect.h) else { return };
-        if let Some(description) = widget.find_mut(DESCRIPTION) {
-            description.rect.y = bottom;
-        }
+        self.window.amend(&[SONG_WIDGET], |widget| {
+            let Some(bottom) = widget.find(NAME).map(|name| name.rect.y + name.rect.h) else { return };
+            if let Some(description) = widget.find_mut(DESCRIPTION) {
+                description.rect.y = bottom;
+            }
+        });
     }
 }

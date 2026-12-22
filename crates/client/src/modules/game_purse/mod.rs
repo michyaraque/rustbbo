@@ -110,7 +110,7 @@ impl Purse {
         window.show(CONTENTS, !shown);
         window.show(CINEMATIC_SETTINGS, shown);
         let sized = if shown { CINEMATIC_SETTINGS } else { CONTENTS };
-        if let Some(height) = window.root.find(sized).map(|n| n.rect.h) {
+        if let Some(height) = window.root.find(sized).map(|n| n.rect.h).filter(|&height| height != window.root.rect.h) {
             window.root.rect.h = height;
         }
     }

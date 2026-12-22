@@ -179,6 +179,7 @@ pub struct TextCache {
     resolved: Vec<(u16, TexRect)>,
     next_slot: u16,
     epoch: u64,
+    rasterized: u64,
     caret_reset: f64,
     pub caret_visible: bool,
     pub white: TexRect,
@@ -197,6 +198,7 @@ impl Default for TextCache {
             resolved: Vec::new(),
             next_slot: 0,
             epoch: 0,
+            rasterized: 0,
             caret_reset: 0.0,
             caret_visible: true,
             white: TexRect::default(),
@@ -228,6 +230,14 @@ impl TextCache {
 
     pub fn epoch(&self) -> u64 {
         self.epoch
+    }
+
+    pub fn rasterized(&self) -> u64 {
+        self.rasterized
+    }
+
+    pub fn resident_bytes(&self) -> usize {
+        self.runs.used() + self.widths.used()
     }
 
     pub fn is_ready(&self, face: FontFace) -> bool {
@@ -301,6 +311,7 @@ impl TextCache {
         let slot = self.next_slot;
         self.next_slot = self.next_slot.wrapping_add(1);
         let pending = Pending { width: bitmap.width, height: bitmap.height, rgba, baseline: bitmap.baseline() as f32, text_width, slot };
+        self.rasterized += 1;
         self.pending.insert(key, pending);
         self.pending.get(&key)
     }

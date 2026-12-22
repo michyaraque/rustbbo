@@ -748,7 +748,7 @@ impl Module<Client> for Avatars {
             }
         };
         if let (Some(start), Some(b)) = (list_start, bounds) {
-            self.icon.finish(&mut frame.overlay, [0.0, 0.0], 1.0);
+            self.icon.finish(&mut frame.overlay, [0.0, 0.0], 1.0, None);
             let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
             let shift = [(mouse[0] - ((b.left + b.right) / 2) as f32).round(), (mouse[1] - ((b.top + b.bottom) / 2) as f32).round()];
             for q in &mut frame.overlay.quads[start..] {

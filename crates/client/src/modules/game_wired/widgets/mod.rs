@@ -224,7 +224,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         }
         let mut arranged = ui::window::Window::new(node);
         arranged.arrange();
-        let mut node = arranged.root;
+        let mut node = arranged.root.into_node();
         if dropdown.disabled {
             crate::windows::disable_choices(&mut node, true);
         }

@@ -202,7 +202,7 @@ impl DialogEditor {
         if let Some(inline) = &self.inline {
             self.overlay(&mut root, inline, style, ui, cache);
         }
-        root
+        root.into_node()
     }
 
     fn overlay(&self, root: &mut Node, inline: &Inline, style: &WiredStyle, ui: &UiContent, cache: &mut TextCache) {

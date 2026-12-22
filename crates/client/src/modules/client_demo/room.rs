@@ -104,6 +104,9 @@ enum Posture {
 #[derive(Clone)]
 pub struct DemoRoom {
     pub(super) map: FloorMap,
+    pub(super) model: String,
+    pub(super) crowd: super::crowd::DemoCrowd,
+    pub(super) quiet: bool,
     pub(super) furni: Vec<Furni>,
     pub(super) stock: Vec<super::stock::Stocked>,
     pub(super) worn_sets: Vec<i32>,
@@ -171,6 +174,9 @@ impl DemoRoom {
         let stock = super::stock::initial(furnidata);
         let mut room = Self {
             map: FloorMap::parse(MODEL, false, -1),
+            model: MODEL.into(),
+            crowd: Default::default(),
+            quiet: false,
             furni,
             label: FurnitureLabel {
                 furniture_id: LABEL_ID,
@@ -267,7 +273,7 @@ impl DemoRoom {
             }
         })?;
         out.send("FloorHeightMap", |w| {
-            w.bool(false).int(-1).str(MODEL).int(0).int(-1).int(-1).float(0.0);
+            w.bool(false).int(-1).str(&self.model).int(0).int(-1).int(-1).float(0.0);
         })?;
         if self.guest == super::furni_dialogs::Guest::Owner {
             out.send("YouAreOwner", |w| {
@@ -284,6 +290,10 @@ impl DemoRoom {
                 Self::object(w, i, f);
             }
         })?;
+        if self.quiet {
+            self.crowd.enter_alone(out, self.me)?;
+            return self.status(out, None);
+        }
         super::wired_variable_fx::enter(out, &self.wired.boxes)?;
         super::room_selectors::enter(out, &self.wired)?;
         self.wired.contracts.enter(out)?;
@@ -319,6 +329,7 @@ impl DemoRoom {
                 w.short(skill);
             }
         })?;
+        self.crowd.enter(out)?;
         super::pets::enter_room(out)?;
         let label = LabelEntry::Label(self.label.clone());
         out.send("FurnitureLabelsAndRegions", |w| {
@@ -461,6 +472,7 @@ impl DemoRoom {
     pub fn tick(&mut self, out: &mut impl Sink) -> Result<(), String> {
         self.rollers.tick(out, &mut self.furni)?;
         self.tick_showcase(out)?;
+        self.crowd.tick(out)?;
         let Some(next) = self.path.pop_front() else {
             if std::mem::take(&mut self.arriving) {
                 self.arrive();
@@ -577,22 +589,22 @@ const MARKUP_COMMAND: &str = ":markup";
 const NOTIFICATION_STYLE: i32 = 34;
 const MARKUP_SAMPLE: &str = "A [red][b]red token[/b][/red] is not ready yet.\rA [blue][b]blue token[/b][/blue] is waiting,\rand a [green]green one[/green] is done!";
 
-struct UnitSpec<'a> {
-    id: i32,
-    name: &'a str,
-    motto: &'a str,
-    figure: &'a str,
-    index: i32,
-    at: (i32, i32),
-    dir: i32,
-    kind: i32,
+pub(super) struct UnitSpec<'a> {
+    pub(super) id: i32,
+    pub(super) name: &'a str,
+    pub(super) motto: &'a str,
+    pub(super) figure: &'a str,
+    pub(super) index: i32,
+    pub(super) at: (i32, i32),
+    pub(super) dir: i32,
+    pub(super) kind: i32,
 }
 
-fn unit(w: &mut Writer, u: UnitSpec) {
+pub(super) fn unit(w: &mut Writer, u: UnitSpec) {
     w.int(u.id).str(u.name).str(u.motto).str(u.figure).int(u.index).int(u.at.0).int(u.at.1).str("0.0").int(u.dir).int(u.kind);
 }
 
-fn direction(dx: i32, dy: i32) -> i32 {
+pub(super) fn direction(dx: i32, dy: i32) -> i32 {
     match (dx.signum(), dy.signum()) {
         (0, -1) => 0,
         (1, -1) => 1,

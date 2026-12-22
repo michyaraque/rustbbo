@@ -82,7 +82,7 @@ fn landing_view(ctx: &mut Ctx) -> Option<LandingView> {
     let layout = config.layout.and_then(|layout| {
         let mut window = ctx.state.views.window(layout, ui, &boot.gamedata.texts, &mut ctx.state.text, &[])?;
         autosize(&mut window, ui, &mut ctx.state.text);
-        Some(window.root)
+        Some(window.root.into_node())
     });
     Some(LandingView::new(layout.unwrap_or_else(|| ui.hotel_view.root.clone()), config, variables))
 }

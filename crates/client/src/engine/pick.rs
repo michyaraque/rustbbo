@@ -92,9 +92,55 @@ impl HitMasks {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct Hits(Vec<(f64, Hit)>);
+
+impl Hits {
+    pub fn clear(&mut self) {
+        self.0.clear();
+    }
+
+    pub fn push(&mut self, sort: f64, hit: Hit) {
+        self.0.push((sort, hit));
+    }
+
+    pub fn first(&self, wanted: impl Fn(&Hit) -> bool) -> Option<&Hit> {
+        let mut nearest: Option<&(f64, Hit)> = None;
+        for entry in &self.0 {
+            if nearest.is_none_or(|(sort, _)| entry.0.total_cmp(sort).is_lt()) && wanted(&entry.1) {
+                nearest = Some(entry);
+            }
+        }
+        nearest.map(|(_, hit)| hit)
+    }
+
+    pub fn from_nearest(&self, wanted: impl Fn(&Hit) -> bool) -> Vec<&Hit> {
+        let mut found: Vec<&(f64, Hit)> = self.0.iter().filter(|(_, hit)| wanted(hit)).collect();
+        found.sort_by(|a, b| a.0.total_cmp(&b.0));
+        found.into_iter().map(|(_, hit)| hit).collect()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hits_are_found_from_the_nearest_and_ties_keep_their_push_order() {
+        let mut hits = Hits::default();
+        for (sort, id) in [(3.0, 1), (1.0, 2), (1.0, 3), (2.0, 4)] {
+            let tex = TexRect::default();
+            let hit = Hit { target: Target::Furni(id), x: 0.0, y: 0.0, size: [0.0; 2], tex, mirrored: false, tag: room::furni::SpriteTag::Plain };
+            hits.push(sort, hit);
+        }
+        let ids = |found: Vec<&Hit>| found.into_iter().map(|hit| hit.target).collect::<Vec<_>>();
+        assert_eq!(ids(hits.from_nearest(|_| true)), [2, 3, 4, 1].map(Target::Furni));
+        assert_eq!(hits.first(|_| true).map(|hit| hit.target), Some(Target::Furni(2)));
+        assert_eq!(hits.first(|hit| hit.target != Target::Furni(2)).map(|hit| hit.target), Some(Target::Furni(3)));
+        assert!(hits.first(|_| false).is_none());
+        hits.clear();
+        assert!(hits.first(|_| true).is_none());
+    }
 
     #[test]
     fn wide_images_are_marked_across_words_without_touching_their_neighbours() {

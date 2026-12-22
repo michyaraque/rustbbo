@@ -1,6 +1,6 @@
 use bytemuck::{Pod, Zeroable};
 
-use crate::quad::{GREYSCALE, Quad};
+use crate::quad::{ADDITIVE, GREYSCALE, Quad};
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -20,7 +20,7 @@ pub(crate) struct Instance {
 }
 
 #[repr(C)]
-#[derive(Clone, Copy, Pod, Zeroable)]
+#[derive(Debug, Clone, Copy, PartialEq, Pod, Zeroable)]
 pub(crate) struct Globals {
     pub(crate) scale: [f32; 2],
     pub(crate) offset: [f32; 2],
@@ -43,5 +43,10 @@ impl Instance {
             layer: q.tex.page as u32,
             opacity: q.opacity,
         }
+    }
+
+    pub(crate) fn additive(mut self) -> Self {
+        self.add[3] |= ADDITIVE;
+        self
     }
 }

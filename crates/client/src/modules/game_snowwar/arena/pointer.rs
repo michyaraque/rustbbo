@@ -43,10 +43,8 @@ fn human_at(state: &State, x: f32, y: f32) -> Option<i32> {
     let nearest = targeted.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, id)| id);
     nearest.or_else(|| {
         let masks = state.assets.masks.as_ref()?;
-        state.hits.iter().find_map(|hit| match hit.target {
-            Target::Unit(id) if masks.test(hit, px, py) => Some(id),
-            _ => None,
-        })
+        let hit = state.hits.first(|hit| matches!(hit.target, Target::Unit(_)) && masks.test(hit, px, py))?;
+        if let Target::Unit(id) = hit.target { Some(id) } else { None }
     })
 }
 

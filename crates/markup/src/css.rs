@@ -19,10 +19,8 @@ pub struct Compound {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Rule {
-    pub base: bool,
     pub selector: Vec<Compound>,
     pub specificity: (u16, u16, u16),
-    pub order: usize,
     pub declarations: Vec<Declaration>,
 }
 
@@ -102,8 +100,7 @@ pub fn parse(source: &str) -> Result<Sheet, Error> {
             let ids = parts.iter().map(|c| c.ids.len()).sum::<usize>();
             let classes = parts.iter().map(|c| c.classes.len() + c.attributes.len() + usize::from(c.state.is_some())).sum::<usize>();
             let tags = parts.iter().filter(|c| c.tag.is_some()).count();
-            let order = sheet.rules.len();
-            sheet.rules.push(Rule { base: false, selector: parts, specificity: (ids as u16, classes as u16, tags as u16), order, declarations: decls.clone() });
+            sheet.rules.push(Rule { selector: parts, specificity: (ids as u16, classes as u16, tags as u16), declarations: decls.clone() });
         }
         rest = &rest[close + 1..];
     }
@@ -113,14 +110,28 @@ pub fn parse(source: &str) -> Result<Sheet, Error> {
     Ok(sheet)
 }
 
-impl Sheet {
-    pub fn layered(base: Sheet, author: Sheet) -> Sheet {
-        let rules = base.rules.into_iter().map(|r| Rule { base: true, ..r }).chain(author.rules);
-        Sheet { rules: rules.enumerate().map(|(order, r)| Rule { order, ..r }).collect() }
+#[derive(Debug, Clone, Copy)]
+pub struct Cascade<'a> {
+    pub base: &'a Sheet,
+    pub author: [&'a Sheet; 2],
+}
+
+impl<'a> Cascade<'a> {
+    fn author_rules(self) -> impl Iterator<Item = &'a Rule> {
+        self.author.into_iter().flat_map(|sheet| &sheet.rules)
     }
 
-    pub fn variables(&self) -> impl Iterator<Item = &Declaration> {
-        self.rules.iter().filter(|r| r.selector.iter().any(|c| c.root)).flat_map(|r| &r.declarations)
+    pub fn matching(self, element: &Element, ancestors: &[&Element]) -> Vec<&'a Rule> {
+        let mut base: Vec<&Rule> = self.base.rules.iter().filter(|r| r.matches(element, ancestors)).collect();
+        let mut author: Vec<&Rule> = self.author_rules().filter(|r| r.matches(element, ancestors)).collect();
+        base.sort_by_key(|r| r.specificity);
+        author.sort_by_key(|r| r.specificity);
+        base.append(&mut author);
+        base
+    }
+
+    pub fn variables(self) -> impl Iterator<Item = &'a Declaration> {
+        self.base.rules.iter().chain(self.author_rules()).filter(|r| r.selector.iter().any(|c| c.root)).flat_map(|r| &r.declarations)
     }
 }
 
@@ -199,7 +210,9 @@ mod tests {
     #[test]
     fn root_variables_substitute_and_never_match_elements() {
         let sheet = parse(":root { --button: 101; --gap: 4px } ui-button { --skin-style: var(--button) }").unwrap();
-        let vars: Vec<(&str, &str)> = sheet.variables().map(|d| (&*d.property, &*d.value)).collect();
+        let none = Sheet::default();
+        let cascade = Cascade { base: &none, author: [&none, &sheet] };
+        let vars: Vec<(&str, &str)> = cascade.variables().map(|d| (&*d.property, &*d.value)).collect();
         assert_eq!(vars, [("--button", "101"), ("--gap", "4px")]);
         assert_eq!(substitute("var(--gap) var(--button)", &vars).unwrap(), "4px 101");
         assert!(substitute("var(--missing)", &vars).is_err());

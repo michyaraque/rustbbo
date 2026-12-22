@@ -18,6 +18,14 @@ where
 
 pub async fn breathe() {}
 
+pub async fn both<A: Send, B>(first: impl AsyncFnOnce() -> A + Send, second: impl AsyncFnOnce() -> B) -> (A, B) {
+    std::thread::scope(|scope| {
+        let first = scope.spawn(move || block_on(first()));
+        let second = block_on(second());
+        (first.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)), second)
+    })
+}
+
 pub async fn gather<T, R>(items: &[T], workers: usize, work: impl AsyncFn(&T) -> R + Sync) -> Vec<R>
 where
     T: Sync,
@@ -37,6 +45,22 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn both_jobs_run_at_the_same_time() {
+        let (ask, asked) = std::sync::mpsc::channel();
+        let (answer, answered) = std::sync::mpsc::channel();
+        let first = async move || {
+            ask.send(1).expect("the second job listens");
+            answered.recv().expect("the second job answers")
+        };
+        let second = async move || {
+            let value = asked.recv().expect("the first job asks");
+            answer.send(value + 1).expect("the first job listens");
+            value
+        };
+        assert_eq!(block_on(both(first, second)), (2, 1));
+    }
 
     #[test]
     fn gathered_results_keep_the_order_of_their_items() {

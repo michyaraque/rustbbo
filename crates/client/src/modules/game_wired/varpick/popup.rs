@@ -254,7 +254,7 @@ impl VariablePicker {
         let mut root = Node { children, ..Node::default() };
         let mut window = self.popup.take().unwrap_or_else(|| Window::new(Node::default()).in_context(Context::Popups));
         let origin = window.origin;
-        window.root = std::mem::take(&mut root);
+        window.root = std::mem::take(&mut root).into();
         window.arrange();
         let (w, h) = window.root.children.iter().fold((0, 0), |(w, h), c| (w.max(c.rect.x + c.rect.w), h.max(c.rect.y + c.rect.h)));
         window.root.rect = Rect::new(0, 0, w, h);

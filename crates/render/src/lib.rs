@@ -13,6 +13,7 @@ mod quad;
 mod retained;
 mod scene;
 mod setup;
+mod upload;
 mod zoom_proxy;
 
 use atlas::Atlas;
@@ -31,6 +32,7 @@ pub use quad::{Blend, Clip, DrawList, FilterId, Quad, ZoomProxy, intern};
 pub use retained::Retained;
 use scene::ScenePass;
 pub use scene::{Darkness, Scene, SceneFilter, Spotlight};
+use upload::Instances;
 
 pub struct Renderer {
     pub device: wgpu::Device,
@@ -38,15 +40,14 @@ pub struct Renderer {
     pub atlas: Atlas,
     pub format: wgpu::TextureFormat,
     normal: wgpu::RenderPipeline,
-    add: wgpu::RenderPipeline,
     darken: wgpu::RenderPipeline,
     multiply: wgpu::RenderPipeline,
     globals: wgpu::Buffer,
     filters: wgpu::Buffer,
     filter_table: FilterTable,
     globals_bg: wgpu::BindGroup,
-    instances: wgpu::Buffer,
-    instance_capacity: u64,
+    instances: Instances,
+    written_globals: Option<Globals>,
     staging: Vec<Instance>,
     batches: Vec<Batch>,
     shown_staging: Vec<Instance>,

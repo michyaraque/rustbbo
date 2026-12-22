@@ -105,7 +105,7 @@ impl Inventory {
         let mut window = Window::new(root);
         crate::windows::autosize(&mut window, &boot.content.ui, &mut state.text);
         fit_message(&mut window.root);
-        self.holiday.confirmation = Some(Confirmation { window: modal::window(window.root), pet_id: pet.id, screen: (0, 0) });
+        self.holiday.confirmation = Some(Confirmation { window: modal::window(window.root.into_node()), pet_id: pet.id, screen: (0, 0) });
     }
 
     pub(super) fn holiday_click(&mut self, ctx: &mut Ctx, x: i32, y: i32) -> bool {

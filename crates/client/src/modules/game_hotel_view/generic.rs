@@ -140,7 +140,7 @@ impl GenericWidget {
             .ok()?;
         let mut window = Window::new(root);
         window.arrange();
-        let mut node = window.root;
+        let mut node = window.root.into_node();
         accommodate(&mut node);
         let placard = Placard::configure(kit, &mut node, slot, code);
         colorize(&mut node, &kit.config.common);
@@ -150,7 +150,7 @@ impl GenericWidget {
     fn rearrange(&mut self) {
         let mut window = Window::new(std::mem::take(&mut self.node));
         window.arrange();
-        self.node = window.root;
+        self.node = window.root.into_node();
         accommodate(&mut self.node);
     }
 

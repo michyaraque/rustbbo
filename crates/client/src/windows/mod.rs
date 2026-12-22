@@ -32,6 +32,7 @@ use ui::layout::Node;
 use ui::paint::{Align, Command, Painter, Skins, TextSpec};
 use ui::skin::{Rect, Skin};
 use ui::style::Effect;
+use ui::window::{Print, Tree};
 
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
@@ -332,7 +333,7 @@ pub fn drop_list(
             ui::expand::expand(&mut item, &ui.theme.descriptions, &ui.templates);
             let mut window = ui::window::Window::new(item);
             autosize(&mut window, ui, text);
-            window.root
+            window.root.into_node()
         })
         .collect();
     let mut view = Node {
@@ -379,7 +380,9 @@ pub fn text_width(ui: &UiContent, cache: &mut TextCache, node: &Node) -> i32 {
 }
 
 pub fn autosize(window: &mut ui::window::Window, ui: &UiContent, text: &mut TextCache) {
-    window.autosize(&ui.theme.text, &mut |caption, spec, wrap| {
+    let mut fonts = AHasher::default();
+    (ui as *const UiContent as usize, text.epoch()).hash(&mut fonts);
+    window.autosize(&ui.theme.text, fonts.finish(), &mut |caption, spec, wrap| {
         let style = style(spec, 0);
         let line = text.line_height(style);
         match wrap {
@@ -423,7 +426,7 @@ impl<'a> WindowPainter<'a> {
         if window.visible {
             let start = self.out.quads.len();
             self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
-            self.retained(Slot::Window(window.id()), &window.root, window.origin);
+            self.retained(Slot::Window(window.id()), &window.root, window.root.print(), window.origin);
             let now = frame.time;
             if self.holes.reveal(self.out, &mut frame.placeholder, now) {
                 self.out.retained.forget(Slot::Window(window.id()).id());
@@ -447,7 +450,7 @@ impl<'a> WindowPainter<'a> {
         });
         ui::tooltip::place(tip, frame.mouse, frame.desktop);
         let start = self.out.quads.len();
-        self.retained(Slot::Window(tip.id()), &tip.root, tip.origin);
+        self.retained(Slot::Window(tip.id()), &tip.root, tip.root.print(), tip.origin);
         let (id, quads) = (tip.id(), start..self.out.quads.len());
         let tip = frame.tips.window.take();
         if let Some(tip) = &tip {
@@ -461,7 +464,7 @@ impl<'a> WindowPainter<'a> {
         if window.visible {
             let start = self.out.quads.len();
             self.holes.enabled = self.placeholders && frame.placeholder.pulse.is_some();
-            self.retained(Slot::Window(window.id()), &window.root, window.origin);
+            self.retained(Slot::Window(window.id()), &window.root, window.root.print(), window.origin);
             let now = frame.time;
             if self.holes.reveal(self.out, &mut frame.placeholder, now) {
                 self.out.retained.forget(Slot::Window(window.id()).id());
@@ -470,30 +473,37 @@ impl<'a> WindowPainter<'a> {
         }
     }
 
-    pub fn paint(&mut self, root: &Node, origin: (i32, i32)) {
-        self.retained(Slot::Node(root as *const Node as usize), root, origin);
+    pub fn paint_tree(&mut self, root: &Tree, origin: (i32, i32)) {
+        self.retained(Slot::Node(&**root as *const Node as usize), root, root.print(), origin);
     }
 
-    fn key(&self, slot: u64, root: &Node, origin: (i32, i32)) -> u64 {
+    pub fn paint(&mut self, root: &Node, origin: (i32, i32)) {
+        let mut print = AHasher::default();
+        root.fingerprint(&mut print);
+        let print = Print { content: print.finish(), caret: root.shows_caret() };
+        self.retained(Slot::Node(root as *const Node as usize), root, print, origin);
+    }
+
+    fn key(&self, slot: u64, print: Print, origin: (i32, i32)) -> u64 {
         let mut h = AHasher::default();
         (slot, origin, self.ui as *const UiContent as usize, self.text.white, self.text.epoch(), self.assets.epoch()).hash(&mut h);
-        root.fingerprint(&mut h);
+        print.content.hash(&mut h);
         for (name, quads) in self.bitmaps {
             (name, quads.len()).hash(&mut h);
             for q in *quads {
                 q.fingerprint(&mut h);
             }
         }
-        if shows_caret(root) {
+        if print.caret {
             self.text.caret_visible.hash(&mut h);
             self.text.field.fingerprint(&mut h);
         }
         h.finish()
     }
 
-    fn retained(&mut self, slot: Slot, root: &Node, origin: (i32, i32)) {
+    fn retained(&mut self, slot: Slot, root: &Node, print: Print, origin: (i32, i32)) {
         let slot = slot.id();
-        let key = self.key(slot, root, origin);
+        let key = self.key(slot, print, origin);
         if self.out.retained.replay(slot, key, &mut self.out.quads) {
             return;
         }
@@ -619,12 +629,6 @@ impl Slot {
         self.hash(&mut h);
         h.finish()
     }
-}
-
-const TEXT_KINDS: [&str; 7] = ["text", "input", "password", "label", "formatted_text", "html", "link"];
-
-fn shows_caret(node: &Node) -> bool {
-    node.visible && ((TEXT_KINDS.contains(&&*node.kind) && node.var("caret") == Some("true")) || node.children.iter().any(shows_caret))
 }
 
 fn settled(q: &Quad) -> bool {
@@ -757,12 +761,12 @@ mod tests {
         let mut input = Node { kind: "input".into(), ..Node::default() };
         input.vars.insert("caret".into(), "true".into());
         let mut root = Node { children: vec![input], ..Node::default() };
-        assert!(shows_caret(&root));
+        assert!(root.shows_caret());
         root.children[0].visible = false;
-        assert!(!shows_caret(&root));
+        assert!(!root.shows_caret());
         root.children[0].visible = true;
         root.children[0].kind = "container".into();
-        assert!(!shows_caret(&root));
+        assert!(!root.shows_caret());
     }
 
     #[test]

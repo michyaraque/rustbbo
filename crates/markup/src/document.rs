@@ -3,7 +3,7 @@ use ui::param::{self, DRAG_TARGET, INPUT_PROCESSOR};
 use ui::skin::{Descriptions, State};
 
 use crate::components::{self, Templates};
-use crate::css::{self, Sheet};
+use crate::css::{self, Cascade, Sheet};
 use crate::html::{self, Element};
 use crate::style::{Computed, TextAlign};
 use crate::{Error, tags};
@@ -34,11 +34,9 @@ fn localize(text: &str, lookup: &impl Fn(&str) -> Option<String>) -> String {
     }
 }
 
-fn computed(element: &Element, ancestors: &[&Element], sheet: &Sheet, variables: &[(&str, &str)]) -> Result<Computed, Error> {
-    let mut matched: Vec<&css::Rule> = sheet.rules.iter().filter(|r| r.matches(element, ancestors)).collect();
-    matched.sort_by_key(|r| (!r.base, r.specificity, r.order));
+fn computed(element: &Element, ancestors: &[&Element], cascade: Cascade, variables: &[(&str, &str)]) -> Result<Computed, Error> {
     let mut style = Computed::default();
-    for rule in matched {
+    for rule in cascade.matching(element, ancestors) {
         if rule.state().is_some() {
             return Err(Error::Css("state selectors are drawn by the skin and take no declarations".into()));
         }
@@ -159,19 +157,19 @@ fn node(element: &Element, kind: String, style: &Computed, lookup: &impl Fn(&str
 fn item<'a>(
     element: &'a Element,
     ancestors: &mut Vec<&'a Element>,
-    sheet: &Sheet,
+    cascade: Cascade,
     variables: &[(&str, &str)],
     descriptions: &Descriptions,
     lookup: &impl Fn(&str) -> Option<String>,
 ) -> Result<Item, Error> {
-    let style = computed(element, ancestors, sheet, variables)?;
+    let style = computed(element, ancestors, cascade, variables)?;
     let kind = tags::kind(element, descriptions)?;
     let node = node(element, kind, &style, lookup)?;
     ancestors.push(element);
     let children = element
         .elements()
         .filter(|e| &*e.tag != OPTION)
-        .map(|e| item(e, ancestors, sheet, variables, descriptions, lookup))
+        .map(|e| item(e, ancestors, cascade, variables, descriptions, lookup))
         .collect::<Result<Vec<_>, _>>();
     ancestors.pop();
     Ok(Item { node, style, children: children? })
@@ -195,12 +193,23 @@ impl Document {
         descriptions: &Descriptions,
         lookup: impl Fn(&str) -> Option<String>,
     ) -> Result<Self, Error> {
-        let (styles, roots): (Vec<_>, Vec<_>) = html::parse(html)?.into_iter().partition(|r| &*r.tag == STYLE);
+        Self::build(html::parse(html)?, &css::parse(base)?, &css::parse(css)?, shared, descriptions, lookup)
+    }
+
+    pub fn build(
+        roots: Vec<Element>,
+        base: &Sheet,
+        shared_rules: &Sheet,
+        shared: &Templates,
+        descriptions: &Descriptions,
+        lookup: impl Fn(&str) -> Option<String>,
+    ) -> Result<Self, Error> {
+        let (styles, roots): (Vec<_>, Vec<_>) = roots.into_iter().partition(|r| &*r.tag == STYLE);
         let root = components::resolve(roots, shared)?;
-        let own: Vec<String> = styles.iter().map(|s| s.text()).collect();
-        let sheet = Sheet::layered(css::parse(base)?, css::parse(&format!("{css}\n{}", own.join("\n")))?);
-        let variables: Vec<(&str, &str)> = sheet.variables().map(|d| (&*d.property, &*d.value)).collect();
-        Ok(Self { root: item(&root, &mut Vec::new(), &sheet, &variables, descriptions, &lookup)? })
+        let own = styles.iter().map(|s| s.text()).collect::<Vec<_>>().join("\n");
+        let cascade = Cascade { base, author: [shared_rules, &css::parse(&own)?] };
+        let variables: Vec<(&str, &str)> = cascade.variables().map(|d| (&*d.property, &*d.value)).collect();
+        Ok(Self { root: item(&root, &mut Vec::new(), cascade, &variables, descriptions, &lookup)? })
     }
 
     pub fn set_caption(&mut self, name: &str, caption: String) -> bool {

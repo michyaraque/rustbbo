@@ -52,6 +52,7 @@ pub struct RoomTools {
     zoom_caption: String,
     zoom: i32,
     captioned: Option<i32>,
+    laid_out: Option<(ui::window::Print, bool, i32)>,
     collapsed: bool,
     visits: RoomVisits,
     buttons: HistoryButtons,
@@ -99,6 +100,10 @@ impl RoomTools {
     fn layout(&mut self, height: i32) {
         let collapsed = self.collapsed;
         let Some(window) = self.window.as_mut() else { return };
+        let before = (window.root.print(), collapsed, height);
+        if self.laid_out == Some(before) {
+            return;
+        }
         window.show("window_bg", !collapsed);
         window.show("side_bar_collapse", !collapsed);
         window.show("side_bar_expand", collapsed);
@@ -120,6 +125,7 @@ impl RoomTools {
         }
         window.root.rect.h = content;
         window.origin = (LEFT - window.root.rect.x, height - FROM_BOTTOM - content - window.root.rect.y);
+        self.laid_out = (window.root.print() == before.0).then_some(before);
     }
 
     fn update_history_buttons(&mut self, ctx: &Ctx) {
@@ -407,7 +413,7 @@ impl Module<Client> for RoomTools {
         }
         let toolbar_top = window.origin.1 + window.root.rect.y;
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay);
-        painter.paint(&window.root, window.origin);
+        painter.paint_tree(&window.root, window.origin);
         state.spotlight.offer(Source::RoomTools, window);
         if let Some(info) = self.info.as_mut().filter(|info| info.window.visible) {
             painter.window(&mut info.window, &mut state.ui);

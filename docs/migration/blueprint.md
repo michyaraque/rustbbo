@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1961 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 293 935 |
-| largest file | | 1322 lines; 19 files over the 600 hard limit, see phase E |
+| files | 6411 | 1969 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 295 113 |
+| largest file | | 1322 lines; 20 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 576 | 636 | 90.6 |
 | protocol (overall) | 1176 | 1289 | 91.2 |
 | interfaces (window layouts the reference uses, ported as views) | 558 | 646 | 86.4 |
-| roadmap items checked (only what has been planned so far) | 240 | 257 | 93.4 |
+| roadmap items checked (only what has been planned so far) | 242 | 261 | 92.7 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -260,7 +260,11 @@ Phase F, reported on the live hotel (2026-12-17)
 - [ ] temporary performance overlay (client_stats: fps, frame and gpu ms, vram, ram, cpu, quads, adapter): remove when no longer needed
 - [x] performance: one texture array atlas (batches break only on blend, not on page), fully clipped window nodes emit nothing, text caches keyed by hash so hits allocate nothing (live inventory went from 2 800 draws and 64 ms frames)
 - [x] performance: inventory spent 62 ms per frame looking up every thumb by name in the whole window tree (O(n²)); visible thumbs now come from one tree pass and pet and bot images are cached
-- [ ] performance: atlas occupancy and VRAM (84 pages at 14 % use on the live hotel before the guillotine allocator); verify with the overlay
+- [x] performance: atlas occupancy measured with the bench (4 to 5 pages, 42 to 52 % used in the demo room; not measured on a real hotel)
+- [x] performance pass of 2026-12-22: headless bench (`bench` bin of client, `docs/migration/benchmarks.md`), window trees fingerprinted and sized only after a change, sprites off screen left out, partial quad uploads, additive sprites batched with the normal ones, parallel loading
+- [ ] performance: compose the avatars of a crowded room across frames or from a cache of poses (about 1 ms per server tick with 100)
+- [ ] performance: draw the variable effects on the GPU instead of uploading a new image per frame
+- [ ] performance: repeat the benchmarks on an idle machine (the frame p99 rose in the catalog and wired scenes with other builds running)
 - [x] performance: retained window painting (render::retained, Node and Quad fingerprints, text and asset epochs), present only changed frames and pace idle frames by the display refresh, allocation-free hover and tool tips; draw phase ~965 → ~105 allocations per frame in the demo. Left: plane layer asset clones (room::materials), group badge re-requests, faces recomposed every frame in friend list, groups and infostand
 - [x] text fields: TextField editing model (caret, selection, word and line jumps, Ctrl/Cmd+A/C/X/V, full clipboard paste, max_chars, restrict, multiline, click, drag, double and triple click, selection 0x0A84FF at 0.35, horizontal and vertical scroll to the caret as ensureCaretVisible) in ui::edit and client::windows::editing, per-field selection and scroll kept while the text is unchanged (bounded to 16 fields), Tab and Shift+Tab to the next field selecting its text (moveFocusToNextTextField) inside the gift dialog, group members and help form, the chat input paste guard (allowPaste); no Tab across windows of different modules
 - [x] window stacking: chronological activation in one block per context (WindowController.activate, ActivatorController), previews drawn inside their window, drag icons and motion on top, toolbar toggles raise hidden windows (WindowToggle)
@@ -399,4 +403,4 @@ Phase F, reported on the live hotel (2026-12-17)
 - Golden parity tests under `tests/golden/`: inputs fed to the original JS in Node and to Rust, outputs compared exactly
   (integers) or within 1e-9 (floats).
 - Visual checks with `--demo --snapshot`.
-- Benchmarks: frame time and resident memory of the windowed demo, recorded in `docs/migration/benchmarks.md`.
+- Benchmarks: time per module, uploads, draw calls and memory of 12 demo scenes with the `bench` bin, recorded in `docs/migration/benchmarks.md`.

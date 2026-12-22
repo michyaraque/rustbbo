@@ -127,7 +127,7 @@ impl<'a> Kit<'a> {
     pub fn autosize(&mut self, node: Node) -> Node {
         let mut window = Window::new(node);
         crate::windows::autosize(&mut window, self.ui, self.text);
-        window.root
+        window.root.into_node()
     }
 }
 

@@ -5,8 +5,7 @@ use crate::quad::Blend;
 impl Renderer {
     fn pipeline(&self, blend: Blend) -> &wgpu::RenderPipeline {
         match blend {
-            Blend::Normal => &self.normal,
-            Blend::Add => &self.add,
+            Blend::Normal | Blend::Add => &self.normal,
             Blend::Darken => &self.darken,
             Blend::Multiply => &self.multiply,
         }
@@ -15,6 +14,7 @@ impl Renderer {
     pub fn draw(&mut self, target: &wgpu::TextureView) {
         let composite_at = self.composite_at;
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("frame") });
+        self.instances.write(&mut encoder, &self.staging);
         if let (Some(_), Some(view)) = (composite_at, self.proxy.view()) {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("zoom proxy scene"),
@@ -32,7 +32,7 @@ impl Renderer {
             if !self.proxy_batches.is_empty() {
                 pass.set_bind_group(0, &self.proxy.globals_bg, &[]);
                 pass.set_bind_group(1, self.atlas.bind_group(), &[]);
-                pass.set_vertex_buffer(0, self.instances.slice(..));
+                pass.set_vertex_buffer(0, self.instances.buffer().slice(..));
                 for b in &self.proxy_batches {
                     pass.set_pipeline(self.pipeline(b.blend));
                     pass.draw(0..6, b.range.clone());
@@ -73,6 +73,7 @@ impl Renderer {
             timer.resolve(&mut encoder);
         }
         self.queue.submit([encoder.finish()]);
+        self.instances.recall();
         if let Some(timer) = &mut self.timer {
             timer.after_submit(&self.device, timed);
         }
@@ -113,7 +114,7 @@ impl Renderer {
     fn bind_quads(&self, pass: &mut wgpu::RenderPass) {
         pass.set_bind_group(0, &self.globals_bg, &[]);
         pass.set_bind_group(1, self.atlas.bind_group(), &[]);
-        pass.set_vertex_buffer(0, self.instances.slice(..));
+        pass.set_vertex_buffer(0, self.instances.buffer().slice(..));
     }
 
     fn draw_room(&self, pass: &mut wgpu::RenderPass, end: usize) {

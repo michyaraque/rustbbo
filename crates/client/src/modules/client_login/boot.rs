@@ -8,6 +8,7 @@ use platform::task;
 use proto::protocol::Protocol;
 
 use super::hotel::{environment, origin};
+use crate::content::laps::Laps;
 use crate::content::{Bundle, ClientContent, load_fonts};
 use crate::engine::text::FontFace;
 use crate::views::Library;
@@ -54,12 +55,28 @@ async fn boot(
     hotel: &str,
     overrides: &[String],
     views: &Library,
-    report: impl Fn(Progress),
+    report: impl Fn(Progress) + Sync,
 ) -> Result<Booted, String> {
+    let mut laps = Laps::start();
     report(Progress::Step(STEPS[0]));
-    report(Progress::Fonts(load_fonts(http, client_assets).await?));
-    report(Progress::Step(STEPS[1]));
+    let fonts = async || {
+        let fonts = load_fonts(http, client_assets).await?;
+        report(Progress::Fonts(fonts));
+        report(Progress::Step(STEPS[1]));
+        Ok::<(), String>(())
+    };
+    let (fonts, gamedata) = task::both(fonts, async || load_gamedata(http, copy, client_assets, hotel, overrides).await).await;
+    fonts?;
+    let gamedata = gamedata?;
+    laps.lap("fonts and gamedata");
     let protocol = Protocol::built_in();
+    report(Progress::Step(STEPS[2]));
+    let content = ClientContent::load(http, client_assets, &gamedata, views).await?;
+    log::info!("protocol {} and gamedata ready", protocol.hello.release);
+    Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
+}
+
+async fn load_gamedata(http: &Http, copy: &str, client_assets: &str, hotel: &str, overrides: &[String]) -> Result<Gamedata, String> {
     let site = if copy.is_empty() { origin(hotel) } else { copy.trim_end_matches('/').replace(HOTEL, hotel) };
     let mut gamedata = Gamedata::load(http, &site).await.map_err(|e| e.to_string())?;
     gamedata.variables.set(URL_PREFIX, &origin(hotel));
@@ -68,10 +85,7 @@ async fn boot(
         gamedata.furnidata.clear_descriptions();
     }
     embedded_localizations(http, client_assets, environment(hotel), &mut gamedata).await;
-    report(Progress::Step(STEPS[2]));
-    let content = ClientContent::load(http, client_assets, &gamedata, views).await?;
-    log::info!("protocol {} and gamedata ready", protocol.hello.release);
-    Ok(Booted { protocol, gamedata: Arc::new(gamedata), content: Arc::new(content) })
+    Ok(gamedata)
 }
 
 async fn embedded_localizations(http: &Http, client_assets: &str, environment: &str, gamedata: &mut Gamedata) {

@@ -114,17 +114,12 @@ fn the_pressed_element_shows_its_pressed_state_until_release_or_mouse_out() {
 
 #[test]
 fn empty_auto_sized_text_keeps_only_its_gutter() {
-    let mut node = Node {
-        kind: "text".into(),
-        params: 0,
-        rect: crate::skin::Rect::new(0, 0, 190, 30),
-        ..Node::default()
-    };
+    let mut node = Node { kind: "text".into(), params: 0, rect: crate::skin::Rect::new(0, 0, 190, 30), ..Node::default() };
     node.vars.insert("auto_size".into(), "left".into());
     node.vars.insert("word_wrap".into(), "true".into());
     node.height_limits = (0, 45);
     let mut window = Window::new(Node { rect: crate::skin::Rect::new(0, 0, 190, 30), children: vec![node], ..Node::default() });
-    window.autosize(&TextStyles::default(), &mut |_, _, _| (190, 13));
+    window.autosize(&TextStyles::default(), 0, &mut |_, _, _| (190, 13));
     let child = &window.root.children[0];
     assert_eq!((child.rect.w, child.rect.h), (190, 4));
 }
@@ -138,10 +133,10 @@ fn centred_buttons_keep_their_centre_when_fitted_to_the_caption() {
           <label x="0" y="0" width="80" height="14" params="0" style="0" name="_BTN_TEXT" caption="Save"/></children></button>
     </children></container></window></layout>"#;
     let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (80, 14));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (80, 14));
     assert_eq!((w.root.find("save").unwrap().rect.x, w.root.find("save").unwrap().rect.w), (119, 84));
     assert_eq!(w.root.find("plain").unwrap().rect.x, 0);
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (80, 14));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (80, 14));
     assert_eq!(w.root.find("save").unwrap().rect.x, 119);
 }
 
@@ -153,7 +148,7 @@ fn button_captions_shrink_to_their_text_and_centre_in_the_button() {
     </children></container></window></layout>"#;
     let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
     w.root.find_mut("ready").unwrap().width_limits = (120, 120);
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (31, 11));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (31, 11));
     let label = w.root.find("_BTN_TEXT").unwrap().rect;
     assert_eq!((label.x, label.y, label.w, label.h), (60 - 17, 11 - 7, 35, 15));
 }
@@ -189,10 +184,10 @@ fn wrapped_text_grows_the_parents_it_reflects_into() {
       </children></container></window></layout>"#;
     let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
     w.arrange();
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (180, 76));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (180, 76));
     assert_eq!(w.root.rect.h, 140);
     assert_eq!(w.root.find_mut("ok").unwrap().rect.y, 100);
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (180, 10));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (180, 10));
     assert_eq!(w.root.find_mut("summary").unwrap().rect.h, 40);
     assert_eq!(w.root.rect.h, 100);
 }
@@ -267,7 +262,7 @@ fn bottom_aligned_texts_grow_upwards() {
           <var key="auto_size" value="left" type="String"/></variables></text>
     </children></container></window></layout>"#;
     let mut w = Window::new(Layout::parse(xml, |_| None).unwrap().root);
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (31, 13));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (31, 13));
     let rect = |name: &str| w.root.find(name).unwrap().rect;
     assert_eq!((rect("bottom").y, rect("bottom").h), (2, 17));
     assert_eq!((rect("top").y, rect("top").h), (15, 17));
@@ -337,7 +332,7 @@ fn a_vertical_box_stacks_its_children_and_a_horizontal_one_does_not() {
 
 fn sized(xml: &str, text: (i32, i32)) -> Window {
     let mut window = Window::new(Layout::parse(xml, |_| None).unwrap().root);
-    window.autosize(&TextStyles::default(), &mut |_, _, _| text);
+    window.autosize(&TextStyles::default(), 0, &mut |_, _, _| text);
     window
 }
 
@@ -362,7 +357,7 @@ fn parents_follow_the_width_of_their_text_and_keep_their_right_edge() {
     assert_eq!(rect_of(&w, "end").0, 8);
     assert_eq!(rect_of(&w, "counter"), (72, 17));
     assert_eq!(rect_of(&w, "tag"), (0, 17));
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (15, 12));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (15, 12));
     assert_eq!(rect_of(&w, "counter"), (62, 27));
 }
 
@@ -414,6 +409,26 @@ fn titles_stay_centred_in_frames_narrower_than_their_template() {
     };
     header.resize(80, 33);
     let mut w = Window::new(header);
-    w.autosize(&TextStyles::default(), &mut |_, _, _| (30, 12));
+    w.autosize(&TextStyles::default(), 0, &mut |_, _, _| (30, 12));
     assert_eq!(rect_of(&w, "title"), (40 - 17, 34));
+}
+
+#[test]
+fn a_settled_window_is_measured_again_only_after_a_change() {
+    let label = Node { name: "label".into(), kind: "label".into(), caption: "Hi".into(), ..Node::default() };
+    let mut window = Window::new(Node { children: vec![label], ..Node::default() });
+    let measured = |window: &mut Window, fonts: u64| {
+        let mut count = 0;
+        window.autosize(&TextStyles::default(), fonts, &mut |_, _, _| {
+            count += 1;
+            (31, 11)
+        });
+        count
+    };
+    assert_eq!((measured(&mut window, 0), measured(&mut window, 0), measured(&mut window, 0)), (1, 1, 0));
+    assert_eq!((measured(&mut window, 1), measured(&mut window, 1)), (1, 0));
+    window.caption("label", "Hi");
+    assert_eq!(measured(&mut window, 1), 0);
+    window.caption("label", "Hello");
+    assert_eq!(measured(&mut window, 1), 1);
 }

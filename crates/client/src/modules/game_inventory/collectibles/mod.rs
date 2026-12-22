@@ -124,12 +124,12 @@ impl InventoryView {
     }
 
     pub fn set_token_count(&mut self, text: &str, focused: bool) {
-        if let Some(input) = self.tab_node_mut(Category::Collectibles, COUNT_INPUT) {
+        self.amend(Category::Collectibles, COUNT_INPUT, |input| {
             if input.caption != text {
                 input.caption = text.to_string();
             }
             input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        }
+        });
     }
 }
 

@@ -8,7 +8,7 @@ use super::super::hit::Hit;
 pub fn arrange_subtree(node: &mut Node) {
     let mut window = ui::window::Window::new(std::mem::take(node));
     window.arrange();
-    *node = window.root;
+    *node = window.root.into_node();
 }
 
 pub(in crate::modules::game_wired) fn container(w: i32, h: i32, children: Vec<Node>) -> Node {

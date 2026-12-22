@@ -65,7 +65,7 @@ fn click(path: &[String]) -> Option<Click> {
 fn color(window: &mut Window, feature: &Feature) {
     let node = match window.root.find_mut(BORDER) {
         Some(border) => Some(border),
-        None => Some(&mut window.root),
+        None => Some(&mut *window.root),
     };
     if let Some(node) = node {
         node.color = Some(OPAQUE | feature.color);

@@ -235,15 +235,15 @@ impl Inventory {
         let caption = focused.unwrap_or(&self.trading.count);
         let Some(view) = self.view.as_mut() else { return };
         view.show_in(Category::Furni, PLACE_BUTTON, !trading);
-        if let Some(button) = view.tab_node_mut(Category::Furni, OFFER_BUTTON) {
+        view.amend(Category::Furni, OFFER_BUTTON, |button| {
             button.visible = trading;
             if !can_offer {
                 button.state = State::Disabled;
             } else if button.state == State::Disabled {
                 button.state = State::Default;
             }
-        }
-        if let Some(input) = view.tab_node_mut(Category::Furni, COUNT_FIELD) {
+        });
+        view.amend(Category::Furni, COUNT_FIELD, |input| {
             input.visible = trading;
             if input.caption != caption {
                 input.caption = caption.to_string();
@@ -252,6 +252,6 @@ impl Inventory {
             if input.var("caret") != Some(caret) {
                 input.vars.insert("caret".into(), caret.into());
             }
-        }
+        });
     }
 }

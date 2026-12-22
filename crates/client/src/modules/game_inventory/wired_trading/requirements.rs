@@ -43,7 +43,7 @@ impl Measure<'_> {
     fn fit(&mut self, node: &mut Node) {
         let mut window = Window::new(std::mem::take(node));
         crate::windows::autosize(&mut window, self.ui, self.cache);
-        *node = window.root;
+        *node = window.root.into_node();
     }
 
     fn text_height(&mut self, node: &Node) -> i32 {

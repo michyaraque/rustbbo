@@ -20,7 +20,7 @@ impl Env for ClientEnv<'_> {
     fn fit(&mut self, node: &mut Node) {
         let mut window = Window::new(std::mem::take(node));
         crate::windows::autosize(&mut window, self.ui, self.text);
-        *node = window.root;
+        *node = window.root.into_node();
     }
 
     fn has_asset(&self, name: &str) -> bool {

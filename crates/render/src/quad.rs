@@ -35,6 +35,7 @@ pub struct Quad {
 pub struct FilterId(pub(crate) u16);
 
 pub(crate) const GREYSCALE: u8 = 4;
+pub(crate) const ADDITIVE: u8 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum Clip {

@@ -51,6 +51,7 @@ struct VsOut {
     @location(7) @interpolate(flat) greyscale: f32,
     @location(8) @interpolate(flat) chain: u32,
     @location(9) @interpolate(flat) layer: u32,
+    @location(10) @interpolate(flat) coverage: f32,
 };
 
 @vertex
@@ -76,7 +77,9 @@ fn vs_main(@builtin(vertex_index) vi: u32, inst: Instance) -> VsOut {
     out.add = inst.add.rgb;
     out.local = inst.origin + inst.axis_x * c.x + inst.axis_y * c.y;
     out.clip = inst.clip;
-    let mode = round(inst.add.a * 255.0);
+    let flags = round(inst.add.a * 255.0);
+    out.coverage = select(1.0, 0.0, flags >= 8.0);
+    let mode = flags - (1.0 - out.coverage) * 8.0;
     out.greyscale = select(0.0, 1.0, mode >= 4.0);
     out.clip_mode = mode - out.greyscale * 4.0;
     out.chain = inst.chain;
@@ -100,6 +103,11 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     if (clipped(in)) {
         discard;
     }
+    let shown = painted(in);
+    return vec4(shown.rgb, shown.a * in.coverage);
+}
+
+fn painted(in: VsOut) -> vec4<f32> {
     let size = vec2<f32>(textureDimensions(page));
     let half_texel = 0.5 / size;
     var f = fract(in.t);

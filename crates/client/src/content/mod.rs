@@ -1,6 +1,7 @@
 pub mod club;
 pub mod dates;
 pub mod deferred;
+pub mod laps;
 pub mod furni_dialogs;
 pub mod help;
 pub mod layouts;
@@ -19,6 +20,7 @@ use avatar::compose::Inputs;
 use avatar::effects::{EffectAnimation, EffectMap, Effects};
 use avatar::figure::{FigureData, FigureMap};
 use avatar::geometry::AvatarGeometry;
+use platform::task;
 use room::materials::{RoomAssets, RoomMaterials};
 use ui::expand::Templates;
 use ui::layout::Layout;
@@ -29,6 +31,7 @@ use ui::text::TextStyles;
 pub use crate::chat::skins::{BubbleSkin, ChatSkins, StyleFlags};
 pub use self::sprites::{Sprite, Sprites};
 use crate::engine::text::FontFace;
+use crate::content::laps::Laps;
 use crate::content::layouts::PagesLayouts;
 use crate::content::help::{HELP_BUNDLE, HelpLayouts, NOTIFICATIONS_BUNDLE, NotificationLayouts};
 use crate::views::{Library, ViewLayouts};
@@ -464,28 +467,38 @@ pub struct UiContent {
     pub crackable_view: Layout,
 }
 
+const LOADERS: usize = 8;
+const INTERFACE_BUNDLES: [&str; 16] = [
+    "window-manager-com",
+    "room-ui-com",
+    "toolbar-com",
+    "friend-bar-com",
+    "navigator-com",
+    "new-navigator",
+    "inventory-com",
+    "catalog-com",
+    "quest-engine-com",
+    GROUPS_BUNDLE,
+    "user-defined-room-events-com",
+    "friend-list-com",
+    "messenger-com",
+    NOTIFICATIONS_BUNDLE,
+    HELP_BUNDLE,
+    crate::content::layouts::AVATAR_EDITOR_BUNDLE,
+];
+
 impl UiContent {
     pub async fn load(http: &Http, root: &str, variables: &Variables, source: &impl LayoutSource) -> Result<Self, String> {
-        let mut bundles = vec![
-            Bundle::load(http, root, "window-manager-com").await?,
-            Bundle::load(http, root, "room-ui-com").await?,
-            Bundle::load(http, root, "toolbar-com").await?,
-            Bundle::load(http, root, "friend-bar-com").await?,
-            Bundle::load(http, root, "navigator-com").await?,
-            Bundle::load(http, root, "new-navigator").await?,
-            Bundle::load(http, root, "inventory-com").await?,
-            Bundle::load(http, root, "catalog-com").await?,
-            Bundle::load(http, root, "quest-engine-com").await?,
-            Bundle::load(http, root, GROUPS_BUNDLE).await?,
-            Bundle::load(http, root, "user-defined-room-events-com").await?,
-            Bundle::load(http, root, "friend-list-com").await?,
-            Bundle::load(http, root, "messenger-com").await?,
-            Bundle::load(http, root, NOTIFICATIONS_BUNDLE).await?,
-            Bundle::load(http, root, HELP_BUNDLE).await?,
-            Bundle::load(http, root, crate::content::layouts::AVATAR_EDITOR_BUNDLE).await?,
-        ];
+        let mut laps = Laps::start();
+        let loaded = task::gather(&INTERFACE_BUNDLES, LOADERS, async |name| Bundle::load(http, root, name).await).await;
+        let mut bundles = loaded.into_iter().collect::<Result<Vec<_>, _>>()?;
+        if bundles.len() != INTERFACE_BUNDLES.len() {
+            return Err(format!("only {} of {} interface bundles loaded", bundles.len(), INTERFACE_BUNDLES.len()));
+        }
+        laps.lap("interface bundles");
         let Skinning { descriptions, templates, skins } = source.skinning(&bundles[0])?;
         let theme = Theme { descriptions, text: TextStyles::parse(&bundles[0].text(http, "text_styles_css").await?) };
+        laps.lap("skins");
         let parse = |bundle: usize, name: &str| source.layout(&bundles[bundle], name, &theme.descriptions, &templates);
         let (chat_input, own_avatar_menu, furni_view) =
             (parse(1, "chatinput_window_new")?, parse(1, "own_avatar_menu")?, parse(1, "furni_view")?);
@@ -686,6 +699,7 @@ impl UiContent {
         let mystery_box = crate::content::layouts::MysteryBoxLayouts::load(|name| parse(1, name))?;
         let furni_dialogs = crate::content::furni_dialogs::FurniDialogLayouts::load(|name| parse(1, name))?;
         let crackable_view = parse(1, "crackable_furni_view")?;
+        laps.lap("layouts");
         bundles.push(Bundle::load(http, root, crate::content::pets::OBJECT_LIBRARY).await?);
         let sprites = bundles.iter_mut().rev().flat_map(|bundle| std::mem::take(&mut bundle.sprites)).collect();
         let image_library = variables.get(IMAGE_LIBRARY).unwrap_or_default();
@@ -867,18 +881,37 @@ const INCLUDES: [&str; 2] = ["TileCursor", "SelectionArrow"];
 
 impl ClientContent {
     pub async fn load(http: &Http, root: &str, gamedata: &Gamedata, views: &Library) -> Result<Self, String> {
+        let interface = async || {
+            let source = ViewLayouts { library: views, shared: crate::views::components(), texts: &gamedata.texts };
+            UiContent::load(http, root, &gamedata.variables, &source).await
+        };
+        let (ui, game) = task::both(interface, async || GameContent::load(http, root, gamedata).await).await;
+        let GameContent { room, materials, room_assets, avatar, chat, includes, sound, products } = game?;
+        Ok(Self { room, materials, room_assets, avatar, chat, ui: ui?, includes, sound, products })
+    }
+}
+
+struct GameContent {
+    room: Bundle,
+    materials: RoomMaterials,
+    room_assets: RoomAssets,
+    avatar: AvatarContent,
+    chat: ChatSkins,
+    includes: Vec<Include>,
+    sound: Bundle,
+    products: Products,
+}
+
+impl GameContent {
+    async fn load(http: &Http, root: &str, gamedata: &Gamedata) -> Result<Self, String> {
+        let mut laps = Laps::start();
         let room = Bundle::load(http, root, "room-content").await?;
         let materials = RoomMaterials::parse(&room.text(http, "room_visualization").await?).map_err(|e| e.to_string())?;
         let room_assets = RoomAssets::parse(&room.text(http, "room_assets").await?).map_err(|e| e.to_string())?;
+        laps.lap("room content");
         let avatar = AvatarContent::load(http, root, gamedata).await?;
+        laps.lap("avatar content");
         let chat = ChatSkins::load(http, root).await?;
-        let ui = UiContent::load(
-            http,
-            root,
-            &gamedata.variables,
-            &ViewLayouts { library: views, shared: crate::views::components(), texts: &gamedata.texts },
-        )
-        .await?;
         let mut includes = Vec::with_capacity(INCLUDES.len());
         for name in INCLUDES {
             match Include::load(http, root, name).await {
@@ -888,7 +921,8 @@ impl ClientContent {
         }
         let sound = Bundle::load(http, root, crate::modules::game_sound::generic::BUNDLE).await?;
         let products = load_products(http, gamedata).await;
-        Ok(Self { room, materials, room_assets, avatar, chat, ui, includes, sound, products })
+        laps.lap("chat skins, sounds and products");
+        Ok(Self { room, materials, room_assets, avatar, chat, includes, sound, products })
     }
 }
 
@@ -906,9 +940,10 @@ async fn load_products(http: &Http, gamedata: &Gamedata) -> Products {
 
 pub async fn load_fonts(http: &Http, root: &str) -> Result<Vec<(FontFace, text::Font)>, String> {
     let bundle = Bundle::load(http, root, "window-manager-com").await?;
-    let mut fonts = Vec::with_capacity(FontFace::ALL.len());
-    for face in FontFace::ALL {
-        match load_font(http, &bundle, face).await {
+    let loaded = task::gather(&FontFace::ALL, LOADERS, async |&face| (face, load_font(http, &bundle, face).await)).await;
+    let mut fonts = Vec::with_capacity(loaded.len());
+    for (face, font) in loaded {
+        match font {
             Ok(font) => fonts.push((face, font)),
             Err(e) => log::warn!("font {}: {e}", face.asset()),
         }

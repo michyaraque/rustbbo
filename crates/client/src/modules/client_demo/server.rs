@@ -375,8 +375,10 @@ async fn serve(
                         room_widgets::spectate(&mut out)?;
                     }
                     room.enter(&mut out)?;
-                    avatar_actions.enter(&mut out)?;
-                    variable_fx.enter(&mut out)?;
+                    if !room.quiet {
+                        avatar_actions.enter(&mut out)?;
+                        variable_fx.enter(&mut out)?;
+                    }
                     floor_plan.enter_room(&mut out)?;
                     garden.enter(&mut out)?;
                     out.send("RoomEntryInfo", |w| {
@@ -487,6 +489,9 @@ async fn serve(
         if last_tick.elapsed() >= TICK {
             last_tick = Instant::now();
             room.tick(&mut out)?;
+            if room.quiet {
+                continue;
+            }
             catalog.raffle.tick(&mut out)?;
             avatar_actions.tick(&mut out)?;
             quests.tick(&mut out)?;

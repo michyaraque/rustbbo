@@ -358,6 +358,10 @@ impl InventoryView {
         view
     }
 
+    pub fn amend(&mut self, category: Category, name: &str, change: impl FnOnce(&mut Node)) {
+        self.window.amend(&[CONTENT, category.name(), name], change);
+    }
+
     pub fn tab_node_mut(&mut self, category: Category, name: &str) -> Option<&mut Node> {
         self.window.node_at_mut(&[CONTENT, category.name(), name])
     }
@@ -390,9 +394,7 @@ impl InventoryView {
     }
 
     pub fn show_in(&mut self, category: Category, name: &str, visible: bool) {
-        if let Some(n) = self.tab_node_mut(category, name) {
-            n.visible = visible;
-        }
+        self.amend(category, name, |node| node.visible = visible);
     }
 
     pub fn show_category(&mut self, category: Category) {
@@ -449,10 +451,10 @@ impl InventoryView {
     }
 
     pub fn set_filter_text(&mut self, category: Category, text: &str, focused: bool) {
-        if let Some(input) = self.tab_node_mut(category, FILTER_INPUT) {
+        self.amend(category, FILTER_INPUT, |input| {
             input.caption = text.to_string();
             input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        }
+        });
         self.show_in(category, CLEAR_FILTER, !text.is_empty());
     }
 
@@ -510,7 +512,7 @@ impl InventoryView {
     }
 
     pub fn shrink(&mut self) {
-        let root = &mut self.window.root;
+        let root = &mut *self.window.root;
         root.resize(root.rect.w, root.height_limits.0.max(1));
         self.window.arrange();
     }

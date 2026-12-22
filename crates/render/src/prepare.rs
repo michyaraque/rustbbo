@@ -39,11 +39,16 @@ impl Renderer {
 
     fn stage(&mut self, q: &Quad, page_size: u32, split: bool, proxied: bool) {
         let i = self.staging.len() as u32;
-        self.staging.push(Instance::of(q, page_size, self.filter_table.index(q.filter)));
+        let instance = Instance::of(q, page_size, self.filter_table.index(q.filter));
+        let (instance, blend) = match q.blend {
+            Blend::Add => (instance.additive(), Blend::Normal),
+            blend => (instance, blend),
+        };
+        self.staging.push(instance);
         let batches = if proxied { &mut self.proxy_batches } else { &mut self.batches };
         match batches.last_mut() {
-            Some(b) if b.blend == q.blend && b.range.end == i && !split => b.range.end = i + 1,
-            _ => batches.push(Batch { blend: q.blend, range: i..i + 1 }),
+            Some(b) if b.blend == blend && b.range.end == i && !split => b.range.end = i + 1,
+            _ => batches.push(Batch { blend, range: i..i + 1 }),
         }
     }
 
@@ -115,18 +120,14 @@ impl Renderer {
         if same {
             return false;
         }
-        let needed = self.staging.len() as u64;
-        if needed > self.instance_capacity {
-            self.instance_capacity = needed.next_power_of_two();
-            self.instances = Self::instance_buffer(&self.device, self.instance_capacity);
-        }
-        if needed > 0 {
-            self.queue.write_buffer(&self.instances, 0, bytemuck::cast_slice(&self.staging));
-        }
+        self.instances.follow(&self.device, &self.shown_staging, &self.staging);
         let (w, h) = (size.0.max(1) as f32, size.1.max(1) as f32);
         let z = zoom.max(1) as f32;
         let g = Globals { scale: [2.0 * z / w, 2.0 * z / h], offset: [0.0, 0.0] };
-        self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
+        if self.written_globals != Some(g) {
+            self.written_globals = Some(g);
+            self.queue.write_buffer(&self.globals, 0, bytemuck::bytes_of(&g));
+        }
         match proxy {
             Some(h) => self.proxy.prepare(&self.device, &self.queue, size, zoom, h.pivot, h.scale),
             None => self.proxy.release(),

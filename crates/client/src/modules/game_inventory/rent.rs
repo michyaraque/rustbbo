@@ -30,11 +30,11 @@ impl Inventory {
         let placed = self.groups.get(self.selected).is_some_and(|group| is_placed(group.peek()));
         if let Some(view) = self.view.as_mut() {
             view.show_in(Category::Furni, GOTO_ROOM, placed);
-            if let Some(button) = view.tab_node_mut(Category::Furni, PLACE_BUTTON)
-                && usable != (button.state != Look::Disabled)
-            {
-                button.state = if usable { Look::Default } else { Look::Disabled };
-            }
+            view.amend(Category::Furni, PLACE_BUTTON, |button| {
+                if usable != (button.state != Look::Disabled) {
+                    button.state = if usable { Look::Default } else { Look::Disabled };
+                }
+            });
             view.show_in(Category::Furni, EXTEND_RENT, extend);
             view.show_in(Category::Furni, BUY_RENTED, buyout);
         }

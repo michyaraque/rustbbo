@@ -4,6 +4,7 @@ use proto::messages::StuffData;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
+use ui::window::Tree;
 
 use crate::host::State;
 
@@ -200,7 +201,7 @@ impl Shine {
         if (0.0..1.0).contains(&progress) { progress } else { 0.0 }
     }
 
-    pub fn animate(&mut self, now_ms: f64, root: Option<&mut Node>) {
+    pub fn animate(&mut self, now_ms: f64, root: Option<&mut Tree>) {
         let progress = self.row(now_ms);
         let shown = |height: i32| (f64::from(METAL_SIZE - height) * progress) as i32;
         let step = shown(0);
@@ -285,10 +286,10 @@ mod tests {
 
     #[test]
     fn the_metal_slides_for_a_moment_every_ten_seconds() {
-        let mut root = named("", Vec::new());
+        let mut root = Tree::new(named("", Vec::new()));
         limited(&mut root, &named("", vec![named(LIMITED_PLAQUE, Vec::new())]), 5);
         let mut shine = Shine::default();
-        let mut at = |now: f64, root: &mut Node| {
+        let mut at = |now: f64, root: &mut Tree| {
             shine.animate(now, Some(root));
             root.find(LIMITED_PLAQUE).map(|node| node.children[0].rect.y)
         };

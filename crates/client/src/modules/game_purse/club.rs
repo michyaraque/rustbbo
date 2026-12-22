@@ -58,7 +58,8 @@ impl ClubArea {
     }
 
     pub fn animate(&mut self, window: &mut Window, dt: f32) {
-        let (Some(bounce), Some(button)) = (self.bounce.as_mut(), window.node_mut(BUTTON)) else { return };
+        let Some(bounce) = self.bounce.as_mut() else { return };
+        let Some(button) = window.node_mut(BUTTON) else { return };
         bounce.elapsed += dt;
         if bounce.elapsed >= BOUNCE_SECONDS {
             button.rect.y = bounce.rest;

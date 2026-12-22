@@ -337,8 +337,13 @@ impl Gamedata {
         let resources = resources(&http.get_text(&base).await?).map_err(|_| invalid("hashes2"))?;
         let need = |name: &str| resources.get(name).cloned().ok_or_else(|| invalid(name));
         let variables = Variables::parse(&http.get_text(&need("external_variables")?).await?);
-        let texts = Variables::localization(&http.get_text(&need("external_texts")?).await?);
-        let furnidata = Furnidata::parse(&http.get(&need("furnidata")?).await?).map_err(|_| invalid("furnidata"))?;
+        let (texts_url, furnidata_url) = (need("external_texts")?, need("furnidata")?);
+        let (texts, furnidata) = platform::task::both(
+            async || http.get_text(&texts_url).await.map(|text| Variables::localization(&text)),
+            async || Furnidata::parse(&http.get(&furnidata_url).await?).map_err(|_| invalid("furnidata")),
+        )
+        .await;
+        let (texts, furnidata) = (texts?, furnidata?);
         let pets = PetTypes::from_variables(&variables);
         Ok(Self { variables, texts, furnidata, resources, pets })
     }

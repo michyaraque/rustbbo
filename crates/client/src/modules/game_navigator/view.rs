@@ -261,11 +261,11 @@ impl NavigatorView {
 
     pub fn set_search_text(&mut self, text: &str, focused: bool) {
         let placeholder = text.is_empty() && !focused;
-        if let Some(input) = self.window.node_mut("search_input") {
+        self.window.amend(&["search_input"], |input| {
             input.caption = if placeholder { input.var("placeholder").unwrap_or_default().to_string() } else { text.to_string() };
             input.vars.insert("text_color".into(), if placeholder { PLACEHOLDER_COLOR } else { TEXT_COLOR }.into());
             input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        }
+        });
         self.window.show("refreshButtonContainer", !text.is_empty());
     }
 

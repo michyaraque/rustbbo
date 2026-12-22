@@ -196,12 +196,8 @@ impl Market {
 
     fn mark_carets(&self, window: &mut Window, focused: Option<&str>) {
         for input in ["search_input", "min_price_input", "max_price_input"] {
-            if let Some(n) = window.node_mut(input) {
-                let caret = if focused == Some(input) { "true" } else { "false" };
-                if n.var("caret") != Some(caret) {
-                    n.vars.insert("caret".into(), caret.into());
-                }
-            }
+            let caret = if focused == Some(input) { "true" } else { "false" };
+            window.amend(&[input], |node| node.vars.insert("caret".into(), caret.into()));
         }
     }
 

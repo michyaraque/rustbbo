@@ -150,10 +150,10 @@ impl Inventory {
     pub(super) fn sync_sell_button(&mut self, ctx: &Ctx) {
         let allowed = self.sell_allowed(ctx);
         let Some(view) = self.view.as_mut() else { return };
-        if let Some(button) = view.tab_node_mut(super::view::Category::Furni, "sell_btn") {
+        view.amend(super::view::Category::Furni, "sell_btn", |button| {
             button.visible = allowed;
             button.state = if allowed { ui::skin::State::Default } else { ui::skin::State::Disabled };
-        }
+        });
     }
 
     pub(super) fn sell_selected(&mut self, ctx: &mut Ctx) {

@@ -130,7 +130,7 @@ impl Panel {
 
     pub fn title(&mut self, text: &str) {
         let root = match self.layer {
-            Layer::Window => Some(&mut self.window.root),
+            Layer::Window => Some(&mut *self.window.root),
             Layer::Modal => modal::dialog_mut(&mut self.window),
         };
         if let Some(root) = root {
@@ -272,7 +272,7 @@ impl Panel {
 fn sized(node: Node, ui: &UiContent, text: &mut TextCache) -> Node {
     let mut window = Window::new(node);
     autosize(&mut window, ui, text);
-    window.root
+    window.root.into_node()
 }
 
 pub fn has(path: &[String], name: &str) -> bool {

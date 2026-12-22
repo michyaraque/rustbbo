@@ -84,14 +84,15 @@ impl InventoryView {
     }
 
     pub fn place_counters(&mut self) {
-        let Some(tabs) = self.window.root.find_mut("tabs") else { return };
-        for (name, _) in TABS {
-            let Some(tab) = tabs.find_mut(name) else { continue };
-            let width = tab.rect.w;
-            if let Some(counter) = tab.children.iter_mut().find(|child| &*child.name == COUNTER) {
-                counter.rect.x = width - counter.rect.w - COUNTER_MARGIN;
+        self.window.amend(&["tabs"], |tabs| {
+            for (name, _) in TABS {
+                let Some(tab) = tabs.find_mut(name) else { continue };
+                let width = tab.rect.w;
+                if let Some(counter) = tab.children.iter_mut().find(|child| &*child.name == COUNTER) {
+                    counter.rect.x = width - counter.rect.w - COUNTER_MARGIN;
+                }
             }
-        }
+        });
     }
 }
 

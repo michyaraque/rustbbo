@@ -41,8 +41,8 @@ fn targets_at(state: &State, x: f32, y: f32) -> Vec<Target> {
     let radius = (room.geometry.scale() * TOLERANCE_PER_SCALE).round() as i32;
     let (px, py) = state.screen.unzoom(x, y);
     let mut found: Vec<Target> = Vec::new();
-    for hit in &state.hits {
-        if !found.contains(&hit.target) && masks.near(hit, px, py, radius) {
+    for hit in state.hits.from_nearest(|hit| masks.near(hit, px, py, radius)) {
+        if !found.contains(&hit.target) {
             found.push(hit.target);
         }
     }

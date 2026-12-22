@@ -40,7 +40,7 @@ pub enum Links {
 pub fn write_html(panel: &mut Panel, state: &mut State, path: &[&str], slot: &str, html: &str, links: Links) {
     let Some(boot) = state.boot.clone() else { return };
     let Panel { window, labels, .. } = &mut *panel;
-    let Some(node) = path.iter().try_fold(&mut window.root, |node, name| node.find_mut(name)) else { return };
+    let Some(node) = path.iter().try_fold(&mut *window.root, |node, name| node.find_mut(name)) else { return };
     let height = node.rect.h;
     match links {
         Links::Plain => labels.attach(node, slot, html, &boot.content.ui, &mut state.text),

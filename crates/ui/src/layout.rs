@@ -118,7 +118,14 @@ pub fn localize(text: &str, lookup: impl Fn(&str) -> Option<String>) -> String {
     }
 }
 
+pub const TEXT_KINDS: [&str; 7] = ["text", "input", "password", "label", "formatted_text", "html", "link"];
+
 impl Node {
+    pub fn shows_caret(&self) -> bool {
+        let editable = TEXT_KINDS.contains(&&*self.kind) && self.var("caret") == Some("true");
+        self.visible && (editable || self.children.iter().any(Node::shows_caret))
+    }
+
     pub fn fingerprint(&self, h: &mut impl Hasher) {
         let Node {
             kind,
