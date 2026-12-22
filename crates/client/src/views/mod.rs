@@ -40,7 +40,7 @@ pub fn measure(ui: &UiContent, cache: &mut TextCache, node: &Node, width: Option
         }
         _ => ui::wrap::paragraphs(&node.caption).fold((0.0f32, 0), |(w, n), p| (w.max(cache.width(style, p)), n + 1)),
     };
-    ((widest + pad).ceil(), (lines.max(1) as f32 * line).round())
+    ((widest + pad).ceil(), (lines.max(1) as f32 * line + pad).ceil())
 }
 
 struct Sheets {

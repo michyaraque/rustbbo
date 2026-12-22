@@ -19,7 +19,7 @@ const RESET: &str = "reset";
 const TIP: &str = "tip";
 const PAGE_TEMPLATE: &str = "page_template";
 const PAGE_SELECTED: &str = "page_selected";
-const PAGE_PITCH: i32 = 51;
+const PAGE_PITCH: i32 = 45;
 const WIDTH: i32 = 720;
 const HEIGHT: i32 = 600;
 const LEAST_HEIGHT: i32 = 360;
@@ -249,10 +249,10 @@ impl SettingsWindow {
         if let Some(navigation) = window.node_mut("navigation") {
             let at = navigation.children.iter().position(|child| &*child.name == PAGE_TEMPLATE)?;
             let template = navigation.children.remove(at);
-            navigation.children.extend(Page::ALL.into_iter().zip(texts.pages).enumerate().map(|(index, (page, words))| {
+            navigation.children.extend(Page::available().iter().map(|&page| {
+                let words = texts.page(page);
                 let mut entry = template.clone();
                 entry.name = Click::Page(page).name().into();
-                entry.rect.y += index as i32 * PAGE_PITCH;
                 caption(&mut entry, "page_name", words.name);
                 caption(&mut entry, "page_hint", words.hint);
                 picture(&mut entry, "page_image", page.icon());
@@ -260,6 +260,7 @@ impl SettingsWindow {
             }));
         }
         let mut view = Self { window, templates, page: Page::Graphics };
+        view.stack_pages(PAGE_PITCH);
         view.turn(Page::Graphics, texts);
         Some(view)
     }
@@ -270,12 +271,12 @@ impl SettingsWindow {
 
     pub fn turn(&mut self, page: Page, texts: &Texts) {
         self.page = page;
-        for other in Page::ALL {
+        for &other in Page::available() {
             if let Some(mark) = self.window.node_at_mut(&[&Click::Page(other).name(), PAGE_SELECTED]) {
                 mark.visible = other == page;
             }
         }
-        let words = texts.pages[page as usize];
+        let words = texts.page(page);
         self.window.caption("page_title", words.name);
         self.window.caption("page_summary", words.summary);
         picture(&mut self.window.root, "page_icon", page.icon());
@@ -311,17 +312,17 @@ impl SettingsWindow {
         }
         self.window.root.resize(WIDTH, height);
         let room = self.window.root.find("navigation").map_or(0, |navigation| navigation.rect.h);
-        let pages = Page::ALL.len() as i32 * PAGE_PITCH;
+        let pages = Page::available().len() as i32 * PAGE_PITCH;
         let tip = self.window.root.find(TIP).map_or(0, |tip| tip.rect.h);
         self.window.show(TIP, room >= pages + tip);
-        self.stack_pages((room - 2 * NAVIGATION_PADDING) / Page::ALL.len() as i32);
+        self.stack_pages((room - 2 * NAVIGATION_PADDING) / Page::available().len() as i32);
         self.window.arrange();
     }
 
     fn stack_pages(&mut self, room: i32) {
         let pitch = room.min(PAGE_PITCH);
         let height = pitch - PAGE_GAP;
-        for (index, page) in (0..).zip(Page::ALL) {
+        for (index, &page) in (0..).zip(Page::available()) {
             let Some(entry) = self.window.node_mut(&Click::Page(page).name()) else { continue };
             (entry.rect.y, entry.rect.h) = (NAVIGATION_PADDING + index * pitch, height);
             let hinted = pitch >= LEAST_HINTED_PITCH;

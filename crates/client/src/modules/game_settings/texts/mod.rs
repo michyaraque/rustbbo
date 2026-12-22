@@ -7,7 +7,10 @@ mod italian;
 mod portuguese;
 mod spanish;
 mod turkish;
+mod updates;
 
+pub use self::updates::UpdateTexts;
+use super::controls;
 use crate::engine::keybinds::Shortcut;
 use crate::modules::game_chat::translate::engine::Language;
 
@@ -117,6 +120,13 @@ pub struct Texts {
     pub add_word: Entry,
     pub add: &'static str,
     pub remove: &'static str,
+    pub updates: &'static UpdateTexts,
+}
+
+impl Texts {
+    pub fn page(&self, page: controls::Page) -> Page {
+        self.pages.get(page as usize).copied().unwrap_or(self.updates.page)
+    }
 }
 
 pub fn of(language: Language) -> &'static Texts {

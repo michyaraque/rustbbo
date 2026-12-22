@@ -1,0 +1,73 @@
+<ui-window id="update_frame" class="skin-3" theme="classic" title="" draggable>
+  <main>
+    <p id="headline" class="skin-3 weight-bold wrap">headline</p>
+    <p id="versions" class="skin-3 wrap">versions</p>
+    <p id="detail" class="skin-3 wrap">detail</p>
+    <p id="notes_title" class="skin-3 weight-bold">notes</p>
+    <ui-border id="notes_box" class="skin-15">
+      <ui-scrollable-itemlist-vertical id="notes_list" class="skin-100">
+        <p id="notes" class="skin-3 wrap" params="use_parent_graphic_context">notes</p>
+      </ui-scrollable-itemlist-vertical>
+    </ui-border>
+  </main>
+  <footer>
+    <button id="no" class="skin-3 button-shiny-regular">no</button>
+    <button id="other" class="skin-3 button-shiny-regular">other</button>
+    <button id="yes" class="skin-3 button-shiny-regular">yes</button>
+  </footer>
+</ui-window>
+
+<style>
+#update_frame {
+  width: 460px;
+  --color: #418db0ff;
+}
+
+main {
+  padding: 14px 16px;
+  gap: 6px;
+}
+
+#headline {
+  font-size: 15px;
+  color: #000000;
+}
+
+#versions, #detail {
+  font-size: 12px;
+  color: #5a5a5a;
+}
+
+#notes_title {
+  font-size: 12px;
+  color: #000000;
+}
+
+#notes_box {
+  height: 190px;
+  padding: 6px;
+  --color: #f0f0f000;
+}
+
+#notes_list {
+  height: 178px;
+}
+
+#notes {
+  font-size: 11px;
+  color: #333333;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px 14px 16px;
+}
+
+footer button {
+  flex-grow: 1;
+  width: 0;
+  height: 30px;
+}
+</style>

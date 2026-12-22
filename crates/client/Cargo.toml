@@ -35,6 +35,8 @@ ui = { path = "../ui" }
 text = { path = "../text" }
 jiff = "1.1.1"
 whatlang = "0.18.0"
+minisign-verify = "0.3.2"
+sha2 = "0.10.9"
 
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 env_logger = "0.11.13"
@@ -49,3 +51,7 @@ web-sys = { version = "0.3.107", features = ["Document", "DomStringMap", "HtmlCa
 
 [build-dependencies]
 winresource = "0.1.34"
+
+[dev-dependencies]
+minisign = "0.11.0"
+zip = { version = "9.10.0", default-features = false, features = ["deflate-flate2"] }

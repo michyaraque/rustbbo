@@ -5,6 +5,7 @@ pub mod clock;
 mod exchange;
 #[cfg(not(target_family = "wasm"))]
 mod native;
+pub mod update;
 #[cfg(target_family = "wasm")]
 mod web;
 

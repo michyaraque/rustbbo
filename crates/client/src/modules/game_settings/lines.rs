@@ -5,6 +5,7 @@ use super::config::Config;
 use super::controls::{Access, Button, Choice, Control, KeyLook, Line, Page, Segments, Slider, Switch};
 use super::preferences::{Preferences, UiFlag};
 use super::texts::{Entry, Texts};
+use super::updates::UpdateState;
 use crate::engine::keybinds::Shortcut;
 use crate::engine::options::{BackgroundRate, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, Options};
 use crate::modules::game_chat::translate::engine::{Language, Settings as Translation};
@@ -33,6 +34,7 @@ pub struct Model<'a> {
     pub window: (u32, u32),
     pub camera: Access,
     pub phone: PhoneRow,
+    pub update: UpdateState,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,7 +64,7 @@ pub fn native_name(language: Language) -> &'static str {
     }
 }
 
-fn setting(entry: Entry, control: Control) -> Line {
+pub fn setting(entry: Entry, control: Control) -> Line {
     guarded(entry, control, Access::Open)
 }
 
@@ -70,7 +72,7 @@ fn guarded(entry: Entry, control: Control, access: Access) -> Line {
     Line::Setting { title: entry.title.into(), detail: entry.detail.into(), control, access }
 }
 
-fn strings(texts: &[&str]) -> Vec<String> {
+pub fn strings(texts: &[&str]) -> Vec<String> {
     texts.iter().map(|text| text.to_string()).collect()
 }
 
@@ -92,6 +94,7 @@ impl Model<'_> {
             Page::Room => self.room(),
             Page::Privacy => self.privacy(),
             Page::Account => self.account(),
+            Page::Updates => super::updates::lines(self.texts.updates, &self.options.updates, self.update),
         }
     }
 
@@ -354,6 +357,7 @@ mod tests {
             refresh_hz: Some(144),
             window: (1920, 1080),
             camera: Access::Locked,
+            update: UpdateState::default(),
             phone: if PhoneVerification::default().can_restart(&variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
         };
         model.lines(page)

@@ -1,4 +1,4 @@
-use super::{Texts, entry, page};
+use super::{Texts, entry, page, updates};
 
 pub const TEXTS: Texts = Texts {
     title: "Ayarlar",
@@ -100,4 +100,5 @@ pub const TEXTS: Texts = Texts {
     add_word: entry("Kelime ekle", "Sohbette yalnızca senden gizlenir"),
     add: "Ekle",
     remove: "Kaldır",
+    updates: &updates::TURKISH,
 };

@@ -1,0 +1,66 @@
+# Updates of the client
+
+The native client can look for a newer release, download it and replace itself. The user decides every step and can
+change every decision in Settings, Updates. The browser build has none of this.
+
+## What the owner has to do once
+
+Until these steps are done the client only looks for releases and links to their web page, and the release workflow
+stops at its first job.
+
+1. Install [minisign](https://jedisct1.github.io/minisign/) on your own computer.
+2. Create an Ed25519 key pair with a password: `minisign -G -E -p update.pub -s update.key` (with minisign 0.12 or
+   older leave out `-E`, Ed25519 is its only kind). The release workflow installs Ubuntu's minisign, which may not read
+   the newer SLH-DSA keys.
+3. Keep `update.key` and its password somewhere safe outside the repository, with a copy. Never commit them. Whoever
+   has them can sign an update that every client accepts; if they are lost, installed clients can no longer update
+   themselves and their users have to download a release by hand.
+4. In GitHub, Settings, Secrets and variables, Actions, create two repository secrets: `UPDATE_SIGNING_KEY` with the
+   whole content of `update.key` (both lines) and `UPDATE_SIGNING_PASSWORD` with its password.
+5. Copy the second line of `update.pub` (it starts with `RW`) into `UPDATE_PUBLIC_KEY` in
+   `crates/client/src/modules/client_update/source.rs` and commit it.
+6. Publish a release as always. The workflow signs every package, checks each signature against
+   `UPDATE_PUBLIC_KEY` and publishes the `.minisig` files beside the packages.
+
+The first signed release still has to be downloaded by hand: older clients do not have the key. From that one on,
+clients can install the next ones.
+
+To change the key, publish a release signed with the old key whose `UPDATE_PUBLIC_KEY` is the new one, and only then
+replace the secrets. Clients that skip that release have to download the next one by hand.
+
+## What a release needs
+
+- a tag `v<major>.<minor>.<patch>`, not a draft or a prerelease;
+- packages named `rustbbo-v<version>-<system>.zip` or `.tar.gz` with the executable at their root, and the SHA-256
+  GitHub publishes for them;
+- `<package>.minisig`, whose trusted comment is the exact name of the package, so that an old package cannot be
+  passed off as a new version;
+- an executable that answers `--version` with its own version.
+
+## What happens in the client
+
+| Step | Who decides | Default |
+|---|---|---|
+| look for a new version | at start, only with the button, never | at start |
+| download | always ask, automatic | always ask |
+| install | always asks | there is no other option |
+| keep the previous version | yes, no | yes |
+
+Requests go only to `api.github.com`, `github.com` and GitHub's file hosts, over HTTPS, with the User-Agent
+`client-updater` and nothing about the user. "Never" makes no request, stops what is under way and deletes what was
+downloaded. For tests, `--var client.update.url=http://127.0.0.1:<port>/latest` reads a local server, with the packages
+under `/download/v<version>/`; no other address is accepted and the hotel's variables are not read.
+
+Files, all beside the executable or in the cache folder:
+
+| File | What it is |
+|---|---|
+| `<cache>/update/` | the downloaded package and its signature, only after both were checked; deleted once installed |
+| `<name>.previous.exe` | the version before the last update |
+| `<name>.update` | which versions were swapped and whether the new one has started well; also the lock between two open copies |
+| `<name>.new.exe`, `<name>.discarded.exe` | only during a swap; what is left of them is deleted at the next start |
+
+Installing checks the signature again, writes the new executable beside the current one, asks it for its version, moves
+the current one aside and puts the new one in its place. A failure at any point puts the current one back. If the
+first start of the new version does not last eight seconds or end normally, the next start asks whether to go back. If
+the new version does not open at all, opening `<name>.previous.exe` asks the same.

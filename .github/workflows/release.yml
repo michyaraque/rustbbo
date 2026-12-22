@@ -22,11 +22,31 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   CARGO_NET_RETRY: "10"
+  KEY_FILE: crates/client/src/modules/client_update/source.rs
   TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
 
 jobs:
+  signing-key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that this release can be signed
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "::error::The repository secret UPDATE_SIGNING_KEY is missing. See docs/updates.md."
+            exit 1
+          fi
+          if [ -z "$(sed -n 's/^pub const UPDATE_PUBLIC_KEY: &str = "\(.*\)";$/\1/p' "$KEY_FILE")" ]; then
+            echo "::error::UPDATE_PUBLIC_KEY is empty in $KEY_FILE. See docs/updates.md."
+            exit 1
+          fi
+
   build:
     name: build ${{ matrix.name }}
+    needs: signing-key
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -142,10 +162,33 @@ jobs:
     needs: [build, changelog]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
+
+      - name: Install minisign
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends minisign
+
+      - name: Sign the packages
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_PASSWORD: ${{ secrets.UPDATE_SIGNING_PASSWORD }}
+        run: |
+          set -euo pipefail
+          key="$RUNNER_TEMP/update.key"
+          trap 'rm -f "$key"' EXIT
+          (umask 077 && printf '%s\n' "$UPDATE_SIGNING_KEY" > "$key")
+          public=$(sed -n 's/^pub const UPDATE_PUBLIC_KEY: &str = "\(.*\)";$/\1/p' "$KEY_FILE")
+          for package in artifacts/*.zip artifacts/*.tar.gz; do
+            name=$(basename "$package")
+            printf '%s\n' "$UPDATE_SIGNING_PASSWORD" | minisign -S -s "$key" -t "$name" -x "$package.minisig" -m "$package"
+            test "$(minisign -V -Q -P "$public" -x "$package.minisig" -m "$package")" = "$name"
+          done
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -157,4 +200,5 @@ jobs:
           files: |
             artifacts/*.zip
             artifacts/*.tar.gz
+            artifacts/*.minisig
             artifacts/CHANGELOG.md

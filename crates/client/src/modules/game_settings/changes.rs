@@ -4,7 +4,9 @@ use super::controls::{Choice, Page, Segments, Slider, Switch};
 use super::lines::{BUBBLE_WIDTHS, SCROLL_SPEEDS};
 use super::preferences::UiFlag;
 use crate::engine::keybinds::Shortcuts;
-use crate::engine::options::{Audio, BackgroundRate, Display, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale};
+use crate::engine::options::{
+    Audio, BackgroundRate, Display, DownloadConsent, FULL_VOLUME, FrameLimit, GraphicsApi, IMAGE_MEMORY, InterfaceScale, LookTime, Updates,
+};
 use crate::host::{Ctx, Event, OptOut};
 use crate::modules::game_chat::translate::engine::{Language, Settings as Translation};
 use crate::modules::game_sound::{SoundRequest, Volumes};
@@ -73,6 +75,7 @@ pub fn ignore_wired_warning(ctx: &mut Ctx) {
 }
 
 pub fn choose(ctx: &mut Ctx, choice: Choice, index: usize, devices: &[String]) {
+    let updates = &mut ctx.state.options.updates;
     let display = &mut ctx.state.options.display;
     match choice {
         Choice::WindowMode => display.fullscreen = index == 1,
@@ -90,6 +93,8 @@ pub fn choose(ctx: &mut Ctx, choice: Choice, index: usize, devices: &[String]) {
         Choice::SendLanguage => translate(ctx, |settings| settings.send = Language::from_index(index).unwrap_or(settings.send)),
         Choice::KeyboardLayout => set_keyboard_layout(ctx, index as i32),
         Choice::OnlineNotice => set_online_notice(ctx, OnlineIndicator::from_wire(index as i32)),
+        Choice::UpdateLook => updates.look = LookTime::CHOICES.get(index).copied().unwrap_or(updates.look),
+        Choice::UpdateDownload => updates.download = DownloadConsent::CHOICES.get(index).copied().unwrap_or(updates.download),
     }
 }
 
@@ -122,6 +127,7 @@ pub fn flip(ctx: &mut Ctx, switch: Switch) {
         Switch::Performance => options.display.performance = !options.display.performance,
         Switch::MuteInBackground => options.audio.mute_in_background = !options.audio.mute_in_background,
         Switch::ClickThrough => options.click_through_avatars = !options.click_through_avatars,
+        Switch::KeepPrevious => options.updates.keep_previous = !options.updates.keep_previous,
         Switch::Translator => translate(ctx, |settings| settings.enabled = !settings.enabled),
         Switch::Incoming => translate(ctx, |settings| settings.incoming = !settings.incoming),
         Switch::Outgoing => translate(ctx, |settings| settings.outgoing = !settings.outgoing),
@@ -189,6 +195,10 @@ pub fn reset(ctx: &mut Ctx, page: Page) {
             set_online_notice(ctx, OnlineIndicator::default());
         }
         Page::Account => {}
+        Page::Updates => {
+            let updates = &mut ctx.state.options.updates;
+            *updates = Updates { looked_ms: updates.looked_ms, ..Updates::default() };
+        }
     }
 }
 

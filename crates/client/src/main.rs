@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+use std::io::Write;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -316,6 +317,10 @@ fn snapshot(o: Options) {
 }
 
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        let _ = writeln!(std::io::stdout(), "{} {}", client::shell::PRODUCT, env!("CARGO_PKG_VERSION"));
+        return;
+    }
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,wgpu_core=warn,wgpu_hal=warn,naga=warn")).init();
     let mut o = options();
     if let Some(link) = o.deeplink.take() {

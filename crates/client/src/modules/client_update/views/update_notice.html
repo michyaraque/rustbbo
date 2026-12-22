@@ -1,41 +1,45 @@
-<ui-window id="update_frame" theme="illumina" title="">
-  <ui-border>
-    <p id="headline" class="il-heading-2">headline</p>
-    <p id="detail" class="il-regular wrap">detail</p>
-  </ui-border>
+<ui-window id="update_frame" class="skin-3" theme="classic" title="" draggable>
+  <main>
+    <p id="headline" class="skin-3 weight-bold wrap">headline</p>
+    <p id="detail" class="skin-3 wrap">detail</p>
+  </main>
   <footer>
-    <button id="later">later</button>
-    <button id="download">download</button>
+    <button id="no" class="skin-3 button-shiny-regular">no</button>
+    <button id="yes" class="skin-3 button-shiny-regular">yes</button>
   </footer>
 </ui-window>
 
 <style>
-ui-window {
-  width: 300px;
-  gap: 2px;
+#update_frame {
+  width: 340px;
+  --color: #418db0ff;
 }
 
-ui-border {
-  padding: 10px 12px;
+main {
+  padding: 14px 16px;
   gap: 6px;
 }
 
 #headline {
+  font-size: 15px;
   color: #000000;
 }
 
 #detail {
-  color: #333333;
+  font-size: 12px;
+  color: #5a5a5a;
 }
 
 footer {
   flex-direction: row;
   justify-content: space-between;
-  gap: 2px;
+  gap: 10px;
+  padding: 0 16px 14px 16px;
 }
 
 footer button {
   flex-grow: 1;
-  height: 48px;
+  width: 0;
+  height: 30px;
 }
 </style>

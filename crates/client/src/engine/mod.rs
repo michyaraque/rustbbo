@@ -66,6 +66,7 @@ impl Engine {
         let mut state = State {
             assets: AssetStore::new(Http::new(disk), DOWNLOADS, options.display.image_bytes()),
             options,
+            updates: Default::default(),
             binding: None,
             settings,
             net: Net::default(),
@@ -533,5 +534,11 @@ impl Engine {
     pub fn shutdown(&mut self) {
         self.modules.unload_all(&mut self.state);
         self.connection = None;
+    }
+
+    pub fn leave(&mut self) {
+        self.shutdown();
+        self.options_file.store(&self.state.options);
+        self.state.updates.leave(&self.state.options.updates);
     }
 }

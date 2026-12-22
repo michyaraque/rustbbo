@@ -59,7 +59,7 @@ pub fn register(modules: &mut Modules) {
         .register::<client_alert::Alerts>()
         .register::<client_disconnect::Disconnect>()
         .register::<client_exit::ExitConfirm>()
-        .register::<client_update::UpdateNotice>()
+        .register::<client_update::UpdateWindows>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
         .register::<client_hints::Hints>()

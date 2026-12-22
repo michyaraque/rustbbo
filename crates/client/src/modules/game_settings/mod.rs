@@ -5,6 +5,7 @@ mod controls;
 mod lines;
 mod preferences;
 mod texts;
+mod updates;
 mod views;
 mod window;
 
@@ -23,10 +24,12 @@ use self::controls::{Access, Button, Choice, Click, Page, Slider, WORD_FIELD};
 use self::lines::{Model, PhoneRow};
 pub use self::preferences::{Preferences, UiFlag};
 use self::texts::Texts;
+use self::updates::UpdateState;
 use self::window::{Look, SettingsWindow};
 use crate::engine::keybinds::Shortcut;
 use crate::engine::options::Options;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, OptOut, State};
+use crate::modules::client_update::UpdateRequest;
 use crate::modules::game_sound::Volumes;
 use crate::session::phone::PhoneVerification;
 use crate::windows::dropdown::DropPopup;
@@ -48,6 +51,7 @@ struct Seen {
     cinematic: bool,
     editing: bool,
     phone: PhoneVerification,
+    update: UpdateState,
 }
 
 impl Seen {
@@ -63,6 +67,7 @@ impl Seen {
             && self.cinematic == state.cinematic.controls_camera()
             && self.editing == editing_word(state)
             && self.phone == state.phone
+            && self.update == UpdateState::of(state)
     }
 
     fn of(state: &State, account: &Account) -> Self {
@@ -78,6 +83,7 @@ impl Seen {
             cinematic: state.cinematic.controls_camera(),
             editing: editing_word(state),
             phone: state.phone,
+            update: UpdateState::of(state),
         }
     }
 }
@@ -195,6 +201,10 @@ impl Settings {
             }
             Button::Unlink(index) => self.unlink(ctx, index),
             Button::AddWord => self.add_word(ctx),
+            Button::LookForUpdates => ctx.emit(Event::Update(UpdateRequest::Look)),
+            Button::ShowUpdate => ctx.emit(Event::Update(UpdateRequest::Show)),
+            Button::GoBack => ctx.emit(Event::Update(UpdateRequest::GoBack)),
+            Button::OfferAgain => ctx.state.options.updates.skipped = None,
             Button::RemoveWord(index) => {
                 if let Some(word) = self.account.words.get(index) {
                     ctx.post(&RemoveFilteredWord(word.clone()));
@@ -274,6 +284,7 @@ impl Settings {
             refresh_hz: state.screen.refresh_hz,
             window: state.screen.window,
             camera: Access::open_if(!state.cinematic.controls_camera()),
+            update: UpdateState::of(state),
             phone: if state.phone.can_restart(&boot.gamedata.variables) { PhoneRow::Shown } else { PhoneRow::Hidden },
         };
         let lines = model.lines(view.page());

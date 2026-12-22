@@ -1,9 +1,12 @@
+mod updates;
+
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use platform::storage;
 
+pub use self::updates::{DownloadConsent, LookTime, Updates};
 use super::keybinds::{Chord, Shortcut, Shortcuts};
 
 const FILE: &str = "options";
@@ -202,6 +205,7 @@ pub struct Options {
     pub audio: Audio,
     pub click_through_avatars: bool,
     pub shortcuts: Shortcuts,
+    pub updates: Updates,
 }
 
 fn pick<T: Copy>(choices: &[T], encode: impl Fn(T) -> String, value: &str) -> Option<T> {
@@ -214,7 +218,7 @@ fn line(out: &mut String, key: &str, value: impl std::fmt::Display) {
 
 impl Options {
     fn encode(&self) -> String {
-        let Self { display, audio, click_through_avatars, shortcuts } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates } = self;
         let mut out = String::new();
         line(&mut out, "fullscreen", display.fullscreen);
         line(&mut out, "vsync", display.vsync);
@@ -234,6 +238,7 @@ impl Options {
             let chord = shortcuts.chord(shortcut).map_or_else(|| NONE.to_string(), |chord| chord.to_string());
             line(&mut out, &format!("shortcut.{}", shortcut.tag()), chord);
         }
+        updates.encode(|key, value| line(&mut out, key, value));
         out
     }
 
@@ -246,7 +251,7 @@ impl Options {
     }
 
     fn read(&mut self, key: &str, value: &str) {
-        let Self { display, audio, click_through_avatars, shortcuts } = self;
+        let Self { display, audio, click_through_avatars, shortcuts, updates } = self;
         let on = value == "true";
         match key {
             "fullscreen" => display.fullscreen = on,
@@ -266,6 +271,9 @@ impl Options {
             "audio_device" => audio.device = Some(value.to_string()).filter(|device| !device.is_empty()),
             "click_through_avatars" => *click_through_avatars = on,
             _ => {
+                if let Some(key) = key.strip_prefix("updates.") {
+                    return updates.read(key, value);
+                }
                 let shortcut = key.strip_prefix("shortcut.").and_then(|tag| Shortcut::ALL.into_iter().find(|s| s.tag() == tag));
                 if let Some(shortcut) = shortcut {
                     shortcuts.set(shortcut, Chord::parse(value));
@@ -322,6 +330,13 @@ mod tests {
             audio: Audio { volume: 40, mute_in_background: true, device: Some("Speakers = front".into()) },
             click_through_avatars: true,
             shortcuts,
+            updates: Updates {
+                look: LookTime::OnRequest,
+                download: DownloadConsent::Automatic,
+                keep_previous: false,
+                skipped: Some(platform::update::Version::new(1, 2, 3)),
+                looked_ms: Some(1_000_000_000_000),
+            },
         };
         assert_eq!(Options::decode(&options.encode()), options);
         assert_eq!(Options::decode(&Options::default().encode()), Options::default());

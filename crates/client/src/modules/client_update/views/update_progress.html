@@ -1,0 +1,58 @@
+<ui-window id="update_frame" class="skin-3" theme="classic" title="" draggable>
+  <main>
+    <p id="headline" class="skin-3 weight-bold wrap">headline</p>
+    <div id="bar">
+      <div id="bar_fill"/>
+    </div>
+    <p id="detail" class="skin-3 wrap">detail</p>
+  </main>
+  <footer>
+    <button id="no" class="skin-3 button-shiny-regular">no</button>
+  </footer>
+</ui-window>
+
+<style>
+#update_frame {
+  width: 340px;
+  --color: #418db0ff;
+}
+
+main {
+  padding: 14px 16px;
+  gap: 6px;
+}
+
+#headline {
+  font-size: 15px;
+  color: #000000;
+}
+
+#bar {
+  height: 12px;
+  background-color: #cdd1caff;
+}
+
+#bar_fill {
+  width: 1px;
+  height: 12px;
+  background-color: #418db0ff;
+}
+
+#detail {
+  font-size: 12px;
+  color: #5a5a5a;
+}
+
+footer {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px 14px 16px;
+}
+
+footer button {
+  flex-grow: 1;
+  width: 0;
+  height: 30px;
+}
+</style>

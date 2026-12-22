@@ -1,140 +1,160 @@
+mod dialogs;
+mod downloads;
+mod jobs;
+mod machine;
 mod release;
+mod signature;
+mod source;
 mod texts;
+mod updater;
 mod views;
+mod workshop;
 
-use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::Window;
 
-use self::release::Release;
-use crate::host::{Client, Ctx, Event, Frame};
-use crate::windows::WindowPainter;
+use self::dialogs::{Place, Writer};
+use self::machine::Prompt;
+pub use self::machine::Status;
+use self::updater::{Game, Next};
+pub use self::updater::{UpdateRequest, Updater};
+use crate::host::{Client, Ctx, Event, Exit, Frame, State};
+use crate::windows::{WindowPainter, panel};
 
-const VIEW: &str = "update_notice";
-const URL: &str = "client.update.url";
-const DEFAULT_URL: &str = "https://api.github.com/repos/michyaraque/rustbbo/releases/latest";
-const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const TOP: i32 = 8;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Answer {
-    Download,
-    Later,
-}
-
-fn classify(path: &[String]) -> Option<Answer> {
-    path.iter().rev().find_map(|p| match p.as_str() {
-        "download" => Some(Answer::Download),
-        "later" | "header_button_close" => Some(Answer::Later),
-        _ => None,
-    })
+struct Shown {
+    prompt: Prompt,
+    window: Window,
+    place: Place,
+    screen: (i32, i32),
+    percent: Option<u8>,
 }
 
 #[derive(Default)]
-pub struct UpdateNotice {
-    checking: Option<Receiver<Option<Release>>>,
-    started: bool,
-    release: Option<Release>,
-    window: Option<Window>,
-    screen: (i32, i32),
+pub struct UpdateWindows {
+    shown: Option<Shown>,
+    drag: panel::Drag,
 }
 
-impl ModuleDef<Client> for UpdateNotice {
+impl ModuleDef<Client> for UpdateWindows {
     const MANIFEST: Manifest = Manifest::new("client_update")
         .views(views::VIEWS)
-        .describe("Tells when a newer release of the client is out")
+        .describe("Looks for newer releases of the client and installs them when the user says so")
         .autoload(18)
         .layer(195);
 }
 
-impl UpdateNotice {
-    fn open(&mut self, ctx: &mut Ctx, release: &Release) {
-        let Some(boot) = ctx.state.boot.clone() else { return };
-        let texts = texts::for_hotel(ctx.state.net.hotel.as_deref());
-        let captions = [
-            ("update_frame", texts.title.to_string()),
-            ("headline", texts.headline.to_string()),
-            ("detail", texts::detail(texts, release.version(), CURRENT)),
-            ("later", texts.later.to_string()),
-            ("download", texts.download.to_string()),
-        ];
-        let state = &mut *ctx.state;
-        self.window = state.views.window(VIEW, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &captions);
-        self.screen = (0, 0);
+fn go_on(state: &mut State, next: Next) {
+    if next == Next::Quit {
+        state.exit = Some(Exit::Quit);
     }
 }
 
-impl Module<Client> for UpdateNotice {
-    fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
-        if !platform::RUNS_IN_A_PAGE
-            && !self.started
-            && let Some(boot) = ctx.state.boot.as_ref()
-        {
-            self.started = true;
-            let url = boot.gamedata.variables.get(URL).unwrap_or_else(|| DEFAULT_URL.into());
-            self.checking = Some(release::check(ctx.state.assets.http.clone(), url, CURRENT));
+fn open(state: &mut State, prompt: Prompt) -> Option<Shown> {
+    let boot = state.boot.clone()?;
+    let writer = Writer {
+        texts: texts::for_hotel(state.net.hotel.as_deref()),
+        shop: state.updates.shop()?,
+        keep_previous: state.options.updates.keep_previous,
+    };
+    let dialog = writer.write(&prompt);
+    let mut window = state.views.window(dialog.view, &boot.content.ui, &boot.gamedata.texts, &mut state.text, &dialog.captions)?;
+    if prompt == Prompt::Working {
+        window.show("header_button_close", false);
+    }
+    Some(Shown { prompt, window, place: dialog.place(), screen: (0, 0), percent: None })
+}
+
+impl Shown {
+    fn settle(&mut self, state: &State) {
+        let screen = state.screen.size();
+        if screen != self.screen {
+            self.screen = screen;
+            match self.place {
+                Place::Top => self.window.origin = ((screen.0 - self.window.root.rect.w) / 2, TOP),
+                Place::Middle => self.window.center(screen),
+            }
         }
-        if let Some(Ok(found)) = self.checking.as_ref().map(Receiver::try_recv) {
-            self.checking = None;
-            self.release = found;
+        let Status::Downloading(_, percent) = state.updates.status() else { return };
+        if self.percent != Some(percent) {
+            self.percent = Some(percent);
+            let width = self.window.rect_of(dialogs::BAR).map_or(0, |bar| bar.w) * i32::from(percent) / 100;
+            if let Some(fill) = self.window.node_mut(dialogs::BAR_FILL) {
+                fill.visible = width > 0;
+                fill.rect.w = width;
+            }
         }
-        if self.window.is_none()
-            && !ctx.state.loading.visible
-            && let Some(release) = self.release.take()
-        {
-            self.open(ctx, &release);
-            self.release = self.window.is_some().then_some(release);
+    }
+}
+
+impl UpdateWindows {
+    fn follow(&mut self, state: &mut State) {
+        let prompt = state.updates.prompt();
+        if prompt == self.shown.as_ref().map(|shown| &shown.prompt) || (prompt.is_some() && state.loading.visible) {
+            return;
         }
+        let prompt = prompt.cloned();
+        self.drag.release();
+        self.shown = prompt.and_then(|prompt| open(state, prompt));
+        if let Some(shown) = self.shown.as_ref().filter(|shown| shown.place == Place::Middle) {
+            state.ui.activate(shown.window.id());
+        }
+    }
+}
+
+impl Module<Client> for UpdateWindows {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if platform::RUNS_IN_A_PAGE {
+            return;
+        }
+        let state = &mut *ctx.state;
+        let game = if state.boot.is_some() { Game::Loaded } else { Game::Loading };
+        let next = state.updates.advance(&mut state.options.updates, &state.settings, game, dt);
+        go_on(state, next);
+        self.follow(state);
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
+        let state = &mut *ctx.state;
         match *event {
+            Event::Update(request) => {
+                let next = state.updates.request(request, &mut state.options.updates);
+                go_on(state, next);
+            }
+            Event::Press { x, y } => {
+                if let Some(shown) = &self.shown {
+                    self.drag.press(&shown.window, &state.ui, x as i32, y as i32);
+                }
+            }
             Event::Hover { x, y } => {
-                if let Some(window) = self.window.as_mut() {
-                    window.hover(x as i32, y as i32, false);
+                if let Some(shown) = &mut self.shown {
+                    self.drag.hover(&mut shown.window, x as i32, y as i32);
+                }
+            }
+            Event::Release { .. } => self.drag.release(),
+            Event::Wheel { steps, x, y } => {
+                if let Some(shown) = &mut self.shown {
+                    panel::wheel(&mut shown.window, steps, x as i32, y as i32);
                 }
             }
             Event::Click { x, y } => {
-                let Some(window) = self.window.as_ref().filter(|w| w.accepts(&ctx.state.ui, x as i32, y as i32)) else { return };
-                let Some(answer) = window.hit(x as i32, y as i32).and_then(|p| classify(&p)) else { return };
-                if answer == Answer::Download
-                    && let Some(release) = self.release.as_ref()
-                {
-                    crate::engine::browser::open(&release.html_url);
+                let Some(shown) = &self.shown else { return };
+                let answer = panel::clicked(&shown.window, &state.ui, x as i32, y as i32).and_then(|path| dialogs::choice(&path));
+                if let Some(choice) = answer {
+                    let next = state.updates.answer(choice, &mut state.options.updates);
+                    go_on(state, next);
                 }
-                self.window = None;
-                self.release = None;
             }
             _ => {}
         }
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let Some(window) = self.window.as_mut() else { return };
-        let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
-        let screen = state.screen.size();
-        if screen != self.screen {
-            self.screen = screen;
-            window.origin = ((screen.0 - window.root.rect.w) / 2, TOP);
-        }
-        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(window, &mut state.ui);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn path(p: &[&str]) -> Vec<String> {
-        p.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn the_buttons_download_or_put_it_off() {
-        assert_eq!(classify(&path(&["update_frame", "footer", "download"])), Some(Answer::Download));
-        assert_eq!(classify(&path(&["update_frame", "footer", "later"])), Some(Answer::Later));
-        assert_eq!(classify(&path(&["update_frame", "header_button_close"])), Some(Answer::Later));
-        assert_eq!(classify(&path(&["update_frame", "detail"])), None);
+        let (Some(shown), Some(boot)) = (&mut self.shown, state.boot.clone()) else { return };
+        shown.settle(state);
+        WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
+            .window(&mut shown.window, &mut state.ui);
     }
 }

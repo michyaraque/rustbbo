@@ -9,10 +9,17 @@ pub enum Page {
     Room,
     Privacy,
     Account,
+    Updates,
 }
 
 impl Page {
-    pub const ALL: [Page; 7] = [Self::Graphics, Self::Sound, Self::Chat, Self::Controls, Self::Room, Self::Privacy, Self::Account];
+    pub const ALL: [Page; 8] =
+        [Self::Graphics, Self::Sound, Self::Chat, Self::Controls, Self::Room, Self::Privacy, Self::Account, Self::Updates];
+
+    pub fn available() -> &'static [Page] {
+        let hidden = usize::from(platform::RUNS_IN_A_PAGE);
+        &Self::ALL[..Self::ALL.len() - hidden]
+    }
 
     pub fn icon(self) -> &'static str {
         match self {
@@ -23,6 +30,7 @@ impl Page {
             Self::Room => "reward_track_tasks_move_item",
             Self::Privacy => "collectables_lock_closed",
             Self::Account => "reward_track_tasks_wear_badge",
+            Self::Updates => "reward_track_tasks_place_item",
         }
     }
 }
@@ -39,10 +47,12 @@ pub enum Choice {
     SendLanguage,
     KeyboardLayout,
     OnlineNotice,
+    UpdateLook,
+    UpdateDownload,
 }
 
 impl Choice {
-    const ALL: [Choice; 10] = [
+    const ALL: [Choice; 12] = [
         Self::WindowMode,
         Self::FrameLimit,
         Self::BackgroundRate,
@@ -53,6 +63,8 @@ impl Choice {
         Self::SendLanguage,
         Self::KeyboardLayout,
         Self::OnlineNotice,
+        Self::UpdateLook,
+        Self::UpdateDownload,
     ];
 
     pub fn name(self) -> &'static str {
@@ -67,6 +79,8 @@ impl Choice {
             Self::SendLanguage => "menu_send_language",
             Self::KeyboardLayout => "menu_keyboard_layout",
             Self::OnlineNotice => "menu_online_notice",
+            Self::UpdateLook => "menu_update_look",
+            Self::UpdateDownload => "menu_update_download",
         }
     }
 
@@ -98,10 +112,11 @@ pub enum Switch {
     ClickThrough,
     WiredWarning,
     Invites,
+    KeepPrevious,
 }
 
 impl Switch {
-    const ALL: [Switch; 10] = [
+    const ALL: [Switch; 11] = [
         Self::Vsync,
         Self::Performance,
         Self::MuteInBackground,
@@ -112,6 +127,7 @@ impl Switch {
         Self::ClickThrough,
         Self::WiredWarning,
         Self::Invites,
+        Self::KeepPrevious,
     ];
 }
 
@@ -136,6 +152,10 @@ pub enum Button {
     Unlink(usize),
     AddWord,
     RemoveWord(usize),
+    LookForUpdates,
+    ShowUpdate,
+    GoBack,
+    OfferAgain,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -171,6 +191,10 @@ impl Click {
             Self::Button(Button::LogOut) => "button_log_out".into(),
             Self::Button(Button::VerifyPhone) => "button_phone".into(),
             Self::Button(Button::AddWord) => "button_add".into(),
+            Self::Button(Button::LookForUpdates) => "button_update_look".into(),
+            Self::Button(Button::ShowUpdate) => "button_update_show".into(),
+            Self::Button(Button::GoBack) => "button_update_back".into(),
+            Self::Button(Button::OfferAgain) => "button_update_offer".into(),
             Self::Button(Button::Unlink(index)) => format!("unlink_{index}"),
             Self::Button(Button::RemoveWord(index)) => format!("remove_{index}"),
         }
@@ -184,6 +208,10 @@ impl Click {
             "button_log_out" => return Some(Self::Button(Button::LogOut)),
             "button_phone" => return Some(Self::Button(Button::VerifyPhone)),
             "button_add" => return Some(Self::Button(Button::AddWord)),
+            "button_update_look" => return Some(Self::Button(Button::LookForUpdates)),
+            "button_update_show" => return Some(Self::Button(Button::ShowUpdate)),
+            "button_update_back" => return Some(Self::Button(Button::GoBack)),
+            "button_update_offer" => return Some(Self::Button(Button::OfferAgain)),
             _ => {}
         }
         if let Some(choice) = Choice::named(name) {
@@ -260,7 +288,17 @@ mod tests {
         clicks.extend(Switch::ALL.map(Click::Switch));
         clicks.extend(Slider::ALL.map(Click::Slider));
         clicks.extend(Shortcut::ALL.map(Click::Key));
-        let buttons = [Button::LogOut, Button::VerifyPhone, Button::Unlink(3), Button::AddWord, Button::RemoveWord(12)];
+        let buttons = [
+            Button::LogOut,
+            Button::VerifyPhone,
+            Button::Unlink(3),
+            Button::AddWord,
+            Button::RemoveWord(12),
+            Button::LookForUpdates,
+            Button::ShowUpdate,
+            Button::GoBack,
+            Button::OfferAgain,
+        ];
         clicks.extend(buttons.map(Click::Button));
         for click in clicks {
             assert_eq!(Click::of(&["rows".into(), click.name(), "_BTN_TEXT".into()]), Some(click));

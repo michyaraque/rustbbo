@@ -1,4 +1,4 @@
-use super::{Texts, entry, page};
+use super::{Texts, entry, page, updates};
 
 pub const TEXTS: Texts = Texts {
     title: "Configurações",
@@ -100,4 +100,5 @@ pub const TEXTS: Texts = Texts {
     add_word: entry("Adicionar uma palavra", "Ela some do chat, só para você"),
     add: "Adicionar",
     remove: "Remover",
+    updates: &updates::PORTUGUESE,
 };

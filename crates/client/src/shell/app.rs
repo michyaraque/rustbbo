@@ -47,6 +47,7 @@ pub fn relaunch(engine: &mut Engine, settings: &Settings) {
     let settings = Settings { ticket: None, ask_ticket: true, ..settings.clone() };
     let screen = engine.state.screen;
     let options = engine.state.options.clone();
+    let updates = std::mem::take(&mut engine.state.updates);
     let adapter = std::mem::take(&mut engine.state.stats.adapter);
     engine.shutdown();
     let mut next = Engine::new(settings, modules::register);
@@ -55,6 +56,7 @@ pub fn relaunch(engine: &mut Engine, settings: &Settings) {
     next.state.screen.monitor = screen.monitor;
     next.state.screen.refresh_hz = screen.refresh_hz;
     next.state.options = options;
+    next.state.updates = updates;
     next.state.stats.adapter = adapter;
     next.start();
     *engine = next;
@@ -170,7 +172,7 @@ impl App {
         match self.engine.state.exit.take() {
             None => false,
             Some(Exit::Quit) => {
-                self.engine.shutdown();
+                self.engine.leave();
                 host::quit(event_loop);
                 true
             }
@@ -364,7 +366,7 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         match event {
             WindowEvent::CloseRequested => {
-                self.engine.shutdown();
+                self.engine.leave();
                 event_loop.exit();
             }
             WindowEvent::Occluded(occluded) => {

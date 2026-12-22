@@ -9,6 +9,7 @@ pub mod notice;
 pub mod socket;
 pub mod storage;
 pub mod task;
+pub mod update;
 pub mod usage;
 pub mod watchdog;
 
