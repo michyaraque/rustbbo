@@ -1,7 +1,8 @@
-use super::form::{Control, ControlId, HeaderButton, Pick, delay_mode_options};
+use super::form::{Control, ControlId, HeaderButton, OptionSearch, Pick, delay_mode_options};
 use super::hit::Hit;
 use super::layout::slider_reference;
 use super::frame_menu::item_at;
+use super::search_menu::{self, Search};
 use super::style::WiredStyle;
 use super::{FIELD, ModeMenu, NAME, Surface, Wired};
 use crate::host::{Ctx, Focus};
@@ -208,7 +209,9 @@ impl Wired {
         if let Some((surface, (dx, dy))) = self.drag
             && let Some(window) = self.surface_mut(surface)
         {
+            let from = window.origin;
             window.origin = (x - dx, y - dy);
+            self.move_popups(ctx, surface, (x - dx - from.0, y - dy - from.1));
         }
         if let Some(id) = self.knob {
             self.drag_knob(id, x);
@@ -294,7 +297,15 @@ impl Wired {
         if let Some(menu) = self.mode_menu.take() {
             let control = menu.control;
             if menu.window.contains(x, y) {
-                let Some(index) = crate::windows::dropdown::picked(&menu.window, x, y) else {
+                let row = crate::windows::dropdown::picked(&menu.window, x, y);
+                if let Some(search) = &menu.search {
+                    match row.and_then(|row| search.option(row)) {
+                        Some(option) => self.pick_option(ctx, control, option),
+                        None => self.mode_menu = Some(menu),
+                    }
+                    return;
+                }
+                let Some(index) = row else {
                     self.collapse_dropdown(control);
                     return;
                 };
@@ -440,7 +451,7 @@ impl Wired {
         }
     }
 
-    fn rebuild_hierarchy(&mut self, ctx: &Ctx, id: ControlId) {
+    pub(super) fn rebuild_hierarchy(&mut self, ctx: &Ctx, id: ControlId) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         let desktop = ctx.state.ui.desktop;
         let name = Hit::Dropdown(id).name();
@@ -551,9 +562,13 @@ impl Wired {
         let Some(dropdown) = editor.form.dropdown(id).filter(|d| !d.disabled) else { return };
         let Some(node) = window.root.find(&Hit::Dropdown(id).name()) else { return };
         let Some(at) = window.rect_of(&Hit::Dropdown(id).name()) else { return };
+        if dropdown.search == OptionSearch::ByName {
+            let search = Search::new(node.clone(), at, dropdown.index(), search_menu::hint(ctx));
+            return self.open_search(ctx, id, search);
+        }
         let ui = &boot.content.ui;
         let list = crate::windows::drop_list(ui, &mut ctx.state.text, node, at, dropdown.index(), ctx.state.ui.desktop);
-        self.mode_menu = Some(ModeMenu { control: id, window: list });
+        self.mode_menu = Some(ModeMenu { control: id, window: list, search: None });
     }
 
     fn open_mode_menu(&mut self, ctx: &mut Ctx, id: ControlId) {
@@ -571,6 +586,6 @@ impl Wired {
         let selected = delay_mode_options().iter().position(|(m, _)| *m == delay.mode).unwrap_or(0);
         let at = ui::skin::Rect::new(button.x + button.w - MODE_MENU_WIDTH, button.y + button.h, MODE_MENU_WIDTH, menu.rect.h);
         let list = crate::windows::drop_list(ui, &mut ctx.state.text, &menu, at, Some(selected), ctx.state.ui.desktop);
-        self.mode_menu = Some(ModeMenu { control: id, window: list });
+        self.mode_menu = Some(ModeMenu { control: id, window: list, search: None });
     }
 }

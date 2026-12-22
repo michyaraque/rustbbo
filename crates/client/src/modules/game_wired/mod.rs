@@ -29,6 +29,7 @@ mod message_editor;
 mod paint;
 mod palette;
 mod pickers;
+mod search_menu;
 mod requests;
 pub mod rewards;
 pub mod menu;
@@ -75,6 +76,7 @@ const BADGE_DONATED: i32 = 7;
 struct ModeMenu {
     control: ControlId,
     window: Window,
+    search: Option<search_menu::Search>,
 }
 
 struct ConfirmDialog {
@@ -249,6 +251,7 @@ impl Module<Client> for Wired {
         } else {
             self.searching = None;
         }
+        self.follow_search(ctx);
         let typed = ctx.state.focus.as_ref().filter(|f| f.is(NAME, FIELD)).map(|f| f.text.clone());
         match typed {
             Some(text) => {
@@ -343,6 +346,7 @@ impl Module<Client> for Wired {
                 self.drag = None;
                 self.knob = None;
                 self.release_floor();
+                self.keep_searching(ctx);
             }
             Event::Hover { x, y } => self.hover(ctx, x as i32, y as i32),
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
@@ -358,12 +362,14 @@ impl Module<Client> for Wired {
                 }
             }
             Event::Submit { ref focus } if focus.is(NAME, pickers::SEARCH) => self.search_submitted(ctx),
+            Event::Submit { ref focus } if focus.is(NAME, search_menu::FIELD) => self.pick_first_found(ctx),
             Event::Submit { ref focus } if focus.is(NAME, FIELD) && self.focused_area() => {
                 if let Some(f) = ctx.state.focus.as_mut() {
                     f.insert("\r");
                 }
             }
             Event::Cancel { ref focus } if focus.is(NAME, pickers::SEARCH) => self.hide_picker(ctx),
+            Event::Cancel { ref focus } if focus.is(NAME, search_menu::FIELD) => self.cancel_search(ctx),
             _ => {}
         }
     }

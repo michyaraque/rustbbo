@@ -163,6 +163,7 @@ impl DemoRoom {
             .collect();
         let mut wired = super::wired::DemoWired::place(furnidata, &mut furni);
         super::room_selectors::place(furnidata, &mut wired);
+        super::wired_groups::place(furnidata, &mut wired);
         furni.extend(super::chests::floor(furnidata));
         let wall = WALL
             .iter()

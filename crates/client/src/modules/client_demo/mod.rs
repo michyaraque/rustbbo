@@ -51,6 +51,7 @@ mod room;
 mod room_ads;
 mod room_owner;
 mod room_selectors;
+mod wired_groups;
 mod room_settings;
 mod room_widgets;
 mod server;

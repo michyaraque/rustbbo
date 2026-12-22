@@ -145,6 +145,12 @@ pub enum DropdownWidth {
     OfText(Caption, i32),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OptionSearch {
+    Off,
+    ByName,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Dropdown {
     pub options: Vec<DropdownOption>,
@@ -153,11 +159,17 @@ pub struct Dropdown {
     pub disabled: bool,
     pub show_more: Option<Caption>,
     pub advanced_shown: bool,
+    pub search: OptionSearch,
 }
 
 impl Dropdown {
     pub fn new(width: DropdownWidth) -> Self {
-        Self { options: Vec::new(), selected: -1, width, disabled: false, show_more: None, advanced_shown: false }
+        Self { options: Vec::new(), selected: -1, width, disabled: false, show_more: None, advanced_shown: false, search: OptionSearch::Off }
+    }
+
+    pub fn searchable(mut self) -> Self {
+        self.search = OptionSearch::ByName;
+        self
     }
 
     pub fn reinit(&mut self, options: Vec<DropdownOption>, selected: i32) {

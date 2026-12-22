@@ -44,7 +44,8 @@ impl Wired {
     }
 
     pub(super) fn covers_field(&self, x: i32, y: i32) -> bool {
-        if self.mode_menu.as_ref().is_some_and(|m| m.window.contains(x, y)) {
+        let on_menu = |m: &super::ModeMenu| m.window.contains(x, y) && !m.window.hit(x, y).is_some_and(|path| super::search_menu::is_input(&path));
+        if self.mode_menu.as_ref().is_some_and(on_menu) {
             return true;
         }
         let hit = self.surface_under(x, y).and_then(|s| self.surface(s)).and_then(|w| w.hit(x, y)).and_then(|p| Hit::from_path(&p));

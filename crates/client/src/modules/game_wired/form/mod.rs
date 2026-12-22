@@ -12,7 +12,7 @@ pub use self::blocks::{
     TextWidth, TitleSource, ToggleAsset, collapsible, keyed, section,
 };
 pub use self::caption::Caption;
-pub use self::choices::{Checks, Dropdown, DropdownOption, DropdownWidth, Pick, Radio, RadioItem};
+pub use self::choices::{Checks, Dropdown, DropdownOption, DropdownWidth, OptionSearch, Pick, Radio, RadioItem};
 pub use self::control::{Avatar, Control};
 pub use self::sections::delay_mode_options;
 

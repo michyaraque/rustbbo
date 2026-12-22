@@ -1,7 +1,7 @@
 use proto::messages::GroupEntry;
 
 use super::super::super::form::{Block, Caption, Control, ControlId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, section};
-use super::{Def, Logic, checked, checks, dropdown, dropdown_value, p, radio, radio_value, set_checked, set_radio};
+use super::{Def, Logic, checked, checks, dropdown_value, p, radio, radio_value, set_checked, set_radio};
 
 const NO_GROUP: i32 = 0;
 
@@ -21,7 +21,7 @@ impl GroupSelection {
     }
 
     fn build(form: &mut Form) -> Self {
-        let mut dropdown = Dropdown::new(DropdownWidth::Flexible);
+        let mut dropdown = Dropdown::new(DropdownWidth::Flexible).searchable();
         dropdown.reinit(Vec::new(), -1);
         let group = form.add(Control::Dropdown(dropdown));
         let mut certain = RadioItem::text(1, p("grouptype.1"));
@@ -125,7 +125,7 @@ pub struct GroupMembershipOffer {
 
 impl GroupMembershipOffer {
     fn build(form: &mut Form, cancellable: bool) -> Self {
-        let groups = dropdown(form, Vec::new());
+        let groups = form.add(Control::Dropdown(Dropdown::new(DropdownWidth::Flexible).searchable()));
         form.blocks.push(section(p("group.owned"), Block::Control(groups)));
         let cancel = cancellable.then(|| {
             let cancel = checks(form, vec![(0, p("group.cancel_invitation"))]);
