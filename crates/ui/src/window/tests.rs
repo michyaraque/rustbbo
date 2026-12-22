@@ -450,3 +450,20 @@ fn a_settled_window_is_measured_again_only_after_a_change() {
     window.caption("label", "Hello");
     assert_eq!(measured(&mut window, 1), 1);
 }
+
+#[test]
+fn a_grid_opens_a_column_whenever_the_item_fits_beside_the_last_one() {
+    for (width, columns) in [(32, 2), (33, 3), (45, 3), (46, 4)] {
+        let item = |i: usize| Node { name: format!("item_{i}").into(), rect: Rect::new(0, 0, 10, 20), ..Node::default() };
+        let vars = [("spacing".into(), "3".into())].into_iter().collect();
+        let grid = Node { kind: "itemgrid_vertical".into(), rect: Rect::new(0, 0, width, 60), vars, ..Node::default() };
+        let mut window = Window::new(Node { children: (0..8).map(item).collect(), ..grid });
+        window.arrange();
+        assert_eq!(window.root.children.iter().filter(|item| item.rect.y == 0).count(), columns, "width {width}");
+        assert_eq!(crate::arrange::grid_columns(width, 10, 3), columns, "width {width}");
+        assert_eq!((window.root.children[1].rect.x, window.root.children[columns].rect.y), (13, 23), "width {width}");
+        window.root.vars.insert(crate::arrange::VERTICAL_SPACING.into(), "0".into());
+        window.arrange();
+        assert_eq!((window.root.children[1].rect.x, window.root.children[columns].rect.y), (13, 20), "width {width}");
+    }
+}

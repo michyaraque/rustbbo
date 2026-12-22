@@ -1,18 +1,11 @@
 use ui::layout::Node;
 
 const ITEMS: &str = "_ITEMLIST";
-const SPACING: &str = "spacing";
 const AUTO_HIDE: &str = "auto_hide_scroll_bar";
 const SCROLL_BAR: &str = "_SCROLLBAR";
 
 pub fn items_mut<'a>(root: &'a mut Node, list: &str) -> Option<&'a mut Node> {
-    let outer = root.find_mut(list)?;
-    let spacing = outer.vars.get(SPACING).cloned();
-    let items = outer.find_tag_mut(ITEMS)?;
-    if let Some(spacing) = spacing {
-        items.vars.entry(SPACING.into()).or_insert(spacing);
-    }
-    Some(items)
+    root.find_mut(list)?.find_tag_mut(ITEMS)
 }
 
 pub fn items<'a>(root: &'a Node, list: &str) -> Option<&'a Node> {

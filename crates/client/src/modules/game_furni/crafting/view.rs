@@ -9,7 +9,6 @@ use crate::windows::modal;
 
 const VIEW: &str = "craftingwidget";
 const GRID_ITEMS: &str = "_ITEMGRID";
-const SPACING: &str = "spacing";
 const BITMAP: &str = "bitmap";
 const TOOL_TIP: &str = "tooltip";
 const NUMBER: &str = "number";
@@ -128,12 +127,6 @@ fn build(template: &Node, grid: Grid, index: usize, cell: &Cell) -> Node {
 impl CraftingView {
     pub fn open(state: &mut State) -> Option<Self> {
         let mut window = modal::window(state.instantiate(VIEW)?);
-        for grid in [Grid::Recipes, Grid::Stock] {
-            let spacing = window.root.find(grid.node()).and_then(|node| node.vars.get(SPACING).cloned());
-            if let (Some(items), Some(spacing)) = (items_mut(&mut window, grid), spacing) {
-                items.vars.insert(SPACING.into(), spacing);
-            }
-        }
         let template = items_mut(&mut window, Grid::Recipes).and_then(|items| items.children.pop()).unwrap_or_default();
         window.caption(TITLE, "");
         let mut view = Self { window, template, screen: (0, 0), grab: None };

@@ -8,6 +8,7 @@ const ITEM_LISTS: [&str; 3] = ["itemlist", "itemlist_vertical", "itemlist_horizo
 const RESIZE_ON_ITEM_UPDATE: &str = "resize_on_item_update";
 const SCALE_TO_FIT_ITEMS: &str = "scale_to_fit_items";
 const ITEMGRID: &str = "_ITEMGRID";
+pub const VERTICAL_SPACING: &str = "vertical_spacing";
 const SCROLLBAR: &str = "_SCROLLBAR";
 const AUTO_HIDE_SCROLL_BAR: &str = "auto_hide_scroll_bar";
 const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
@@ -113,6 +114,10 @@ fn raise_to_top(node: &mut Node) -> i32 {
     above
 }
 
+pub fn grid_columns(width: i32, cell: i32, spacing: i32) -> usize {
+    ((width + 2 * spacing) / (cell + spacing).max(1)).max(1) as usize
+}
+
 fn hold_scroll(node: &mut Node) {
     let beyond = node.scroll - Range::of(node).max();
     if beyond > 0 {
@@ -183,11 +188,12 @@ pub(crate) fn arrange(node: &mut Node) {
         }
         "itemgrid_vertical" => {
             let (width, top) = (node.rect.w, if viewport(node) { -node.scroll } else { 0 });
+            let row_spacing = node.var(VERTICAL_SPACING).and_then(|s| s.parse::<i32>().ok()).unwrap_or(spacing);
             let (mut x, mut y, mut row) = (0, top, 0);
             for c in node.children.iter_mut().filter(|c| c.visible) {
-                if x > 0 && x + c.rect.w > width {
+                if x > 0 && x - spacing + c.rect.w > width {
                     x = 0;
-                    y += row + spacing;
+                    y += row + row_spacing;
                     row = 0;
                 }
                 c.rect.x = x;

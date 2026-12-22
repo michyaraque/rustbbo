@@ -5,7 +5,6 @@ use super::thumbnails::{Badge, Picture, Tiles};
 use crate::imaging::room_thumbnail::ThumbnailSource;
 
 const ROW_HEIGHT: i32 = 20;
-const CATEGORY_CHROME: i32 = 16;
 const BACKGROUND_CHROME: i32 = 12;
 const ODD_ROW_TINT: u32 = 0x8F9FFF;
 const DEFAULT_FILL: u32 = 0xFFFFFF;
@@ -16,7 +15,6 @@ const HOT_ROOMS: &str = "hot";
 const POPULAR_ROOMS: &str = "popular";
 const PLACEHOLDER: &str = "room_pic_placeholder";
 const TILE_BADGE: &str = "room_group_badge";
-const COLLAPSED_GAP: i32 = 4;
 const OPEN_BOTTOM_PADDING: i32 = 5;
 const CORNER_RADIUS: &str = "2";
 const SPACER: &str = "category_spacer";
@@ -26,13 +24,7 @@ fn reserve_bottom(node: &mut Node, bottom: i32) {
 }
 
 fn fit_collapsed(node: &mut Node, width: i32) {
-    let h = node.rect.h;
-    node.resize(width, h + COLLAPSED_GAP);
-    if let Some(header) = node.find_mut("category_header") {
-        let w = header.rect.w;
-        header.resize(w, h);
-    }
-    reserve_bottom(node, h + COLLAPSED_GAP);
+    node.resize(width, node.rect.h);
     round_background(node, "category_header");
 }
 
@@ -219,14 +211,13 @@ impl ResultTemplates {
                 content.vars.insert("spacing".into(), "0".into());
             }
         }
-        node.resize(self.width, CATEGORY_CHROME + OPEN_BOTTOM_PADDING + ROW_HEIGHT * slots);
         let background_h = BACKGROUND_CHROME + OPEN_BOTTOM_PADDING + ROW_HEIGHT * slots;
+        node.resize(self.width, background_h);
         if let Some(background) = node.find_mut("category_content_background") {
             let w = background.rect.w;
             background.resize(w, background_h);
             reserve_bottom(background, background_h);
         }
-        reserve_bottom(&mut node, background_h + COLLAPSED_GAP);
         if let Some(header) = node.find_mut("category_header") {
             header.background = false;
         }
@@ -240,16 +231,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn collapsed_categories_keep_a_gap_below_a_rounded_header() {
+    fn collapsed_categories_take_the_list_width_and_a_rounded_header() {
         let header = Node { name: "category_header".into(), rect: ui::skin::Rect::new(0, 0, 387, 26), background: true, ..Node::default() };
         let mut node = Node { rect: ui::skin::Rect::new(0, 0, 387, 26), children: vec![header], ..Node::default() };
         fit_collapsed(&mut node, 390);
-        assert_eq!((node.rect.w, node.rect.h), (390, 30));
+        assert_eq!((node.rect.w, node.rect.h), (390, 26));
         let header = node.find("category_header").unwrap();
         assert_eq!(header.rect.h, 26);
         assert_eq!((&*header.kind, header.background, header.var("shape")), ("shape", false, Some("round_rectangle")));
-        let spacer = node.find(SPACER).unwrap();
-        assert_eq!(spacer.rect.y + spacer.rect.h, 30);
     }
 
     fn results(code: &str, blocks: &[&str]) -> SearchResults {

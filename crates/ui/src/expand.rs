@@ -16,6 +16,18 @@ const HELP_BUTTON: &str = "header_button_help";
 const ITEMGRID: &str = "_ITEMGRID";
 const POINTER: &str = "_POINTER";
 const SCALER: &str = "_SCALER";
+const SCROLLABLE_LIST: &str = "scrollable_itemlist_vertical";
+const SCROLLABLE_GRID: &str = "scrollable_itemgrid_vertical";
+const LIST_PROPERTIES: [&str; 6] = [
+    "spacing",
+    "scale_to_fit_items",
+    "resize_on_item_update",
+    "allow_shift_scroll_horizontal",
+    "auto_arrange_items",
+    "inverse_resize_on_item_update",
+];
+const GRID_PROPERTIES: [&str; 5] =
+    ["spacing", "scale_to_fit_items", "resize_on_item_update", "allow_shift_scroll_horizontal", "auto_arrange_items"];
 
 #[derive(Debug, Clone)]
 pub struct WindowTemplate {
@@ -110,6 +122,22 @@ pub fn setup_scaling(frame: &mut Node) {
     }
 }
 
+fn forwarded_properties(kind: &str) -> &'static [&'static str] {
+    match kind {
+        SCROLLABLE_LIST => &LIST_PROPERTIES,
+        SCROLLABLE_GRID => &GRID_PROPERTIES,
+        _ => &[],
+    }
+}
+
+fn forward_properties(node: &Node, items: &mut Node) {
+    for &key in forwarded_properties(&node.kind) {
+        if let Some(value) = node.vars.get(key) {
+            items.vars.insert(key.into(), value.clone());
+        }
+    }
+}
+
 pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Templates) {
     for child in &mut node.children {
         expand(child, descriptions, templates);
@@ -151,6 +179,7 @@ pub fn expand(node: &mut Node, descriptions: &Descriptions, templates: &Template
             {
                 content.rect = Rect::new(left, top, node.rect.w - left - right, node.rect.h - top - bottom);
             }
+            forward_properties(node, content);
             content.children = originals;
         }
         None => shell.children.extend(originals),
@@ -255,6 +284,46 @@ mod tests {
         let content = root.find("content_area").unwrap();
         assert!(!own.visible);
         assert!(content.find(HELP_BUTTON).unwrap().visible);
+    }
+
+    #[test]
+    fn scrollable_lists_and_grids_give_their_properties_to_their_items() {
+        let descriptions = Descriptions::parse(
+            r#"<skin><windows>
+                <window type="scrollable_itemlist_vertical" style="0" renderer="skin" asset="list" window_layout="list_layout"/>
+                <window type="scrollable_itemgrid_vertical" style="0" renderer="skin" asset="grid" window_layout="grid_layout"/>
+            </windows></skin>"#,
+        )
+        .unwrap();
+        let mut templates = Templates::default();
+        for (name, kind, tag) in [("list_layout", "itemlist_vertical", ITEMLIST), ("grid_layout", "itemgrid_vertical", ITEMGRID)] {
+            let layout = format!(
+                r#"<layout width="40" height="40"><window><{kind} name="{tag}" x="0" y="0" width="23" height="40" tags="{tag}"><variables>
+                    <var key="scale_to_fit_items" value="false" type="Boolean"/><var key="spacing" value="0" type="int"/></variables></{kind}></window></layout>"#
+            );
+            templates.insert(name, &layout).unwrap();
+        }
+        let items = |kind: &str, tag: &str, vars: &str| {
+            let xml = format!(
+                r#"<layout><window><{kind} name="outer" x="0" y="0" width="40" height="90" params="0" style="0"><variables>{vars}</variables><children>
+                    <container name="a" x="0" y="0" width="20" height="10"/><container name="b" x="0" y="0" width="20" height="10"/></children></{kind}></window></layout>"#
+            );
+            let mut root = Layout::parse(&xml, |_| None).unwrap().root;
+            expand(&mut root, &descriptions, &templates);
+            let mut window = crate::window::Window::new(root);
+            window.arrange();
+            window.root.find_tag(tag).unwrap().clone()
+        };
+        let set = r#"<var key="spacing" value="12" type="int"/><var key="scale_to_fit_items" value="true" type="Boolean"/>
+            <var key="inverse_resize_on_item_update" value="true" type="Boolean"/><var key="tool_tip_delay" value="1" type="int"/>"#;
+        for (kind, tag, inverse) in [(SCROLLABLE_LIST, ITEMLIST, Some("true")), (SCROLLABLE_GRID, ITEMGRID, None)] {
+            let spaced = items(kind, tag, set);
+            assert_eq!((spaced.var("spacing"), spaced.var("scale_to_fit_items")), (Some("12"), Some("true")), "{kind}");
+            assert_eq!((spaced.var("inverse_resize_on_item_update"), spaced.var("tool_tip_delay")), (inverse, None), "{kind}");
+            assert_eq!((spaced.children[1].rect.y, spaced.extent), (22, 32), "{kind}");
+            let plain = items(kind, tag, "");
+            assert_eq!((plain.var("spacing"), plain.children[1].rect.y), (Some("0"), 10), "{kind}");
+        }
     }
 
     #[test]

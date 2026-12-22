@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use ui::arrange::grid_columns;
 use ui::layout::Node;
 use ui::param::PARENT_CONTEXT;
 use ui::skin::Rect;
@@ -15,10 +16,6 @@ pub struct LazyGrid {
 
 fn gap(width: i32, height: i32) -> Node {
     Node { rect: Rect::new(0, 0, width, height), params: PARENT_CONTEXT, ..Node::default() }
-}
-
-fn columns(width: i32, cell: i32, spacing: i32) -> usize {
-    ((width + spacing) / (cell + spacing).max(1)).max(1) as usize
 }
 
 impl LazyGrid {
@@ -41,7 +38,7 @@ impl LazyGrid {
 
     pub fn refresh(&mut self, grid: &mut Node, cell: (i32, i32), mut build: impl FnMut(usize) -> Node) -> bool {
         let spacing = grid.var(SPACING).and_then(|spacing| spacing.parse().ok()).unwrap_or(0);
-        let (step, columns) = (cell.1 + spacing, columns(grid.rect.w, cell.0, spacing));
+        let (step, columns) = (cell.1 + spacing, grid_columns(grid.rect.w, cell.0, spacing));
         let rows = self.cells.div_ceil(columns);
         grid.scroll = grid.scroll.clamp(0, (rows as i32 * step - spacing - grid.rect.h).max(0));
         let first = (grid.scroll / step) as usize;
@@ -98,6 +95,25 @@ mod tests {
         assert_eq!(window.rect_of("cell_500").map(|at| (at.x, at.y)), Some((0, 0)));
         assert_eq!(window.rect_of("cell_511").map(|at| (at.x, at.y)), Some((10, 20)));
         assert_eq!(window.root.children[0].extent, 2000);
+    }
+
+    #[test]
+    fn spaced_rows_take_the_same_columns_as_the_arranged_grid() {
+        for width in 60..90 {
+            let mut lazy = LazyGrid::default();
+            lazy.set_cells(400);
+            let mut node = grid(60);
+            node.rect.w = width;
+            node.vars.insert(SPACING.into(), "3".into());
+            node.scroll = 230;
+            assert!(lazy.refresh(&mut node, (10, 20), cell));
+            let mut window = Window::new(Node { rect: Rect::new(0, 0, width, 60), children: vec![node], ..Node::default() });
+            window.arrange();
+            let columns = grid_columns(width, 10, 3);
+            let first = 10 * columns;
+            assert_eq!(window.rect_of(&format!("cell_{first}")).map(|at| (at.x, at.y)), Some((0, 0)), "width {width}");
+            assert_eq!(window.root.children[0].extent, 400_usize.div_ceil(columns) as i32 * 23 - 3, "width {width}");
+        }
     }
 
     #[test]

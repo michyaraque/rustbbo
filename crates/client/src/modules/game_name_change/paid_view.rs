@@ -5,6 +5,7 @@ use ui::window::Window;
 
 use super::requirements::{Blocking, Requirement, Requirements};
 use super::texts::Texts;
+use crate::windows::lists;
 
 pub const INPUT: &str = "new_name";
 const TIP: &str = "rules_tip";
@@ -161,9 +162,8 @@ impl PaidView {
     pub fn render_reservations(&mut self, reservations: &[NameReservation], release: &str, measure: &mut impl Measure) {
         let template = self.row.clone();
         let root = &mut self.window.root;
-        let Some(list) = root.find_mut(LIST) else { return };
-        let scroll = list.scroll;
-        list.children = reservations
+        let Some(items) = lists::items_mut(root, LIST) else { return };
+        items.children = reservations
             .iter()
             .map(|r| {
                 let mut row = template.clone();
@@ -188,8 +188,7 @@ impl PaidView {
         }
         if let Some(list) = root.find_mut(LIST) {
             list.rect.y = background_y + 1;
-            list.rect.h = list_height;
-            list.scroll = scroll;
+            list.resize(list.rect.w, list_height);
         }
         visible(root, "reserved_empty", count == 0);
         set_y(root, "reserved_empty", background_y + 1 + (list_height - empty.h) / 2);
@@ -198,11 +197,14 @@ impl PaidView {
         let back_h = find(root, "back_reservations").map_or(0, |r| r.h);
         set_h(root, RESERVATIONS, back + back_h + 5);
         self.window.arrange();
+        let root = &mut self.window.root;
+        let width = lists::items(root, LIST).map_or(0, |items| items.rect.w);
+        lists::set_row_width(root, LIST, width);
     }
 
     pub fn update_reserved_count(&mut self, limit: i32, enabled: bool, measure: &mut impl Measure) {
         let root = &mut self.window.root;
-        let count = root.find(LIST).map_or(0, |l| l.children.len());
+        let count = lists::items(root, LIST).map_or(0, |items| items.children.len());
         caption(root, "reserved_count", if limit > 0 { format!("{count} / {limit}") } else { String::new() });
         measure.autosize(&mut self.window);
         let root = &mut self.window.root;
@@ -210,8 +212,8 @@ impl PaidView {
         if let Some(n) = root.find_mut("reserved_count") {
             n.rect.x = panel - n.rect.w;
         }
-        if let Some(list) = root.find_mut(LIST) {
-            for row in &mut list.children {
+        if let Some(items) = lists::items_mut(root, LIST) {
+            for row in &mut items.children {
                 if let Some(button) = row.find_mut("free_name") {
                     button.state = if enabled { ui::skin::State::Default } else { ui::skin::State::Disabled };
                 }
@@ -432,6 +434,45 @@ impl PaidView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct FixedSizes;
+
+    impl Measure for FixedSizes {
+        fn height(&mut self, node: &Node) -> i32 {
+            node.rect.h
+        }
+
+        fn autosize(&mut self, _window: &mut Window) {}
+    }
+
+    #[test]
+    fn reserved_names_are_stacked_in_the_list_with_its_spacing() {
+        let named = |name: &str, rect: Rect| Node { name: name.into(), rect, ..Node::default() };
+        let items = Node {
+            kind: "itemlist_vertical".into(),
+            tags: vec!["_ITEMLIST".into()],
+            params: ui::param::H_STRETCH | ui::param::V_STRETCH,
+            vars: [("spacing".into(), "1".into())].into_iter().collect(),
+            ..named("items", Rect::new(0, 0, 448, 78))
+        };
+        let list = Node { children: vec![items], ..named(LIST, Rect::new(1, 58, 448, 78)) };
+        let parts = [
+            named("reserved_help", Rect::new(0, 30, 448, 20)),
+            named("reserved_empty", Rect::new(0, 60, 448, 17)),
+            named("names_background", Rect::new(0, 57, 450, 80)),
+            list,
+            named("back_reservations", Rect::new(0, 150, 60, 22)),
+        ];
+        let panel = Node { children: parts.into(), ..named(RESERVATIONS, Rect::new(0, 0, 450, 200)) };
+        let row = named(ROW, Rect::new(0, 0, 432, 26));
+        let mut view = PaidView { window: Window::new(panel), tip: Window::new(Node::default()), row };
+        let names: Vec<NameReservation> = (1..=5).map(|id| NameReservation { id, name: format!("Pixel{id}") }).collect();
+        view.render_reservations(&names, "Release", &mut FixedSizes);
+        let items = lists::items(&view.window.root, LIST).unwrap();
+        assert_eq!(items.children.iter().map(|row| row.rect.y).collect::<Vec<_>>(), [0, 27, 54, 81, 108]);
+        assert!(items.children.iter().all(|row| row.rect.w == 448));
+        assert_eq!((items.rect.h, items.extent), (107, 134));
+    }
 
     #[test]
     fn clicks_resolve_rows_by_reservation_id() {

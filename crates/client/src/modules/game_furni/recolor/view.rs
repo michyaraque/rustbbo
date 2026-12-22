@@ -10,7 +10,6 @@ const PREVIEW_IMAGE: &str = "preview_image";
 const GRIDS: [&str; 2] = ["default_colors", "room_colors"];
 const CELL_PREFIXES: [&str; 2] = ["default_color_", "room_color_"];
 const GRID_ITEMS: &str = "_ITEMGRID";
-const SPACING: &str = "spacing";
 const APPLY: &str = "apply";
 pub const SCOPE: &str = "scope";
 
@@ -64,12 +63,6 @@ pub fn build(layout: &Layout) -> (Window, Node) {
     for (section, name) in PREVIEW_SECTIONS.into_iter().zip(PREVIEWS) {
         if let Some(image) = window.node_at_mut(&[section, PREVIEW_IMAGE]) {
             image.name = name.into();
-        }
-    }
-    for grid in GRIDS {
-        let spacing = window.root.find(grid).and_then(|node| node.vars.get(SPACING).cloned());
-        if let (Some(items), Some(spacing)) = (grid_items(&mut window, grid), spacing) {
-            items.vars.insert(SPACING.into(), spacing);
         }
     }
     let template = grid_items(&mut window, GRIDS[0]).and_then(|items| items.children.pop()).unwrap_or_default();

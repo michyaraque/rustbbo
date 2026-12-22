@@ -1,4 +1,5 @@
 use proto::messages::LimitedEdition;
+use ui::arrange::VERTICAL_SPACING;
 use ui::layout::Node;
 
 use super::{
@@ -105,6 +106,9 @@ fn attach(page: &mut Node, name: &str, widget: &Node, stretch: bool) {
 pub(super) fn assemble_page(layouts: &CatalogLayouts, mut page: Node, builder: bool) -> Node {
     attach(&mut page, "productViewWidget", &layouts.product_view.root, true);
     attach(&mut page, "itemGridWidget", &layouts.item_grid.root, true);
+    if let Some(cells) = page.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+        set_var(cells, VERTICAL_SPACING, "0");
+    }
     attach(&mut page, "purchaseWidget", &layouts.purchase.root, false);
     attach(&mut page, "colourGridWidget", &layouts.colour_grid.root, true);
     if let Some(widget) = page.find_mut("colourGridWidget") {

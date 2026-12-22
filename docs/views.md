@@ -103,7 +103,7 @@ The widgets HTML has no equivalent for keep the `ui-` prefix, with the reference
 | `ui-button-thick`, `ui-container-button`, `ui-closebutton`, `ui-iconbutton`, `ui-button-group-left`/`center`/`right` | button variants |
 | `ui-icon` | skinned icon |
 | `ui-itemlist`, `ui-itemlist-horizontal`, `ui-itemlist-vertical`, `ui-itemgrid-vertical`, `ui-boxsizer` | lists and grids that arrange their children |
-| `ui-scrollable-itemlist-vertical`, `ui-scrollable-itemgrid-vertical` | the same with a scroll bar |
+| `ui-scrollable-itemlist-vertical`, `ui-scrollable-itemgrid-vertical` | the same with a scroll bar; their list settings (`spacing`, `scale_to_fit_items`, `resize_on_item_update`, `auto_arrange_items`…) go to the inner list when the view is built, so code never repeats them there |
 | `ui-scrollbar-vertical`, `ui-scrollbar-horizontal` | scroll bars |
 | `ui-tab-context`, `ui-tab-selector`, `ui-tab-content`, `ui-tab-button`, `ui-tab-container-button` | tabs |
 | `ui-formatted-text`, `ui-html` | rich text |

@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 pub mod animation;
-mod arrange;
+pub mod arrange;
 pub mod bitmap;
 pub mod desktop;
 pub mod dom;

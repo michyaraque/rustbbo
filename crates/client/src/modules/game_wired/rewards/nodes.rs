@@ -1,4 +1,5 @@
 use proto::messages::{ChestItemType, TRADE_REQUIREMENT_COIN, TradeRequirementNode};
+use ui::arrange::grid_columns;
 use ui::layout::Node;
 
 use super::super::style::WiredStyle;
@@ -52,7 +53,7 @@ pub fn entry(template: &Node, (name, slot): (String, String), node: &TradeRequir
 }
 
 fn grid_size(count: usize, width: i32, cell: (i32, i32)) -> (usize, i32) {
-    let columns = ((width + GRID_SPACING) / (cell.0 + GRID_SPACING)).max(1) as usize;
+    let columns = grid_columns(width, cell.0, GRID_SPACING);
     let rows = count.div_ceil(columns) as i32;
     let height = if rows == 0 { 0 } else { rows * cell.1 + (rows - 1) * GRID_SPACING };
     (columns, height)
@@ -96,9 +97,9 @@ mod tests {
 
     #[test]
     fn nodes_wrap_into_rows_of_the_grid_width() {
-        assert_eq!(grid_size(3, 181, (42, 42)), (3, 42));
-        assert_eq!(grid_size(5, 181, (42, 42)), (3, 90));
-        assert_eq!(grid_size(0, 181, (42, 42)), (3, 0));
+        assert_eq!(grid_size(3, 181, (42, 42)), (4, 42));
+        assert_eq!(grid_size(5, 181, (42, 42)), (4, 90));
+        assert_eq!(grid_size(0, 181, (42, 42)), (4, 0));
         assert_eq!(grid_size(2, 20, (42, 42)), (1, 90));
     }
 }
