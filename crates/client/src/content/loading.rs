@@ -105,6 +105,7 @@ impl UiContent {
             item_grid: parse(7, "itemGridWidget")?,
             purchase: parse(7, "purchaseWidget")?,
             price_badge: parse(7, "priceDisplayWidget")?,
+            product_extra: parse(7, "badgeDisplayWidget")?,
             price: parse(7, "price_display")?,
             grid_item: parse(7, "gridItem")?,
             grid_item_single: parse(7, "grid_item_with_price_single")?,

@@ -18,6 +18,8 @@ const NAME: &str = "game_offers";
 const QUANTITY_FIELD: &str = "quantity_input";
 const TARGETED_OFFER_SLOT: usize = 13;
 const UPDATE_PERIOD: f32 = 1.0;
+const VARIATION: &str = "targeted_offer_dialog_variation_xml";
+const VARIATION_VIEW: &str = "targeted_offer_dialog_variation";
 const IMAGE_LIBRARY: &str = "image.library.url";
 const DISCLAIMER: &str = "disclaimer.credit_spending.enabled";
 const LOG_CATEGORY: &str = "TargetedOffers";
@@ -74,7 +76,9 @@ impl Offers {
             Kind::Dialog => {
                 let preview =
                     gamedata.variables.get(&format!("targeted.offer.override.preview_image.{}", offer.data.id)).unwrap_or_default();
-                OfferView::dialog(&layouts.dialog.root, offer, quantity, &texts, &preview)
+                let layout = gamedata.variables.get(&format!("targeted.offer.override.layout.{}", offer.data.id)).unwrap_or_default();
+                let variation = if layout == VARIATION { ctx.state.instantiate(VARIATION_VIEW) } else { None };
+                OfferView::dialog(variation.as_ref().unwrap_or(&layouts.dialog.root), offer, quantity, &texts, &preview)
             }
             Kind::Confirmation => {
                 let icons = CurrencyIcons::new(gamedata.clone());

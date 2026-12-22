@@ -96,6 +96,7 @@ pub struct FurniModel {
     pub particle_systems: Vec<ParticleSystem>,
     pub planets: Vec<Planet>,
     pub plane_mask: Option<Box<str>>,
+    pub custom_variables: Vec<Box<str>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,6 +121,11 @@ fn sound_sample(logic: Option<&Value>) -> Option<SoundSample> {
     let sample = logic?.get("soundSample")?;
     let id = sample.get("id")?.as_f64().filter(|v| v.is_finite())?.trunc() as i32;
     Some(SoundSample { id, no_pitch: sample.get("noPitch").and_then(Value::as_bool) == Some(true) })
+}
+
+fn custom_variables(logic: Option<&Value>) -> Vec<Box<str>> {
+    let names = logic.and_then(|l| l.get("customVars")?.get("variables")?.as_array());
+    names.into_iter().flatten().filter_map(Value::as_str).filter(|name| !name.is_empty()).map(Box::from).collect()
 }
 
 fn credits(logic: Option<&Value>) -> Option<i32> {
@@ -219,6 +225,7 @@ impl FurniModel {
         let particle_systems = particles::particle_systems(json.logic.as_ref());
         let planets = planets::planets(json.logic.as_ref());
         let plane_mask = json.logic.as_ref().and_then(|l| l.get("maskType")).and_then(Value::as_str).filter(|mask| !mask.is_empty()).map(Box::from);
+        let custom_variables = custom_variables(json.logic.as_ref());
         let model = json.logic.as_ref().and_then(|l| l.get("model"));
         let dims = model.and_then(|m| m.get("dimensions"));
         let dim = |k| dims.and_then(|d| num(d.get(k))).unwrap_or(1.0) as f32;
@@ -247,6 +254,7 @@ impl FurniModel {
             particle_systems,
             planets,
             plane_mask,
+            custom_variables,
         })
     }
 
@@ -372,9 +380,10 @@ mod tests {
     fn sound_sample_from_logic() {
         let m = model(
             r#"{"logicType":"furniture_soundblock","visualizationType":"furniture_animated",
-                "logic":{"model":{"dimensions":{"x":1,"y":1,"z":1}},"soundSample":{"id":12,"noPitch":true}}}"#,
+                "logic":{"model":{"dimensions":{"x":1,"y":1,"z":1}},"soundSample":{"id":12,"noPitch":true},"customVars":{"variables":["tilesLeft",""]}}}"#,
         );
         assert_eq!(m.sound_sample, Some(SoundSample { id: 12, no_pitch: true }));
+        assert_eq!(m.custom_variables, [Box::from("tilesLeft")]);
         let plain = model(r#"{"logicType":"furniture_soundblock","visualizationType":"furniture_animated","logic":{"soundSample":{}}}"#);
         assert_eq!(plain.sound_sample, None);
     }

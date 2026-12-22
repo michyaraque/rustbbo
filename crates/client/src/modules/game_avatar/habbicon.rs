@@ -3,11 +3,12 @@ use render::{Quad, TexRect};
 use super::Units;
 use super::stage::{Spot, Stage};
 use crate::engine::assets::AssetStore;
+use crate::engine::pick::Target;
 use crate::habbicons::bitmap::{OUTLINE_THICKNESS, SHADOW_PADDING};
 use crate::habbicons::library::{Library, Runtime, Step};
 use crate::habbicons::sections::seeded_color;
 use crate::habbicons::{ImageKey, Source, Variant};
-use crate::scene::painter::Painter;
+use crate::scene::painter::{Owner, Painter};
 use crate::scene::stacked_additions::{StackY, StackedAdditions};
 
 const VISIBLE_MS: f64 = 3000.0;
@@ -163,6 +164,7 @@ pub fn paint_all(units: &mut Units, stage: &Stage, stacked: &StackedAdditions, b
     for unit in units.map.values_mut().filter(|unit| unit.habbicon.current.is_some()) {
         let Some(spot) = stage.unit(unit) else { continue };
         bubble.painter.set_light(spot.light);
+        bubble.painter.set_owner(Some(Owner::Object(Target::Unit(unit.info.index))));
         let stance = Stance {
             body_degrees: unit.body + unit.habbicon.spin_offset(stage.time_ms),
             posture: unit.posture.as_deref(),
@@ -171,6 +173,7 @@ pub fn paint_all(units: &mut Units, stage: &Stage, stacked: &StackedAdditions, b
         bubble.paint(&mut unit.habbicon, stance, spot, stage.time_ms);
     }
     bubble.painter.set_light(0);
+    bubble.painter.set_owner(None);
 }
 
 impl Bubble<'_> {

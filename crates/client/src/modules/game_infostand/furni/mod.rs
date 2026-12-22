@@ -12,7 +12,8 @@ use self::image::{
     BLANK_IMAGE_HEIGHT, EXTERNAL_IMAGE, IMAGE, IMAGE_DIRECTION, IMAGE_SCALE, INITIAL_STATE, MAX_IMAGE_HEIGHT, MAX_IMAGE_WIDTH, fit_image,
     image_state,
 };
-use super::branding::{BrandingFields, is_field};
+use super::branding::{self, BrandingFields};
+use super::custom_variables::{self, CustomVariables};
 use super::furni_purchase::{Offers, Owner, ask_pickup, lost_on_pickup, open_owner, pickup_confirmed, place_more};
 use super::music::{JukeboxSong, MusicFurni};
 use super::place;
@@ -54,6 +55,7 @@ pub struct FurniStand {
     music: Option<MusicFurni>,
     jukebox: JukeboxSong,
     branding: Option<BrandingFields>,
+    variables: Option<CustomVariables>,
 }
 
 impl FurniStand {
@@ -76,6 +78,11 @@ impl FurniStand {
             ("rotate", Target::Furni(id)) => actions::rotate(ctx, id),
             ("move", t) => actions::start_move(ctx, t),
             ("save_branding_configuration", _) => self.save_branding(ctx),
+            ("set_values", _) => {
+                if let Some(variables) = &self.variables {
+                    variables.save(ctx);
+                }
+            }
             ("label_settings", Target::Furni(id)) => ctx.emit(Event::FurnitureLabelSettings { furni_id: id }),
             ("recolor", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::Recolor }),
             ("relink", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::TeleportRelink }),
@@ -138,7 +145,9 @@ impl FurniStand {
                     open_owner(ctx, self.offers);
                     return;
                 }
-                if self.branding.as_ref().is_some_and(|branding| branding.click(ctx, &path)) {
+                if self.branding.as_ref().is_some_and(|branding| branding.click(ctx, &path))
+                    || self.variables.as_ref().is_some_and(|variables| variables.click(ctx, &path))
+                {
                     return;
                 }
                 let purchase = path.iter().rev().find(|p| PURCHASE.contains(&p.as_str()));
@@ -176,7 +185,12 @@ impl FurniStand {
         let state = &mut *ctx.state;
         match (self.branding.as_mut(), self.window.as_mut()) {
             (Some(branding), Some(window)) => branding.follow(state.focus.as_ref(), window),
-            _ if state.focus.as_ref().is_some_and(is_field) => state.focus = None,
+            _ if state.focus.as_ref().is_some_and(branding::is_field) => state.focus = None,
+            _ => {}
+        }
+        match (self.variables.as_mut(), self.window.as_mut()) {
+            (Some(variables), Some(window)) => variables.follow(state.focus.as_ref(), window),
+            _ if state.focus.as_ref().is_some_and(custom_variables::is_field) => state.focus = None,
             _ => {}
         }
         let (Some(window), Some(boot)) = (self.window.as_mut(), state.boot.as_ref()) else { return };

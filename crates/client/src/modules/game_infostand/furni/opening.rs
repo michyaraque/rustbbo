@@ -3,6 +3,7 @@ use proto::messages::{StuffData, StuffValues};
 use ui::window::{Context, Window};
 
 use super::super::branding::BrandingFields;
+use super::super::custom_variables::CustomVariables;
 use super::super::furni_purchase::{Owner, PurchaseButtons};
 use super::super::music::MusicFurni;
 use super::details::{
@@ -183,6 +184,10 @@ impl FurniStand {
         if let Some(branding) = &branding {
             branding.add_to(ctx.state, &mut window);
         }
+        let variables = CustomVariables::of(ctx.state, target).filter(|_| data.rights.any_controller);
+        if let Some(variables) = &variables {
+            variables.add_to(&mut window);
+        }
         let rights = data.rights;
         let controller = rights.level >= ROOM_CONTROLLER;
         let (testing, free) = (ctx.state.is_play_testing(), ctx.state.has_free_furni_movements());
@@ -244,6 +249,7 @@ impl FurniStand {
         self.kind = Some((data.type_id, data.wall));
         self.music = music;
         self.branding = branding;
+        self.variables = variables;
         self.window = Some(window);
         self.target = Some(target);
     }
@@ -278,5 +284,6 @@ impl FurniStand {
         self.kind = None;
         self.music = None;
         self.branding = None;
+        self.variables = None;
     }
 }

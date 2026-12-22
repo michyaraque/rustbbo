@@ -352,6 +352,7 @@ mod tests {
             particle_systems: vec![system(64), system(32)],
             planets: Vec::new(),
             plane_mask: None,
+            custom_variables: Vec::new(),
         }
     }
 

@@ -12,6 +12,7 @@ pub mod mannequin_image;
 pub mod pet_image;
 pub mod photos;
 pub mod picture_file;
+pub mod picture_notice;
 pub mod portrait;
 pub mod product_icon;
 pub mod recolor_palette;

@@ -3,6 +3,7 @@ mod bundle;
 mod localization;
 mod page;
 mod page_texts;
+mod product_extra;
 mod songs;
 mod trophy;
 
@@ -11,6 +12,7 @@ pub use self::bundle::{BundleView, QUANTITY_INPUT};
 pub use self::localization::{HEADER_DESCRIPTION, HEADER_IMAGE, image_field, localize_page, text_field};
 pub use self::page::{PriceEdge, TROPHY_WIDGET};
 pub use self::songs::SONG_WIDGET;
+pub use self::product_extra::ProductExtra;
 pub use self::trophy::{Cells, INSCRIPTION, TEASER};
 
 use self::page::assemble_page;
@@ -232,6 +234,7 @@ struct Templates {
     grid_plain: Node,
     price: Node,
     badge: Node,
+    extra: Node,
     pages: Vec<(&'static str, Node)>,
     colour_cell: Node,
     overlays: Arc<Overlays>,
@@ -302,6 +305,7 @@ impl CatalogView {
             grid_plain: layouts.grid_item.root.clone(),
             price: layouts.price.root.clone(),
             badge: layouts.price_badge.root.clone(),
+            extra: layouts.product_extra.root.clone(),
         };
         window.arrange();
         Some(Self {

@@ -9,6 +9,7 @@ use jiff::ZonedDateTime;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::imaging::picture_file;
+use crate::imaging::picture_notice::{Picture, tell_saved};
 use crate::modules::game_avatar::render::{over_tint, tint_matrix};
 use crate::scene::screenshot::{Cast, Negative, Options};
 use crate::session::notification::{Notification, NotificationStyle};
@@ -103,17 +104,7 @@ impl Module<Client> for ChatScreenshot {
                 Err(TryRecvError::Disconnected) => Err(io::ErrorKind::Interrupted.into()),
                 Ok(saved) => saved,
             };
-            let texts = texts::for_hotel(ctx.state.net.hotel.as_deref());
-            match saved {
-                Ok(path) => {
-                    log::info!("screenshot saved to {path}");
-                    tell(ctx, texts.saved);
-                }
-                Err(e) => {
-                    log::warn!("screenshot not saved: {e}");
-                    tell(ctx, texts.not_saved);
-                }
-            }
+            tell_saved(ctx, Picture::Screenshot, &saved);
             false
         });
     }

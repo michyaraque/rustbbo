@@ -40,6 +40,7 @@ pub struct CatalogLayouts {
     pub item_grid: Layout,
     pub purchase: Layout,
     pub price_badge: Layout,
+    pub product_extra: Layout,
     pub price: Layout,
     pub grid_item: Layout,
     pub grid_item_single: Layout,

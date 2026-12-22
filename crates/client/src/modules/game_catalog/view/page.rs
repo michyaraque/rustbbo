@@ -79,12 +79,12 @@ const GRID_HIDDEN: [&str; 7] = [
     "badge_add_on",
 ];
 
-fn product_view(root: &mut Node) -> Option<&mut Node> {
+pub(super) fn product_view(root: &mut Node) -> Option<&mut Node> {
     let name = if root.find(SONG_WIDGET).is_some() { SONG_WIDGET } else { "productViewWidget" };
     root.find_mut(name)
 }
 
-fn product_panel(view: &mut Node) -> Option<&mut Node> {
+pub(super) fn product_panel(view: &mut Node) -> Option<&mut Node> {
     if view.has_tag(EMBEDDED) { Some(view) } else { view.children.first_mut() }
 }
 

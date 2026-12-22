@@ -3,6 +3,7 @@ use framework::View;
 pub const VIEWS: &[View] = framework::views![
     "activity_point_display_widget",
     "add_on_badge_view_widget",
+    "badge_display_widget",
     "badge_grid_item",
     "builder_widget",
     "catalog_ubuntu",

@@ -214,6 +214,7 @@ mod tests {
             particle_systems: Vec::new(),
             planets: Vec::new(),
             plane_mask: None,
+            custom_variables: Vec::new(),
         }
     }
 

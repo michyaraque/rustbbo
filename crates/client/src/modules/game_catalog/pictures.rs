@@ -10,8 +10,9 @@ use render::{ComposeKind, Quad};
 use ui::window::Window;
 
 use super::product::{
-    BADGE, BOT, CHAT_STYLE, CLUB, EFFECT, FLOOR, HABBICON, Pricing, WALL, catalogue_url, main_product, pricing, product_furni,
+    BADGE, BOT, CHAT_STYLE, CLUB, EFFECT, FLOOR, HABBICON, BundledExtra, Pricing, WALL, bundled_extra, catalogue_url, is_badge, main_product, pricing, product_furni,
 };
+use super::view::ProductExtra;
 use crate::content::{ChatSkins, UiContent};
 use crate::engine::compose::ImageKey;
 use crate::habbicons::library::ImageKey as HabbiconKey;
@@ -126,6 +127,14 @@ impl<'a> Pictures<'a> {
             HABBICON => Picture::Drawn(Drawing::Habbicon(product.extra.trim().parse().unwrap_or_default())),
             _ => Picture::Empty,
         }
+    }
+
+    pub fn extra(&self, offer: &CatalogOffer) -> Option<ProductExtra> {
+        Some(match bundled_extra(offer)? {
+            BundledExtra::Product(badge) if is_badge(badge) => ProductExtra::Badge(badge_url(&badge.extra)),
+            BundledExtra::Product(style) => ProductExtra::ChatStyle(self.product(style).asset().map(str::to_string)),
+            BundledExtra::NinjaEffect => ProductExtra::NinjaEffect,
+        })
     }
 
     pub fn offer(&self, offer: &CatalogOffer) -> Picture {

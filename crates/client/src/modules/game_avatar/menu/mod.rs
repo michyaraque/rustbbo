@@ -26,6 +26,7 @@ use self::anchor::{AVATAR_OFFSET, Anchor};
 use self::blocked::DisplayName;
 use self::info::AvatarInfo;
 use self::subject::RoomSettings;
+use crate::content::localization::Params;
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame};
 use crate::widgets::context_menu::anchor;
@@ -208,7 +209,7 @@ impl AvatarMenu {
             _ => ctx.state.me.as_ref().map_or(0, |m| m.respect_left),
         };
         if let Some(label) = window.node_mut("respect").and_then(|n| n.find_mut("label")) {
-            label.caption = self.respect_caption.replace("%count%", &respect.to_string());
+            label.caption = self.respect_caption.fill_param("count", &respect.to_string());
         }
         window.arrange();
         view::fit(window, self.gap);

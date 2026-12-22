@@ -7,6 +7,7 @@ use super::tracking::Tracked;
 use super::{Camera, env, finder, lab, purchase, tracking};
 use crate::host::{CameraOrigin, Ctx, Event};
 use crate::imaging::picture_file;
+use crate::imaging::picture_notice::{Picture, tell_saved};
 
 const HELP_LINK: &str = "habbopages/camera";
 const INVENTORY_LINK: &str = "inventory/open/furni";
@@ -49,10 +50,10 @@ impl Camera {
             lab::Click::Cancel => self.toggle(ctx, CameraOrigin::EffectEditorCancel),
             lab::Click::Close => self.close_lab(ctx),
             lab::Click::Help => ctx.emit(Event::ClientLink(HELP_LINK.into())),
-            lab::Click::Save => match picture_file::save(&picture_file::photo_name(&jiff::ZonedDateTime::now()), lab.image()) {
-                Ok(path) => log::info!("photo saved to {path}"),
-                Err(e) => log::warn!("photo not saved: {e}"),
-            },
+            lab::Click::Save => {
+                let saved = picture_file::save(&picture_file::photo_name(&jiff::ZonedDateTime::now()), lab.image());
+                tell_saved(ctx, Picture::Photo, &saved);
+            }
             lab::Click::Zoom => lab.toggle_zoom(&self.images, &mut ctx.state.assets),
             lab::Click::Buy => {
                 for name in lab.chosen() {

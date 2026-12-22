@@ -29,6 +29,12 @@ pub enum Pricing {
     Bundle,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BundledExtra<'offer> {
+    Product(&'offer CatalogProduct),
+    NinjaEffect,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Addon {
     Badge,
@@ -91,16 +97,21 @@ pub fn main_product(offer: &CatalogOffer) -> Option<&CatalogProduct> {
 }
 
 pub fn addon(offer: &CatalogOffer) -> Option<Addon> {
-    let products = offer.products.as_slice();
-    if products.len() < 2 {
-        return None;
+    match bundled_extra(offer)? {
+        _ if offer.products.len() < 2 => None,
+        BundledExtra::Product(_) => Some(Addon::Badge),
+        BundledExtra::NinjaEffect => Some(Addon::NinjaEffect),
     }
+}
+
+pub fn bundled_extra(offer: &CatalogOffer) -> Option<BundledExtra<'_>> {
+    let products = offer.products.as_slice();
     let single_style = is_single_chat_style(products);
     let extra = products.iter().find(|p| is_badge(p) || (!single_style && p.kind == CHAT_STYLE));
-    if extra.is_some_and(|p| !p.extra.is_empty()) {
-        return Some(Addon::Badge);
+    match extra.filter(|p| !p.extra.is_empty()) {
+        Some(product) => Some(BundledExtra::Product(product)),
+        None => (products.len() == 2 && products.iter().any(is_ninja_effect)).then_some(BundledExtra::NinjaEffect),
     }
-    (products.len() == 2 && products.iter().any(is_ninja_effect)).then_some(Addon::NinjaEffect)
 }
 
 pub fn is_listed(offer: &CatalogOffer, mode: CatalogType) -> bool {
@@ -183,6 +194,9 @@ mod tests {
         assert_eq!((main_kind(&badged), pricing(&badged), addon(&badged)), (Some((FLOOR, 7)), Pricing::Single, Some(Addon::Badge)));
         let ninja = offer("a", vec![product(EFFECT, NINJA_EFFECT, 1), furni()]);
         assert_eq!((main_kind(&ninja), pricing(&ninja), addon(&ninja)), (Some((FLOOR, 7)), Pricing::Single, Some(Addon::NinjaEffect)));
+        assert_eq!(bundled_extra(&ninja), Some(BundledExtra::NinjaEffect));
+        let lone = offer("a", vec![product(BADGE, 0, 1)]);
+        assert_eq!((bundled_extra(&lone), addon(&lone)), (Some(BundledExtra::Product(&lone.products[0])), None));
         let effect = offer("a", vec![product(EFFECT, 101, 1)]);
         assert_eq!((main_kind(&effect), pricing(&effect), addon(&effect)), (Some((EFFECT, 101)), Pricing::Single, None));
         let style = offer("a", vec![product(BADGE, 0, 1), product(CHAT_STYLE, 0, 1)]);

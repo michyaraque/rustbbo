@@ -211,6 +211,7 @@ pub const DEFERRED: &[Deferred] = &[
             "soldLtdItemsWidget",
             "specialInfoWidget",
             "special_items_display_xml",
+            "targeted_offer_dialog_variation_xml",
         ],
     },
     Deferred {

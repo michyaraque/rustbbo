@@ -1,12 +1,11 @@
 use proto::messages::{SetObjectData, StuffValues};
 use ui::window::Window;
 
+use super::object_fields::{Field, ObjectFields, is_one_of};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Focus, State};
 use crate::modules::game_furni::actions::logic_of;
-use crate::windows::dialog::{Caret, show_input};
 
-const OWNER: &str = "game_infostand";
 const VIEW: &str = "furni_view_branding_element";
 const LIST: &str = "infostand_element_list";
 const VALUE: &str = "element_value";
@@ -34,18 +33,10 @@ impl Advert {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BrandingFields {
-    furni_id: i32,
-    values: Vec<(&'static str, String)>,
-    editing: Option<&'static str>,
-}
-
-fn field_of(path: &[String]) -> Option<&'static str> {
-    FIELDS.into_iter().find(|field| path.iter().any(|name| name == field))
-}
+pub struct BrandingFields(ObjectFields);
 
 pub fn is_field(focus: &Focus) -> bool {
-    focus.owner == OWNER && FIELDS.contains(&focus.field)
+    is_one_of(focus, &FIELDS)
 }
 
 impl BrandingFields {
@@ -58,50 +49,37 @@ impl BrandingFields {
     }
 
     fn read(furni_id: i32, advert: Advert, data: &StuffValues, offset: [i32; 3]) -> Self {
-        let mut values = vec![(IMAGE_URL, data.get(IMAGE_URL).unwrap_or_default().replacen("http:", "https:", 1))];
+        let field = |input: &'static str, value: String| Field { input, key: input.to_string(), value };
+        let mut fields = vec![field(IMAGE_URL, data.get(IMAGE_URL).unwrap_or_default().replacen("http:", "https:", 1))];
         if advert == Advert::Billboard {
-            values.push((CLICK_URL, data.get(CLICK_URL).unwrap_or_default().to_string()));
+            fields.push(field(CLICK_URL, data.get(CLICK_URL).unwrap_or_default().to_string()));
         }
-        values.extend(OFFSETS.into_iter().zip(offset.map(|value| value.to_string())));
-        Self { furni_id, values, editing: None }
+        fields.extend(OFFSETS.into_iter().zip(offset).map(|(input, value)| field(input, value.to_string())));
+        Self(ObjectFields::new(furni_id, fields))
     }
 
     pub fn add_to(&self, state: &mut State, window: &mut Window) {
         let Some(template) = state.instantiate(VIEW) else { return };
         let Some(list) = window.node_mut(LIST) else { return };
-        for (key, value) in &self.values {
+        for field in self.0.iter() {
             let mut element = template.clone();
             if let Some(name) = element.find_mut("element_name") {
-                name.caption = (*key).to_string();
+                name.caption.clone_from(&field.key);
             }
             if let Some(input) = element.find_mut(VALUE) {
-                input.name = (*key).into();
-                input.caption.clone_from(value);
+                input.name = field.input.into();
+                input.caption.clone_from(&field.value);
             }
             list.children.push(element);
         }
     }
 
     pub fn click(&self, ctx: &mut Ctx, path: &[String]) -> bool {
-        let Some(field) = field_of(path) else { return false };
-        let Some((key, value)) = self.values.iter().find(|(key, _)| *key == field) else { return false };
-        ctx.state.focus = Some(Focus::new(OWNER, key, value.clone()));
-        true
+        self.0.click(ctx, path)
     }
 
     pub fn follow(&mut self, focus: Option<&Focus>, window: &mut Window) {
-        let focus = focus.filter(|focus| is_field(focus));
-        let before = std::mem::replace(&mut self.editing, focus.map(|focus| focus.field));
-        for (key, value) in &mut self.values {
-            let editing = focus.filter(|focus| focus.field == *key);
-            let typed = editing.filter(|focus| focus.text != *value);
-            if let Some(focus) = typed {
-                value.clone_from(&focus.text);
-            }
-            if typed.is_some() || editing.is_some() != (before == Some(*key)) {
-                show_input(window, key, value, Caret::of(editing));
-            }
-        }
+        self.0.follow(focus, window);
     }
 
     pub fn save(&self, ctx: &mut Ctx) {
@@ -109,8 +87,11 @@ impl BrandingFields {
     }
 
     fn message(&self) -> SetObjectData {
-        let values = self.values.iter().map(|(key, value)| ((*key).to_string(), value.replacen('\t', "", 1))).collect();
-        SetObjectData { furni_id: self.furni_id, values }
+        let mut message = self.0.message();
+        for (_, value) in &mut message.values {
+            *value = value.replacen('\t', "", 1);
+        }
+        message
     }
 }
 
@@ -125,7 +106,7 @@ mod tests {
             ("imageUrl".into(), "http://site.test/a.png?size=2".into()),
             ("clickUrl".into(), "navigator/goto/7".into()),
         ]);
-        let keys = |fields: &BrandingFields| fields.values.iter().map(|(key, _)| *key).collect::<Vec<_>>();
+        let keys = |fields: &BrandingFields| fields.0.iter().map(|field| field.input).collect::<Vec<_>>();
         let billboard = BrandingFields::read(4, Advert::Billboard, &data, [1, -2, 30]);
         assert_eq!(keys(&billboard), FIELDS);
         let background = BrandingFields::read(4, Advert::Background, &data, [0; 3]);

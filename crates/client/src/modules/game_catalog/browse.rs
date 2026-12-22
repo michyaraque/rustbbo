@@ -302,6 +302,7 @@ impl Catalog {
             view.clear_teaser();
         }
         view.set_product(product.as_ref());
+        view.show_extra(offer.and_then(|o| pictures.extra(o)).as_ref());
         if let (Some(songs), Some(offer)) = (self.songs.as_mut(), offer) {
             let extra = main_product(offer).map_or("", |product| product.extra.as_str());
             if !extra.is_empty() {
