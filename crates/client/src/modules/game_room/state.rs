@@ -1,6 +1,7 @@
 use glam::{DVec2, DVec3};
 use super::camera::Scene;
 use super::openings::Window;
+use super::stacking::StackingBits;
 use proto::messages::{AreaHide, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
@@ -16,10 +17,6 @@ const CAMERA_MARGIN_Y: f32 = 0.5;
 const FLOOR_TOLERANCE: f64 = 0.02;
 const NEIGHBOURS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 const LEGACY_SMALL_SCALE: f64 = 32.0;
-const STACKING_BLOCKED: i16 = 0x4000;
-const TILE_HEIGHT_MASK: i16 = STACKING_BLOCKED - 1;
-const NOT_ROOM_TILE: i16 = -1;
-const HEIGHT_UNITS: f64 = 256.0;
 const HEIGHT_EPSILON: f64 = 0.01;
 const SMALL_SCALE: f64 = 32.0;
 const HIGHLIGHT_DEPTH: f64 = -100.0;
@@ -38,10 +35,6 @@ struct DoorMask {
 
 const DOOR_MASK_64: DoorMask = DoorMask { width: 32.0, height: 88.0, registration_y: 86.0 };
 const DOOR_MASK_32: DoorMask = DoorMask { width: 16.0, height: 45.0, registration_y: 42.0 };
-
-fn decode_height(raw: i16) -> f64 {
-    if raw == NOT_ROOM_TILE { -1.0 } else { (raw & TILE_HEIGHT_MASK) as f64 / HEIGHT_UNITS }
-}
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RoomRights {
@@ -79,6 +72,7 @@ pub struct RoomView {
     pub door: Option<Door>,
     pub stack: Vec<i16>,
     pub stack_width: i32,
+    pub stacking: StackingBits,
     pub floor_type: String,
     pub wall_type: String,
     pub landscape_type: String,
@@ -122,6 +116,7 @@ impl RoomView {
             door: None,
             stack: Vec::new(),
             stack_width: 0,
+            stacking: StackingBits::default(),
             floor_type: "111".into(),
             wall_type: "201".into(),
             landscape_type: "1".into(),
@@ -282,7 +277,7 @@ impl RoomView {
                 let stack =
                     (tx >= 0 && tx < self.stack_width).then(|| (ty * self.stack_width + tx) as usize).and_then(|i| self.stack.get(i));
                 match stack {
-                    Some(&raw) => raw >= 0 && raw & STACKING_BLOCKED == 0,
+                    Some(&raw) => self.stacking.is_free(raw),
                     None => map.get(tx, ty) >= 0,
                 }
             })
@@ -295,7 +290,7 @@ impl RoomView {
     }
 
     pub fn tile_height(&self, x: i32, y: i32) -> f64 {
-        self.stack_cell(x, y).map_or(0.0, decode_height)
+        self.stack_cell(x, y).map_or(0.0, |raw| self.stacking.height(raw))
     }
 
     pub fn validate_location(&self, at: (i32, i32), size: (i32, i32), old: (i32, i32), old_size: (i32, i32), always_stackable: bool) -> bool {
@@ -328,11 +323,10 @@ impl RoomView {
                     return true;
                 }
                 let raw = self.stack[(ty * self.stack_width + tx) as usize];
-                let room = raw != NOT_ROOM_TILE;
                 if always_stackable {
-                    return room;
+                    return self.stacking.is_room(raw);
                 }
-                room && raw & STACKING_BLOCKED == 0 && (decode_height(raw) - base).abs() <= HEIGHT_EPSILON
+                self.stacking.is_free(raw) && (self.stacking.height(raw) - base).abs() <= HEIGHT_EPSILON
             })
         })
     }

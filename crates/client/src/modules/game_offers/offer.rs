@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use proto::messages::TargetedOfferData;
 
 use crate::session::wallet::Wallet;
@@ -88,7 +89,7 @@ pub fn clock(seconds: i64) -> String {
 
 pub fn time_left(seconds: i64, text: impl Fn(&str) -> Option<String>) -> String {
     let hours = seconds / HOUR;
-    let localized = |key: &str, amount: i64| text(key).unwrap_or_else(|| key.to_string()).replace("%amount%", &amount.to_string());
+    let localized = |key: &str, amount: i64| text(key).unwrap_or_else(|| key.to_string()).fill_param("amount", &amount.to_string());
     if hours > 24 {
         let (key, amount) = friendly_key(seconds as f64);
         localized(key, amount)

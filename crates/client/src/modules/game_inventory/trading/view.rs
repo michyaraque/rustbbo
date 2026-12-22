@@ -201,6 +201,7 @@ impl Cells<'_> {
                 recyclable: false,
                 unseen: false,
                 overlay: Overlay::of(group.category, &group.peek().data),
+                rent: None,
             }),
             Offered::Token(stack) => {
                 let face = TokenFace { free: stack.assets.len(), selected: false, unseen: false };

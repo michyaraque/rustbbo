@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::skin::State as WidgetState;
@@ -341,7 +342,7 @@ impl SettingsWindow {
 
     pub fn show_performance(&mut self, stats: &Stats, texts: &Texts) {
         self.window.caption("frame_rate", format!("{:.0} FPS · {:.1} ms", stats.fps, stats.frame_ms));
-        let memory = stats.gpu_memory.map(|bytes| texts.video_memory.replace("%size%", &(bytes / MIB).to_string()));
+        let memory = stats.gpu_memory.map(|bytes| texts.video_memory.fill_param("size", &(bytes / MIB).to_string()));
         let parts: Vec<String> = backend(&stats.adapter).map(str::to_string).into_iter().chain(memory).collect();
         self.window.caption("graphics_memory", parts.join(" · "));
     }

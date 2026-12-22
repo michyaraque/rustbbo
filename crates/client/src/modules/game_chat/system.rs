@@ -109,12 +109,12 @@ fn special(r: &mut Reader) -> Option<ChatMessage> {
 }
 
 fn fill(template: &str, name: &str) -> String {
-    template.replace("%username%", name)
+    template.fill_param("username", name)
 }
 
 fn mute_time(template: &str, seconds: i32) -> String {
     let (hours, minutes) = if seconds > 0 { (seconds / 3600, (seconds % 3600) / 60) } else { (0, 0) };
-    template.replace("%hours%", &hours.to_string()).replace("%minutes%", &minutes.to_string()).replace("%seconds%", &(seconds % 60).to_string())
+    template.fill_param("hours", &hours.to_string()).fill_param("minutes", &minutes.to_string()).fill_param("seconds", &(seconds % 60).to_string())
 }
 
 #[cfg(test)]

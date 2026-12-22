@@ -1,11 +1,14 @@
 mod habbicons;
+mod reminder;
 mod styles;
 mod views;
 
+use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
 use ui::window::Window;
 
+use self::reminder::ChatReminder;
 use self::styles::{Cells, Pick, StyleSelector, Viewer};
 use crate::host::{Client, Ctx, Event, Frame, HudLayout, Link};
 use crate::widgets::spotlight::Source;
@@ -20,9 +23,11 @@ const INPUT_TOP: i32 = 60;
 const HIDDEN: [&str; 3] = ["chatstyles_menu", "habbicon_menu", HELP_BUTTON];
 const HELP_BUTTON: &str = "helpbutton";
 const INPUT: &str = "chat_input";
+const REMINDER_TEXT: &str = "widgets.chatinput.mode.remind.noobie";
 const BLOCK_TEXT: &str = "block_text";
 const INPUT_BORDER: &str = "input_border";
-const BLOCK_TIME: &str = "%time%";const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
+const BLOCK_TIME: &str = "time";
+const CHAT_HELP_LINK: &str = "habbopages/chat/commands";
 const HELP_HOVER_REGION: &str = "helpbutton_show_hover_region";
 const HELP_HIDE_MS: f64 = 400.0;
 const GAP: i32 = 12;
@@ -54,6 +59,8 @@ pub struct Hud {
     focused: bool,
     help: HelpButton,
     habbicons: habbicons::ChatHabbicons,
+    reminder: ChatReminder,
+    reminder_text: String,
 }
 
 #[derive(Default)]
@@ -228,6 +235,13 @@ impl Hud {
 }
 
 impl Hud {
+    fn expect_newcomer(&mut self, ctx: &Ctx) {
+        self.reminder.left_room();
+        let Some(boot) = ctx.state.boot.as_ref().filter(|_| ctx.state.hotel.newcomer.is_new()) else { return };
+        self.reminder_text = boot.gamedata.texts.get(REMINDER_TEXT).unwrap_or_default();
+        self.reminder.newcomer_entered(&boot.gamedata.variables, ctx.time() * 1000.0);
+    }
+
     fn draw_habbicons(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
         if !self.habbicons.visible() {
             return;
@@ -275,7 +289,9 @@ impl Module<Client> for Hud {
             Event::RoomEntered { .. } => {
                 self.selector = None;
                 self.focused = false;
+                self.expect_newcomer(ctx);
             }
+            Event::RoomLeft => self.reminder.left_room(),
             _ => {}
         }
     }
@@ -286,6 +302,7 @@ impl Module<Client> for Hud {
         }
         ctx.state.hud.chat_extra = None;
         ctx.state.hud.chat_top = None;
+        ctx.state.hud.chat_reminder = None;
         if ctx.state.boot.is_none() || ctx.state.room.is_none() {
             return;
         }
@@ -315,7 +332,7 @@ impl Module<Client> for Hud {
             }
             text.visible = blocked.is_some();
             if let Some(seconds) = blocked {
-                let caption = self.block_template.replace(BLOCK_TIME, &seconds.to_string());
+                let caption = self.block_template.fill_param(BLOCK_TIME, &seconds.to_string());
                 if text.caption != caption {
                     text.caption = caption;
                 }
@@ -328,11 +345,16 @@ impl Module<Client> for Hud {
             }
             if !state.input.is_empty() {
                 self.focused = true;
+                self.reminder.typed();
             }
+            if self.focused {
+                self.reminder.focused();
+            }
+            self.reminder.tick(now_ms);
             let focused = self.focused && state.focus.is_none();
             let placeholder = !self.focused && state.input.is_empty();
             if placeholder {
-                input.caption.clone_from(&self.placeholder);
+                input.caption.clone_from(if self.reminder.is_told() { &self.reminder_text } else { &self.placeholder });
             } else if input.caption != state.input {
                 input.caption.clone_from(&state.input);
             }
@@ -348,6 +370,7 @@ impl Module<Client> for Hud {
             }
         }
         window.origin = chat_origin(state.screen.width as i32, state.screen.height as i32, state.hud);
+        window.origin.1 -= self.reminder.lift(now_ms);
         let origin = window.origin;
         self.habbicons.update_button(window, &mut state.habbicons, &mut state.assets, ui, &mut state.text);
         let (mx, my) = state.ui.mouse;
@@ -361,6 +384,7 @@ impl Module<Client> for Hud {
             .paint(&window.root, origin);
         state.hud.chat_extra = window.rect_of(habbicons::BUTTON);
         state.hud.chat_top = Some(origin.1 + INPUT_TOP);
+        state.hud.chat_reminder = window.rect_of(INPUT).filter(|_| self.reminder.is_nudging());
         state.spotlight.offer_with_button(Source::ChatInput, window, Some(INPUT));
         let anchor = window.rect_of(STYLES_REGION);
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {

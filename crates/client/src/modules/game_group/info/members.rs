@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ahash::AHashSet;
 use avatar::compose::{Portrait, Scale};
 use proto::messages::{GroupMember, GroupMembers, MemberRank, MemberSearch};
@@ -205,8 +206,8 @@ pub fn fill(window: &mut Window, layouts: &GroupLayouts, data: &GroupMembers, ct
     }
     let info = ctx.texts.get("group.members.pageinfo");
     if let Some((start, end)) = info.split_once("%page%").filter(|(_, end)| !end.contains("%page%")) {
-        window.caption("pagina_text_start", start.replace("%amount%", &data.total_entries.to_string()));
-        window.caption("pagina_text_end", end.replace("%totalPages%", &data.total_pages().to_string()));
+        window.caption("pagina_text_start", start.fill_param("amount", &data.total_entries.to_string()));
+        window.caption("pagina_text_end", end.fill_param("totalPages", &data.total_pages().to_string()));
         window.caption("pagina_number_input", (data.page_index + 1).to_string());
     }
     window.show("previous_page_button", data.page_index != data.limit_page(data.page_index - 1));

@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ui::window::Window;
 
 const ROMAN: [&str; 10] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
@@ -38,7 +39,7 @@ pub fn badge_name(texts: impl Fn(&str) -> Option<String>, code: &str) -> String 
     let (base, level) = split_level(code);
     let key = format!("badge_name_{code}");
     match texts(&key).or_else(|| texts(&format!("badge_name_{base}"))) {
-        Some(name) => fix_localization(&name).replace("%roman%", roman(level)),
+        Some(name) => fix_localization(&name).fill_param("roman", roman(level)),
         None => key,
     }
 }
@@ -47,7 +48,7 @@ pub fn badge_description(texts: impl Fn(&str) -> Option<String>, code: &str) -> 
     let (base, level) = split_level(code);
     texts(&format!("badge_desc_{code}"))
         .or_else(|| texts(&format!("badge_desc_{base}")))
-        .map(|d| fix_localization(&d).replace("%roman%", roman(level)).replace("%limit%", "0"))
+        .map(|d| fix_localization(&d).fill_param("roman", roman(level)).fill_param("limit", "0"))
         .unwrap_or_default()
 }
 

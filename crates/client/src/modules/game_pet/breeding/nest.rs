@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use proto::messages::{CancelPetBreeding, ConfirmBreedingRequest, ConfirmPetBreeding, PetFigure, RarityCategory};
 use ui::layout::Node;
 use ui::window::Window;
@@ -48,7 +49,7 @@ fn breed_figure(type_id: i32, breed: i32) -> PetFigure {
 fn show_chance(window: &mut Window, category: usize, chance: i32) {
     let Some(container) = window.node_mut(&format!("rarityCategory{category}.container")) else { return };
     if let Some(label) = container.children.iter_mut().find(|node| &*node.kind == "label") {
-        label.caption = label.caption.replace("%percent%", &chance.to_string());
+        label.caption = label.caption.fill_param("percent", &chance.to_string());
     }
 }
 

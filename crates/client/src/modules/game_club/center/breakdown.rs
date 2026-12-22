@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use proto::messages::KickbackInfo;
 use ui::skin::Rect;
@@ -10,7 +11,7 @@ use crate::windows::WindowPainter;
 use crate::windows::dialog::named;
 
 const MARGIN: i32 = 8;
-const CREDITS: &str = "%credits%";
+const CREDITS: &str = "credits";
 const INFO_LINK: &str = "special_infolink";
 const POINTERS: [&str; 2] = ["left", "right"];
 
@@ -35,15 +36,15 @@ fn text(texts: &Variables, key: &str) -> String {
 fn factor(texts: &Variables, percentage: f64) -> String {
     match texts.get("hccenter.breakdown.paydayfactor.percent").filter(|t| !t.is_empty()) {
         Some(template) => {
-            template.replace("%percent%", &(percentage * 100.0).trunc().to_string()).replace("%multiplier%", &percentage.to_string())
+            template.fill_param("percent", &(percentage * 100.0).trunc().to_string()).fill_param("multiplier", &percentage.to_string())
         }
-        None => text(texts, "hccenter.breakdown.paydayfactor").replace("%percent%", &percentage.to_string()),
+        None => text(texts, "hccenter.breakdown.paydayfactor").fill_param("percent", &percentage.to_string()),
     }
 }
 
 fn total(texts: &Variables, info: &KickbackInfo) -> String {
     let actual = hundredths(info.kickback_percentage * f64::from(info.total_credits_spent) + f64::from(info.streak_bonus));
-    text(texts, "hccenter.breakdown.total").replace(CREDITS, &info.reward().to_string()).replace("%actual%", &actual.to_string())
+    text(texts, "hccenter.breakdown.total").fill_param(CREDITS, &info.reward().to_string()).fill_param("actual", &actual.to_string())
 }
 
 fn placement(anchor: Rect, size: (i32, i32), stage_width: i32) -> ((i32, i32), &'static str) {
@@ -59,7 +60,7 @@ fn placement(anchor: Rect, size: (i32, i32), stage_width: i32) -> ((i32, i32), &
 impl Breakdown {
     pub fn new(ui: &UiContent, cache: &mut TextCache, texts: &Variables, info: &KickbackInfo, anchor: Rect, stage_width: i32) -> Self {
         let mut window = Window::new(ui.club.breakdown.root.clone());
-        let credits = |key: &str, amount: i32| text(texts, key).replace(CREDITS, &amount.to_string());
+        let credits = |key: &str, amount: i32| text(texts, key).fill_param(CREDITS, &amount.to_string());
         window.caption("info_creditsspent", credits("hccenter.breakdown.creditsspent", info.total_credits_spent));
         window.caption("info_factor", factor(texts, info.kickback_percentage));
         window.caption("info_streakbonus", credits("hccenter.breakdown.streakbonus", info.streak_bonus));

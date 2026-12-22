@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use proto::messages::ReplenishRespect;
 
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event};
@@ -15,7 +16,7 @@ fn cost(ctx: &Ctx) -> i32 {
 
 fn with_amount(ctx: &Ctx, key: &str, amount: i32) -> String {
     let text = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_default();
-    text.replace("%amount%", &amount.to_string())
+    text.fill_param("amount", &amount.to_string())
 }
 
 pub fn request(ctx: &mut Ctx) {

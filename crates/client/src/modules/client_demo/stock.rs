@@ -12,7 +12,11 @@ const LIMITED: &str = "rare_dragonlamp*8";
 const LIMITED_SERIAL: (i32, i32) = (12, 100);
 const RARE: &str = "chair_norja*2";
 const RARITY: &str = "4";
-const STOCK: [(&str, usize); 9] = [
+const RENTED: [(&str, i32, bool); 3] = [("divider_nor1", 604_800, false), ("divider_nor2", 432_000, true), ("divider_nor3", 7_200, true)];
+const STOCK: [(&str, usize); 12] = [
+    ("divider_nor1", 1),
+    ("divider_nor2", 1),
+    ("divider_nor3", 1),
     ("wf_storage_furni2", 1),
     ("chair_norja*4", 3),
     ("table_norja_med*3", 1),
@@ -96,6 +100,7 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
             StuffValues::default()
         },
     };
+    let (_, expires_in, rent_started) = RENTED.into_iter().find(|(class, ..)| *f.classname == **class).unwrap_or(("", -1, false));
     InventoryItem {
         id,
         wall,
@@ -115,8 +120,8 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
         tradeable: !NOT_TRADEABLE.contains(&&*f.classname),
         groupable: *f.classname != *super::music::SONG_DISK,
         sellable: true,
-        expires_in: -1,
-        rent_started: false,
+        expires_in,
+        rent_started,
         flat_id: -1,
         extra: if *f.classname == *super::music::SONG_DISK { super::music::song_of(id) } else { 0 },
     }

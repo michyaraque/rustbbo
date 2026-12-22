@@ -36,7 +36,7 @@ impl Inventory {
         let thumbs: Vec<Thumb> = bots
             .bots
             .iter()
-            .map(|b| Thumb { name: thumb(b.data.id), slot: b.slot.clone(), count: None, selected: bots.selected == Some(b.data.id), recyclable: false, unseen: ctx.state.unseen.is_unseen(UnseenCategory::Bot, b.data.id), overlay: None })
+            .map(|b| Thumb { name: thumb(b.data.id), slot: b.slot.clone(), count: None, selected: bots.selected == Some(b.data.id), recyclable: false, unseen: ctx.state.unseen.is_unseen(UnseenCategory::Bot, b.data.id), overlay: None, rent: None })
             .collect();
         view.set_grid(Category::Bots, GRID, &thumbs);
         let bot = bots.selected_bot();

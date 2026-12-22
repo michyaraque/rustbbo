@@ -112,6 +112,9 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
 }
 
 pub fn use_object(ctx: &mut Ctx, target: Target) {
+    if let Target::Furni(id) = target {
+        super::billboard::double_click(ctx, id);
+    }
     let mut state = DEFAULT_STATE;
     let object = match target {
         Target::Furni(id) => Some((id, logic_of(ctx.state, id))),

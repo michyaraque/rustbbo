@@ -27,6 +27,7 @@ use super::tree::{Row, RowStyle};
 use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
 use crate::imaging::item_overlay::Overlays;
+use crate::windows::html_texts::HtmlTexts;
 
 const NORMAL_FRAME: u32 = 0x418DB0;
 const NORMAL_HEADER_BORDER: u32 = 0x376275;
@@ -239,6 +240,7 @@ pub struct CatalogView {
     templates: Templates,
     teaser: Option<String>,
     page_description: String,
+    pub status: HtmlTexts,
     pub currency: CurrencyIcons,
     pub builder: bool,
 }
@@ -299,7 +301,15 @@ impl CatalogView {
             badge: layouts.price_badge.root.clone(),
         };
         window.arrange();
-        Some(Self { window, templates, teaser: None, page_description: String::new(), currency: CurrencyIcons::default(), builder })
+        Some(Self {
+            window,
+            templates,
+            teaser: None,
+            page_description: String::new(),
+            status: HtmlTexts::default(),
+            currency: CurrencyIcons::default(),
+            builder,
+        })
     }
 
     pub fn set_tabs(&mut self, titles: &[String]) {

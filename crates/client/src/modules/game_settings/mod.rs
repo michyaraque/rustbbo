@@ -8,6 +8,7 @@ mod texts;
 mod views;
 mod window;
 
+use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     AddFilteredWord, GetFilteredWords, GetLinkedAccounts, RemoveFilteredWord, ResetPhoneNumberState, UnlinkResult, WordFilterChange,
@@ -174,7 +175,7 @@ impl Settings {
         ctx.emit(Event::Alert(Alert {
             kind: AlertKind::ConfirmThen(ConfirmAction::UnlinkAccount),
             title: texts.unlink_title.into(),
-            summary: texts.unlink_confirm.replace("%provider%", account.provider.name()),
+            summary: texts.unlink_confirm.fill_param("provider", account.provider.name()),
         }));
     }
 

@@ -1,6 +1,8 @@
+use proto::messages::NotificationDialog;
+
 use crate::engine::browser;
-use crate::session::builders_club::{BuilderInsert, InsertSource, Membership, PlaceableStatus, room_facts};
-use crate::host::{Ctx, Placement};
+use crate::session::builders_club::{BuilderInsert, InsertSource, Membership, MembershipChange, PlaceableStatus, room_facts};
+use crate::host::{Ctx, Event, Placement};
 use crate::content::localization::fill;
 use crate::modules::game_messenger::time::friendly_key;
 
@@ -29,6 +31,13 @@ fn status_key(membership: Membership) -> &'static str {
         Membership::Member => "builder.header.status.member",
         Membership::Grace => "builder.header.status.grace",
         Membership::Trial => "builder.header.status.trial",
+    }
+}
+
+fn change_notification(change: MembershipChange) -> &'static str {
+    match change {
+        MembershipChange::InGrace => "builders_club.membership_in_grace",
+        MembershipChange::Expired => "builders_club.membership_expired",
     }
 }
 
@@ -65,7 +74,11 @@ impl Catalog {
             return;
         }
         self.builder_seen = Some(key);
-        let (membership, _) = ctx.state.builders_club.refresh(now);
+        let (membership, change) = ctx.state.builders_club.refresh(now);
+        if let Some(change) = change {
+            let kind = change_notification(change).to_string();
+            ctx.emit(Event::NotificationDialog(NotificationDialog { kind, parameters: Vec::new() }));
+        }
         if self.mode != CatalogType::Builder {
             return;
         }
@@ -80,8 +93,8 @@ impl Catalog {
         let membership_text = fill(&Self::text(ctx, "${builder.header.status.membership}"), "duration", &highlight(&duration));
         let limit = fill(&Self::text(ctx, "${builder.header.status.limit}"), "count", &highlight(&club.furni_count.to_string()));
         let limit = fill(&limit, "limit", &highlight(&club.furni_limit().to_string()));
-        if let Some(view) = self.view.as_mut() {
-            view.set_builder_header(&title, &membership_text, &limit);
+        if let (Some(view), Some(boot)) = (self.view.as_mut(), ctx.state.boot.as_ref()) {
+            view.set_builder_header(&boot.content.ui, &mut ctx.state.text, &title, &membership_text, &limit);
         }
         self.refresh_subscription(ctx);
         self.refresh_builder_widget(ctx);

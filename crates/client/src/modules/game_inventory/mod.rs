@@ -344,7 +344,7 @@ impl Inventory {
             .get(self.pages.range())
             .unwrap_or_default()
             .iter()
-            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, recyclable: self.recycler_runs && self.recyclable_count(i) > 0, unseen: self.groups[i].unseen, overlay: self.groups[i].overlay() })
+            .map(|&i| view::Thumb { name: thumb_name(i), slot: icon_slot(i), count: Some(self.unlocked_count(i)), selected: i == self.selected, recyclable: self.recycler_runs && self.recyclable_count(i) > 0, unseen: self.groups[i].unseen, overlay: self.groups[i].overlay(), rent: self.info.rent_period(&self.groups[i].items) })
             .collect();
         let Some(view) = self.view.as_mut() else { return };
         view.set_content(
@@ -972,6 +972,9 @@ impl Module<Client> for Inventory {
             "UnseenItems" => ctx.state.unseen.parse(r),
             "FurniList" => {
                 let Ok(fragment) = parse_furni_list(r) else { return };
+                if let Some(boot) = ctx.state.boot.as_ref() {
+                    self.info.warn_from(&boot.gamedata.variables);
+                }
                 self.info.stamp(&fragment.items);
                 let total = fragment.total.max(1) as usize;
                 if self.fragments.len() != total {

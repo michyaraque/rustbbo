@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::KickbackInfo;
 use render::Quad;
@@ -89,9 +90,9 @@ impl Writer<'_> {
     fn status_info(&self, status: ClubStatus, facts: &Facts, kickback: &KickbackInfo) -> String {
         let minutes = facts.purse.minutes_until_expiration(facts.now);
         self.text(&format!("hccenter.status.{}.info", status.key()))
-            .replace("%timeleft%", &self.duration(f64::from(minutes) * SECONDS_PER_MINUTE))
-            .replace("%joindate%", &kickback.first_subscription_date)
-            .replace("%streakduration%", &self.duration(f64::from(kickback.current_streak) * SECONDS_PER_DAY))
+            .fill_param("timeleft", &self.duration(f64::from(minutes) * SECONDS_PER_MINUTE))
+            .fill_param("joindate", &kickback.first_subscription_date)
+            .fill_param("streakduration", &self.duration(f64::from(kickback.current_streak) * SECONDS_PER_DAY))
     }
 }
 
@@ -158,7 +159,7 @@ impl CenterView {
             for name in AMOUNT_PARTS {
                 window.show(name, true);
             }
-            window.caption("special_amount_content", writer.text("hccenter.special.sum").replace("%credits%", &reward.to_string()));
+            window.caption("special_amount_content", writer.text("hccenter.special.sum").fill_param("credits", &reward.to_string()));
         }
     }
 
@@ -166,7 +167,7 @@ impl CenterView {
         let window = &mut self.dialog.window;
         let active = status == ClubStatus::Active;
         let (button, info) = if active && gifts > 0 {
-            let info = writer.text("hccenter.unclaimedgifts").replace("%unclaimedgifts%", &gifts.to_string());
+            let info = writer.text("hccenter.unclaimedgifts").fill_param("unclaimedgifts", &gifts.to_string());
             ("hccenter.btn.gifts.redeem", info)
         } else {
             ("hccenter.btn.gifts.view", writer.text("hccenter.gift.info"))

@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use ui::layout::Node;
 use ui::window::Window;
@@ -32,7 +33,7 @@ pub struct Texts<'a> {
 
 impl Texts<'_> {
     pub fn get(&self, key: &str, fallback: &str, offer: &Offer) -> String {
-        self.texts.get(key).unwrap_or_else(|| fallback.to_string()).replace("%itemsleft%", &offer.data.purchase_limit.to_string())
+        self.texts.get(key).unwrap_or_else(|| fallback.to_string()).fill_param("itemsleft", &offer.data.purchase_limit.to_string())
     }
 }
 

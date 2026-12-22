@@ -821,6 +821,7 @@ pub struct HudLayout {
     pub bounce: Option<(ToolbarIcon, i32)>,
     pub chat_extra: Option<ui::skin::Rect>,
     pub chat_top: Option<i32>,
+    pub chat_reminder: Option<ui::skin::Rect>,
 }
 
 #[derive(Debug, Clone, Default)]

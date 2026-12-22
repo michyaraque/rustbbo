@@ -1,6 +1,7 @@
 pub mod furni_labels;
 pub mod actions;
 pub mod background_color;
+mod billboard;
 pub mod branding;
 mod chest_icons;
 mod clicks;

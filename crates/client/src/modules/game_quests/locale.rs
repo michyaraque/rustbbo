@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::QuestData;
 
@@ -35,64 +36,7 @@ const SEASONAL_CURRENCY_ICONS: [(&str, (i32, i32)); 21] = [
 ];
 
 pub fn fill(text: &str, params: &[(&str, &str)]) -> String {
-    let mut out = text.to_string();
-    for &(name, value) in params {
-        out = replace_ignore_case(&out, &format!("%{name}%"), value);
-        let plural_head = format!("%{{{name}");
-        if out.to_lowercase().contains(&plural_head.to_lowercase()) {
-            let pick = match value.parse::<i32>() {
-                Ok(0) => 0,
-                Ok(1) => 1,
-                _ => 2,
-            };
-            out = choose_plural(&out, &plural_head, pick);
-            out = out.replace("%%", value);
-        }
-    }
-    out
-}
-
-fn replace_ignore_case(text: &str, pattern: &str, value: &str) -> String {
-    let lower = text.to_lowercase();
-    let needle = pattern.to_lowercase();
-    if needle.is_empty() || lower.len() != text.len() {
-        return text.replace(pattern, value);
-    }
-    let mut out = String::with_capacity(text.len());
-    let mut last = 0;
-    for (i, _) in lower.match_indices(&needle) {
-        if i < last {
-            continue;
-        }
-        out.push_str(&text[last..i]);
-        out.push_str(value);
-        last = i + needle.len();
-    }
-    out.push_str(&text[last..]);
-    out
-}
-
-fn choose_plural(text: &str, head: &str, pick: usize) -> String {
-    let lower = text.to_lowercase();
-    let head_lower = head.to_lowercase();
-    let mut out = String::new();
-    let mut last = 0;
-    let mut search = 0;
-    while let Some(found) = lower[search..].find(&head_lower) {
-        let start = search + found;
-        let after = start + head.len();
-        let Some(end) = text[after..].find('}').map(|e| after + e) else { break };
-        let body = &text[after..end];
-        let forms: Vec<&str> = body.strip_prefix('|').map(|b| b.splitn(3, '|').collect()).unwrap_or_default();
-        if forms.len() == 3 {
-            out.push_str(&text[last..start]);
-            out.push_str(forms[pick]);
-            last = end + 1;
-        }
-        search = end + 1;
-    }
-    out.push_str(&text[last..]);
-    out
+    params.iter().fold(text.to_string(), |text, &(name, value)| text.fill_param(name, value))
 }
 
 pub struct Locale<'a> {

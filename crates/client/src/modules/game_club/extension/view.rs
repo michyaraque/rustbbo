@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::ClubExtendOffer;
 use ui::layout::Node;
@@ -55,8 +56,8 @@ fn expiration(text: impl Fn(&str) -> String, offer: &ClubExtendOffer) -> String 
         return text("expires_today");
     }
     text("expiration_days_left")
-        .replace("%day%", &offer.subscription_days_left.to_string())
-        .replace("%duration%", &(DAYS_PER_MONTH * offer.offer.months).to_string())
+        .fill_param("day", &offer.subscription_days_left.to_string())
+        .fill_param("duration", &(DAYS_PER_MONTH * offer.offer.months).to_string())
 }
 
 pub struct ExtensionView {

@@ -1,6 +1,7 @@
 use platform::clock::Instant;
 
 use ahash::{AHashMap, AHashSet};
+use assets::gamedata::Variables;
 use proto::messages::InventoryItem;
 use ui::layout::{Node, TOOL_TIP_CAPTION, localize};
 
@@ -25,6 +26,8 @@ const GLOW: &str = "number_glow";
 const GLOW_OFFSETS: [(i32, i32); 8] = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 const TEXT_COLOR: &str = "text_color";
 const WHITE: &str = "0xffffff";
+const RENT_WARNING: &str = "purchase.rent.warning_duration_seconds";
+const DEFAULT_RENT_WARNING: i64 = 172_800;
 const FRIENDLY_THRESHOLD: f64 = 3.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -59,13 +62,54 @@ pub fn extra(item: &InventoryItem, rent: Option<i64>, texts: impl Fn(&str) -> Op
         .then(|| texts("inventory.chest_name").unwrap_or_default().fill_param("chest_name", &item.data.chest_name))
 }
 
-#[derive(Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RentPeriod {
+    NotStarted,
+    Started,
+    Ending,
+}
+
+impl RentPeriod {
+    fn of(started: bool, seconds_left: i64, warning: i64) -> Self {
+        match started {
+            false => Self::NotStarted,
+            true if seconds_left < warning => Self::Ending,
+            true => Self::Started,
+        }
+    }
+
+    pub fn asset(self) -> &'static str {
+        match self {
+            Self::NotStarted => "inventory_thumb_rent_not_started",
+            Self::Started => "inventory_thumb_rent_started",
+            Self::Ending => "inventory_thumb_rent_ending",
+        }
+    }
+}
+
 pub struct FurniInfo {
     stamps: AHashMap<i32, Instant>,
+    warning: i64,
     shown: Option<(usize, i32, Counts)>,
 }
 
+impl Default for FurniInfo {
+    fn default() -> Self {
+        Self { stamps: AHashMap::new(), warning: DEFAULT_RENT_WARNING, shown: None }
+    }
+}
+
 impl FurniInfo {
+    pub fn warn_from(&mut self, variables: &Variables) {
+        self.warning = variables.get(RENT_WARNING).and_then(|seconds| seconds.trim().parse().ok()).unwrap_or(DEFAULT_RENT_WARNING);
+    }
+
+    pub fn rent_period(&self, items: &[InventoryItem]) -> Option<RentPeriod> {
+        let item = items.first().filter(|item| item.rented())?;
+        let left = rent_seconds(item, self.stamps.get(&item.id).copied())?;
+        Some(RentPeriod::of(item.rent_started, left, self.warning))
+    }
+
     pub fn stamp(&mut self, items: &[InventoryItem]) {
         let now = Instant::now();
         for item in items.iter().filter(|i| i.expires_in >= 0) {
@@ -188,6 +232,13 @@ mod tests {
 
     fn group(items: Vec<InventoryItem>) -> Group {
         Group { type_id: 7, wall: false, category: 1, items, name: String::new(), description: String::new(), creation: 0, unseen: false }
+    }
+
+    #[test]
+    fn a_rent_warns_before_it_ends_but_not_before_it_starts() {
+        assert_eq!(RentPeriod::of(false, 10, 100), RentPeriod::NotStarted);
+        assert_eq!(RentPeriod::of(true, 100, 100), RentPeriod::Started);
+        assert_eq!(RentPeriod::of(true, 99, 100), RentPeriod::Ending);
     }
 
     #[test]

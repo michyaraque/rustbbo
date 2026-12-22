@@ -345,6 +345,9 @@ impl Module<Client> for Navigator {
             }
             "GenericError" => {
                 let code = r.int().unwrap_or(0);
+                if errors::needs_a_room(code) && ctx.state.room.is_none() {
+                    return;
+                }
                 let summary = ctx.state.boot.as_ref().and_then(|boot| errors::alert_text(code, |key| boot.gamedata.texts.get(key)));
                 if let Some(summary) = summary {
                     ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: "${generic.alert.title}".into(), summary }));

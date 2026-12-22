@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use crate::modules::game_chat::translate::engine::{Language, Model, Pair};
 
 pub struct Texts {
@@ -74,7 +75,7 @@ impl Texts {
     }
 
     pub fn consent(&self, pair: Pair) -> String {
-        self.consent.replace("%pair%", &self.pair(pair))
+        self.consent.fill_param("pair", &self.pair(pair))
     }
 
     fn pair(&self, pair: Pair) -> String {
@@ -89,7 +90,7 @@ impl Texts {
             Model::Ready => self.ready,
             Model::Failed(_) => self.failed,
         };
-        template.replace("%pair%", &self.pair(pair))
+        template.fill_param("pair", &self.pair(pair))
     }
 }
 

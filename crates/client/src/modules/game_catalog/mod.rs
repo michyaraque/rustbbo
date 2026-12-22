@@ -62,6 +62,7 @@ use crate::session::activity_points::CurrencyIcons;
 use crate::session::wallet::Shortage;
 use crate::imaging::furni_image::{FurniImages, FurniLook, item_class};
 use crate::host::{AlertKind, Client, Ctx, Event, Flight, Frame, ToolbarIcon};
+use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 use crate::scene::preview::{LandscapeImages, Placement, RoomPreview, Subject};
 use crate::windows::WindowPainter;
 
@@ -75,6 +76,8 @@ const INSCRIPTION_FIELD: &str = "inscription";
 const TROPHY_DIRECTION: i32 = 2;
 const MULTIPLE_PURCHASE: &str = "catalog.multiple.purchase.enabled";
 const BONUS_ITEMS: &str = "shop.bonus.items.count";
+const PUBLISHED: &str = "${catalog.alert.published.description}";
+const PUBLISHED_ICON: &str = "if_icon_temp_png";
 const VOUCHER_FURNI: &str = "catalog.alert.voucherredeem.ok.description.furni";
 const BUILDER_TITLE: &str = "builder.catalog.title";
 const DEEP_HIERARCHY: &str = "catalog.deep.hierarchy";
@@ -380,7 +383,10 @@ impl Catalog {
                 self.special.slots(&mut slots);
             }
             let club = &mut self.club;
-            let texts: &[Quad] = if self.mode == CatalogType::Normal { club.html.quads(&view.window, &mut state.text) } else { &[] };
+            let texts = match self.mode {
+                CatalogType::Normal => club.html.quads(&view.window, &mut state.text),
+                CatalogType::Builder => view.status.quads(&view.window, &mut state.text),
+            };
             slots.extend(club.icons.slots());
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&slots)
@@ -584,6 +590,7 @@ impl Module<Client> for Catalog {
                 });
             }
             "CatalogPublished" => {
+                let mut was_open = false;
                 for mode in [CatalogType::Normal, CatalogType::Builder] {
                     let mut reopen = false;
                     self.in_mode(ctx, mode, |c, _| {
@@ -593,8 +600,13 @@ impl Module<Client> for Catalog {
                         reopen = std::mem::take(&mut c.visible);
                     });
                     if reopen {
+                        was_open = true;
                         self.toggle_catalog(ctx, mode, true, true);
                     }
+                }
+                if !was_open {
+                    let icon = NotificationIcon::Asset(PUBLISHED_ICON.into());
+                    ctx.emit(Event::Notify(Notification::new(PUBLISHED, NotificationStyle::Info).icon(icon)));
                 }
             }
             _ => {}

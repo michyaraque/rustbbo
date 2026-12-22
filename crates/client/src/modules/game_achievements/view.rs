@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use proto::messages::{Achievement, DISPLAY_NEVER_SHOW_PROGRESS};
 use ui::layout::Node;
@@ -237,7 +238,7 @@ impl AchievementsView {
             self.total_bar.refresh(categories.progress(), categories.max_progress(), 0, 0);
         }
         let template = texts.or_key(TOTAL_PROGRESS_KEY);
-        let score = texts.score.map(|s| self.score_template.replace("%score%", &s.to_string()));
+        let score = texts.score.map(|s| self.score_template.fill_param("score", &s.to_string()));
         let bar = self.total_bar;
         let Some(footer) = self.window.node_mut("categories_footer_cont") else { return };
         footer.visible = visible;
@@ -253,8 +254,8 @@ impl AchievementsView {
         let category = model.current_category();
         let progress = category.map(|c| {
             self.category_progress_template
-                .replace("%progress%", &c.progress().to_string())
-                .replace("%limit%", &c.max_progress().to_string())
+                .fill_param("progress", &c.progress().to_string())
+                .fill_param("limit", &c.max_progress().to_string())
         });
         let Some(header) = self.window.node_mut("achievements_header_cont") else { return };
         let (Some(c), Some(progress)) = (category, progress) else {
@@ -329,7 +330,7 @@ impl AchievementsView {
         };
         let badge = achieved_badge(a);
         let lookup = |k: &str| texts.get(k);
-        let level = self.level_template.replace("%level%", &a.achieved_levels().to_string()).replace("%limit%", &a.level_count.to_string());
+        let level = self.level_template.fill_param("level", &a.achieved_levels().to_string()).fill_param("limit", &a.level_count.to_string());
         let reward = !(a.level_reward_point_type < 0 || a.level_reward_points < 1) && !a.final_level;
         self.level_bar.refresh(a.current_points(), a.score_limit(), a.id as i64 * 10_000 + a.level as i64, a.score_at_start_of_level);
         self.level_bar.visible = a.display_method != DISPLAY_NEVER_SHOW_PROGRESS && !a.final_level;

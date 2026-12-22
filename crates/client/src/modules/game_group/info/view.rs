@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
@@ -15,7 +16,7 @@ impl Texts {
     }
 
     pub fn with(&self, key: &str, params: &[(&str, &str)]) -> String {
-        params.iter().fold(self.get(key), |text, (name, value)| text.replace(&format!("%{name}%"), value))
+        params.iter().fold(self.get(key), |text, (name, value)| text.fill_param(name, value))
     }
 
     pub fn localize(&self, text: &str) -> String {

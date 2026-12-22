@@ -16,6 +16,7 @@ const POINTED: [ToolbarIcon; 4] = [ToolbarIcon::Navigator, ToolbarIcon::MeMenu, 
 enum Target {
     Icon(ToolbarIcon),
     Credits,
+    Chat,
 }
 
 impl Target {
@@ -30,6 +31,7 @@ impl Target {
         match self {
             Self::Icon(icon) => state.hud.icons[icon.index()],
             Self::Credits => state.hud.credits,
+            Self::Chat => state.hud.chat_reminder,
         }
     }
 }
@@ -65,6 +67,15 @@ impl Hints {
             self.hint = Some(Hint { target, arrow: Arrow::default() });
         }
     }
+
+    fn follow_chat(&mut self, state: &State) {
+        let pointed = self.hint.is_some_and(|hint| hint.target == Target::Chat);
+        match (state.hud.chat_reminder.is_some(), pointed) {
+            (true, false) => self.hint = Some(Hint { target: Target::Chat, arrow: Arrow::default() }),
+            (false, true) => self.hint = None,
+            _ => {}
+        }
+    }
 }
 
 impl Module<Client> for Hints {
@@ -75,8 +86,9 @@ impl Module<Client> for Hints {
         }
     }
 
-    fn update(&mut self, _ctx: &mut Ctx, dt: f32) {
+    fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.elapsed = dt;
+        self.follow_chat(ctx.state);
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {

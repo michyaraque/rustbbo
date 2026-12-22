@@ -1,7 +1,8 @@
 use ui::layout::Node;
 
 use super::{CatalogView, set_var};
-use crate::content::CatalogLayouts;
+use crate::content::{CatalogLayouts, UiContent};
+use crate::engine::text::TextCache;
 use crate::modules::game_catalog::price::{Price, fill_price};
 
 const WIDGET: &str = "builderWidget";
@@ -95,10 +96,11 @@ pub struct ListEntry {
 }
 
 impl CatalogView {
-    pub fn set_builder_header(&mut self, title: &str, membership: &str, limit: &str) {
+    pub fn set_builder_header(&mut self, ui: &UiContent, cache: &mut TextCache, title: &str, membership: &str, limit: &str) {
         self.window.caption("builder.header.title", title);
-        self.window.caption("builder.header.status.membership", membership);
-        self.window.caption("builder.header.status.limit", limit);
+        for (name, html) in [("builder.header.status.membership", membership), ("builder.header.status.limit", limit)] {
+            self.status.set(&mut self.window, ui, cache, name, html);
+        }
     }
 
     pub fn set_builder_widget(&mut self, widget: &BuilderWidget) {

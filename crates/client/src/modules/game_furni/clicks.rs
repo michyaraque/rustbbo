@@ -80,6 +80,7 @@ pub fn single_click(ctx: &mut Ctx, x: f32, y: f32) {
     let Some(&crate::engine::pick::Hit { target: Target::Furni(id), tag, .. }) = crate::modules::game_room::hit_at(ctx.state, x, y) else {
         return;
     };
+    super::billboard::click(ctx, id);
     if let Some(state) = super::actions::logic_of(ctx.state, id).and_then(|logic| clicked(logic, tag)) {
         change_state(ctx, id, state);
     }

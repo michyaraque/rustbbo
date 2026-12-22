@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ui::layout::Node;
 
 pub const CONTAINER: &str = "progress_bar_cont";
@@ -132,7 +133,7 @@ impl ProgressBar {
         }
         let (progress, limit) = self.amounts();
         if let Some(text) = bar.find_mut("progress_txt") {
-            text.caption = template.replace("%progress%", &progress.to_string()).replace("%limit%", &limit.to_string());
+            text.caption = template.fill_param("progress", &progress.to_string()).fill_param("limit", &limit.to_string());
         }
     }
 

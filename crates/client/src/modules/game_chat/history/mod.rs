@@ -3,6 +3,7 @@ mod paint;
 mod scroll;
 mod tray;
 
+use crate::content::localization::Params;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
@@ -101,7 +102,7 @@ impl ChatHistory {
         let Some((_, id, name)) = self.ignore.take() else { return };
         self.ignore_rect = None;
         let text =
-            |key: &str| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_default().replace("%username%", &name);
+            |key: &str| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_default().fill_param("username", &name);
         let alert =
             Alert { kind: AlertKind::ConfirmThen(ConfirmAction::IgnoreUser(id)), title: text(IGNORE_TITLE), summary: text(IGNORE_INFO) };
         ctx.emit(Event::Alert(alert));

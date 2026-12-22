@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -30,14 +31,14 @@ pub const fn title_key() -> &'static str {
 
 pub fn window(frame: &Node, controller: &Node, texts: Texts, screen: (i32, i32)) -> Window {
     let mut root = frame.clone();
-    root.set_caption(&texts.title.replace("%name%", texts.product));
+    root.set_caption(&texts.title.fill_param("name", texts.product));
     let mut content = controller.clone();
     if let Some(preview) = content.find_mut(AVATAR_PREVIEW) {
         preview.kind = "bitmap".into();
     }
     for node in ["description", "info"] {
         if let Some(n) = content.find_mut(node) {
-            n.caption = n.caption.replace("%productName%", texts.product);
+            n.caption = n.caption.fill_param("productName", texts.product);
         }
     }
     if let Some(holder) = root.find_tag_mut(CONTENT) {

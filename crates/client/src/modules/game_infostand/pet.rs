@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use proto::messages::{GetPetInfo, PetCommands, PetInfo, RemovePetFromFlat, RespectPet, UnitKind};
 use render::Quad;
 use ui::window::Window;
@@ -203,14 +204,14 @@ impl PetStand {
             .then(|| (texts(ctx, &format!("infostand.pet.text.skill.{kind}")), pet_view::skill_level(info.level, &info.skill_thresholds)));
         let rarity = matches!(kind, MONSTERPLANT | GNOME).then(|| {
             let level = texts(ctx, &format!("infostand.pet.raritylevel.{}", info.rarity_level));
-            texts(ctx, "infostand.pet.text.raritylevel").replace("%level%", &level)
+            texts(ctx, "infostand.pet.text.raritylevel").fill_param("level", &level)
         });
         let rename = ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get("infostand.pet.rename.title"));
         Some(Content {
             name: unit.info.name.clone(),
             breed: texts(ctx, &format!("pet.breed.{kind}.{}", info.breed_id)),
             level: (!plant).then(|| {
-                texts(ctx, "pet.level").replace("%level%", &info.level.to_string()).replace("%maxlevel%", &info.max_level.to_string())
+                texts(ctx, "pet.level").fill_param("level", &info.level.to_string()).fill_param("maxlevel", &info.max_level.to_string())
             }),
             skill,
             monster_plant: plant,
@@ -218,11 +219,11 @@ impl PetStand {
             rarity,
             growth: Some(info.remaining_growing_seconds).filter(|&seconds| plant && seconds > 0),
             rarity_level: Some(info.rarity_level).filter(|&level| plant && level >= 0),
-            respect: (!plant).then(|| texts(ctx, "infostand.text.petrespect").replace("%count%", &info.respect.to_string())),
-            age: texts(ctx, "pet.age").replace("%age%", &info.age.to_string()),
-            owner: texts(ctx, "infostand.text.petowner").replace("%name%", &info.owner_name),
+            respect: (!plant).then(|| texts(ctx, "infostand.text.petrespect").fill_param("count", &info.respect.to_string())),
+            age: texts(ctx, "pet.age").fill_param("age", &info.age.to_string()),
+            owner: texts(ctx, "infostand.text.petowner").fill_param("name", &info.owner_name),
             buttons,
-            respect_button: texts(ctx, "infostand.button.petrespect").replace("%count%", &self.respect_left.to_string()),
+            respect_button: texts(ctx, "infostand.button.petrespect").fill_param("count", &self.respect_left.to_string()),
             rename_button: rename.unwrap_or_else(|| RENAME_DEFAULT.into()),
         })
     }

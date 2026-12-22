@@ -1,3 +1,5 @@
+use crate::content::localization::Params;
+
 const MINUTE: f64 = 60.0;
 const HOUR: f64 = 60.0 * MINUTE;
 const DAY: f64 = 24.0 * HOUR;
@@ -23,7 +25,7 @@ pub fn friendly_key(seconds: f64, suffix: &str, threshold: f64) -> (String, i64)
 
 pub fn friendly_text(text: impl Fn(&str) -> Option<String>, seconds: f64, suffix: &str, threshold: f64) -> String {
     let (key, amount) = friendly_key(seconds, suffix, threshold);
-    text(&key).unwrap_or(key).replace("%amount%", &amount.to_string())
+    text(&key).unwrap_or(key).fill_param("amount", &amount.to_string())
 }
 
 pub fn friendly_time(text: impl Fn(&str) -> Option<String>, seconds: f64) -> String {

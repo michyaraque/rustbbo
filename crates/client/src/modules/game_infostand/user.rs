@@ -12,7 +12,7 @@ use super::place;
 use super::worn_collectibles::WornCards;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
 use crate::host::{Ctx, Event, Focus, Frame, State};
-use crate::content::localization::fill;
+use crate::content::localization::{Params, fill};
 use crate::imaging::portrait::Faces;
 use crate::modules::game_avatar::moving;
 use crate::windows::WindowPainter;
@@ -254,12 +254,12 @@ impl UserStand {
         let unit = ctx.state.units.get(self.index)?;
         let hand_item = unit.carry.map(|c| c.item).filter(|i| *i < MAX_HAND_ITEM).map(|item| {
             let name = text(ctx, &format!("handitem{item}")).unwrap_or_else(|| format!("handitem{item}"));
-            text(ctx, "infostand.text.handitem").unwrap_or_default().replace("%item%", &name)
+            text(ctx, "infostand.text.handitem").unwrap_or_default().fill_param("item", &name)
         });
         let rentable = unit.info.rentable.as_ref().filter(|_| self.kind == Kind::Rentable);
         let owner = rentable
             .filter(|r| r.owner_id > -1)
-            .map(|r| text(ctx, "infostand.text.botowner").unwrap_or_default().replace("%name%", &r.owner_name));
+            .map(|r| text(ctx, "infostand.text.botowner").unwrap_or_default().fill_param("name", &r.owner_name));
         let buttons = rentable.map_or_else(Vec::new, |r| {
             let room = ctx.state.room.as_ref();
             bot_view::rentable_buttons(
@@ -314,7 +314,7 @@ impl UserStand {
         let score = flag(ctx, "activity.point.display.enabled").then(|| unit.info.achievement_score.to_string());
         let hand_item = unit.carry.map(|c| c.item).filter(|i| *i < MAX_HAND_ITEM).map(|item| {
             let name = text(ctx, &format!("handitem{item}")).unwrap_or_else(|| format!("handitem{item}"));
-            text(ctx, "infostand.text.handitem").unwrap_or_default().replace("%item%", &name)
+            text(ctx, "infostand.text.handitem").unwrap_or_default().fill_param("item", &name)
         });
         let code = ctx.state.social.group_badges.get(&unit.info.group_id).filter(|c| !c.is_empty()).cloned();
         let group_badge = code.as_ref().and_then(|c| ctx.state.social.group_badge_assets.get(c)).cloned();

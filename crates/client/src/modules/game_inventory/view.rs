@@ -1,5 +1,6 @@
 use super::by_room;
 use super::collectibles::{COUNT_INPUT, OFFER_BUTTON};
+use super::furni_info::RentPeriod;
 use super::model::Overlay;
 use super::pages::{PAGE_PREFIX, PAGES, Pages};
 use crate::imaging::item_overlay::{self, Mark, Overlays, Shine};
@@ -70,6 +71,7 @@ pub struct Thumb {
     pub recyclable: bool,
     pub unseen: bool,
     pub overlay: Option<Overlay>,
+    pub rent: Option<RentPeriod>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -475,6 +477,10 @@ impl InventoryView {
         }
         if let Some(n) = node.find_mut("recyclable_container") {
             n.visible = thumb.recyclable;
+        }
+        if let (Some(period), Some(state)) = (thumb.rent, node.find_mut("rent_state")) {
+            state.visible = true;
+            state.vars.insert("asset_uri".into(), period.asset().into());
         }
         if let Some(overlay) = thumb.overlay {
             self.add_overlay(&mut node, overlay);

@@ -13,6 +13,7 @@ pub mod queue;
 pub mod raid_protection;
 pub mod settings;
 pub mod spectator;
+mod stacking;
 mod state;
 #[cfg(test)]
 mod tests;
@@ -36,6 +37,7 @@ use crate::modules::game_snowwar::SnowWarEvent;
 use camera::{Camera, Following};
 use click::{ClickInput, ObjectHit, Operation, RoomAction, Surface};
 pub use planes::{PlaneCache, PlanePainter};
+use stacking::StackingBits;
 pub use state::RoomView;
 
 const ALWAYS_CENTER: &str = "room.dragging.always_center";
@@ -299,7 +301,9 @@ impl Room {
                 return Ok(());
             }
             log::info!("entering room {} ({})", m.room_id, m.model);
-            ctx.state.room = Some(RoomView::new(m.room_id, m.model));
+            let mut view = RoomView::new(m.room_id, m.model);
+            view.stacking = ctx.state.boot.as_ref().map_or_else(StackingBits::default, |b| StackingBits::of(&b.gamedata.variables));
+            ctx.state.room = Some(view);
             self.reset_view(ctx);
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
             return Ok(());

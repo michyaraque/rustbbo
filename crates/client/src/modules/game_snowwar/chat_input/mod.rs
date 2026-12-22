@@ -1,5 +1,6 @@
 mod views;
 
+use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
 use ui::window::Window;
 
@@ -12,7 +13,7 @@ const VIEW: &str = "chatinput_game_window";
 const FRAME: [&str; 3] = ["bubblecont", "chat_input_container", "input_border"];
 const INPUT: &str = "chat_input";
 const BLOCK_TEXT: &str = "block_text";
-const BLOCK_TIME: &str = "%time%";
+const BLOCK_TIME: &str = "time";
 const MAXIMUM_WIDTH: i32 = 260;
 const MINIMUM_WIDTH: i32 = 90;
 const MARGIN: i32 = 10;
@@ -78,7 +79,7 @@ impl Bar {
         self.window.show(INPUT, seconds.is_none());
         self.window.show(BLOCK_TEXT, seconds.is_some());
         if let Some(seconds) = seconds {
-            self.window.caption(BLOCK_TEXT, self.block_template.replace(BLOCK_TIME, &seconds.to_string()));
+            self.window.caption(BLOCK_TEXT, self.block_template.fill_param(BLOCK_TIME, &seconds.to_string()));
         }
     }
 

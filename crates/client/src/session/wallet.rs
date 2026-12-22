@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::{Gamedata, Variables};
 use proto::messages::NotEnoughBalance;
 
@@ -6,7 +7,7 @@ use crate::engine::browser;
 use crate::host::{Alert, AlertKind, Event};
 
 pub const DUCKETS: i32 = 0;
-const CURRENCY_NAME: &str = "%currencyname%";
+const CURRENCY_NAME: &str = "currencyname";
 const SHOP_PAGE: &str = "web.shop.relativeUrl";
 
 pub fn open_shop(variables: &Variables) {
@@ -34,7 +35,7 @@ impl Shortage {
             }
             Self::Points(points) => {
                 let name = activity_points::name(points, gamedata);
-                let text = |key: &str| gamedata.texts.get(key).unwrap_or_default().replace(CURRENCY_NAME, &name);
+                let text = |key: &str| gamedata.texts.get(key).unwrap_or_default().fill_param(CURRENCY_NAME, &name);
                 let kind = if points == DUCKETS { AlertKind::Confirm } else { AlertKind::Alert };
                 let part = |part: &str| text(&format!("catalog.alert.notenough.activitypoints.{part}"));
                 (kind, part("title"), part("description"))

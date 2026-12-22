@@ -1,3 +1,4 @@
+use crate::content::localization::Params;
 use assets::gamedata::Gamedata;
 use proto::messages::RelationshipStatusInfo;
 use ui::layout::Node;
@@ -125,7 +126,7 @@ pub fn relationships(window: &mut Window, info: Option<&RelationshipStatusInfo>,
         window.caption(&format!("{name}_randomusername"), entry.random_friend_name.clone());
         window.show(&format!("{name}_others"), entry.friend_count > 1);
         let others = gamedata.texts.get(&format!("infostand.relstatus.{name}.others")).unwrap_or_default();
-        window.caption(&format!("{name}_others"), others.replace("%amount%", &(entry.friend_count - 1).to_string()));
+        window.caption(&format!("{name}_others"), others.fill_param("amount", &(entry.friend_count - 1).to_string()));
     }
 }
 

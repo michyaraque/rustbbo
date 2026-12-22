@@ -1,3 +1,5 @@
+use crate::content::localization::Params;
+
 pub struct Texts {
     pub title: &'static str,
     pub headline: &'static str,
@@ -30,7 +32,7 @@ pub fn for_hotel(hotel: Option<&str>) -> &'static Texts {
 }
 
 pub fn detail(texts: &Texts, new: &str, current: &str) -> String {
-    texts.detail.replace("%new%", new).replace("%current%", current)
+    texts.detail.fill_param("new", new).fill_param("current", current)
 }
 
 #[cfg(test)]

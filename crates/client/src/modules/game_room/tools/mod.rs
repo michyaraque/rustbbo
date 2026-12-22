@@ -4,6 +4,7 @@ mod share;
 mod visits;
 mod views;
 
+use crate::content::localization::Params;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{GuestRoom, PerkAllowances, parse_guest_room_result};
 use proto::wire::Reader;
@@ -383,7 +384,7 @@ impl Module<Client> for RoomTools {
         if let Some(window) = self.window.as_mut() {
             if self.captioned != Some(self.zoom) {
                 self.captioned = Some(self.zoom);
-                window.caption("zoom_text", self.zoom_caption.replace("%zoom_level%", &self.zoom.to_string()));
+                window.caption("zoom_text", self.zoom_caption.fill_param("zoom_level", &self.zoom.to_string()));
             }
             window.enable("zoom_in_btn", self.zoom < MAX_ROOM_LEVEL);
             window.enable("zoom_out_btn", self.zoom > 0);

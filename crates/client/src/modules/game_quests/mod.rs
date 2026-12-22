@@ -2,6 +2,7 @@ mod completed;
 pub mod daily_tasks;
 mod details;
 mod entry;
+mod first_campaign;
 mod list;
 mod locale;
 mod nodes;
@@ -16,12 +17,13 @@ mod views;
 use std::sync::Arc;
 
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{QuestData, parse_quest_cancelled, parse_quest_completed, parse_quests};
+use proto::messages::{QuestData, StartCampaign, parse_quest_cancelled, parse_quest_completed, parse_quests};
 use proto::wire::Reader;
 use render::Quad;
 
 use self::completed::{CATALOG_LINK, MORE, NEXT, QuestCompleted, TWINKLE_CANVAS, TWINKLE_IMAGE_COUNT, twinkle_image};
 use self::details::{DetailsClick, Link, Origin, QuestDetails};
+use self::first_campaign::{Desk, FirstCampaign};
 use self::list::{ListClick, Quest, QuestsList};
 use self::locale::Locale;
 use self::tracker::{MORE_INFO_REGION, QuestTracker, TrackerRequest};
@@ -64,6 +66,7 @@ pub struct Quests {
     trackers: Vec<(String, QuestTracker)>,
     tracker_count: u32,
     in_room: bool,
+    first: FirstCampaign,
     drags: [Drag; 3],
     twinkles: Vec<Quad>,
 }
@@ -105,10 +108,27 @@ impl Quests {
         }
     }
 
+    fn on_room_enter(&mut self, ctx: &Ctx) {
+        self.in_room = true;
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        if ctx.state.hotel.is_new_identity(&boot.gamedata.variables) {
+            self.first.newcomer_entered(&boot.gamedata.variables);
+        }
+    }
+
+    fn start_first_campaign(&mut self, ctx: &mut Ctx, boot: &Boot, seconds: f64) {
+        let desk = if ctx.state.ui.close_target().is_some() { Desk::Covered } else { Desk::Clear };
+        if let Some(campaign) = self.first.due(seconds, desk, &boot.gamedata.variables) {
+            self.details.open_for_next_quest = Locale::new(&boot.gamedata).flag(SHOW_DETAILS_FOR_NEXT_QUEST);
+            ctx.post(&StartCampaign { campaign });
+        }
+    }
+
     fn on_quest(&mut self, ctx: &mut Ctx, q: QuestData) {
         let Some(boot) = boot(ctx) else { return };
         let (layouts, locale) = (&boot.content.ui.quests, Locale::new(&boot.gamedata));
         let in_room = self.in_room;
+        self.first.quest_received(&q.campaign_chain_code(), &boot.gamedata.variables);
         let Some(tracker) = self.tracker_mut(&q.campaign_chain_code(), true) else { return };
         tracker.on_quest(q.clone(), layouts, &locale, in_room);
         self.details.on_quest(&q, layouts, &locale);
@@ -409,7 +429,7 @@ impl Module<Client> for Quests {
             Event::ClientLink(ref link) if opens(link, ROOMS_LINK) => rooms::visit_any(ctx),
             Event::Quests(QuestsEvent::ShowDetails(ref quest)) => self.show_calendar_details(ctx, quest),
             Event::Progression(ProgressionItem::Quests) if !self.list.is_visible() => self.show_quests(ctx),
-            Event::RoomEntered { .. } => self.in_room = true,
+            Event::RoomEntered { .. } => self.on_room_enter(ctx),
             Event::RoomLeft => self.on_room_exit(),
             Event::Press { x, y } => self.press(ctx, x as i32, y as i32),
             Event::Hover { x, y } => self.hover(x as i32, y as i32),
@@ -432,6 +452,9 @@ impl Module<Client> for Quests {
         let Some(boot) = boot(ctx) else { return };
         let locale = Locale::new(&boot.gamedata);
         let ms = dt as f64 * MSECS;
+        if self.first.is_waiting() {
+            self.start_first_campaign(ctx, &boot, dt.into());
+        }
         self.completed.update(ms);
         let mut open_tracker = false;
         for (_, t) in &mut self.trackers {
