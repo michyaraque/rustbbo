@@ -9,6 +9,7 @@ pub mod leaderboard;
 pub mod leaderboard_edit;
 mod form;
 mod form_window;
+mod fx_preview;
 mod frame_menu;
 mod glow;
 mod hierarchy;
@@ -18,6 +19,7 @@ mod hit;
 mod input;
 mod layout;
 pub mod link;
+mod level_up;
 mod palette;
 mod pickers;
 mod requests;
@@ -208,6 +210,7 @@ pub struct Wired {
     requests: Vec<elements::custom::Request>,
     composer: Composer,
     pack_icons: trax::icons::PackIcons,
+    fx_player: fx_preview::Player,
 }
 
 impl ModuleDef<Client> for Wired {
@@ -343,7 +346,7 @@ impl Wired {
                 }
                 let root = layouter.detached(d);
                 let centre = Placement { origin: ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2), scroll: 0 };
-                let placement = self.detached[i].as_ref().map(Placement::of).or(self.placements[i]).unwrap_or(centre);
+                let placement = self.detached[i].as_ref().map(Placement::of).or(self.placements[i].filter(|_| !d.recentered)).unwrap_or(centre);
                 let mut window = Window::new(root);
                 window.origin = placement.origin;
                 if placement.scroll > 0 {
@@ -395,6 +398,8 @@ impl Wired {
         }
         if let Some(editor) = self.editor.as_ref() {
             self.pack_icons.bitmaps(&editor.form, &self.detached, ui, &boot.gamedata, &mut state.assets, &mut bitmaps);
+            let previews = editor.form.controls.iter().enumerate().filter(|(_, c)| matches!(c, Control::FxPreview(_)));
+            bitmaps.extend(previews.map(|(i, _)| (fx_preview::slot(ControlId(i)), self.fx_player.quads())));
         }
         let named: Vec<(&str, &[Quad])> = bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
         let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
@@ -457,6 +462,15 @@ impl Wired {
         self.surfaces().filter_map(|s| self.surface(s)).find(|w| w.rect_of(name).is_some())
     }
 
+    fn play_fx_preview(&mut self, ctx: &mut Ctx) {
+        let now = ctx.time() * 1000.0;
+        let Some(preview) = self.editor.as_mut().and_then(|e| e.form.fx_previews_mut().next()) else { return };
+        let Some(assets) = ctx.state.variable_fx_assets.clone() else { return };
+        if self.fx_player.tick(preview, &assets, &mut ctx.state.assets, now) == fx_preview::Tick::Rezoomed {
+            self.dirty = true;
+        }
+    }
+
     fn sync_leaderboard_edit(&mut self, ctx: &mut Ctx) {
         let dragged = ctx.state.leaderboard_edit.as_mut().and_then(|e| e.dragged.take());
         let Some(editor) = self.editor.as_mut() else {
@@ -486,6 +500,7 @@ impl Module<Client> for Wired {
             editor.refresh_sources();
         }
         self.sync_leaderboard_edit(ctx);
+        self.play_fx_preview(ctx);
         if self.dirty {
             highlight::apply(self.editor.as_ref().map(Editor::picks).as_ref(), &mut ctx.state.furni_filters);
         }
@@ -588,6 +603,9 @@ impl Module<Client> for Wired {
             Event::Click { x, y } => self.click(ctx, x as i32, y as i32),
             Event::Wheel { steps, x, y } => {
                 let (x, y) = (x as i32, y as i32);
+                if self.wheel_popups(ctx, x, y, -steps * WHEEL_STEP) {
+                    return;
+                }
                 if let Some(surface) = self.surface_under(x, y)
                     && let Some(window) = self.surface_mut(surface)
                 {

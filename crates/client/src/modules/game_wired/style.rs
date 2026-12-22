@@ -49,6 +49,7 @@ pub struct Metrics {
     pub container_button_padding_top: i32,
     pub padded_section_top: i32,
     pub padded_section_left: i32,
+    pub surrounding_border_style: Option<i32>,
     pub use_inner_border: bool,
     pub volter: bool,
 }
@@ -90,6 +91,7 @@ const ILLUMINA: Metrics = Metrics {
     container_button_padding_top: 0,
     padded_section_top: 0,
     padded_section_left: 0,
+    surrounding_border_style: Some(102),
     use_inner_border: false,
     volter: false,
 };
@@ -109,6 +111,7 @@ const VOLTER: Metrics = Metrics {
     yellow_text_color: 16_777_130,
     soft_text_color: 13_619_151,
     red_text_color: 15_573_410,
+    surrounding_border_style: None,
     volter: true,
     ..ILLUMINA
 };
@@ -148,6 +151,7 @@ const UBUNTU: Metrics = Metrics {
     container_button_padding_top: 5,
     padded_section_top: 10,
     padded_section_left: 5,
+    surrounding_border_style: None,
     ..ILLUMINA
 };
 
@@ -287,6 +291,14 @@ impl<'a> WiredStyle<'a> {
 
     pub fn splitter(&self) -> Node {
         self.element("ruler_view")
+    }
+
+    pub fn surrounding_border(&self) -> Node {
+        let mut border = self.element("border");
+        if let Some(style) = self.m.surrounding_border_style {
+            border.style = style;
+        }
+        border
     }
 
     pub fn text(&self, bold: bool) -> Node {

@@ -20,6 +20,28 @@ impl Category {
             _ => return None,
         })
     }
+
+    pub fn id(self) -> i32 {
+        match self {
+            Self::HealthPoints => 0,
+            Self::ProgressBar => 1,
+            Self::LevellingProgress => 2,
+            Self::StatusBar => 3,
+            Self::BossBar => 4,
+            Self::NumberDisplay => 5,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::HealthPoints => "health_points",
+            Self::ProgressBar => "progress_bar",
+            Self::LevellingProgress => "levelling_progress",
+            Self::StatusBar => "status_bar",
+            Self::BossBar => "boss_bar",
+            Self::NumberDisplay => "number_display",
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -43,6 +65,18 @@ impl Width {
             4 => Self::ExtraLarge,
             100 => Self::BigMahoosiveChonky,
             _ => Self::Medium,
+        }
+    }
+
+    pub fn id(self) -> i32 {
+        match self {
+            Self::NotApplicable => -1,
+            Self::ExtraSmall => 0,
+            Self::Small => 1,
+            Self::Medium => 2,
+            Self::Large => 3,
+            Self::ExtraLarge => 4,
+            Self::BigMahoosiveChonky => 100,
         }
     }
 }
@@ -111,6 +145,39 @@ impl ColorType {
             1001 => Self::DynamicLevelling,
             1002 => Self::DynamicTeamColor,
             _ => Self::NotApplicable,
+        }
+    }
+
+    pub fn id(self) -> i32 {
+        match self {
+            Self::NotApplicable | Self::DynamicDelegated => -1,
+            Self::Green => 1,
+            Self::LimeGreen => 2,
+            Self::Yellow => 3,
+            Self::Orange => 4,
+            Self::Red => 5,
+            Self::Cyan => 6,
+            Self::Blue => 7,
+            Self::Purple => 8,
+            Self::Pink => 9,
+            Self::Brown => 10,
+            Self::Beige => 11,
+            Self::Teal => 12,
+            Self::Indigo => 13,
+            Self::Magenta => 14,
+            Self::LightBlue => 15,
+            Self::FireOrange => 16,
+            Self::DarkGreen => 17,
+            Self::DarkBlue => 18,
+            Self::White => 19,
+            Self::Bronze => 100,
+            Self::Silver => 101,
+            Self::Gold => 102,
+            Self::Diamond => 103,
+            Self::Emerald => 104,
+            Self::DynamicRedToGreen => 1000,
+            Self::DynamicLevelling => 1001,
+            Self::DynamicTeamColor => 1002,
         }
     }
 
@@ -372,5 +439,18 @@ mod tests {
         assert_eq!(Width::from_id(77), Width::Medium);
         assert_eq!(ColorType::from_id(55), ColorType::NotApplicable);
         assert_eq!(Category::from_id(9), None);
+    }
+
+    #[test]
+    fn ids_round_trip() {
+        for id in (-1..=4).chain([100]) {
+            assert_eq!(Width::from_id(id).id(), id);
+        }
+        for id in [-1].into_iter().chain(1..=19).chain(100..=104).chain(1000..=1002) {
+            assert_eq!(ColorType::from_id(id).id(), id);
+        }
+        for id in 0..6 {
+            assert_eq!(Category::from_id(id).map(Category::id), Some(id));
+        }
     }
 }

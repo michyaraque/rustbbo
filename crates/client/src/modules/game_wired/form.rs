@@ -1,4 +1,5 @@
 use super::controls::{Delay, DelayMode, NumberInput, SliderSection, TextInput};
+use super::fx_preview::FxPreview;
 use super::palette::Palette;
 use super::sources::SourceTypes;
 use super::style::{Metrics, StyleKind};
@@ -31,6 +32,21 @@ impl Caption {
 
     pub fn params(key: impl Into<String>) -> Self {
         Self::Key(format!("wiredfurni.params.{}", key.into()))
+    }
+
+    pub fn localize(&self, text: &impl Fn(&str) -> Option<String>) -> String {
+        let find = |key: &String| text(key).unwrap_or_else(|| key.clone());
+        match self {
+            Self::Raw(text) => text.clone(),
+            Self::Key(key) => find(key),
+            Self::Replaced { key, replacements } => {
+                replacements.iter().fold(find(key), |text, (from, to)| text.replace(from.as_str(), to))
+            }
+            Self::Joined(parts) => parts.iter().map(|p| p.localize(text)).collect::<Vec<_>>().join(" "),
+            Self::Params { key, params } => {
+                params.iter().fold(find(key), |text, (name, value)| text.replace(&format!("%{name}%"), value))
+            }
+        }
     }
 }
 
@@ -258,6 +274,9 @@ pub enum Control {
     PackIcon(i32),
     Samples(SamplePad),
     Packs(PackGrid),
+    FxPreview(Box<FxPreview>),
+    Label(Text),
+    Picture(&'static str),
     Anchor,
 }
 
@@ -274,6 +293,7 @@ pub enum HeaderOption {
     Expand(ControlId),
     SourceType(ControlId),
     Text(Caption),
+    Fill(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -307,6 +327,7 @@ pub enum TextWidth {
     #[default]
     Auto,
     AtLeast(i32),
+    Exact(i32),
     Widest(Vec<Caption>),
 }
 
@@ -429,7 +450,30 @@ pub enum Block {
     Spacer,
     Gap(i32),
     Bordered(Box<Block>),
+    Padded(Padded),
+    Splitter,
     Image(&'static str),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PaddedFrame {
+    Plain,
+    Border,
+    Surrounding,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Padded {
+    pub frame: PaddedFrame,
+    pub horizontal: i32,
+    pub vertical: i32,
+    pub child: Box<Block>,
+}
+
+impl Padded {
+    pub fn block(frame: PaddedFrame, (horizontal, vertical): (i32, i32), child: Block) -> Block {
+        Block::Padded(Self { frame, horizontal, vertical, child: Box::new(child) })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -441,6 +485,7 @@ pub struct Detached {
     pub blocks: Vec<Block>,
     pub width: i32,
     pub visible: bool,
+    pub recentered: bool,
 }
 
 #[derive(Debug, Default)]
@@ -468,8 +513,14 @@ impl Form {
     }
 
     pub fn detach(&mut self, title: Caption, width: i32, blocks: Vec<Block>) -> DetachedId {
-        self.detached.push(Detached { title, blocks, width, visible: false });
+        self.detached.push(Detached { title, blocks, width, visible: false, recentered: false });
         DetachedId(self.detached.len() - 1)
+    }
+
+    pub fn recenter_detached(&mut self, id: DetachedId) {
+        if let Some(d) = self.detached.get_mut(id.0) {
+            d.recentered = true;
+        }
     }
 
     pub fn show_detached(&mut self, id: DetachedId, visible: bool) {
@@ -502,6 +553,7 @@ impl Form {
                 _ => None,
             },
             Block::Center(child) | Block::Bordered(child) => Self::primary(child),
+            Block::Padded(padded) => Self::primary(&padded.child),
             Block::Text(t) => t.key,
             Block::List(l) => l.key,
             _ => None,
@@ -657,6 +709,32 @@ impl Form {
         }
     }
 
+    pub fn fx_preview_mut(&mut self, id: ControlId) -> Option<&mut FxPreview> {
+        match self.control_mut(id) {
+            Some(Control::FxPreview(p)) => Some(p),
+            _ => None,
+        }
+    }
+
+    pub fn fx_previews_mut(&mut self) -> impl Iterator<Item = &mut FxPreview> {
+        self.controls.iter_mut().filter_map(|c| match c {
+            Control::FxPreview(p) => Some(p.as_mut()),
+            _ => None,
+        })
+    }
+
+    pub fn set_label(&mut self, id: ControlId, caption: Caption) {
+        if let Some(Control::Label(text)) = self.control_mut(id) {
+            text.caption = caption;
+        }
+    }
+
+    pub fn set_picture(&mut self, id: ControlId, asset: &'static str) {
+        if let Some(Control::Picture(shown)) = self.control_mut(id) {
+            *shown = asset;
+        }
+    }
+
     pub fn palette(&self, id: ControlId) -> Option<&Palette> {
         match self.control(id) {
             Some(Control::Palette(p)) => Some(p),
@@ -709,8 +787,11 @@ impl Form {
         match block {
             Block::Section(s) => {
                 for o in s.left.iter().chain(&s.right) {
-                    let (HeaderOption::Number(id) | HeaderOption::DelayMode(id) | HeaderOption::Expand(id) | HeaderOption::SourceType(id)) =
-                        o
+                    let (HeaderOption::Number(id)
+                    | HeaderOption::DelayMode(id)
+                    | HeaderOption::Expand(id)
+                    | HeaderOption::SourceType(id)
+                    | HeaderOption::Fill(id)) = o
                     else {
                         continue;
                     };
@@ -728,6 +809,7 @@ impl Form {
                 }
             }
             Block::Center(child) | Block::Bordered(child) => self.collect_enabled(child, out),
+            Block::Padded(padded) => self.collect_enabled(&padded.child, out),
             Block::Control(id) => {
                 out.push(*id);
                 if let Some(item) = self.radio(*id).and_then(|r| r.items.iter().find(|i| i.id == r.selected)) {

@@ -8,8 +8,10 @@ mod definitions;
 mod conditions;
 mod groups;
 mod highlight;
+mod level_up;
 mod messages;
 mod placeholders;
+mod projectile;
 mod speech;
 mod progress;
 mod time;
@@ -17,6 +19,7 @@ mod trax;
 mod triggers;
 mod ui;
 mod users;
+mod variable_fx;
 mod variables;
 #[cfg(test)]
 mod tests;
@@ -26,7 +29,7 @@ use proto::messages::WiredDefinition;
 pub use self::messages::OpenMessageEditor;
 
 use super::super::controls::{Converter, NumberInput, SliderSection, TextInput};
-use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, section};
+use super::super::form::{Avatar, Block, Caption, Checks, Control, ControlId, DetachedId, Dropdown, DropdownOption, DropdownWidth, Form, List, Radio, RadioItem, Text, collapsible, section};
 use crate::modules::game_wired::varpick::History;
 
 pub struct Def<'a> {
@@ -71,6 +74,7 @@ pub enum Request {
     Copy { text: String, notice: &'static str },
     PreviewSample(i32),
     StopSamplePreview,
+    RememberVariable(ControlId),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -350,6 +354,14 @@ customs! {
     BotTalkDirectToAvatar => messages::BotTalkDirectToAvatar,
     SendLinkMessage => messages::SendLinkMessage,
     ContextMenuAddon => context_menu::ContextMenuAddon,
+    VariableFxHealthPoints => variable_fx::HealthPoints,
+    VariableFxProgressBar => variable_fx::ProgressBar,
+    VariableFxLevellingProgress => variable_fx::LevellingProgress,
+    VariableFxStatusBar => variable_fx::StatusBar,
+    VariableFxBossBar => variable_fx::BossBar,
+    VariableFxNumberDisplay => variable_fx::NumberDisplay,
+    VariableLevelUp => level_up::VariableLevelUp,
+    Projectile => projectile::Projectile,
 }
 
 pub fn p(name: &str) -> Caption {
@@ -408,6 +420,12 @@ pub fn set_avatar(form: &mut Form, id: ControlId, figure: &str) {
 pub fn usage_info(form: &Form, key: &str) -> Block {
     let text = super::super::form::Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
     section(p("general_box_info"), Block::Text(text))
+}
+
+pub fn expanded_usage_info(form: &mut Form, key: &str) -> Block {
+    let text = Text::multiline(Caption::key(key)).colored(form.metrics().soft_text_color);
+    let open = form.add(Control::Expand(true));
+    collapsible(p("general_box_info"), Block::Text(text), open)
 }
 
 pub fn radio_value(form: &Form, id: ControlId) -> i32 {

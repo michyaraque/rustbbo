@@ -3,8 +3,8 @@ use ui::param::{INPUT_PROCESSOR, PARENT_CONTEXT};
 use ui::skin::{Rect, State};
 
 use super::form::{
-    Block, Caption, Control, ControlId, Detached, DropdownWidth, Form, HeaderButton, HeaderOption, List, Section, Text, TextMode, TextWidth,
-    TitleSource,
+    Block, Caption, Control, ControlId, Detached, DropdownWidth, Form, HeaderButton, HeaderOption, List, Padded, PaddedFrame, Section, Text,
+    TextMode, TextWidth, TitleSource,
 };
 use super::hit::Hit;
 use super::style::{self as s, WiredStyle};
@@ -41,9 +41,18 @@ pub(super) fn container(w: i32, h: i32, children: Vec<Node>) -> Node {
     Node { rect: Rect::new(0, 0, w, h), children, ..Node::default() }
 }
 
+fn fade(node: &mut Node, blend: f32) {
+    node.blend *= blend;
+    if node.params & PARENT_CONTEXT != 0 {
+        node.children.iter_mut().for_each(|c| fade(c, blend));
+    }
+}
+
 fn share_context(node: &mut Node) {
-    if &*node.kind == "container" {
+    if &*node.kind == "container" && node.params & PARENT_CONTEXT == 0 {
         node.params |= PARENT_CONTEXT;
+        let blend = std::mem::replace(&mut node.blend, 1.0);
+        node.children.iter_mut().for_each(|c| fade(c, blend));
     }
     node.children.iter_mut().for_each(share_context);
 }
@@ -117,25 +126,7 @@ impl<'a, E: Env> Layouter<'a, E> {
     }
 
     pub fn localize(&self, caption: &Caption) -> String {
-        match caption {
-            Caption::Raw(text) => text.clone(),
-            Caption::Key(key) => self.env.text(key).unwrap_or_else(|| key.clone()),
-            Caption::Replaced { key, replacements } => {
-                let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
-                for (from, to) in replacements {
-                    text = text.replace(from.as_str(), to);
-                }
-                text
-            }
-            Caption::Joined(parts) => parts.iter().map(|p| self.localize(p)).collect::<Vec<_>>().join(" "),
-            Caption::Params { key, params } => {
-                let mut text = self.env.text(key).unwrap_or_else(|| key.clone());
-                for (name, value) in params {
-                    text = text.replace(&format!("%{name}%"), value);
-                }
-                text
-            }
-        }
+        caption.localize(&|key| self.env.text(key))
     }
 
     pub(super) fn text(&mut self, t: &Text, caption: &str, width: i32) -> Node {
@@ -189,6 +180,7 @@ impl<'a, E: Env> Layouter<'a, E> {
         match &t.width {
             TextWidth::Auto => None,
             TextWidth::AtLeast(min) => Some(measured.max(*min)),
+            TextWidth::Exact(width) => Some(*width),
             TextWidth::Widest(captions) => {
                 let plain = Text { width: TextWidth::Auto, ..t.clone() };
                 let widest = captions.iter().map(|c| {
@@ -211,11 +203,13 @@ impl<'a, E: Env> Layouter<'a, E> {
                     let width = d.width.clone();
                     self.dropdown_width(&width)
                 }
-                Some(Control::Number(n)) => Some(self.number_width(n.width)),
+                Some(Control::Number(n)) => (n.width >= 0).then(|| self.number_width(n.width)),
                 Some(Control::Input(t)) => t.width.map(|w| self.number_width(w)),
                 Some(Control::Asset(_)) => Some(self.style.element(super::widgets::ASSET_BUTTON).rect.w),
                 Some(Control::Avatar(_)) => self.env.view(AVATAR_VIEW).map(|n| n.rect.w),
                 Some(Control::Palette(p)) => Some(p.width()),
+                Some(Control::SourceType(_)) => Some(self.source_selector(*id, Hit::Source).rect.w),
+                Some(Control::Picture(asset)) => self.env.image_size(asset).map(|(w, _)| w).or(Some(0)),
                 Some(Control::PackIcon(_)) => Some(super::trax::ICON_SIZE),
                 Some(Control::Container(child)) => {
                     self.static_width(child).map(|w| w + 2 * self.style.m.container_button_padding_left)
@@ -488,13 +482,33 @@ impl<'a, E: Env> Layouter<'a, E> {
             Block::Spacer => container(e, 0, Vec::new()),
             Block::Gap(height) => container(e, *height, Vec::new()),
             Block::Bordered(child) => self.bordered(child, e),
-            Block::Image(asset) => {
-                let (w, h) = self.env.image_size(asset).unwrap_or((0, 0));
-                let mut image = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), ..Node::default() };
-                image.vars.insert("asset_uri".into(), (*asset).into());
-                image
+            Block::Padded(padded) => self.padded(padded, e),
+            Block::Splitter => {
+                let mut splitter = self.style.splitter();
+                splitter.resize(e, splitter.rect.h);
+                at(splitter, 0, 0)
             }
+            Block::Image(asset) => self.image(asset),
         }
+    }
+
+    pub(super) fn image(&mut self, asset: &str) -> Node {
+        let (w, h) = self.env.image_size(asset).unwrap_or((0, 0));
+        let mut image = Node { kind: "static_bitmap".into(), rect: Rect::new(0, 0, w, h), params: PARENT_CONTEXT, ..Node::default() };
+        image.vars.insert("asset_uri".into(), asset.into());
+        image
+    }
+
+    fn padded(&mut self, padded: &Padded, e: i32) -> Node {
+        let child = self.block(&padded.child, e - 2 * padded.horizontal);
+        let mut frame = match padded.frame {
+            PaddedFrame::Plain => container(0, 0, Vec::new()),
+            PaddedFrame::Border => self.style.element(BORDER),
+            PaddedFrame::Surrounding => self.style.surrounding_border(),
+        };
+        frame.resize(e, child.rect.h + 2 * padded.vertical);
+        frame.children = vec![at(child, padded.horizontal, padded.vertical)];
+        at(frame, 0, 0)
     }
 
     fn bordered(&mut self, child: &Block, e: i32) -> Node {
@@ -633,7 +647,14 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(option) => {
                 let stretch = Text { mode: TextMode::Stretch, bold: true, ..Text::multiline(Caption::Raw(String::new())) };
                 let title = at(self.text(&stretch, &caption, 0), 0, sec.title_y_offset);
-                let left = self.header_option(option);
+                let left = match option {
+                    HeaderOption::Fill(id) => {
+                        let spacing = self.style.m.generic_horizontal_spacing;
+                        let right_spacing = if sec.right.is_empty() { 0 } else { spacing };
+                        self.control(*id, t - title.rect.w - right_w - spacing - right_spacing)
+                    }
+                    other => self.header_option(other),
+                };
                 let a = title.rect.h.max(left.rect.h);
                 left_items.push(title);
                 left_items.push(left);
@@ -688,6 +709,7 @@ impl<'a, E: Env> Layouter<'a, E> {
                 at(button, 0, 0)
             }
             HeaderOption::SourceType(id) => self.source_selector(id, Hit::Source),
+            HeaderOption::Fill(id) => self.control(id, 0),
             HeaderOption::Text(ref caption) => {
                 let caption = self.localize(caption);
                 self.text(&Text::stretch(Caption::Raw(String::new())), &caption, 0)
@@ -744,6 +766,18 @@ mod tests {
         assert_eq!(name_parts("Wired Trigger: Avatar says"), ("WIRED TRIGGER".into(), "Avatar says".into()));
         assert_eq!(name_parts("a:b:c"), ("A".into(), "b".into()));
         assert_eq!(name_parts("Plain"), ("PLAIN".into(), String::new()));
+    }
+
+    #[test]
+    fn sharing_the_context_hands_the_blend_down_once() {
+        let field = Node { kind: "border".into(), params: PARENT_CONTEXT, children: vec![Node { kind: "text".into(), ..Node::default() }], ..Node::default() };
+        let mut row = container(5, 5, vec![container(5, 5, vec![field])]);
+        crate::windows::disable_choices(&mut row.children[0], true);
+        crate::windows::disable_choices(&mut row, true);
+        share_context(&mut row);
+        let inner = &row.children[0];
+        assert_eq!((row.blend, inner.blend), (1.0, 1.0));
+        assert_eq!((inner.children[0].blend, inner.children[0].children[0].blend), (0.5, 0.5));
     }
 
     #[test]

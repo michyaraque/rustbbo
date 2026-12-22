@@ -2,7 +2,7 @@ use ui::layout::Node;
 use ui::skin::{Rect, State};
 
 use super::controls::{Invalid, NumberInput, SliderBar};
-use super::form::{Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
+use super::form::{AssetButton, Block, Caption, Checks, Control, ControlId, Dropdown, Radio, Text, TextMode};
 use super::hit::Hit;
 use super::input_sources::SourceView;
 use super::layout::{AVATAR_VIEW, Env, Layouter, at, container, row, stack};
@@ -181,7 +181,8 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Dropdown(dropdown)) => self.dropdown(id, dropdown, e),
             Some(Control::Number(n)) => {
                 let n = n.clone();
-                self.number_field(id, &n, n.width)
+                let width = if n.width < 0 { e - self.number_width(0) } else { n.width };
+                self.number_field(id, &n, width)
             }
             Some(Control::Button(caption)) => {
                 let caption = self.localize(caption);
@@ -204,18 +205,13 @@ impl<'a, E: Env> Layouter<'a, E> {
                 b.children.push(child);
                 at(b, 0, 0)
             }
-            Some(Control::Asset(button)) => {
-                let button = *button;
-                let mut node = self.style.element(ASSET_BUTTON);
-                node.name = Hit::Button(id).name().into();
-                let tooltip = self.localize(&Caption::key(button.tooltip));
-                node.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tooltip.into());
-                let asset = s::asset_full_name(self.style.kind, button.asset, |n| self.env.has_asset(n));
-                if let Some(image) = node.find_mut(ASSET_IMAGE) {
-                    image.vars.insert("asset_uri".into(), asset.into());
-                }
-                at(node, 0, 0)
+            Some(Control::Asset(button)) => self.asset_button(id, *button),
+            Some(Control::FxPreview(preview)) => self.fx_preview(id, preview, e),
+            Some(Control::Label(text)) => {
+                let caption = self.localize(&text.caption);
+                self.text(text, &caption, e)
             }
+            Some(Control::Picture(asset)) => self.image(asset),
             Some(Control::Link(caption)) => {
                 let caption = self.localize(caption);
                 let link = Text { mode: TextMode::Stretch, underline: true, ..Text::multiline(Caption::Raw(String::new())) };
@@ -250,9 +246,8 @@ impl<'a, E: Env> Layouter<'a, E> {
                 node.children.retain(|c| &*c.name != "popup");
                 let h_ = node.rect.h;
                 node.resize(e, h_);
-                let empty = self.localize(&Caption::key("wired.ui.input.select"));
                 if let Some(label) = node.find_mut("selection_label") {
-                    label.caption = h.caption(&empty);
+                    label.caption = self.localize(&h.caption());
                 }
                 if let Some(selector) = node.find_mut("selector") {
                     selector.name = Hit::Dropdown(id).name().into();
@@ -276,6 +271,18 @@ impl<'a, E: Env> Layouter<'a, E> {
             Some(Control::Packs(grid)) => self.pack_grid(id, grid, e),
             Some(Control::Anchor) | None => Node::default(),
         }
+    }
+
+    pub(super) fn asset_button(&mut self, id: ControlId, button: AssetButton) -> Node {
+        let mut node = self.style.element(ASSET_BUTTON);
+        node.name = Hit::Button(id).name().into();
+        let tooltip = self.localize(&Caption::key(button.tooltip));
+        node.vars.insert(ui::layout::TOOL_TIP_CAPTION.into(), tooltip.into());
+        let asset = s::asset_full_name(self.style.kind, button.asset, |n| self.env.has_asset(n));
+        if let Some(image) = node.find_mut(ASSET_IMAGE) {
+            image.vars.insert("asset_uri".into(), asset.into());
+        }
+        at(node, 0, 0)
     }
 
     fn checks(&mut self, id: ControlId, checks: &'a Checks, e: i32) -> Node {

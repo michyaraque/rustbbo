@@ -65,16 +65,28 @@ pub struct NumberInput {
     max: i32,
     precision: i32,
     ends_with_five: bool,
+    notation: Notation,
     pub invalid: Option<Invalid>,
     pub tooltip: Option<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Notation {
+    Decimal,
+    Prefixed,
+}
+
 impl NumberInput {
     pub fn new(initial: i32, min: i32, max: i32, width: i32, precision: i32, ends_with_five: bool) -> Self {
-        let mut n = Self { text: String::new(), value: 0, width, min: 0, max: 0, precision: 0, ends_with_five: false, invalid: None, tooltip: None };
+        let mut n = Self { text: String::new(), value: 0, width, min: 0, max: 0, precision: 0, ends_with_five: false, notation: Notation::Decimal, invalid: None, tooltip: None };
         n.set_validation(min, max, precision, ends_with_five);
         n.set_value(initial);
         n
+    }
+
+    pub fn with_prefixed_notations(mut self) -> Self {
+        self.notation = Notation::Prefixed;
+        self
     }
 
     pub fn set_validation(&mut self, min: i32, max: i32, precision: i32, ends_with_five: bool) {
@@ -85,7 +97,10 @@ impl NumberInput {
     }
 
     pub fn allows(&self, c: char) -> bool {
-        c.is_ascii_digit() || (c == '-' && self.min < 0) || (self.precision > 0 && (c == ',' || c == '.'))
+        c.is_ascii_digit()
+            || (c == '-' && self.min < 0)
+            || (self.precision > 0 && (c == ',' || c == '.'))
+            || (self.notation == Notation::Prefixed && (c == 'x' || c.is_ascii_hexdigit()))
     }
 
     fn display(&self, v: i32) -> String {
@@ -123,6 +138,14 @@ impl NumberInput {
         let last = e.chars().last()?;
         if self.precision == 0 && self.ends_with_five && last != '0' && last != '5' {
             return None;
+        }
+        if self.notation == Notation::Prefixed {
+            if let Some(bits) = e.strip_prefix("0b") {
+                return prefix_number(bits, 2);
+            }
+            if let Some(hex) = e.strip_prefix("0x") {
+                return prefix_number(hex, 16);
+            }
         }
         let mut r = e.replacen(',', ".", 1);
         if self.precision > 0 {
@@ -180,6 +203,12 @@ impl NumberInput {
         self.value = if self.ends_with_five { r / 5 } else { r };
         Some(self.value)
     }
+}
+
+fn prefix_number(digits: &str, radix: u32) -> Option<i32> {
+    let mut values = digits.chars().map_while(|c| c.to_digit(radix)).peekable();
+    values.peek()?;
+    Some(values.fold(0, |n: i32, d| n.wrapping_mul(radix as i32).wrapping_add(d as i32)))
 }
 
 fn integer(s: &str) -> bool {
@@ -456,6 +485,14 @@ impl TextInput {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prefixed_notations_read_hex_and_binary() {
+        let mut n = NumberInput::new(0, i32::MIN, i32::MAX, 45, 0, false).with_prefixed_notations();
+        assert_eq!((n.edit("0x1F"), n.edit("0b101"), n.edit("-7")), (Some(31), Some(5), Some(-7)));
+        assert_eq!((n.edit("0x"), n.edit("1f")), (None, None));
+        assert!(n.allows('x') && !NumberInput::new(0, 0, 9, 45, 0, false).allows('x'));
+    }
 
     #[test]
     fn converters_format_like_the_reference() {

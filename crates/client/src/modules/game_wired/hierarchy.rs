@@ -1,6 +1,8 @@
 use ui::layout::Node;
 use ui::skin::Rect;
 
+use super::form::Caption;
+
 pub const KEYBOARD: &str = "keyboard";
 const KEY_ORDER: [&str; 6] = ["key_left", "key_right", "key_up", "key_down", "key_space", "key_enter"];
 pub const MAX_COLUMN_HEIGHT: i32 = 300;
@@ -13,11 +15,15 @@ const HOVER_COLOR: u32 = 0xFFE0_E0E0;
 const SELECTED_COLOR: u32 = 0xFFB8_E2FC;
 const EVEN_COLOR: u32 = 0xFFEF_EFEF;
 const ODD_COLOR: u32 = 0xFFF9_F9FA;
+const ITEM_LIST: &str = "_ITEMLIST";
+const COLUMN_PREFIX: &str = "hierarchy_column_";
 pub const ROW_PREFIX: &str = "hierarchy_row_";
+const UNSELECTED: &str = "wired.ui.input.select";
+const SEPARATOR: &str = ">";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Choice {
-    pub label: String,
+    pub label: Caption,
     pub value: Option<String>,
     pub children: Vec<Choice>,
 }
@@ -26,6 +32,41 @@ impl Choice {
     pub fn branch(&self) -> bool {
         !self.children.is_empty()
     }
+
+    fn key(&self) -> &str {
+        match &self.label {
+            Caption::Raw(text) | Caption::Key(text) => text,
+            _ => "",
+        }
+    }
+}
+
+pub struct Leaf {
+    pub path: &'static str,
+    pub label: Caption,
+    pub value: String,
+}
+
+pub fn grouped(leaves: impl IntoIterator<Item = Leaf>, group_label: impl Fn(&str) -> Caption) -> Vec<Choice> {
+    let mut root: Vec<Choice> = Vec::new();
+    let mut groups: Vec<(&str, usize)> = Vec::new();
+    for Leaf { path, label, value } in leaves {
+        let leaf = Choice { label, value: Some(value), children: Vec::new() };
+        let Some((group, _)) = path.split_once('.') else {
+            root.push(leaf);
+            continue;
+        };
+        let at = match groups.iter().find(|(name, _)| *name == group) {
+            Some(&(_, at)) => at,
+            None => {
+                root.push(Choice { label: group_label(group), value: None, children: Vec::new() });
+                groups.push((group, root.len() - 1));
+                root.len() - 1
+            }
+        };
+        root[at].children.push(leaf);
+    }
+    root
 }
 
 pub fn from_paths(paths: &[String]) -> Vec<Choice> {
@@ -34,22 +75,22 @@ pub fn from_paths(paths: &[String]) -> Vec<Choice> {
         let parts: Vec<&str> = path.split('.').collect();
         let mut level = &mut root;
         for (d, part) in parts.iter().enumerate() {
-            let at = match level.iter().position(|c| c.label == *part) {
+            let at = match level.iter().position(|c| c.key() == *part) {
                 Some(at) => at,
                 None => {
                     let value = (d == parts.len() - 1).then(|| path.clone());
-                    level.push(Choice { label: part.to_string(), value, children: Vec::new() });
+                    level.push(Choice { label: Caption::Raw(part.to_string()), value, children: Vec::new() });
                     level.len() - 1
                 }
             };
             level = &mut level[at].children;
         }
     }
-    if let Some(keyboard) = root.iter_mut().find(|c| c.label == KEYBOARD) {
+    if let Some(keyboard) = root.iter_mut().find(|c| c.key() == KEYBOARD) {
         keyboard.children.sort_by(|a, b| {
-            let rank = |c: &Choice| KEY_ORDER.iter().position(|k| *k == c.label);
+            let rank = |c: &Choice| KEY_ORDER.iter().position(|k| *k == c.key());
             match (rank(a), rank(b)) {
-                (None, None) => a.label.cmp(&b.label),
+                (None, None) => a.key().cmp(b.key()),
                 (x, y) => x.map_or(-1, |v| v as i32).cmp(&y.map_or(-1, |v| v as i32)),
             }
         });
@@ -77,6 +118,7 @@ pub struct Column {
     pub path: Vec<usize>,
     pub hovered: Option<usize>,
     pub rect: Rect,
+    pub scroll: i32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -109,17 +151,20 @@ impl Hierarchy {
         self.selected = find_path(&self.options, value).unwrap_or_default();
     }
 
-    pub fn caption(&self, empty: &str) -> String {
+    pub fn caption(&self) -> Caption {
         if self.selected.is_empty() {
-            return if self.value.is_empty() { empty.to_string() } else { self.value.clone() };
+            return if self.value.is_empty() { Caption::key(UNSELECTED) } else { Caption::Raw(self.value.clone()) };
         }
         let mut labels = Vec::new();
         let mut level = self.options.as_slice();
         for &i in &self.selected {
+            if !labels.is_empty() {
+                labels.push(Caption::Raw(SEPARATOR.into()));
+            }
             labels.push(level[i].label.clone());
             level = &level[i].children;
         }
-        labels.join(" > ")
+        Caption::Joined(labels)
     }
 
     pub fn is_open(&self) -> bool {
@@ -148,7 +193,15 @@ impl Hierarchy {
         self.columns[depth].hovered = Some(row);
         path.push(row);
         if self.level(&self.columns[depth].path).get(row).is_some_and(Choice::branch) {
-            self.columns.push(Column { path, hovered: None, rect: Rect::default() });
+            self.columns.push(Column { path, ..Column::default() });
+        }
+    }
+
+    pub fn scroll_to(&mut self, depth: usize, scroll: i32) {
+        self.columns.truncate(depth + 1);
+        if let Some(column) = self.columns.get_mut(depth) {
+            column.hovered = None;
+            column.scroll = scroll;
         }
     }
 
@@ -172,19 +225,27 @@ impl Hierarchy {
         desktop.0.min(MIN_COLUMN_WIDTH.max(MAX_COLUMN_WIDTH.min(selector)))
     }
 
-    pub fn column(&self, depth: usize, template: &Node, row: &Node, width: i32, desktop: (i32, i32)) -> Node {
+    pub fn column(
+        &self,
+        depth: usize,
+        (template, row): (&Node, &Node),
+        width: i32,
+        desktop: (i32, i32),
+        text: &impl Fn(&str) -> Option<String>,
+    ) -> Node {
         let column = &self.columns[depth];
         let level = self.level(&column.path);
         let mut node = template.clone();
         node.visible = true;
-        node.name = format!("hierarchy_column_{depth}").into();
+        node.name = format!("{COLUMN_PREFIX}{depth}").into();
         let max = MAX_COLUMN_HEIGHT.min(desktop.1);
         let height = (level.len() as i32 * row.rect.h).min(row.rect.h.max(max - COLUMN_BORDER));
         node.resize(width, height + COLUMN_BORDER);
         let selected_value = (!self.selected.is_empty()).then_some(self.value.as_str());
         if let Some(nodes) = node.find_mut("nodes") {
             nodes.resize(width - COLUMN_BORDER, height);
-            if let Some(list) = nodes.find_tag_mut("_ITEMLIST") {
+            if let Some(list) = nodes.find_tag_mut(ITEM_LIST) {
+                list.scroll = column.scroll;
                 list.children = level
                     .iter()
                     .enumerate()
@@ -207,7 +268,7 @@ impl Hierarchy {
                         });
                         let inert = !choice.branch() && choice.value.is_none();
                         if let Some(label) = r.find_mut("node_label") {
-                            label.caption = choice.label.clone();
+                            label.caption = choice.label.localize(text);
                             label.rect.w = (w - LABEL_INSET).max(0);
                             if inert {
                                 label.blend = 0.5;
@@ -224,6 +285,10 @@ impl Hierarchy {
         }
         node
     }
+}
+
+pub fn column_scroll(popup: &Node, depth: usize) -> i32 {
+    popup.find(&format!("{COLUMN_PREFIX}{depth}")).and_then(|c| c.find_tag(ITEM_LIST)).map_or(0, |list| list.scroll)
 }
 
 pub fn row_at(path: &[String]) -> Option<(usize, usize)> {
@@ -243,23 +308,40 @@ mod tests {
     #[test]
     fn paths_become_a_tree_with_keys_in_the_reference_order() {
         let tree = from_paths(&paths(&["keyboard.key_q", "keyboard.key_space", "keyboard.key_left", "notification.primary"]));
-        let keys: Vec<&str> = tree[0].children.iter().map(|c| c.label.as_str()).collect();
+        let keys: Vec<&str> = tree[0].children.iter().map(Choice::key).collect();
         assert_eq!(keys, ["key_q", "key_left", "key_space"]);
         assert_eq!(tree[1].children[0].value.as_deref(), Some("notification.primary"));
+    }
+
+    #[test]
+    fn dotted_leaves_share_the_group_of_their_prefix() {
+        let leaf = |path: &'static str| Leaf { path, label: Caption::Raw(path.into()), value: path.into() };
+        let tree = grouped([leaf(""), leaf("ranch.egg"), leaf("eye"), leaf("ranch.corn")], |g| Caption::key(g));
+        assert_eq!(tree.iter().map(Choice::key).collect::<Vec<_>>(), ["", "ranch", "eye"]);
+        assert_eq!(tree[1].children.len(), 2);
+        let mut h = Hierarchy { options: tree, ..Hierarchy::default() };
+        h.select("");
+        assert_eq!(h.selected, vec![0]);
+        h.select("ranch.corn");
+        assert_eq!(h.selected, vec![1, 1]);
     }
 
     #[test]
     fn choosing_walks_the_branches_and_names_the_path() {
         let mut h = Hierarchy::default();
         h.set_options(from_paths(&paths(&["warning.primary", "warning.secondary", "close"])));
-        assert_eq!(h.caption("Select"), "Select");
+        assert_eq!(h.caption(), Caption::key(UNSELECTED));
         assert!(h.open());
         h.hover(0, 0);
         assert_eq!(h.columns.len(), 2);
+        h.scroll_to(0, 40);
+        assert_eq!((h.columns.len(), h.columns[0].hovered, h.columns[0].scroll), (1, None, 40));
+        h.hover(0, 0);
+        assert_eq!((h.columns[0].scroll, h.columns[1].scroll), (40, 0));
         assert_eq!(h.choose(1, 1).as_deref(), Some("warning.secondary"));
         assert!(!h.is_open());
-        assert_eq!(h.caption("Select"), "warning > secondary");
+        assert_eq!(h.caption().localize(&|_| None), "warning > secondary");
         h.select("unknown");
-        assert_eq!(h.caption("Select"), "unknown");
+        assert_eq!(h.caption(), Caption::Raw("unknown".into()));
     }
 }

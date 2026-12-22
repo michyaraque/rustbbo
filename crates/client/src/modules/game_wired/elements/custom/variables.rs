@@ -26,7 +26,7 @@ pub(super) fn long(params: &mut Vec<i32>, value: i32) {
     params.push(value);
 }
 
-fn picker(form: &mut Form) -> ControlId {
+pub(super) fn picker(form: &mut Form) -> ControlId {
     form.add(Control::Variable(Box::new(VariablePicker::new(&Node::default(), 0).with_illumina_style())))
 }
 
@@ -49,7 +49,7 @@ fn selected(form: &mut Form, id: ControlId) -> Option<WiredVariable> {
     form.variable_mut(id).and_then(VariablePicker::selected)
 }
 
-fn picked_id(form: &Form, id: ControlId) -> String {
+pub(super) fn picked_id(form: &Form, id: ControlId) -> String {
     form.variable(id).map_or_else(|| NO_VARIABLE_ID.to_string(), VariablePicker::selected_id)
 }
 
@@ -61,7 +61,7 @@ pub(super) fn value_of(form: &Form, id: ControlId) -> (i32, i32, i32, bool) {
     form.value(id).map_or((OPTION_LITERAL, 0, 0, false), |v| (v.option(), v.number_value(), v.target(), v.reference_on_target()))
 }
 
-fn finalize_picker(form: &mut Form, id: ControlId, history: &mut History) {
+pub(super) fn finalize_picker(form: &mut Form, id: ControlId, history: &mut History) {
     if let Some(p) = form.variable_mut(id) {
         p.finalize(history);
     }

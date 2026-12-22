@@ -6,21 +6,6 @@ use proto::messages::fx_extra;
 use super::color::{Extra, js_int, parse_number};
 use super::model::ConfigData;
 
-const STATUS_BAR_STYLES: i32 = 24;
-
-pub fn style_defined(category_id: i32, style_id: i32) -> bool {
-    let styles = match category_id {
-        0 => 4,
-        1 => 5,
-        2 => 2,
-        3 => STATUS_BAR_STYLES,
-        4 => 3,
-        5 => 3,
-        _ => 0,
-    };
-    (0..styles).contains(&style_id)
-}
-
 pub fn stack_order(extra: &Extra) -> i32 {
     parse_number(fx_extra(extra, "stack_order")).map_or(0, js_int)
 }
@@ -59,15 +44,6 @@ impl VisualConfigs {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn styles_follow_the_preview_definitions() {
-        assert!(style_defined(3, 23));
-        assert!(!style_defined(3, 24));
-        assert!(style_defined(0, 3));
-        assert!(!style_defined(2, 2));
-        assert!(!style_defined(9, 0));
-    }
 
     #[test]
     fn stack_order_reads_the_extra() {
