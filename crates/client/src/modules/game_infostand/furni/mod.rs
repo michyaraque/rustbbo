@@ -143,7 +143,7 @@ impl FurniStand {
             Event::Click { x, y } => {
                 let Some(path) = self.window.as_ref().and_then(|w| w.hit(x as i32, y as i32)) else { return };
                 if path.iter().any(|p| p == OWNER_REGION) {
-                    open_owner(ctx, self.offers);
+                    open_owner(ctx, self.offers, self.kind);
                     return;
                 }
                 if self.branding.as_ref().is_some_and(|branding| branding.click(ctx, &path))

@@ -41,6 +41,7 @@ mod tree;
 mod trophy;
 mod view;
 mod views;
+mod warehouse;
 mod widgets;
 mod window;
 
@@ -148,6 +149,7 @@ pub struct Catalog {
     builder_seen: Option<(u32, i64)>,
     position: Option<(i32, i32)>,
     additions: additions::NewAdditions,
+    sought: Option<warehouse::Sought>,
 }
 
 impl ModuleDef<Client> for Catalog {

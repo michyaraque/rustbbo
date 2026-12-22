@@ -100,13 +100,14 @@ pub(super) fn pickup_confirmed(ctx: &mut Ctx, target: Target) {
     }
 }
 
-pub(super) fn open_owner(ctx: &mut Ctx, offers: Option<(Offers, Owner)>) {
+pub(super) fn open_owner(ctx: &mut Ctx, offers: Option<(Offers, Owner)>, kind: Option<(i32, bool)>) {
     match offers {
         Some((_, Owner::User(user_id))) => ctx.post(&proto::messages::GetExtendedProfile { user_id, open: true }),
-        Some((offers, Owner::BuildersClub)) if offers.available_for_builders_club && offers.purchase >= 0 => {
-            ctx.emit(Event::OpenBuilderCatalogOffer { offer_id: offers.purchase })
+        Some((_, Owner::BuildersClub)) => {
+            if let Some((type_id, wall)) = kind {
+                ctx.emit(Event::OpenWarehouseFurni { type_id, wall });
+            }
         }
-        Some((_, Owner::BuildersClub)) => ctx.emit(Event::ToggleBuilderCatalog),
         _ => {}
     }
 }

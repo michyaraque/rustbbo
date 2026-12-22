@@ -10,6 +10,7 @@ use super::song_preview::SongPreview;
 use super::tree::{Navigation, Row};
 use super::trophy::TrophyPicker;
 use super::view::{CatalogView, Preview};
+use super::warehouse::Sought;
 use super::widgets::PageWidgets;
 use super::{Catalog, DEEP_HIERARCHY};
 use crate::host::{Ctx, Placement};
@@ -49,6 +50,7 @@ impl CatalogType {
 pub enum Requested {
     Name(String),
     Offer(i32),
+    Furni(Sought),
     Page { page_id: i32, offer_id: i32 },
 }
 
@@ -203,8 +205,7 @@ impl Catalog {
             ctx.state.ui.activate(view.window.id());
         }
         if front && self.page.is_none() && self.navigation.is_some() {
-            let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
-            self.navigate(ctx, page);
+            self.open_front_page(ctx);
         }
         self.builder_seen = None;
     }
@@ -225,10 +226,12 @@ impl Catalog {
     pub(super) fn open_offer(&mut self, ctx: &mut Ctx, offer_id: i32, mode: CatalogType) {
         if self.initialized(mode) {
             self.toggle_catalog(ctx, mode, true, false);
-            self.open_offer_page(ctx, offer_id, false);
+            if !self.open_offer_page(ctx, offer_id, false) && self.page.is_none() {
+                self.open_front_page(ctx);
+            }
             return;
         }
-        self.toggle_catalog(ctx, mode, false, true);
+        self.toggle_catalog(ctx, mode, true, true);
         self.requested_page = Some(Requested::Offer(offer_id));
     }
 
@@ -250,13 +253,14 @@ impl Catalog {
         self.refresh_tree(ctx);
     }
 
-    pub(super) fn open_offer_page(&mut self, ctx: &mut Ctx, offer_id: i32, visible_only: bool) {
-        let Some(nav) = self.navigation.as_mut() else { return };
-        let Some(path) = nav.find(|n| n.offer_ids.contains(&offer_id) && (n.visible || !visible_only)) else { return };
-        let Some(page_id) = nav.node(&path).map(|n| n.page_id) else { return };
+    pub(super) fn open_offer_page(&mut self, ctx: &mut Ctx, offer_id: i32, visible_only: bool) -> bool {
+        let Some(nav) = self.navigation.as_mut() else { return false };
+        let Some(path) = nav.find(|n| n.offer_ids.contains(&offer_id) && (n.visible || !visible_only)) else { return false };
+        let Some(page_id) = nav.node(&path).map(|n| n.page_id) else { return false };
         nav.open_at(&path);
         self.load_page(ctx, page_id, offer_id);
         self.refresh_tree(ctx);
+        true
     }
 
     pub(super) fn link(&mut self, ctx: &mut Ctx, link: &str) {
@@ -298,13 +302,20 @@ impl Catalog {
         match self.requested_page.take() {
             Some(Requested::Name(name)) => self.open_page(ctx, &name),
             Some(Requested::Page { page_id, offer_id }) => self.open_page_by_id(ctx, page_id, offer_id),
-            Some(Requested::Offer(offer_id)) => self.open_offer_page(ctx, offer_id, true),
-            None if ctx.state.boot.as_ref().is_some_and(|b| self.additions.offer_page(&b.gamedata.variables, self.mode)) => {}
-            None => {
-                let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
-                self.navigate(ctx, page);
+            Some(Requested::Offer(offer_id)) => {
+                if !self.open_offer_page(ctx, offer_id, true) {
+                    self.open_front_page(ctx);
+                }
             }
+            Some(Requested::Furni(sought)) => self.show_warehouse_furni(ctx, sought),
+            None if ctx.state.boot.as_ref().is_some_and(|b| self.additions.offer_page(&b.gamedata.variables, self.mode)) => {}
+            None => self.open_front_page(ctx),
         }
+    }
+
+    pub(super) fn open_front_page(&mut self, ctx: &mut Ctx) {
+        let page = self.tab_index(0).and_then(|tab| self.navigation.as_mut()?.select_tab(tab));
+        self.navigate(ctx, page);
     }
 
     pub(super) fn receive_page(&mut self, ctx: &mut Ctx, mut page: CatalogPage) {
@@ -323,6 +334,9 @@ impl Catalog {
         self.loading = None;
         self.page = Some(page);
         self.show_page(ctx);
+        if self.mode == CatalogType::Builder {
+            self.select_sought(ctx);
+        }
     }
 }
 

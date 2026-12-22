@@ -1,5 +1,6 @@
 use super::mode::CatalogType;
 use super::search::SearchStep;
+use super::warehouse::Sought;
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD, gift, market, room_ad, widgets};
 use crate::host::{Ctx, Event, ToolbarIcon};
 use crate::modules::game_sound::MusicEvent;
@@ -51,8 +52,7 @@ impl Catalog {
                 }
             }),
             Event::OpenCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Normal),
-            Event::OpenBuilderCatalogOffer { offer_id } => self.open_offer(ctx, offer_id, CatalogType::Builder),
-            Event::ToggleBuilderCatalog => self.toggle_catalog(ctx, CatalogType::Builder, false, true),
+            Event::OpenWarehouseFurni { type_id, wall } => self.open_warehouse_furni(ctx, Sought { type_id, wall }),
             Event::ClientLink(ref link) => self.link(ctx, link),
             Event::Submit { ref focus } if focus.is(NAME, VOUCHER_FIELD) => {
                 ctx.state.focus = None;
