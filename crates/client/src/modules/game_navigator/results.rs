@@ -1,5 +1,6 @@
 use proto::messages::{BlockAction, DoorMode, GuestRoom, ResultBlock, SearchResults, ViewMode};
 use ui::layout::Node;
+use ui::param::{H_CENTER, H_MOVE, H_STRETCH};
 
 use super::thumbnails::{Badge, Picture, Tiles};
 use crate::imaging::room_thumbnail::ThumbnailSource;
@@ -13,14 +14,30 @@ const OFFICIAL_VIEW: &str = "official_view";
 const HOTEL_VIEW: &str = "hotel_view";
 const HOT_ROOMS: &str = "hot";
 const POPULAR_ROOMS: &str = "popular";
+const ROW_PREFIX: &str = "room_";
 const PLACEHOLDER: &str = "room_pic_placeholder";
 const TILE_BADGE: &str = "room_group_badge";
 const OPEN_BOTTOM_PADDING: i32 = 5;
 const CORNER_RADIUS: &str = "2";
 const SPACER: &str = "category_spacer";
+const STRETCHED: [&str; 2] = ["category_content_background", "go_to_room_region"];
+const AT_THE_RIGHT: [&str; 4] = ["category_controls_itemlist", "info_popup_click_region", "doormode_icon", "grouphome_icon"];
 
 fn reserve_bottom(node: &mut Node, bottom: i32) {
     node.children.push(Node { name: SPACER.into(), rect: ui::skin::Rect::new(0, bottom - 1, 1, 1), ..Node::default() });
+}
+
+fn follow_width(node: &mut Node) {
+    let row = node.name.strip_prefix(ROW_PREFIX).is_some_and(|id| id.parse::<i32>().is_ok());
+    let motion = if row || STRETCHED.contains(&&*node.name) {
+        Some(H_STRETCH)
+    } else {
+        AT_THE_RIGHT.contains(&&*node.name).then_some(H_MOVE)
+    };
+    if let Some(motion) = motion {
+        node.params = node.params & !H_CENTER | motion;
+    }
+    node.children.iter_mut().for_each(follow_width);
 }
 
 fn fit_collapsed(node: &mut Node, width: i32) {
@@ -116,7 +133,7 @@ pub fn is_open(results: &SearchResults, block: &ResultBlock, collapsed: &[String
 
 impl ResultTemplates {
     fn common(&self, entry: &mut Node, room: &GuestRoom, r: &Rendering) {
-        entry.name = format!("room_{}", room.id).into();
+        entry.name = format!("{ROW_PREFIX}{}", room.id).into();
         if let Some(n) = entry.find_mut("room_name") {
             n.caption = if r.event_view() { room.ad.as_ref().map(|a| a.name.clone()).unwrap_or_default() } else { room.name.clone() };
         }
@@ -201,6 +218,7 @@ impl ResultTemplates {
         }
         if !open {
             fit_collapsed(&mut node, self.width);
+            follow_width(&mut node);
             return node;
         }
         let entries = self.entries(index, block, mode, r, tiles);
@@ -222,6 +240,9 @@ impl ResultTemplates {
             header.background = false;
         }
         round_background(&mut node, "category_content_background");
+        if mode == ViewMode::Rows {
+            follow_width(&mut node);
+        }
         node
     }
 }

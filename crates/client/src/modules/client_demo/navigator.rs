@@ -73,6 +73,21 @@ pub fn has_thumbnail(id: i32) -> bool {
     id != NO_THUMBNAIL && ROOMS.iter().any(|l| l.id == id)
 }
 
+const CATEGORIES: [&str; 12] = [
+    "category__BC",
+    "category__GLOBAL CHAT & DISCUSSION",
+    "category__GLOBAL EVENTS",
+    "category__global_building",
+    "category__global_chat",
+    "category__global_events",
+    "category__global_fansites",
+    "category__global_games",
+    "category__global_help",
+    "category__global_life",
+    "category__global_official",
+    "category__global_trade",
+];
+
 fn default_view_mode(block: &str) -> i32 {
     if block == "official-root" { TILES } else { ROWS }
 }
@@ -86,7 +101,8 @@ fn blocks(code: &str) -> Vec<(&'static str, Vec<&'static Listing>)> {
         _ => {
             let mut popular = all();
             popular.sort_by_key(|l| -l.users);
-            vec![("popular", popular)]
+            let quiet = CATEGORIES.iter().zip((0..ROOMS.len()).cycle()).map(|(name, first)| (*name, ROOMS.iter().skip(first).collect()));
+            std::iter::once(("popular", popular)).chain(quiet.filter(|_| code == "hotel_view")).collect()
         }
     }
 }
@@ -103,7 +119,10 @@ pub fn init(out: &mut impl Sink) -> Result<(), String> {
         }
     })?;
     out.send("NavigatorCollapsedCategories", |w| {
-        w.int(0);
+        w.int(CATEGORIES.len() as i32);
+        for name in CATEGORIES {
+            w.str(name);
+        }
     })?;
     out.send("NavigatorSavedSearches", |w| {
         w.int(0);
