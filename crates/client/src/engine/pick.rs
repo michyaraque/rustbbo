@@ -14,6 +14,7 @@ pub struct Hit {
     pub target: Target,
     pub x: f32,
     pub y: f32,
+    pub size: [f32; 2],
     pub tex: TexRect,
     pub mirrored: bool,
     pub tag: room::furni::SpriteTag,
@@ -81,7 +82,8 @@ impl HitMasks {
     }
 
     pub fn test(&self, hit: &Hit, px: f32, py: f32) -> bool {
-        let (lx, ly) = ((px - hit.x).floor(), (py - hit.y).floor());
+        let texel = |at: f32, size: f32, texels: u16| (at * f32::from(texels) / size.max(1.0)).floor();
+        let (lx, ly) = (texel(px - hit.x, hit.size[0], hit.tex.w), texel(py - hit.y, hit.size[1], hit.tex.h));
         if lx < 0.0 || ly < 0.0 || lx >= hit.tex.w as f32 || ly >= hit.tex.h as f32 {
             return false;
         }
@@ -113,7 +115,7 @@ mod tests {
         let mut masks = HitMasks::new(16);
         let rect = TexRect { page: 0, x: 2, y: 3, w: 3, h: 1 };
         masks.mark(rect, &[0, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0]);
-        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
+        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, size: [f32::from(rect.w), f32::from(rect.h)], tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
         assert!(masks.near(&hit, 10.5, 10.5, 0) && !masks.near(&hit, 12.5, 10.5, 1));
         assert!(masks.near(&hit, 12.5, 10.5, 2) && masks.near(&hit, 7.5, 12.5, 3));
         assert!(!masks.near(&hit, 7.5, 12.5, 1));
@@ -124,7 +126,7 @@ mod tests {
         let mut masks = HitMasks::new(16);
         let rect = TexRect { page: 0, x: 2, y: 3, w: 2, h: 1 };
         masks.mark(rect, &[0, 0, 0, 255, 0, 0, 0, 0]);
-        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
+        let hit = Hit { target: Target::Furni(1), x: 10.0, y: 10.0, size: [f32::from(rect.w), f32::from(rect.h)], tex: rect, mirrored: false, tag: room::furni::SpriteTag::Plain };
         assert!(masks.test(&hit, 10.5, 10.5));
         assert!(!masks.test(&hit, 11.5, 10.5));
         let flipped = Hit { mirrored: true, ..hit };

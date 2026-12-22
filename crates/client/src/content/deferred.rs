@@ -18,6 +18,7 @@ const ROOM_UI_BUNDLE: &str = "room-ui-com";
 const GROUPS_BUNDLE: &str = "groups-com";
 const NAVIGATOR_BUNDLE: &str = "navigator-com";
 const QUEST_BUNDLE: &str = "quest-engine-com";
+pub const GAMES_BUNDLE: &str = "games-com";
 
 pub const DEFERRED: &[Deferred] = &[
     Deferred { bundle: GROUPS_BUNDLE, layouts: &["group_invitation", "group_invitation_settings", "group_invite_friends", "groups_overview"] },
@@ -198,6 +199,29 @@ pub const DEFERRED: &[Deferred] = &[
         ],
     },
     Deferred {
+        bundle: GAMES_BUNDLE,
+        layouts: &[
+            "counter",
+            "games_main",
+            "snowwar_ending",
+            "snowwar_exit",
+            "snowwar_exit_confirmation",
+            "snowwar_leaderboard",
+            "snowwar_leaderboard_entry",
+            "snowwar_loading_background_xml",
+            "snowwar_lobby_player",
+            "snowwar_lobby_player_team_1",
+            "snowwar_lobby_player_team_2",
+            "snowwar_own_stats",
+            "snowwar_pve_status",
+            "snowwar_results_player_team_1",
+            "snowwar_results_player_team_2",
+            "snowwar_snowballs",
+            "snowwar_team_scores",
+            "snowwar_timer",
+        ],
+    },
+    Deferred {
         bundle: WINDOW_BUNDLE,
         layouts: &[
             "product_image_xml",
@@ -207,6 +231,7 @@ pub const DEFERRED: &[Deferred] = &[
     Deferred {
         bundle: ROOM_UI_BUNDLE,
         layouts: &[
+            "chatinput_game_window",
             "craftingwidget_xml",
             "effectbox_xml",
             "friendfurni_menu",

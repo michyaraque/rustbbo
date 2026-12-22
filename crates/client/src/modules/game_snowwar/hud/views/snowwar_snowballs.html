@@ -1,0 +1,92 @@
+<div theme="classic" class="absolute container1" params="relative_vertical_scale_center">
+  <div class="container2" params="use_parent_graphic_context">
+    <canvas id="backgroundImage" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_ball_indicator_bg"/>
+    <canvas id="ball_4" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_ball"/>
+    <canvas id="ball_3" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_ball"/>
+    <canvas id="ball_2" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_ball"/>
+    <canvas id="ball_1" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_ball"/>
+    <canvas id="ball_0" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_ball"/>
+    <canvas id="ballProgress" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name=""/>
+    <canvas id="emptyFlashImage" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name=""/>
+  </div>
+  <ui-region id="make_snowball" params="input_event_processor use_parent_graphic_context">
+    <canvas id="makeSnowballImage" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_make_balls_up"/>
+  </ui-region>
+</div>
+
+<style>
+.container1 {
+  top: 83px;
+  width: 57px;
+  height: 260px;
+}
+
+.container2 {
+  width: 57px;
+  height: 202px;
+}
+
+#backgroundImage {
+  width: 57px;
+  height: 202px;
+}
+
+#ball_4 {
+  left: 14px;
+  top: 14px;
+  width: 30px;
+  height: 30px;
+}
+
+#ball_3 {
+  left: 14px;
+  top: 50px;
+  width: 30px;
+  height: 30px;
+}
+
+#ball_2 {
+  left: 14px;
+  top: 86px;
+  width: 30px;
+  height: 30px;
+}
+
+#ball_1 {
+  left: 14px;
+  top: 122px;
+  width: 30px;
+  height: 30px;
+}
+
+#ball_0 {
+  left: 14px;
+  top: 158px;
+  width: 30px;
+  height: 30px;
+}
+
+#ballProgress {
+  left: 14px;
+  top: 158px;
+  width: 30px;
+  height: 30px;
+}
+
+#emptyFlashImage {
+  width: 57px;
+  height: 202px;
+}
+
+#make_snowball {
+  top: 202px;
+  width: 57px;
+  height: 58px;
+  background-color: #00000000;
+}
+
+#makeSnowballImage {
+  width: 57px;
+  height: 58px;
+}
+</style>

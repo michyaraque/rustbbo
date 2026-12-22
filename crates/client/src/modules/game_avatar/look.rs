@@ -24,6 +24,7 @@ pub struct EffectImage {
     pub static_y: bool,
     pub depth: f64,
     pub additive: bool,
+    pub is_halved: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -126,14 +127,11 @@ impl Look {
             if self.is_placeholder { (painting.placeholder, placeholder_pose(pose)) } else { (&self.worn, pose) };
         let dressed = request(composer, painting, shown, moves);
         std::mem::swap(&mut self.composed, &mut self.previous);
-        composer.compose_into(
-            &painting.content.inputs_with(painting.effects),
-            &StoreSource(painting.assets),
-            shown,
-            moves,
-            scale,
-            &mut self.composed,
-        );
+        let (inputs, source) = (painting.content.inputs_with(painting.effects), StoreSource(painting.assets));
+        match scale {
+            Scale::Large => composer.compose_into(&inputs, &source, shown, moves, scale, &mut self.composed),
+            Scale::Small => composer.compose_halved_into(&inputs, &source, shown, moves, &mut self.composed),
+        }
         self.count_repeats(pose);
         (self.pose, self.scale) = (pose, scale);
         self.collect_images(painting);
@@ -173,6 +171,7 @@ impl Look {
                 static_y: sprite.static_y,
                 depth: sprite.depth,
                 additive: sprite.additive,
+                is_halved: sprite.is_halved,
             });
         }
     }

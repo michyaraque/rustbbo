@@ -1,6 +1,7 @@
 mod animation;
 pub mod assets;
 mod bitmap;
+pub mod boss_bar;
 pub(super) mod color;
 mod composer;
 pub(super) mod draw;

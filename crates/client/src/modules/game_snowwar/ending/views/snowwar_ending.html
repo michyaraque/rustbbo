@@ -1,0 +1,431 @@
+<div theme="classic" class="absolute container1" params="relative_horizontal_scale_center">
+  <canvas id="snowwar_logo" tags="bitmap" params="relative_horizontal_scale_center use_parent_graphic_context" bitmap_asset_name="snowstorm_logo"/>
+  <ui-itemlist-vertical id="team1PlayersList" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="2"/>
+  <ui-itemlist-vertical id="team2PlayersList" params="use_parent_graphic_context relative_horizontal_scale_move" scale_to_fit_items="true" spacing="2"/>
+  <ui-region id="statusContainer" params="input_event_processor use_parent_graphic_context">
+    <ui-itemlist-horizontal class="itemlist-horizontal1" params="relative_horizontal_scale_center resize_to_accommodate_children use_parent_graphic_context" spacing="5">
+      <span class="text text1" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.games_left}</span>
+      <div class="container2" params="resize_to_accommodate_children use_parent_graphic_context">
+        <span id="games_left_stroke" class="weight-bold" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">3</span>
+        <span id="games_left" class="weight-bold" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">3</span>
+      </div>
+    </ui-itemlist-horizontal>
+    <span name="status.text_get_vip" class="underline text text2" params="on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.get_more_games}</span>
+    <span name="status.text_get_more_games" class="underline text text3" params="on_resize_align_center use_parent_graphic_context" hidden antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.buy_x_games}</span>
+  </ui-region>
+  <div id="buttonsContainer" params="relative_horizontal_scale_center use_parent_graphic_context" hidden>
+    <ui-button-thick id="button_play_again" class="skin-5 button-thick" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${snowwar.new_game}</ui-button-thick>
+    <ui-button-thick id="button_rematch" class="skin-5 button-thick" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children">Rematch</ui-button-thick>
+    <ui-button-thick id="button_buy_games" class="skin-5 button-thick" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${snowwar.buy_x_games}</ui-button-thick>
+  </div>
+  <ui-region id="leave_link_region" params="relative_horizontal_scale_center resize_to_accommodate_children on_resize_align_center input_event_processor use_parent_graphic_context">
+    <ui-icon class="skin-4 icon1" params="use_parent_graphic_context"/>
+    <span id="leave_link" class="u-bold underline" params="use_parent_graphic_context reflect_horizontal_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${snowwar.leave_game}</span>
+  </ui-region>
+  <div id="mostKillsContainer" class="fill" params="use_parent_graphic_context">
+    <canvas name="backgroundImage" class="bitmap1" tags="bitmap" params="relative_horizontal_scale_center use_parent_graphic_context" bitmap_asset_name="blue_square"/>
+    <span id="mostKillsLabel_stroke" class="u-bold text-2" tags="stroke" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">${snowwar.most_kills}</span>
+    <span id="mostKillsLabel" class="u-bold" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="center" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">${snowwar.most_kills}</span>
+    <span name="playerName" class="u-bold text4" tags="stroke" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" auto_size="center" grid_fit_type="subpixel" leading="0" mouse_wheel_enabled="false" spacing="0">yyyy yyyyyy</span>
+    <canvas name="playerImage" class="bitmap2" tags="bitmap" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+  </div>
+  <div id="mostHitsContainer" params="use_parent_graphic_context">
+    <canvas name="backgroundImage" class="bitmap3" tags="bitmap" params="relative_horizontal_scale_center use_parent_graphic_context" bitmap_asset_name="red_square"/>
+    <span id="mostHitsLabel_stroke" class="weight-bold text-2" tags="stroke" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.most_hits}</span>
+    <span id="mostHitsLabel" class="weight-bold text-3" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.most_hits}</span>
+    <span name="playerName" class="weight-bold text5" tags="stroke" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">xxxxx xxxxx</span>
+    <canvas name="playerImage" class="bitmap4" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+  </div>
+  <div id="team1ScoreContainer" params="use_parent_graphic_context">
+    <canvas id="team1ScoreBackground" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="blue_glove"/>
+    <span id="team1Score_stroke" class="weight-bold" tags="stroke" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">245</span>
+    <span id="team1Score" class="weight-bold text-4" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">245</span>
+  </div>
+  <div id="team2ScoreContainer" params="use_parent_graphic_context">
+    <canvas id="team2ScoreBackground" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="red_glove"/>
+    <span id="team2Score_stroke" class="weight-bold" tags="stroke" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">245</span>
+    <span id="team2Score" class="weight-bold text-4" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">245</span>
+  </div>
+  <div id="headerContainer" class="fill" params="relative_horizontal_scale_center use_parent_graphic_context">
+    <span id="endingInformation_stroke" class="weight-bold" tags="stroke" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Blue team wins!</span>
+    <span id="endingInformation" class="weight-bold" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Blue team wins!</span>
+  </div>
+  <div id="loadingContainer" class="fill" params="use_parent_graphic_context" hidden>
+    <span id="loadingText_stroke" class="weight-bold" tags="stroke" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.waiting_players}</span>
+    <span id="loadingText" class="weight-bold text-3" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.waiting_players}</span>
+    <canvas id="arenaPreview" tags="bitmap" params=""/>
+    <span id="arenaName" class="weight-bold" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" grid_fit_type="subpixel" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+    <canvas id="mainLoadingIcon" tags="bitmap" params="relative_horizontal_scale_center use_parent_graphic_context"/>
+  </div>
+</div>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 13px;
+}
+
+.button-thick {
+  --color: #00ff0000;
+}
+
+.text-2 {
+  font-family: UbuntuThick;
+  font-size: 17px;
+}
+
+.text-3 {
+  font-family: Ubuntu;
+  font-size: 17px;
+  color: #ffffff;
+}
+
+.text-4 {
+  font-family: Ubuntu;
+  font-size: 24px;
+  color: #ffffff;
+}
+
+.container1 {
+  left: -25px;
+  width: 882px;
+  height: 510px;
+  min-width: 455px;
+  background-color: #eeeeff00;
+}
+
+#snowwar_logo {
+  left: 287px;
+  width: 308px;
+  height: 83px;
+}
+
+#team1PlayersList {
+  top: 115px;
+  width: 289px;
+  height: 318px;
+}
+
+#team2PlayersList {
+  left: 593px;
+  top: 115px;
+  width: 289px;
+  height: 318px;
+}
+
+#statusContainer {
+  left: 293px;
+  top: 321px;
+  width: 297px;
+  height: 61px;
+}
+
+.itemlist-horizontal1 {
+  left: 75px;
+  width: 147px;
+  height: 30px;
+}
+
+.text1 {
+  top: 3px;
+  width: 127px;
+  height: 18px;
+}
+
+.container2 {
+  left: 132px;
+  top: -2px;
+  width: 15px;
+  height: 26px;
+}
+
+#games_left_stroke {
+  width: 15px;
+  height: 26px;
+  font-family: UbuntuThick;
+  font-size: 20px;
+  color: #1077ac;
+}
+
+#games_left {
+  width: 15px;
+  height: 26px;
+  font-family: Ubuntu;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.text2 {
+  top: 27px;
+  width: 297px;
+  height: 18px;
+}
+
+.text3 {
+  top: 27px;
+  width: 297px;
+  height: 18px;
+}
+
+#buttonsContainer {
+  left: 351px;
+  top: 430px;
+  width: 180px;
+  height: 50px;
+  --color: #aaaaaaff;
+}
+
+#button_play_again {
+  width: 180px;
+  height: 50px;
+  min-width: 180px;
+  min-height: 50px;
+}
+
+#button_rematch {
+  width: 180px;
+  height: 50px;
+  min-width: 180px;
+  min-height: 50px;
+}
+
+#button_buy_games {
+  width: 180px;
+  height: 50px;
+  min-width: 180px;
+  min-height: 50px;
+}
+
+#leave_link_region {
+  left: 378px;
+  top: 405px;
+  width: 127px;
+  height: 17px;
+}
+
+.icon1 {
+  top: 5px;
+  width: 10px;
+  height: 10px;
+  --color: #00000000;
+}
+
+#leave_link {
+  left: 5px;
+  width: 122px;
+  height: 17px;
+}
+
+#mostKillsContainer {
+  left: 300px;
+  top: 180px;
+  width: 130px;
+  height: 117px;
+}
+
+.bitmap1 {
+  left: 30px;
+  top: 26px;
+  width: 70px;
+  height: 70px;
+}
+
+#mostKillsLabel_stroke {
+  left: 8px;
+  top: 2px;
+  width: 115px;
+  height: 23px;
+}
+
+#mostKillsLabel {
+  left: 8px;
+  top: 2px;
+  width: 115px;
+  height: 23px;
+  font-size: 17px;
+  color: #ffffff;
+}
+
+.text4 {
+  top: 92px;
+  width: 130px;
+  height: 19px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.bitmap2 {
+  left: 30px;
+  top: 26px;
+  width: 70px;
+  height: 70px;
+}
+
+#mostHitsContainer {
+  left: 450px;
+  top: 180px;
+  width: 130px;
+  height: 117px;
+}
+
+.bitmap3 {
+  left: 30px;
+  top: 26px;
+  width: 70px;
+  height: 70px;
+}
+
+#mostHitsLabel_stroke {
+  left: 8px;
+  top: 2px;
+  width: 115px;
+  height: 23px;
+}
+
+#mostHitsLabel {
+  left: 8px;
+  top: 2px;
+  width: 115px;
+  height: 23px;
+}
+
+.text5 {
+  top: 92px;
+  width: 130px;
+  height: 19px;
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.bitmap4 {
+  left: 30px;
+  top: 26px;
+  width: 70px;
+  height: 70px;
+}
+
+#team1ScoreContainer {
+  left: 203px;
+  top: 10px;
+  width: 80px;
+  height: 101px;
+}
+
+#team1ScoreBackground {
+  width: 80px;
+  height: 101px;
+}
+
+#team1Score_stroke {
+  left: 13px;
+  top: 41px;
+  width: 49px;
+  height: 30px;
+  font-family: UbuntuThick;
+  font-size: 24px;
+  color: #1077ac;
+}
+
+#team1Score {
+  left: 13px;
+  top: 41px;
+  width: 49px;
+  height: 30px;
+}
+
+#team2ScoreContainer {
+  left: 598px;
+  top: 10px;
+  width: 80px;
+  height: 101px;
+}
+
+#team2ScoreBackground {
+  width: 80px;
+  height: 101px;
+}
+
+#team2Score_stroke {
+  left: 20px;
+  top: 41px;
+  width: 49px;
+  height: 30px;
+  font-family: UbuntuThick;
+  font-size: 24px;
+  color: #fd6859;
+}
+
+#team2Score {
+  left: 20px;
+  top: 41px;
+  width: 49px;
+  height: 30px;
+}
+
+#headerContainer {
+  left: 216px;
+  top: 118px;
+  width: 450px;
+  height: 35px;
+}
+
+#endingInformation_stroke {
+  width: 450px;
+  height: 35px;
+  font-family: UbuntuThick;
+  font-size: 28px;
+  color: #1077ac;
+}
+
+#endingInformation {
+  width: 450px;
+  height: 35px;
+  font-family: Ubuntu;
+  font-size: 28px;
+  color: #ffffff;
+}
+
+#loadingContainer {
+  left: 337px;
+  top: 167px;
+  width: 208px;
+  height: 235px;
+}
+
+#loadingText_stroke {
+  width: 208px;
+  height: 23px;
+  font-family: UbuntuThick;
+  font-size: 17px;
+  color: #1077ac;
+}
+
+#loadingText {
+  width: 208px;
+  height: 23px;
+}
+
+#arenaPreview {
+  top: 35px;
+  width: 208px;
+  height: 100px;
+}
+
+#arenaName {
+  left: 102px;
+  top: 140px;
+  width: 4px;
+  height: 4px;
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #1077ac;
+}
+
+#mainLoadingIcon {
+  left: 79px;
+  top: 180px;
+  width: 50px;
+  height: 50px;
+}
+</style>

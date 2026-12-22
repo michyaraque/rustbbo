@@ -17,6 +17,10 @@ impl TokenPack {
             Self::Large => "GET_SNOWWAR_TOKENS3",
         }
     }
+
+    pub fn of(localization_id: &str) -> Option<Self> {
+        [Self::Small, Self::Medium, Self::Large].into_iter().find(|pack| pack.localization_id() == localization_id)
+    }
 }
 
 #[derive(Debug, Clone, Default)]

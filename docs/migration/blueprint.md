@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1725 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 277 935 |
-| largest file | | 1267 lines; 44 files over the 600 hard limit, see phase E |
+| files | 6411 | 1762 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 281 773 |
+| largest file | | 1267 lines; 45 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -28,9 +28,9 @@ and update this section at every milestone.
 | incoming messages handled | 574 | 653 | 87.9 |
 | outgoing messages sent | 563 | 636 | 88.5 |
 | protocol (overall) | 1137 | 1289 | 88.2 |
-| interfaces (window layouts the reference uses, ported as views) | 510 | 637 | 80.1 |
-| roadmap items checked (only what has been planned so far) | 213 | 235 | 90.6 |
-| mapping rows (section 2) | 32 done, 20 partial, 0 missing | 52 | |
+| interfaces (window layouts the reference uses, ported as views) | 529 | 641 | 82.5 |
+| roadmap items checked (only what has been planned so far) | 214 | 236 | 90.7 |
+| mapping rows (section 2) | 33 done, 19 partial, 0 missing | 52 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
 
@@ -41,7 +41,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | communication-demo-com | 0 | 3 | 0.0 |
 | friend-bar-com | 58 | 66 | 87.9 |
 | friend-list-com | 14 | 14 | 100.0 |
-| games-com | 0 | 14 | 0.0 |
+| games-com | 18 | 18 | 100.0 |
 | groups-com | 21 | 21 | 100.0 |
 | help-com | 39 | 45 | 86.7 |
 | inventory-com | 8 | 15 | 53.3 |
@@ -52,7 +52,7 @@ Interfaces per asset bundle (`python tools/progress.py --missing` lists the layo
 | new-navigator | 4 | 4 | 100.0 |
 | notifications-com | 13 | 13 | 100.0 |
 | quest-engine-com | 24 | 24 | 100.0 |
-| room-ui-com | 139 | 158 | 88.0 |
+| room-ui-com | 140 | 158 | 88.6 |
 | toolbar-com | 26 | 32 | 81.2 |
 | user-defined-room-events-com | 31 | 38 | 81.6 |
 | window-manager-com | 18 | 34 | 52.9 |
@@ -82,7 +82,7 @@ Status: done, partial, missing.
 | mouse picking (sprites, alpha) | client::engine::pick | done |
 | game/avatar (structure, geometry, image cache) | avatar::*, client::imaging::effect_library | done: AvatarStructure from the reference geometry, full actions with their start frames, per-frame offsets and direction offsets, effects (sprites, adds, removes, items, overrides, tint, ghost and greyscale palette maps), placeholder until the figure is ready, mandatory parts; exact against the reference composer (tools/parity/avatars.mjs, avatar/tests/parity_avatars.rs: 789 cases kept, 54 244 in the full set); composed avatars kept until something changes (game_avatar::look, avatar::memory); no swim or float postures (the reference geometry has no swim canvas), a head-locking action aligns the head at once instead of at the next model update |
 | game/room/object/logic (MovingObjectLogic) | client::game_avatar::motion | done |
-| game/room/object/visualization/avatar/additions, AvatarLogic | client::game_avatar (additions, actions, overhead), client::scene::stacked_additions, client::game_chat::typing | done: typing, idle zZz, floating heart, muted, number, guide status and expression additions, sign cards, talk and blink timing, typing status from the chat input, habbicon stacked above variable fx; no GameClickTarget (SnowWar), no merged avatar image |
+| game/room/object/visualization/avatar/additions, AvatarLogic | client::game_avatar (additions, actions, overhead), client::scene::stacked_additions, client::game_chat::typing | done: typing, idle zZz, floating heart, muted, number, guide status and expression additions, sign cards, talk and blink timing, typing status from the chat input, habbicon stacked above variable fx; GameClickTarget in game_snowwar::arena::pointer, no merged avatar image |
 | game/room/object/logic/furniture/FurnitureOneWayDoorLogic, RoomMessageHandler.onOneWayDoorStatus | client::game_furni | done: double click sends EnterOneWayDoor, OneWayDoorStatus sets the door's state with empty legacy data so it plays its animation |
 | game/room/object/logic/furniture/FurnitureHighScoreLogic, HighScoreStuffData, ui/handler/HighScoreFurniWidgetHandler, ui/widget/furniture/highscore/HighScoreDisplayWidget | proto::messages::HighScore, client::game_furni::high_score | done: score type, clear type and entries kept from the stuff data, the table opens on a data update with state 1 (also when the furni enters the room) and closes on any other state or when the furni goes, view high_score_display converted from the reference, caption from high.score.display.caption, time scores as mm:ss or h:mm:ss, names joined with commas, the bubble follows the furni at (-138, -400) |
 | game/room/object/logic/furniture/FurniturePushableLogic | room::furni::pushable | done: slide or jump by distance, speed and frame from the state |
@@ -114,7 +114,7 @@ Status: done, partial, missing.
 | game/campaign | client::game_campaign, proto::messages::campaign_calendar, ui::animation::Wiggle | done: campaign calendar with doors, rewards and staff opening, openView/calendar |
 | nux, friendbar/onBoardingHc | client::game_nux (gifts, lobby, returning users), client::game_nux::onboarding, proto::messages::new_user | done: gift selection, lobby offer, returning users, onboarding (looks, name, room picker) with the reference's own oddities (a name refused by the server is skipped, the room picker alone overflows small screens until resized) |
 | game/phonenumber | client::game_phone, client::session::phone, proto::messages::phone | done: numbers and codes are never logged nor stored; phonenumber_verify_minimized is never opened by the reference |
-| game/game (HabboGameManager, snowwar), messages game/* | proto::messages::games, snowwar, client::game_snowwar, client_demo::snowstorm | partial: messages, deterministic simulation with checksums and resync (goldens against the original classes, tools/parity/snowwar.mjs), session, leaderboard data, demo match in the three modes (`--link demo/snowstorm/teams`, `free` or `snowman`); no arena drawing, input or windows. The checksum is summed without 32-bit wrapping as in the reference, so a very large user id could never match a 32-bit server value |
+| game/game (HabboGameManager, snowwar), messages game/* | proto::messages::games, snowwar, client::game_snowwar (arena, hud, main_window, ending, leaderboard, tokens, chat_input), client_demo::snowstorm | done: messages, deterministic simulation with checksums and resync (goldens against the original classes, tools/parity/snowwar.mjs), session, arena room at scale 32 with team suits, game postures, snowballs, splashes and furni states, input, every games-com window, token purchase, arena chat (demo `--link demo/snowstorm/teams`, `free` or `snowman`); the loading screen draws the arena preview at its own size, not stretched from 191 to 208 px (rule 8); no arena chat in the history. The checksum is summed without 32-bit wrapping as in the reference, so a very large user id could never match a 32-bit server value |
 | room zoom, camera follow | client::game_room (zoom), render::zoom_proxy | partial: pan, reference zoom levels as RoomDesktop.ROOM_ZOOM_SCALES with ctrl+wheel around the cursor pivot and the animated log2 steps of RoomDesktop.update (room tools buttons and `:zoom` animate around the canvas centre), scales under 1 through the zoom proxy (scene drawn at scale 1, sampled linearly, a 2x2 average at 0.5) or halved quads when blended sprites are present, pet and bot placement preview (half transparent unit on the hovered room tile, mover image at the cursor elsewhere), normal zoom on entry, spritesheets larger than an atlas page repacked on the decode worker; label overlays not scaled at level 0 |
 
 ## 3. Roadmap
@@ -239,7 +239,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] jukebox and sound machine playlists side by side
 - [ ] song names in the trading item popup (needs the popup)
 - [x] SnowWar: messages, simulation and session
-- [ ] SnowWar: arena drawing, input, games-com windows, token purchase confirmation, arena chat bubbles
+- [x] SnowWar: arena drawing, input, games-com windows, token purchase confirmation, arena chat bubbles
+- [ ] SnowWar: arena chat in the chat history, friend bar game notice
 - [x] report user (help and moderation)
 - [x] help: guide tool and sessions, guardian reviews, booklets, quizzes, sanctions, own reports, welcome prompts and tour popup
 - [x] third-party licenses view (toolbar/third-party-licenses link)

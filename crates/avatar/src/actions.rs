@@ -93,10 +93,19 @@ fn list(value: Option<&String>) -> Vec<Box<str>> {
     value.filter(|v| !v.is_empty()).map(|v| v.split(',').map(Into::into).collect()).unwrap_or_default()
 }
 
+const BUILT_IN: &str = include_str!("snow_actions.xml");
+
 impl Actions {
     pub fn parse(actions_xml: &str, part_sets_xml: &str) -> Result<Self, quick_xml::Error> {
         let mut out = Self::default();
-        let mut reader = quick_xml::Reader::from_str(actions_xml);
+        out.read_actions(BUILT_IN)?;
+        out.read_actions(actions_xml)?;
+        out.read_part_sets(part_sets_xml)?;
+        Ok(out)
+    }
+
+    fn read_actions(&mut self, xml: &str) -> Result<(), quick_xml::Error> {
+        let mut reader = quick_xml::Reader::from_str(xml);
         let mut current: Option<usize> = None;
         loop {
             let (e, empty) = match reader.read_event()? {
@@ -106,7 +115,7 @@ impl Actions {
                     current = None;
                     continue;
                 }
-                Event::Eof => break,
+                Event::Eof => return Ok(()),
                 _ => continue,
             };
             let a = attributes(&e);
@@ -131,15 +140,15 @@ impl Actions {
                         default_param: "".into(),
                         offsets: Vec::new(),
                     };
-                    let index = match out.by_state.get(state.as_str()) {
+                    let index = match self.by_state.get(state.as_str()) {
                         Some(&i) => {
-                            out.defs[i as usize] = def;
+                            self.defs[i as usize] = def;
                             i as usize
                         }
                         None => {
-                            out.defs.push(def);
-                            out.by_state.insert(state.as_str().into(), (out.defs.len() - 1) as u16);
-                            out.defs.len() - 1
+                            self.defs.push(def);
+                            self.by_state.insert(state.as_str().into(), (self.defs.len() - 1) as u16);
+                            self.defs.len() - 1
                         }
                     };
                     current = (!empty).then_some(index);
@@ -148,9 +157,9 @@ impl Actions {
                     let (Some(i), Some(id)) = (current, a.get("id")) else { continue };
                     let value: Box<str> = a.get("value").map_or("", String::as_str).into();
                     if id == "default" {
-                        out.defs[i].default_param = value;
+                        self.defs[i].default_param = value;
                     } else {
-                        out.defs[i].params.insert(id.as_str().into(), value);
+                        self.defs[i].params.insert(id.as_str().into(), value);
                     }
                 }
                 "type" => {
@@ -160,12 +169,15 @@ impl Actions {
                         prevents: list(a.get("prevents")),
                         prevent_head_turn: a.get("preventheadturn").filter(|v| !v.is_empty()).is_none_or(|v| v == "true" || v == "1"),
                     };
-                    out.defs[i].types.insert(id.as_str().into(), kind);
+                    self.defs[i].types.insert(id.as_str().into(), kind);
                 }
                 _ => {}
             }
         }
-        let mut reader = quick_xml::Reader::from_str(part_sets_xml);
+    }
+
+    fn read_part_sets(&mut self, xml: &str) -> Result<(), quick_xml::Error> {
+        let mut reader = quick_xml::Reader::from_str(xml);
         let mut set: Option<Box<str>> = None;
         loop {
             match reader.read_event()? {
@@ -175,13 +187,13 @@ impl Actions {
                         "activePartSet" => set = a.get("id").map(|i| i.as_str().into()),
                         "activePart" => {
                             if let (Some(s), Some(kind)) = (set.clone(), a.get("set-type").and_then(|k| PartKind::new(k))) {
-                                out.part_sets.entry(s).or_default().push(kind);
+                                self.part_sets.entry(s).or_default().push(kind);
                             }
                         }
                         "part" => {
                             let Some(kind) = a.get("set-type").and_then(|k| PartKind::new(k)) else { continue };
                             let flipped = a.get("flipped-set-type").and_then(|k| PartKind::new(k));
-                            out.parts.insert(kind, PartDefinition { flipped, append_to_figure: false, static_id: None });
+                            self.parts.insert(kind, PartDefinition { flipped, append_to_figure: false, static_id: None });
                         }
                         _ => {}
                     }
@@ -192,11 +204,11 @@ impl Actions {
             }
         }
         for kind in [crate::kind!("ri"), crate::kind!("li")] {
-            if let Some(p) = out.parts.get_mut(&kind) {
+            if let Some(p) = self.parts.get_mut(&kind) {
                 p.append_to_figure = true;
             }
         }
-        Ok(out)
+        Ok(())
     }
 
     pub fn add_offsets(&mut self, state: &str, xml: &str) -> Result<(), quick_xml::Error> {

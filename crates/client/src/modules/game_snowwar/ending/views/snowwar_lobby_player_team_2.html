@@ -1,0 +1,271 @@
+<ui-itemlist-horizontal theme="classic" class="absolute itemlist-horizontal1" params="use_parent_graphic_context">
+  <div id="playerScoreContainer" params="use_parent_graphic_context">
+    <canvas id="playerScoreBackground" tags="bitmap" params="use_parent_graphic_context 0x4000" bitmap_asset_name="gray_ball"/>
+    <span id="playerScore_stroke" class="weight-bold" tags="stroke" params="use_parent_graphic_context expand_to_accommodate_children" antialias_type="advanced" grid_fit_type="subpixel" mouse_wheel_enabled="false" thickness="200">102</span>
+    <span id="playerScore" class="weight-bold" params="use_parent_graphic_context expand_to_accommodate_children" antialias_type="advanced" grid_fit_type="subpixel" mouse_wheel_enabled="false">102</span>
+  </div>
+  <div id="playerDataContainer" params="use_parent_graphic_context">
+    <canvas id="playerDataBackground" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="gray_infobox"/>
+    <span id="playerName_stroke" class="weight-bold" tags="stroke" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" grid_fit_type="subpixel" mouse_wheel_enabled="false" thickness="200">Painimies</span>
+    <span id="playerName" class="weight-bold" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="left" grid_fit_type="subpixel" mouse_wheel_enabled="false">Painimies</span>
+    <ui-itemlist-horizontal id="playerStats" params="use_parent_graphic_context">
+      <div class="container1" params="use_parent_graphic_context expand_to_accommodate_children">
+        <span id="playerHitsLabel_stroke" class="u-regular text" tags="stroke" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="200">HITS</span>
+        <span id="playerHitsLabel" class="weight-bold u-regular text-2" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="-15">HITS</span>
+      </div>
+      <div class="container2" params="use_parent_graphic_context expand_to_accommodate_children">
+        <span id="playerHits_stroke" class="u-bold text" tags="stroke" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="200">20</span>
+        <span id="playerHits" class="u-bold text-2" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="-15">20</span>
+      </div>
+      <div class="container3" params="use_parent_graphic_context expand_to_accommodate_children">
+        <span id="playerKillsLabel_stroke" class="weight-bold u-regular text" tags="stroke" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="200">KILLS</span>
+        <span id="playerKillsLabel" class="weight-bold u-regular text-2" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="-15">KILLS</span>
+      </div>
+      <div class="container4" params="use_parent_graphic_context expand_to_accommodate_children">
+        <span id="playerKills_stroke" class="u-bold text" tags="stroke" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="200">5</span>
+        <span id="playerKills" class="u-bold text-2" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="-15">5</span>
+      </div>
+    </ui-itemlist-horizontal>
+    <div id="playerTotalStats" params="use_parent_graphic_context">
+      <div class="container5" params="use_parent_graphic_context expand_to_accommodate_children">
+        <span id="totalScoreLabel" class="u-regular text-2" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="-15">${snowwar.stats.total_score}</span>
+      </div>
+      <div class="container6" params="use_parent_graphic_context expand_to_accommodate_children">
+        <span id="totalScore_stroke" class="u-bold" tags="stroke" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="200">20</span>
+        <span id="totalScore" class="u-bold text-2" params="use_parent_graphic_context expand_to_accommodate_children" grid_fit_type="subpixel" mouse_wheel_enabled="false" sharpness="80" thickness="-15">20</span>
+      </div>
+    </div>
+    <ui-region id="scoreTooltip" params="input_event_processor use_parent_graphic_context" hidden tool_tip_delay="0">
+      <canvas id="skillLevel" tags="bitmap" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+  <div id="playerImageContainer" params="use_parent_graphic_context">
+    <canvas id="playerImageBackground" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="gray_square"/>
+    <canvas id="playerImage" tags="bitmap" params="use_parent_graphic_context"/>
+  </div>
+</ui-itemlist-horizontal>
+
+<style>
+.text {
+  font-family: UbuntuThick;
+  color: #fd6859;
+}
+
+.text-2 {
+  color: #ffffff;
+}
+
+.itemlist-horizontal1 {
+  width: 289px;
+  height: 62px;
+}
+
+#playerScoreContainer {
+  width: 61px;
+  height: 62px;
+}
+
+#playerScoreBackground {
+  width: 61px;
+  height: 62px;
+}
+
+#playerScore_stroke {
+  left: 13px;
+  top: 17px;
+  width: 40px;
+  height: 24px;
+  min-width: 40px;
+  font-family: UbuntuThick;
+  font-size: 18px;
+  color: #fd6859;
+}
+
+#playerScore {
+  left: 13px;
+  top: 17px;
+  width: 34px;
+  height: 24px;
+  font-family: Ubuntu;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+#playerDataContainer {
+  left: 61px;
+  width: 162px;
+  height: 62px;
+}
+
+#playerDataBackground {
+  width: 162px;
+  height: 62px;
+}
+
+#playerName_stroke {
+  left: 47px;
+  top: 3px;
+  width: 68px;
+  height: 19px;
+  max-width: 150px;
+  font-family: UbuntuThick;
+  font-size: 14px;
+  color: #666666;
+}
+
+#playerName {
+  left: 47px;
+  top: 3px;
+  width: 68px;
+  height: 19px;
+  max-width: 150px;
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#playerStats {
+  left: 13px;
+  top: 29px;
+  width: 140px;
+  height: 20px;
+}
+
+.container1 {
+  width: 33px;
+  height: 17px;
+}
+
+#playerHitsLabel_stroke {
+  width: 33px;
+  height: 17px;
+  min-width: 33px;
+}
+
+#playerHitsLabel {
+  width: 33px;
+  height: 17px;
+  min-width: 33px;
+}
+
+.container2 {
+  left: 33px;
+  width: 54px;
+  height: 17px;
+}
+
+#playerHits_stroke {
+  width: 54px;
+  height: 17px;
+  min-width: 24px;
+}
+
+#playerHits {
+  width: 50px;
+  height: 17px;
+  min-width: 20px;
+}
+
+.container3 {
+  left: 57px;
+  width: 40px;
+  height: 17px;
+}
+
+#playerKillsLabel_stroke {
+  width: 40px;
+  height: 17px;
+  min-width: 40px;
+}
+
+#playerKillsLabel {
+  width: 40px;
+  height: 17px;
+  min-width: 40px;
+}
+
+.container4 {
+  left: 97px;
+  width: 50px;
+  height: 17px;
+}
+
+#playerKills_stroke {
+  width: 50px;
+  height: 17px;
+  min-width: 20px;
+}
+
+#playerKills {
+  width: 41px;
+  height: 17px;
+}
+
+#playerTotalStats {
+  left: 13px;
+  top: 24px;
+  width: 140px;
+  height: 35px;
+}
+
+.container5 {
+  top: 9px;
+  width: 50px;
+  height: 17px;
+}
+
+#totalScoreLabel {
+  width: 50px;
+  height: 17px;
+  min-width: 33px;
+}
+
+.container6 {
+  left: 100px;
+  top: 9px;
+  width: 54px;
+  height: 17px;
+}
+
+#totalScore_stroke {
+  width: 54px;
+  height: 17px;
+  min-width: 24px;
+  font-family: UbuntuThick;
+  color: #cc6666;
+}
+
+#totalScore {
+  width: 50px;
+  height: 17px;
+  min-width: 20px;
+}
+
+#scoreTooltip {
+  left: 7px;
+  top: 33px;
+  width: 150px;
+  height: 13px;
+}
+
+#skillLevel {
+  width: 150px;
+  height: 13px;
+}
+
+#playerImageContainer {
+  left: 223px;
+  width: 64px;
+  height: 62px;
+}
+
+#playerImageBackground {
+  width: 64px;
+  height: 62px;
+}
+
+#playerImage {
+  width: 64px;
+  height: 62px;
+}
+</style>

@@ -31,6 +31,7 @@ use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL, Placement, State, ToolbarIcon};
 use crate::modules::game_avatar::{moving, own_unit};
 use crate::modules::game_furni::actions;
+use crate::modules::game_snowwar::SnowWarEvent;
 use camera::{Camera, Following};
 use click::{ClickInput, ObjectHit, Operation, RoomAction, Surface};
 pub use planes::{PlaneCache, PlanePainter};
@@ -100,6 +101,10 @@ impl Room {
         if state.cinematic.controls_camera() {
             return;
         }
+        if let Some(middle) = view.fixed_camera() {
+            state.screen.pan = [-middle.x.round() as f32, -middle.y.round() as f32];
+            return;
+        }
         let own = own_unit(state).and_then(|index| state.units.get(index)).map(|unit| unit.motion.position());
         let scene = own.and_then(|target| view.camera_scene(target, state.screen.size()));
         let Some(scene) = scene else {
@@ -125,6 +130,15 @@ impl Room {
         if ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(ALWAYS_CENTER)) {
             self.camera.reset();
         }
+    }
+
+    fn reset_view(&mut self, ctx: &mut Ctx) {
+        self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
+        ctx.state.screen.pan = [0.0, 0.0];
+        self.manual = false;
+        self.camera = Camera::default();
+        self.dragging = Dragging::No;
+        self.planes = PlaneCache::default();
     }
 
     fn zoom_to(&mut self, ctx: &mut Ctx, level: i32) {
@@ -265,11 +279,7 @@ impl Room {
             }
             log::info!("entering room {} ({})", m.room_id, m.model);
             ctx.state.room = Some(RoomView::new(m.room_id, m.model));
-            self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
-            ctx.state.screen.pan = [0.0, 0.0];
-            self.manual = false;
-            self.camera = Camera::default();
-            self.dragging = Dragging::No;
+            self.reset_view(ctx);
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
             return Ok(());
         }
@@ -467,6 +477,11 @@ impl Module<Client> for Room {
                 self.tile_cursor = None;
             }
             Event::RoomSessionStarted { .. } => ctx.state.room = None,
+            Event::SnowWar(SnowWarEvent::StageLoad) => {
+                self.reset_view(ctx);
+                self.hover = None;
+                self.tile_cursor = None;
+            }
             Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.only_alt() => {
                 if let Some(target @ (Target::Furni(_) | Target::WallItem(_))) = picked_at(ctx.state, x, y)
                     && ctx.state.placing.is_none()

@@ -5,15 +5,51 @@ pub enum Posture {
     Walk,
     Sit,
     Lay,
+    Game(GameAction),
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum GameAction {
+    Run,
+    Throw,
+    Pick,
+    Fall,
+    Defeat,
+}
+
+impl GameAction {
+    pub fn is_fallen(self) -> bool {
+        matches!(self, Self::Fall | Self::Defeat)
+    }
+
+    pub(crate) fn parameter(self) -> &'static str {
+        if self == Self::Defeat { HOLD } else { "" }
+    }
+
+    fn state(self) -> &'static str {
+        match self {
+            Self::Run => "swrun",
+            Self::Throw => "swthrow",
+            Self::Pick => "swpick",
+            Self::Fall | Self::Defeat => "swdieback",
+        }
+    }
+}
+
+pub(crate) const HOLD: &str = "hold";
+
 impl Posture {
+    pub(crate) fn is_fallen(self) -> bool {
+        matches!(self, Self::Game(action) if action.is_fallen())
+    }
+
     pub fn state(self) -> &'static str {
         match self {
             Posture::Stand => "std",
             Posture::Walk => "mv",
             Posture::Sit => "sit",
             Posture::Lay => "lay",
+            Posture::Game(action) => action.state(),
         }
     }
 }

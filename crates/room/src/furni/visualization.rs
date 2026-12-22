@@ -101,6 +101,7 @@ pub struct FurniVisualization {
     lifted: Option<(usize, f64)>,
     shown_state: Option<i32>,
     start_updates: u8,
+    offsets_by_scale: bool,
     special: Special,
     composed: bool,
     altitude: f64,
@@ -173,6 +174,7 @@ impl FurniVisualization {
             lifted: None,
             shown_state: None,
             start_updates: 0,
+            offsets_by_scale: false,
             special: Special::None,
             composed: false,
             altitude: 0.0,
@@ -228,6 +230,15 @@ impl FurniVisualization {
 
     pub fn receive(&mut self, state: i32, values: StuffValues) {
         self.pending = Some((state, values));
+        self.object_revision += 1;
+    }
+
+    pub fn state(&self) -> i32 {
+        self.pending.as_ref().map_or(self.look.state, |(state, _)| *state)
+    }
+
+    pub fn place_offsets_by_scale(&mut self) {
+        self.offsets_by_scale = true;
         self.object_revision += 1;
     }
 
@@ -630,7 +641,7 @@ impl FurniVisualization {
         if let Behaviour::Branding { background } = behaviour {
             let [ox, oy, oz] = self.branding.offset();
             if background {
-                if let Some((dx, dy)) = self.branding.directional_offset(size_value, self.direction) {
+                if let Some((dx, dy)) = self.branding.directional_offset(if self.offsets_by_scale { scale } else { size_value }, self.direction) {
                     (x, y) = (dx, dy);
                 }
                 x += Branding::scaled(ox, scale);

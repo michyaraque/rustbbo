@@ -15,6 +15,7 @@ pub mod effect_box;
 pub mod external_image;
 mod field;
 pub mod friend_furni;
+mod halved;
 mod hex_color;
 pub mod high_score;
 pub mod label;
@@ -108,10 +109,44 @@ pub struct Furni {
     pub high_score: bool,
     pub video: bool,
     pub hole_size: Option<(i32, i32)>,
+    pub is_halved: bool,
     pub step_on: Option<(f64, f64)>,
     pub forum: bool,
     pub cuboid: Option<(f64, f64)>,
     pub bounce: Bounce,
+}
+
+impl Furni {
+    pub fn new(object: FloorObject, class: Box<str>, viewer: i32, received_ms: f64) -> Self {
+        let look = FurniState::new(object.direction, 0, color_index(&class));
+        let mut visual = FurniVisualization::new(look, object.id as u64);
+        visual.set_wrapping(Some(gift::wrapping(object.extra)));
+        visual.set_viewer(viewer);
+        visual.receive(object.data.state_number(), object.data.values.clone());
+        Self {
+            motion: MovingObject::at(object_location(&object)),
+            object,
+            class,
+            visual,
+            ready: false,
+            label_logic: LabelLogic::Other,
+            received_ms,
+            pushable: false,
+            high_score: false,
+            video: false,
+            hole_size: None,
+            is_halved: false,
+            step_on: None,
+            forum: false,
+            cuboid: None,
+            bounce: Bounce::default(),
+        }
+    }
+
+    pub fn set_state(&mut self, state: i32) {
+        self.object.data.state = state.to_string();
+        self.visual.receive(state, self.object.data.values.clone());
+    }
 }
 
 fn floor_hole(id: i32, object: &FloorObject, size: Option<(i32, i32)>) -> Option<FloorHole> {
@@ -177,6 +212,7 @@ pub struct FurniLayer {
     chest_icons: chest_icons::ChestIcons,
     mannequins: MannequinImages,
     screens: video::screens::Screens,
+    halved: halved::Halved,
     composed: composed::ComposedImages,
     step_on: step_on::StepOn,
     guild_badges: Vec<Box<str>>,
@@ -244,31 +280,7 @@ impl FurniLayer {
             f.received_ms = received_ms;
             return;
         }
-        let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
-        visual.set_wrapping(Some(gift::wrapping(object.extra)));
-        visual.set_viewer(viewer);
-        visual.receive(state, values);
-        let motion = MovingObject::at(object_location(&object));
-        floor.insert(
-            object.id,
-            Furni {
-                object,
-                class,
-                visual,
-                ready: false,
-                motion,
-                label_logic: LabelLogic::Other,
-                received_ms,
-                pushable: false,
-                high_score: false,
-                video: false,
-                hole_size: None,
-                step_on: None,
-                forum: false,
-                cuboid: None,
-                bounce: Bounce::default(),
-            },
-        );
+        floor.insert(object.id, Furni::new(object, class, viewer, received_ms));
     }
 
     fn remove(state: &mut crate::host::State, id: i32, capture: bool) {
@@ -660,11 +672,12 @@ impl Module<Client> for FurniLayer {
             if f.visual.outfit().is_some() {
                 f.visual.set_avatar_image(Some(mannequin_image::SIZE));
             }
+            let size = if f.is_halved { halved::SCALE } else { i32::from(scale) };
             let slot = f.visual.thumbnail_slot().filter(|_| f.forum);
             if let (Some(_), Some(slot)) = (image, slot) {
                 f.visual.set_thumbnail(Some((slot.width, slot.height)));
             }
-            f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
+            f.visual.update(content.kind, &content.loaded.library, size, now);
             let image = match (image, slot) {
                 (Some(badge), Some(slot)) => Some(self.composed.thumbnail(&mut state.compositions, badge, id, slot)),
                 _ => image,
@@ -686,6 +699,10 @@ impl Module<Client> for FurniLayer {
             let filter = state.chooser.over_object(Target::Furni(id), filter);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.set_light(state.cinematic.light(Target::Furni(id), [sx, sy]));
+            if f.is_halved {
+                self.halved.draw(&mut frame.painter, &mut state.compositions, id, sheet, at, depth, f.visual.layers());
+                continue;
+            }
             match faded {
                 Some(false) => continue,
                 Some(true) => {

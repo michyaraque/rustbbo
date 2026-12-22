@@ -250,7 +250,7 @@ impl<H: Host> Modules<H> {
     pub fn draw(&mut self, state: &mut H::State, out: &mut H::Output) {
         for &i in &self.drawers {
             let entry = &mut self.entries[i];
-            if let Some(m) = entry.instance.as_mut() {
+            if let Some(m) = entry.instance.as_mut().filter(|_| H::shows(state, &entry.manifest)) {
                 let start = Instant::now();
                 m.draw(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, out);
                 entry.spent += start.elapsed().as_secs_f32() * 1000.0;
@@ -280,7 +280,7 @@ impl<H: Host> Modules<H> {
             for event in &events {
                 for &i in &self.order {
                     let entry = &mut self.entries[i];
-                    if let Some(m) = entry.instance.as_mut() {
+                    if let Some(m) = entry.instance.as_mut().filter(|_| H::hears(state, &entry.manifest, event)) {
                         m.event(&mut Ctx { state, bus: &mut self.bus, module: entry.manifest.name }, event);
                     }
                 }

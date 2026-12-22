@@ -22,14 +22,14 @@ use assets::gamedata::Gamedata;
 
 const FRAME_MS: f64 = 82.0;
 const SHADOW_LARGE_NAME: &str = "h_std_sd_1_0_0";
-const SHADOW_SMALL_NAME: &str = "sh_std_sd_1_0_0";
+pub(super) const SHADOW_SMALL_NAME: &str = "sh_std_sd_1_0_0";
 const SHADOW_LARGE: (f32, f32, f32) = (-17.0, -7.0, 10.0);
-const SHADOW_SMALL: (f32, f32, f32) = (-8.0, -3.0, 6.0);
+pub(super) const SHADOW_SMALL: (f32, f32, f32) = (-8.0, -3.0, 6.0);
 pub const PLACEHOLDER_FIGURE: &str = "hd-99999-99999";
 const SNOWBOARDING_EFFECT: u32 = 97;
 const FREEZE_EFFECT: u32 = 218;
 const PART_DEPTH: f64 = 1e-7;
-const PLACEHOLDER_ALPHA: f64 = 150.0 / 255.0;
+pub(super) const PLACEHOLDER_ALPHA: f64 = 150.0 / 255.0;
 const GREY_WEIGHT: f32 = 0.33;
 const TO_FLOOR: f32 = 0.499;
 const GREEN_TO_ALPHA: ColorMatrix =
@@ -91,6 +91,7 @@ pub fn frame_counter(time_ms: f64) -> u32 {
 pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
     let spin = unit.habbicon.spin_offset(time_ms);
     let posture = match unit.posture.as_deref() {
+        _ if let Some(action) = unit.game.and_then(|game| game.action) => Posture::Game(action),
         Some("sit") => Posture::Sit,
         Some("lay") => Posture::Lay,
         Some(super::POSTURE_WALK) => Posture::Walk,
@@ -103,7 +104,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
         sign: unit.actions.sign(),
         carry: unit.carry.map(|c| Carry { item: c.item, using: c.in_use(time_ms) }),
         talk: unit.actions.talking,
-        sleep: unit.actions.eyes_closed(),
+        sleep: unit.game.is_none() && unit.actions.eyes_closed(),
         expression: unit.actions.expression(),
         effect: (unit.effect.id > 0).then(|| EffectPose { id: unit.effect.id, start: ((unit.effect.since_ms / FRAME_MS) as u32).saturating_sub(1) }),
         body: ((unit.body + spin).rem_euclid(360) / 45) as u8,
@@ -120,7 +121,10 @@ impl AvatarPainter<'_> {
         }
         let pose = pose(unit, time_ms);
         unit.look.refresh(composer, &mut self.painting, &unit.figure, &unit.info.sex, pose, self.scale);
-        self.paint_look(unit, pose.posture, at, depth)
+        match self.scale {
+            Scale::Large => self.paint_look(unit, pose.posture, at, depth),
+            Scale::Small => self.paint_small(unit, pose.posture, at, depth),
+        }
     }
 
     fn paint_look(&mut self, unit: &Unit, posture: Posture, at: [f32; 2], depth: f64) -> Option<SpriteBounds> {
@@ -198,12 +202,14 @@ impl AvatarPainter<'_> {
         }
     }
 
-    fn draw_effects(&mut self, unit: &Unit, at: [f32; 2], depth: f64) {
+    pub(super) fn draw_effects(&mut self, unit: &Unit, at: [f32; 2], depth: f64) {
         let base_y = (unit.base_y * self.scale.size() as f64 / 2.0) as i32;
         for s in &unit.look.effects {
             let y = s.y + if s.static_y { base_y } else { 0 };
             let blend = if s.additive { Blend::Add } else { Blend::Normal };
-            let quad = Quad::sprite(s.tex, at[0] + s.x as f32, at[1] + y as f32, s.mirrored)
+            let sprite = Quad::sprite(s.tex, at[0] + s.x as f32, at[1] + y as f32, s.mirrored);
+            let sprite = if s.is_halved { sprite.scaled(f32::from(s.tex.w / 2), f32::from(s.tex.h / 2)) } else { sprite };
+            let quad = sprite
                 .blend(blend)
                 .opacity(self.wired.alpha_multiplier as f32);
             self.painter.push(depth + s.depth, quad);

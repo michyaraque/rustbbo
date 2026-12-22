@@ -6,6 +6,14 @@ pub trait Host: 'static {
     type State;
     type Event;
     type Output;
+
+    fn shows(_: &Self::State, _: &Manifest) -> bool {
+        true
+    }
+
+    fn hears(_: &Self::State, _: &Manifest, _: &Self::Event) -> bool {
+        true
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

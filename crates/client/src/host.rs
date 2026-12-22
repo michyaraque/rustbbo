@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use assets::gamedata::Gamedata;
-use framework::Host;
+use framework::{Host, Manifest};
 use platform::socket::Endpoint;
 use proto::protocol::Protocol;
 use proto::session::Credentials;
@@ -30,6 +30,14 @@ impl Host for Client {
     type State = State;
     type Event = Event;
     type Output = Frame;
+
+    fn shows(state: &State, module: &Manifest) -> bool {
+        !state.snow_war.takes_screen() || crate::modules::game_snowwar::is_shown_in_game(module.name)
+    }
+
+    fn hears(state: &State, module: &Manifest, event: &Event) -> bool {
+        !state.snow_war.takes_screen() || !event.is_pointer() || crate::modules::game_snowwar::is_touched_in_game(module.name)
+    }
 }
 
 pub type Ctx<'a> = framework::Ctx<'a, Client>;
@@ -177,6 +185,23 @@ pub enum Event {
     EditRoomSettings { flat_id: i32, group_id: i32 },
     RequestEffects,
     SelectAvatarEffect(i32),
+}
+
+impl Event {
+    pub fn is_pointer(&self) -> bool {
+        matches!(
+            self,
+            Self::Press { .. }
+                | Self::Click { .. }
+                | Self::RightClick { .. }
+                | Self::DoubleClick { .. }
+                | Self::Release { .. }
+                | Self::Hover { .. }
+                | Self::Wheel { .. }
+                | Self::Drag { .. }
+                | Self::Zoom { .. }
+        )
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

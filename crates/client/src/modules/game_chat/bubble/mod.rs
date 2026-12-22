@@ -229,6 +229,10 @@ pub struct Layout {
 }
 
 impl Layout {
+    pub fn colored(self, color: u32) -> Self {
+        Self { color, ..self }
+    }
+
     pub fn selectable(&self) -> bool {
         !self.skin.anonymous
     }

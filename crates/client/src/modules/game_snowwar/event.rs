@@ -46,6 +46,7 @@ pub enum SnowWarEvent {
     ResultsClosed,
     ArenaLeft,
     Chat(Box<ArenaChat>),
+    ScoresOpened,
     ScoresChanged,
     TokenPurchaseRequested(GameTokenOffer),
 }

@@ -90,7 +90,9 @@ impl Painter {
 
     pub fn tagged_hit(&mut self, sort: f64, target: Target, quad: &Quad, tag: SpriteTag) {
         let mirrored = quad.repeat[0] < 0.0;
-        self.hits.push((sort, Hit { target, x: quad.origin[0], y: quad.origin[1], tex: quad.tex, mirrored, tag }));
+        let side = |drawn: f32, texels: u16| if drawn == 0.0 { f32::from(texels) } else { drawn.abs() };
+        let size = [side(quad.axis_x[0], quad.tex.w), side(quad.axis_y[1], quad.tex.h)];
+        self.hits.push((sort, Hit { target, x: quad.origin[0], y: quad.origin[1], size, tex: quad.tex, mirrored, tag }));
     }
 
     pub fn take_hits(&mut self, out: &mut Vec<Hit>) {

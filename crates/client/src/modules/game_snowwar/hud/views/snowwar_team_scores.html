@@ -1,0 +1,74 @@
+<div theme="classic" class="absolute container1" params="relative_horizontal_scale_move">
+  <canvas id="backgroundImage" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_timer_and_points"/>
+  <div class="container2" params="use_parent_graphic_context">
+    <span id="score_blue_stroke" class="weight-bold" tags="stroke" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" mouse_wheel_enabled="false">0</span>
+    <span id="score_blue" class="weight-bold text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" mouse_wheel_enabled="false">0</span>
+  </div>
+  <div class="container3" params="use_parent_graphic_context">
+    <span id="score_red_stroke" class="weight-bold" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" mouse_wheel_enabled="false">0</span>
+    <span id="score_red" class="weight-bold text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" mouse_wheel_enabled="false">0</span>
+  </div>
+</div>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.container1 {
+  width: 189px;
+  height: 147px;
+}
+
+#backgroundImage {
+  width: 188px;
+  height: 147px;
+}
+
+.container2 {
+  left: 29px;
+  top: 44px;
+  width: 56px;
+  height: 27px;
+  --color: #0000ff00;
+}
+
+#score_blue_stroke {
+  width: 56px;
+  height: 27px;
+  min-width: 30px;
+  font-family: UbuntuThick;
+  font-size: 20px;
+  color: #1077ac;
+}
+
+#score_blue {
+  width: 56px;
+  height: 26px;
+  min-width: 30px;
+}
+
+.container3 {
+  left: 104px;
+  top: 44px;
+  width: 56px;
+  height: 27px;
+  --color: #ff000000;
+}
+
+#score_red_stroke {
+  width: 56px;
+  height: 27px;
+  min-width: 30px;
+  font-family: UbuntuThick;
+  font-size: 20px;
+  color: #fd6859;
+}
+
+#score_red {
+  width: 56px;
+  height: 26px;
+}
+</style>

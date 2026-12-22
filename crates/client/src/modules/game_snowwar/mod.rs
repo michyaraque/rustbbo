@@ -1,14 +1,24 @@
+pub mod arena;
+mod bundle;
+pub mod chat_input;
 mod countdown;
 mod directory;
+pub mod ending;
 mod event;
+pub mod hud;
+pub mod leaderboard;
 mod lobby;
+pub mod main_window;
 mod packets;
+mod pictures;
 mod playing;
 mod results;
 mod scores;
 mod session;
+mod slots;
 #[cfg(test)]
 mod tests;
+pub mod tokens;
 
 pub use directory::{Directory, TokenPack};
 pub use event::{ArenaChat, ArenaChatKind, SnowWarEvent};
@@ -39,8 +49,22 @@ const ALERT_TITLE: &str = "SnowWar Alert";
 const PROMOTION: WelcomePrompt =
     WelcomePrompt { anchor: Anchor::Icon(ToolbarIcon::Games), text: "snowwar.promotion", side: Side::Left, target: Some(Target::Games) };
 
+const DOMAIN: &str = "game_snowwar";
+const ROOM_IN_GAME: [&str; 3] = ["game_room", "game_furni", "game_avatar"];
+const SHELL_IN_GAME: [&str; 6] = ["client_alert", "client_disconnect", "client_exit", "client_loading", "client_stats", "game_chat"];
+
 #[derive(Default)]
-pub struct SnowWarGame;
+pub struct SnowWarGame {
+    bundle: bundle::Loader,
+}
+
+pub fn is_touched_in_game(module: &str) -> bool {
+    module.starts_with(DOMAIN) || SHELL_IN_GAME.contains(&module)
+}
+
+pub fn is_shown_in_game(module: &str) -> bool {
+    is_touched_in_game(module) || ROOM_IN_GAME.contains(&module)
+}
 
 impl ModuleDef<Client> for SnowWarGame {
     const MANIFEST: Manifest =
@@ -107,6 +131,7 @@ impl Module<Client> for SnowWarGame {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         if !ctx.state.snow_war.is_idle() {
+            self.bundle.advance(ctx.state);
             ctx.state.snow_war.update(dt, ctx.bus);
         }
     }
@@ -120,7 +145,6 @@ impl Module<Client> for SnowWarGame {
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match event {
             Event::Toolbar(ToolbarIcon::Games) => ctx.state.snow_war.open_from_toolbar(ctx.bus),
-            Event::SnowWar(SnowWarEvent::StageLoad) => ctx.state.snow_war.stage_is_ready(ctx.bus),
             Event::Disconnected { .. } => ctx.state.snow_war = SnowWar::default(),
             _ => {}
         }

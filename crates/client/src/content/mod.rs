@@ -169,6 +169,7 @@ impl AvatarContent {
         let mut map = FigureMap::parse(&http.get_text(&map_url).await.map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
         let lib = Bundle::load(http, root, "avatar-render-lib").await?;
         figure.add_built_in(&lib.text(http, "HabboAvatarFigure").await?).map_err(|e| e.to_string())?;
+        figure.add_built_in(SNOW_SUITS).map_err(|e| e.to_string())?;
         let animations = Animations::parse(&lib.text(http, "HabboAvatarAnimation").await?).map_err(|e| e.to_string())?;
         let geometry = AvatarGeometry::parse(&lib.text(http, "HabboAvatarGeometry").await?).map_err(|e| e.to_string())?;
         let actions_url = gamedata.avatar_actions_url().ok_or("no avatar actions url")?;
@@ -368,6 +369,7 @@ pub struct UiContent {
     pub templates: Templates,
     pub skins: AHashMap<Box<str>, Skin>,
     bundles: Vec<Bundle>,
+    pub games: std::sync::OnceLock<Vec<Bundle>>,
     sprites: Sprites,
     image_library: String,
     questing_library: String,
@@ -692,6 +694,7 @@ impl UiContent {
             templates,
             skins,
             bundles,
+            games: std::sync::OnceLock::new(),
             sprites,
             image_library,
             questing_library,
@@ -803,7 +806,7 @@ impl UiContent {
         }
         match name.strip_prefix(IMAGE_LIBRARY_REF) {
             Some(path) => Some(library(&self.image_library, path)),
-            None => self.bundles.iter().find_map(|b| b.url(name)),
+            None => self.bundles.iter().chain(self.games.get().into_iter().flatten()).find_map(|b| b.url(name)),
         }
     }
 }
@@ -888,6 +891,7 @@ impl ClientContent {
     }
 }
 
+const SNOW_SUITS: &str = include_str!("snow_suits.xml");
 const PRODUCT_DATA: &str = "productdata";
 
 async fn load_products(http: &Http, gamedata: &Gamedata) -> Products {
@@ -909,6 +913,10 @@ pub async fn load_fonts(http: &Http, root: &str) -> Result<Vec<(FontFace, text::
         }
     }
     Ok(fonts)
+}
+
+pub async fn load_deferred_font(http: &Http, root: &str, face: FontFace) -> Result<text::Font, String> {
+    load_font(http, &Bundle::load(http, root, "window-manager-com").await?, face).await
 }
 
 async fn load_font(http: &Http, bundle: &Bundle, face: FontFace) -> Result<text::Font, String> {

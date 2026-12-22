@@ -1,0 +1,59 @@
+<div theme="classic" class="absolute skin-8 container1" params="relative_vertical_scale_move">
+  <canvas id="backgroundImage" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_me_bg"/>
+  <canvas id="energy_bar" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="ui_me_health_5"/>
+  <canvas id="backgroundFlashImage" tags="bitmap" params=""/>
+  <canvas id="user_image" params="use_parent_graphic_context"/>
+  <span id="personal_score_stroke" class="weight-bold" tags="stroke" params="" antialias_type="advanced" auto_size="center" border_color="0x1077ac" grid_fit_type="subpixel" mouse_wheel_enabled="false">99</span>
+  <span id="personal_score" class="weight-bold" params="" antialias_type="advanced" auto_size="center" grid_fit_type="subpixel" mouse_wheel_enabled="false">99</span>
+</div>
+
+<style>
+.container1 {
+  width: 171px;
+  height: 73px;
+}
+
+#backgroundImage {
+  width: 171px;
+  height: 73px;
+}
+
+#energy_bar {
+  left: 73px;
+  top: 14px;
+  width: 8px;
+  height: 46px;
+}
+
+#backgroundFlashImage {
+  left: 100px;
+  top: 8px;
+  width: 57px;
+  height: 57px;
+}
+
+#user_image {
+  width: 73px;
+  height: 73px;
+}
+
+#personal_score_stroke {
+  left: 101px;
+  top: 20px;
+  width: 55px;
+  height: 30px;
+  font-family: UbuntuThick;
+  font-size: 24px;
+  color: #1077ac;
+}
+
+#personal_score {
+  left: 101px;
+  top: 20px;
+  width: 55px;
+  height: 30px;
+  font-family: Ubuntu;
+  font-size: 24px;
+  color: #ffffff;
+}
+</style>

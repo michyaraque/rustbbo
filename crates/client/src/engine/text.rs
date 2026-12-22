@@ -13,6 +13,7 @@ pub enum FontFace {
     UbuntuBold,
     UbuntuItalic,
     UbuntuBoldItalic,
+    UbuntuThick,
 }
 
 impl FontFace {
@@ -27,6 +28,9 @@ impl FontFace {
 
     pub fn of(family: &str, bold: bool, italic: bool) -> FontFace {
         let family = family.to_ascii_lowercase();
+        if family.contains("thick") {
+            return FontFace::UbuntuThick;
+        }
         let bold = bold || family.contains("bold");
         match (family.contains("volter"), bold, italic) {
             (true, false, _) => FontFace::Volter,
@@ -43,6 +47,7 @@ impl FontFace {
             FontFace::Volter | FontFace::VolterBold => FontFace::VolterBold,
             FontFace::Ubuntu | FontFace::UbuntuBold => FontFace::UbuntuBold,
             FontFace::UbuntuItalic | FontFace::UbuntuBoldItalic => FontFace::UbuntuBoldItalic,
+            FontFace::UbuntuThick => FontFace::UbuntuThick,
         }
     }
 
@@ -54,6 +59,7 @@ impl FontFace {
             FontFace::UbuntuBold => "ubuntu_bold_air51",
             FontFace::UbuntuItalic => "ubuntu_italic_air51",
             FontFace::UbuntuBoldItalic => "ubuntu_bold_italic_air51",
+            FontFace::UbuntuThick => "ubuntuThick_bold_air51",
         }
     }
 

@@ -1,0 +1,204 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target">
+  <canvas id="background" tags="bitmap" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" bitmap_asset_name="leaderboard_bg"/>
+  <ui-region id="this_week_region" class="region" params="input_event_processor use_parent_graphic_context">
+    <canvas id="this_week_image" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="left_black"/>
+    <span id="this_week_text" class="weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.leaderboard.this_week}</span>
+  </ui-region>
+  <ui-region id="all_time_region" class="region" params="input_event_processor use_parent_graphic_context">
+    <canvas id="all_time_image" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="right_blue"/>
+    <span id="all_time_text" class="weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.leaderboard.all_time}</span>
+  </ui-region>
+  <div id="borderContainer" params="on_resize_align_middle use_parent_graphic_context">
+    <ui-border id="listBorder" class="overflow-visible" params="relative_horizontal_scale_center use_parent_graphic_context reflect_vertical_resize_to_parent"/>
+    <ui-region id="scrollUp" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context">
+      <canvas class="bitmap1" params="use_parent_graphic_context"/>
+    </ui-region>
+    <ui-region id="scrollDown" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <canvas class="bitmap2" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+  <a id="changeView" class="underline link" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.leaderboard.all}</a>
+  <ui-itemlist-vertical id="list" class="fill" params="relative_horizontal_scale_center on_resize_align_middle"/>
+  <ui-region id="previousWeek" params="input_event_processor use_parent_graphic_context">
+    <canvas class="bitmap3" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="scroll_left"/>
+  </ui-region>
+  <ui-region id="nextWeek" params="input_event_processor use_parent_graphic_context">
+    <canvas class="bitmap4" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="scroll_right"/>
+  </ui-region>
+  <span id="reset_text_stroke" class="weight-bold" params="use_parent_graphic_context" caption="Reset: " antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+  <span id="reset_text" class="weight-bold" params="use_parent_graphic_context" caption="Reset: " antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+  <a id="changeGroupView" class="underline link" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${people.groups.title}</a>
+  <a id="changeFriendsView" class="underline link" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.leaderboard.friends}</a>
+</ui-window>
+
+<style>
+.region {
+  background-color: #00000000;
+}
+
+.link {
+  font-family: Ubuntu;
+  font-size: 13px;
+}
+
+.frame1 {
+  left: 12px;
+  top: 9px;
+  width: 437px;
+  height: 511px;
+  --color: #418db0ff;
+}
+
+#background {
+  width: 431px;
+  height: 472px;
+}
+
+#this_week_region {
+  left: 107px;
+  width: 119px;
+  height: 28px;
+}
+
+#this_week_image {
+  width: 119px;
+  height: 28px;
+}
+
+#this_week_text {
+  top: 5px;
+  width: 119px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+
+#all_time_region {
+  left: 226px;
+  width: 119px;
+  height: 28px;
+}
+
+#all_time_image {
+  width: 119px;
+  height: 28px;
+}
+
+#all_time_text {
+  top: 5px;
+  width: 119px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#borderContainer {
+  left: 40px;
+  top: 30px;
+  width: 350px;
+  height: 389px;
+}
+
+#listBorder {
+  top: 28px;
+  width: 350px;
+  height: 336px;
+  opacity: 0.5;
+}
+
+#scrollUp {
+  left: 146px;
+  top: 1px;
+  width: 58px;
+  height: 28px;
+}
+
+.bitmap1 {
+  width: 58px;
+  height: 28px;
+}
+
+#scrollDown {
+  left: 146px;
+  top: 361px;
+  width: 58px;
+  height: 28px;
+}
+
+.bitmap2 {
+  width: 58px;
+  height: 28px;
+}
+
+#changeView {
+  top: 445px;
+  width: 150px;
+  height: 18px;
+}
+
+#list {
+  left: 37px;
+  top: 58px;
+  width: 356px;
+  height: 336px;
+}
+
+#previousWeek {
+  left: 17px;
+  top: 199px;
+  width: 14px;
+  height: 18px;
+}
+
+.bitmap3 {
+  width: 14px;
+  height: 18px;
+}
+
+#nextWeek {
+  left: 400px;
+  top: 199px;
+  width: 14px;
+  height: 18px;
+}
+
+.bitmap4 {
+  width: 14px;
+  height: 18px;
+}
+
+#reset_text_stroke {
+  left: 251px;
+  top: 397px;
+  width: 49px;
+  height: 19px;
+  font-family: UbuntuThick;
+  font-size: 14px;
+  color: #1077ac;
+}
+
+#reset_text {
+  left: 251px;
+  top: 397px;
+  width: 49px;
+  height: 19px;
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+#changeGroupView {
+  left: 280px;
+  top: 445px;
+  width: 150px;
+  height: 18px;
+}
+
+#changeFriendsView {
+  left: 135px;
+  top: 445px;
+  width: 150px;
+  height: 18px;
+}
+</style>

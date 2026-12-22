@@ -20,7 +20,7 @@ impl ModuleDef<Client> for ChatTyping {
 
 impl ChatTyping {
     fn send(ctx: &mut Ctx, status: Option<Status>) {
-        if ctx.state.room.is_none() || ctx.state.chat_block.blocked() {
+        if ctx.state.room.is_none() || ctx.state.snow_war.is_in_arena() || ctx.state.chat_block.blocked() {
             return;
         }
         match status {

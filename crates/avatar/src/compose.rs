@@ -13,7 +13,8 @@ use crate::kind;
 use crate::kind::PartKind;
 use crate::memory::Memories;
 use crate::param::Param;
-pub use crate::pose::{Carry, EffectPose, Expression, Gesture, Pose, Posture};
+use crate::pose::HOLD;
+pub use crate::pose::{Carry, EffectPose, Expression, GameAction, Gesture, Pose, Posture};
 
 pub const SCALE: i32 = 64;
 const PICTURE_LEFT: i32 = 33;
@@ -66,6 +67,7 @@ pub struct EffectSprite {
     pub static_y: bool,
     pub depth: f64,
     pub additive: bool,
+    pub is_halved: bool,
 }
 
 const STANDING_DEPTH: f64 = -0.01;
@@ -105,6 +107,8 @@ pub struct Composed {
     pub lift: i32,
     pub period: usize,
 }
+
+const FALLEN_SHIFT: (i32, i32) = (20, 32);
 
 pub struct Inputs<'a> {
     pub data: &'a FigureData,
@@ -176,6 +180,7 @@ struct Target {
 
 #[derive(Default)]
 pub struct Composer {
+    is_halved: bool,
     name: String,
     key: String,
     actions: Vec<Active>,
@@ -269,6 +274,19 @@ impl Composer {
         self.compose_request(inputs, source, Request { figure, pose, scale, set: AvatarSet::Full }, out);
     }
 
+    pub fn compose_halved_into(
+        &mut self,
+        inputs: &Inputs,
+        source: &impl AssetSource,
+        figure: &[FigureEntry],
+        pose: Pose,
+        out: &mut Composed,
+    ) {
+        self.is_halved = true;
+        self.compose_into(inputs, source, figure, pose, Scale::Large, out);
+        self.is_halved = false;
+    }
+
     pub(crate) fn compose_request(&mut self, inputs: &Inputs, source: &impl AssetSource, request: Request, out: &mut Composed) {
         self.compose_parts(inputs, source, request, &mut out.parts);
         out.sprites.clear();
@@ -318,7 +336,8 @@ impl Composer {
     fn request_actions(&mut self, inputs: &Inputs, pose: Pose) {
         self.actions.clear();
         let since = pose.since;
-        self.push_action(inputs, pose.posture.state(), Param::default(), since);
+        let parameter = if let Posture::Game(action) = pose.posture { action.parameter() } else { "" };
+        self.push_action(inputs, pose.posture.state(), Param::new(parameter), since);
         if let Some(g) = pose.gesture {
             self.push_action(inputs, g.state(), Param::default(), since);
         }
@@ -484,7 +503,11 @@ impl Composer {
         self.geometry = geometry;
         let lay = &*main_def.state == "lay";
         let requested_body = if pose.posture == Posture::Lay { if pose.body % 8 == 0 { 4 } else { 2 } } else { pose.body % 8 };
-        let requested_head = if pose.posture == Posture::Lay { requested_body } else { pose.head % 8 };
+        let requested_head = match pose.posture {
+            Posture::Lay => requested_body,
+            posture if posture.is_fallen() => (pose.head + pose.head % 2) % 8,
+            _ => pose.head % 8,
+        };
         let offset = turning.map_or(0, |(found, active)| {
             inputs.effects.at(found).direction_offset(pose.counter as i64 - active.start as i64, active.overriding.as_str())
         });
@@ -507,7 +530,8 @@ impl Composer {
         let size = scale.size();
         self.lift = if matches!(pose.posture, Posture::Sit | Posture::Lay) { size / 2 } else { 0 };
         let room_x = (-size + 2 * tx - (canvas.width - size)) / 2;
-        let room_y = -canvas.height + size / 4 + ty + self.lift;
+        let fallen = if pose.posture.is_fallen() { size * FALLEN_SHIFT.0 / FALLEN_SHIFT.1 } else { 0 };
+        let room_y = -canvas.height + size / 4 + ty + self.lift + fallen;
         self.canvas = CanvasRect { x: room_x, y: room_y, width: canvas.width, height: canvas.height };
         self.collect_figure_libs(inputs, figure, pose);
         let target = Target { scale, canvas, origin: (room_x, room_y) };
@@ -517,7 +541,8 @@ impl Composer {
             let dir = if part == BodyPart::Head { head_dir } else { body_dir };
             self.body_part(inputs, source, figure, (part, dir), target, pose.counter, default, out);
         }
-        self.place_sprites(inputs, source, pose.counter, body_dir, (scale, resting));
+        let sprite_scale = if self.is_halved { Scale::Small } else { scale };
+        self.place_sprites(inputs, source, pose.counter, body_dir, (sprite_scale, resting));
     }
 
     fn collect_figure_libs(&mut self, inputs: &Inputs, figure: &[FigureEntry], pose: Pose) {
@@ -576,6 +601,9 @@ impl Composer {
         let scale = target.scale;
         let def = inputs.actions.def(body_action.action);
         let mut frame = if def.start_from_zero { counter as i64 - body_action.start as i64 } else { counter as i64 };
+        if body_action.param.as_str() == HOLD {
+            frame = frame.min(inputs.animations.frame_count(&def.id) as i64 - 1).max(0);
+        }
         let mut dir = base_dir;
         let mut apd_action = body_action;
         let mut parts_action = body_action;
@@ -604,7 +632,11 @@ impl Composer {
         }
         let parts_def = inputs.actions.def(parts_action.action);
         let (fx, fy) = inputs.animations.offset(&parts_def.id, dir, frame.max(0) as u32, part);
-        let offset = ((shift.0 + fx * halving) / halving, (shift.1 + fy * halving) / halving);
+        let offset = if self.is_halved {
+            (shift.0 + 2 * fx, shift.1 + 2 * fy)
+        } else {
+            ((shift.0 + fx * halving) / halving, (shift.1 + fy * halving) / halving)
+        };
         self.collect_parts(inputs, figure, part, dir, parts_action, layer_items);
         let flipped = is_flipped(dir);
         let mut apd: &str = &inputs.actions.def(apd_action.action).apd;
@@ -635,14 +667,14 @@ impl Composer {
             };
             let w = found.w as i32;
             let ox = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 };
-            let ox = if exception { ox + scale.exception_shift() } else { ox };
+            let ox = if exception { ox + if self.is_halved { 2 * Scale::Small.exception_shift() } else { scale.exception_shift() } } else { ox };
             let laid = apd == "lay";
             self.drawn.push(Drawn { library, laid, frame: found, reg: (ox, found.reg_y as i32), exception, tint: c.tint, alpha: c.alpha });
         }
         if self.drawn.is_empty() {
             return;
         }
-        let shift_x = if flipped && apd != "lay" { scale.flip_shift() } else { 0 };
+        let shift_x = if flipped && apd != "lay" { if self.is_halved { 2 * Scale::Small.flip_shift() } else { scale.flip_shift() } } else { 0 };
         let reg_x = |d: &Drawn| if d.exception { -d.reg.0 + d.frame.w as i32 } else { d.reg.0 };
         let left = self.drawn.iter().map(|d| -reg_x(d)).min().unwrap_or(0);
         let right = self.drawn.iter().map(|d| -reg_x(d) + d.frame.w as i32).max().unwrap_or(0);
@@ -841,23 +873,28 @@ impl Composer {
                 }
                 let frame = layer.map_or(0, |l| l.frame);
                 self.name.clear();
-                let _ = write!(self.name, "{}_{}_{}_{}", scale.prefix(), sprite.member, sdir, frame);
-                let Some((library, found)) =
-                    libraries.iter().find_map(|&lib| source.frame(inputs.map.name(lib), &self.name).map(|f| (lib, f)))
-                else {
-                    continue;
+                let name = &mut self.name;
+                let mut find = |scale: Scale| {
+                    name.clear();
+                    let _ = write!(name, "{}_{}_{}_{}", scale.prefix(), sprite.member, sdir, frame);
+                    libraries.iter().find_map(|&lib| source.frame(inputs.map.name(lib), name).map(|f| (lib, f)))
                 };
+                let own = find(scale);
+                let is_halved = own.is_none() && scale == Scale::Small;
+                let Some((library, found)) = own.or_else(|| if is_halved { find(Scale::Large) } else { None }) else { continue };
+                let divisor = if is_halved { 2 } else { 1 };
                 let w = found.w as i32;
-                let rx = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 };
+                let rx = if found.flip_h { w - found.reg_x as i32 } else { found.reg_x as i32 } / divisor;
                 self.sprites.push(EffectSprite {
                     library,
                     frame: found,
                     x: scaled(-rx - size / 2, dx),
-                    y: scaled(-(found.reg_y as i32) + if sprite.static_y { 0 } else { self.lift }, dy),
+                    y: scaled(-(found.reg_y as i32) / divisor + if sprite.static_y { 0 } else { self.lift }, dy),
                     mirrored: found.flip_h,
                     static_y: sprite.static_y,
                     depth: resting - SPRITE_DEPTH * layers as f64 * f64::from(oz),
                     additive: sprite.ink == 33,
+                    is_halved,
                 });
             }
         }

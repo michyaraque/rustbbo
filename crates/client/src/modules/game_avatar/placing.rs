@@ -69,6 +69,7 @@ fn build(placing: &PlacingUnit) -> Unit {
         effect: UnitEffect::default(),
         look: Default::default(),
         base_y: 0.0,
+        game: None,
         habbicon: Default::default(),
         info,
     }

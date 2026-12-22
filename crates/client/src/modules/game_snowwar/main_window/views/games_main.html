@@ -1,0 +1,512 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${games.main.title}">
+  <canvas id="quick_play_background" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="quick_play_background"/>
+  <div id="quick_play_container" params="use_parent_graphic_context relative_horizontal_scale_strech">
+    <div id="teaser_container" params="use_parent_graphic_context">
+      <ui-container-button id="team_mode" class="skin-3 container-button" params="input_event_processor use_parent_graphic_context">
+        <span class="weight-bold text text1" params="use_parent_graphic_context" auto_size="center">${snowwar.team.mode}</span>
+      </ui-container-button>
+      <ui-container-button id="deathmatch_mode" class="skin-3 container-button-2" params="input_event_processor use_parent_graphic_context">
+        <span class="weight-bold text text2" params="use_parent_graphic_context" auto_size="center">${snowwar.deathmatch.mode}</span>
+      </ui-container-button>
+      <ui-container-button id="cooperative_mode" class="skin-3 container-button-2" params="input_event_processor use_parent_graphic_context">
+        <span class="weight-bold text3" params="use_parent_graphic_context" auto_size="center">${snowwar.pve.mode}</span>
+      </ui-container-button>
+      <span id="mode_description" class="wrap text-2" params="use_parent_graphic_context" auto_size="center">${snowwar.team.description}</span>
+      <canvas id="quick_play_teaser" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="quick_play_teaser"/>
+      <div id="header_text_container" params="use_parent_graphic_context 0x4000" hidden>
+        <span id="header_stroke" class="weight-bold text-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.descriptionHeader}</span>
+        <span name="header" class="weight-bold text-4 text4" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.descriptionHeader}</span>
+        <span name="header" class="wrap text-2 text5" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.descriptionBody}</span>
+      </div>
+      <a id="instructions_link" class="weight-bold underline link" params="relative_horizontal_scale_center input_event_processor" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.instructions.link}</a>
+      <a id="leaderboard_link" class="weight-bold underline link" params="relative_horizontal_scale_center input_event_processor" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.leaderboards.link}</a>
+    </div>
+    <div id="instructions_container" params="use_parent_graphic_context" hidden>
+      <canvas id="instructions_image" tags="bitmap" params="relative_horizontal_scale_center use_parent_graphic_context" bitmap_asset_name=""/>
+      <a id="instructions_back" class="underline text-2" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.instructions.back}</a>
+      <ui-region id="instructions_prev" params="input_event_processor use_parent_graphic_context">
+        <canvas class="bitmap1" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="scroll_left"/>
+      </ui-region>
+      <ui-region id="instructions_next" params="input_event_processor use_parent_graphic_context">
+        <canvas class="bitmap2" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="scroll_right"/>
+      </ui-region>
+      <span id="instruction_text" class="weight-bold wrap" params="relative_horizontal_scale_center use_parent_graphic_context" antialias_type="advanced" auto_size="center" kerning="false" leading="0" max_lines="2" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">lorem ipsum</span>
+      <ui-itemlist-horizontal id="page_list" params="relative_horizontal_scale_center use_parent_graphic_context">
+        <ui-region id="page_0" params="input_event_processor use_parent_graphic_context">
+          <canvas class="bitmap3" params="use_parent_graphic_context"/>
+        </ui-region>
+        <ui-region id="page_1" params="input_event_processor use_parent_graphic_context">
+          <canvas class="bitmap4" params="use_parent_graphic_context"/>
+        </ui-region>
+        <ui-region id="page_2" params="input_event_processor use_parent_graphic_context">
+          <canvas class="bitmap5" params="use_parent_graphic_context"/>
+        </ui-region>
+        <ui-region id="page_3" params="input_event_processor use_parent_graphic_context">
+          <canvas class="bitmap6" params="use_parent_graphic_context"/>
+        </ui-region>
+        <ui-region id="page_4" params="input_event_processor use_parent_graphic_context">
+          <canvas class="bitmap7" params="use_parent_graphic_context"/>
+        </ui-region>
+      </ui-itemlist-horizontal>
+    </div>
+    <div id="footer_container" params="use_parent_graphic_context">
+      <ui-region id="games_left_region" params="input_event_processor use_parent_graphic_context">
+        <ui-itemlist-horizontal class="itemlist-horizontal1" params="use_parent_graphic_context" resize_on_item_update="true" scale_to_fit_items="true" spacing="5">
+          <span class="text-5 text6" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.games_left}</span>
+          <div class="container1" params="use_parent_graphic_context">
+            <span id="games_left_stroke" class="weight-bold text-3" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">0</span>
+            <span id="games_left" class="weight-bold text-4" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">0</span>
+          </div>
+        </ui-itemlist-horizontal>
+        <span name="games.lobby.get.games" class="text-5 text7" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.buy_more_games}</span>
+        <ui-itemlist-horizontal class="itemlist-horizontal2" params="use_parent_graphic_context" spacing="8">
+          <canvas id="btn_more_games_10" class="skin-3" tags="bitmap" params="input_event_processor use_parent_graphic_context" bitmap_asset_name="btn_more_games_10"/>
+          <canvas id="btn_more_games_100" class="skin-3" tags="bitmap" params="input_event_processor use_parent_graphic_context" bitmap_asset_name="btn_more_games_100"/>
+          <canvas id="btn_more_games_300" class="skin-3" tags="bitmap" params="input_event_processor use_parent_graphic_context" bitmap_asset_name="btn_more_games_300"/>
+        </ui-itemlist-horizontal>
+      </ui-region>
+      <ui-region id="games_vip_region" params="input_event_processor use_parent_graphic_context">
+        <canvas id="hc_icon" class="skin-3" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="hc_icon"/>
+        <span name="games.lobby.get.vip" class="underline wrap text-5 text8" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" multiline="true" sharpness="0" spacing="0" thickness="0">${snowwar.get_more_games}</span>
+      </ui-region>
+      <ui-container-button name="play.button" class="skin-3 container-button container-button1" params="input_event_processor use_parent_graphic_context on_resize_align_right">
+        <span id="play_text" class="weight-bold text-4" params="relative_horizontal_scale_center use_parent_graphic_context reflect_horizontal_resize_to_parent" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${snowwar.play}</span>
+      </ui-container-button>
+    </div>
+  </div>
+  <div id="snowwar_lobby_cont" params="use_parent_graphic_context relative_horizontal_scale_strech" hidden>
+    <span id="wait_text_stroke" class="weight-bold" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Waiting for players...</span>
+    <span id="wait_text" class="weight-bold" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">Waiting for players...</span>
+    <ui-itemgrid-vertical id="players_grid" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="3"/>
+    <ui-region id="cancel_link_region" params="input_event_processor use_parent_graphic_context">
+      <span id="cancel_link" class="underline" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0">${generic.cancel}</span>
+    </ui-region>
+  </div>
+</ui-window>
+
+<style>
+.container-button {
+  --color: #55cc0000;
+}
+
+.text {
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.container-button-2 {
+  --color: #1077ac00;
+}
+
+.text-2 {
+  font-family: Ubuntu;
+  font-size: 13px;
+  color: #1077ac;
+}
+
+.text-3 {
+  font-family: UbuntuThick;
+  font-size: 20px;
+  color: #1077ac;
+}
+
+.text-4 {
+  font-family: Ubuntu;
+  font-size: 20px;
+  color: #ffffff;
+}
+
+.link {
+  font-family: Ubuntu;
+  font-size: 14px;
+  color: #1077ac;
+}
+
+.text-5 {
+  font-family: Ubuntu;
+  font-size: 14px;
+}
+
+.frame1 {
+  left: 12px;
+  top: 3px;
+  width: 413px;
+  height: 530px;
+  --color: #418db0ff;
+}
+
+#quick_play_background {
+  width: 407px;
+  height: 355px;
+}
+
+#quick_play_container {
+  width: 407px;
+  height: 485px;
+}
+
+#teaser_container {
+  width: 407px;
+  height: 436px;
+}
+
+#team_mode {
+  left: 18px;
+  top: 107px;
+  width: 118px;
+  height: 34px;
+}
+
+.text1 {
+  left: 5px;
+  top: 8px;
+  width: 108px;
+  height: 20px;
+}
+
+#deathmatch_mode {
+  left: 144px;
+  top: 107px;
+  width: 118px;
+  height: 34px;
+}
+
+.text2 {
+  left: 5px;
+  top: 8px;
+  width: 108px;
+  height: 20px;
+}
+
+#cooperative_mode {
+  left: 270px;
+  top: 107px;
+  width: 118px;
+  height: 34px;
+}
+
+.text3 {
+  left: 5px;
+  top: 8px;
+  width: 108px;
+  height: 20px;
+  font-family: Ubuntu;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+#mode_description {
+  left: 70px;
+  top: 150px;
+  width: 267px;
+  height: 50px;
+}
+
+#quick_play_teaser {
+  top: 160px;
+  width: 407px;
+  height: 130px;
+}
+
+#header_text_container {
+  left: 70px;
+  top: 107px;
+  width: 279px;
+  height: 165px;
+}
+
+#header_stroke {
+  width: 279px;
+  height: 26px;
+}
+
+.text4 {
+  width: 279px;
+  height: 26px;
+}
+
+.text5 {
+  left: 18px;
+  top: 30px;
+  width: 243px;
+  height: 18px;
+}
+
+#instructions_link {
+  top: 280px;
+  width: 407px;
+  height: 19px;
+}
+
+#leaderboard_link {
+  top: 315px;
+  width: 407px;
+  height: 19px;
+}
+
+#instructions_container {
+  width: 407px;
+  height: 436px;
+}
+
+#instructions_image {
+  left: 78px;
+  top: 80px;
+  width: 250px;
+  height: 166px;
+}
+
+#instructions_back {
+  left: 18px;
+  top: 324px;
+  width: 160px;
+  height: 18px;
+}
+
+#instructions_prev {
+  left: 10px;
+  top: 140px;
+  width: 50px;
+  height: 50px;
+}
+
+.bitmap1 {
+  width: 50px;
+  height: 50px;
+}
+
+#instructions_next {
+  left: 345px;
+  top: 140px;
+  width: 50px;
+  height: 50px;
+}
+
+.bitmap2 {
+  width: 50px;
+  height: 50px;
+}
+
+#instruction_text {
+  left: 63px;
+  top: 269px;
+  width: 280px;
+  height: 21px;
+  font-family: Ubuntu;
+  font-size: 16px;
+  color: #1077ac;
+}
+
+#page_list {
+  left: 141px;
+  top: 239px;
+  width: 125px;
+  height: 25px;
+}
+
+#page_0 {
+  width: 25px;
+  height: 25px;
+}
+
+.bitmap3 {
+  width: 25px;
+  height: 25px;
+}
+
+#page_1 {
+  left: 25px;
+  width: 25px;
+  height: 25px;
+}
+
+.bitmap4 {
+  width: 25px;
+  height: 25px;
+}
+
+#page_2 {
+  left: 50px;
+  width: 25px;
+  height: 25px;
+}
+
+.bitmap5 {
+  width: 25px;
+  height: 25px;
+}
+
+#page_3 {
+  left: 75px;
+  width: 25px;
+  height: 25px;
+}
+
+.bitmap6 {
+  width: 25px;
+  height: 25px;
+}
+
+#page_4 {
+  left: 100px;
+  width: 25px;
+  height: 25px;
+}
+
+.bitmap7 {
+  width: 25px;
+  height: 25px;
+}
+
+#footer_container {
+  top: 364px;
+  width: 407px;
+  height: 124px;
+}
+
+#games_left_region {
+  left: 11px;
+  width: 229px;
+  height: 121px;
+}
+
+.itemlist-horizontal1 {
+  width: 200px;
+  height: 28px;
+  background-color: #b9e2ecff;
+}
+
+.text6 {
+  top: 3px;
+  width: 135px;
+  height: 19px;
+}
+
+.container1 {
+  left: 140px;
+  width: 60px;
+  height: 30px;
+}
+
+#games_left_stroke {
+  width: 15px;
+  height: 26px;
+}
+
+#games_left {
+  width: 15px;
+  height: 26px;
+}
+
+.text7 {
+  top: 31px;
+  width: 175px;
+  height: 19px;
+}
+
+.itemlist-horizontal2 {
+  top: 52px;
+  width: 220px;
+  height: 70px;
+}
+
+#btn_more_games_10 {
+  width: 52px;
+  height: 62px;
+}
+
+#btn_more_games_100 {
+  left: 60px;
+  width: 52px;
+  height: 62px;
+}
+
+#btn_more_games_300 {
+  left: 120px;
+  width: 52px;
+  height: 62px;
+}
+
+#games_vip_region {
+  left: 202px;
+  top: -2px;
+  width: 187px;
+  height: 44px;
+  max-width: 200px;
+}
+
+#hc_icon {
+  top: 6px;
+  width: 24px;
+  height: 24px;
+}
+
+.text8 {
+  left: 31px;
+  top: 2px;
+  width: 158px;
+  height: 35px;
+  max-width: 200px;
+}
+
+.container-button1 {
+  left: 204px;
+  top: 64px;
+  width: 190px;
+  height: 50px;
+}
+
+#play_text {
+  left: 28px;
+  top: 10px;
+  width: 135px;
+  height: 26px;
+}
+
+#snowwar_lobby_cont {
+  width: 407px;
+  height: 436px;
+}
+
+#wait_text_stroke {
+  left: 40px;
+  top: 118px;
+  width: 335px;
+  height: 24px;
+  font-family: UbuntuThick;
+  font-size: 18px;
+  color: #1077ac;
+}
+
+#wait_text {
+  left: 40px;
+  top: 118px;
+  width: 335px;
+  height: 24px;
+  font-family: Ubuntu;
+  font-size: 18px;
+  color: #ffffff;
+}
+
+#players_grid {
+  left: 40px;
+  top: 178px;
+  width: 335px;
+  height: 130px;
+}
+
+#cancel_link_region {
+  left: 178px;
+  top: 385px;
+  width: 63px;
+  height: 23px;
+}
+
+#cancel_link {
+  width: 83px;
+  height: 17px;
+  font-family: Ubuntu;
+  font-size: 12px;
+}
+</style>

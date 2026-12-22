@@ -119,6 +119,16 @@ fn the_lobby_keeps_its_players_and_counts_down() {
 }
 
 #[test]
+fn a_match_keeps_the_room_and_hides_the_windows_of_the_hotel() {
+    let mut engine = engine();
+    assert!(!engine.state.snow_war.takes_screen());
+    start(&mut engine);
+    assert!(engine.state.snow_war.takes_screen() && engine.state.snow_war.shows_chat_input());
+    assert!(super::is_shown_in_game("game_room") && !super::is_touched_in_game("game_room"));
+    assert!(super::is_touched_in_game("game_snowwar_hud") && !super::is_shown_in_game("client_toolbar"));
+}
+
+#[test]
 fn a_match_goes_from_loading_to_running() {
     let mut engine = engine();
     start(&mut engine);
@@ -126,6 +136,8 @@ fn a_match_goes_from_loading_to_running() {
     assert_eq!(session.phase, Phase::StageStarting);
     assert!(session.is_in_arena() && session.loading.is_none() && session.main_window.is_none());
     assert_eq!(session.playing.as_ref().unwrap().game.own_id(), Some(10));
+    let (session, bus) = (&mut engine.state.snow_war, &mut engine.modules.bus);
+    session.stage_is_ready(bus);
     assert_eq!(sent(&mut engine), ["Game2LoadStageReady"]);
     let (session, bus) = (&mut engine.state.snow_war, &mut engine.modules.bus);
     session.click_human(12, Modifiers::default(), bus);

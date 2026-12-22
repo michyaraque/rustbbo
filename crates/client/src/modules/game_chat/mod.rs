@@ -12,7 +12,7 @@ pub mod typing;
 use std::collections::VecDeque;
 
 use avatar::compose::Composer;
-use avatar::figure::FigureEntry;
+use avatar::figure::{FigureEntry, parse_figure};
 use glam::DVec3;
 use proto::messages::{ChatMode, ScrollSpeed, UnitKind};
 
@@ -25,6 +25,7 @@ use proto::wire::Reader;
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
+use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
 use crate::modules::game_chat::translate::engine::{Request, Ticket};
 use self::translated::Translated;
 
@@ -37,6 +38,11 @@ const INCOMING_WAIT_MS: f64 = 400.0;
 const OUTGOING_WAIT_MS: f64 = 3000.0;
 const SENT_MEMORY: usize = 8;
 const COMMAND_PREFIX: char = ':';
+
+const PLAYER_INDEX: i32 = -1;
+const BLUE_TEAM: i32 = 1;
+const RED_TEAM_STYLE: i32 = 120;
+const BLUE_TEAM_STYLE: i32 = 121;
 
 #[derive(Debug, Clone)]
 pub struct Line {
@@ -55,6 +61,14 @@ struct Incoming {
     timestamp: f64,
     location: Option<DVec3>,
     deadline: Option<f64>,
+    speaker: Option<Speaker>,
+}
+
+struct Speaker {
+    name: String,
+    figure: Vec<FigureEntry>,
+    offset_x: f64,
+    color: u32,
 }
 
 struct Pending {
@@ -78,6 +92,7 @@ struct Shown {
     figure: Option<Vec<FigureEntry>>,
     face: Face,
     location: Option<DVec3>,
+    offset_x: Option<f64>,
 }
 
 #[derive(Default)]
@@ -119,6 +134,10 @@ fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -
         Some((sx, _, _)) => screen.center()[0] as f64 + sx * screen.room_scale as f64,
         None => half,
     }
+}
+
+fn player_x(screen: &Screen, offset_x: f64) -> f64 {
+    screen.width as f64 / 2.0 + offset_x
 }
 
 fn is_employee(ctx: &Ctx) -> bool {
@@ -197,6 +216,26 @@ impl Chat {
         let text = strip_entities(text);
         ctx.send("Chat", |w| {
             w.str(&text).int(NORMAL_STYLE).int(tracking);
+        });
+    }
+
+    fn hear_player(&mut self, chat: &ArenaChat, now: f64) {
+        self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
+        self.last_chat_ms = now;
+        self.incoming.push_back(Incoming {
+            index: PLAYER_INDEX,
+            text: Translated::new(chat.message.clone()),
+            kind: "chat",
+            style: if chat.team == BLUE_TEAM { BLUE_TEAM_STYLE } else { RED_TEAM_STYLE },
+            timestamp: now + f64::from(self.same_time),
+            location: None,
+            deadline: None,
+            speaker: Some(Speaker {
+                name: chat.name.clone(),
+                figure: parse_figure(&chat.figure),
+                offset_x: f64::from(chat.offset_x),
+                color: chat.color,
+            }),
         });
     }
 
@@ -322,6 +361,7 @@ impl Module<Client> for Chat {
             timestamp: now + self.same_time as f64,
             location,
             deadline,
+            speaker: None,
         });
         self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
     }
@@ -342,7 +382,7 @@ impl Module<Client> for Chat {
         }
         let pan_x = state.screen.camera[0] as f64;
         for slot in self.stage.slots_mut() {
-            if let Some(shown) = &slot.payload {
+            if let Some(shown) = slot.payload.as_ref().filter(|shown| shown.offset_x.is_none()) {
                 slot.scrolled_user_x = screen_x(&state.screen, state.room.as_ref(), shown.location) - pan_x;
             }
         }
@@ -371,6 +411,19 @@ impl Module<Client> for Chat {
                 self.incoming.clear();
                 self.stage.clear();
                 self.toggles.clear();
+            }
+            Event::SnowWar(SnowWarEvent::ArenaEntered | SnowWarEvent::ArenaLeft) => {
+                self.outgoing.clear();
+                self.targets.clear();
+                self.incoming.clear();
+                self.stage.clear();
+                self.toggles.clear();
+            }
+            Event::SnowWar(SnowWarEvent::Chat(chat)) => self.hear_player(chat, ctx.time() * 1000.0),
+            Event::Text { line, .. } if ctx.state.snow_war.is_in_arena() => {
+                if !line.trim().is_empty() {
+                    ctx.state.snow_war.say(line.trim().to_owned(), ctx.bus);
+                }
             }
             Event::SendChat(text) => self.send_plain(ctx, text),
             &Event::Click { x, y } if !ctx.state.ui.under_window(x as i32, y as i32) => {
@@ -490,9 +543,11 @@ impl Module<Client> for Chat {
             }
             let line = &*line;
             let unit = state.units.get(line.index);
-            let figure = unit.map(|u| u.figure.as_slice());
+            let speaker = line.speaker.as_ref();
+            let figure = speaker.map(|speaker| speaker.figure.as_slice()).or(unit.map(|u| u.figure.as_slice()));
+            let name = speaker.map(|speaker| speaker.name.as_str()).or(unit.map(|u| u.info.name.as_str())).unwrap_or_default();
             let bubble = bubble::Bubble {
-                name: unit.map_or("", |u| u.info.name.as_str()),
+                name,
                 text: line.text.shown(),
                 style: line.style,
                 figure,
@@ -502,10 +557,18 @@ impl Module<Client> for Chat {
             };
             let system = skins.is_system(line.style);
             let Some(layout) = painter.layout(&bubble, max_width, (!system).then_some(max_height)) else { break };
+            let layout = match speaker {
+                Some(speaker) => layout.colored(speaker.color),
+                None => layout,
+            };
             let [x0, y0, x1, y1] = layout.bounds;
             let height = (y1 - y0) as f64;
             let ov = layout.overlap().map(|v| v as f64);
-            let user_screen_x = screen_x(&state.screen, Some(view), line.location);
+            let offset_x = speaker.map(|speaker| speaker.offset_x);
+            let user_screen_x = match offset_x {
+                Some(offset_x) => player_x(&state.screen, offset_x),
+                None => screen_x(&state.screen, Some(view), line.location),
+            };
             let pan_x = state.screen.camera[0] as f64;
             let insert = flow::Insert {
                 width: (x1 - x0) as f64,
@@ -518,19 +581,22 @@ impl Module<Client> for Chat {
                 timestamp: line.timestamp,
                 view_bottom: state.screen.height as f64 * VIEW_BOTTOM_STAGE_RATIO,
             };
+            let (name, figure) = (name.to_owned(), figure.map(<[FigureEntry]>::to_vec));
+            let face = if speaker.is_some() { Face::Speaker } else { unit.map_or(Face::StyleIcon, |u| Face::of(u.info.kind)) };
             let Some(line) = self.incoming.pop_front() else { break };
             let shown = Shown {
                 id: self.next_id,
                 index: line.index,
-                name: unit.map_or(String::new(), |u| u.info.name.clone()),
+                name,
                 text: line.text,
                 kind: line.kind,
                 style: line.style,
                 dirty: false,
                 layout,
-                figure: figure.map(<[FigureEntry]>::to_vec),
-                face: unit.map_or(Face::StyleIcon, |u| Face::of(u.info.kind)),
+                figure,
+                face,
                 location: line.location,
+                offset_x,
             };
             self.next_id = self.next_id.wrapping_add(1);
             self.stage.insert(Some(shown), insert, state.screen.width as f64);
@@ -545,7 +611,11 @@ impl Module<Client> for Chat {
             let unit = state.units.get(shown.index);
             let current = unit.map(|u| u.motion.position()).or(shown.location);
             let (x, y) = (slot.motion.x as f32, slot.motion.y as f32);
-            let pointer = (screen_x(&state.screen, Some(view), current) - x as f64) as i32;
+            let user_x = match shown.offset_x {
+                Some(offset_x) => player_x(&state.screen, offset_x),
+                None => screen_x(&state.screen, Some(view), current),
+            };
+            let pointer = (user_x - x as f64) as i32;
             let figure = shown.figure.as_deref().filter(|_| shown.face == Face::Speaker);
             let painted = painter.draw(&shown.layout, x, y, pointer, figure, &mut self.composer);
             if shown.text.has_translation()

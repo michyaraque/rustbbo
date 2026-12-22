@@ -1,0 +1,68 @@
+<div theme="classic" class="absolute fill container1" params="use_parent_graphic_context">
+  <canvas id="highlight" tags="bitmap" params="use_parent_graphic_context" bitmap_asset_name="leaderboard_highlighter"/>
+  <span id="rank" class="weight-bold text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="center" mouse_wheel_enabled="false" spacing="0.5">12345</span>
+  <ui-region id="imageRegion" params="input_event_processor use_parent_graphic_context"/>
+  <canvas id="avatarImage" params="use_parent_graphic_context relative_vertical_scale_strech">Name</canvas>
+  <span id="name" class="text" params="use_parent_graphic_context" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false">PlayerName</span>
+  <span id="score" class="weight-bold text" params="use_parent_graphic_context on_resize_align_right" antialias_type="advanced" auto_size="left" mouse_wheel_enabled="false" spacing="0.5">999999</span>
+  <canvas id="divider" tags="bitmap" params="use_parent_graphic_context relative_vertical_scale_move" bitmap_asset_name="leaderboard_divider"/>
+</div>
+
+<style>
+.text {
+  font-family: Ubuntu;
+  font-size: 15px;
+  color: #1077ac;
+}
+
+.container1 {
+  width: 356px;
+  height: 42px;
+}
+
+#highlight {
+  width: 356px;
+  height: 42px;
+}
+
+#rank {
+  left: 7px;
+  top: 9px;
+  width: 50px;
+  height: 20px;
+}
+
+#imageRegion {
+  left: 53px;
+  top: 1px;
+  width: 44px;
+  height: 40px;
+}
+
+#avatarImage {
+  left: 50px;
+  top: 1px;
+  width: 44px;
+  height: 40px;
+}
+
+#name {
+  left: 98px;
+  top: 9px;
+  width: 88px;
+  height: 20px;
+}
+
+#score {
+  left: 284px;
+  top: 9px;
+  width: 58px;
+  height: 20px;
+}
+
+#divider {
+  top: 40px;
+  width: 350px;
+  height: 2px;
+}
+</style>

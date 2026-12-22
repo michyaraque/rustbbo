@@ -97,6 +97,13 @@ pub struct RoomView {
     highlight: Option<(Area, Highlight)>,
     highlight_shapes: Vec<PlaneShape>,
     pub camera_init: Option<DVec3>,
+    surroundings: Surroundings,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Surroundings {
+    Hotel,
+    Arena,
 }
 
 impl RoomView {
@@ -131,7 +138,23 @@ impl RoomView {
             highlight: None,
             highlight_shapes: Vec::new(),
             camera_init: None,
+            surroundings: Surroundings::Hotel,
         }
+    }
+
+    pub fn arena(room_id: i32, map: FloorMap) -> Self {
+        let mut view = Self::new(room_id, String::new());
+        view.geometry = RoomGeometry::new(RoomGeometry::ZOOMED_OUT);
+        view.surroundings = Surroundings::Arena;
+        view.walls_hidden = true;
+        view.set_floor(map);
+        view
+    }
+
+    pub fn fixed_camera(&self) -> Option<DVec2> {
+        let (min_x, min_y, max_x, max_y) = self.whole().filter(|_| self.surroundings == Surroundings::Arena)?.bounds();
+        let middle = |low: i32, high: i32| f64::from(low + high) / 2.0 - 1.0;
+        Some(self.geometry.screen_point(DVec3::new(middle(min_x, max_x), middle(min_y, max_y), 0.0)))
     }
 
     pub fn shapes(&self) -> &[PlaneShape] {
@@ -325,7 +348,7 @@ impl RoomView {
     fn rebuild(&mut self) {
         let Some(map) = &self.map else { return };
         self.revision += 1;
-        self.door = map.door(self.entry);
+        self.door = map.door(self.entry).filter(|_| self.surroundings == Surroundings::Hotel);
         if let Some(d) = self.door {
             let offset = if d.direction == 90 { DVec3::new(-2000.0, 0.0, 0.0) } else { DVec3::new(0.0, -2000.0, 0.0) };
             let tile = if d.direction == 90 { DVec3::new(d.x - 0.5, d.y, d.z) } else { DVec3::new(d.x, d.y - 0.5, d.z) };

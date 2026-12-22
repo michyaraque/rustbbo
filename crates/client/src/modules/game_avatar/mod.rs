@@ -13,8 +13,10 @@ pub mod moving;
 mod overhead;
 mod pet;
 mod placing;
+pub mod game;
 pub mod render;
 mod rotation;
+mod small;
 #[cfg(test)]
 mod tests;
 
@@ -66,6 +68,33 @@ pub struct Unit {
     pub base_y: f64,
     pub habbicon: habbicon::HabbiconState,
     pub look: look::Look,
+    pub game: Option<game::GameLook>,
+}
+
+impl Unit {
+    pub fn new(info: RoomUnit, now_ms: f64) -> Self {
+        Self {
+            figure: parse_figure(&info.figure),
+            motion: MovingObject::at(DVec3::new(info.x as f64, info.y as f64, info.z)),
+            body: info.direction,
+            head: info.direction,
+            posture: None,
+            can_stand_up: false,
+            actions: actions::UnitActions::new(info.index, now_ms),
+            additions: Default::default(),
+            dance: None,
+            carry: None,
+            flat_control: 0,
+            bounds: None,
+            pet: (info.kind == UnitKind::Pet).then(|| Box::new(PetUnit::new(&info))),
+            effect: UnitEffect::default(),
+            base_y: 0.0,
+            habbicon: Default::default(),
+            look: Default::default(),
+            game: None,
+            info,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -326,33 +355,8 @@ impl Units {
             }
             "Users" => {
                 for info in parse_units(r)? {
-                    let at = DVec3::new(info.x as f64, info.y as f64, info.z);
-                    let body = info.direction;
-                    let pet = (info.kind == UnitKind::Pet).then(|| Box::new(PetUnit::new(&info)));
                     let index = info.index;
-                    self.map.insert(
-                        index,
-                        Unit {
-                            figure: parse_figure(&info.figure),
-                            motion: MovingObject::at(at),
-                            body,
-                            head: body,
-                            posture: None,
-                            can_stand_up: false,
-                            actions: actions::UnitActions::new(index, now_ms),
-                            additions: Default::default(),
-                            dance: None,
-                            carry: None,
-                            flat_control: 0,
-                            bounds: None,
-                            pet,
-                            effect: UnitEffect::default(),
-                            base_y: 0.0,
-                            habbicon: Default::default(),
-                            look: Default::default(),
-                            info,
-                        },
-                    );
+                    self.map.insert(index, Unit::new(info, now_ms));
                     effects.restore(EffectTarget::Unit(index), now_ms as i32);
                 }
             }
@@ -630,7 +634,7 @@ impl Module<Client> for Avatars {
                 placeholder: &self.placeholder,
             },
             painter: &mut frame.painter,
-            scale: Scale::Large,
+            scale: if (view.geometry.scale() as i32) < SMALL_SCALE_LIMIT { Scale::Small } else { Scale::Large },
             compositions: &mut state.compositions,
             glow: &mut self.glow,
             image: &mut self.image,

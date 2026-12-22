@@ -42,6 +42,7 @@ const FREE_GAMES: i32 = 5;
 const FIELD: i32 = 10;
 const SIDE: i32 = 24;
 const JOIN_EVERY: Duration = Duration::from_millis(900);
+const LOAD_EVERY: Duration = Duration::from_millis(700);
 const LOBBY_SECONDS: i32 = 4;
 const COUNTDOWN_SECONDS: i32 = 5;
 const STAGE_SECONDS: i32 = 60;
@@ -63,7 +64,7 @@ enum Step {
     Closed,
     Joining(usize),
     Counting,
-    Loading,
+    Loading { finished: usize },
     Countdown,
     Playing,
     Results { rematch: bool },
@@ -318,7 +319,12 @@ impl DemoSnowstorm {
                 self.arena = None;
                 Ok(())
             }
-            "Game2LoadStageReady" if self.step == Step::Loading => self.start_stage(out),
+            "Game2LoadStageReady" if self.step == Step::Closed => Ok(()),
+            "Game2LoadStageReady" => {
+                self.step = Step::Loading { finished: 1 };
+                self.wait(LOAD_EVERY);
+                self.send_finished(out, 1)
+            }
             "Game2RequestFullStatusUpdate" => self.send_full_status(out),
             "Game2GameChat" => {
                 let message = r.string().unwrap_or_default();
@@ -408,12 +414,18 @@ impl DemoSnowstorm {
                 self.step = Step::Closed;
                 if rematch { self.open_lobby(out) } else { Ok(()) }
             }
-            Step::Closed | Step::Loading => Ok(()),
+            Step::Loading { finished: 0 } | Step::Closed => Ok(()),
+            Step::Loading { finished } if finished <= GUESTS.len() => {
+                self.step = Step::Loading { finished: finished + 1 };
+                self.wait(LOAD_EVERY);
+                self.send_finished(out, finished + 1)
+            }
+            Step::Loading { .. } => self.start_stage(out),
         }
     }
 
     fn enter_arena(&mut self, out: &mut impl Sink) -> Sent {
-        self.step = Step::Loading;
+        self.step = Step::Loading { finished: 0 };
         let mode = self.mode;
         let lobby = lobby(mode, GUESTS.len() + 1);
         out.send("Game2GameStarted", |w| lobby.write(w))?;
@@ -425,11 +437,16 @@ impl DemoSnowstorm {
             write_level(w, mode);
             w.int(mode.to_wire());
         })?;
-        let loading = StageStillLoading { percentage: 50, finished_players: GUESTS.map(|guest| guest.0).to_vec() };
-        out.send("Game2StageStillLoading", |w| loading.write(w))?;
         out.send("Game2StageLoad", |w| {
             w.int(SNOW_WAR_GAME_TYPE);
         })
+    }
+
+    fn send_finished(&self, out: &mut impl Sink, players: usize) -> Sent {
+        let finished_players = (0..players).map(|index| player(index, self.mode).user_id).collect();
+        let percentage = (100 * players / (GUESTS.len() + 1)) as i32;
+        let loading = StageStillLoading { percentage, finished_players };
+        out.send("Game2StageStillLoading", |w| loading.write(w))
     }
 
     fn start_stage(&mut self, out: &mut impl Sink) -> Sent {
@@ -443,9 +460,6 @@ impl DemoSnowstorm {
         self.free_games = (self.free_games - 1).max(0);
         self.step = Step::Countdown;
         self.wait(Duration::from_secs(COUNTDOWN_SECONDS as u64));
-        let everyone = (0..=GUESTS.len()).map(|index| player(index, self.mode).user_id).collect();
-        let loading = StageStillLoading { percentage: 100, finished_players: everyone };
-        out.send("Game2StageStillLoading", |w| loading.write(w))?;
         let starting = StageStarting {
             game_type: SNOW_WAR_GAME_TYPE,
             room_type: String::new(),
@@ -732,6 +746,9 @@ mod tests {
             demo.tick(&mut mailbox, now).unwrap();
             for (name, body) in mailbox.0.drain(..) {
                 engine.modules.packet(&mut engine.state, &name, &body);
+                if name == "Game2StageLoad" {
+                    engine.state.snow_war.stage_is_ready(&mut engine.modules.bus);
+                }
             }
             engine.modules.update(&mut engine.state, FRAME.as_secs_f32());
             now += FRAME;

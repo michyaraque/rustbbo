@@ -17,6 +17,7 @@ mod tests {
     struct State {
         log: Vec<String>,
         users: Option<u32>,
+        shows_only: Option<&'static str>,
     }
 
     #[derive(Debug, Clone, PartialEq)]
@@ -29,6 +30,14 @@ mod tests {
         type State = State;
         type Event = Event;
         type Output = Vec<&'static str>;
+
+        fn shows(state: &State, module: &Manifest) -> bool {
+            state.shows_only.is_none_or(|name| name == module.name)
+        }
+
+        fn hears(state: &State, module: &Manifest, _: &Event) -> bool {
+            Self::shows(state, module)
+        }
     }
 
     #[derive(Default)]
@@ -95,6 +104,21 @@ mod tests {
         const MANIFEST: Manifest = Manifest::new("loop2").deps(&["loop"]);
     }
     impl Module<App> for Loop2 {}
+
+    #[test]
+    fn the_host_decides_which_modules_draw_and_hear() {
+        let (mut modules, mut state) = (Modules::<App>::new(), State::default());
+        modules.register::<Base>().register::<Room>().register::<Chat>();
+        modules.load(&mut state, "chat").unwrap();
+        state.shows_only = Some("room");
+        let mut out = Vec::new();
+        modules.draw(&mut state, &mut out);
+        modules.emit(&mut state, Event::Users(3));
+        assert_eq!((out, state.log.len()), (vec!["room"], 0));
+        state.shows_only = None;
+        modules.emit(&mut state, Event::Users(3));
+        assert_eq!(state.log, ["users 3"]);
+    }
 
     #[test]
     fn lifecycle() {

@@ -23,6 +23,7 @@ const CHAT_OFFSET: i32 = 300;
 const FIRST_TEAM_CHAT_COLOR: u32 = 0x0000FF;
 const SECOND_TEAM_CHAT_COLOR: u32 = 0xFF0000;
 const MODE_WITHOUT_GAMES: &str = "gameFramework.onPlay.clicked.frontView";
+const TOKENS_CLICKED_AFTER_GAME: &str = "gameFramework.buyTokens.clicked.rematchView";
 const TOKENS_CLICKED: &str = "gameFramework.buyTokens.clicked.frontView";
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -94,6 +95,22 @@ impl SnowWar {
 
     pub fn is_in_arena(&self) -> bool {
         self.has_arena_session
+    }
+
+    pub fn shows_chat_input(&self) -> bool {
+        self.has_arena_session && self.results.as_ref().is_none_or(|results| results.state != ResultsState::AfterGame)
+    }
+
+    pub fn takes_screen(&self) -> bool {
+        self.has_arena_session || self.loading.is_some() || self.results.is_some()
+    }
+
+    pub fn is_starting(&self) -> bool {
+        self.phase == Phase::StageStarting
+    }
+
+    pub fn is_running(&self) -> bool {
+        self.phase == Phase::StageRunning
     }
 
     pub fn is_game_starting(&self) -> bool {
@@ -242,6 +259,11 @@ impl SnowWar {
     pub fn click_token_pack(&self, pack: TokenPack, bus: &mut Bus<Client>) {
         self.buy_tokens(pack, bus);
         self.log(TOKENS_CLICKED, bus);
+    }
+
+    pub fn buy_more_games(&self, bus: &mut Bus<Client>) {
+        self.buy_tokens(TokenPack::Small, bus);
+        self.log(TOKENS_CLICKED_AFTER_GAME, bus);
     }
 
     fn buy_tokens(&self, pack: TokenPack, bus: &mut Bus<Client>) {
@@ -490,7 +512,7 @@ impl SnowWar {
 
     pub fn ask_for_rematch(&mut self, bus: &mut Bus<Client>) {
         if !self.directory.has_games_left() {
-            self.buy_tokens(TokenPack::Small, bus);
+            self.buy_more_games(bus);
             return;
         }
         if let Some(results) = &mut self.results {
@@ -651,7 +673,7 @@ impl SnowWar {
     pub fn open_scores(&mut self, own_user: i32, sizes: Sizes, bus: &mut Bus<Client>) {
         let scores = self.scores.get_or_insert_with(|| Box::new(Scores::new(own_user, sizes)));
         scores.show(Board::Friends, bus);
-        emit(bus, SnowWarEvent::ScoresChanged);
+        emit(bus, SnowWarEvent::ScoresOpened);
     }
 }
 

@@ -33,6 +33,7 @@ use self::view::LandingView;
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::browser;
+use crate::modules::game_snowwar::SnowWarEvent;
 use crate::host::{Client, Ctx, Event, Frame, ToolbarIcon};
 use crate::session::notification::HelpRequest;
 use crate::session::{talents, wallet};
@@ -226,8 +227,10 @@ impl Module<Client> for HotelView {
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
         match *event {
-            Event::RoomEntered { .. } => self.active = false,
-            Event::RoomLeft | Event::OnboardingFinished => self.activate(ctx),
+            Event::RoomEntered { .. } | Event::SnowWar(SnowWarEvent::ArenaEntered) => self.active = false,
+            Event::RoomLeft if ctx.state.snow_war.is_in_arena() => self.active = false,
+            Event::SnowWar(SnowWarEvent::ArenaLeft) if ctx.state.snow_war.is_game_starting() => {}
+            Event::RoomLeft | Event::OnboardingFinished | Event::SnowWar(SnowWarEvent::ArenaLeft) => self.activate(ctx),
             Event::Hover { x, y } if self.active => {
                 self.pointer = (x as i32, y as i32);
                 if let Some(view) = self.view.as_mut() {
