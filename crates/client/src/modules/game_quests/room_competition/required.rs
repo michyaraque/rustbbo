@@ -27,6 +27,10 @@ pub struct RequiredFurnis {
 impl RequiredFurnis {
     pub fn fill(&mut self, grid: &mut Node, result: &CompetitionEntrySubmitResult) {
         self.drawn = None;
+        self.slots.truncate(result.required_furnis.len());
+        for item in grid.children.iter_mut().skip(result.required_furnis.len()) {
+            item.visible = false;
+        }
         for (index, class) in result.required_furnis.iter().enumerate() {
             if grid.children.len() <= index {
                 let Some(first) = grid.children.first().cloned() else { return };
@@ -93,6 +97,7 @@ mod tests {
         assert_eq!(names, ["furni_icon:0", "furni_icon:1", "furni_icon:2"]);
         assert_eq!(grid.children.iter().map(|item| item.children[1].visible).collect::<Vec<_>>(), [true, false, true]);
         required.fill(&mut grid, &result(&["sofa"], &["sofa"]));
-        assert_eq!((grid.children.len(), required.slots[0].class.as_str(), required.slots[1].class.as_str()), (3, "sofa", "lamp"));
+        assert_eq!(grid.children.iter().map(|item| item.visible).collect::<Vec<_>>(), [true, false, false]);
+        assert_eq!((required.slots.len(), required.slots[0].class.as_str()), (1, "sofa"));
     }
 }

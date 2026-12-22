@@ -39,7 +39,7 @@ pub enum Tab {
 }
 
 impl Tab {
-    fn node_name(self) -> String {
+    pub fn node_name(self) -> String {
         match self {
             Tab::Friend(id) => format!("friend_{id}"),
             Tab::Find(i) => format!("find_{i}"),

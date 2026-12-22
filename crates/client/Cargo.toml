@@ -13,6 +13,7 @@ async-channel = "2.5.0"
 async-lock = "3.4.1"
 bytes = "1.12.2"
 crossbeam-channel = "0.5.17"
+flate2 = "1.1.11"
 glam = "0.34.3"
 log = "0.4.35"
 assets = { path = "../assets" }

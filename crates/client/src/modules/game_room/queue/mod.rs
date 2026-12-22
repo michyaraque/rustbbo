@@ -101,9 +101,11 @@ impl Module<Client> for RoomQueues {
                 self.session = Some(room_id);
                 self.close();
             }
-            Event::RoomEntered { room_id } if self.session != Some(room_id) => {
-                self.session = Some(room_id);
-                self.close();
+            Event::RoomEntered { room_id } => {
+                let same = self.session.replace(room_id) == Some(room_id);
+                if !(same && ctx.state.spectator.is_watching()) {
+                    self.close();
+                }
             }
             Event::RoomLeft => {
                 self.session = None;

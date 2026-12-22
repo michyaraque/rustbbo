@@ -13,10 +13,11 @@ fn js_round(v: f64) -> i32 {
 }
 
 pub fn center(screen: &Screen) -> DVec2 {
-    let center = DVec2::from_array(screen.center().map(f64::from));
-    // The reference projects its boards as if the canvas were never mirrored, which moves them a whole screen away.
-    let away = if screen.mirrored { f64::from(screen.room_scale) } else { 0.0 };
-    center + DVec2::new(f64::from(screen.width), f64::from(screen.height)) * away
+    DVec2::from_array(screen.center().map(f64::from))
+}
+
+pub fn seen(point: DVec2, screen: &Screen) -> DVec2 {
+    if screen.mirrored { center(screen) * 2.0 - point } else { point }
 }
 
 pub fn scale(geometry: &RoomGeometry) -> f64 {
@@ -78,6 +79,16 @@ pub fn unproject(geometry: &RoomGeometry, anchor: DVec2, center: DVec2) -> Optio
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mirrored_room_turns_its_boards_around_the_centre_and_back() {
+        let screen = Screen { width: 1000, height: 600, ..Screen::default() };
+        let point = center(&screen) + DVec2::new(40.0, -25.0);
+        assert_eq!(seen(point, &screen), point);
+        let mirrored = Screen { mirrored: true, ..screen };
+        assert_eq!(seen(point, &mirrored), center(&mirrored) + DVec2::new(-40.0, 25.0));
+        assert_eq!(seen(seen(point, &mirrored), &mirrored), point);
+    }
 
     #[test]
     fn a_projected_location_comes_back_from_its_anchor() {

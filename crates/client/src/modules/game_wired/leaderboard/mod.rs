@@ -233,7 +233,7 @@ impl VariableLeaderboards {
         let state = &mut *ctx.state;
         let Some(room) = state.room.as_ref() else { return };
         let center = projector::center(&state.screen);
-        let anchor = projector::screen_anchor((x - drag.grab.0, y - drag.grab.1), size);
+        let anchor = projector::seen(projector::screen_anchor((x - drag.grab.0, y - drag.grab.1), size), &state.screen);
         let Some(location) = projector::unproject(&room.geometry, anchor, center) else { return };
         if let Some(edit) = state.leaderboard_edit.as_mut().filter(|e| e.draft.location != location) {
             edit.draft.location = location;
@@ -282,7 +282,7 @@ impl VariableLeaderboards {
         let state = &mut *ctx.state;
         let (Some(boot), Some(room)) = (state.boot.clone(), state.room.as_ref()) else { return };
         let center = projector::center(&state.screen);
-        let anchor = projector::project(&room.geometry, location, center);
+        let anchor = projector::seen(projector::project(&room.geometry, location, center), &state.screen);
         let view = match key {
             DRAFT => self.draft.as_mut().and_then(|(_, v)| v.as_mut()),
             id => self.views.iter_mut().find(|(v, _)| *v == id).map(|(_, v)| v),

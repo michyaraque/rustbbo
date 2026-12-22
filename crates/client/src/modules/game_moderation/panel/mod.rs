@@ -19,6 +19,7 @@ const ROOM_TOOL: &str = "room_tool_but";
 const CHATLOG: &str = "chatlog_but";
 const USER_INFO: &str = "userinfo_but";
 const ISSUES: &str = "ticket_queue_but";
+const CLOSE: &str = "header_button_close";
 const BUTTONS: [&str; 4] = [ROOM_TOOL, CHATLOG, USER_INFO, ISSUES];
 const DIMMED: u32 = 0x66_6666;
 const LIT: u32 = 0;
@@ -135,6 +136,7 @@ impl ModeratorPanel {
             panel.window.enable(name, false);
             panel.light(name, DIMMED);
         }
+        panel.window.show(CLOSE, false);
         if !ctx.state.moderation.permissions.issues {
             panel.window.enable(ISSUES, false);
         }

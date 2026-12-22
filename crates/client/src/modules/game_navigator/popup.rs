@@ -68,6 +68,15 @@ fn event_texts(ad: &RoomAd, text: impl Fn(&str) -> String) -> (String, String) {
     (name, description)
 }
 
+fn show_marks(window: &mut Window, marks: GroupMarks, variables: &Variables) {
+    for (name, icon) in marks.icons(variables) {
+        if let (Some(node), Some(icon)) = (window.node_mut(name), icon) {
+            node.visible = true;
+            node.vars.insert("asset_uri".into(), icon.into());
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PopupClick {
     Report,
@@ -121,11 +130,8 @@ impl RoomInfoPopup {
         for name in GROUP_MODE {
             window.show(name, false);
         }
-        for (name, icon) in options.group.filter(|_| group.is_some()).map(|marks| marks.icons(options.variables)).into_iter().flatten() {
-            if let (Some(node), Some(icon)) = (window.node_mut(name), icon) {
-                node.visible = true;
-                node.vars.insert("asset_uri".into(), icon.into());
-            }
+        if let Some(marks) = options.group.filter(|_| group.is_some()) {
+            show_marks(&mut window, marks, options.variables);
         }
         if let Some(n) = window.node_mut(THUMBNAIL_NODE) {
             n.vars.insert("asset_uri".into(), DEFAULT_THUMBNAIL.into());
@@ -162,6 +168,11 @@ impl RoomInfoPopup {
             pictures,
             badge,
         }
+    }
+
+    pub fn mark_group(&mut self, marks: GroupMarks, variables: &Variables) {
+        show_marks(&mut self.window, marks, variables);
+        self.window.arrange();
     }
 
     pub fn classify(&self, path: &[String]) -> Option<PopupClick> {

@@ -135,7 +135,8 @@ impl DemoNewcomers {
                 out.send("TryPhoneNumberResult", |w| PhoneResult { status, reset_wait_ms: RESET_WAIT_MS }.write(w))
             }
             "VerifyCode" => {
-                let status = if r.string().is_ok_and(|code| code == VALID_CODE) { PhoneStatus::Verified } else { PhoneStatus::Error };
+                let status =
+                    if r.string().is_ok_and(|code| code == VALID_CODE) { PhoneStatus::Verified } else { PhoneStatus::TokenMismatch };
                 out.send("TryVerificationCodeResult", |w| PhoneResult { status, reset_wait_ms: RESET_WAIT_MS }.write(w))
             }
             "ResetPhoneNumberState" => Self::send_state(out, PhoneStatus::NonExisting, PhoneCollection::NonExisting),

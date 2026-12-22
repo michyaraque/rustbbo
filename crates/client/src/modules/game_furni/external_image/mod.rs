@@ -2,7 +2,7 @@ mod views;
 mod window;
 
 use assets::fetch::{Fetcher, RequestError};
-use assets::image::{Rgba, decode_png_premultiplied};
+use assets::image::{Rgba, decode_premultiplied};
 use bytes::Bytes;
 use framework::{Manifest, Module, ModuleDef};
 
@@ -50,7 +50,7 @@ impl ModuleDef<Client> for WallPhotos {
 }
 
 fn decode(bytes: Bytes) -> Result<Rgba, String> {
-    decode_png_premultiplied(&bytes).map_err(|e| e.to_string())
+    decode_premultiplied(&bytes).map_err(|e| e.to_string())
 }
 
 fn source(ctx: &Ctx) -> PhotoSource {

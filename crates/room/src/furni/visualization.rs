@@ -323,7 +323,7 @@ impl FurniVisualization {
             self.guild_badge_image = dims;
             self.guild_badge_changed = true;
             if let (Special::Badge(display), Some(_)) = (&mut self.special, dims) {
-                display.lock();
+                display.loaded();
             }
         }
     }
@@ -380,7 +380,7 @@ impl FurniVisualization {
             if let Special::Badge(display) = &mut self.special {
                 display.receive(&model.logic_type, &values);
                 if self.guild_badge_image.is_some() {
-                    display.lock();
+                    display.loaded();
                 }
             }
             if matches!(logic, Logic::Branding) && self.branding.receive(&values) {

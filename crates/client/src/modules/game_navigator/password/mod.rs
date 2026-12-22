@@ -40,8 +40,7 @@ impl ModuleDef<Client> for RoomPassword {
 
 fn open(ctx: &mut Ctx) -> Option<Dialog> {
     let window = Window::new(ctx.state.instantiate(VIEW)?).in_context(Context::Popups);
-    let origin = window.origin;
-    Some(Dialog::at(window, origin, &mut ctx.state.ui))
+    Some(Dialog::new(window))
 }
 
 impl RoomPassword {
@@ -57,6 +56,7 @@ impl RoomPassword {
         dialog.window.caption("room_name", room.name.as_str());
         dialog.window.caption(INFO, boot.gamedata.texts.get(info).unwrap_or_default());
         autosize(&mut dialog.window, &boot.content.ui, &mut ctx.state.text);
+        dialog.place(ctx);
         ctx.state.ui.activate(dialog.window.id());
     }
 

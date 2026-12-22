@@ -24,6 +24,7 @@ pub struct Verify {
     field: Field,
     retry_at: f64,
     shown: Option<i32>,
+    sending: bool,
 }
 
 fn seconds_left(retry_at: f64, now: f64) -> i32 {
@@ -36,7 +37,7 @@ impl Verify {
         let field = Field::new(&mut panel.window, INPUT, MAX_CHARS);
         panel.show(CLOSE, false);
         panel.window.enable(OK, false);
-        let mut verify = Self { panel, field, retry_at, shown: None };
+        let mut verify = Self { panel, field, retry_at, shown: None, sending: false };
         verify.count(ctx.state, ctx.time());
         Some(verify)
     }
@@ -54,7 +55,13 @@ impl Verify {
         }
     }
 
+    fn allow_sending(&mut self) {
+        let ready = !self.sending && !self.field.is_pristine() && !self.field.text().is_empty();
+        self.panel.window.enable(OK, ready);
+    }
+
     pub fn refused(&mut self, state: &mut State) {
+        self.sending = false;
         self.field.refuse(state, &mut self.panel.window);
         self.panel.window.enable(INPUT, true);
     }
@@ -64,11 +71,14 @@ impl Verify {
     }
 
     pub fn submit(&mut self, state: &mut State) -> Option<VerifyCode> {
-        self.field.release(state);
-        self.panel.window.enable(OK, false);
-        self.panel.window.enable(INPUT, false);
         let code = self.field.text().to_uppercase();
-        (!code.is_empty()).then_some(VerifyCode(code))
+        if code.is_empty() || self.sending {
+            return None;
+        }
+        self.sending = true;
+        self.field.release(state);
+        self.panel.window.enable(INPUT, false);
+        Some(VerifyCode(code))
     }
 
     pub fn event(&mut self, state: &mut State, event: &Event) -> Option<Click> {
@@ -81,7 +91,6 @@ impl Verify {
         }
         if has(&path, INPUT) {
             self.field.click(state, &mut self.panel.window);
-            self.panel.window.enable(OK, true);
         }
         None
     }
@@ -90,6 +99,7 @@ impl Verify {
         let now = ctx.time();
         self.count(ctx.state, now);
         self.field.sync(ctx.state, &mut self.panel.window);
+        self.allow_sending();
         self.panel.draw(ctx, frame, &[]);
     }
 }

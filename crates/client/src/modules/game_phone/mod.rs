@@ -43,11 +43,10 @@ impl ModuleDef<Client> for PhoneVerification {
 }
 
 fn refusal(ctx: &mut Ctx, step: &str, status: PhoneStatus) {
-    ctx.emit(Event::Alert(Alert {
-        kind: AlertKind::Alert,
-        title: "${generic.alert.title}".into(),
-        summary: format!("${{phone.number.{step}.error.{}}}", status.to_wire()),
-    }));
+    let key = |status: PhoneStatus| format!("phone.number.{step}.error.{}", status.to_wire());
+    let known = ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.texts.get(&key(status)).is_some());
+    let reason = key(if known { status } else { PhoneStatus::Error });
+    ctx.emit(Event::Alert(Alert { kind: AlertKind::Alert, title: "${generic.alert.title}".into(), summary: format!("${{{reason}}}") }));
 }
 
 impl PhoneVerification {
@@ -104,12 +103,12 @@ impl PhoneVerification {
 
     fn on_number(&mut self, ctx: &mut Ctx, result: PhoneResult) {
         match steps::of_number(result.status) {
-            Some(NumberAnswer::Verified) => self.close_collect(ctx),
-            Some(NumberAnswer::CodeSent) => {
+            NumberAnswer::Verified => self.close_collect(ctx),
+            NumberAnswer::CodeSent => {
                 self.close_collect(ctx);
                 self.ask_code(ctx, result.reset_wait_ms);
             }
-            Some(NumberAnswer::Refused) => {
+            NumberAnswer::Refused => {
                 if self.minimized.is_some() {
                     self.restore(ctx);
                 } else if self.collect.is_none() {
@@ -120,14 +119,13 @@ impl PhoneVerification {
                     collect.refused(ctx.state);
                 }
             }
-            None => {}
         }
     }
 
     fn on_code(&mut self, ctx: &mut Ctx, result: PhoneResult) {
         match steps::of_code(result.status) {
-            Some(CodeAnswer::Verified) => self.close_verify(ctx),
-            Some(CodeAnswer::Refused) => {
+            CodeAnswer::Verified => self.close_verify(ctx),
+            CodeAnswer::Refused => {
                 if self.verify.is_none() {
                     self.ask_code(ctx, result.reset_wait_ms);
                 }
@@ -136,7 +134,6 @@ impl PhoneVerification {
                     verify.refused(ctx.state);
                 }
             }
-            None => {}
         }
     }
 

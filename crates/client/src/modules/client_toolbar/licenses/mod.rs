@@ -54,7 +54,7 @@ impl View {
         panel.title(&text(ctx.state, TITLE_TEXT));
         panel.caption(LABEL, text(ctx.state, SELECT_TEXT));
         panel.caption(TEXT, text(ctx.state, LOADING_TEXT));
-        let loading = list::load(ctx.state.assets.http.clone(), &ctx.state.settings.client_assets);
+        let loading = list::load();
         Some(Self { panel, loading: Some(loading), licenses: Vec::new(), popup: None })
     }
 

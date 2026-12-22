@@ -30,10 +30,6 @@ impl Words {
         }
     }
 
-    fn hover_color(&self) -> u32 {
-        if self.selected.is_none() { SELECTED } else { HOVERED }
-    }
-
     pub fn learn(&mut self, words: Vec<String>) {
         for word in words {
             if !self.known.contains(&word) {
@@ -52,9 +48,8 @@ impl Words {
     }
 
     pub fn enter(&mut self, row: usize) {
-        let color = self.hover_color();
         if let Some(row) = self.rows.get_mut(row) {
-            row.color = color;
+            row.color = HOVERED;
         }
     }
 
@@ -78,6 +73,7 @@ impl Words {
     pub fn forget(&mut self) {
         self.known.clear();
         self.rows.clear();
+        self.selected = None;
     }
 }
 
@@ -113,14 +109,17 @@ mod tests {
     }
 
     #[test]
-    fn hovering_looks_like_a_selection_until_a_word_is_selected() {
+    fn hovering_has_its_own_colour_and_nothing_stays_selected_after_forgetting() {
         let mut filter = Words::default();
         filter.learn(words(&["plum", "fig"]));
         filter.enter(0);
-        assert_eq!(filter.rows()[0].color, SELECTED);
+        assert_eq!(filter.rows()[0].color, HOVERED);
         filter.leave(0);
         filter.select(1);
         filter.enter(0);
         assert_eq!((filter.rows()[0].color, filter.rows()[1].color), (HOVERED, SELECTED));
+        filter.forget();
+        filter.learn(words(&["pear"]));
+        assert_eq!((filter.rows().len(), filter.remove_selected()), (1, None));
     }
 }

@@ -44,6 +44,11 @@ fn place(grid: &mut Node, name: &str, rect: Rect) {
     }
 }
 
+fn hold(slot: &mut Node, widget: Node) {
+    slot.rect.w = slot.rect.w.max(widget.rect.x + widget.rect.w);
+    slot.children.push(widget);
+}
+
 fn grid(kit: &Kit, parts: &Parts, p: &GridPlacement) -> Node {
     let mut grid = kit.layouts().grid.root.clone();
     grid.rect = p.root;
@@ -73,7 +78,7 @@ fn grid(kit: &Kit, parts: &Parts, p: &GridPlacement) -> Node {
             if i > 0 {
                 node.rect.y = 0;
             }
-            slot.children.push(node);
+            hold(slot, node);
         }
     }
     grid
@@ -149,6 +154,15 @@ mod tests {
         assert!(!patch(&mut root, &node("widget", Rect::new(0, 0, 100, 51))));
         assert!(!patch(&mut root, &Node { visible: false, ..redrawn }));
         assert!(!patch(&mut root, &node("other", Rect::default())));
+    }
+
+    #[test]
+    fn a_slot_reaches_the_end_of_an_indented_widget() {
+        let mut slot = node("slot", Rect::new(0, 0, 577, 57));
+        hold(&mut slot, node("widget", Rect::new(186, 0, 577, 57)));
+        assert_eq!(slot.rect, Rect::new(0, 0, 763, 57));
+        hold(&mut slot, node("narrow", Rect::new(0, 0, 100, 57)));
+        assert_eq!(slot.rect.w, 763);
     }
 
     #[test]

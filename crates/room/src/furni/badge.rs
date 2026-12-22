@@ -15,7 +15,7 @@ const SHIFT: f64 = -40.0;
 pub(super) struct BadgeDisplay {
     code: Option<Box<str>>,
     only_in: Option<i32>,
-    locked: bool,
+    is_loaded: bool,
 }
 
 impl BadgeDisplay {
@@ -24,8 +24,9 @@ impl BadgeDisplay {
         self.only_in = resolution.then_some(ACHIEVED_STATE);
         let StuffValues::Strings(values) = values else { return };
         let code = values.get(BADGE).filter(|code| !code.is_empty() && !(resolution && *code == NO_ACHIEVEMENT));
-        if let Some(code) = code.filter(|_| !self.locked) {
-            self.code = Some(code.as_str().into());
+        if self.code.as_deref() != code.map(String::as_str) {
+            self.code = code.map(|code| code.as_str().into());
+            self.is_loaded = false;
         }
     }
 
@@ -33,16 +34,16 @@ impl BadgeDisplay {
         self.code.as_deref()
     }
 
-    pub(super) fn lock(&mut self) {
-        self.locked = self.code.is_some();
+    pub(super) fn loaded(&mut self) {
+        self.is_loaded = self.code.is_some();
     }
 
     pub(super) fn shows(&self, state: i32) -> bool {
-        self.locked && self.only_in.is_none_or(|only| only == state)
+        self.is_loaded && self.only_in.is_none_or(|only| only == state)
     }
 
     pub(super) fn is_loaded(&self) -> bool {
-        self.locked
+        self.is_loaded
     }
 }
 
@@ -64,14 +65,18 @@ mod tests {
     }
 
     #[test]
-    fn the_first_loaded_badge_stays_on_display() {
+    fn the_display_follows_the_badge_of_its_data() {
         let mut display = BadgeDisplay::default();
         display.receive("furniture_badge_display", &values("ACH_Test1"));
         assert!(!display.shows(0));
         display.receive("furniture_badge_display", &values("ACH_Test2"));
-        display.lock();
-        display.receive("furniture_badge_display", &values("ACH_Test3"));
+        display.loaded();
         assert_eq!((display.code(), display.shows(0)), (Some("ACH_Test2"), true));
+        display.receive("furniture_badge_display", &values("ACH_Test3"));
+        assert_eq!((display.code(), display.shows(0)), (Some("ACH_Test3"), false));
+        display.loaded();
+        display.receive("furniture_badge_display", &values(""));
+        assert_eq!((display.code(), display.shows(0)), (None, false));
     }
 
     #[test]
@@ -80,7 +85,7 @@ mod tests {
         display.receive(RESOLUTION_LOGIC, &values(NO_ACHIEVEMENT));
         assert_eq!(display.code(), None);
         display.receive(RESOLUTION_LOGIC, &values("ACH_Test1"));
-        display.lock();
+        display.loaded();
         assert!(!display.shows(1) && display.shows(ACHIEVED_STATE));
     }
 

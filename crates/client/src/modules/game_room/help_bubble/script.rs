@@ -34,7 +34,7 @@ const OTHERS: [(&str, &str); 14] = [
     ("DIAMONDS_BUTTON", "diamond_count_button"),
     ("LOGOUT_BUTTON", "logout_button"),
     ("ROOM_HISTORY_BACK_BUTTON", "button_history_back"),
-    ("ROOM_HISTORY_FORWARD_BUTTON", "button_history_back"),
+    ("ROOM_HISTORY_FORWARD_BUTTON", "button_history_forward"),
     ("ROOM_HISTORY_BUTTON", "button_history"),
     ("CHAT_HISTORY_BUTTON", "button_chat_history"),
     ("LIKE_ROOM_BUTTON", "button_like"),

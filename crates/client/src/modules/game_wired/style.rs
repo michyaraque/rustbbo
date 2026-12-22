@@ -351,8 +351,13 @@ impl<'a> WiredStyle<'a> {
 }
 
 pub fn asset_full_name(kind: StyleKind, name: &str, exists: impl Fn(&str) -> bool) -> String {
-    let styled = format!("wired_styles_{}_{name}", kind.name());
-    if exists(&styled) { styled } else { format!("wired_{name}") }
+    let styled = |style: StyleKind| format!("wired_styles_{}_{name}", style.name());
+    let (own, generic) = (styled(kind), format!("wired_{name}"));
+    if exists(&own) {
+        return own;
+    }
+    let base = styled(if kind.metrics().volter { StyleKind::Volter } else { StyleKind::Illumina });
+    if !exists(&generic) && exists(&base) { base } else { generic }
 }
 
 #[cfg(test)]
@@ -367,6 +372,10 @@ mod tests {
         );
         assert_eq!(asset_full_name(StyleKind::Volter, "slider_obj", |n| n == "wired_styles_illumina_slider_obj"), "wired_slider_obj");
         assert_eq!(asset_full_name(StyleKind::Illumina, "delay_standard", |_| false), "wired_delay_standard");
+        assert_eq!(
+            asset_full_name(StyleKind::VolterBlue, "furni_picks_1", |n| n == "wired_styles_volter_furni_picks_1"),
+            "wired_styles_volter_furni_picks_1"
+        );
     }
 
     #[test]

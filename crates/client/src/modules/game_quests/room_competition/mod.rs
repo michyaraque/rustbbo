@@ -93,6 +93,7 @@ impl RoomCompetition {
     fn refresh(&mut self, ctx: &mut Ctx, mode: Mode, goal: String, result: i32) {
         let Some(boot) = ctx.state.boot.clone() else { return };
         (self.mode, self.goal) = (mode, goal);
+        self.hide_at = None;
         if self.panel.is_none() {
             self.panel = Panel::open(ctx.state);
         }

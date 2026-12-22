@@ -104,12 +104,15 @@ impl Panel {
 
 impl RoomWordFilter {
     fn edit(&mut self, ctx: &mut Ctx, room_id: i32) {
-        self.room_id = room_id;
+        if std::mem::replace(&mut self.room_id, room_id) != room_id {
+            self.words.forget();
+        }
         ctx.post(&GetCustomRoomFilter { room_id });
         if self.panel.is_none() {
             self.panel = Panel::open(ctx);
         }
         let Some(panel) = self.panel.as_mut() else { return };
+        panel.dirty = true;
         panel.dialog.window.visible = true;
         ctx.state.ui.activate(panel.dialog.window.id());
         if !std::mem::replace(&mut self.seen, true) {

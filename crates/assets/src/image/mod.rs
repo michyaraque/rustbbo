@@ -1,9 +1,15 @@
+mod jpeg;
+
+pub use jpeg::JpegError;
+
 #[derive(Debug, thiserror::Error)]
 pub enum ImageError {
     #[error("png: {0}")]
     Png(#[from] png::DecodingError),
     #[error("gif: {0}")]
     Gif(#[from] gif::DecodingError),
+    #[error("jpeg: {0}")]
+    Jpeg(#[from] JpegError),
     #[error("gif has no frames")]
     EmptyGif,
     #[error("unsupported png layout")]
@@ -49,7 +55,11 @@ pub fn half_nearest(src: &Rgba) -> Rgba {
 }
 
 pub fn decode_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {
-    if bytes.starts_with(GIF_SIGNATURE) { decode_gif_premultiplied(bytes) } else { decode_png_premultiplied(bytes) }
+    match bytes {
+        _ if bytes.starts_with(GIF_SIGNATURE) => decode_gif_premultiplied(bytes),
+        _ if jpeg::is_jpeg(bytes) => jpeg::decode(bytes),
+        _ => decode_png_premultiplied(bytes),
+    }
 }
 
 fn decode_gif_premultiplied(bytes: &[u8]) -> Result<Rgba, ImageError> {

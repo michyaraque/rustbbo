@@ -1,5 +1,6 @@
 use proto::messages::{CfhChatlog, ModeratorToolPreferences, ModeratorUserInfo};
 use ui::layout::Node;
+use ui::param::PARENT_CONTEXT;
 use ui::skin::State;
 use ui::window::Window;
 
@@ -304,13 +305,14 @@ impl Handler {
     }
 
     fn list_messages(&mut self, look: &mut Look) {
-        let width = self.window.root.find(MESSAGES).map_or(0, |list| list.rect.w);
         let (Some(templates), Some(items)) = (&self.templates, lists::items_mut(&mut self.window.root, MESSAGES)) else { return };
+        let width = items.rect.w;
         items.children.clear();
         for (index, case) in self.cases.iter().enumerate() {
             let mut row = templates.message.clone();
             row.background = index % 2 == 0;
             row.rect.w = width;
+            row.params |= PARENT_CONTEXT;
             row.vars.insert("editable".into(), "false".into());
             row.caption = format!("{}: {}", case.issue.reporter_name, case.issue.message);
             row.rect.h = look.text_height(&row) + MESSAGE_MARGIN;

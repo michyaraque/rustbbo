@@ -487,6 +487,21 @@ fn context_menu_addon_reads_back_its_conditions_and_restrictions() {
 }
 
 #[test]
+fn context_menu_conditions_open_without_the_advanced_mode() {
+    let spec = find(WiredKind::Addon, 2004).expect("context menu addon");
+    let mut form = Form::default();
+    let mut element = spec.build(&mut form);
+    let d = def(2004, CONTEXT_MENU_INTS.to_vec(), "wave\tWave", Specifics::Addon);
+    assert!(!d.advanced_mode);
+    element.edit_start(&d, EditContext::default(), &mut form);
+    assert!(form.detached.iter().all(|frame| !frame.visible));
+    let buttons = (0..form.controls.len()).map(ControlId).filter(|&id| matches!(form.control(id), Some(Control::Button(_))));
+    let summary = buttons.collect::<Vec<_>>()[0];
+    element.pressed(&mut form, summary);
+    assert!(form.detached.iter().any(|frame| frame.visible));
+}
+
+#[test]
 fn context_menu_addon_rejects_bad_ids_and_texts() {
     assert_eq!(context_menu("bad-id\tWave").3.as_deref(), Some("wiredfurni.error.context_menu.invalid_id"));
     assert_eq!(context_menu("wave\t  ").3.as_deref(), Some("wiredfurni.error.context_menu.invalid_text"));

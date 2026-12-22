@@ -56,7 +56,6 @@ impl Panel {
                 }
             }
         }
-        self.place_info(state, boot);
         self.window.show(BUTTON, true);
         self.window.show("vote_image", texts.mode == Mode::Vote);
         self.window.show("submit_image", texts.mode == Mode::Submit);
@@ -68,6 +67,7 @@ impl Panel {
         self.window.origin = (INDENT_LEFT, INDENT_TOP);
         let height = self.window.root.rect.h;
         self.window.root.resize(self.desktop.0 - INDENT_LEFT - INDENT_RIGHT, height);
+        self.place_info(state, boot);
         state.ui.activate(self.window.id());
         self.unsettled = true;
     }

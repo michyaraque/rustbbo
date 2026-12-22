@@ -53,6 +53,7 @@ pub struct SeasonalCalendar {
     drag: Drag,
     date: Option<DateCheck>,
     greeted: bool,
+    opening: bool,
 }
 
 impl ModuleDef<Client> for SeasonalCalendar {
@@ -76,9 +77,15 @@ impl SeasonalCalendar {
         }
     }
 
+    fn request(&mut self, ctx: &mut Ctx) {
+        self.opening = true;
+        ctx.post(&GetSeasonalQuestsOnly);
+    }
+
     fn show(&mut self, ctx: &mut Ctx, mut quests: Vec<QuestData>) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        if self.calendar.is_none() {
+        let opening = std::mem::take(&mut self.opening);
+        if self.calendar.is_none() && opening {
             self.calendar = Calendar::open(ctx.state);
             if self.calendar.is_some() {
                 self.date = Some(DateCheck::new(today(), ctx.time()));
@@ -90,15 +97,17 @@ impl SeasonalCalendar {
         quests.retain(|quest| locale.is_seasonal(quest));
         quests.sort_by_key(|quest| quest.sort_order);
         calendar.receive(quests, &boot.gamedata);
-        calendar.window.visible = true;
-        ctx.state.ui.activate(calendar.window.id());
+        if opening {
+            calendar.window.visible = true;
+            ctx.state.ui.activate(calendar.window.id());
+        }
     }
 
     fn toggle(&mut self, ctx: &mut Ctx) {
         match self.shown().map(|calendar| calendar.window.id()) {
             Some(id) if ctx.state.ui.hidden_by_others(id) => ctx.state.ui.activate(id),
             Some(_) => self.close(),
-            None => ctx.post(&GetSeasonalQuestsOnly),
+            None => self.request(ctx),
         }
     }
 
@@ -188,7 +197,7 @@ impl Module<Client> for SeasonalCalendar {
             let Some(boot) = ctx.state.boot.as_ref() else { return };
             self.greeted = true;
             if boot.gamedata.variables.boolean(CALENDAR_ENABLED) {
-                ctx.post(&GetSeasonalQuestsOnly);
+                self.request(ctx);
             }
         }
         let now = ctx.time();

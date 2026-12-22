@@ -2,6 +2,7 @@ use std::cmp::Reverse;
 
 use ahash::{AHashMap, AHashSet};
 use proto::messages::InventoryItem;
+use ui::layout::Node;
 
 use super::Inventory;
 use super::model::Group;
@@ -21,6 +22,8 @@ const TABS: [(&str, UnseenCategory); 5] = [
 ];
 const COUNTER: &str = "unseen_counter";
 const COUNTER_MARGIN: i32 = 3;
+const RIGHT: usize = 2;
+const TITLE_MARGIN: i32 = 10;
 
 pub fn category(shown: Category) -> Option<UnseenCategory> {
     match shown {
@@ -73,6 +76,13 @@ impl UnseenFurni {
     }
 }
 
+fn make_room(tab: &mut Node) {
+    let counter = tab.children.iter().find(|child| &*child.name == COUNTER && child.visible).map_or(0, |counter| counter.rect.w);
+    if let Some(title) = tab.children.iter_mut().find(|child| child.margins[RIGHT] > 0) {
+        title.margins[RIGHT] = TITLE_MARGIN + counter;
+    }
+}
+
 impl InventoryView {
     pub fn count_unseen(&mut self, unseen: &UnseenItems, ui: &UiContent, text: &mut TextCache) {
         let Some(tabs) = self.window.root.find_mut("tabs") else { return };
@@ -80,6 +90,7 @@ impl InventoryView {
             let Some(tab) = tabs.find_mut(name) else { continue };
             let count = unseen.count(category) as i32;
             counter::pin(tab, count, ui, text, (COUNTER_MARGIN, COUNTER_MARGIN));
+            make_room(tab);
         }
     }
 
@@ -117,6 +128,8 @@ impl Inventory {
 
 #[cfg(test)]
 mod tests {
+    use ui::skin::Rect;
+
     use super::*;
     use crate::modules::game_inventory::model::group;
 
@@ -130,6 +143,18 @@ mod tests {
 
     fn order(groups: &[Group]) -> Vec<(i32, bool)> {
         groups.iter().map(|group| (group.type_id, group.unseen)).collect()
+    }
+
+    #[test]
+    fn the_title_of_a_tab_leaves_room_for_its_counter() {
+        let title = Node { margins: [10, 7, 10, 10], ..Node::default() };
+        let counter = Node { name: COUNTER.into(), rect: Rect::new(0, 0, 18, 18), ..Node::default() };
+        let mut tab = Node { children: vec![title, counter], ..Node::default() };
+        make_room(&mut tab);
+        assert_eq!(tab.children[0].margins[RIGHT], 28);
+        tab.children[1].visible = false;
+        make_room(&mut tab);
+        assert_eq!(tab.children[0].margins[RIGHT], 10);
     }
 
     #[test]

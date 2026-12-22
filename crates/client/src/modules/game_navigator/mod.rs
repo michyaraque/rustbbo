@@ -341,6 +341,7 @@ impl Module<Client> for Navigator {
             "GroupDetails" => {
                 if let Ok(group) = GroupDetails::parse(r) {
                     self.groups.learn(&group);
+                    self.mark_popup(ctx, group.group_id);
                 }
             }
             "GenericError" => {
@@ -355,7 +356,7 @@ impl Module<Client> for Navigator {
             }
             "ConvertedRoomId" => {
                 let Ok(converted) = ConvertedRoomId::parse(r) else { return };
-                match self.reported_name.clone() {
+                match self.reported_name.take() {
                     Some(name) => ctx.emit(Event::Help(HelpRequest::ReportRoom { room_id: converted.room_id, name })),
                     None => {
                         request_entry(ctx, converted.room_id);

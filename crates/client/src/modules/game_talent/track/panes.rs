@@ -7,11 +7,16 @@ use crate::widgets::badge;
 
 pub const PANORAMA: &str = "panorama";
 pub const STRIP: &str = "panorama_strip";
+pub const SCROLL_BAR: &str = "panorama_scrollbar";
 const LEVEL_PANE: &str = "level_pane";
 const TASK_REGION: &str = "task_ongoing_region";
 const TASK_PREFIX: &str = "talent_task_";
 const BEGIN: &str = "begin_";
 const NO_CITIZENSHIP: &str = "_no_citizenship";
+const REWARD: &str = "level_reward";
+const TASKS: &str = "level_task";
+const ILLUSTRATION: &str = "level_illustration";
+const FRAME: &str = "frame";
 const LISTS: [&str; 2] = ["task_list_top", "task_list_bottom"];
 
 pub fn pane_name(index: usize) -> String {
@@ -47,12 +52,18 @@ struct Templates {
 impl Templates {
     fn of(root: &Node) -> Option<Self> {
         let copy = |name: &str| root.find(name).cloned();
-        Some(Self {
-            pane: copy(LEVEL_PANE)?,
-            achieved: copy("task_achieved")?,
-            ongoing: copy("task_ongoing")?,
-            locked: copy("task_locked")?,
-        })
+        let mut pane = copy(LEVEL_PANE)?;
+        for list in LISTS {
+            pane.find_mut(list)?.children.clear();
+        }
+        let freed = pane.find_mut(REWARD).map_or(0, |reward| {
+            reward.visible = false;
+            reward.rect.w
+        });
+        if let Some(tasks) = pane.find_mut(TASKS) {
+            tasks.resize(tasks.rect.w + freed, tasks.rect.h);
+        }
+        Some(Self { pane, achieved: copy("task_achieved")?, ongoing: copy("task_ongoing")?, locked: copy("task_locked")? })
     }
 
     fn task(&self, task: &TalentTask, texts: &Texts) -> Option<Node> {
@@ -81,6 +92,9 @@ impl Templates {
         for part in ["title", "description"] {
             caption(&mut pane, &format!("level_{part}"), texts.get(&format!("talent.track.{track}.level.{}.{part}", level.level)));
         }
+        if let Some(picture) = pane.find_mut(ILLUSTRATION) {
+            picture.vars.insert("asset_uri".into(), format!("${{image.library.url}}talent/{track}_{}.png", level.level).into());
+        }
         for task in level.tasks.iter().filter_map(|task| self.task(task, texts)) {
             let [top, bottom] = LISTS.map(|list| pane.find(list).map_or(0, |list| list.children.len()));
             if let Some(list) = pane.find_mut(LISTS[usize::from(top > bottom)]) {
@@ -105,9 +119,22 @@ pub fn write(root: &mut Node, track: &TalentTrack, citizenship: bool, texts: &Te
     let mut strip = Node { name: STRIP.into(), params: PARENT_CONTEXT, ..panorama.clone() };
     (strip.rect.x, strip.rect.y) = (0, 0);
     strip.width_limits = (0, 0);
+    strip.children.retain(|pane| *pane.name != *LEVEL_PANE);
     strip.children.extend(track.levels.iter().enumerate().map(|(index, level)| templates.level(&track.name, level, index, texts)));
     panorama.kind = "container".into();
     panorama.children = vec![strip];
+}
+
+pub fn stretch(root: &mut Node, width: i32) {
+    let Some(frame) = root.find_mut(FRAME) else { return };
+    let growth = width - frame.rect.w;
+    let height = frame.rect.h;
+    frame.resize(width, height);
+    for name in [PANORAMA, SCROLL_BAR] {
+        if let Some(part) = frame.find_mut(name) {
+            part.resize(part.rect.w + growth, part.rect.h);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -115,6 +142,7 @@ mod tests {
     use ahash::AHashMap;
     use assets::gamedata::Variables;
     use proto::messages::TalentRewards;
+    use ui::skin::Rect;
 
     use super::*;
 
@@ -126,7 +154,7 @@ mod tests {
         let part = |name: &str| node(name, Vec::new());
         let ongoing = node("task_ongoing", vec![part("title"), part(TASK_REGION)]);
         let top = node(LISTS[0], vec![node("task_achieved", vec![part("title")]), ongoing, part("task_locked")]);
-        let pane = node(LEVEL_PANE, vec![part("level_title"), top, part(LISTS[1])]);
+        let pane = node(LEVEL_PANE, vec![part("level_title"), part(REWARD), part(ILLUSTRATION), top, part(LISTS[1])]);
         node("", vec![node(PANORAMA, vec![part("begin_citizenship"), part("begin_helper"), part("begin_helper_no_citizenship"), pane])])
     }
 
@@ -155,8 +183,31 @@ mod tests {
         let pane = root.find(&pane_name(0)).unwrap();
         assert_eq!(pane.find("level_title").map(|title| title.caption.as_str()), Some("Fourth"));
         let count = |list: &str| pane.find(list).map_or(0, |list| list.children.len());
-        assert_eq!((count(LISTS[0]), count(LISTS[1])), (4, 3));
+        assert_eq!((count(LISTS[0]), count(LISTS[1])), (2, 2));
         assert!(pane.find("talent_task_4").is_some());
+    }
+
+    #[test]
+    fn nothing_of_the_templates_is_left_on_screen() {
+        let texts = Variables::parse("");
+        let mut root = window();
+        write(&mut root, &track(1), false, &Texts { texts: &texts, limits: &AHashMap::new() });
+        assert!(root.find(LEVEL_PANE).is_none());
+        let pane = root.find(&pane_name(0)).unwrap();
+        assert!(pane.find("task_achieved").is_none() && pane.find("task_locked").is_none());
+        assert_eq!(pane.find(REWARD).map(|reward| reward.visible), Some(false));
+        assert_eq!(pane.find(ILLUSTRATION).and_then(|picture| picture.var("asset_uri")), Some("${image.library.url}talent/helper_4.png"));
+    }
+
+    #[test]
+    fn the_frame_and_what_it_holds_follow_the_width_of_the_window() {
+        let sized = |name: &str, width: i32, children: Vec<Node>| Node { rect: Rect::new(0, 0, width, 20), ..node(name, children) };
+        let mut root = node("", vec![sized(FRAME, 1000, vec![sized(PANORAMA, 998, Vec::new()), sized(SCROLL_BAR, 996, Vec::new())])]);
+        for width in [800, 1200] {
+            stretch(&mut root, width);
+            let seen = [FRAME, PANORAMA, SCROLL_BAR].map(|name| root.find(name).map_or(0, |node| node.rect.w));
+            assert_eq!(seen, [width, width - 2, width - 4]);
+        }
     }
 
     #[test]

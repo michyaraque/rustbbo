@@ -72,12 +72,16 @@ impl Rooms {
         }
     }
 
-    pub fn request(&mut self, assets: &mut AssetStore) {
+    pub fn request(&mut self, assets: &mut AssetStore) -> bool {
+        if self.arrived {
+            return false;
+        }
         let mut ready = true;
         for room in &self.rooms {
-            ready &= assets.image(&room.picture, || Some(room.picture.clone())).is_some();
+            ready &= assets.image(&room.picture, || Some(room.picture.clone())).is_some() || assets.is_failed(&room.picture);
         }
-        self.arrived |= ready;
+        self.arrived = ready;
+        ready
     }
 
     pub fn choose(&mut self, index: usize) {
@@ -90,7 +94,7 @@ impl Rooms {
 
     fn size(&self, assets: &AssetStore, index: usize) -> (f32, f32) {
         let picture = self.rooms.get(index).and_then(|room| assets.peek_image(&room.picture));
-        picture.map_or((0.0, 0.0), |tex| (f32::from(tex.w), f32::from(tex.h)))
+        picture.map_or((STRIDE, STRIDE), |tex| (f32::from(tex.w), f32::from(tex.h)))
     }
 
     fn bottom(&self, assets: &AssetStore) -> f32 {
@@ -114,10 +118,13 @@ impl Rooms {
         }
         ink::wrapped(cache, out, TITLE_STYLE, &self.title, (x + TITLE_AT.0, y + TITLE_AT.1), TITLE_WIDTH);
         for (index, room) in self.rooms.iter().enumerate() {
-            let Some(tex) = assets.peek_image(&room.picture) else { continue };
             let at = (x + left(index), y + TOP);
-            out.push(Quad::sprite(tex, at.0, at.1, false));
-            pad.place(Rect::new(at.0 as i32, at.1 as i32, i32::from(tex.w), i32::from(tex.h)), Target::Room(index), Pointer::Arrow);
+            let size = self.size(assets, index);
+            match assets.peek_image(&room.picture) {
+                Some(tex) => out.push(Quad::sprite(tex, at.0, at.1, false)),
+                None => ink::wrapped(cache, out, NAME_STYLE, &room.name, (at.0, at.1 + (size.1 / 2.0).trunc()), size.0),
+            }
+            pad.place(Rect::new(at.0 as i32, at.1 as i32, size.0 as i32, size.1 as i32), Target::Room(index), Pointer::Arrow);
         }
         let bottom = y + self.bottom(assets);
         let start = out.quads.len();

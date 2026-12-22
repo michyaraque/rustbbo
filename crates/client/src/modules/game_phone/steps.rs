@@ -24,14 +24,18 @@ pub enum NumberAnswer {
     Refused,
 }
 
-pub fn of_number(status: PhoneStatus) -> Option<NumberAnswer> {
+pub fn of_number(status: PhoneStatus) -> NumberAnswer {
     match status {
-        PhoneStatus::Verified => Some(NumberAnswer::Verified),
-        PhoneStatus::Ok | PhoneStatus::NonVerified | PhoneStatus::TokenSent => Some(NumberAnswer::CodeSent),
-        PhoneStatus::Error | PhoneStatus::RateLimit | PhoneStatus::NumberMistyped | PhoneStatus::NumberAlreadyVerified => {
-            Some(NumberAnswer::Refused)
-        }
-        PhoneStatus::NonExisting | PhoneStatus::TokenMismatch | PhoneStatus::NotFound | PhoneStatus::Other(_) => None,
+        PhoneStatus::Verified => NumberAnswer::Verified,
+        PhoneStatus::Ok | PhoneStatus::NonVerified | PhoneStatus::TokenSent => NumberAnswer::CodeSent,
+        PhoneStatus::Error
+        | PhoneStatus::RateLimit
+        | PhoneStatus::NumberMistyped
+        | PhoneStatus::NumberAlreadyVerified
+        | PhoneStatus::NonExisting
+        | PhoneStatus::TokenMismatch
+        | PhoneStatus::NotFound
+        | PhoneStatus::Other(_) => NumberAnswer::Refused,
     }
 }
 
@@ -41,11 +45,10 @@ pub enum CodeAnswer {
     Refused,
 }
 
-pub fn of_code(status: PhoneStatus) -> Option<CodeAnswer> {
+pub fn of_code(status: PhoneStatus) -> CodeAnswer {
     match status {
-        PhoneStatus::Verified | PhoneStatus::Ok => Some(CodeAnswer::Verified),
-        PhoneStatus::Error => Some(CodeAnswer::Refused),
-        _ => None,
+        PhoneStatus::Verified | PhoneStatus::Ok => CodeAnswer::Verified,
+        _ => CodeAnswer::Refused,
     }
 }
 
@@ -64,10 +67,11 @@ mod tests {
     }
 
     #[test]
-    fn a_mismatched_code_gets_no_answer_like_in_the_reference() {
-        assert_eq!(of_code(PhoneStatus::TokenMismatch), None);
-        assert_eq!(of_code(PhoneStatus::Error), Some(CodeAnswer::Refused));
-        assert_eq!(of_number(PhoneStatus::NumberMistyped), Some(NumberAnswer::Refused));
-        assert_eq!(of_number(PhoneStatus::TokenSent), Some(NumberAnswer::CodeSent));
+    fn every_answer_that_is_not_a_success_is_a_refusal() {
+        for status in [PhoneStatus::TokenMismatch, PhoneStatus::Error, PhoneStatus::RateLimit, PhoneStatus::Other(40)] {
+            assert_eq!((of_code(status), of_number(status)), (CodeAnswer::Refused, NumberAnswer::Refused));
+        }
+        assert_eq!(of_code(PhoneStatus::Ok), CodeAnswer::Verified);
+        assert_eq!(of_number(PhoneStatus::TokenSent), NumberAnswer::CodeSent);
     }
 }

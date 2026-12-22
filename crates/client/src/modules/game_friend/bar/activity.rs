@@ -2,11 +2,15 @@ use assets::gamedata::Gamedata;
 use proto::messages::{FriendActivity, FriendNotification};
 use ui::animation::motion::drop_bounce;
 use ui::layout::{Node, localize};
+use ui::param::{INPUT_PROCESSOR, PARENT_CONTEXT};
 use ui::skin::Rect;
+use ui::window::Window;
 
 use crate::session::badges::badge_name;
 
 const EVENT_ICON: &str = "friend_bar_event_notification_icon";
+const GAME_TOKEN: &str = "icon_game";
+const GAME_NOTICE: &str = "btn_game";
 const GAME_ICON: &str = "game_center_snowball_notification_icon";
 const ICON_SIZE: i32 = 25;
 const BOUNCE_MS: f64 = 600.0;
@@ -26,6 +30,10 @@ pub struct Activities {
     pub event_id: Option<i32>,
 }
 
+pub fn is_on_game(window: &Window, (x, y): (i32, i32), path: &[String]) -> bool {
+    path.iter().any(|name| name == GAME_TOKEN) || window.rect_of(GAME_NOTICE).is_some_and(|notice| notice.contains(x, y))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum News {
     Fresh,
@@ -35,6 +43,10 @@ pub enum News {
 impl Activity {
     fn is_viewed_once(&self) -> bool {
         self.kind != FriendActivity::PlayingGame
+    }
+
+    fn notice_name(&self) -> Option<&'static str> {
+        (self.kind == FriendActivity::PlayingGame).then_some(GAME_NOTICE)
     }
 
     fn icon(&self) -> &'static str {
@@ -108,12 +120,16 @@ fn icon(asset: &'static str) -> Node {
     let rect = Rect::new(0, 0, ICON_SIZE, ICON_SIZE);
     let mut picture = Node { kind: "static_bitmap".into(), name: asset.into(), rect, ..Node::default() };
     picture.vars.insert("asset_uri".into(), asset.into());
-    Node { kind: "region".into(), name: "token".into(), rect, children: vec![picture], ..Node::default() }
+    let (name, params) = if asset == GAME_ICON { (GAME_TOKEN, INPUT_PROCESSOR | PARENT_CONTEXT) } else { ("token", 0) };
+    Node { kind: "region".into(), name: name.into(), params, rect, children: vec![picture], ..Node::default() }
 }
 
 pub fn piece(template: &Node, activity: &Activity, gamedata: &Gamedata) -> Node {
     let (title, message) = activity.texts(gamedata);
     let mut piece = template.clone();
+    if let Some(name) = activity.notice_name() {
+        piece.name = name.into();
+    }
     if let Some(node) = piece.find_mut("title") {
         node.set_caption(&localize(title, |key| gamedata.texts.get(key)));
     }
@@ -129,6 +145,20 @@ mod tests {
 
     fn told(activity: FriendActivity) -> FriendNotification {
         FriendNotification { friend_id: 1, activity, message: "x".into() }
+    }
+
+    #[test]
+    fn only_the_notice_and_the_icon_of_a_game_lead_to_the_games() {
+        let name = |activity: FriendActivity| {
+            let mut activities = Activities::default();
+            activities.add(told(activity), 0.0);
+            activities.iter().next().and_then(Activity::notice_name)
+        };
+        assert_eq!((name(FriendActivity::PlayingGame), name(FriendActivity::Quest)), (Some(GAME_NOTICE), None));
+        let notice = Node { name: GAME_NOTICE.into(), rect: Rect::new(0, 40, 100, 30), ..Node::default() };
+        let window = Window::new(Node { rect: Rect::new(0, 0, 100, 100), children: vec![notice], ..Node::default() });
+        assert!(is_on_game(&window, (10, 50), &[]) && !is_on_game(&window, (10, 20), &["pieces".into()]));
+        assert!(is_on_game(&window, (10, 20), &["icons".into(), GAME_TOKEN.into()]));
     }
 
     #[test]

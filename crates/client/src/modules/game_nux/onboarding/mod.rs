@@ -15,7 +15,9 @@ use std::hash::{BuildHasher, Hasher, RandomState};
 
 use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{ChangeUserName, CheckUserName, InitialRoomSelected, LoginActions, NameCheck, SelectInitialRoom, UpdateFigureData};
+use proto::messages::{
+    ChangeUserName, CheckUserName, InitialRoomSelected, LoginActions, NameCheck, NameResult, SelectInitialRoom, UpdateFigureData,
+};
 use proto::wire::{Reader, WireResult};
 use render::DrawList;
 use ui::desktop::Pointer;
@@ -78,6 +80,7 @@ struct Screen {
     halo_at: Option<(u32, u32)>,
     pad: Pad<Target>,
     ready: bool,
+    saving: bool,
 }
 
 #[derive(Default)]
@@ -109,7 +112,7 @@ impl Screen {
             (Stage::Rooms, rooms_title(state))
         };
         let rooms = actions.select_room.then(|| Rooms::new(state));
-        Some(Self { art, stage, title, rooms, main_x: 0.0, size: (0, 0), halo_at: None, pad: Pad::default(), ready: false })
+        Some(Self { art, stage, title, rooms, main_x: 0.0, size: (0, 0), halo_at: None, pad: Pad::default(), ready: false, saving: false })
     }
 
     fn arrange(&mut self, cache: &mut TextCache, assets: &AssetStore, size: (u32, u32)) {
@@ -141,10 +144,8 @@ impl Screen {
     fn request(&mut self, state: &mut State) {
         let Some(boot) = state.boot.as_ref() else { return };
         let ready = self.art.request(&mut state.assets, &boot.content.ui);
-        if let Some(rooms) = self.rooms.as_mut().filter(|_| self.ready) {
-            rooms.request(&mut state.assets);
-        }
-        if ready && (!self.ready || self.size != (state.screen.width, state.screen.height)) {
+        let arrived = self.rooms.as_mut().filter(|_| self.ready).is_some_and(|rooms| rooms.request(&mut state.assets));
+        if ready && (arrived || !self.ready || self.size != (state.screen.width, state.screen.height)) {
             self.arrange(&mut state.text, &state.assets, (state.screen.width, state.screen.height));
         }
         self.ready |= ready;
@@ -227,11 +228,17 @@ impl Onboarding {
     }
 
     fn save(&mut self, ctx: &mut Ctx) {
-        let Some(Stage::Name { editor, dialog, .. }) = self.screen.as_ref().map(|screen| &screen.stage) else { return };
+        let Some(screen) = self.screen.as_mut().filter(|screen| !screen.saving) else { return };
+        let Stage::Name { editor, dialog, .. } = &mut screen.stage else { return };
+        let Some(name) = dialog.chosen().map(str::to_owned) else {
+            dialog.judged(name::complain(ctx.state, NameResult::TooShort));
+            editor.save_visible = !dialog.tips;
+            return;
+        };
         let look = editor.look();
         ctx.post(&UpdateFigureData { figure: look.figure_text(), gender: look.gender.code().to_owned() });
-        ctx.post(&ChangeUserName(dialog.text().to_owned()));
-        self.proceed(ctx);
+        ctx.post(&ChangeUserName(name));
+        screen.saving = true;
     }
 
     fn click(&mut self, ctx: &mut Ctx, target: Target) {
@@ -275,10 +282,13 @@ impl Onboarding {
             }
             CHANGE_RESULT => {
                 let check = NameCheck::parse(r)?;
-                if check.result == proto::messages::NameResult::Ok {
+                screen.saving = false;
+                let Some(complaint) = name::complain(ctx.state, check.result) else {
                     self.proceed(ctx);
-                } else if let Stage::Name { editor, dialog, .. } = &mut screen.stage {
-                    dialog.judged(name::complain(ctx.state, check.result));
+                    return Ok(());
+                };
+                if let Stage::Name { editor, dialog, .. } = &mut screen.stage {
+                    dialog.judged(Some(complaint));
                     editor.save_visible = !dialog.tips;
                 }
             }

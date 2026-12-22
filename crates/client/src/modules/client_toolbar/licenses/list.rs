@@ -1,9 +1,8 @@
-use assets::fetch::Http;
 use crossbeam_channel::{Receiver, bounded};
+use flate2::read::GzDecoder;
 use platform::task;
 
-const FILE: &str = "third-party-licenses.json";
-const BUNDLES: &str = "/generated";
+const LIBRARIES: &[u8] = include_bytes!("libraries.json.gz");
 
 type Entry = (String, String, String, String);
 
@@ -18,22 +17,15 @@ pub fn parse(json: &str) -> Result<Vec<License>, serde_json::Error> {
     Ok(entries.into_iter().map(|(name, version, kind, text)| License { title: format!("{name} {version} - {kind}"), text }).collect())
 }
 
-fn address(client_assets: &str) -> String {
-    let root = client_assets.trim_end_matches('/');
-    let release = root.strip_suffix(BUNDLES).unwrap_or(root);
-    let scheme = if release.starts_with("http") { "" } else { "file://" };
-    format!("{scheme}{release}/{FILE}")
+fn packed() -> Result<Vec<License>, String> {
+    let json = std::io::read_to_string(GzDecoder::new(LIBRARIES)).map_err(|e| e.to_string())?;
+    parse(&json).map_err(|e| e.to_string())
 }
 
-pub fn load(http: Http, client_assets: &str) -> Receiver<Result<Vec<License>, String>> {
+pub fn load() -> Receiver<Result<Vec<License>, String>> {
     let (tx, rx) = bounded(1);
-    let address = address(client_assets);
     task::spawn("licenses", async move || {
-        let loaded = match http.get_text(&address).await {
-            Ok(json) => parse(&json).map_err(|e| e.to_string()),
-            Err(e) => Err(e.to_string()),
-        };
-        if tx.send(loaded).is_err() {
+        if tx.send(packed()).is_err() {
             log::debug!("licenses: the window closed before they arrived");
         }
     });
@@ -54,8 +46,9 @@ mod tests {
     }
 
     #[test]
-    fn the_list_sits_beside_the_bundles_of_the_release() {
-        assert_eq!(address("https://site.test/7/generated"), "https://site.test/7/third-party-licenses.json");
-        assert_eq!(address("D:/client/"), "file://D:/client/third-party-licenses.json");
+    fn every_packed_library_has_a_title_and_a_text() {
+        let licenses = packed().unwrap();
+        assert!(licenses.iter().any(|license| license.title.starts_with("wgpu ")));
+        assert!(licenses.iter().all(|license| !license.title.is_empty() && !license.text.is_empty()));
     }
 }

@@ -5,12 +5,13 @@ mod views;
 use avatar::compose::Composer;
 use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
+use proto::messages::games::CheckGameDirectoryStatus;
 use proto::messages::{Friend, FriendActivity, FriendChange, FriendNotification, GetExtendedProfileByName, parse_friend_fragment, parse_friend_update};
 use proto::wire::Reader;
 use render::Quad;
 use ui::layout::Node;
 
-use self::activity::{Activities, News};
+use self::activity::{Activities, News, is_on_game};
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
@@ -174,6 +175,12 @@ impl FriendBarModule {
         let Some(bar) = self.bar.as_mut() else { return };
         let path = bar.window.hit(x, y).unwrap_or_default();
         let tab = bar.tab_at(x, y);
+        let owner = tab.or_else(|| bar.tabs.iter().copied().find(|tab| path.contains(&tab.node_name())));
+        if let Some(Tab::Friend(id)) = owner.filter(|_| is_on_game(&bar.window, (x, y), &path)) {
+            bar.selected = None;
+            self.dirty = true;
+            return self.open_games(ctx, id);
+        }
         match path.last().map(String::as_str) {
             Some("collapse_left") => bar.collapsed = false,
             Some("collapse_right") => bar.collapsed = true,
@@ -202,6 +209,14 @@ impl FriendBarModule {
         }
         bar.selected = None;
         self.dirty = true;
+    }
+
+    fn open_games(&self, ctx: &mut Ctx, friend_id: i32) {
+        let game = self.friends.iter().find(|friend| friend.id == friend_id).and_then(|friend| friend.activities.game());
+        ctx.post(&CheckGameDirectoryStatus {});
+        ctx.send("EventLog", |w| {
+            w.str("Navigation").str("Friend Bar").str("play_snowstorm_btn_click").str(game.unwrap_or_default()).int(self.friends.len() as i32);
+        });
     }
 
     fn act(ctx: &mut Ctx, action: &str, tab: Tab) {

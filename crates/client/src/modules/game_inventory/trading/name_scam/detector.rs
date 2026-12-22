@@ -87,6 +87,7 @@ pub fn similar<'a>(name: &str, others: impl Iterator<Item = &'a str>) -> Vec<Str
             found.push(other.to_string());
         }
     }
+    found.sort_by_cached_key(|name| (name.to_lowercase(), name.clone()));
     found
 }
 
@@ -110,6 +111,6 @@ mod tests {
     #[test]
     fn every_name_is_listed_once() {
         let names = ["Alma", "Nico", "Alma", "A1ma"];
-        assert_eq!(similar("AIma", names.into_iter()), ["Alma", "A1ma"]);
+        assert_eq!(similar("AIma", names.into_iter()), ["A1ma", "Alma"]);
     }
 }

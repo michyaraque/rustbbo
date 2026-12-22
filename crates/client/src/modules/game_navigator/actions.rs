@@ -136,6 +136,16 @@ impl Navigator {
         track(ctx, "browse.openroominfo", "Results", &room.name, room.id);
     }
 
+    pub(super) fn mark_popup(&mut self, ctx: &mut Ctx, group_id: i32) {
+        let (Some(popup), Some(boot)) = (self.room_popup.as_mut().filter(|popup| popup.group_id == group_id), ctx.state.boot.clone()) else {
+            return;
+        };
+        if let Some(marks) = self.groups.marks(group_id) {
+            popup.mark_group(marks, &boot.gamedata.variables);
+            crate::windows::autosize(&mut popup.window, &boot.content.ui, &mut ctx.state.text);
+        }
+    }
+
     fn popup_click(&mut self, ctx: &mut Ctx, click: PopupClick) {
         let Some(popup) = self.room_popup.as_mut() else { return };
         let flat = popup.room_id;

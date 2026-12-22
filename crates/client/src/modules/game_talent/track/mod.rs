@@ -17,7 +17,7 @@ use ui::hscroll::{self, HPart, HRange};
 use ui::skin::State as Look;
 
 use self::meter::{Jump, Progress};
-use self::panes::{PANORAMA, STRIP};
+use self::panes::{PANORAMA, SCROLL_BAR, STRIP};
 use self::task::{Click, EMAIL_FIELD, Errand, TaskDialog};
 use self::texts::Texts;
 use crate::host::{Client, Ctx, Event, Focus, Frame, State};
@@ -31,7 +31,6 @@ use crate::windows::view_panel::{Layer, Panel, has, is_close};
 
 const NAME: &str = "game_talent_track";
 const VIEW: &str = "talent_track";
-const SCROLL_BAR: &str = "panorama_scrollbar";
 const METER: &str = "progress_container";
 const AVATAR: &str = "avatar_image";
 const NEEDLE: &str = "progress_needle";
@@ -94,6 +93,7 @@ impl Open {
         if let Some(dialog) = modal::dialog_mut(&mut self.panel.window) {
             dialog.resize(width, dialog.rect.h);
         }
+        panes::stretch(&mut self.panel.window.root, width);
         self.panel.resettle();
         self.panel.settle(state);
         meter::place(&mut self.panel.window.root, self.progress, width, layout.1);

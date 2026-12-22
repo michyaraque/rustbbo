@@ -103,6 +103,10 @@ impl NameDialog {
         &self.text
     }
 
+    pub fn chosen(&self) -> Option<&str> {
+        Some(self.text()).filter(|text| self.touched && !text.is_empty())
+    }
+
     pub fn focus(&mut self) {
         if !std::mem::replace(&mut self.touched, true) && self.text == self.texts.prompt {
             self.text.clear();
@@ -258,15 +262,15 @@ mod tests {
     }
 
     #[test]
-    fn the_prompt_clears_once_and_is_what_an_untouched_dialog_sends() {
+    fn the_prompt_clears_once_and_is_never_a_name() {
         let mut dialog = dialog();
-        assert_eq!(dialog.text(), "Name");
+        assert_eq!((dialog.text(), dialog.chosen()), ("Name", None));
         dialog.focus();
-        assert_eq!(dialog.text(), "");
+        assert_eq!((dialog.text(), dialog.chosen()), ("", None));
         assert_eq!(dialog.advance(1.0), None);
         dialog.typed("Name");
         dialog.focus();
-        assert_eq!(dialog.text(), "Name");
+        assert_eq!((dialog.text(), dialog.chosen()), ("Name", Some("Name")));
     }
 
     #[test]

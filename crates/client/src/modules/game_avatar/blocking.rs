@@ -52,7 +52,7 @@ impl Units {
     pub fn mark_blocked(&mut self, social: &Social) {
         for unit in self.map.values_mut().filter(|unit| unit.info.kind == UnitKind::User && !unit.blocked) {
             if social.is_blocked(unit.info.web_id) {
-                unit.set_blocked(true);
+                unit.conceal();
             }
         }
     }

@@ -21,7 +21,6 @@ pub struct Look {
 #[derive(Default)]
 pub struct Furniture {
     classes: Vec<(i32, Box<str>)>,
-    has_unknown: bool,
     is_settled: bool,
 }
 
@@ -52,7 +51,6 @@ impl Furniture {
             let find = || boot.gamedata.furnidata.find_floor(&object.name).map(|kind| kind.id);
             let Some(type_id) = *types.entry(&object.name).or_insert_with(find) else {
                 log::warn!("the arena has an unknown furni: {}", object.name);
-                self.has_unknown = true;
                 continue;
             };
             if furni.floor.contains_key(&object.id) {
@@ -74,7 +72,7 @@ impl Furniture {
     }
 
     pub fn settles(&mut self, state: &State) -> bool {
-        if self.is_settled || self.has_unknown {
+        if self.is_settled {
             return false;
         }
         let is_loaded = |(id, class): &(i32, Box<str>)| {

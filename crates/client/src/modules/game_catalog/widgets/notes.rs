@@ -17,7 +17,6 @@ const POINTS_VIEW: &str = "activity_point_display_widget";
 const POINTS_ICON: &str = "activity_point_icon";
 const POINTS_TEXT: &str = "activity_points_txt";
 const POINTS_LABEL: &str = "catalog.purchase.youractivitypoints";
-const SHOWN_CURRENCY: i32 = 2;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Balance {
@@ -26,7 +25,7 @@ pub struct Balance {
 }
 
 fn currency(offers: &[CatalogOffer]) -> Option<i32> {
-    offers.iter().map(|offer| offer.points_type).find(|kind| *kind > 0).filter(|kind| *kind == SHOWN_CURRENCY)
+    offers.iter().map(|offer| offer.points_type).find(|kind| *kind > 0)
 }
 
 pub fn open(ctx: &mut Ctx, root: &mut Node, page: &CatalogPage) -> Option<Balance> {
@@ -87,12 +86,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_shown_currency_is_told() {
+    fn the_first_points_currency_of_the_page_is_told() {
         let offers = |kinds: &[i32]| -> Vec<CatalogOffer> {
             kinds.iter().map(|kind| CatalogOffer { points_type: *kind, ..CatalogOffer::default() }).collect()
         };
         assert_eq!(currency(&offers(&[0, 2, 5])), Some(2));
-        assert_eq!(currency(&offers(&[5, 2])), None);
+        assert_eq!(currency(&offers(&[5, 2])), Some(5));
         assert_eq!(currency(&[]), None);
     }
 }

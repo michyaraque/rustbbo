@@ -108,12 +108,12 @@ impl ResultsView {
     }
 
     fn highlight(&mut self, root: &mut Node, results: &Results, highlight: &Highlight) {
-        let Some(entry) = results.players.iter().find(|entry| entry.player.user_id == highlight.user_id) else { return };
         let Some(container) = root.find_mut(highlight.container) else { return };
-        if (highlight.count)(entry) == 0 {
+        let entry = results.players.iter().find(|entry| entry.player.user_id == highlight.user_id);
+        let Some(entry) = entry.filter(|entry| (highlight.count)(entry) != 0) else {
             container.visible = false;
             return;
-        }
+        };
         picture(container, "backgroundImage", if entry.team == SECOND_TEAM { "red_square" } else { "blue_square" });
         caption(container, "playerName", &entry.player.name);
         color_strokes(container, team_color(entry.team));

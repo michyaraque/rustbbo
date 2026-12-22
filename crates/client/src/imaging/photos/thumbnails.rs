@@ -2,7 +2,7 @@ use std::rc::Rc;
 
 use ahash::{AHashMap, AHashSet};
 use assets::fetch::{Fetcher, Http};
-use assets::image::{Rgba, average_color, decode_png_premultiplied};
+use assets::image::{Rgba, average_color, decode_premultiplied};
 use bytes::Bytes;
 use render::TexRect;
 use room::furni::ThumbnailSlot;
@@ -58,7 +58,7 @@ pub struct Shown {
 }
 
 fn decode(bytes: Bytes) -> Result<Rgba, String> {
-    decode_png_premultiplied(&bytes).map_err(|e| e.to_string())
+    decode_premultiplied(&bytes).map_err(|e| e.to_string())
 }
 
 pub fn project(image: &Rgba, slot: ThumbnailSlot) -> Rgba {

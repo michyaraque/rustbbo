@@ -5,7 +5,7 @@ use super::super::{Def, dropdown, dropdown_value, set_dropdown};
 use crate::modules::game_wired::form::{
     AssetButton, Block, Caption, Control, ControlId, DetachedId, Form, HeaderOption, List, keyed, section,
 };
-use crate::modules::game_wired::input_sources::{MergedSource, SourceBase, SourceControl, has_advanced_sources};
+use crate::modules::game_wired::input_sources::{MergedSource, SourceBase, SourceControl};
 use crate::modules::game_wired::sources::{self, SourceTypes};
 use crate::modules::game_wired::value::{OPTION_LITERAL, ValueOrVariable};
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
@@ -41,7 +41,6 @@ pub(super) struct Condition {
     pub(super) value: ControlId,
     pub(super) ok: ControlId,
     pub(super) source: ControlId,
-    attached: bool,
     pub(super) enabled: bool,
     pub(super) target: i32,
     pub(super) targets: Vec<i32>,
@@ -97,7 +96,6 @@ impl Condition {
             value,
             ok,
             source,
-            attached: false,
             enabled: false,
             target: sources::USERS,
             targets,
@@ -107,7 +105,6 @@ impl Condition {
 
     pub(super) fn init(&mut self, def: &Def, form: &mut Form, at: usize) {
         form.show_detached(self.frame, false);
-        self.attached = has_advanced_sources(def.def);
         self.enabled = def.int(at) != 0;
         set_dropdown(form, self.mode, def.int(at + 1));
         self.target = def.int(at + 2);
@@ -208,9 +205,7 @@ impl Condition {
     }
 
     pub(super) fn open(&self, form: &mut Form) {
-        if self.attached {
-            form.show_detached(self.frame, true);
-        }
+        form.show_detached(self.frame, true);
     }
 
     pub(super) fn close(&self, form: &mut Form, variables: &[WiredVariable]) {

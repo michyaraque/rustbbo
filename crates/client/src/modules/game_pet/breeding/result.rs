@@ -68,7 +68,7 @@ pub fn classify(path: &[String]) -> Option<Answer> {
     })
 }
 
-fn loser_name(seeds: &[BredSeed; 2]) -> &str {
+fn winner_name(seeds: &[BredSeed; 2]) -> &str {
     if seeds[0].user_name.is_empty() { &seeds[1].user_name } else { &seeds[0].user_name }
 }
 
@@ -105,7 +105,9 @@ impl ResultDialog {
             fill(&mut window, &[names.list, "seed_rarity_level"], "level", &seed.rarity_level.to_string());
             fill(&mut window, &[names.list, "seed_description"], "name", &seed.user_name);
         }
-        fill(&mut window, &["description_sorry"], "name", loser_name(&seeds));
+        for parameter in ["name", "user"] {
+            fill(&mut window, &["description_sorry"], parameter, winner_name(&seeds));
+        }
         show_outcome(&mut window, &seeds, mine);
         let preview = |at: usize| {
             let subject = kinds[at].map(|kind| Subject::Furni(kind.classname.to_string()));
@@ -172,8 +174,8 @@ mod tests {
         let seeds = [seed(7, "Alma"), BredSeed { stuff_id: NO_SEED, ..seed(0, "") }];
         assert_eq!(visible(&seeds, [true, false]), ["description", "preview_buttonlist", "seed1_buttonlist"]);
         assert_eq!(visible(&seeds, [false, false]), ["description_sorry", "button_list"]);
-        assert_eq!(loser_name(&seeds), "Alma");
-        assert_eq!(loser_name(&[seed(0, ""), seed(8, "Nico")]), "Nico");
+        assert_eq!(winner_name(&seeds), "Alma");
+        assert_eq!(winner_name(&[seed(0, ""), seed(8, "Nico")]), "Nico");
     }
 
     #[test]

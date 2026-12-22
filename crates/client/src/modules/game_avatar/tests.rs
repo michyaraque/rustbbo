@@ -41,3 +41,19 @@ fn pet_units_follow_statuses_figures_and_gestures() {
     assert_eq!(pet.figure.custom_parts.len(), 1);
     assert_eq!((pet.posture.as_str(), pet.gesture.as_str()), ("sit", "joy"), "a lone gesture keeps the posture");
 }
+
+#[test]
+fn a_user_blocked_before_joining_shows_nothing_until_unblocked() {
+    let mut units = Units::default();
+    feed(&mut units, "Users", 0.0, |w| {
+        w.int(1).int(77).str("Rex").str("").str("0 2 ffffff").int(5).int(3).int(4).str("0.0").int(2).int(2);
+        w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+    });
+    units.map.get_mut(&5).unwrap().info.kind = proto::messages::UnitKind::User;
+    let mut social = crate::session::social::Social::default();
+    social.blocked.insert(77);
+    units.mark_blocked(&social);
+    assert!(units.map[&5].blocked && units.map[&5].info.name.is_empty() && units.map[&5].info.figure.is_empty());
+    units.unblock(77);
+    assert_eq!((units.map[&5].blocked, units.map[&5].info.name.as_str()), (false, "Rex"));
+}
