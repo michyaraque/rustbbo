@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-58.2%25-blue" alt="Port progress 58.2%">
-  <img src="https://img.shields.io/badge/protocol-750%2F1289-blue" alt="Protocol 750 of 1289 messages">
-  <img src="https://img.shields.io/badge/interfaces-303%2F623-blue" alt="Interfaces 303 of 623 layouts">
+  <img src="https://img.shields.io/badge/port-60.0%25-blue" alt="Port progress 60.0%">
+  <img src="https://img.shields.io/badge/protocol-773%2F1289-blue" alt="Protocol 773 of 1289 messages">
+  <img src="https://img.shields.io/badge/interfaces-307%2F624-blue" alt="Interfaces 307 of 624 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
@@ -36,6 +36,9 @@ cargo run --release -p client -- --demo --snapshot room.png   # headless: render
 | `--no-cache`, `OC_CACHE` | disable or move the disk cache (default `./cache`) |
 | `--stats` | show the fps, quad and atlas line at the top |
 
+The browser version is built and served with `python tools/web.py build` and `python tools/web.py serve`; it needs the address of a
+gamedata copy other sites may read (`--gamedata`, or `?gamedata=` in the page).
+
 In the window: left click walks, left drag pans the room (15 px threshold), the wheel zooms the room, type and Enter to chat, Ctrl +/− changes the
 interface zoom, F11 or `:fs` toggles fullscreen. On furniture: double click uses it, Shift + click rotates, Ctrl + click picks it
 up, Alt + press starts moving it (it follows the cursor until the next click), Escape cancels moving or placing.
@@ -52,6 +55,8 @@ up, Alt + press starts moving it (it follows the cursor until the next click), E
 | `crates/markup` | HTML and CSS views, themes and skins built into the window tree |
 | `crates/render` | wgpu instanced quad renderer with atlas pages |
 | `crates/core` (`framework`) | typed module system |
+| `crates/platform` | what differs between the desktop and the browser: HTTP, cache, files, tasks, clock |
+| `crates/web` | the browser page |
 | `crates/client` | the `rustbbo` executable, engine and feature modules |
 
 The protocol files in `crates/proto/protocols` are extracted from the official client bundles by the Rust tool in
@@ -74,8 +79,8 @@ they are written.
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 750 | 1289 | 58.2 |
-| interfaces (window layouts of the original client) | 303 | 623 | 48.6 |
+| protocol (incoming and outgoing messages handled) | 773 | 1289 | 60.0 |
+| interfaces (window layouts of the original client) | 307 | 624 | 49.2 |
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
 `docs/migration/blueprint.md`.
