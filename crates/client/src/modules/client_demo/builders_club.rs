@@ -33,8 +33,8 @@ const FRONT_TEXT: &str =
 const PAGE_TEXT: &str = "Drag furni straight into your room or use the buttons below.";
 const ADDON_TEXT: &str = "Raise your furni limit with an add-on.";
 const LOYALTY_TEXT: &str = "Spend loyalty points on extra building time.";
-const ADDON_OFFERS: [(i32, &str, i32, i32); 2] = [(9101, "builders_club_addon_50", 25, 0), (9102, "builders_club_addon_200", 75, 10)];
-const LOYALTY_OFFERS: [(i32, &str, i32, i32); 1] = [(9201, "loyalty_bc_time_7", 0, 30)];
+const ADDON_OFFERS: [(i32, &str, i32, i32); 2] = [(9101, "builders_club_addon_250furnis", 25, 0), (9102, "builders_club_addon_600furnis", 75, 10)];
+const LOYALTY_OFFERS: [(i32, &str, i32, i32); 1] = [(9201, "loyalty_bc_31_days", 0, 30)];
 const LOYALTY_POINTS: i32 = 5;
 
 fn node(page_id: i32, name: &str, title: &str, offer_ids: Vec<i32>, children: Vec<CatalogNode>) -> CatalogNode {
@@ -78,6 +78,14 @@ fn furni_offer(kind: &FurniType, wall: bool) -> CatalogOffer {
     }
 }
 
+pub(super) fn loyalty_offers() -> Vec<CatalogOffer> {
+    LOYALTY_OFFERS.iter().map(priced_offer).collect()
+}
+
+pub(super) fn addon_offers() -> Vec<CatalogOffer> {
+    ADDON_OFFERS.iter().map(priced_offer).collect()
+}
+
 fn priced_offer(&(id, name, credits, points): &(i32, &str, i32, i32)) -> CatalogOffer {
     CatalogOffer {
         id,
@@ -118,8 +126,8 @@ impl DemoBuildersClub {
             kinds.iter().find(|(f, _)| Some(f.id) == class).map(|(f, _)| f.offer_id).filter(|&id| id != NO_OFFER)
         };
         let ids = |offers: &[CatalogOffer]| offers.iter().flat_map(|o| std::iter::once(o.id).chain(purchase(o))).collect::<Vec<_>>();
-        let addons: Vec<CatalogOffer> = ADDON_OFFERS.iter().map(priced_offer).collect();
-        let loyalty: Vec<CatalogOffer> = LOYALTY_OFFERS.iter().map(priced_offer).collect();
+        let addons: Vec<CatalogOffer> = addon_offers();
+        let loyalty: Vec<CatalogOffer> = loyalty_offers();
         let tab = node(
             -1,
             "builders_club",

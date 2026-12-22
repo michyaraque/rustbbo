@@ -40,7 +40,8 @@ pub fn open(ctx: &mut Ctx, root: &mut Node, page: &CatalogPage) -> Option<Balanc
         localize_page(widget, &page.layout, &page.texts, &page.images, |name| format!("{base}{name}.gif"));
     }
     let kind = currency(&page.offers)?;
-    if !attach(ctx, root, POINTS, POINTS_VIEW) {
+    let told = ctx.state.boot.as_ref()?.gamedata.texts.get(POINTS_LABEL).is_some_and(|text| text != POINTS_LABEL);
+    if !told || !attach(ctx, root, POINTS, POINTS_VIEW) {
         return None;
     }
     let boot = ctx.state.boot.as_ref()?;

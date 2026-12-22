@@ -1,6 +1,8 @@
 use assets::gamedata::Furnidata;
 use proto::messages::{CatalogNode, CatalogOffer, CatalogPage, CatalogProduct, LimitedEdition};
 
+use super::builders_club::{addon_offers, loyalty_offers};
+
 const CATALOG_TYPE: &str = "NORMAL";
 const HEADER: &str = "catalog_header_roombuilder";
 const TAB_ICON: i32 = 69;
@@ -158,6 +160,9 @@ impl CatalogCases {
             Case { name: "case_recycler", title: "Recycler", layout: "recycler", offers: Vec::new() },
             Case { name: "case_prizes", title: "Recycler prizes", layout: "recycler_prizes", offers: Vec::new() },
             Case { name: "case_points", title: "Old points", layout: "default_3x3", offers: old_points(furnidata, FIRST_PAGE + 14) },
+            Case { name: "case_builders", title: "Builders Club", layout: "builders_club_frontpage", offers: Vec::new() },
+            Case { name: "case_builders_loyalty", title: "Builders for diamonds", layout: "builders_club_loyalty", offers: loyalty_offers() },
+            Case { name: "case_builders_addons", title: "Builders add-ons", layout: "builders_club_addons", offers: addon_offers() },
         ];
         let (mut children, mut pages) = (Vec::new(), Vec::new());
         for (page_id, case) in (FIRST_PAGE..).zip(cases) {

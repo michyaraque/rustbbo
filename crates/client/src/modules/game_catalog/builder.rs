@@ -9,7 +9,7 @@ use crate::modules::game_messenger::time::friendly_key;
 use super::Catalog;
 use super::mode::CatalogType;
 use super::price::Price;
-use super::product::{CLUB, EFFECT, FLOOR, Pricing, WALL, main_product, pricing};
+use super::product::{CLUB, EFFECT, FLOOR, Pricing, WALL, main_product, offer_name, pricing};
 use super::search::SEARCH_PAGE;
 use super::shop_drag::Grabbed;
 use super::view::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
@@ -130,7 +130,8 @@ impl Catalog {
         let Some(boot) = ctx.state.boot.as_ref() else { return };
         let variable = |k: &str| boot.gamedata.variables.get(k).unwrap_or_default();
         let try_page = variable(TRY_PAGE);
-        let exists = self.navigation.as_ref().is_some_and(|n| n.find(|node| node.page_name == try_page).is_some());
+        let navigation = if self.mode == CatalogType::Builder { &self.navigation } else { self.parked.navigation() };
+        let exists = navigation.as_ref().is_some_and(|n| n.find(|node| node.page_name == try_page).is_some());
         let member = ctx.state.builders_club.seconds_left(ctx.time()) > 0.0;
         let buttons = SubscriptionButtons::of(member, exists, !variable(BUY_MEMBERSHIP_PAGE).is_empty());
         if let Some(view) = self.view.as_mut() {
@@ -139,15 +140,13 @@ impl Catalog {
     }
 
     pub(super) fn builder_page_shown(&mut self, ctx: &Ctx) {
-        if self.mode != CatalogType::Builder {
-            return;
-        }
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
         let member = ctx.state.builders_club.seconds_left(ctx.time()) > 0.0;
         let entries: Vec<ListEntry> = self
             .page
             .iter()
             .flat_map(|p| &p.offers)
-            .map(|o| ListEntry { header: o.localization.clone(), price: Price::of(o), enabled: member })
+            .map(|o| ListEntry { header: offer_name(&boot.gamedata, &boot.content.products, o), price: Price::of(o), enabled: member })
             .collect();
         if let Some(view) = self.view.as_mut() {
             view.set_builder_list(&entries, member);

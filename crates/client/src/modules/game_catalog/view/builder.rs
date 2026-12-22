@@ -160,7 +160,7 @@ impl CatalogView {
                     }
                     if let Some(n) = item.find_mut(ITEM_BUY) {
                         n.name = format!("{BUY_PREFIX}{i}").into();
-                        if !entry.enabled {
+                        if !entry.enabled && !loyalty {
                             n.state = ui::skin::State::Disabled;
                         }
                     }
