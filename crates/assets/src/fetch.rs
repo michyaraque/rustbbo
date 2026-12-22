@@ -8,6 +8,7 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use crate::cache::DiskCache;
 use crate::hab::HabArchive;
 
+const RETRIES: usize = 2;
 const MAX_BODY: u64 = 64 << 20;
 const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36";
 
@@ -111,6 +112,17 @@ impl Http {
     }
 }
 
+fn attempt<T, E>(retries: usize, mut request: impl FnMut() -> Result<T, E>) -> Result<T, E> {
+    let mut result = request();
+    for _ in 0..retries {
+        if result.is_ok() {
+            break;
+        }
+        result = request();
+    }
+    result
+}
+
 pub struct Done<T> {
     pub key: String,
     pub result: Result<T, FetchError>,
@@ -140,8 +152,8 @@ impl<T: Send + 'static> Fetcher<T> {
                 .name(format!("fetch-{i}"))
                 .spawn(move || {
                     for Job { key, url, decode } in rx {
-                        let result =
-                            http.get(&url).and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
+                        let fetched = attempt(RETRIES, || http.get(&url));
+                        let result = fetched.and_then(|bytes| decode(bytes).map_err(|reason| FetchError { url: url.clone(), reason }));
                         if tx.send(Done { key, result }).is_err() {
                             break;
                         }
@@ -167,5 +179,26 @@ impl<T: Send + 'static> Fetcher<T> {
         let done = self.done.try_recv().ok()?;
         self.inflight.remove(&done.key);
         Some(done)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_request_is_repeated_twice() {
+        let mut calls = 0;
+        let mut request = |fails: usize| {
+            calls = 0;
+            let result = attempt(RETRIES, || {
+                calls += 1;
+                if calls > fails { Ok(calls) } else { Err("timeout") }
+            });
+            (result, calls)
+        };
+        assert_eq!(request(0), (Ok(1), 1));
+        assert_eq!(request(2), (Ok(3), 3));
+        assert_eq!(request(5), (Err("timeout"), 3));
     }
 }
