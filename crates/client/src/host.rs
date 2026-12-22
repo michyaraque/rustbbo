@@ -85,6 +85,7 @@ pub enum Event {
     Zoom { level: i32 },
     MirrorRoom,
     ShakeRoom,
+    TakeScreenshot(crate::scene::screenshot::Options),
     LocalChat(proto::messages::Chat),
     Drag { dx: f32, dy: f32 },
     Text { line: String, shift: bool },

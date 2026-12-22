@@ -98,8 +98,7 @@ fn clipped(in: VsOut) -> bool {
     return false;
 }
 
-@fragment
-fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+fn shaded(in: VsOut) -> vec4<f32> {
     if (clipped(in)) {
         discard;
     }
@@ -122,6 +121,17 @@ fn painted(in: VsOut) -> vec4<f32> {
         texel = vec4(vec3(dot(texel.rgb, vec3(0.212671, 0.71516, 0.072169))), texel.a);
     }
     return vec4(min(texel.rgb * in.color.rgb + in.add * texel.a, vec3(texel.a)), texel.a) * in.color.a;
+}
+
+@fragment
+fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
+    return shaded(in);
+}
+
+@fragment
+fn fs_brightness(in: VsOut) -> @location(0) vec4<f32> {
+    let color = shaded(in).rgb;
+    return vec4(color, max(max(color.r, color.g), color.b));
 }
 
 @fragment

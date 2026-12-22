@@ -8,7 +8,7 @@ use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
 use crate::engine::pick::Target;
 use crate::engine::text::{self, Antialias, FontFace, Style, TextCache};
-use crate::scene::painter::Painter;
+use crate::scene::painter::{Owner, Painter};
 use crate::wired::cinematic::Cinematic;
 
 pub const BUBBLE_ASSET: &str = "pet_experience_bubble_png";
@@ -77,9 +77,11 @@ pub fn paint_all(
         };
         let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
         bubble.painter.set_light(cinematic.light(Target::Unit(u.info.index), [sx, sy]));
+        bubble.painter.set_owner(Some(Owner::Object(Target::Unit(u.info.index))));
         bubble.paint(u.info.index, pet.object.gained_experience, alpha, [sx as f32 + center[0], sy as f32 + center[1]], depth);
     }
     bubble.painter.set_light(0);
+    bubble.painter.set_owner(None);
 }
 
 #[cfg(test)]

@@ -1,9 +1,13 @@
+mod arena;
 pub mod bubble;
 pub mod commands;
 mod flow;
 pub mod history;
+mod incoming;
 mod mode;
 mod motion;
+mod outgoing;
+pub mod screenshot;
 pub mod system;
 pub mod translate;
 mod translated;
@@ -12,35 +16,24 @@ pub mod typing;
 use std::collections::VecDeque;
 
 use avatar::compose::Composer;
-use avatar::figure::parse_figure;
-use glam::DVec3;
-use proto::messages::{ChatMode, ScrollSpeed, UnitKind};
-
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::Chat as ChatMessage;
-use proto::messages::FloodControl;
+use glam::DVec3;
+use proto::messages::{Chat as ChatMessage, ChatMode, FloodControl, ScrollSpeed, UnitKind};
 use proto::wire::Reader;
 
+use self::arena::player_x;
+use self::incoming::{Incoming, Origin};
+use self::outgoing::Pending;
+use self::translated::Translated;
 use crate::engine::pick::Target;
 use crate::host::{Client, ConfirmAction, Ctx, Event, Frame, Screen};
 use crate::modules::game_room::RoomView;
-use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
-use crate::modules::game_chat::translate::engine::{Request, Ticket};
-use self::commands::Command;
-use self::translated::Translated;
+use crate::modules::game_snowwar::SnowWarEvent;
 
-const HISTORY: usize = 64;
+pub use self::outgoing::start_whisper;
+
 const FLOOD_CONTROL: &str = "FloodControl";
 const VIEW_BOTTOM_STAGE_RATIO: f64 = 0.25;
-const INCOMING_WAIT_MS: f64 = 400.0;
-const OUTGOING_WAIT_MS: f64 = 3000.0;
-const SENT_MEMORY: usize = 8;
-const COMMAND_PREFIX: char = ':';
-
-const PLAYER_INDEX: i32 = -1;
-const BLUE_TEAM: i32 = 1;
-const RED_TEAM_STYLE: i32 = 120;
-const BLUE_TEAM_STYLE: i32 = 121;
 
 #[derive(Debug, Clone)]
 pub struct Line {
@@ -49,33 +42,6 @@ pub struct Line {
     pub kind: &'static str,
     pub style: i32,
     pub at: f64,
-}
-
-struct Incoming {
-    index: i32,
-    text: Translated,
-    kind: &'static str,
-    style: i32,
-    timestamp: f64,
-    location: Option<DVec3>,
-    deadline: Option<f64>,
-    speaker: Option<Speaker>,
-}
-
-struct Speaker {
-    name: String,
-    figure: bubble::Likeness,
-    offset_x: f64,
-    color: u32,
-}
-
-struct Pending {
-    kind: mode::Kind,
-    text: String,
-    original: String,
-    style: i32,
-    ticket: Option<Ticket>,
-    deadline: f64,
 }
 
 struct Shown {
@@ -113,13 +79,6 @@ pub struct Chat {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Origin {
-    Room,
-    System,
-    Client,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Face {
     Speaker,
     StyleIcon,
@@ -139,243 +98,24 @@ fn screen_x(screen: &Screen, view: Option<&RoomView>, location: Option<DVec3>) -
     at.map_or(f64::from(screen.width / 2), |(sx, sy, _)| screen.on_screen((sx, sy)).0)
 }
 
-fn arena_style(chat: &ArenaChat) -> i32 {
-    if chat.team == BLUE_TEAM { BLUE_TEAM_STYLE } else { RED_TEAM_STYLE }
-}
-
-fn player_x(screen: &Screen, offset_x: f64) -> f64 {
-    screen.width as f64 / 2.0 + offset_x
-}
-
 impl ModuleDef<Client> for Chat {
-    const MANIFEST: Manifest = Manifest::new("game_chat")
-        .describe("Room chat log and sending")
-        .layer(86)
-        .packets(&["Chat", "Shout", "Whisper", system::RESPECT_PACKET, system::MUTE_PACKET, system::PET_RESPECT_PACKET, system::PET_SUPPLEMENT_PACKET, "HandItemReceived", "SpecialSystemChat", FLOOD_CONTROL]);
-}
-
-impl Chat {
-    fn say(&mut self, ctx: &mut Ctx, text: &str, shift: bool) {
-        let style = chat_style(ctx);
-        let out = with_modes(ctx, |m| m.split(text, shift));
-        ctx.state.input = out.keep;
-        let request = match out.text.starts_with(COMMAND_PREFIX) {
-            true => Request::Skip,
-            false => ctx.state.translation.outgoing(&out.text),
-        };
-        let now = ctx.time() * 1000.0;
-        let original = out.text;
-        let (text, ticket, deadline) = match request {
-            Request::Pending(ticket) => (original.clone(), Some(ticket), now + OUTGOING_WAIT_MS),
-            Request::Ready(translated) => (translated, None, now),
-            Request::Skip => (original.clone(), None, now),
-        };
-        if ticket.is_none() && self.outgoing.is_empty() {
-            self.speak(ctx, out.kind, &text, &original, style);
-        } else {
-            self.outgoing.push_back(Pending { kind: out.kind, text, original, style, ticket, deadline });
-        }
-        if !std::mem::replace(&mut self.chat_tracked, true) {
-            ctx.send("EventLog", |w| {
-                w.str("Tutorial").str("interaction").str("avatar.chat").str("").int(0);
-            });
-        }
-    }
-
-    fn speak(&mut self, ctx: &mut Ctx, kind: mode::Kind, text: &str, original: &str, style: i32) {
-        if self.sent.len() == SENT_MEMORY {
-            self.sent.pop_front();
-        }
-        self.sent.push_back((text.to_string(), original.to_string()));
-        match kind {
-            mode::Kind::Whisper(to) => ctx.send("Whisper", |w| {
-                w.str(&format!("{to} {text}")).int(style);
-            }),
-            mode::Kind::Shout => ctx.send("Shout", |w| {
-                w.str(text).int(style);
-            }),
-            mode::Kind::Speak => {
-                let tracking = self.tracking;
-                self.tracking += 1;
-                ctx.state.sent_lines.sent(tracking, ctx.time() * 1000.0);
-                ctx.send("Chat", |w| {
-                    w.str(text).int(style).int(tracking);
-                });
-            }
-        }
-    }
-
-    fn flush_outgoing(&mut self, ctx: &mut Ctx) {
-        let now = ctx.time() * 1000.0;
-        while let Some(front) = self.outgoing.front() {
-            let text = match front.ticket.and_then(|t| ctx.state.translation.take(t)) {
-                Some(translated) => translated,
-                None if now < front.deadline => return,
-                None => None,
-            };
-            let Some(pending) = self.outgoing.pop_front() else { return };
-            let text = text.unwrap_or(pending.text);
-            self.speak(ctx, pending.kind, &text, &pending.original, pending.style);
-        }
-    }
-
-    fn send_plain(&mut self, ctx: &mut Ctx, text: &str) {
-        let tracking = self.tracking;
-        self.tracking += 1;
-        ctx.state.sent_lines.sent(tracking, ctx.time() * 1000.0);
-        let text = strip_entities(text);
-        ctx.send("Chat", |w| {
-            w.str(&text).int(NORMAL_STYLE).int(tracking);
-        });
-    }
-
-    fn hear_player(&mut self, chat: &ArenaChat, now: f64) {
-        self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
-        self.last_chat_ms = now;
-        self.incoming.push_back(Incoming {
-            index: PLAYER_INDEX,
-            text: Translated::new(chat.message.clone()),
-            kind: "chat",
-            style: arena_style(chat),
-            timestamp: now + f64::from(self.same_time),
-            location: None,
-            deadline: None,
-            speaker: Some(Speaker {
-                name: chat.name.clone(),
-                figure: bubble::Likeness::Person(parse_figure(&chat.figure)),
-                offset_x: f64::from(chat.offset_x),
-                color: chat.color,
-            }),
-        });
-    }
-
-    fn enter(&mut self, ctx: &mut Ctx, text: &str, shift: bool) {
-        let caller = commands::caller(ctx);
-        let command = commands::parse(text, &caller);
-        let named = commands::named(text, &caller);
-        let text = named.as_deref().unwrap_or(text);
-        let is_said = matches!(command, None | Some(Command::ExpressThenChat(_)));
-        if command == Some(Command::Special(commands::Special::EjectAll)) {
-            self.eject_all = text.to_owned();
-        }
-        if let Some(command) = command {
-            commands::run(ctx, command);
-        }
-        if is_said {
-            self.say(ctx, text, shift);
-        }
-    }
-
-    fn hear(&mut self, ctx: &mut Ctx, m: ChatMessage, kind: &'static str, origin: Origin) {
-        if crate::modules::game_infostand::is_blocked(ctx.state, m.index) {
-            return;
-        }
-        log::info!("[{kind}] #{}: {}", m.index, m.text);
-        if self.lines.len() == HISTORY {
-            self.lines.pop_front();
-        }
-        let now = ctx.time() * 1000.0;
-        self.same_time = if now == self.last_chat_ms { self.same_time + 1 } else { 0 };
-        self.last_chat_ms = now;
-        let location = ctx.state.units.get(m.index).map(|u| u.motion.position());
-        let echo = (origin != Origin::Client && own_unit(ctx.state) == Some(m.index)).then(|| self.sent.iter().find(|(sent, _)| *sent == m.text)).flatten();
-        let spoken = origin == Origin::Room && echo.is_none();
-        let mut text = match echo {
-            Some((sent, original)) => {
-                let mut text = Translated::new(original.clone());
-                text.resolve(sent.clone());
-                text
-            }
-            None => Translated::new(m.text.clone()),
-        };
-        let deadline = match spoken.then(|| ctx.state.translation.incoming(&m.text)) {
-            Some(Request::Ready(translated)) => {
-                text.resolve(translated);
-                None
-            }
-            Some(Request::Pending(ticket)) => {
-                text.wait(ticket);
-                Some(now + INCOMING_WAIT_MS)
-            }
-            _ => None,
-        };
-        self.incoming.push_back(Incoming {
-            index: m.index,
-            text,
-            kind,
-            style: m.style,
-            timestamp: now + self.same_time as f64,
-            location,
-            deadline,
-            speaker: None,
-        });
-        self.lines.push_back(Line { index: m.index, text: m.text, kind, style: m.style, at: ctx.time() });
-    }
-
-    pub fn lines(&self) -> impl Iterator<Item = &Line> {
-        self.lines.iter()
-    }
+    const MANIFEST: Manifest = Manifest::new("game_chat").describe("Room chat log and sending").layer(86).packets(&[
+        "Chat",
+        "Shout",
+        "Whisper",
+        system::RESPECT_PACKET,
+        system::MUTE_PACKET,
+        system::PET_RESPECT_PACKET,
+        system::PET_SUPPLEMENT_PACKET,
+        "HandItemReceived",
+        "SpecialSystemChat",
+        FLOOD_CONTROL,
+    ]);
 }
 
 fn own_unit(state: &crate::host::State) -> Option<i32> {
     let me = state.me.as_ref()?.id;
     state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == proto::messages::UnitKind::User).map(|(&i, _)| i)
-}
-
-fn strip_entities(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(at) = rest.find("&#") {
-        out.push_str(&rest[..at]);
-        let tail = &rest[at + 2..];
-        let digits = tail.bytes().take_while(u8::is_ascii_digit).count();
-        if digits > 0 && tail.as_bytes().get(digits) == Some(&b';') {
-            rest = &tail[digits + 1..];
-        } else {
-            out.push_str("&#");
-            rest = tail;
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-const STYLES_ENABLED: &str = "custom.chat.styles.enabled";
-const NORMAL_STYLE: i32 = 0;
-
-fn chat_style(ctx: &mut Ctx) -> i32 {
-    let enabled = ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(STYLES_ENABLED)).as_deref() == Some("true");
-    if !enabled {
-        return NORMAL_STYLE;
-    }
-    let chat = &mut ctx.state.chat_style;
-    if let Some(chosen) = chat.chosen.take()
-        && chosen != chat.preferred
-    {
-        chat.preferred = chosen;
-        let (style, size) = (chosen, chat.font_mode);
-        ctx.send("SetChatStylePreference", |w| {
-            w.int(style).int(size);
-        });
-    }
-    ctx.state.chat_style.preferred
-}
-
-fn with_modes<T>(ctx: &Ctx, f: impl FnOnce(&mode::Modes) -> T) -> T {
-    let text =
-        |key: &str, default: &str| ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key)).unwrap_or_else(|| default.to_string());
-    let (whisper, shout, speak) = (
-        text(mode::WHISPER_KEY, mode::WHISPER_DEFAULT),
-        text(mode::SHOUT_KEY, mode::SHOUT_DEFAULT),
-        text(mode::SPEAK_KEY, mode::SPEAK_DEFAULT),
-    );
-    f(&mode::Modes { whisper: &whisper, shout: &shout, speak: &speak })
-}
-
-pub fn start_whisper(ctx: &mut Ctx, name: &str) {
-    ctx.state.input = with_modes(ctx, |m| m.whisper_prefix(name));
-    ctx.state.input_selection = ui::edit::Selection::at(ctx.state.input.chars().count());
-    ctx.state.focus = None;
 }
 
 impl Module<Client> for Chat {
@@ -393,7 +133,16 @@ impl Module<Client> for Chat {
                 None => return,
             },
             _ => match ChatMessage::parse(r) {
-                Ok(m) => (m, if name == "Shout" { "shout" } else if name == "Whisper" { "whisper" } else { "chat" }),
+                Ok(m) => (
+                    m,
+                    if name == "Shout" {
+                        "shout"
+                    } else if name == "Whisper" {
+                        "whisper"
+                    } else {
+                        "chat"
+                    },
+                ),
                 Err(_) => return,
             },
         };
@@ -617,7 +366,10 @@ impl Module<Client> for Chat {
                 && let Some((quad, rect)) = translated::icon(painter.assets, painted.rect, shown.text.showing_original())
             {
                 painter.out.push(quad);
-                state.ui.claim_rect(ui::skin::Rect::new(rect[0] as i32, rect[1] as i32, rect[2] as i32, rect[3] as i32), ui::window::Pointer::Hand);
+                state.ui.claim_rect(
+                    ui::skin::Rect::new(rect[0] as i32, rect[1] as i32, rect[2] as i32, rect[3] as i32),
+                    ui::window::Pointer::Hand,
+                );
                 self.toggles.push((rect, shown.id));
             }
             if painted.selectable && unit.is_some() {
@@ -633,17 +385,11 @@ impl Module<Client> for Chat {
 mod tests {
     use proto::messages::UnitKind;
 
-    use super::{Face, strip_entities};
+    use super::*;
 
     #[test]
     fn bots_only_show_the_icon_of_their_bubble_style() {
         let faces = [UnitKind::User, UnitKind::Pet, UnitKind::Bot, UnitKind::RentableBot].map(Face::of);
         assert_eq!(faces, [Face::Speaker, Face::Speaker, Face::StyleIcon, Face::StyleIcon]);
-    }
-
-    #[test]
-    fn numeric_entities_are_removed_from_plain_chat() {
-        assert_eq!(strip_entities("Biscuit &#9829;sit&#;"), "Biscuit sit&#;");
-        assert_eq!(strip_entities("a&#12"), "a&#12");
     }
 }

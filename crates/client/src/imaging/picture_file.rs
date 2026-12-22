@@ -3,7 +3,7 @@ use std::io;
 use assets::image::Rgba;
 use jiff::ZonedDateTime;
 
-pub fn file_name(taken: &ZonedDateTime) -> String {
+pub fn photo_name(taken: &ZonedDateTime) -> String {
     taken.strftime("Habbo_%Y-%m-%d_%H-%M-%S.png").to_string()
 }
 
@@ -27,7 +27,7 @@ mod tests {
     #[test]
     fn saved_photos_carry_their_date_and_pixels() {
         let taken = "2026-03-04T05:06:07[UTC]".parse::<ZonedDateTime>().unwrap();
-        let name = file_name(&taken);
+        let name = photo_name(&taken);
         assert_eq!(name, "Habbo_2026-03-04_05-06-07.png");
         let image = Rgba { width: 1, height: 2, pixels: vec![1, 2, 3, 255, 4, 5, 6, 255] };
         assert_eq!(assets::image::decode_png(&encode(&image).unwrap()).unwrap(), image);

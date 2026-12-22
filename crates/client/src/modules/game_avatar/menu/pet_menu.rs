@@ -5,7 +5,9 @@ use proto::messages::{
 };
 
 use super::pet::{self, Action, Breeding, Mode};
-use super::{AvatarMenu, Kind, MAX_HAND_ITEM, MODERATOR, flag, view};
+use super::choosing::{MAX_HAND_ITEM};
+use super::subject::{flag};
+use super::{AvatarMenu, Kind, MODERATOR, view};
 use crate::host::{Alert, AlertKind, ConfirmAction, Ctx, Event, State};
 use crate::modules::game_pet::PetRequest;
 use crate::wired::access::inspect_unit_link;

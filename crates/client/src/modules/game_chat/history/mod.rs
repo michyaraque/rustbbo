@@ -10,7 +10,8 @@ use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{Chat as ChatMessage, IgnoreUser, UnitKind, parse_guest_room_result};
 
 use crate::modules::game_chat::bubble::{ChatKind, Likeness, font_scale};
-use crate::modules::game_chat::{PLAYER_INDEX, arena_style, system};
+use crate::modules::game_chat::arena::{PLAYER_INDEX, arena_style};
+use crate::modules::game_chat::system;
 use crate::modules::game_snowwar::{ArenaChat, SnowWarEvent};
 use proto::wire::Reader;
 use render::DrawList;

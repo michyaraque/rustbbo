@@ -37,11 +37,19 @@ impl Default for RoomColors {
 const WHITE: u32 = 0xFFFFFF;
 const EDGE: f32 = 1.0;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Owner {
+    Object(Target),
+    ScreenOnly,
+}
+
 #[derive(Default)]
 pub struct Painter {
     items: Vec<(f64, Quad)>,
     lights: Vec<u8>,
     light: u8,
+    owner: Option<Owner>,
+    owners: Option<Vec<Option<Owner>>>,
     scene: SceneFilter,
     order: Vec<(u64, u32)>,
     hits: Hits,
@@ -54,6 +62,8 @@ impl Painter {
         self.items.clear();
         self.lights.clear();
         self.light = 0;
+        self.owner = None;
+        self.owners = None;
         self.scene = SceneFilter::default();
         self.hits.clear();
         self.filters.clear();
@@ -72,9 +82,28 @@ impl Painter {
         self.light = light;
     }
 
+    pub fn set_owner(&mut self, owner: Option<Owner>) {
+        self.owner = owner;
+    }
+
+    pub fn record_owners(&mut self) {
+        self.owners = Some(vec![None; self.items.len()]);
+    }
+
+    pub fn owners(&self) -> Option<&[Option<Owner>]> {
+        self.owners.as_deref()
+    }
+
     fn add(&mut self, sort: f64, quad: Quad) {
+        self.add_owned(sort, quad, self.owner);
+    }
+
+    fn add_owned(&mut self, sort: f64, quad: Quad, owner: Option<Owner>) {
         self.items.push((sort, quad));
         self.lights.push(self.light);
+        if let Some(owners) = &mut self.owners {
+            owners.push(owner);
+        }
     }
 
     pub fn colors(&self) -> &RoomColors {
@@ -119,7 +148,7 @@ impl Painter {
             opacity: 1.0,
         }
         .tint(if shape.kind == PlaneKind::Landscape { fill.color } else { multiply(fill.color, self.colors.planes) }, 255);
-        self.add(shape.sort, quad);
+        self.add_owned(shape.sort, quad, if filter.is_some() { Some(Owner::ScreenOnly) } else { self.owner });
     }
 
     pub fn layers(&mut self, sheet: TexRect, at: [f32; 2], depth: f64, layers: &[Layer], target: Option<Target>) {
@@ -175,12 +204,16 @@ impl Painter {
             if let (Some(t), false) = (target, l.ignore_mouse) {
                 self.tagged_hit(depth + l.relative_depth, t, &quad, l.tag);
             }
-            self.add(depth + l.relative_depth, quad);
+            self.add_owned(depth + l.relative_depth, quad, target.map(Owner::Object).or(self.owner));
         }
     }
 
     pub fn push(&mut self, sort: f64, quad: Quad) {
         self.add(sort, quad);
+    }
+
+    pub fn push_owned(&mut self, sort: f64, quad: Quad, owner: Owner) {
+        self.add_owned(sort, quad, Some(owner));
     }
 
     pub fn push_filtered(&mut self, sort: f64, quad: Quad, filter: Option<&Filter>) {
@@ -239,7 +272,7 @@ fn zoomed(mut quad: Quad, pivot: [f32; 2], z: f32) -> Quad {
     quad
 }
 
-fn far_first(sort: f64) -> u64 {
+pub(super) fn far_first(sort: f64) -> u64 {
     let bits = sort.to_bits();
     let ascending = if bits >> 63 == 0 { bits | 1 << 63 } else { !bits };
     !ascending
@@ -324,6 +357,21 @@ mod tests {
     fn sort_keys_run_from_the_farthest_to_the_nearest() {
         let depths = [f64::INFINITY, 7.5, 1.0, 0.0, -0.0, -0.25, -9.0, f64::NEG_INFINITY];
         assert!(depths.windows(2).all(|pair| far_first(pair[0]) < far_first(pair[1])), "{depths:?}");
+    }
+
+    #[test]
+    fn owners_are_only_recorded_when_asked_for() {
+        let mut painter = Painter::default();
+        painter.set_owner(Some(Owner::ScreenOnly));
+        painter.push(1.0, quad(0.0));
+        assert_eq!(painter.owners(), None);
+        painter.clear();
+        painter.record_owners();
+        painter.push(1.0, quad(0.0));
+        painter.set_owner(Some(Owner::Object(Target::Unit(3))));
+        painter.push(1.0, quad(1.0));
+        painter.push_owned(1.0, quad(2.0), Owner::ScreenOnly);
+        assert_eq!(painter.owners(), Some(&[None, Some(Owner::Object(Target::Unit(3))), Some(Owner::ScreenOnly)][..]));
     }
 
     #[test]

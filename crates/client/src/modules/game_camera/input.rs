@@ -4,8 +4,9 @@ use super::finder::Mode;
 use super::purchase::Request;
 use super::slider::Pressed;
 use super::tracking::Tracked;
-use super::{Camera, env, finder, lab, photo_file, purchase, tracking};
+use super::{Camera, env, finder, lab, purchase, tracking};
 use crate::host::{CameraOrigin, Ctx, Event};
+use crate::imaging::picture_file;
 
 const HELP_LINK: &str = "habbopages/camera";
 const INVENTORY_LINK: &str = "inventory/open/furni";
@@ -48,7 +49,7 @@ impl Camera {
             lab::Click::Cancel => self.toggle(ctx, CameraOrigin::EffectEditorCancel),
             lab::Click::Close => self.close_lab(ctx),
             lab::Click::Help => ctx.emit(Event::ClientLink(HELP_LINK.into())),
-            lab::Click::Save => match photo_file::save(&photo_file::file_name(&jiff::ZonedDateTime::now()), lab.image()) {
+            lab::Click::Save => match picture_file::save(&picture_file::photo_name(&jiff::ZonedDateTime::now()), lab.image()) {
                 Ok(path) => log::info!("photo saved to {path}"),
                 Err(e) => log::warn!("photo not saved: {e}"),
             },

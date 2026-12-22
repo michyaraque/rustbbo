@@ -600,7 +600,9 @@ impl Module<Client> for Room {
                 if let Some(layer) = self.cursor_layers.get_mut(CURSOR_HEIGHT_LAYER) {
                     layer.y -= (tile.height * scale / 2.0).round() as i32;
                 }
+                frame.painter.set_owner(Some(crate::scene::painter::Owner::ScreenOnly));
                 frame.painter.layers(sheet, [sx as f32 + center[0], sy as f32 + center[1]], depth, &self.cursor_layers, None);
+                frame.painter.set_owner(None);
             }
         }
     }

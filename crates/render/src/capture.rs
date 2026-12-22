@@ -32,8 +32,19 @@ pub(crate) const BLENDS: [CaptureBlend; 4] = [
     CaptureBlend { blend: Blend::Normal, state: wgpu::BlendState::PREMULTIPLIED_ALPHA_BLENDING, fragment: "fs_main" },
     CaptureBlend {
         blend: Blend::Add,
-        state: opaque_target(wgpu::BlendFactor::One, wgpu::BlendFactor::One, wgpu::BlendOperation::Add),
-        fragment: "fs_main",
+        state: wgpu::BlendState {
+            color: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::Add,
+            },
+            alpha: wgpu::BlendComponent {
+                src_factor: wgpu::BlendFactor::One,
+                dst_factor: wgpu::BlendFactor::One,
+                operation: wgpu::BlendOperation::Add,
+            },
+        },
+        fragment: "fs_brightness",
     },
     CaptureBlend {
         blend: Blend::Darken,
@@ -51,13 +62,13 @@ pub(crate) const BLENDS: [CaptureBlend; 4] = [
 pub struct CaptureScene {
     pub quads: Range<usize>,
     pub origin: [f32; 2],
-    pub background: u32,
+    pub background: Option<u32>,
 }
 
 pub struct CaptureSurface {
     region: Region,
     drawn: Vec<Instance>,
-    key: Option<(u32, u64)>,
+    key: Option<(Option<u32>, u64)>,
 }
 
 impl CaptureSurface {
@@ -167,9 +178,11 @@ impl CapturePass {
         }
     }
 
-    fn draw(&self, encoder: &mut wgpu::CommandEncoder, atlas: &crate::Atlas, target: &Target, background: u32) {
-        let channel = |shift: u32| f64::from((background >> shift) & 0xFF) / 255.0;
-        let clear = wgpu::Color { r: channel(16), g: channel(8), b: channel(0), a: 1.0 };
+    fn draw(&self, encoder: &mut wgpu::CommandEncoder, atlas: &crate::Atlas, target: &Target, background: Option<u32>) {
+        let clear = background.map_or(wgpu::Color::TRANSPARENT, |rgb| {
+            let channel = |shift: u32| f64::from((rgb >> shift) & 0xFF) / 255.0;
+            wgpu::Color { r: channel(16), g: channel(8), b: channel(0), a: 1.0 }
+        });
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("capture"),
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
@@ -246,10 +259,15 @@ impl Renderer {
     }
 
     pub fn capture_pixels(&mut self, list: &DrawList, scene: &CaptureScene, size: (u32, u32)) -> Option<Readback> {
+        let limits = self.device.limits();
+        let row = size.0.checked_mul(PIXEL_BYTES)?.checked_next_multiple_of(ROW_ALIGNMENT)?;
+        let side = limits.max_texture_dimension_2d;
+        if size.0 > side || size.1 > side || u64::from(row) * u64::from(size.1) > limits.max_buffer_size {
+            return None;
+        }
         self.stage_capture(list, scene, size);
         self.capture.upload(&self.device, &self.queue, scene.origin, size);
-        let target = self.capture.target.as_ref()?;
-        let row = (size.0 * PIXEL_BYTES).next_multiple_of(ROW_ALIGNMENT);
+        let target = &self.capture.target.take()?;
         let buffer = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("capture readback"),
             size: u64::from(row) * u64::from(size.1),
@@ -308,7 +326,7 @@ mod tests {
     use crate::{Quad, headless};
 
     fn scene(quads: Range<usize>, origin: [f32; 2]) -> CaptureScene {
-        CaptureScene { quads, origin, background: 0x10_20_30 }
+        CaptureScene { quads, origin, background: Some(0x10_20_30) }
     }
 
     #[test]
@@ -324,6 +342,27 @@ mod tests {
         assert_eq!(at(1, 0), &[255, 0, 0, 255]);
         assert_eq!(at(0, 0), &[0x10, 0x20, 0x30, 255]);
         assert_eq!(pixels.len(), 3 * 2 * 4);
+    }
+
+    #[test]
+    fn a_scene_without_background_keeps_its_transparency_and_lights_their_brightness() {
+        let Some(mut renderer) = headless() else { return };
+        let mut list = DrawList::default();
+        let white = renderer.white();
+        list.push(Quad::sprite(white, 0.0, 0.0, false).tint(0xFF_FF_FF, 128));
+        list.push(Quad::sprite(white, 1.0, 0.0, false).tint(0x80_00_00, 255).blend(Blend::Add));
+        let see_through = CaptureScene { background: None, ..scene(0..2, [0.0, 0.0]) };
+        let readback = renderer.capture_pixels(&list, &see_through, (3, 1)).expect("capture target");
+        let Pixels::Ready(pixels) = renderer.read_back(&readback) else { panic!("the capture was not read back") };
+        assert_eq!(pixels, [128, 128, 128, 128, 128, 0, 0, 128, 0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn a_picture_larger_than_the_graphics_card_takes_is_refused() {
+        let Some(mut renderer) = headless() else { return };
+        let list = DrawList::default();
+        assert!(renderer.capture_pixels(&list, &scene(0..0, [0.0, 0.0]), (1 << 20, 1)).is_none());
+        assert!(renderer.capture_pixels(&list, &scene(0..0, [0.0, 0.0]), (u32::MAX, 1)).is_none());
     }
 
     #[test]

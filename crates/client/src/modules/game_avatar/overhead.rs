@@ -7,6 +7,7 @@ use super::actions::{GuideStatus, words};
 use super::additions::{AdditionPainter, Avatar, Model, Posture, body_angle};
 use super::{Unit, Units};
 use crate::engine::pick::Target;
+use crate::scene::painter::Owner;
 use crate::wired::cinematic::Cinematic;
 
 const NOTIFICATION_STYLE: i32 = 34;
@@ -127,9 +128,11 @@ pub fn paint(units: &Units, view: &crate::modules::game_room::RoomView, center: 
     for u in units.map.values().filter(|u| u.pet.is_none()) {
         let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
         out.painter.set_light(cinematic.light(Target::Unit(u.info.index), [sx, sy]));
+        out.painter.set_owner(Some(Owner::Object(Target::Unit(u.info.index))));
         out.paint(&u.additions, [sx as f32 + center[0], sy as f32 + center[1]], depth);
     }
     out.painter.set_light(0);
+    out.painter.set_owner(None);
 }
 
 #[cfg(test)]

@@ -5,7 +5,6 @@ mod effects;
 mod finder;
 mod input;
 mod lab;
-mod photo_file;
 mod picture;
 mod pixels;
 mod publishing;

@@ -674,6 +674,7 @@ impl Module<Client> for Avatars {
             let Some((sx, sy, depth)) = view.screen(u.motion.position()) else { continue };
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             painter.painter.set_light(state.cinematic.light(Target::Unit(u.info.index), [sx, sy]));
+            painter.painter.set_owner(Some(crate::scene::painter::Owner::Object(Target::Unit(u.info.index))));
             let mut wired = state.wired_effects.look(EffectTarget::Unit(u.info.index)).unwrap_or_default();
             if let Some(moving) = moving {
                 wired.alpha_multiplier *= moving.alpha_of(u.info.index);
@@ -707,6 +708,7 @@ impl Module<Client> for Avatars {
             }
         }
         painter.painter.set_light(0);
+        painter.painter.set_owner(None);
         let placing = state.placing_unit.as_ref().filter(|_| placing_unit(state.placing));
         let Some(unit) = self.preview.sync(placing) else { return };
         if moving.is_some_and(|m| m.is_valid()) {

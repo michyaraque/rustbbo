@@ -1,6 +1,7 @@
 mod run;
 
 use crate::modules::game_room::chooser::Kind;
+use crate::scene::screenshot::{Extent, Layer, Options};
 
 pub use self::run::{caller, confirmed, run};
 
@@ -12,6 +13,7 @@ pub enum Command {
     Zoom(i32),
     Mirror,
     Shake,
+    Screenshot(Options),
     Fullscreen,
     FrameRate(u32),
     ToggleStats,
@@ -99,6 +101,25 @@ pub fn named(text: &str, caller: &Caller) -> Option<String> {
     Some(text.replacen(" x", &format!(" {selected}"), 1))
 }
 
+fn screenshot(text: &str) -> Options {
+    let words: Vec<String> = text.split(' ').skip(1).map(str::to_lowercase).collect();
+    let has = |wanted: &str| words.iter().any(|word| word == wanted);
+    let layer = words.iter().find_map(|word| match word.as_str() {
+        "me" => Some(Layer::Me),
+        "avatars" => Some(Layer::Avatars),
+        "noavatars" => Some(Layer::NoAvatars),
+        _ => None,
+    });
+    Options {
+        layer: layer.unwrap_or_default(),
+        extent: if has("view") { Extent::View } else { Extent::Room },
+        has_background: has("bg") || has("background"),
+        hides_me: has("nome"),
+        hides_shadows: has("noshadows"),
+        crops: has("crop"),
+    }
+}
+
 pub fn parse(text: &str, caller: &Caller) -> Option<Command> {
     let mut words = text.split(' ');
     let first = words.next()?.to_lowercase();
@@ -155,7 +176,8 @@ pub fn parse(text: &str, caller: &Caller) -> Option<Command> {
         ":playtest" => Command::PlayTest,
         ":floor" | ":bcfloor" => Command::FloorPlanEditor,
         ":csmm" if caller.employee => Command::SnowWarResync,
-        ":lang" | ":ss" | ":screenshot" => Command::Nothing,
+        ":ss" | ":screenshot" => Command::Screenshot(screenshot(text)),
+        ":lang" => Command::Nothing,
         ":news" if caller.news => Command::Nothing,
         ":mail" if caller.mail => Command::Nothing,
         _ => return None,
@@ -247,6 +269,18 @@ mod tests {
         assert_eq!((guest(":csmm"), guest(":news")), (None, None));
         assert_eq!(parse(":csmm", &Caller { employee: true, ..Caller::default() }), Some(Command::SnowWarResync));
         assert_eq!(parse(":news", &Caller { news: true, ..Caller::default() }), Some(Command::Nothing));
-        assert_eq!(guest(":ss bg"), Some(Command::Nothing));
+        assert_eq!(guest(":lang es"), Some(Command::Nothing));
+    }
+
+    #[test]
+    fn a_screenshot_takes_its_options_in_any_order_and_case() {
+        let taken = |options| Some(Command::Screenshot(options));
+        assert_eq!(guest(":ss"), taken(Options::default()));
+        assert_eq!(guest(":SCREENSHOT ../name.png"), taken(Options::default()));
+        let cropped = Options { layer: Layer::Me, has_background: true, crops: true, ..Options::default() };
+        assert_eq!(guest(":ss Crop ME background avatars"), taken(cropped));
+        let bare = Options { extent: Extent::View, hides_me: true, hides_shadows: true, ..Options::default() };
+        assert_eq!(guest(":screenshot view  nome noshadows"), taken(bare));
+        assert_eq!(guest(":ss noavatars me"), taken(Options { layer: Layer::NoAvatars, ..Options::default() }));
     }
 }

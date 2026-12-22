@@ -7,6 +7,7 @@ use render::{CaptureScene, CaptureSurface, DrawList, Pixels, Quad, Readback, Ren
 use ui::skin::Rect;
 
 use super::painter::{Painter, RoomColors};
+use super::screenshot::Screenshots;
 use crate::host::Screen;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,6 +87,7 @@ pub struct RoomCapture {
     painted: Painted,
     developing: Option<(Finder, RoomShot, Readback)>,
     shot: Option<(Finder, RoomShot)>,
+    pub screenshots: Screenshots,
 }
 
 impl RoomCapture {
@@ -108,7 +110,7 @@ impl RoomCapture {
     }
 
     pub fn is_aimed(&self) -> bool {
-        self.aimed.is_some() || self.slots.iter().any(|slot| slot.watch.is_some())
+        self.aimed.is_some() || self.screenshots.is_exposing() || self.slots.iter().any(|slot| slot.watch.is_some())
     }
 
     pub fn recording(&mut self) -> Option<&mut Painted> {
@@ -124,13 +126,14 @@ impl RoomCapture {
         let start = usize::from(self.scene.colors.backdrop.is_some());
         self.scene.quads = start..start + painter.items().len();
         self.scene.sprites.clear();
+        self.screenshots.collect(painter);
         if self.aimed.is_some() {
             self.scene.sprites.extend_from_slice(painter.items());
         }
     }
 
     fn scene_at(&self, view: Rect) -> CaptureScene {
-        CaptureScene { quads: self.scene.quads.clone(), origin: [view.x as f32, view.y as f32], background: self.scene.colors.background }
+        CaptureScene { quads: self.scene.quads.clone(), origin: [view.x as f32, view.y as f32], background: Some(self.scene.colors.background) }
     }
 
     pub fn run(&mut self, renderer: &mut Renderer, list: &DrawList, screen: &Screen) {
@@ -168,6 +171,7 @@ impl RoomCapture {
             };
             self.developing = readback.map(|readback| (finder, shot, readback));
         }
+        self.screenshots.run(renderer, list, screen);
         self.develop(renderer);
     }
 
