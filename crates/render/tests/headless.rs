@@ -84,3 +84,11 @@ fn greyscale_uses_flash_luminance() {
     let p = px(&img, 4, 1, 1);
     assert!((53..=55).contains(&p[0]) && p[0] == p[1] && p[1] == p[2], "{p:?}");
 }
+
+#[test]
+fn every_headless_renderer_draws_on_the_same_device() {
+    let (Some(first), Some(second)) = (headless(), headless()) else {
+        return;
+    };
+    assert_eq!(first.device, second.device);
+}

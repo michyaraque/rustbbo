@@ -1,5 +1,6 @@
 use std::ops::Range;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
+use std::time::Duration;
 
 use crate::atlas::{Region, TexRect};
 use crate::filter::FilterTable;
@@ -287,7 +288,7 @@ impl Renderer {
     }
 
     pub fn read_back(&self, readback: &Readback) -> Pixels {
-        let polled = self.device.poll(if CAN_WAIT { wgpu::PollType::wait_indefinitely() } else { wgpu::PollType::Poll });
+        let polled = self.device.poll(READING);
         if let Err(e) = polled {
             return Pixels::Lost(e.to_string());
         }
@@ -304,7 +305,12 @@ impl Renderer {
     }
 }
 
-const CAN_WAIT: bool = cfg!(not(target_family = "wasm"));
+const PATIENCE: Duration = Duration::from_secs(5);
+const READING: wgpu::PollType = if cfg!(target_family = "wasm") {
+    wgpu::PollType::Poll
+} else {
+    wgpu::PollType::Wait { submission_index: None, timeout: Some(PATIENCE) }
+};
 
 pub struct Readback {
     buffer: wgpu::Buffer,
@@ -322,11 +328,25 @@ pub enum Pixels {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Instant;
+
     use super::*;
     use crate::{Quad, headless};
 
     fn scene(quads: Range<usize>, origin: [f32; 2]) -> CaptureScene {
         CaptureScene { quads, origin, background: Some(0x10_20_30) }
+    }
+
+    fn developed(renderer: &Renderer, readback: &Readback) -> Vec<u8> {
+        let begun = Instant::now();
+        while begun.elapsed() < PATIENCE {
+            match renderer.read_back(readback) {
+                Pixels::Waiting => std::thread::yield_now(),
+                Pixels::Ready(pixels) => return pixels,
+                Pixels::Lost(reason) => panic!("the capture was lost: {reason}"),
+            }
+        }
+        panic!("the capture was not read back in {PATIENCE:?}");
     }
 
     #[test]
@@ -337,7 +357,7 @@ mod tests {
         list.push(Quad::sprite(white, 0.0, 0.0, false).scaled(100.0, 100.0));
         list.push(Quad::sprite(white, 5.0, 5.0, false).tint(0xFF_00_00, 255));
         let readback = renderer.capture_pixels(&list, &scene(1..2, [4.0, 5.0]), (3, 2)).expect("capture target");
-        let Pixels::Ready(pixels) = renderer.read_back(&readback) else { panic!("the capture was not read back") };
+        let pixels = developed(&renderer, &readback);
         let at = |x: usize, y: usize| &pixels[(y * 3 + x) * 4..(y * 3 + x) * 4 + 4];
         assert_eq!(at(1, 0), &[255, 0, 0, 255]);
         assert_eq!(at(0, 0), &[0x10, 0x20, 0x30, 255]);
@@ -353,7 +373,7 @@ mod tests {
         list.push(Quad::sprite(white, 1.0, 0.0, false).tint(0x80_00_00, 255).blend(Blend::Add));
         let see_through = CaptureScene { background: None, ..scene(0..2, [0.0, 0.0]) };
         let readback = renderer.capture_pixels(&list, &see_through, (3, 1)).expect("capture target");
-        let Pixels::Ready(pixels) = renderer.read_back(&readback) else { panic!("the capture was not read back") };
+        let pixels = developed(&renderer, &readback);
         assert_eq!(pixels, [128, 128, 128, 128, 128, 0, 0, 128, 0, 0, 0, 0]);
     }
 

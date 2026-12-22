@@ -5,6 +5,7 @@ mod capture;
 mod compose;
 pub mod filter;
 mod gpu_timer;
+#[cfg(not(target_family = "wasm"))]
 mod headless;
 mod instance;
 mod passes;
@@ -26,6 +27,7 @@ pub use compose::{ComposeKind, Composite, GlowFilter, OuterGlow};
 use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 pub use gpu_timer::Timing;
+#[cfg(not(target_family = "wasm"))]
 pub use headless::headless;
 pub(crate) use instance::{Globals, Instance};
 use prepare::{Batch, SceneCut, Shown};

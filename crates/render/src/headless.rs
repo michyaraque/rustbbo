@@ -1,3 +1,7 @@
+use std::sync::OnceLock;
+use std::sync::mpsc::channel;
+use std::time::Duration;
+
 use crate::Renderer;
 use crate::quad::DrawList;
 
@@ -34,8 +38,12 @@ impl Renderer {
         );
         self.queue.submit([encoder.finish()]);
         let slice = buffer.slice(..);
-        slice.map_async(wgpu::MapMode::Read, |_| {});
-        let _ = self.device.poll(wgpu::PollType::wait_indefinitely());
+        let (sender, mapped) = channel();
+        slice.map_async(wgpu::MapMode::Read, move |result| {
+            let _ = sender.send(result);
+        });
+        self.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: Some(PATIENCE) }).expect("the picture is drawn in time");
+        mapped.recv_timeout(PATIENCE).expect("the readback is answered").expect("the readback is mapped");
         let data = slice.get_mapped_range().expect("mapped readback");
         let bgra = matches!(self.format, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
         let mut out = Vec::with_capacity((size.0 * size.1 * 4) as usize);
@@ -53,11 +61,22 @@ impl Renderer {
     }
 }
 
+const PATIENCE: Duration = Duration::from_secs(30);
+
+type Graphics = (wgpu::Device, wgpu::Queue);
+
+// Never one device per caller: NVIDIA's Vulkan driver deadlocks when a thread that opened graphics ends while another opens a device.
+static GRAPHICS: OnceLock<Option<Graphics>> = OnceLock::new();
+
 pub fn headless() -> Option<Renderer> {
+    let (device, queue) = GRAPHICS.get_or_init(open).clone()?;
+    Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
+}
+
+fn open() -> Option<Graphics> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let adapter = pollster_block(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;
-    let (device, queue) = pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
-    Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
+    pollster_block(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()
 }
 
 fn pollster_block<F: std::future::Future>(f: F) -> F::Output {
