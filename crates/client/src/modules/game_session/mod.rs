@@ -3,9 +3,11 @@ use proto::messages::{
     BlockListInit, BlockUpdate, FigureUpdate, GetIgnoredUsers, IgnoreResult, NameCheck, NameResult, UserNameChanged, UserObject,
     parse_account_preferences, parse_block_list, parse_ignored_users, parse_style_change, parse_style_ids,
 };
+use proto::messages::HotelAvailability;
 use proto::wire::Reader;
 
 use crate::host::{Client, Ctx, Event, Me};
+use crate::session::hotel::Newcomer;
 use crate::session::notification::{Notification, NotificationStyle};
 
 const MAX_FONT_MODE: i32 = 4;
@@ -49,6 +51,9 @@ impl ModuleDef<Client> for Session {
         "UserNameChanged",
         "PetRespectFailed",
         "CustomUserNotification",
+        "AvailabilityStatus",
+        "NoobnessLevel",
+        "IsFirstLoginOfDay",
         "ChangeUserNameResult",
     ]);
 }
@@ -96,6 +101,21 @@ impl Module<Client> for Session {
             "PetRespectFailed" => {
                 if let Some(me) = ctx.state.me.as_mut() {
                     me.pet_respect_left += 1;
+                }
+            }
+            "AvailabilityStatus" => {
+                if let Ok(availability) = HotelAvailability::parse(r) {
+                    ctx.state.hotel.availability = availability;
+                }
+            }
+            "NoobnessLevel" => {
+                if let Ok(level) = r.int() {
+                    ctx.state.hotel.newcomer = Newcomer::from_level(level);
+                }
+            }
+            "IsFirstLoginOfDay" => {
+                if let Ok(first) = r.bool() {
+                    ctx.state.hotel.first_login_of_day = first;
                 }
             }
             "CustomUserNotification" => {
@@ -184,6 +204,20 @@ impl Module<Client> for Session {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_hotel_status_follows_its_packets() {
+        let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |m| {
+            m.register::<Session>();
+        });
+        engine.modules.load(&mut engine.state, "game_session").unwrap();
+        engine.modules.packet(&mut engine.state, "AvailabilityStatus", &[1, 1, 1]);
+        engine.modules.packet(&mut engine.state, "NoobnessLevel", &i32::to_be_bytes(0));
+        engine.modules.packet(&mut engine.state, "IsFirstLoginOfDay", &[1]);
+        let hotel = engine.state.hotel;
+        assert!(hotel.availability.open && hotel.availability.shutting_down && hotel.first_login_of_day);
+        assert_eq!(hotel.newcomer, Newcomer::OldIdentity);
+    }
 
     #[test]
     fn buying_respects_refills_the_daily_amount_and_a_failed_one_comes_back() {

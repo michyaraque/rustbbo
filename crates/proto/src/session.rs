@@ -286,7 +286,7 @@ impl Session {
                 for (name, mut frame) in std::mem::take(&mut self.held) {
                     self.send_frame(name, &mut frame)?;
                 }
-                Ok(false)
+                Ok(true)
             }
             _ => Ok(false),
         }

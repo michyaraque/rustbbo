@@ -205,19 +205,16 @@ impl Offers {
 
 impl Module<Client> for Offers {
     fn packet(&mut self, ctx: &mut Ctx, name: &str, r: &mut Reader) {
-        match name {
-            "TargetedOffer" => {
-                let Ok(data) = TargetedOfferData::parse(r) else { return };
-                let minimized = data.tracking_state == TrackingState::MINIMIZED;
-                self.offer = Some(Offer::new(data, now(ctx)));
-                if minimized {
-                    self.minimize(ctx);
-                } else {
-                    self.maximize(ctx);
-                }
-            }
-            "TargetedOfferNotFound" => log::info!("offers: the mall offer web interface is not ported"),
-            _ => {}
+        if name != "TargetedOffer" {
+            return;
+        }
+        let Ok(data) = TargetedOfferData::parse(r) else { return };
+        let minimized = data.tracking_state == TrackingState::MINIMIZED;
+        self.offer = Some(Offer::new(data, now(ctx)));
+        if minimized {
+            self.minimize(ctx);
+        } else {
+            self.maximize(ctx);
         }
     }
 

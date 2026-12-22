@@ -13,6 +13,7 @@ use self::list::HistoryList;
 use self::share::{EnteredRoom, ShareWindow};
 use self::visits::RoomVisits;
 use crate::host::{CameraOrigin, Client, Ctx, Event, Frame, MAX_ROOM_LEVEL};
+use crate::modules::game_settings::UiFlag;
 use crate::windows::WindowPainter;
 
 const LEFT: i32 = -5;
@@ -79,6 +80,15 @@ impl RoomTools {
         window.arrange();
         let caption = window.root.find("zoom_text").map(|n| n.caption.clone()).unwrap_or_default();
         (window, caption)
+    }
+
+    fn collapse(&mut self, ctx: &mut Ctx, collapsed: bool) {
+        self.collapsed = collapsed;
+        if let Some(flags) = ctx.state.preferences.set_flag(UiFlag::RoomToolsOpen, !collapsed) {
+            ctx.send("SetUIFlags", |w| {
+                w.int(flags);
+            });
+        }
     }
 
     fn layout(&mut self, height: i32) {
@@ -173,8 +183,8 @@ impl RoomTools {
         match item.as_str() {
             "zoom_in_btn" => ctx.emit(Event::Zoom { level: (self.zoom + 1).min(MAX_ROOM_LEVEL) }),
             "zoom_out_btn" => ctx.emit(Event::Zoom { level: (self.zoom - 1).max(0) }),
-            "button_collapse" => self.collapsed = true,
-            "button_expand" => self.collapsed = false,
+            "button_collapse" => self.collapse(ctx, true),
+            "button_expand" => self.collapse(ctx, false),
             BACK if self.buttons.back => {
                 let flat = self.visits.go_back().map(|v| v.flat_id);
                 self.go_to(ctx, flat);
@@ -255,6 +265,10 @@ impl Module<Client> for RoomTools {
         if let Event::RoomLeft = event {
             self.list = None;
             self.share = None;
+            return;
+        }
+        if let Event::RoomEntered { .. } = event {
+            self.collapsed = ctx.state.hotel.newcomer.is_new() || !ctx.state.preferences.has_flag(UiFlag::RoomToolsOpen);
             return;
         }
         if let Event::WiredAchievementsUpdated = event {

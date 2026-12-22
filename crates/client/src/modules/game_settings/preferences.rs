@@ -2,6 +2,7 @@ use proto::messages::{AccountPreferences, ChatPreferences, OnlineIndicator, Wire
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UiFlag {
+    RoomToolsOpen = 2,
     WiredWarningIgnored = 4,
 }
 

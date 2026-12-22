@@ -133,7 +133,7 @@ impl AvatarMenu {
             can_be_asked_as_friend: social.can_ask_for_friend(id, is_friend),
             respect_left: me.map_or(0, |m| m.respect_left),
             respect_replenishes_left: me.map_or(0, |m| m.respect_replenishes_left),
-            system_shutdown: false,
+            system_shutdown: ctx.state.hotel.availability.shutting_down,
         };
         Some(AvatarInfo::peer(self.room_context(ctx), peer))
     }

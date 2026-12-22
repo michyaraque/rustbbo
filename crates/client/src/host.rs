@@ -416,6 +416,7 @@ pub struct State {
     pub extensions: crate::engine::extensions::Extensions,
     pub sound: SoundStatus,
     pub preferences: Preferences,
+    pub hotel: crate::session::hotel::HotelStatus,
     pub friends: ahash::AHashMap<i32, proto::messages::Friend>,
     pub wallet: crate::session::wallet::Wallet,
     pub unseen: crate::session::unseen::UnseenItems,

@@ -133,6 +133,20 @@ impl RoomEntryTile {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct HotelAvailability {
+    pub open: bool,
+    pub shutting_down: bool,
+    pub authentic: bool,
+}
+
+impl HotelAvailability {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let (open, shutting_down) = (r.bool()?, r.bool()?);
+        Ok(Self { open, shutting_down, authentic: r.remaining() > 0 && r.bool()? })
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ConfigurationItemStates {
     pub handitem_control_blocked: bool,
     pub chooser_disabled: bool,

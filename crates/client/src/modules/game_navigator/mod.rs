@@ -36,6 +36,7 @@ use ui::window::Window;
 const ROOM_REPORT_ENABLED: &str = "room.report.enabled";
 
 const NAME: &str = "game_navigator";
+const MODERATOR: i32 = 5;
 const SEARCH_FIELD: &str = "search";
 const DEFAULT_CODE: &str = "official_view";
 const WHEEL_STEP: i32 = 20;
@@ -239,6 +240,10 @@ impl Module<Client> for Navigator {
                 Ok(result) if !result.enter_room && result.forward && result.opening_connection => start_session(ctx, result.room.id),
                 Ok(result) if !result.enter_room && result.forward => {
                     let owner = ctx.state.me.as_ref().is_some_and(|m| m.name == result.room.owner_name);
+                    let staff = ctx.state.me.as_ref().is_some_and(|m| m.ambassador || m.security_level >= MODERATOR);
+                    if result.room.door == DoorMode::NoobsOnly && !staff && !ctx.state.hotel.newcomer.enters_newcomer_rooms() {
+                        return;
+                    }
                     if result.room.door == DoorMode::Doorbell && !result.group_member && !owner {
                         ctx.emit(Event::DoorbellRequested { room_id: result.room.id, room_name: result.room.name.clone() });
                     } else {

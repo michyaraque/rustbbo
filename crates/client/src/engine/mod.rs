@@ -114,6 +114,7 @@ impl Engine {
             stacked_additions: Default::default(),
             chat_block: Default::default(),
             preferences: Default::default(),
+            hotel: Default::default(),
             exit: None,
             clipboard: None,
             leaderboard_edit: None,

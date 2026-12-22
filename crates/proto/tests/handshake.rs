@@ -165,5 +165,5 @@ fn full_handshake_with_rc4_both_ways() {
         ids.push(read_plain(&bytes).id);
     }
     assert_eq!(ids, vec![1671, 37, 1627, 878]);
-    assert_eq!(s.poll_incoming().unwrap().name, "AuthenticationOK");
+    assert!(s.poll_incoming().is_none());
 }

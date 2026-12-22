@@ -164,6 +164,15 @@ fn serve(
                     out.send("UserRights", |w| {
                         w.int(catalog.club.level()).int(1).bool(false);
                     })?;
+                    out.send("AvailabilityStatus", |w| {
+                        w.bool(true).bool(false).bool(true);
+                    })?;
+                    out.send("NoobnessLevel", |w| {
+                        w.int(0);
+                    })?;
+                    out.send("IsFirstLoginOfDay", |w| {
+                        w.bool(true);
+                    })?;
                     out.send("NavigatorSettings", |w| {
                         w.int(1).int(landing.room_to_enter());
                     })?;
