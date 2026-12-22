@@ -92,10 +92,10 @@ impl Badges {
         filter.offer_rarities(list, uncommon)
     }
 
-    pub fn refilter(&mut self, uncommon: bool, words: impl Fn(&str) -> [String; 2]) {
+    pub fn refilter(&mut self, uncommon: bool, words: impl Fn(&str) -> [String; 2]) -> bool {
         let Self { list, worn, filter, .. } = self;
         let inactive = list.iter().enumerate().filter(|(_, owned)| !worn.contains(&owned.badge.code));
-        filter.list(inactive, uncommon, words);
+        filter.list(inactive, uncommon, words)
     }
 
     pub fn page(&self) -> impl Iterator<Item = &OwnedBadge> {

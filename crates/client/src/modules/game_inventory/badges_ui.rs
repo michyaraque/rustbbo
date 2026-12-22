@@ -104,7 +104,9 @@ impl Inventory {
             view.populate(Menu::BadgeRarity, labels, badges.filter.chosen());
             view.enable_menu(Menu::BadgeRarity, badges.filter.is_choosable());
         }
-        badges.refilter(uncommon, |code| [badge_name(texts, code), badge_description(texts, code)]);
+        if badges.refilter(uncommon, |code| [badge_name(texts, code), badge_description(texts, code)]) {
+            view.scroll_to_top(Category::Badges, GRID);
+        }
         view.set_pages(Category::Badges, badges.filter.pages, hovered);
         let selected = badges.selected.as_deref();
         let inactive: Vec<BadgeThumb> = badges.page().map(|owned| thumb(owned, selected)).collect();

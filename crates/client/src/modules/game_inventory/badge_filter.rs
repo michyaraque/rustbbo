@@ -94,8 +94,14 @@ impl BadgeFilter {
         self.rarities.iter().position(|rarity| *rarity == self.rarity).unwrap_or(0)
     }
 
-    pub fn list<'a>(&mut self, badges: impl Iterator<Item = (usize, &'a OwnedBadge)>, uncommon: bool, words: impl Fn(&str) -> [String; 2]) {
-        if (self.listed.0, self.listed.1, &self.listed.2) != (self.kind, self.rarity, &self.text) {
+    pub fn list<'a>(
+        &mut self,
+        badges: impl Iterator<Item = (usize, &'a OwnedBadge)>,
+        uncommon: bool,
+        words: impl Fn(&str) -> [String; 2],
+    ) -> bool {
+        let searched_anew = (self.listed.0, self.listed.1, &self.listed.2) != (self.kind, self.rarity, &self.text);
+        if searched_anew {
             self.listed = (self.kind, self.rarity, self.text.clone());
             self.pages.rewind();
         }
@@ -113,6 +119,7 @@ impl BadgeFilter {
                 .map(|(index, _)| index),
         );
         self.pages.set_total(self.shown.len());
+        searched_anew
     }
 
     pub fn page(&self) -> &[usize] {

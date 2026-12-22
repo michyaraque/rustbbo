@@ -167,6 +167,7 @@ impl Module<Client> for Demo {
         if boot.gamedata.variables.get(crowd::QUIET).is_some_and(|v| v == "true") {
             room = room.quieted(furnidata);
         }
+        room.badges = count(badges::TOTAL);
         room.moderator = boot.gamedata.variables.get(moderation::MODERATOR).is_some_and(|v| v == "true");
         room.spectator = boot.gamedata.variables.get(room_widgets::SPECTATOR).is_some_and(|v| v == "true");
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");

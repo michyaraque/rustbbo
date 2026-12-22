@@ -28,6 +28,24 @@ fn viewport_lists_scroll_within_their_content() {
 }
 
 #[test]
+fn a_list_that_shrinks_keeps_its_items_in_sight() {
+    for kind in ["itemlist_vertical", "itemgrid_vertical"] {
+        let item = |name: &str| Node { name: name.into(), rect: Rect::new(0, 0, 50, 15), ..Node::default() };
+        let list = Node { kind: kind.into(), rect: Rect::new(0, 0, 50, 20), scrolled: true, ..Node::default() };
+        let mut w = Window::new(Node { children: vec![item("a"), item("b"), item("c"), item("d")], ..list });
+        w.arrange();
+        assert!(w.scroll_at(10, 10, 100));
+        assert_eq!((w.root.scroll, w.root.children[3].rect.y), (40, 5), "{kind}");
+        w.root.children.truncate(2);
+        w.arrange();
+        assert_eq!((w.root.scroll, w.root.children[1].rect.y), (10, 5), "{kind}");
+        w.root.children.truncate(1);
+        w.arrange();
+        assert_eq!((w.root.scroll, w.root.children[0].rect.y), (0, 0), "{kind}");
+    }
+}
+
+#[test]
 fn rows_scrolled_out_of_a_clipping_list_take_no_clicks() {
     let xml = r#"<layout><window><container x="0" y="0" width="50" height="60" params="0" style="0" name="root"><children>
         <button x="0" y="0" width="50" height="20" params="0" style="0" name="filter"/>

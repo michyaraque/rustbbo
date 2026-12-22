@@ -113,6 +113,14 @@ fn raise_to_top(node: &mut Node) -> i32 {
     above
 }
 
+fn hold_scroll(node: &mut Node) {
+    let beyond = node.scroll - Range::of(node).max();
+    if beyond > 0 {
+        node.scroll -= beyond;
+        node.children.iter_mut().filter(|child| child.visible).for_each(|child| child.rect.y += beyond);
+    }
+}
+
 pub(crate) fn arrange(node: &mut Node) {
     let old = (node.rect.w, node.rect.h);
     let width = node.rect.w;
@@ -136,7 +144,9 @@ pub(crate) fn arrange(node: &mut Node) {
                 y += c.rect.h + spacing;
             }
             node.extent = (y - spacing + if viewport { node.scroll } else { 0 }).max(0);
-            if !viewport {
+            if viewport {
+                hold_scroll(node);
+            } else {
                 node.rect.h = within(node.extent, node.height_limits);
                 if fits_its_items(node) {
                     node.rect.w = within(node.rect.w.max(furthest(node, |child| child.rect.x + child.rect.w)), node.width_limits);
@@ -186,7 +196,9 @@ pub(crate) fn arrange(node: &mut Node) {
                 row = row.max(c.rect.h);
             }
             node.extent = (y + row - top).max(0);
-            if !viewport(node) && node.var(RESIZE_ON_ITEM_UPDATE) == Some("true") {
+            if viewport(node) {
+                hold_scroll(node);
+            } else if node.var(RESIZE_ON_ITEM_UPDATE) == Some("true") {
                 node.rect.h = node.extent;
             }
         }

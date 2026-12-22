@@ -18,15 +18,19 @@ const PEER_WORN: [&str; 3] = ["ACH_Login5", "FAN", "UK183"];
 const LONG_HAIR: &str = "hr-3847-45.hd-600-1.ch-635-70.lg-716-66.sh-735-68";
 const SIDE_HAIR: &str = "hr-5579-42.hd-600-10.ch-665-73.lg-695-73.sh-725-62";
 const OWNER_COUNT: i32 = 250;
+const RARITY_CYCLE: [i32; 8] = [0, 0, 0, 1, 0, 2, 3, 6];
+pub const TOTAL: &str = "demo.badges";
 
 #[derive(Clone)]
 pub struct DemoBadges {
     worn: Vec<String>,
+    owned: Vec<(String, i32)>,
 }
 
 impl Default for DemoBadges {
     fn default() -> Self {
-        Self { worn: vec!["ADM".into(), "ACH_Login5".into()] }
+        let owned = OWNED.map(|(code, rarity)| (code.to_string(), rarity)).into();
+        Self { worn: vec!["ADM".into(), "ACH_Login5".into()], owned }
     }
 }
 
@@ -35,11 +39,18 @@ fn rarity(code: &str) -> i32 {
 }
 
 impl DemoBadges {
+    pub fn collecting(mut self, total: usize) -> Self {
+        let numbered = (self.owned.len()..total).map(|i| (format!("DEMO{i}"), RARITY_CYCLE[i % RARITY_CYCLE.len()]));
+        self.owned.extend(numbered);
+        self
+    }
+
     pub fn send_owned(&self, out: &mut impl Sink) -> Result<(), String> {
-        let badges = OWNED
+        let badges = self
+            .owned
             .iter()
             .enumerate()
-            .map(|(i, &(code, rarity))| Badge { id: i as i32 + 1, code: code.into(), owner_count: OWNER_COUNT, rarity })
+            .map(|(i, (code, rarity))| Badge { id: i as i32 + 1, code: code.clone(), owner_count: OWNER_COUNT, rarity: *rarity })
             .collect();
         out.send("Badges", |w| BadgesFragment { total: 1, index: 0, badges }.write(w))?;
         self.send_worn(out)

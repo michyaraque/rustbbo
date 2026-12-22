@@ -106,6 +106,9 @@ impl Inventory {
         self.filter.text = self.furni_text.clone();
         if self.filter != before {
             self.pages.rewind();
+            if let Some(view) = self.view.as_mut() {
+                view.scroll_to_top(super::view::Category::Furni, super::GRID);
+            }
         }
         let wired = self.wired.filters();
         let offerable = |item: &Item| {

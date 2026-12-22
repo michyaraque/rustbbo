@@ -106,7 +106,7 @@ async fn serve(
     let mut out = Out { peer: &mut peer, protocol, buf: Vec::new() };
     let mut last_tick = Instant::now();
     let mut saved = navigator::DemoNavigator::default();
-    let mut badges = DemoBadges::default();
+    let mut badges = DemoBadges::default().collecting(room.badges);
     let mut pets = DemoPets::default();
     let mut furni_rooms = super::furni_by_room::DemoFurniRooms::default();
     let mut account = super::account::DemoAccount::default();
