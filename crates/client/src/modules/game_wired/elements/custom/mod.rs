@@ -9,6 +9,7 @@ mod conditions;
 mod groups;
 mod highlight;
 mod messages;
+mod place_furni;
 mod placeholders;
 mod speech;
 mod progress;
@@ -372,6 +373,7 @@ customs! {
     SendLinkMessage => messages::SendLinkMessage,
     ContextMenuAddon => context_menu::ContextMenuAddon,
     InArea => room_selectors::InArea,
+    PlaceFurni => place_furni::PlaceFurni,
     InNeighborhood => room_selectors::InNeighborhood,
 }
 
