@@ -35,7 +35,7 @@ pub fn compose(first: &ColorMatrix, then: &ColorMatrix) -> ColorMatrix {
     ColorMatrix(out)
 }
 
-fn chain(f: &Filter) -> Option<ColorMatrix> {
+pub(super) fn chain(f: &Filter) -> Option<ColorMatrix> {
     let mut acc = f.before;
     for m in f.after.iter().flatten() {
         acc = Some(match acc {

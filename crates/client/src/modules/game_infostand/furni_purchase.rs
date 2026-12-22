@@ -1,11 +1,8 @@
 use crate::session::builders_club::{BuilderInsert, InsertSource};
 use crate::host::{Ctx, Event, Placement};
+use crate::session::ownership::Ownership;
 
 const PLACEMENT_PAGE_ID: i32 = -1;
-pub(super) const MAX_CLUB_FURNI_ID: i32 = i32::MAX;
-pub(super) const MIN_CLUB_FURNI_ID: i32 = MAX_CLUB_FURNI_ID - 65535;
-pub(super) const MAX_TEMP_FURNI_ID: i32 = MIN_CLUB_FURNI_ID - 1;
-pub(super) const MIN_TEMP_FURNI_ID: i32 = MAX_TEMP_FURNI_ID - 16383;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Offers {
@@ -57,11 +54,11 @@ pub(super) enum Owner {
 
 impl Owner {
     pub(super) fn of(furni_id: i32, owner_id: i32) -> Self {
-        match furni_id {
-            MIN_CLUB_FURNI_ID..=MAX_CLUB_FURNI_ID => Self::BuildersClub,
-            MIN_TEMP_FURNI_ID..=MAX_TEMP_FURNI_ID => Self::Temporary,
-            _ if owner_id == 0 => Self::None,
-            _ => Self::User(owner_id),
+        match Ownership::of(furni_id) {
+            Ownership::BuildersClub => Self::BuildersClub,
+            Ownership::Temporary => Self::Temporary,
+            Ownership::Player if owner_id == 0 => Self::None,
+            Ownership::Player => Self::User(owner_id),
         }
     }
 }
@@ -110,8 +107,8 @@ mod tests {
 
     #[test]
     fn builders_club_and_temporary_ids_have_their_own_owner() {
-        assert_eq!(Owner::of(MAX_CLUB_FURNI_ID, 7), Owner::BuildersClub);
-        assert_eq!(Owner::of(MIN_TEMP_FURNI_ID, 7), Owner::Temporary);
+        assert_eq!(Owner::of(i32::MAX, 7), Owner::BuildersClub);
+        assert_eq!(Owner::of(i32::MAX - 65536, 7), Owner::Temporary);
         assert_eq!(Owner::of(40, 0), Owner::None);
         assert_eq!(Owner::of(40, 7), Owner::User(7));
     }

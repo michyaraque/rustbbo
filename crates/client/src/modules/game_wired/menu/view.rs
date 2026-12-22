@@ -13,7 +13,7 @@ use super::monitor::{MonitorAction, MonitorTab};
 use super::overview::{OverviewAction, OverviewTab};
 use super::preview::{FULL_BODY, Previewer, Subject};
 use super::settings::{SettingsAction, SettingsTab};
-use super::table::{Table, TableEvent};
+use crate::windows::table::{Table, TableEvent};
 use crate::modules::game_wired::variables::Listener;
 use crate::modules::game_wired::varpick::PickerEvent;
 use super::{Env, NOTIFICATION_ICON, notify, set_caption, set_visible};

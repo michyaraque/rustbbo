@@ -3,7 +3,7 @@ use ui::window::Window;
 
 use crate::content::UiContent;
 use crate::host::{Frame, State};
-use crate::modules::game_wired::menu::table::{Column, Table, TableRow};
+use crate::windows::table::{Column, Table, TableRow};
 use crate::windows::dialog::{Dialog, named};
 use crate::windows::{WindowPainter, autosize, text_width};
 

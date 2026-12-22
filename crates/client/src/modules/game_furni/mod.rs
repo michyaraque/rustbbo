@@ -559,6 +559,7 @@ impl Module<Client> for FurniLayer {
             f.visual.update(content.kind, &content.loaded.library, scale as i32, now);
             let filter = sprite_filter(state.furni_filters.floor.get(&id).copied(), &f.visual.wired_look().highlight);
             let filter = if state.holder_highlights.floor.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
+            let filter = state.chooser.over_object(Target::Furni(id), filter);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.set_light(state.cinematic.light(Target::Furni(id), [sx, sy]));
             match faded {

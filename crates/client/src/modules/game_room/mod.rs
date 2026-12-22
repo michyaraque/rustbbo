@@ -1,4 +1,5 @@
 mod camera;
+pub mod chooser;
 pub mod click;
 pub mod color;
 pub mod doorbell;
@@ -301,7 +302,10 @@ impl Room {
                 view.rights.granted_level = r.int()?;
             }
             "YouAreNotController" => view.rights.granted_level = 0,
-            "ConfigurationItemStates" => view.free_furni_movements = ConfigurationItemStates::parse(r)?.free_furni_movements,
+            "ConfigurationItemStates" => {
+                let items = ConfigurationItemStates::parse(r)?;
+                (view.free_furni_movements, view.chooser_disabled) = (items.free_furni_movements, items.chooser_disabled);
+            }
             _ => {}
         }
         Ok(())

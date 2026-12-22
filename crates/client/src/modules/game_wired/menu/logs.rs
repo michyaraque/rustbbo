@@ -4,7 +4,7 @@ use ui::skin::State;
 
 use super::Env;
 use super::paged::{Nav, PagedWindow, last_page};
-use super::table::{Align, Cell, Column, TableRow};
+use crate::windows::table::{Align, Cell, Column, TableRow};
 
 pub const PAGE_SIZE: i32 = 50;
 const REQUEST_PAGE_RATELIMIT_MS: f64 = 190.0;

@@ -4,7 +4,7 @@ use ui::skin::State as SkinState;
 
 use super::chests::summarize;
 use super::paged::{Nav, PAGE_INPUT, PagedWindow, last_page};
-use super::table::{Align, Cell, Column, TableEvent, TableRow};
+use crate::windows::table::{Align, Cell, Column, TableEvent, TableRow};
 use super::{Env, set_caption};
 
 pub const PAGE_SIZE: i32 = 25;

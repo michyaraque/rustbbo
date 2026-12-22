@@ -85,6 +85,7 @@ impl Engine {
             furni: Default::default(),
             furni_filters: Default::default(),
             holder_highlights: Default::default(),
+            chooser: Default::default(),
             cinematic: Default::default(),
             wired_effects: Default::default(),
             wired_environment: Default::default(),

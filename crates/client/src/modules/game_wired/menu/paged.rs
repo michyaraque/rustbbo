@@ -1,7 +1,7 @@
 use ui::layout::Node;
 use ui::window::Window;
 
-use super::table::{Column, Table, TableRow};
+use crate::windows::table::{Column, Table, TableRow};
 use super::{disable, set_caption, set_visible};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
@@ -179,8 +179,8 @@ mod tests {
         fn id(&self) -> String {
             String::new()
         }
-        fn cell(&self, _: usize) -> super::super::table::Cell {
-            super::super::table::Cell::text("")
+        fn cell(&self, _: usize) -> crate::windows::table::Cell {
+            crate::windows::table::Cell::text("")
         }
         fn updated(&self, _: usize, _: &Self) -> bool {
             false

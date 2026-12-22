@@ -1,7 +1,7 @@
 use proto::messages::{LOG_LIST_TYPE_ROOM, WiredTransactionInfo, WiredTransactionLogList};
 use ui::layout::Node;
 
-use super::table::{Align, Cell, Column, Table, TableEvent, TableRow};
+use crate::windows::table::{Align, Cell, Column, Table, TableEvent, TableRow};
 use super::{Env, disable};
 
 const POLL_PREVIEW_MS: f64 = 20_000.0;

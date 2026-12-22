@@ -7,7 +7,7 @@ use ui::layout::Node;
 use ui::skin::State;
 
 use super::picker::TypePicker;
-use super::table::{Align, Cell, Column, Table, TableEvent, TableRow};
+use crate::windows::table::{Align, Cell, Column, Table, TableEvent, TableRow};
 use crate::modules::game_wired::variables::{self as vars, TARGET_GLOBAL};
 use crate::modules::game_wired::varpick::{History, PickFilter, VariablePicker};
 use super::{Env, disable, set_visible};

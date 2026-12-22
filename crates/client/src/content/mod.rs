@@ -408,6 +408,8 @@ pub struct UiContent {
     pub wired_scroll_list: Layout,
     pub hierarchical_dropdown: Layout,
     pub wired_menu: crate::content::layouts::WiredMenuLayouts,
+    pub table: Layout,
+    pub chooser: crate::content::layouts::ChooserLayouts,
     pub wired_link: crate::content::layouts::WiredLinkLayouts,
     pub cinematic: crate::content::layouts::CinematicLayouts,
     pub chests: crate::content::layouts::ChestLayouts,
@@ -594,7 +596,12 @@ impl UiContent {
             cutscene: parse(10, "wired_ui_cutscene_xml")?,
             safety_warning: parse(10, "wired_ui_safety_warning_xml")?,
         };
-        let wired_menu = crate::content::layouts::WiredMenuLayouts::load(|name| parse(10, name), |name| parse(0, name))?;
+        let wired_menu = crate::content::layouts::WiredMenuLayouts::load(|name| parse(10, name))?;
+        let table = parse(0, "table_view_xml")?;
+        let chooser = crate::content::layouts::ChooserLayouts {
+            users: parse(1, "new_user_chooser_view")?,
+            furni: parse(1, "new_furni_chooser_view")?,
+        };
         let wired_link = crate::content::layouts::WiredLinkLayouts::load(|name| parse(10, name))?;
         let cinematic = crate::content::layouts::CinematicLayouts {
             camera: parse(1, "cinematic_camera_xml")?,
@@ -721,6 +728,8 @@ impl UiContent {
             wired_scroll_list,
             hierarchical_dropdown,
             wired_menu,
+            table,
+            chooser,
             wired_link,
             cinematic,
             chests,

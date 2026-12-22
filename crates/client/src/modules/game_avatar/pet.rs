@@ -1,3 +1,4 @@
+use crate::scene::chooser_highlight::ChooserHighlight;
 use crate::engine::compose::Compositions;
 use crate::wired::effects::{EffectTarget, GlowScratch, GlowTarget, sprite_filter};
 use room::wired_effect::Look as WiredLook;
@@ -66,6 +67,7 @@ pub struct PetPainter<'a> {
     pub scale: i32,
     pub key: &'a mut String,
     pub holder: bool,
+    pub chooser: ChooserHighlight,
 }
 
 impl PetPainter<'_> {
@@ -89,6 +91,7 @@ impl PetPainter<'_> {
         pet.visualization.update(name, &loaded.library, &pet.object, self.scale, time_ms);
         let filter = sprite_filter(None, &pet.visualization.wired_look().highlight);
         let filter = if self.holder { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
+        let filter = self.chooser.over_object(Target::Unit(index), filter);
         let base = loaded.sheet;
         let mut bounds = None;
         let body = pet.visualization.body_sprites().len();

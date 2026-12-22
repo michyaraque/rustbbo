@@ -208,6 +208,10 @@ impl<R: TableRow> Table<R> {
         &self.rows
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty()
+    }
+
     pub fn len(&self) -> usize {
         self.rows.len()
     }
@@ -290,6 +294,10 @@ impl<R: TableRow> Table<R> {
         let kind = rest.chars().next()?;
         let (row, column) = rest[1..].split_once('_')?;
         Some((kind, row.parse().ok()?, column.parse().ok()?))
+    }
+
+    pub fn row_at(&self, path: &[String]) -> Option<usize> {
+        path.iter().rev().find_map(|name| self.parse(name)).map(|(_, row, _)| row)
     }
 
     pub fn owns(&self, path: &[String]) -> bool {

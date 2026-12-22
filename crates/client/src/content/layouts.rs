@@ -91,10 +91,14 @@ impl OfferLayouts {
     }
 }
 
+pub struct ChooserLayouts {
+    pub users: Layout,
+    pub furni: Layout,
+}
+
 pub struct WiredMenuLayouts {
     pub view: Layout,
     pub error_info: Layout,
-    pub table: Layout,
     pub picker: Layout,
     pub logs: Layout,
     pub owners: Layout,
@@ -105,11 +109,10 @@ pub struct WiredMenuLayouts {
 }
 
 impl WiredMenuLayouts {
-    pub fn load(wired: impl Fn(&str) -> Result<Layout, String>, window: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
+    pub fn load(wired: impl Fn(&str) -> Result<Layout, String>) -> Result<Self, String> {
         Ok(Self {
             view: wired("wired_menu_view_xml")?,
             error_info: wired("error_info_view_xml")?,
-            table: window("table_view_xml")?,
             picker: wired("search_tree_dropdown_xml")?,
             logs: wired("logs_overview_xml")?,
             owners: wired("variables_management_overview_xml")?,

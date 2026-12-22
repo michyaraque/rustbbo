@@ -398,6 +398,7 @@ impl Module<Client> for Chat {
                         ctx.emit(Event::OpenFloorPlanEditor);
                     }
                 }
+                Some(commands::Command::Chooser(kind)) => ctx.emit(Event::OpenChooser(kind)),
                 Some(commands::Command::Visit(visited)) => {
                     let name = visited.name(ctx.state);
                     ctx.send("VisitUser", |w| {

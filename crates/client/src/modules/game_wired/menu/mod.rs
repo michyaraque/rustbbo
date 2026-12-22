@@ -19,7 +19,6 @@ mod preview;
 mod secondary;
 mod secondary_draw;
 mod settings;
-pub(super) mod table;
 mod transaction_details;
 mod transactions;
 mod view;
@@ -228,7 +227,7 @@ impl WiredMenu {
         if self.view.is_none() {
             let Some(boot) = env.ctx.state.boot.clone() else { return };
             let layouts = &boot.content.ui.wired_menu;
-            self.view = View::new(&layouts.view.root, &layouts.table.root, &layouts.picker.root, &mut env);
+            self.view = View::new(&layouts.view.root, &boot.content.ui.table.root, &layouts.picker.root, &mut env);
         }
         let Some(view) = self.view.as_mut() else { return };
         view.show(&mut env);
@@ -504,7 +503,7 @@ impl Module<Client> for WiredMenu {
                 {
                     let layouts = &boot.content.ui.wired_menu;
                     let screen = env.screen();
-                    self.transactions.on_list(&mut env, &layouts.transaction_overview.root, &layouts.table.root, list, screen);
+                    self.transactions.on_list(&mut env, &layouts.transaction_overview.root, &boot.content.ui.table.root, list, screen);
                 }
             }
             "WiredTransactionLogDetails" => {

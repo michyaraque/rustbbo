@@ -4,7 +4,7 @@ use proto::messages::{NO_LINK_NETWORK, WiredLinkConnection};
 use super::pane::{CLOSE, Pane, is_name};
 use crate::content::UiContent;
 use crate::content::localization::fill;
-use crate::modules::game_wired::menu::table::{Align, Cell, Column, TableEvent, TableRow};
+use crate::windows::table::{Align, Cell, Column, TableEvent, TableRow};
 
 const TABLE: &str = "connections_table";
 const PREFIX: &str = "link_connections_";
@@ -80,7 +80,7 @@ impl ConnectionsWindow {
             Column::new(title("wiredlink.column.receive_local"), 0.2, Align::Center),
             Column::new("", 0.12, Align::Center),
         ];
-        let table = Pane::table(&ui.wired_menu.table.root, PREFIX, columns, false);
+        let table = Pane::table(&ui.table.root, PREFIX, columns, false);
         Self {
             pane: Pane::new(&ui.wired_link.connections.root, TABLE, table),
             network: NO_LINK_NETWORK.into(),

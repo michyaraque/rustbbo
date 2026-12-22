@@ -7,7 +7,7 @@ use super::pane::{CLOSE, Pane, is_name};
 use super::state::LinkState;
 use crate::content::UiContent;
 use crate::content::localization::fill;
-use crate::modules::game_wired::menu::table::{Align, Cell, Column, TableEvent, TableRow};
+use crate::windows::table::{Align, Cell, Column, TableEvent, TableRow};
 use crate::modules::game_wired::variables::locale_compare;
 
 const TABLE: &str = "table_view";
@@ -118,7 +118,7 @@ impl NetworksWindow {
             Column::new(title("wiredlink.column.status"), 0.21, Align::Center),
             Column::new("", 0.13, Align::Center),
         ];
-        let table = Pane::table(&ui.wired_menu.table.root, PREFIX, columns, true);
+        let table = Pane::table(&ui.table.root, PREFIX, columns, true);
         Self { pane: Pane::new(&ui.wired_link.networks.root, TABLE, table), receive_shown: false }
     }
 

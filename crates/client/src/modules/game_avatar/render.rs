@@ -7,6 +7,7 @@ use render::{Blend, ColorMatrix, ComposeKind, Filter, Quad};
 use room::wired_effect::Look as WiredLook;
 use ui::skin::Rect;
 
+use crate::scene::chooser_highlight::ChooserHighlight;
 use crate::engine::compose::{CompositeKey, Compositions, Purpose};
 use crate::wired::effects::{EffectTarget, GlowScratch, GlowSource, GlowTarget, avatar_composite_alpha, glow_kind, sprite_filter};
 
@@ -75,6 +76,7 @@ pub struct AvatarPainter<'a> {
     pub image: &'a mut Vec<Quad>,
     pub wired: WiredLook,
     pub holder: bool,
+    pub chooser: ChooserHighlight,
 }
 
 pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
@@ -150,6 +152,7 @@ impl AvatarPainter<'_> {
         let ghost = composer.tint().filter(|t| t.ink == GHOST_INK).map(|_| GREEN_TO_ALPHA);
         let wired = sprite_filter(None, &self.wired.highlight);
         let filter = with_ghost(if self.holder { Some(crate::scene::holder_highlight::before_existing(wired)) } else { wired }, ghost);
+        let filter = self.chooser.over_avatar(unit.info.index, filter);
         let composed = self.wired.alpha_multiplier != 1.0 || filter.is_some();
         let glows = glow_kind(&self.wired.highlight).is_some();
         self.image.clear();

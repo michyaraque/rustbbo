@@ -3,7 +3,7 @@ use std::rc::Rc;
 use assets::gamedata::Gamedata;
 use proto::messages::ChestItemType;
 
-use crate::modules::game_wired::menu::table::{Cell, TableRow};
+use crate::windows::table::{Cell, TableRow};
 use crate::modules::game_wired::variables::locale_compare;
 
 const POSTER: &str = "poster";

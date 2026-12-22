@@ -1,5 +1,6 @@
 use crate::engine::pick::Target;
 use crate::host::State;
+use crate::modules::game_room::chooser::Kind;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -13,6 +14,7 @@ pub enum Command {
     PlayTest,
     FloorPlanEditor,
     Camera,
+    Chooser(Kind),
     Visit(Visited),
 }
 
@@ -59,6 +61,8 @@ pub fn parse(text: &str, vip: bool) -> Option<Command> {
         ":cam" | ":camera" => Some(Command::Camera),
         ":fs" | ":fullscreen" => Some(Command::Fullscreen),
         ":visit" => Some(Command::Visit(if arg == SELECTED { Visited::Selected } else { Visited::Named(arg.to_string()) })),
+        ":chooser" => Some(Command::Chooser(Kind::Users)),
+        ":furni" => Some(Command::Chooser(Kind::Furni)),
         ":debug" => Some(Command::Debug),
         ":wf" | ":wired" => Some(Command::WiredMenu("wiredmenu/open")),
         ":var" | ":variables" => Some(Command::WiredMenu("wiredmenu/open/variable_overview")),
@@ -85,6 +89,8 @@ mod tests {
         assert_eq!(parse(":zoom 2", false), Some(Command::Zoom(2)));
         assert_eq!(parse(":cam", false), Some(Command::Camera));
         assert_eq!(parse(":fs", false), Some(Command::Fullscreen));
+        assert_eq!(parse(":chooser", false), Some(Command::Chooser(Kind::Users)));
+        assert_eq!(parse(":FURNI", false), Some(Command::Chooser(Kind::Furni)));
         assert_eq!(parse(":DEBUG", false), Some(Command::Debug));
         assert_eq!(parse(":WIRED", false), Some(Command::WiredMenu("wiredmenu/open")));
         assert_eq!(parse(":var", false), Some(Command::WiredMenu("wiredmenu/open/variable_overview")));

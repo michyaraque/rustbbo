@@ -7,7 +7,7 @@ use ui::skin::State;
 use ui::window::Window;
 
 use super::inspection::{ValueRow, ValueTexts};
-use super::table::{Align, Column, Table, TableEvent};
+use crate::windows::table::{Align, Column, Table, TableEvent};
 use crate::modules::game_wired::variables::{self as vars, TARGET_USER};
 use crate::modules::game_wired::varpick::{PickFilter, PickerEvent, VariablePicker};
 use super::{Env, disable, set_caption, set_visible};

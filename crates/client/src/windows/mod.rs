@@ -10,6 +10,7 @@ pub mod panel;
 pub mod placeholders;
 pub mod rich_html;
 pub mod shapes;
+pub mod table;
 
 use std::borrow::Cow;
 use std::hash::{Hash, Hasher};

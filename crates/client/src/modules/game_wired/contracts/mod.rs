@@ -103,7 +103,7 @@ impl WiredContracts {
             RuleRequest::Add(rule) => (Target::Rule(*rule), None),
             RuleRequest::Edit(key, node) => (Target::Node(*key), Some(node)),
         };
-        let table = &boot.content.ui.wired_menu.table.root;
+        let table = &boot.content.ui.table.root;
         let element = self.element.get_or_insert_with(ElementWindow::new);
         element.open(&boot.gamedata, table, target, node, ctx.state.wired_write());
     }

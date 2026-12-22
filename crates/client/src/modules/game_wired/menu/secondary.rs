@@ -90,7 +90,7 @@ impl WiredMenu {
         let l = &boot.content.ui.wired_menu;
         let env = menu_env!(self, ctx);
         let screen = env.screen();
-        self.logs.on_page(&env, &l.logs.root, &l.table.root, page, screen);
+        self.logs.on_page(&env, &l.logs.root, &boot.content.ui.table.root, page, screen);
     }
 
     pub(super) fn on_owners(&mut self, ctx: &mut Ctx, page: VariableOwnersPage) {
@@ -122,11 +122,11 @@ impl WiredMenu {
             Listener::Owners => {
                 let Some(page) = self.pending_owners.take() else { return };
                 let Some(variable) = list.iter().find(|v| v.id == page.variable_id).cloned() else { return };
-                self.owners.on_page(&env, &l.owners.root, &l.table.root, page, variable, screen);
+                self.owners.on_page(&env, &l.owners.root, &boot.content.ui.table.root, page, variable, screen);
             }
             Listener::Holder => {
                 let Some(data) = self.pending_holder.take() else { return };
-                let holder = self.holder.get_or_insert_with(|| HolderView::new(&l.holder.root, &l.table.root, &l.picker.root, &env));
+                let holder = self.holder.get_or_insert_with(|| HolderView::new(&l.holder.root, &boot.content.ui.table.root, &l.picker.root, &env));
                 holder.on_data(&env, data, list, screen);
             }
             Listener::HolderBubble => {
@@ -517,7 +517,7 @@ impl WiredMenu {
                     Some(Win::Holder) => {
                         if let Some(h) = self.holder.as_mut() {
                             h.table.type_text(text);
-                            if let Some(super::table::TableEvent::Edit { row, column, value }) = h.table.submit() {
+                            if let Some(crate::windows::table::TableEvent::Edit { row, column, value }) = h.table.submit() {
                                 h.edit(&mut env, row, column, &value);
                             }
                         }

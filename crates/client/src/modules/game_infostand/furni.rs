@@ -11,7 +11,9 @@ use crate::modules::game_furni::{PhotoIcon, actions};
 use crate::windows::WindowPainter;
 use crate::wired::access::inspect_furni_link;
 
-use super::furni_purchase::{MAX_CLUB_FURNI_ID, MAX_TEMP_FURNI_ID, MIN_CLUB_FURNI_ID, MIN_TEMP_FURNI_ID, Offers, Owner, PurchaseButtons, open_owner, place_more};
+use crate::session::ownership::Ownership;
+
+use super::furni_purchase::{Offers, Owner, PurchaseButtons, open_owner, place_more};
 use super::place;
 
 const TEXT_SPACER: i32 = 5;
@@ -236,10 +238,10 @@ impl FurniStand {
         if data.nft {
             show_nft(&mut window);
         }
-        let (border_color, spacer_color) = match data.id {
-            MIN_CLUB_FURNI_ID..=MAX_CLUB_FURNI_ID => BUILDER_CLUB_COLOR,
-            MIN_TEMP_FURNI_ID..=MAX_TEMP_FURNI_ID => TEMP_COLOR,
-            _ => BORDER_COLOR,
+        let (border_color, spacer_color) = match Ownership::of(data.id) {
+            Ownership::BuildersClub => BUILDER_CLUB_COLOR,
+            Ownership::Temporary => TEMP_COLOR,
+            Ownership::Player => BORDER_COLOR,
         };
         if let Some(border) = window.node_mut("info_border") {
             border.color = Some(border_color & 0xFF_FFFF);

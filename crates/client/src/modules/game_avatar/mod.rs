@@ -634,6 +634,7 @@ impl Module<Client> for Avatars {
             image: &mut self.image,
             wired: Default::default(),
             holder: false,
+            chooser: state.chooser,
         };
         let scale = view.geometry.scale() as i32;
         for u in state.units.map.values_mut() {
@@ -651,6 +652,7 @@ impl Module<Client> for Avatars {
                     scale,
                     key: &mut self.pet_key,
                     holder: state.holder_highlights.users.contains(&u.info.index),
+                    chooser: state.chooser,
                 }
                 .paint(pet, u.info.index, at, depth, time_ms, wired),
                 None => {
@@ -697,6 +699,7 @@ impl Module<Client> for Avatars {
                 scale,
                 key: &mut self.pet_key,
                 holder: false,
+                chooser: Default::default(),
             }
             .paint(pet, placing::PREVIEW_INDEX, at, depth, time_ms, wired),
             None => {

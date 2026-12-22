@@ -1,7 +1,7 @@
 use proto::messages::{WiredErrorData, WiredRoomStats};
 use ui::layout::Node;
 
-use super::table::{Align, Cell, Column, Table, TableEvent, TableRow};
+use crate::windows::table::{Align, Cell, Column, Table, TableEvent, TableRow};
 use super::{Env, set_caption, set_visible};
 
 const POLL_MONITOR_MS: f64 = 500.0;

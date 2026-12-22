@@ -283,6 +283,7 @@ impl Module<Client> for WallItems {
             }
             let filter = sprite_filter(state.furni_filters.wall.get(&id).copied(), &item.visual.wired_look().highlight);
             let filter = if state.holder_highlights.wall.contains(&id) { Some(crate::scene::holder_highlight::after_existing(filter)) } else { filter };
+            let filter = state.chooser.over_object(Target::WallItem(id), filter);
             let at = [sx as f32 + center[0], sy as f32 + center[1]];
             frame.painter.set_light(state.cinematic.light(Target::WallItem(id), [sx, sy]));
             if faded || state.area_selection.look_through() {

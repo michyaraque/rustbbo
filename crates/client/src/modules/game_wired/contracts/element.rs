@@ -13,7 +13,7 @@ use crate::modules::game_wired::controls::{NumberInput, TextInput};
 use crate::modules::game_wired::form::{Block, Caption, Control, ControlId, Form, HeaderOption, List, Radio, Text, keyed, section};
 use crate::modules::game_wired::form_window::{FormWindow, Start};
 use crate::modules::game_wired::hit::Hit;
-use crate::modules::game_wired::menu::table::{Align, Column, Table, TableEvent};
+use crate::windows::table::{Align, Column, Table, TableEvent};
 use crate::modules::game_wired::style::StyleKind;
 
 const FIELD: &str = "element";

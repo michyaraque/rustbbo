@@ -76,6 +76,7 @@ pub fn register(modules: &mut Modules) {
         .register::<game_room::event::RoomEvent>()
         .register::<game_room::doorbell::RoomDoorbell>()
         .register::<game_avatar::effects::Effects>()
+        .register::<game_room::chooser::RoomChooser>()
         .register::<game_room::color::RoomColor>()
         .register::<game_furni::FurniLayer>()
         .register::<game_furni::context_menu::FurniContextMenu>()
