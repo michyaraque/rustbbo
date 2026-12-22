@@ -35,9 +35,9 @@ const NARROW_SEGMENT: i32 = 35;
 const WIDE_SEGMENTS: usize = 3;
 const LABEL_PADDING: i32 = 10;
 const FAINT_TEXT: &str = "0x999999";
-const WAITING_TEXT: &str = "0x124b8b";
+const WAITING_TEXT: &str = "0x397a91";
 const CHOSEN_TEXT: &str = "0xffffff";
-const WAITING_BOX: u32 = 0xbdd6ef;
+const WAITING_BOX: u32 = 0xc3d8df;
 const UNAVAILABLE: f32 = 0.4;
 const MIB: u64 = 1 << 20;
 
