@@ -37,6 +37,13 @@ pub struct Wrapped {
     pub center: [f32; 2],
 }
 
+struct Dressed<'a> {
+    class: &'a str,
+    state: &'a FurniState,
+    values: Option<&'a StuffValues>,
+    badge: Option<TexRect>,
+}
+
 #[derive(Default)]
 pub struct FurniImages {
     visualizer: Visualizer,
@@ -107,7 +114,7 @@ impl FurniImages {
         out: &mut Vec<Quad>,
     ) {
         let state = FurniState::new(direction, look.state, look.color);
-        self.render_with(assets, gamedata, look.class, &state, values, badge, center, out);
+        self.render_dressed(assets, gamedata, Dressed { class: look.class, state: &state, values, badge }, center, out);
     }
 
     pub fn wrapped(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, gift: Wrapped, out: &mut Vec<Quad>) {
@@ -125,20 +132,11 @@ impl FurniImages {
         center: [f32; 2],
         out: &mut Vec<Quad>,
     ) {
-        self.render_with(assets, gamedata, class, state, None, None, center, out);
+        self.render_dressed(assets, gamedata, Dressed { class, state, values: None, badge: None }, center, out);
     }
 
-    fn render_with(
-        &mut self,
-        assets: &mut AssetStore,
-        gamedata: &Gamedata,
-        class: &str,
-        state: &FurniState,
-        values: Option<&StuffValues>,
-        badge: Option<TexRect>,
-        center: [f32; 2],
-        out: &mut Vec<Quad>,
-    ) {
+    fn render_dressed(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: Dressed, center: [f32; 2], out: &mut Vec<Quad>) {
+        let Dressed { class, state, values, badge } = furni;
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
         self.layers.clear();

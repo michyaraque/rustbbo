@@ -9,9 +9,9 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 1819 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 290 786 |
-| largest file | | 1312 lines; 46 files over the 600 hard limit, see phase E |
+| files | 6411 | 1880 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 291 332 |
+| largest file | | 1312 lines; 32 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
 Largest legacy areas by lines: communication 49k, roomevents (wired) 43k, ui widgets 42k, room 40k, catalog 31k,
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 574 | 636 | 90.3 |
 | protocol (overall) | 1171 | 1289 | 90.8 |
 | interfaces (window layouts the reference uses, ported as views) | 556 | 646 | 86.1 |
-| roadmap items checked (only what has been planned so far) | 232 | 247 | 93.9 |
+| roadmap items checked (only what has been planned so far) | 233 | 249 | 93.6 |
 | mapping rows (section 2) | 33 done, 19 partial, 0 missing | 52 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -211,7 +211,9 @@ Phase D, the rest of the hotel
 - [x] instant friend requests over avatars (game_friend::room_request)
 
 Phase E, consolidation
-- [ ] split the files over 600 lines: game_group::info, game_wired::menu (view, varpick, mod, table, secondary), game_inventory, avatar::compose, game_habbicons hub, game_friend::list (mod, view), game_avatar::editor editor, content.rs, host.rs, game_avatar (mod, additions), windows.rs, render lib, main.rs, game_chat flow
+- [ ] split the files over 600 lines still left: game_wired (in progress), game_inventory, game_friend::list (mod, view), game_avatar (mod, menu, additions, editor model), game_furni, game_infostand::furni, game_catalog, room::furni::visualization, content, host.rs, windows/mod.rs, game_chat flow, client_demo room
+- [x] split by concern, all under 400 lines: game_group (info, forums), game_habbicons::hub, game_help (window, guide), game_snowwar::session, snowwar::stage, game_camera, game_messenger::model, client_demo::snowstorm, proto marketplace, render lib, avatar::compose, windows::table
+- [ ] group the arguments of Visualizer::layers_with_guild, FurniImages::oriented_guild and FurniImages::icon_with (clippy too_many_arguments)
 - [x] LARGE_TO_SMALL avatars for zoom level 0: not used by the reference while zoom.enabled is on, which halves the canvas as we do
 
 Phase F, reported on the live hotel (2026-12-17)

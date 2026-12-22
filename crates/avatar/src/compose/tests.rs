@@ -68,8 +68,8 @@ impl World {
         let effect_map =
             EffectMap::parse(r#"<map><effect id="5" lib="Torch" type="fx"/><effect id="2" lib="Hoverboard" type="fx"/></map>"#, &mut map)
                 .unwrap();
-        let mut actions = Actions::parse(ACTIONS, include_str!("../tests/partsets.xml")).unwrap();
-        actions.add_offsets("lay", include_str!("../tests/action_offset_lay.xml")).unwrap();
+        let mut actions = Actions::parse(ACTIONS, include_str!("../../tests/partsets.xml")).unwrap();
+        actions.add_offsets("lay", include_str!("../../tests/action_offset_lay.xml")).unwrap();
         let mut effects = Effects::default();
         effects.register(
             EffectAnimation::parse(
@@ -90,9 +90,9 @@ impl World {
         Self {
             data: FigureData::parse_json(FIGURE_DATA).unwrap(),
             map,
-            animations: Animations::parse(include_str!("../tests/animation.xml")).unwrap(),
+            animations: Animations::parse(include_str!("../../tests/animation.xml")).unwrap(),
             actions,
-            geometry: AvatarGeometry::parse(include_str!("../tests/geometry.xml")).unwrap(),
+            geometry: AvatarGeometry::parse(include_str!("../../tests/geometry.xml")).unwrap(),
             effects,
             effect_map,
         }
