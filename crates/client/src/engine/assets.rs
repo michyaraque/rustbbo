@@ -5,21 +5,22 @@ use ::assets::fetch::{Decode, FetchError, Fetcher, Http};
 use ::assets::gamedata::{Gamedata, base_class};
 use ::assets::image::{Rgba, average_color, decode_png, decode_png_premultiplied, decode_premultiplied, premultiply};
 use ::assets::library::{AssetFrame, Library};
-use ::assets::packing::{Packing, fit_sheet};
-use ahash::AHashMap;
+use ::assets::packing::fit_sheet;
+use ahash::{AHashMap, AHashSet};
 use platform::clock::{Duration, Instant};
 use bytes::Bytes;
 use render::{Region, Renderer, TexRect};
 
+use self::origin::{Origin, SheetSource};
 use super::pick::HitMasks;
+
+mod origin;
 
 const IDLE_FRAMES: u64 = 1800;
 const KEEP_ALIVE_FRAMES: u64 = IDLE_FRAMES / 2;
 
-type PaletteSource = (Bytes, Option<Packing>);
-
 pub enum Decoded {
-    Library(Box<Library>, Option<Rgba>, Option<PaletteSource>),
+    Library(Box<Library>, Option<Rgba>, Option<SheetSource>),
     Image(Rgba),
 }
 
@@ -33,13 +34,13 @@ fn decode_library(bytes: Bytes) -> Result<Decoded, String> {
         }
         None => (None, None),
     };
-    let palette_source = png.filter(|_| !library.palettes.is_empty()).map(|png| (png, packing));
-    Ok(Decoded::Library(Box::new(library), pixels, palette_source))
+    let source = png.filter(|_| !library.palettes.is_empty()).map(|png| SheetSource { png, packing });
+    Ok(Decoded::Library(Box::new(library), pixels, source))
 }
 
 fn colorize(loaded: &Loaded, palette: i32) -> Option<Rgba> {
     let palette = loaded.library.palette(&palette.to_string())?;
-    let (png, packing) = loaded.palette_source.as_ref()?;
+    let SheetSource { png, packing } = loaded.source.as_ref()?;
     let mut rgba = decode_png(png).ok()?;
     palette.colorize(&mut rgba.pixels);
     premultiply(&mut rgba.pixels);
@@ -60,7 +61,7 @@ fn decode_half_image(bytes: Bytes) -> Result<Decoded, String> {
 pub struct Loaded {
     pub library: Library,
     pub sheet: Option<TexRect>,
-    palette_source: Option<PaletteSource>,
+    source: Option<SheetSource>,
 }
 
 pub struct FurniContent<'a> {
@@ -100,18 +101,21 @@ fn is_small(image: &Rgba) -> bool {
 }
 
 enum Slot {
-    Loading,
-    Ready { content: Content, region: Option<Region>, last_used: Cell<u64> },
+    Loading(Option<Origin>),
+    Ready { content: Content, region: Option<Region>, last_used: Cell<u64>, origin: Origin },
     Failed,
 }
 
 pub fn decode_parts(name: &str, json: &[u8], png: Bytes) -> Result<Decoded, String> {
     let mut library = Library::from_parts(name, json, Some(png)).map_err(|e| e.to_string())?;
-    let pixels = match library.sheet.take() {
-        Some(png) => Some(fit_sheet(&mut library, decode_png_premultiplied(&png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE).0),
-        None => None,
+    let (pixels, source) = match library.sheet.take() {
+        Some(png) => {
+            let (sheet, packing) = fit_sheet(&mut library, decode_png_premultiplied(&png).map_err(|e| e.to_string())?, render::atlas::MAX_PAGE_SIZE);
+            (Some(sheet), Some(SheetSource { png, packing }))
+        }
+        None => (None, None),
     };
-    Ok(Decoded::Library(Box::new(library), pixels, None))
+    Ok(Decoded::Library(Box::new(library), pixels, source))
 }
 
 fn touch<'a>(
@@ -125,7 +129,7 @@ fn touch<'a>(
     if !slots.contains_key(key) {
         let url = url()?;
         fetcher.request(key, &url, decode);
-        slots.insert(key.into(), Slot::Loading);
+        slots.insert(key.into(), Slot::Loading(Some(Origin::Url { url: url.into(), decode })));
         return None;
     }
     match slots.get_mut(key)? {
@@ -144,6 +148,7 @@ pub struct AssetStore {
     adopted: Vec<(Box<str>, Decoded)>,
     released: Vec<Region>,
     slots: AHashMap<Box<str>, Slot>,
+    blank: AHashSet<Box<str>>,
     frame: u64,
     evict_after: u64,
     idle: Vec<(u64, Box<str>)>,
@@ -162,6 +167,7 @@ impl AssetStore {
             adopted: Vec::new(),
             released: Vec::new(),
             slots: AHashMap::new(),
+            blank: AHashSet::new(),
             frame: 0,
             evict_after: 0,
             idle: Vec::new(),
@@ -204,7 +210,10 @@ impl AssetStore {
                 _ => return None,
             };
             match colored {
-                Some(rgba) => self.adopt(key, Decoded::Image(rgba)),
+                Some(rgba) => {
+                    self.adopt(key, Decoded::Image(rgba));
+                    self.slots.insert(key.into(), Slot::Loading(Some(Origin::Palette { library: library.into(), palette })));
+                }
                 None => {
                     self.slots.insert(key.into(), Slot::Failed);
                 }
@@ -291,14 +300,16 @@ impl AssetStore {
     }
 
     pub fn adopt(&mut self, key: &str, decoded: Decoded) {
-        self.slots.insert(key.into(), Slot::Loading);
+        self.blank.remove(key);
+        self.slots.insert(key.into(), Slot::Loading(None));
         self.adopted.push((key.into(), decoded));
     }
 
     pub fn release(&mut self, key: &str) {
+        self.blank.remove(key);
         match self.slots.remove(key) {
             Some(Slot::Ready { region: Some(region), .. }) => self.released.push(region),
-            Some(Slot::Loading) => self.adopted.retain(|(k, _)| &**k != key),
+            Some(Slot::Loading(_)) => self.adopted.retain(|(k, _)| &**k != key),
             _ => {}
         }
     }
@@ -313,7 +324,7 @@ impl AssetStore {
             arrived += self.settle(key, Ok(decoded), renderer);
         }
         let started = Instant::now();
-        while started.elapsed() < UPLOAD_TIME
+        while (started.elapsed() < UPLOAD_TIME || self.is_refilling())
             && let Some(done) = self.fetcher.poll()
         {
             arrived += self.settle(done.key.into(), done.result, renderer);
@@ -325,27 +336,35 @@ impl AssetStore {
     }
 
     fn settle(&mut self, key: Box<str>, result: Result<Decoded, FetchError>, renderer: &mut Renderer) -> usize {
+        if self.blank.remove(&key) {
+            self.refill(&key, result, renderer);
+            return 0;
+        }
         let slot = match result {
             Ok(decoded) => {
+                let known = match self.slots.get_mut(&key) {
+                    Some(Slot::Loading(origin)) => origin.take(),
+                    _ => None,
+                };
                 let upload = |p: &Rgba, renderer: &mut Renderer| renderer.upload(p.width, p.height, &p.pixels);
-                let (content, region) = match decoded {
-                    Decoded::Library(library, pixels, palette_source) => {
+                let (content, region, origin) = match decoded {
+                    Decoded::Library(library, pixels, source) => {
                         let region = pixels.as_ref().and_then(|p| upload(p, renderer));
                         if let (Some(r), Some(p)) = (&region, &pixels) {
                             self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(r.rect, &p.pixels);
                         }
                         let sheet = region.as_ref().map(|r| r.rect);
-                        (Content::Library(Box::new(Loaded { library: *library, sheet, palette_source })), region)
+                        (Content::Library(Box::new(Loaded { library: *library, sheet, source })), region, known.unwrap_or(Origin::Sheet))
                     }
                     Decoded::Image(pixels) => {
                         let region = upload(&pixels, renderer);
                         let rect = region.as_ref().map(|r| r.rect).unwrap_or_default();
                         self.masks.get_or_insert_with(|| HitMasks::new(renderer.atlas.page_size)).mark(rect, &pixels.pixels);
                         let average = if is_small(&pixels) { average_color(&pixels) } else { NO_AVERAGE };
-                        (Content::Image { rect, average }, region)
+                        (Content::Image { rect, average }, region, known.unwrap_or(Origin::Pixels(pixels)))
                     }
                 };
-                Slot::Ready { content, region, last_used: Cell::new(self.frame) }
+                Slot::Ready { content, region, last_used: Cell::new(self.frame), origin }
             }
             Err(e) => {
                 log::warn!("asset {key}: {e}");
@@ -356,6 +375,14 @@ impl AssetStore {
         self.arrivals += 1;
         self.slots.insert(key, slot);
         arrived
+    }
+
+    fn drop_slot(&mut self, key: &str, renderer: &mut Renderer) {
+        self.blank.remove(key);
+        if let Some(Slot::Ready { region: Some(region), .. }) = self.slots.remove(key) {
+            renderer.free(region);
+            self.evictions += 1;
+        }
     }
 
     fn evict(&mut self, renderer: &mut Renderer) {
@@ -375,10 +402,7 @@ impl AssetStore {
             if renderer.atlas.used_bytes() <= self.gpu_budget {
                 break;
             }
-            if let Some(Slot::Ready { region: Some(region), .. }) = self.slots.remove(&key) {
-                renderer.free(region);
-                self.evictions += 1;
-            }
+            self.drop_slot(&key, renderer);
         }
         self.idle = idle;
         if renderer.atlas.used_bytes() > self.gpu_budget {

@@ -288,6 +288,9 @@ impl Renderer {
     }
 
     pub fn read_back(&self, readback: &Readback) -> Pixels {
+        if self.is_lost() {
+            return Pixels::Lost("the graphics device is lost".into());
+        }
         let polled = self.device.poll(READING);
         if let Err(e) = polled {
             return Pixels::Lost(e.to_string());

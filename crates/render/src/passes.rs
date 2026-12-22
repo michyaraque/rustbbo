@@ -76,7 +76,7 @@ impl Renderer {
         self.queue.submit([encoder.finish()]);
         self.instances.recall();
         if let Some(timer) = self.timer.as_mut().filter(|_| self.timing == Timing::On) {
-            timer.after_submit(&self.device, timed);
+            timer.after_submit(timed);
         }
         if self.staging.capacity() > 65536 && self.staging.len() < 4096 {
             self.staging.shrink_to(4096);

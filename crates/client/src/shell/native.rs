@@ -13,6 +13,7 @@ use crate::host::Settings;
 
 pub const PACING: Pacing = Pacing::Clock;
 
+const LOSE_GRAPHICS: &str = "demo.lose_graphics";
 const APP_ICON: &[u8] = include_bytes!("../../branding/icon.png");
 #[cfg(windows)]
 const APP_ICON_RESOURCE: u16 = 1;
@@ -68,6 +69,17 @@ impl FullscreenSwitch {
             window.set_fullscreen(wanted.then_some(Fullscreen::Borderless(None)));
         }
     }
+}
+
+pub fn rehearse_loss(settings: &Settings, device: &wgpu::Device) {
+    let asked = settings.variables.iter().find_map(|line| line.strip_prefix(LOSE_GRAPHICS)?.strip_prefix('='));
+    let Some(after) = asked.filter(|_| settings.demo).and_then(|seconds| seconds.parse().ok()).map(Duration::from_secs) else { return };
+    let device = device.clone();
+    task::spawn("lose graphics", async move || {
+        std::thread::sleep(after);
+        device.destroy();
+        let _ = device.poll(wgpu::PollType::Poll);
+    });
 }
 
 pub fn quit(event_loop: &ActiveEventLoop) {

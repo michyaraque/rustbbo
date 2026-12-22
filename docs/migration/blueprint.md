@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2128 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 304 403 |
+| files | 6411 | 2135 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 305 274 |
 | largest file | | 732 lines; 1 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 577 | 636 | 90.7 |
 | protocol (overall) | 1177 | 1289 | 91.3 |
 | interfaces (window layouts the reference uses, ported as views) | 561 | 647 | 86.7 |
-| roadmap items checked (only what has been planned so far) | 263 | 280 | 93.9 |
+| roadmap items checked (only what has been planned so far) | 264 | 281 | 94.0 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -278,7 +278,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] performance: variable effects are drawn from strips cached by content, so a step uploads only what was never shown
 - [ ] performance: remember the composed avatars by figure, pose and animation frame, so a walking crowd is not composed again every 82 ms
 - [ ] performance: draw the colour of the chat bubbles without two draw calls per bubble
-- [ ] recover from a lost graphics device: open a new device and renderer and reload the textures (today only the surface is renewed)
+- [x] recover from a lost graphics device (seen in real use on 2026-12-22: nvlddmkm event 153, "graphics device lost" in stalls.log): `render::Renderer::{is_lost, on_loss, inherit, refill}` keep the atlas places on the new device, `AssetStore::refill_all` brings the pixels back from their origin and `shell/reopening.rs` opens the device off the window thread, 3 s apart; the session, the room and the windows stay, and the journal notes the loss and the recovery
+- [ ] check the recovery with a real driver reset and after sleep, and the WebGL context loss in the browser
 - [ ] performance: repeat the benchmarks on an idle machine (the frame p99 rose in the catalog and wired scenes with other builds running)
 - [x] performance: retained window painting (render::retained, Node and Quad fingerprints, text and asset epochs), present only changed frames and pace idle frames by the display refresh, allocation-free hover and tool tips; draw phase ~965 → ~105 allocations per frame in the demo. Left: plane layer asset clones (room::materials), group badge re-requests, faces recomposed every frame in friend list, groups and infostand
 - [x] text fields: TextField editing model (caret, selection, word and line jumps, Ctrl/Cmd+A/C/X/V, full clipboard paste, max_chars, restrict, multiline, click, drag, double and triple click, selection 0x0A84FF at 0.35, horizontal and vertical scroll to the caret as ensureCaretVisible) in ui::edit and client::windows::editing, per-field selection and scroll kept while the text is unchanged (bounded to 16 fields), Tab and Shift+Tab to the next field selecting its text (moveFocusToNextTextField) inside the gift dialog, group members and help form, the chat input paste guard (allowPaste); no Tab across windows of different modules

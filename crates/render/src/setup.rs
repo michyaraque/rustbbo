@@ -2,12 +2,19 @@ use crate::atlas::Atlas;
 use crate::compose::Compositor;
 use crate::filter::FilterTable;
 use crate::instance::{Globals, Instance};
+use crate::loss::Loss;
 use crate::scene::ScenePass;
 use crate::upload::Instances;
 use crate::{Renderer, capture, compose, gpu_timer, zoom_proxy};
 
 impl Renderer {
     pub fn new(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat) -> Self {
+        let renderer = Self::with_loss(device, queue, format, Loss::default());
+        renderer.on_loss(|reason, message| log::warn!("graphics device lost: {reason:?} {message}"));
+        renderer
+    }
+
+    pub(crate) fn with_loss(device: wgpu::Device, queue: wgpu::Queue, format: wgpu::TextureFormat, loss: Loss) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("quad shader"),
             source: wgpu::ShaderSource::Wgsl(include_str!("shader.wgsl").into()),
@@ -166,6 +173,7 @@ impl Renderer {
             queue,
             atlas,
             format,
+            loss,
             normal,
             darken,
             multiply,

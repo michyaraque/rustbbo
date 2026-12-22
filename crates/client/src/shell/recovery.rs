@@ -2,6 +2,7 @@ use platform::clock::{Duration, Instant};
 
 const RECONFIGURE_AFTER: Duration = Duration::from_secs(2);
 const RECREATE_AFTER: Duration = Duration::from_secs(6);
+pub const REOPEN_AFTER: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trouble {
@@ -9,6 +10,7 @@ pub enum Trouble {
     Stalled,
     Outdated,
     Lost,
+    Device,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -16,6 +18,7 @@ pub enum Remedy {
     Wait,
     Reconfigure,
     Recreate,
+    Reopen,
 }
 
 #[derive(Debug, Default)]
@@ -23,11 +26,16 @@ pub struct SurfaceHealth {
     since: Option<Instant>,
     reconfigured: bool,
     failures: u32,
+    reopened: Option<Instant>,
 }
 
 impl SurfaceHealth {
     pub fn presented(&mut self) {
-        *self = Self::default();
+        *self = Self { reopened: self.reopened, ..Self::default() };
+    }
+
+    pub fn reopen_later(&mut self, now: Instant) {
+        self.reopened = Some(now);
     }
 
     pub fn is_repeated(&self) -> bool {
@@ -38,6 +46,11 @@ impl SurfaceHealth {
         self.failures += 1;
         let lasting = now.saturating_duration_since(*self.since.get_or_insert(now));
         match trouble {
+            Trouble::Device if self.reopened.is_some_and(|at| now.saturating_duration_since(at) < REOPEN_AFTER) => Remedy::Wait,
+            Trouble::Device => {
+                self.reopened = Some(now);
+                Remedy::Reopen
+            }
             Trouble::Covered => {
                 self.presented();
                 Remedy::Wait
@@ -76,6 +89,23 @@ mod tests {
     fn a_lost_surface_is_created_again_but_not_every_frame() {
         use Remedy::{Recreate, Wait};
         assert_eq!(remedies(Trouble::Lost, &[0, 0, 1, 2]), [Recreate, Wait, Wait, Recreate]);
+    }
+
+    #[test]
+    fn a_lost_device_is_opened_again_with_a_pause_between_attempts() {
+        use Remedy::{Reopen, Wait};
+        assert_eq!(remedies(Trouble::Device, &[0, 1, 2, 3, 4, 6]), [Reopen, Wait, Wait, Reopen, Wait, Reopen]);
+    }
+
+    #[test]
+    fn a_device_that_is_lost_after_every_picture_does_not_open_without_pause() {
+        let (mut health, start) = (SurfaceHealth::default(), Instant::now());
+        assert_eq!(health.remedy(Trouble::Device, start), Remedy::Reopen);
+        health.presented();
+        assert_eq!(health.remedy(Trouble::Device, start + Duration::from_secs(1)), Remedy::Wait);
+        health.reopen_later(start + Duration::from_secs(2));
+        assert_eq!(health.remedy(Trouble::Device, start + Duration::from_secs(4)), Remedy::Wait);
+        assert_eq!(health.remedy(Trouble::Device, start + Duration::from_secs(5)), Remedy::Reopen);
     }
 
     #[test]

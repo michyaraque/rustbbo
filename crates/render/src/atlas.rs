@@ -152,20 +152,36 @@ impl Atlas {
     pub fn insert(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, w: u32, h: u32, rgba: &[u8]) -> Option<Region> {
         assert_eq!(rgba.len(), (w * h * 4) as usize, "pixel buffer size");
         let region = self.allocate(device, queue, w, h)?;
-        if w > 0 && h > 0 {
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &self.texture,
-                    mip_level: 0,
-                    origin: wgpu::Origin3d { x: region.rect.x as u32, y: region.rect.y as u32, z: region.rect.page as u32 },
-                    aspect: wgpu::TextureAspect::All,
-                },
-                rgba,
-                wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
-                wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
-            );
-        }
+        self.write(queue, region.rect, rgba);
         Some(region)
+    }
+
+    pub(crate) fn write(&self, queue: &wgpu::Queue, rect: TexRect, rgba: &[u8]) {
+        let (w, h) = (u32::from(rect.w), u32::from(rect.h));
+        if w == 0 || h == 0 {
+            return;
+        }
+        queue.write_texture(
+            wgpu::TexelCopyTextureInfo {
+                texture: &self.texture,
+                mip_level: 0,
+                origin: wgpu::Origin3d { x: u32::from(rect.x), y: u32::from(rect.y), z: u32::from(rect.page) },
+                aspect: wgpu::TextureAspect::All,
+            },
+            rgba,
+            wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
+            wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+        );
+    }
+
+    pub(crate) fn inherit(&mut self, device: &wgpu::Device, lost: Self) {
+        self.texture = layer_texture(device, lost.page_size, lost.capacity);
+        self.bind_group = bind(device, &self.layout, &self.sampler, &self.texture);
+        self.capacity = lost.capacity;
+        self.page_size = lost.page_size;
+        self.layers = lost.layers;
+        self.used_bytes = lost.used_bytes;
+        self.generation = lost.generation + 1;
     }
 
     pub(crate) fn texture(&self) -> &wgpu::Texture {

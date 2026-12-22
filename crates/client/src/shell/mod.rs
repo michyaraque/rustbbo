@@ -4,6 +4,7 @@ mod keys;
 #[cfg(not(target_family = "wasm"))]
 mod native;
 mod recovery;
+mod reopening;
 #[cfg(target_family = "wasm")]
 mod web;
 

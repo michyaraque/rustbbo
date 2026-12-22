@@ -73,6 +73,11 @@ pub fn headless() -> Option<Renderer> {
     Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
 }
 
+pub fn headless_alone() -> Option<Renderer> {
+    let (device, queue) = open()?;
+    Some(Renderer::new(device, queue, wgpu::TextureFormat::Rgba8Unorm))
+}
+
 fn open() -> Option<Graphics> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let adapter = pollster_block(instance.request_adapter(&wgpu::RequestAdapterOptions::default())).ok()?;

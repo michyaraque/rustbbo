@@ -50,6 +50,7 @@ pub struct Engine {
     blurred: bool,
     fields: FieldMemory,
     options_file: OptionsFile,
+    refilling: bool,
 }
 
 enum Pumped {
@@ -161,6 +162,7 @@ impl Engine {
             blurred: false,
             fields: FieldMemory::default(),
             options_file,
+            refilling: false,
         }
     }
 
@@ -469,12 +471,33 @@ impl Engine {
         self.state.stats.record(Phase::Network, start);
         let start = Instant::now();
         self.state.assets.pump(renderer);
+        if self.refilling && !self.state.assets.is_refilling() {
+            self.refilling = false;
+            self.forget_drawings(renderer);
+        }
         self.state.stats.record(Phase::Assets, start);
         let start = Instant::now();
         self.modules.update(&mut self.state, dt);
         self.commands();
         self.flush_outbox();
         self.state.stats.record(Phase::Update, start);
+    }
+
+    pub fn is_refilling(&self) -> bool {
+        self.refilling
+    }
+
+    pub fn refill(&mut self, renderer: &mut Renderer) {
+        self.refilling = true;
+        self.state.assets.refill_all(renderer);
+        self.state.capture.lose_device();
+        self.forget_drawings(renderer);
+    }
+
+    fn forget_drawings(&mut self, renderer: &mut Renderer) {
+        self.state.assets.forget_drawings();
+        self.state.text.forget_drawings();
+        self.state.compositions.forget_drawings(renderer);
     }
 
     pub fn draw(&mut self, renderer: &mut Renderer, dt: f32) {

@@ -61,7 +61,7 @@ impl GpuTimer {
         encoder.copy_buffer_to_buffer(&self.resolve, 0, &self.readback, 0, BYTES);
     }
 
-    pub fn after_submit(&mut self, device: &wgpu::Device, timed: bool) {
+    pub fn after_submit(&mut self, timed: bool) {
         if timed && self.state.load(Ordering::Acquire) == IDLE {
             self.state.store(MAPPING, Ordering::Release);
             let state = self.state.clone();
@@ -69,7 +69,6 @@ impl GpuTimer {
                 state.store(if result.is_ok() { READY } else { IDLE }, Ordering::Release);
             });
         }
-        let _ = device.poll(wgpu::PollType::Poll);
         if self.state.load(Ordering::Acquire) == READY {
             if let Ok(view) = self.readback.get_mapped_range(..) {
                 let start = u64::from_le_bytes(view[0..8].try_into().unwrap_or_default());

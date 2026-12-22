@@ -7,6 +7,7 @@ use crate::instance::Instance;
 
 const FIRST_CAPACITY: u64 = 4096;
 const CHUNK: u64 = 256 * 1024;
+const ALIGNMENT: wgpu::BufferSize = wgpu::BufferSize::new(wgpu::COPY_BUFFER_ALIGNMENT).expect("an alignment is never zero");
 const STRIDE: u64 = std::mem::size_of::<Instance>() as u64;
 
 pub(crate) struct Instances {
@@ -63,7 +64,11 @@ impl Instances {
         let range = pending.start..pending.end.min(instances.len());
         let bytes: &[u8] = bytemuck::cast_slice(instances.get(range.clone()).unwrap_or_default());
         if let Some(size) = wgpu::BufferSize::new(bytes.len() as u64) {
-            self.belt.write_buffer(encoder, &self.buffer, range.start as u64 * STRIDE, size).copy_from_slice(bytes);
+            let staged = self.belt.allocate(size, ALIGNMENT);
+            if let Ok(mut view) = staged.get_mapped_range_mut() {
+                view.copy_from_slice(bytes);
+                encoder.copy_buffer_to_buffer(staged.buffer(), staged.offset(), &self.buffer, range.start as u64 * STRIDE, size.get());
+            }
         }
         self.belt.finish();
     }

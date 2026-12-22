@@ -142,6 +142,10 @@ impl GraphicsApi {
         }
     }
 
+    pub fn attempts(self) -> impl Iterator<Item = Self> {
+        std::iter::once(self).chain((self != Self::Automatic).then_some(Self::Automatic))
+    }
+
     pub fn backends(self) -> wgpu::Backends {
         match self {
             Self::Automatic => wgpu::Backends::all(),

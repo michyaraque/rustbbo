@@ -217,6 +217,12 @@ impl Screenshots {
         }
     }
 
+    pub fn lose_device(&mut self) {
+        if matches!(self.stage, Stage::Developing(..)) {
+            self.stage = Stage::Done(Err(Refusal::Lost));
+        }
+    }
+
     pub fn collect(&mut self, painter: &Painter) {
         self.stage = match std::mem::take(&mut self.stage) {
             Stage::Aimed(options, cast) => Subject::collect(options, cast, painter).map_or(Stage::Idle, Stage::Collected),

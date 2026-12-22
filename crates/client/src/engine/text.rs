@@ -246,6 +246,12 @@ impl TextCache {
         self.epoch += 1;
     }
 
+    pub fn forget_drawings(&mut self) {
+        self.retired.extend(self.runs.set_budget(0).into_iter().map(|(_, run)| run.region));
+        self.runs.set_budget(RUN_BUDGET);
+        self.epoch += 1;
+    }
+
     pub fn epoch(&self) -> u64 {
         self.epoch
     }

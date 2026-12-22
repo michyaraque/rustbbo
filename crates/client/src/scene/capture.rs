@@ -27,6 +27,8 @@ enum Watch {
 #[derive(Default)]
 struct Slot {
     watch: Option<Watch>,
+    view: Option<Rect>,
+    is_blank: bool,
     surface: Option<CaptureSurface>,
 }
 
@@ -99,6 +101,16 @@ impl RoomCapture {
         self.slots[finder as usize].watch = Some(Watch::Frozen);
     }
 
+    pub fn lose_device(&mut self) {
+        for slot in &mut self.slots {
+            slot.is_blank = true;
+        }
+        if let Some((finder, shot, _)) = self.developing.take() {
+            self.shoot(finder, shot.view);
+        }
+        self.screenshots.lose_device();
+    }
+
     pub fn picture(&self, finder: Finder) -> Option<TexRect> {
         self.slots[finder as usize].surface.as_ref().map(CaptureSurface::rect)
     }
@@ -140,7 +152,17 @@ impl RoomCapture {
         for index in 0..FINDERS {
             let watch = self.slots[index].watch.take();
             let mut surface = self.slots[index].surface.take();
-            if let Some(Watch::Live(view)) = watch {
+            let slot = &mut self.slots[index];
+            let aim = match watch {
+                Some(Watch::Live(view)) => {
+                    slot.view = Some(view);
+                    slot.view
+                }
+                Some(Watch::Frozen) => slot.view.filter(|_| slot.is_blank),
+                None => None,
+            };
+            if let Some(view) = aim {
+                slot.is_blank = false;
                 let size = (view.w.max(1) as u32, view.h.max(1) as u32);
                 let mut live = surface.or_else(|| renderer.capture_surface(size.0, size.1));
                 if let Some(live) = live.as_mut() {

@@ -6,7 +6,6 @@ use platform::clipboard::Clipboard;
 use platform::clock::Instant;
 use platform::notice::{Failure, failed};
 use platform::watchdog::{Journal, Watchdog};
-use render::Renderer;
 use ui::edit::Modifiers as EditModifiers;
 use ui::window::Pointer;
 use winit::application::ApplicationHandler;
@@ -16,7 +15,8 @@ use winit::window::{CursorIcon, Window, WindowId};
 
 use super::gpu::{Gpu, TICK, present_mode};
 use super::keys::{bound_key, edit_key, key_code};
-use super::recovery::{Remedy, SurfaceHealth, Trouble};
+use super::recovery::{REOPEN_AFTER, Remedy, SurfaceHealth, Trouble};
+use super::reopening::{Outage, Reopening};
 use super::{Pacing, host, window_title};
 use crate::engine::Engine;
 use crate::engine::input::PointerInput;
@@ -37,10 +37,12 @@ enum Stage {
     Draw,
     Acquire,
     Present,
+    Reopen,
 }
 
 impl Stage {
-    const NAMES: [&str; 5] = ["window events", "game logic", "drawing", "waiting for the screen", "presenting"];
+    const NAMES: [&str; 6] =
+        ["window events", "game logic", "drawing", "waiting for the screen", "presenting", "replacing the graphics device"];
 }
 
 pub fn relaunch(engine: &mut Engine, settings: &Settings) {
@@ -83,6 +85,8 @@ pub struct App {
     title: (Option<String>, Option<String>),
     gpu: Option<Gpu>,
     opening: Option<Receiver<Result<Gpu, String>>>,
+    reopening: Option<Reopening>,
+    outage: Option<Outage>,
     clipboard: Clipboard,
     fullscreen: host::FullscreenSwitch,
     last: Instant,
@@ -114,6 +118,8 @@ impl App {
             title: (None, None),
             gpu: None,
             opening: None,
+            reopening: None,
+            outage: None,
             clipboard: Clipboard::default(),
             fullscreen: host::FullscreenSwitch::new(),
             last: Instant::now(),
@@ -132,24 +138,70 @@ impl App {
     fn adopt_gpu(&mut self) {
         let Some(opened) = self.opening.as_ref().and_then(|opening| opening.try_recv().ok()) else { return };
         self.opening = None;
-        let mut gpu = match opened {
-            Ok(gpu) => gpu,
-            Err(reason) => return failed(Failure::Graphics, &reason),
-        };
-        let size = gpu.window.inner_size();
-        if (size.width, size.height) != (gpu.config.width, gpu.config.height) {
-            gpu.resize(size.width, size.height);
+        match opened {
+            Ok(gpu) => {
+                gpu.window.set_window_icon(host::app_icon());
+                self.install(gpu);
+            }
+            Err(reason) => failed(Failure::Graphics, &reason),
         }
+    }
+
+    fn install(&mut self, mut gpu: Gpu) {
+        gpu.fit_window();
         let screen = &mut self.engine.state.screen;
         let journal = self.journal.clone();
-        gpu.renderer.device.set_device_lost_callback(move |reason, message| journal.note(&format!("graphics device lost: {reason:?} {message}")));
+        gpu.renderer.on_loss(move |reason, message| journal.note(&format!("graphics device lost: {reason:?} {message}")));
         screen.native_zoom = native_zoom(gpu.window.scale_factor());
         screen.monitor = monitor_size(&gpu.window);
         screen.refresh_hz = host::refresh_rate(&gpu.window);
         self.engine.state.stats.adapter = gpu.adapter.clone();
-        gpu.window.set_window_icon(host::app_icon());
+        host::rehearse_loss(&self.settings, &gpu.renderer.device);
         gpu.window.request_redraw();
         self.gpu = Some(gpu);
+    }
+
+    fn follow_reopening(&mut self) {
+        let Some((reopening, gpu)) = self.reopening.as_ref().zip(self.gpu.as_ref()) else { return };
+        let Some(opened) = reopening.poll(&gpu.window) else { return };
+        self.reopening = None;
+        let now = Instant::now();
+        match opened {
+            Ok(gpu) => self.replace(gpu),
+            Err(reason) => {
+                self.health.reopen_later(now);
+                if self.outage.get_or_insert_with(|| Outage::new(now)).refuse(&reason) {
+                    self.journal.note(&format!("no new graphics device ({reason}), trying again every {} s", REOPEN_AFTER.as_secs()));
+                }
+            }
+        }
+    }
+
+    fn replace(&mut self, mut gpu: Gpu) {
+        self.watchdog.enter(Stage::Reopen as u8);
+        if let Some(lost) = self.gpu.take() {
+            gpu.succeed(lost);
+        }
+        self.engine.refill(&mut gpu.renderer);
+        self.health.presented();
+        self.install(gpu);
+        let now = Instant::now();
+        let outage = self.outage.get_or_insert_with(|| Outage::new(now));
+        outage.reopened(now);
+        self.journal.note(&format!("a new graphics device is open after {} ms, its images come back", outage.millis(now)));
+        self.watchdog.enter(Stage::Events as u8);
+    }
+
+    fn reopen(&mut self, now: Instant) {
+        let Some(gpu) = self.gpu.as_ref() else { return };
+        self.outage.get_or_insert_with(|| Outage::new(now));
+        self.reopening = Some(Reopening::begin(gpu.window.clone(), self.engine.state.options.display));
+    }
+
+    fn note_recovery(&mut self) {
+        if let Some(outage) = self.outage.take() {
+            self.journal.note(&format!("the picture is back {} ms after the graphics device was lost", outage.millis(Instant::now())));
+        }
     }
 
     fn paste(&mut self) {
@@ -186,9 +238,7 @@ impl App {
     fn relogin(&mut self) {
         relaunch(&mut self.engine, &self.settings);
         if let Some(gpu) = self.gpu.as_mut() {
-            let mut renderer = Renderer::new(gpu.renderer.device.clone(), gpu.renderer.queue.clone(), gpu.config.format);
-            renderer.clear_color = gpu.renderer.clear_color;
-            gpu.renderer = renderer;
+            gpu.renderer = gpu.renderer.emptied();
         }
         self.pointer = Default::default();
         self.due = Instant::now();
@@ -231,6 +281,12 @@ impl App {
     fn redraw(&mut self) -> Shown {
         let dt = self.tick();
         let Some(gpu) = self.gpu.as_mut() else { return Shown::Retry };
+        if gpu.renderer.is_lost() {
+            return self.missed(Trouble::Device);
+        }
+        if self.engine.is_refilling() && self.outage.as_ref().is_some_and(|outage| outage.waits_for_images(Instant::now())) {
+            return Shown::Occluded;
+        }
         let size = (gpu.config.width, gpu.config.height);
         self.watchdog.enter(Stage::Draw as u8);
         self.engine.draw(&mut gpu.renderer, dt);
@@ -287,16 +343,26 @@ impl App {
         gpu.window.pre_present_notify();
         gpu.renderer.queue.present(texture);
         self.engine.state.stats.record(Phase::Render, start);
+        self.note_recovery();
         Shown::Presented
     }
 
     fn missed(&mut self, trouble: Trouble) -> Shown {
         let Some(gpu) = self.gpu.as_mut() else { return Shown::Retry };
         gpu.renderer.invalidate();
-        match self.health.remedy(trouble, Instant::now()) {
+        let trouble = if gpu.renderer.is_lost() { Trouble::Device } else { trouble };
+        if trouble == Trouble::Device && self.reopening.is_some() {
+            return Shown::Occluded;
+        }
+        let now = Instant::now();
+        match self.health.remedy(trouble, now) {
             Remedy::Wait => return Shown::Occluded,
             Remedy::Reconfigure => gpu.reconfigure(),
             Remedy::Recreate => gpu.recreate(),
+            Remedy::Reopen => {
+                self.reopen(now);
+                return Shown::Occluded;
+            }
         }
         if self.health.is_repeated() || trouble == Trouble::Lost {
             self.journal.note(&format!("the window got no image ({trouble:?}), its surface was renewed"));
@@ -326,6 +392,7 @@ impl App {
 impl ApplicationHandler for App {
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         self.adopt_gpu();
+        self.follow_reopening();
         let Some(gpu) = self.gpu.as_ref() else {
             return event_loop.set_control_flow(ControlFlow::WaitUntil(Instant::now() + TICK));
         };

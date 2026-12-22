@@ -70,6 +70,8 @@ impl FullscreenSwitch {
     }
 }
 
+pub fn rehearse_loss(_settings: &Settings, _device: &wgpu::Device) {}
+
 pub fn quit(event_loop: &ActiveEventLoop) {
     event_loop.exit();
     if let Some(window) = web_sys::window() {

@@ -169,6 +169,12 @@ impl Compositions {
         held.map(|entry| entry.used = true).is_some()
     }
 
+    pub fn forget_drawings(&mut self, renderer: &mut Renderer) {
+        for region in self.entries.values_mut().filter_map(|entry| entry.region.take()) {
+            renderer.free(region);
+        }
+    }
+
     pub fn bake(&mut self, renderer: &mut Renderer) {
         self.entries.retain(|_, e| {
             let keep = std::mem::take(&mut e.used);
@@ -260,6 +266,21 @@ mod tests {
         assert_eq!(c.request_image(key, (8, 8), ComposeKind::Image, &[quad(1.0)]).page, PENDING_PAGE);
         c.bake(&mut renderer);
         assert!(c.drawn_image(key).is_some());
+    }
+
+    #[test]
+    fn a_forgotten_image_is_asked_for_again() {
+        let Some(mut renderer) = render::headless() else { return };
+        let mut c = Compositions::default();
+        let key = ImageKey(9);
+        c.request_version(key, 1, (8, 8), ComposeKind::Image, &[quad(0.0)]);
+        c.bake(&mut renderer);
+        let image = c.shown(key, 1).expect("the image was drawn");
+        c.forget_drawings(&mut renderer);
+        assert_eq!((c.shown(key, 1), c.latest(key), c.hold(image)), (None, None, false));
+        assert_eq!(c.request_version(key, 1, (8, 8), ComposeKind::Image, &[quad(0.0)]).page, PENDING_PAGE);
+        c.bake(&mut renderer);
+        assert!(c.shown(key, 1).is_some());
     }
 
     #[test]

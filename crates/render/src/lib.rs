@@ -8,6 +8,7 @@ mod gpu_timer;
 #[cfg(not(target_family = "wasm"))]
 mod headless;
 mod instance;
+mod loss;
 mod passes;
 mod prepare;
 mod quad;
@@ -28,7 +29,7 @@ use filter::FilterTable;
 pub use filter::{ColorMatrix, Filter, InnerGlow};
 pub use gpu_timer::Timing;
 #[cfg(not(target_family = "wasm"))]
-pub use headless::headless;
+pub use headless::{headless, headless_alone};
 pub(crate) use instance::{Globals, Instance};
 use prepare::{Batch, SceneCut, Shown};
 pub use quad::{Blend, Clip, DrawList, FilterId, Quad, ZoomProxy, intern};
@@ -42,6 +43,7 @@ pub struct Renderer {
     pub queue: wgpu::Queue,
     pub atlas: Atlas,
     pub format: wgpu::TextureFormat,
+    loss: loss::Loss,
     normal: wgpu::RenderPipeline,
     darken: wgpu::RenderPipeline,
     multiply: wgpu::RenderPipeline,
