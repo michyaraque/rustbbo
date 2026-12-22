@@ -41,6 +41,7 @@ impl Wired {
                     ctx.state.clipboard = Some(text);
                     toast(ctx, notice);
                 }
+                Request::Area(request) => self.serve_area(ctx, request),
                 Request::PreviewSample(sample) => ctx.emit(Event::Sound(SoundRequest::PreviewSample(sample))),
                 Request::StopSamplePreview => ctx.emit(Event::Sound(SoundRequest::StopSamplePreview)),
                 Request::CaptureHandItem => {
@@ -64,7 +65,7 @@ impl Wired {
         }
     }
 
-    fn capture(&mut self, value: Captured) {
+    pub(super) fn capture(&mut self, value: Captured) {
         if let Some(editor) = self.editor.as_mut() {
             editor.element.captured(&mut editor.form, value);
             self.dirty = true;

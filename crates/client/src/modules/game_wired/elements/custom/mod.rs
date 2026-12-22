@@ -12,6 +12,7 @@ mod messages;
 mod placeholders;
 mod speech;
 mod progress;
+mod room_selectors;
 mod time;
 mod trax;
 mod triggers;
@@ -69,6 +70,7 @@ pub enum Request {
     HideMessageEditor,
     GenerateApiKey { read: bool },
     Copy { text: String, notice: &'static str },
+    Area(super::super::area::AreaRequest),
     PreviewSample(i32),
     StopSamplePreview,
 }
@@ -77,6 +79,8 @@ pub enum Request {
 pub enum Captured {
     HandItem(i32),
     Figure(String),
+    AreaReady,
+    Area(crate::scene::area_selection::Area),
     ApiKey { read: bool, key: String },
 }
 
@@ -103,6 +107,10 @@ pub trait Logic: Sized {
 
     fn detached_closed(&mut self, form: &mut Form, detached: DetachedId) -> Request {
         form.show_detached(detached, false);
+        Request::None
+    }
+
+    fn opened(&self) -> Request {
         Request::None
     }
 
@@ -184,6 +192,10 @@ macro_rules! customs {
 
             pub fn detached_closed(&mut self, form: &mut Form, detached: DetachedId) -> Request {
                 match self { $(Self::$name(l) => l.detached_closed(form, detached)),* }
+            }
+
+            pub fn opened(&self) -> Request {
+                match self { $(Self::$name(l) => l.opened()),* }
             }
 
             pub fn closed(&self) -> Request {
@@ -350,6 +362,7 @@ customs! {
     BotTalkDirectToAvatar => messages::BotTalkDirectToAvatar,
     SendLinkMessage => messages::SendLinkMessage,
     ContextMenuAddon => context_menu::ContextMenuAddon,
+    InArea => room_selectors::InArea,
 }
 
 pub fn p(name: &str) -> Caption {

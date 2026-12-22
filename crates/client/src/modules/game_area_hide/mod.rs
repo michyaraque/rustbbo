@@ -4,7 +4,7 @@ mod views;
 use framework::{Manifest, Module, ModuleDef};
 
 use self::view::{AUTO_SAVE, AreaHideData, AreaHideWindow, Click};
-use crate::scene::area_selection::Highlight;
+use crate::scene::area_selection::{Highlight, Owner};
 use crate::host::{Client, Ctx, Event, Frame, State};
 use crate::windows::WindowPainter;
 
@@ -47,7 +47,7 @@ impl AreaHide {
         if let Some(origin) = reopened {
             view.window.origin = origin;
         }
-        view.selection_active = ctx.state.area_selection.look_through();
+        view.selection_active = ctx.state.area_selection.is_owned_by(Owner::AreaHide);
         self.view = Some(view);
         self.update_selecting(ctx.state);
     }
@@ -62,7 +62,7 @@ impl AreaHide {
         let Some(view) = self.view.as_mut() else { return };
         if view.wants_selection() {
             if !view.selection_active {
-                view.selection_active = state.area_selection.activate(Highlight::Darken);
+                view.selection_active = state.area_selection.activate(Owner::AreaHide, Highlight::Darken);
             }
             if view.selection_active {
                 state.area_selection.set_highlight(view.data.area);
@@ -152,7 +152,7 @@ impl Module<Client> for AreaHide {
             self.update_selecting(ctx.state);
         }
         let Some(view) = self.view.as_mut() else { return };
-        if let Some(area) = ctx.state.area_selection.take_selected() {
+        if let Some(area) = ctx.state.area_selection.take_selected(Owner::AreaHide) {
             view.area_selected(area);
             if AUTO_SAVE {
                 Self::save(ctx, view);

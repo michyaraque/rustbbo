@@ -146,6 +146,7 @@ impl Wired {
             style,
         };
         self.editor = Editor::open(def, name, can_write, setup);
+        self.requests.extend(self.editor.as_ref().map(|e| e.element.opened()));
         self.request_guilds(ctx);
         if let (Some(editor), Some(boot)) = (self.editor.as_mut(), ctx.state.boot.as_ref()) {
             for picker in editor.form.pickers_mut() {

@@ -3,9 +3,11 @@ use super::camera::Scene;
 use proto::messages::{AreaHide, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
-use room::planes::{FloorHole, PlaneData, RoomPlanes};
+use room::planes::{FloorHole, PlaneData, RoomPlanes, TileArea};
 use room::scene::{LegacyWalls, WallLocation, WallSpot};
 use room::scene::{PlaneShape, plane_shapes, tile_at};
+
+use crate::scene::area_selection::{Area, Highlight};
 
 const LEGACY_SCALE: f64 = 64.0;
 const CAMERA_MARGIN_X: f32 = 0.25;
@@ -19,6 +21,7 @@ const NOT_ROOM_TILE: i16 = -1;
 const HEIGHT_UNITS: f64 = 256.0;
 const HEIGHT_EPSILON: f64 = 0.01;
 const SMALL_SCALE: f64 = 32.0;
+const HIGHLIGHT_DEPTH: f64 = -100.0;
 const SEED_MIN_X: i32 = 423;
 const SEED_MAX_X: i32 = 671;
 const SEED_MIN_Y: i32 = 913;
@@ -91,6 +94,8 @@ pub struct RoomView {
     bounds: [f32; 4],
     holes: Vec<FloorHole>,
     furni_holes: Vec<FloorHole>,
+    highlight: Option<(Area, Highlight)>,
+    highlight_shapes: Vec<PlaneShape>,
     pub camera_init: Option<DVec3>,
 }
 
@@ -118,12 +123,35 @@ impl RoomView {
             legacy: None,
             holes: Vec::new(),
             furni_holes: Vec::new(),
+            highlight: None,
+            highlight_shapes: Vec::new(),
             camera_init: None,
         }
     }
 
     pub fn shapes(&self) -> &[PlaneShape] {
         &self.shapes
+    }
+
+    pub fn highlight(&self) -> Option<(Highlight, &[PlaneShape])> {
+        self.highlight.map(|(_, kind)| (kind, self.highlight_shapes.as_slice()))
+    }
+
+    pub fn set_highlight(&mut self, highlight: Option<(Area, Highlight)>) {
+        if self.highlight != highlight {
+            self.highlight = highlight;
+            self.rebuild_highlight();
+        }
+    }
+
+    fn rebuild_highlight(&mut self) {
+        self.highlight_shapes.clear();
+        let (Some((area, _)), Some(parser)) = (self.highlight, self.parser.as_mut()) else { return };
+        let planes = parser.area_planes(TileArea { x: area.x, y: area.y, width: area.width, length: area.length });
+        self.highlight_shapes = plane_shapes(&self.geometry, &planes);
+        for shape in &mut self.highlight_shapes {
+            shape.sort += HIGHLIGHT_DEPTH;
+        }
     }
 
     pub fn plane(&self, index: usize) -> Option<&PlaneData> {
@@ -299,6 +327,7 @@ impl RoomView {
         }
         self.shapes = plane_shapes(&self.geometry, &self.planes);
         self.bounds = bounds(&self.shapes);
+        self.rebuild_highlight();
     }
 
     fn whole(&self) -> Option<&RoomPlanes> {

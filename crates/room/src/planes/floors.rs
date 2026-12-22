@@ -1,6 +1,6 @@
 use glam::DVec3;
 
-use super::{FLOOR_THICKNESS, PlaneData, PlaneKind, Point, RoomPlanes, TILE_BLOCKED};
+use super::{Cells, FLOOR_THICKNESS, PlaneData, PlaneKind, Point, RoomPlanes, TILE_BLOCKED};
 
 impl RoomPlanes {
     pub(super) fn add_floor(&mut self, loc: DVec3, left: DVec3, right: DVec3, edges: [bool; 4]) {
@@ -33,13 +33,14 @@ impl RoomPlanes {
         true
     }
 
-    pub(super) fn extract_planes(&mut self, e: &[Vec<i32>]) {
+    pub(super) fn extract_planes(&mut self, e: &[Vec<i32>], cells: Cells) {
         let d = e.len();
         let c = e.first().map_or(0, Vec::len);
+        let (last_row, last_column) = (cells.rows.end.min(d), cells.columns.end.min(c));
         let at = |y: usize, x: usize| e.get(y).and_then(|r| r.get(x)).copied();
         let mut used = vec![vec![false; c]; d];
-        for row in 0..d {
-            for u in 0..c {
+        for row in cells.rows.start..last_row {
+            for u in cells.columns.start..last_column {
                 let p = e[row][u];
                 if p < 0 || used[row][u] {
                     continue;
@@ -47,16 +48,16 @@ impl RoomPlanes {
                 let w = u == 0 || e[row][u - 1] != p;
                 let i = row == 0 || e[row - 1][u] != p;
                 let mut m = u + 1;
-                while m < c && !(e[row][m] != p || used[row][m] || (row > 0 && (e[row - 1][m] == p) == i)) {
+                while m < last_column && !(e[row][m] != p || used[row][m] || (row > 0 && (e[row - 1][m] == p) == i)) {
                     m += 1;
                 }
                 let mut cflag = m == c || e[row][m] != p;
                 let mut edge = false;
                 let mut stop = false;
                 let mut v = row + 1;
-                while v <= d && !stop {
+                while v <= last_row && !stop {
                     edge = v == d || at(v, u) != Some(p);
-                    stop = v == d || edge || (u > 0 && (at(v, u - 1) == Some(p)) == w) || (m < c && (at(v, m) == Some(p)) == cflag);
+                    stop = v == last_row || edge || (u > 0 && (at(v, u - 1) == Some(p)) == w) || (m < c && (at(v, m) == Some(p)) == cflag);
                     if v == d {
                         break;
                     }

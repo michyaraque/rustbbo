@@ -1,5 +1,9 @@
 mod floors;
+#[cfg(test)]
+mod tests;
 mod walls;
+
+use std::ops::Range;
 
 use glam::DVec3;
 
@@ -10,6 +14,8 @@ pub const TILE_HOLE: i32 = -100;
 pub(super) const FLOOR_THICKNESS: f64 = 0.25;
 pub(super) const WALL_THICKNESS: f64 = 0.25;
 pub(super) const MAX_WALL_ADDITIONAL_HEIGHT: f64 = 20.0;
+
+const CELLS_PER_TILE: i32 = 4;
 
 pub(super) const DIRECTIONS: [(i32, i32); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
 pub(super) const NORMALS: [(i32, i32); 4] = [(0, 1), (-1, 0), (0, -1), (1, 0)];
@@ -46,6 +52,31 @@ pub struct FloorHole {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TileArea {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub length: i32,
+}
+
+pub(super) struct Cells {
+    pub(super) columns: Range<usize>,
+    pub(super) rows: Range<usize>,
+}
+
+impl Cells {
+    const ALL: Self = Self { columns: 0..usize::MAX, rows: 0..usize::MAX };
+
+    fn of(area: TileArea) -> Self {
+        let span = |start: i32, length: i32| {
+            let cell = |tile: i32| tile.saturating_mul(CELLS_PER_TILE).max(0) as usize;
+            cell(start)..cell(start.saturating_add(length))
+        };
+        Self { columns: span(area.x, area.width), rows: span(area.y, area.length) }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Point {
     pub(super) x: i32,
     pub(super) y: i32,
@@ -65,6 +96,7 @@ pub struct RoomPlanes {
     pub floor_thickness: f64,
     pub planes: Vec<PlaneData>,
     pub(super) holes: Vec<bool>,
+    expanded: Vec<Vec<i32>>,
 }
 
 impl RoomPlanes {
@@ -84,7 +116,16 @@ impl RoomPlanes {
             floor_thickness: 1.0,
             planes: Vec::new(),
             holes: Vec::new(),
+            expanded: Vec::new(),
         }
+    }
+
+    pub fn area_planes(&mut self, area: TileArea) -> Vec<PlaneData> {
+        let expanded = std::mem::take(&mut self.expanded);
+        let planes = std::mem::take(&mut self.planes);
+        self.extract_planes(&expanded, Cells::of(area));
+        self.expanded = expanded;
+        std::mem::replace(&mut self.planes, planes)
     }
 
     pub fn set_holes(&mut self, holes: &[FloorHole]) {
@@ -203,7 +244,8 @@ impl RoomPlanes {
         add_tile_types(&mut rows);
         unpad(&mut rows);
         let expanded = expand(&rows);
-        self.extract_planes(&expanded);
+        self.extract_planes(&expanded, Cells::ALL);
+        self.expanded = expanded;
         if let Some(e) = entrance {
             self.set_tile(e.x, e.y, entrance_height);
             self.add_floor(

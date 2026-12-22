@@ -386,6 +386,9 @@ impl Module<Client> for Room {
 
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.hover_tile = self.hover;
+        if let Some(view) = ctx.state.room.as_mut() {
+            view.set_highlight(ctx.state.area_selection.highlight());
+        }
         self.animate_zoom(ctx, dt);
         self.move_camera(ctx, dt);
         ctx.state.screen.place_camera([0.0, 0.0]);

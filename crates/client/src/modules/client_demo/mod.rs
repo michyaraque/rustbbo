@@ -33,6 +33,7 @@ mod quests;
 mod rollers;
 mod room;
 mod room_ads;
+mod room_selectors;
 mod room_settings;
 mod server;
 mod special;

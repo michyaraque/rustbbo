@@ -1,3 +1,4 @@
+mod area;
 pub mod chests;
 pub mod cinematics;
 mod controls;
@@ -479,6 +480,7 @@ impl Wired {
 impl Module<Client> for Wired {
     fn update(&mut self, ctx: &mut Ctx, _dt: f32) {
         self.serve_requests(ctx);
+        self.sync_area(ctx);
         if self.dirty
             && let Some(editor) = self.editor.as_mut()
         {

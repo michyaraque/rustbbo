@@ -283,6 +283,13 @@ impl Element {
         }
     }
 
+    pub fn opened(&self) -> custom::Request {
+        match self {
+            Self::Custom(custom) => custom.opened(),
+            _ => custom::Request::None,
+        }
+    }
+
     pub fn closed(&self) -> custom::Request {
         match self {
             Self::Custom(custom) => custom.closed(),
