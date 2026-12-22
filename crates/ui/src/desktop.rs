@@ -69,12 +69,28 @@ impl Claim {
     }
 }
 
+const MOVED: i32 = 3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Held {
+    window: Option<WindowId>,
+    surface: Rect,
+    element: Option<Rect>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Grip {
+    at: (i32, i32),
+    held: Option<Held>,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct Frame {
     pub mouse: (i32, i32),
     pub pointer: Pointer,
     pub down: bool,
     pub pressed: Option<(i32, i32)>,
+    grip: Option<Grip>,
     pub time: f64,
     pub desktop: (i32, i32),
     pub tips: ToolTips,
@@ -126,6 +142,43 @@ impl Frame {
         self.down = true;
         self.pressed = Some((x, y));
         self.press_stamp = self.tick();
+        let held =
+            self.claim_at(x, y).map(|c| Held { window: c.window.as_ref().map(|w| w.id), surface: c.rect, element: None });
+        self.grip = Some(Grip { at: (x, y), held });
+    }
+
+    pub fn hold(&mut self, id: WindowId, element: Rect) {
+        if let Some(held) = self.grip.as_mut().and_then(|grip| grip.held.as_mut()).filter(|held| held.window == Some(id)) {
+            held.element = Some(element);
+        }
+    }
+
+    pub fn completes_click(&self, x: i32, y: i32) -> bool {
+        let Some(grip) = self.grip else { return true };
+        match (grip.held, self.claim_at(x, y)) {
+            (None, over) => over.is_none(),
+            (Some(_), None) => false,
+            (Some(held), Some(over)) => self.is_same_element(held, over, grip.at, (x, y)),
+        }
+    }
+
+    fn is_same_element(&self, held: Held, over: &Claim, from: (i32, i32), to: (i32, i32)) -> bool {
+        let id = over.window.as_ref().map(|w| w.id);
+        let Some(window) = held.window else {
+            return id.is_none() && (over.rect.w, over.rect.h) == (held.surface.w, held.surface.h);
+        };
+        let current = self.claims.iter().find(|c| c.window.as_ref().is_some_and(|w| w.id == window)).map(|c| c.rect);
+        let by = current.map_or((0, 0), |rect| (rect.x - held.surface.x, rect.y - held.surface.y));
+        let was_dragged = by != (0, 0) && ((to.0 - from.0).abs() >= MOVED || (to.1 - from.1).abs() >= MOVED);
+        if was_dragged || (current.is_some() && id != Some(window)) || id.is_none() {
+            return false;
+        }
+        let element = held.element.unwrap_or(held.surface);
+        Rect::new(element.x + by.0, element.y + by.1, element.w, element.h).contains(to.0, to.1)
+    }
+
+    fn claim_at(&self, x: i32, y: i32) -> Option<&Claim> {
+        self.claims.iter().rev().find(|c| c.rect.contains(x, y))
     }
 
     pub fn release(&mut self) {
@@ -357,6 +410,39 @@ mod tests {
         frame.claim_window(b, Context::Desktop, Rect::new(50, 50, 100, 100), None, 0..0);
         frame.end();
         assert_eq!(frame.close_target(), Some((85, 9)));
+    }
+
+    #[test]
+    fn a_click_needs_the_press_and_the_release_on_the_same_element() {
+        let mut frame = Frame::default();
+        let (a, b) = (WindowId::next(), WindowId::next());
+        let windows =
+            |dx: i32| [(a, Context::Desktop, Rect::new(dx, 0, 100, 100), 1), (b, Context::Desktop, Rect::new(200, 0, 100, 100), 2)];
+        draw(&mut frame, &windows(0));
+        assert!(frame.completes_click(400, 400), "nothing was pressed yet");
+        frame.press(10, 10);
+        assert!(frame.completes_click(90, 90), "the element is not known before a frame is drawn");
+        frame.hold(b, Rect::new(200, 0, 5, 5));
+        frame.hold(a, Rect::new(5, 5, 20, 20));
+        assert!(frame.completes_click(20, 20) && !frame.completes_click(40, 40));
+        assert!(!frame.completes_click(210, 10) && !frame.completes_click(400, 400));
+        draw(&mut frame, &windows(50));
+        assert!(!frame.completes_click(60, 10), "the window was dragged");
+        frame.press(400, 400);
+        assert!(frame.completes_click(420, 400) && !frame.completes_click(210, 10));
+    }
+
+    #[test]
+    fn a_window_that_moves_by_itself_or_is_built_again_still_takes_the_click() {
+        let mut frame = Frame::default();
+        let (a, again) = (WindowId::next(), WindowId::next());
+        draw(&mut frame, &[(a, Context::Desktop, Rect::new(0, 0, 100, 100), 1)]);
+        frame.press(10, 10);
+        frame.hold(a, Rect::new(5, 5, 20, 20));
+        draw(&mut frame, &[(a, Context::Desktop, Rect::new(0, -4, 100, 100), 1)]);
+        assert!(frame.completes_click(10, 10));
+        draw(&mut frame, &[(again, Context::Desktop, Rect::new(0, 0, 100, 100), 1)]);
+        assert!(frame.completes_click(11, 11) && !frame.completes_click(60, 60));
     }
 
     #[test]

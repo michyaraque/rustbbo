@@ -997,6 +997,14 @@ impl State {
         Editor { text, selection, rules: &field.rules, layout: &field.layout }.key(key, modifiers)
     }
 
+    pub fn pans_with_a_press(&self) -> bool {
+        self.modifiers.none()
+            && !self.pointer_captured
+            && !self.is_decorating()
+            && !self.snow_war.is_in_arena()
+            && self.area_selection.phase() != crate::scene::area_selection::Phase::Selecting
+    }
+
     pub fn over_ui(&self, x: f32, y: f32) -> bool {
         self.ui.covers(x as i32, y as i32)
     }

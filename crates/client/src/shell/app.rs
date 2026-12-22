@@ -439,13 +439,13 @@ impl ApplicationHandler for App {
                     let (x, y) = self.cursor;
                     self.engine.blur(x, y);
                     self.engine.state.pointer_captured = false;
-                    let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
-                    self.pointer.press(self.cursor, !room);
+                    let over_ui = self.engine.state.over_ui(x, y);
                     self.engine.emit(Event::Press { x, y });
+                    self.pointer.press(self.cursor, over_ui || !self.engine.state.pans_with_a_press());
                 }
                 (MouseButton::Left, ElementState::Released) => {
                     let (x, y) = self.cursor;
-                    if self.pointer.release() {
+                    if self.pointer.release() && self.engine.state.ui.completes_click(x as i32, y as i32) {
                         self.engine.emit(Event::Click { x, y });
                         if self.pointer.double_click((x, y), Instant::now()) {
                             self.engine.emit(Event::DoubleClick { x, y });

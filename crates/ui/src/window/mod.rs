@@ -385,6 +385,9 @@ impl Window {
             if let Some(t) = &target {
                 frame.activate_pressed(self.id);
                 self.scale = ScaleDrag::begin(&self.root, t, (x, y));
+                if let Some(element) = press::rect_at(&self.root, self.origin, t) {
+                    frame.hold(self.id, element);
+                }
             }
             self.press_down(target);
             self.press_scrollbar(x, y);

@@ -235,7 +235,9 @@ fn snapshot(o: Options) {
                 Some(Step::Release(x, y)) => {
                     engine.state.ui.mouse = (x as i32, y as i32);
                     engine.emit(Event::Hover { x, y });
-                    engine.emit(Event::Click { x, y });
+                    if engine.state.ui.completes_click(x as i32, y as i32) {
+                        engine.emit(Event::Click { x, y });
+                    }
                     engine.emit(Event::Release { x, y });
                 }
                 Some(Step::Type(text)) => {

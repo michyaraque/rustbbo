@@ -6,7 +6,7 @@ fn at_path_mut<'a>(node: &'a mut Node, path: &[usize]) -> Option<&'a mut Node> {
     path.iter().try_fold(node, |n, &i| n.children.get_mut(i))
 }
 
-fn rect_at(root: &Node, origin: (i32, i32), path: &[usize]) -> Option<Rect> {
+pub(super) fn rect_at(root: &Node, origin: (i32, i32), path: &[usize]) -> Option<Rect> {
     let mut node = root;
     let mut r = Rect::new(origin.0 + root.rect.x, origin.1 + root.rect.y, root.rect.w, root.rect.h);
     for &i in path {
