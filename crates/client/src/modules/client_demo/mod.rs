@@ -14,6 +14,7 @@ mod earnings;
 mod effects;
 mod floor_plan;
 mod forums;
+mod furni_activities;
 mod furni_dialogs;
 mod garden;
 mod group_manage;
@@ -124,6 +125,7 @@ impl Module<Client> for Demo {
         let gifts = boot.gamedata.variables.get(presents::GIFTS).is_some_and(|v| v == "true");
         room = room.with_presents(furnidata, if gifts { presents::Collection::Complete } else { presents::Collection::Sample });
         room = room.with_furni_dialogs(furnidata, &boot.gamedata.variables.get(furni_dialogs::DIALOGS).unwrap_or_default());
+        room = room.with_furni_activities(furnidata, &boot.gamedata.variables.get(furni_activities::ACTIVITIES).unwrap_or_default());
         if boot.gamedata.variables.get(garden::PETS).is_some_and(|v| v == "true") {
             room = room.with_garden(furnidata);
         }

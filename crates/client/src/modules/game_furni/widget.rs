@@ -17,6 +17,16 @@ pub enum FurniWidget {
     BadgeDisplay,
     Resolution,
     Recolor,
+    Engraving,
+    EffectBox,
+    RentableSpace,
+    TeleportRelink,
+    RoomLink,
+    InternalLink,
+    Youtube,
+    Vimeo,
+    Placeholder,
+    Crafting,
 }
 
 impl FurniWidget {
@@ -34,12 +44,24 @@ impl FurniWidget {
             "furniture_mysterytrophy" => Some(Self::MysteryTrophy),
             "furniture_badge_display" => Some(Self::BadgeDisplay),
             "furniture_achievement_resolution" => Some(Self::Resolution),
+            "furniture_lovelock" | "furniture_hween_lovelock" | "furniture_wildwest_wanted" => Some(Self::Engraving),
+            "furniture_effectbox" => Some(Self::EffectBox),
+            "furniture_rentable_space" => Some(Self::RentableSpace),
+            "furniture_editable_room_link" => Some(Self::RoomLink),
+            "furniture_internal_link" | "furniture_editable_internal_link" => Some(Self::InternalLink),
+            "furniture_youtube" => Some(Self::Youtube),
+            "furniture_vimeo" => Some(Self::Vimeo),
+            "furniture_placeholder" => Some(Self::Placeholder),
+            "furniture_crafting_gizmo" => Some(Self::Crafting),
             _ => None,
         }
     }
 
     pub fn also_uses_the_furni(self) -> bool {
-        matches!(self, Self::CreditFurni | Self::StackHeight | Self::Jukebox)
+        matches!(
+            self,
+            Self::CreditFurni | Self::StackHeight | Self::RentableSpace | Self::Youtube | Self::Vimeo | Self::Crafting | Self::Jukebox
+        )
     }
 
     pub fn used_state(self) -> i32 {
@@ -66,5 +88,6 @@ mod tests {
         assert!(FurniWidget::CreditFurni.also_uses_the_furni() && FurniWidget::StackHeight.also_uses_the_furni());
         assert_eq!((FurniWidget::CreditFurni.used_state(), FurniWidget::Jukebox.used_state()), (0, -1));
         assert!(!FurniWidget::Present.also_uses_the_furni());
+        assert!(FurniWidget::Crafting.also_uses_the_furni() && !FurniWidget::EffectBox.also_uses_the_furni());
     }
 }

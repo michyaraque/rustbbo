@@ -122,7 +122,7 @@ pub fn fixture(html: &str) -> Node {
 
 const BRAND: [(&str, &str); 2] = [("habbopedia", "pages"), ("habbo_", "")];
 
-const RENAMED: [(&str, &str); 1] = [("doorbell_xml", "guest_room_doorbell")];
+const RENAMED: [(&str, &str); 2] = [("doorbell_xml", "guest_room_doorbell"), ("habboween_engraving_xml", "halloween_engraving")];
 
 pub fn view_name(reference: &str) -> String {
     if let Some((_, renamed)) = RENAMED.iter().find(|(from, _)| *from == reference) {

@@ -1,0 +1,54 @@
+<ui-window theme="classic" id="teleport_relink" class="absolute skin-3" params="mouse_dragging_trigger mouse_dragging_target">
+  <span id="teleport_relink_label" class="skin-100 wrap" params="use_parent_graphic_context" multiline="true"/>
+  <select id="teleport_relink_target" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+  <div class="container1" params="use_parent_graphic_context"/>
+  <button id="teleport_relink_cancel" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${generic.cancel}</button>
+  <button id="teleport_relink_confirm" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+</ui-window>
+
+<style>
+#teleport_relink {
+  width: 320px;
+  height: 146px;
+}
+
+#teleport_relink_label {
+  left: 12px;
+  top: 8px;
+  width: 292px;
+  height: 30px;
+}
+
+#teleport_relink_target {
+  left: 12px;
+  top: 40px;
+  width: 292px;
+  height: 24px;
+}
+
+.container1 {
+  left: 12px;
+  top: 71px;
+  width: 292px;
+  height: 1px;
+  background-color: #d3d3c9ff;
+}
+
+#teleport_relink_cancel {
+  left: 104px;
+  top: 79px;
+  width: 96px;
+  height: 25px;
+  min-width: 96px;
+  max-width: 96px;
+}
+
+#teleport_relink_confirm {
+  left: 208px;
+  top: 79px;
+  width: 96px;
+  height: 25px;
+  min-width: 96px;
+  max-width: 96px;
+}
+</style>

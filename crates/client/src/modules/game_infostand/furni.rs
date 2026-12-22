@@ -8,6 +8,7 @@ use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, State};
 use crate::imaging::furni_image::{FurniImages, FurniLook, Wrapped};
 use crate::imaging::mannequin_image::{MannequinImages, Sources};
+use crate::modules::game_furni::teleport_relink::teleports::is_relinkable;
 use crate::modules::game_furni::widget::FurniWidget;
 use crate::modules::game_furni::{PhotoIcon, actions};
 use crate::windows::WindowPainter;
@@ -53,6 +54,8 @@ const FURNI_CHEST: i32 = 24;
 const COINS_CHEST: i32 = 25;
 const RECOLORABLE_LOGIC: &str = "furniture_recolorable";
 const CRACKABLE_LOGIC: &str = "furniture_crackable";
+const RELINK_TEXT: &str = "teleport.relink";
+const RELINK_DEFAULT: &str = "Relink";
 const HITS_TEXT: &str = "infostand.crackable_furni.hits_remaining";
 const HITS: &str = "hits_remaining";
 const NFT_INDICATOR: &str = "nft_indicator";
@@ -336,6 +339,10 @@ impl FurniStand {
         };
         let recolorable = matches!(target, Target::Furni(id) if actions::logic_of(ctx.state, id) == Some(RECOLORABLE_LOGIC));
         let can_recolor = recolorable && !testing && (controller || rights.room_owner || rights.any_controller);
+        let can_relink = !testing && matches!(target, Target::Furni(id) if is_relinkable(ctx.state, id));
+        if let Some(button) = window.node_mut("relink").filter(|_| can_relink) {
+            button.set_caption(boot.gamedata.texts.get(RELINK_TEXT).as_deref().unwrap_or(RELINK_DEFAULT));
+        }
         let wired_inspect = !testing && ctx.state.wired_inspect_button();
         for button in BUTTONS {
             let visible = match button {
@@ -345,6 +352,7 @@ impl FurniStand {
                 "pickup" => pickup != Pickup::None,
                 "label_settings" => data.label_settings,
                 "recolor" => can_recolor,
+                "relink" => can_relink,
                 "wired_inspect" => wired_inspect,
                 _ => false,
             };
@@ -412,6 +420,7 @@ impl FurniStand {
             ("move", t) => actions::start_move(ctx, t),
             ("label_settings", Target::Furni(id)) => ctx.emit(Event::FurnitureLabelSettings { furni_id: id }),
             ("recolor", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::Recolor }),
+            ("relink", Target::Furni(id)) => ctx.emit(Event::FurniWidget { furni_id: id, widget: FurniWidget::TeleportRelink }),
             ("wired_inspect", Target::Furni(id)) => ctx.emit(Event::ClientLink(inspect_furni_link(id, false))),
             ("wired_inspect", Target::WallItem(id)) => ctx.emit(Event::ClientLink(inspect_furni_link(id, true))),
             ("catalog_button", _) => {

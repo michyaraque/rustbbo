@@ -1,0 +1,210 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="input_event_processor mouse_dragging_target" title="${crafting.title}">
+  <img src="craft_craft_bg" class="skin-3 static-bitmap1" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <canvas id="furniture_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false" zoom_x="2" zoom_y="2"/>
+  <span id="header_recipes" class="skin-3 text" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${crafting.title.products}</span>
+  <span id="header_inventory" class="skin-3 text" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${crafting.title.mixer}</span>
+  <span id="header_mixer" class="skin-3 wrap" params="use_parent_graphic_context on_resize_align_bottom" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">Spellbook wdfsdf ef ewfwe fwfe wef ewf wefwe</span>
+  <ui-itemlist-vertical class="skin-3 itemlist-vertical1" params="use_parent_graphic_context" spacing="8">
+    <span id="info_text1" class="skin-3 wrap" params="resize_to_accommodate_children use_parent_graphic_context bound_to_parent_rect on_resize_align_bottom reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">This spell will produce yy yy yyyyyyyy yyyyyy yy yyy xxxxxx xxx xxxxx</span>
+    <span id="info_text2" class="skin-3 wrap" params="use_parent_graphic_context bound_to_parent_rect on_resize_align_bottom reflect_vertical_resize_to_parent" auto_size="left" leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">This spell will produce xxxxxx xxx xxxxx</span>
+  </ui-itemlist-vertical>
+  <button id="btn_craft" class="skin-6" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children"/>
+  <div id="progress_bar" class="skin-100" params="input_event_processor expand_to_accommodate_children" hidden>
+    <button id="btn_cancel" class="skin-3" params="route_input_events_to_parent use_parent_graphic_context expand_to_accommodate_children">${generic.cancel}</button>
+    <ui-border id="bar" class="skin-3" params="route_input_events_to_parent use_parent_graphic_context">
+      <ui-background class="skin-3 background1" params="route_input_events_to_parent use_parent_graphic_context relative_horizontal_scale_strech"/>
+    </ui-border>
+    <ui-background class="skin-3 background2" params="route_input_events_to_parent use_parent_graphic_context"/>
+  </div>
+  <ui-scrollable-itemgrid-vertical id="itemgrid_products" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="4">
+    <div class="skin-3 container1" params="input_event_processor use_parent_graphic_context">
+      <canvas id="bitmap" tags="BITMAP" params="input_event_processor use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+      <ui-region id="tooltip" class="skin-3" params="input_event_processor use_parent_graphic_context"/>
+      <div id="number_container" tags="COUNT" params="route_input_events_to_parent use_parent_graphic_context relative_horizontal_scale_strech expand_to_accommodate_children on_resize_align_right" hidden>
+        <span id="number" class="fill" tags="NUMBER,COUNT" params="route_input_events_to_parent use_parent_graphic_context" auto_size="left" kerning="false" leading="0" mouse_wheel_enabled="false" sharpness="0" spacing="0" thickness="0"/>
+      </div>
+    </div>
+  </ui-scrollable-itemgrid-vertical>
+  <ui-scrollable-itemgrid-vertical id="itemgrid_inventory" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="4"/>
+  <ui-itemgrid-vertical id="itemgrid_mixer" class="skin-3" params="use_parent_graphic_context" scale_to_fit_items="true" spacing="5"/>
+</ui-window>
+
+<style>
+.text {
+  font-family: Ubuntu bold;
+  font-size: 14px;
+  color: #cec7b6;
+}
+
+.frame1 {
+  width: 543px;
+  height: 407px;
+  --color: #2d4f6400;
+}
+
+.static-bitmap1 {
+  left: 8px;
+  top: 8px;
+  width: 521px;
+  height: 351px;
+}
+
+#furniture_icon {
+  left: 398px;
+  top: 198px;
+  width: 131px;
+  height: 101px;
+}
+
+#header_recipes {
+  left: 26px;
+  top: 32px;
+  width: 219px;
+  height: 21px;
+}
+
+#header_inventory {
+  left: 26px;
+  top: 200px;
+  width: 219px;
+  height: 21px;
+}
+
+#header_mixer {
+  left: 292px;
+  top: 33px;
+  width: 215px;
+  height: 28px;
+  font-family: Ubuntu bold;
+  font-size: 11px;
+  color: #9ca1a2;
+}
+
+.itemlist-vertical1 {
+  left: 304px;
+  top: 180px;
+  width: 134px;
+  height: 79px;
+  max-height: 120px;
+}
+
+#info_text1 {
+  width: 134px;
+  height: 43px;
+  max-width: 134px;
+  font-family: Ubuntu bold;
+  font-size: 11px;
+  color: #93999a;
+}
+
+#info_text2 {
+  top: 15px;
+  width: 134px;
+  height: 28px;
+  font-size: 11px;
+  color: #697577;
+}
+
+#btn_craft {
+  left: 294px;
+  top: 317px;
+  width: 216px;
+  height: 30px;
+  min-width: 216px;
+  max-width: 216px;
+  --color: #299f3a00;
+}
+
+#progress_bar {
+  left: 285px;
+  top: 316px;
+  width: 225px;
+  height: 31px;
+}
+
+#btn_cancel {
+  left: 9px;
+  top: 1px;
+  width: 216px;
+  height: 30px;
+  min-width: 216px;
+  max-width: 216px;
+}
+
+#bar {
+  left: 9px;
+  top: 2px;
+  width: 14px;
+  height: 27px;
+  --color: #299f3aff;
+}
+
+.background1 {
+  top: 14px;
+  width: 14px;
+  height: 13px;
+  background-color: #00000011;
+}
+
+.background2 {
+  left: 9px;
+  top: 4px;
+  width: 1px;
+  height: 24px;
+  background-color: #000000ff;
+}
+
+#itemgrid_products {
+  left: 26px;
+  top: 69px;
+  width: 246px;
+  height: 108px;
+}
+
+.container1 {
+  width: 40px;
+  height: 40px;
+}
+
+#bitmap {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+}
+
+#tooltip {
+  width: 40px;
+  height: 40px;
+}
+
+#number_container {
+  left: 33px;
+  top: 2px;
+  width: 6px;
+  height: 15px;
+  background-color: #2f6982ff;
+}
+
+#number {
+  left: 1px;
+  top: 1px;
+  width: 4px;
+  height: 4px;
+  color: #2f6982;
+}
+
+#itemgrid_inventory {
+  left: 26px;
+  top: 238px;
+  width: 246px;
+  height: 108px;
+}
+
+#itemgrid_mixer {
+  left: 294px;
+  top: 71px;
+  width: 216px;
+  height: 85px;
+}
+</style>

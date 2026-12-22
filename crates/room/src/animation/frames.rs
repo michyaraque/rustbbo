@@ -1,6 +1,6 @@
 use assets::furni::{AnimationLayer, FurniModel, Sequence, SizeData};
 
-use super::{AnimationFrame, Dice, FRAME_REPEAT_FOREVER};
+use super::{AnimationFrame, Dice, FRAME_REPEAT_FOREVER, is_transition_from, is_transition_to};
 
 pub fn size_index(model: &FurniModel, scale: i32) -> usize {
     let sizes = &model.sizes;
@@ -35,6 +35,15 @@ fn animation(size: Option<&SizeData>, id: i32) -> Option<&assets::furni::Animati
 
 pub fn has_animation(size: Option<&SizeData>, id: i32) -> bool {
     animation(size, id).is_some()
+}
+
+pub fn state_animation(size: Option<&SizeData>, index: i32) -> i32 {
+    let states = || size.into_iter().flat_map(|s| &s.animations).map(|a| a.id as i32).filter(|&id| !is_transition_to(id) && !is_transition_from(id));
+    let count = states().count();
+    match usize::try_from(index) {
+        Ok(index) if count > 0 => states().nth(index % count).unwrap_or(0),
+        _ => 0,
+    }
 }
 
 pub fn is_immediate_change(size: Option<&SizeData>, id: i32, from: i32) -> bool {

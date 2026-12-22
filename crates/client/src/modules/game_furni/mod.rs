@@ -4,15 +4,19 @@ pub mod background_color;
 pub mod branding;
 mod chest_icons;
 pub mod context_menu;
+pub mod crafting;
 pub mod credit;
 mod dialog;
 pub mod dimmer;
 pub mod ecotron_box;
+pub mod effect_box;
 pub mod external_image;
 mod field;
+pub mod friend_furni;
 mod hex_color;
 pub mod high_score;
 pub mod label;
+pub mod links;
 pub mod mannequin;
 pub mod moving;
 pub mod mystery_box;
@@ -20,15 +24,19 @@ pub mod mystery_trophy;
 pub mod pet_package;
 mod pickup;
 mod picture;
+pub mod placeholder;
 pub mod present;
 pub mod recolor;
+pub mod rentable_space;
 pub mod requirements;
 mod slider;
 pub mod stack_height;
 pub mod stickies;
+pub mod teleport_relink;
 #[cfg(test)]
 mod tests;
 pub mod trophy;
+pub mod video;
 pub mod wall_items;
 pub mod widget;
 
@@ -73,6 +81,14 @@ const DIALOGS: &[&str] = &[
     "game_furni_mystery_trophy",
     "game_furni_recolor",
     "game_furni_requirements",
+    "game_furni_friend_furni",
+    "game_furni_effect_box",
+    "game_furni_rentable_space",
+    "game_furni_links",
+    "game_furni_teleport_relink",
+    "game_furni_video",
+    "game_furni_placeholder",
+    "game_furni_crafting",
 ];
 
 pub struct Furni {
@@ -85,6 +101,7 @@ pub struct Furni {
     pub received_ms: f64,
     pub pushable: bool,
     pub high_score: bool,
+    pub video: bool,
     pub hole_size: Option<(i32, i32)>,
 }
 
@@ -150,6 +167,7 @@ pub struct FurniLayer {
     high_scores: Vec<(i32, bool)>,
     chest_icons: chest_icons::ChestIcons,
     mannequins: MannequinImages,
+    screens: video::screens::Screens,
 }
 
 impl ModuleDef<Client> for FurniLayer {
@@ -186,6 +204,7 @@ impl FurniLayer {
         };
         ctx.state.furni.revision += 1;
         let received_ms = ctx.time() * 1000.0;
+        let viewer = ctx.state.me.as_ref().map_or(0, |me| me.id);
         let floor = &mut ctx.state.furni.floor;
         let (state, values) = (object.data.state_number(), object.data.values.clone());
         if let Some(f) = floor.get_mut(&object.id).filter(|f| f.class == class) {
@@ -209,6 +228,7 @@ impl FurniLayer {
         }
         let mut visual = FurniVisualization::new(FurniState::new(object.direction, 0, color_index(&class)), object.id as u64);
         visual.set_wrapping(Some(gift::wrapping(object.extra)));
+        visual.set_viewer(viewer);
         visual.receive(state, values);
         let motion = MovingObject::at(object_location(&object));
         floor.insert(
@@ -223,6 +243,7 @@ impl FurniLayer {
                 received_ms,
                 pushable: false,
                 high_score: false,
+                video: false,
                 hole_size: None,
             },
         );
@@ -542,6 +563,8 @@ impl Module<Client> for FurniLayer {
             }
             let image = if f.visual.guild().is_some() {
                 crate::imaging::group_badge::furni_image(&mut state.assets, &state.social, &mut f.visual)
+            } else if f.video {
+                self.screens.image(&mut state.assets, &boot.gamedata.variables, id, &f.object.data.values, &mut f.visual)
             } else {
                 branding::branded_image(&mut state.assets, &mut f.visual)
             };
@@ -553,6 +576,7 @@ impl Module<Client> for FurniLayer {
                 f.ready = true;
                 let logic_type = content.loaded.library.furni.as_ref().map(|m| &*m.logic_type);
                 f.label_logic = logic_type.map_or(LabelLogic::Other, LabelLogic::of);
+                f.video = content.loaded.library.furni.as_ref().is_some_and(|m| m.visualization == Visualization::Youtube);
                 f.pushable = logic_type == Some(pushable::LOGIC_TYPE);
                 f.high_score = logic_type == Some(HIGH_SCORE);
                 if f.high_score {
@@ -636,6 +660,7 @@ impl Module<Client> for FurniLayer {
         }
         frame.painter.set_light(0);
         self.chest_icons.retain(|id| state.furni.floor.contains_key(&id));
+        self.screens.retain(&mut state.assets, state.furni.revision, |id| state.furni.floor.contains_key(&id));
         self.mannequins.retain(|id| state.furni.floor.contains_key(&id));
         self.mover.clear();
         if let Some(m) = state.furni.moving.as_ref().filter(|m| !m.valid)

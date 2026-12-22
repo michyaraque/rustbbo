@@ -258,4 +258,5 @@ pub struct ModelData {
     pub chest_wired: bool,
     pub invisible_hidden: bool,
     pub guild: Option<GuildData>,
+    pub viewer: i32,
 }

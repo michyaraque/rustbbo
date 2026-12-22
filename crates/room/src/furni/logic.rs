@@ -11,6 +11,10 @@ const CHANNEL_DEFAULT: u32 = 255;
 const WHITE: u32 = 0xFFFFFF;
 const STICKIE_COLORS: [&str; 8] = ["9CCEFF", "FF9CFF", "9CFF9C", "FFFF33", "FFFFFF", "FF9C9C", "FFCC66", "9CFFFF"];
 const STICKIE_DEFAULT: usize = 3;
+const RENTER: &str = "renterId";
+const SPACE_FREE: i32 = 0;
+const SPACE_RENTED: i32 = 1;
+const SPACE_RENTED_BY_VIEWER: i32 = 2;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Ticker {
@@ -63,6 +67,14 @@ pub fn recolor_of(values: &StuffValues) -> u32 {
     (channel("r") << 16) | (channel("g") << 8) | channel("b")
 }
 
+pub fn rental_state(values: &StuffValues, viewer: i32) -> i32 {
+    match values.get(RENTER) {
+        None => SPACE_FREE,
+        Some(renter) if renter.trim().parse() == Ok(viewer) => SPACE_RENTED_BY_VIEWER,
+        Some(_) => SPACE_RENTED,
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub enum Logic {
     Plain,
@@ -74,6 +86,8 @@ pub enum Logic {
     Branding,
     Stickie,
     Pushable,
+    RentableSpace,
+    Link,
 }
 
 impl Logic {
@@ -87,6 +101,8 @@ impl Logic {
             "furniture_bg" | "furniture_bb" => Self::Branding,
             "furniture_stickie" => Self::Stickie,
             super::pushable::LOGIC_TYPE => Self::Pushable,
+            "furniture_rentable_space" => Self::RentableSpace,
+            "furniture_internal_link" | "furniture_editable_internal_link" => Self::Link,
             _ => Self::Plain,
         }
     }
@@ -129,7 +145,11 @@ impl Logic {
                 *object_state = super::pushable::animation_value(state);
                 return;
             }
-            Self::Plain | Self::Stickie => {}
+            Self::RentableSpace => {
+                *object_state = rental_state(values, data.viewer);
+                return;
+            }
+            Self::Plain | Self::Stickie | Self::Link => {}
         }
         *object_state = state;
     }

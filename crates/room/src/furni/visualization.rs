@@ -14,7 +14,7 @@ use super::{FurniState, Layer, SpriteTag, Z_MULTIPLIER, gift};
 use crate::wired_effect::Look as WiredLook;
 use crate::animation::{
     AnimationState, Change, Playback, UpdateClock, XorShiftDice, advance_frames, change_animation, has_animation, is_transition_from,
-    is_transition_to, size_data, size_value,
+    is_transition_to, size_data, size_value, state_animation,
 };
 
 const LAYER_NAMES: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";
@@ -25,6 +25,8 @@ const FIREWORKS_RIBBON_LAYER: usize = 2;
 const INVISIBLE_TAG: &str = "invisible";
 const BADGE_TAG: &str = "BADGE";
 const THUMBNAIL_TAG: &str = "THUMBNAIL";
+const START_STATE_UPDATES: u8 = 20;
+const START_STATE: i32 = 1;
 
 pub struct FurniVisualization {
     look: FurniState,
@@ -67,6 +69,8 @@ pub struct FurniVisualization {
     photo: bool,
     particles: Particles,
     lifted: Option<(usize, f64)>,
+    shown_state: Option<i32>,
+    start_updates: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -132,6 +136,8 @@ impl FurniVisualization {
             photo: false,
             particles: Particles::default(),
             lifted: None,
+            shown_state: None,
+            start_updates: 0,
         }
     }
 
@@ -193,6 +199,17 @@ impl FurniVisualization {
 
     pub fn settle_state(&mut self, state: i32) {
         self.settle = Some(state);
+    }
+
+    pub fn show_state(&mut self, index: i32) {
+        if self.shown_state != Some(index) {
+            self.shown_state = Some(index);
+            self.object_revision += 1;
+        }
+    }
+
+    pub fn set_viewer(&mut self, user_id: i32) {
+        self.data.viewer = user_id;
     }
 
     pub fn branding(&self) -> Option<&Branding> {
@@ -303,8 +320,14 @@ impl FurniVisualization {
         if !self.clock.due(time_ms) {
             return false;
         }
+        if matches!(logic, Logic::Link) && self.start_updates < START_STATE_UPDATES {
+            self.start_updates += 1;
+            if self.start_updates == START_STATE_UPDATES && model.action.as_ref().is_some_and(|action| action.starts_shown) {
+                self.show_state(START_STATE);
+            }
+        }
         let behaviour = *self.behaviour.get_or_insert_with(|| Behaviour::of(model.visualization));
-        self.photo = model.visualization == Visualization::ExternalImage;
+        self.photo = matches!(model.visualization, Visualization::ExternalImage | Visualization::Youtube);
         let mut full = self.update_object(model, scale);
         if self.wired_pending != self.wired {
             full |= self.wired_pending.sprite_changed(&self.wired);
@@ -347,6 +370,9 @@ impl FurniVisualization {
             self.state = self.look.state;
         } else if replay && self.behaviour.is_some_and(|b| b.resetting()) {
             self.set_animation(model, self.state);
+        }
+        if let Some(index) = self.shown_state {
+            self.set_animation(model, state_animation(size_data(model, self.animation_scale), index));
         }
         if matches!(self.behaviour, Some(Behaviour::GiftWrappedFireworks)) {
             self.particles.select(model, scale);

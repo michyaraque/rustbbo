@@ -260,6 +260,7 @@ mod tests {
             sizes: Vec::new(),
             sound_sample: None,
             credits: None,
+            action: None,
             particle_systems: vec![system(64), system(32)],
         }
     }

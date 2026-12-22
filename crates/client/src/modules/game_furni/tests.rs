@@ -205,6 +205,7 @@ mod moves {
             sizes: Vec::new(),
             sound_sample: None,
             credits: None,
+            action: None,
             particle_systems: Vec::new(),
         }
     }

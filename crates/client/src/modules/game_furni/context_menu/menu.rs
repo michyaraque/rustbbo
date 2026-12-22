@@ -23,6 +23,9 @@ pub const PROFILE_TOOL_TIP_DEFAULT: &str = "Click to view profile";
 pub const OPEN_BOX_KEY: &str = "mysterybox.context.owner.use";
 pub const USE_KEY_KEY: &str = "mysterybox.context.other.use";
 pub const NAME_KEY: &str = "furni.generic_usable.name";
+pub const RANDOM_TELEPORT_KEY: &str = "furni.random_teleport.name";
+pub const FRIEND_FURNI_VIEW: &str = "friendfurni_menu";
+pub const RANDOM_TELEPORT_VIEW: &str = "random_teleport_menu";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Click {
@@ -39,6 +42,7 @@ pub enum Click {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Usable,
+    FriendFurni,
     Guild(Guild),
 }
 
@@ -74,6 +78,10 @@ impl UsableMenu {
         let mut menu = Self::new(template, minimized, furni_id, None, now_ms);
         menu.window.caption(USE_LABEL, use_caption);
         menu
+    }
+
+    pub fn friend_furni(template: &Node, minimized: &Node, furni_id: i32, now_ms: f64) -> Self {
+        Self { kind: Kind::FriendFurni, ..Self::new(template, minimized, furni_id, None, now_ms) }
     }
 
     pub fn guild(template: &Node, minimized: &Node, furni_id: i32, name: String, tool_tip: String, guild: Guild, now_ms: f64) -> Self {

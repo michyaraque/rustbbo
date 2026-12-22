@@ -18,7 +18,7 @@ use assets::library::{AssetFrame, Library};
 use proto::messages::StuffValues;
 
 pub use guild::GuildData;
-pub use logic::recolor_of;
+pub use logic::{recolor_of, rental_state};
 pub use visualization::{FurniVisualization, ThumbnailSlot, thumbnail_slot, view_direction};
 
 const LETTERS: &[u8; 26] = b"abcdefghijklmnopqrstuvwxyz";

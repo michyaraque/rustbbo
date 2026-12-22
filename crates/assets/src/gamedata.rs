@@ -192,6 +192,8 @@ pub struct FurniType {
     pub special_type: i32,
     #[serde(default, rename = "customparams", deserialize_with = "text")]
     pub custom_params: Box<str>,
+    #[serde(default, rename = "canrelink")]
+    pub can_relink: bool,
 }
 
 pub const NO_OFFER: i32 = -1;
@@ -459,7 +461,7 @@ mod tests {
     #[test]
     fn furnidata_and_urls() {
         let fd = Furnidata::parse(
-            br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja","revision":61856,"xdim":1,"ydim":1,"offerid":1234},
+            br#"{"roomitemtypes":{"furnitype":[{"id":30,"classname":"chair_norja","revision":61856,"xdim":1,"ydim":1,"offerid":1234,"canrelink":true},
                                                {"id":31,"classname":"chair_norja*2","revision":61000}]},
                  "wallitemtypes":{"furnitype":{"id":4001,"classname":"poster","revision":5}}}"#,
         )
@@ -468,6 +470,7 @@ mod tests {
         assert_eq!(&*fd.floor(31).unwrap().classname, "chair_norja*2");
         assert_eq!((fd.floor(30).unwrap().offer_id, fd.floor(31).unwrap().offer_id), (1234, NO_OFFER));
         assert_eq!(fd.revision("chair_norja*2"), 61856);
+        assert!(fd.floor(30).unwrap().can_relink && !fd.floor(31).unwrap().can_relink);
         assert!(fd.floor(30).unwrap().colors.is_empty());
         assert_eq!(color_index("chair_norja*2"), 2);
         let g = Gamedata {

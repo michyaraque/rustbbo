@@ -36,8 +36,8 @@ struct Thumbnail {
     average: u32,
 }
 
-#[derive(Default)]
 pub struct Thumbnails {
+    name: &'static str,
     items: AHashMap<i32, Thumbnail>,
     names: ThumbnailNames,
     images: AHashMap<String, Option<Rc<Rgba>>>,
@@ -93,7 +93,24 @@ pub fn project(image: &Rgba, slot: ThumbnailSlot) -> Rgba {
     Rgba { width, height, pixels }
 }
 
+impl Default for Thumbnails {
+    fn default() -> Self {
+        Self::named("photo")
+    }
+}
+
 impl Thumbnails {
+    pub fn named(name: &'static str) -> Self {
+        Self {
+            name,
+            items: AHashMap::default(),
+            names: ThumbnailNames::default(),
+            images: AHashMap::default(),
+            fetcher: None,
+            small: None,
+        }
+    }
+
     pub fn update(&mut self, http: &Http, source: &PhotoSource, now_ms: f64, classes: impl Fn(i32) -> Option<Box<str>>) {
         if self.items.is_empty() {
             return;
@@ -111,6 +128,10 @@ impl Thumbnails {
                 thumbnail.address = url.map_or(Address::Missing, |url| Address::Known { url });
             }
         }
+        self.receive();
+    }
+
+    pub fn receive(&mut self) {
         if let Some(fetcher) = self.fetcher.as_mut() {
             while let Some(done) = fetcher.poll() {
                 let image = done.result.map_err(|e| log::debug!("photo thumbnail: {e}")).ok();
@@ -179,10 +200,31 @@ impl Thumbnails {
     ) -> Shown {
         if self.items.get(&id).is_none_or(|t| t.data != data) {
             let address = self.address(&assets.http, source, class, data);
-            let canvas = self.items.remove(&id).map_or_else(|| Canvas::new(format!("photo{id}")), |old| old.canvas);
-            let thumbnail = Thumbnail { data: data.to_string(), address, canvas, drawn: None, size: None, average: 0 };
-            self.items.insert(id, thumbnail);
+            self.place(id, data, address);
         }
+        self.picture(id, slot, assets)
+    }
+
+    pub fn show_at(
+        &mut self,
+        id: i32,
+        data: &str,
+        url: impl FnOnce() -> Option<String>,
+        slot: Option<ThumbnailSlot>,
+        assets: &mut AssetStore,
+    ) -> Shown {
+        if self.items.get(&id).is_none_or(|t| t.data != data) {
+            self.place(id, data, url().map_or(Address::Missing, |url| Address::Known { url }));
+        }
+        self.picture(id, slot, assets)
+    }
+
+    fn place(&mut self, id: i32, data: &str, address: Address) {
+        let canvas = self.items.remove(&id).map_or_else(|| Canvas::new(format!("{}{id}", self.name)), |old| old.canvas);
+        self.items.insert(id, Thumbnail { data: data.to_string(), address, canvas, drawn: None, size: None, average: 0 });
+    }
+
+    fn picture(&mut self, id: i32, slot: Option<ThumbnailSlot>, assets: &mut AssetStore) -> Shown {
         let Some(thumbnail) = self.items.get_mut(&id) else { return Shown { tex: None, size: None } };
         let Address::Known { url } = &thumbnail.address else { return Shown { tex: None, size: None } };
         let image = match self.images.get(url) {

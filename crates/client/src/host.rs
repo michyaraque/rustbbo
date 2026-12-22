@@ -241,6 +241,7 @@ pub enum ConfirmAction {
     DownloadTranslation(crate::modules::game_chat::translate::engine::Pair),
     ModerationNoticeClosed,
     JoinGuidedUser,
+    FollowRoomLink,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -447,6 +448,7 @@ pub struct State {
     pub wallet: crate::session::wallet::Wallet,
     pub unseen: crate::session::unseen::UnseenItems,
     pub pending: crate::session::pending::Pending,
+    pub owned_furni: crate::session::owned_furni::OwnedFurni,
     pub habbicons: crate::habbicons::Habbicons,
     pub stacked_additions: crate::scene::stacked_additions::StackedAdditions,
     pub chat_block: crate::chat::block::ChatBlock,

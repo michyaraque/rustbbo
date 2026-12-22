@@ -262,7 +262,7 @@ impl Inventory {
         ctx.state.room.as_ref().map(|r| r.room_id)
     }
 
-    fn remove_furni(&mut self, ctx: &Ctx, ids: &[i32]) {
+    fn remove_furni(&mut self, ctx: &mut Ctx, ids: &[i32]) {
         let before = self.items.len();
         self.items.retain(|i| !ids.contains(&i.id));
         if self.items.len() != before {
@@ -270,7 +270,7 @@ impl Inventory {
         }
     }
 
-    fn refresh(&mut self, ctx: &Ctx) {
+    fn refresh(&mut self, ctx: &mut Ctx) {
         self.groups = group(&self.items);
         self.info.invalidate(&self.items);
         if let Some(boot) = ctx.state.boot.clone() {
@@ -295,6 +295,9 @@ impl Inventory {
         }
         self.selected_key = self.groups.get(self.selected).map(Group::key);
         self.apply_furni_filter(ctx);
+        if ctx.state.owned_furni.is_listed() {
+            ctx.state.owned_furni = owned::list(&self.groups);
+        }
     }
 
     fn phase(&self) -> Phase {
@@ -925,6 +928,7 @@ impl Module<Client> for Inventory {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         self.tick_trading(ctx, dt);
         self.tick_wired(ctx, dt);
+        self.share_owned(ctx);
         self.name_songs(ctx);
     }
 
@@ -946,6 +950,7 @@ impl Module<Client> for Inventory {
                     self.items = std::mem::take(&mut self.fragments).into_iter().flatten().flatten().collect();
                     self.loaded = true;
                     self.requested = false;
+                    self.outdated = false;
                     self.refresh(ctx);
                 }
             }
@@ -1248,8 +1253,8 @@ mod tests {
         let item = |id: i32| InventoryItem { id, type_id: id, ..InventoryItem::default() };
         let mut inventory = Inventory { items: vec![item(1), item(2), item(3)], loaded: true, ..Inventory::default() };
         let mut bus = framework::Bus::default();
-        let ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
-        inventory.remove_furni(&ctx, &[1, 3, 9]);
+        let mut ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
+        inventory.remove_furni(&mut ctx, &[1, 3, 9]);
         assert_eq!(inventory.items.iter().map(|i| i.id).collect::<Vec<_>>(), [2]);
         assert_eq!(inventory.groups.len(), 1);
     }

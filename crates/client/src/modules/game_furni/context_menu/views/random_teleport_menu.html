@@ -1,0 +1,103 @@
+<ui-bubble theme="classic" class="absolute bubble bubble1" params="mouse_dragging_trigger bound_to_parent_rect on_resize_align_bottom" margin_bottom="4" margin_left="4" margin_right="4" margin_top="4">
+  <div id="border" class="bubble" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent">
+    <ui-region class="region1" params="input_event_processor use_parent_graphic_context">
+      <span id="furni_name" class="u-bold text" params="relative_horizontal_scale_center use_parent_graphic_context" auto_size="left" mouse_wheel_enabled="false" sharpness="80" thickness="-15">furni_name</span>
+    </ui-region>
+    <ui-background class="background1" params="use_parent_graphic_context relative_horizontal_scale_strech"/>
+    <ui-itemlist id="buttons" params="relative_horizontal_scale_center use_parent_graphic_context expand_to_accommodate_children reflect_vertical_resize_to_parent" resize_on_item_update="true" scale_to_fit_items="true" spacing="1">
+      <div id="use" class="skin-3" tags="action" params="use_parent_graphic_context relative_horizontal_scale_strech">
+        <ui-container-button id="button" class="skin-3" tags="action" params="input_event_processor use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+          <span id="label" class="u-regular text" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" mouse_wheel_enabled="false" sharpness="80" thickness="-15">${widget.random_teleport.button.use}</span>
+        </ui-container-button>
+      </div>
+    </ui-itemlist>
+    <ui-region id="minimize" params="input_event_processor use_parent_graphic_context relative_vertical_scale_move">
+      <ui-icon id="icon" class="skin-7" params="use_parent_graphic_context"/>
+    </ui-region>
+  </div>
+</ui-bubble>
+
+<style>
+.bubble {
+  --color: #6e6b6700;
+}
+
+.text {
+  font-size: 11px;
+  color: #ffffff;
+}
+
+.bubble1 {
+  top: 27px;
+  width: 115px;
+  height: 86px;
+}
+
+#border {
+  width: 107px;
+  height: 76px;
+}
+
+.region1 {
+  top: 7px;
+  width: 107px;
+  height: 16px;
+}
+
+#furni_name {
+  left: 23px;
+  width: 61px;
+  height: 16px;
+}
+
+.background1 {
+  left: 2px;
+  top: 27px;
+  width: 103px;
+  height: 1px;
+  background-color: #000000ff;
+}
+
+#buttons {
+  left: 2px;
+  top: 28px;
+  width: 103px;
+  height: 26px;
+}
+
+#use {
+  left: 1px;
+  width: 101px;
+  height: 26px;
+  --color: #00000000;
+}
+
+#button {
+  left: -3px;
+  top: -4px;
+  width: 107px;
+  height: 35px;
+  --color: #2d2a2700;
+}
+
+#label {
+  left: 3px;
+  top: 9px;
+  width: 101px;
+  height: 16px;
+}
+
+#minimize {
+  left: 4px;
+  top: 55px;
+  width: 100px;
+  height: 18px;
+}
+
+#icon {
+  left: 45px;
+  top: 7px;
+  width: 13px;
+  height: 10px;
+}
+</style>

@@ -74,6 +74,37 @@ fn animated_furni_play_transitions_then_loop_with_directional_offsets() {
     assert!(seen[1..].contains(&("lamp_64_a_2_0".into(), 0)), "{seen:?}");
 }
 
+const LINK: &str = r#"{"logicType":"furniture_internal_link","visualizationType":"furniture_animated","logic":{"action":{"link":"help/tour","startState":1}},
+    "visualizations":[{"size":64,"layerCount":1,"angle":45,"directions":{"2":{}},
+    "animations":{"0":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":0}}}}}}},
+                  "1":{"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":1}}}}}}},
+                  "2":{"transitionTo":1,"layers":{"0":{"frameSequences":{"0":{"frames":{"0":{"id":9}}}}}}}}}]}"#;
+
+#[test]
+fn link_furni_light_up_after_a_while_and_calm_down_when_used() {
+    let lib = library(LINK, &["link_64_a_2_0", "link_64_a_2_1", "link_64_a_2_9"]);
+    let mut vis = FurniVisualization::new(FurniState::new(90, 0, 0), 5);
+    vis.receive(0, StuffValues::Legacy);
+    let mut frames = (0..40).map(|i| {
+        vis.update("link", &lib, 64, i as f64 * 41.0);
+        drawn(&vis, &lib)[0].0.clone()
+    });
+    assert!(frames.by_ref().take(19).all(|name| name == "link_64_a_2_0"));
+    assert_eq!(frames.last().as_deref(), Some("link_64_a_2_1"));
+    vis.show_state(0);
+    vis.update("link", &lib, 64, 41.0 * 41.0);
+    assert_eq!(drawn(&vis, &lib)[0].0, "link_64_a_2_0");
+}
+
+#[test]
+fn rentable_spaces_tell_the_viewer_from_other_renters() {
+    use super::rental_state;
+
+    let rented = |renter: &str| StuffValues::Map(vec![("renterId".into(), renter.into())]);
+    assert_eq!(rental_state(&StuffValues::Map(Vec::new()), 7), 0);
+    assert_eq!((rental_state(&rented("8"), 7), rental_state(&rented("7"), 7)), (1, 2));
+}
+
 const CLOCK: &str = r#"{"logicType":"furniture_counter_clock","visualizationType":"furniture_counter_clock","visualizations":[{"size":64,"layerCount":3,"angle":45,
     "layers":{"0":{"tag":"seconds_sprite"},"1":{"tag":"ten_seconds_sprite"},"2":{"tag":"minutes_sprite"}},"directions":{"2":{}}}]}"#;
 

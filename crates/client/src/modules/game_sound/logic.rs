@@ -214,6 +214,7 @@ mod tests {
             sizes: Vec::new(),
             sound_sample: sample.map(|id| SoundSample { id, no_pitch: false }),
             credits: None,
+            action: None,
             particle_systems: Vec::new(),
         }
     }

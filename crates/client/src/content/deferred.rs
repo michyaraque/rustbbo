@@ -88,6 +88,24 @@ pub const DEFERRED: &[Deferred] = &[
         ],
     },
     Deferred {
+        bundle: ROOM_UI_BUNDLE,
+        layouts: &[
+            "craftingwidget_xml",
+            "effectbox_xml",
+            "friendfurni_menu",
+            "habboween_engraving_xml",
+            "lock_confirm_xml",
+            "lovelock_engraving_xml",
+            "placeholder",
+            "random_teleport_menu",
+            "rentablespace_xml",
+            "teleport_relink_xml",
+            "video_viewer_xml",
+            "vimeo_viewer_xml",
+            "wildwest_engraving_xml",
+        ],
+    },
+    Deferred {
         bundle: ROOM_BUNDLE,
         layouts: &[
             "jukebox_view",

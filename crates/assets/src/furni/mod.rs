@@ -89,6 +89,7 @@ pub struct FurniModel {
     pub sizes: Vec<SizeData>,
     pub sound_sample: Option<SoundSample>,
     pub credits: Option<i32>,
+    pub action: Option<LinkAction>,
     pub particle_systems: Vec<ParticleSystem>,
 }
 
@@ -96,6 +97,18 @@ pub struct FurniModel {
 pub struct SoundSample {
     pub id: i32,
     pub no_pitch: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkAction {
+    pub link: Box<str>,
+    pub starts_shown: bool,
+}
+
+fn action(logic: Option<&Value>) -> Option<LinkAction> {
+    let action = logic?.get("action")?;
+    let link = action.get("link").and_then(Value::as_str).unwrap_or_default().into();
+    Some(LinkAction { link, starts_shown: num(action.get("startState")) == Some(1.0) })
 }
 
 fn sound_sample(logic: Option<&Value>) -> Option<SoundSample> {
@@ -197,6 +210,7 @@ impl FurniModel {
         let visualization = Visualization::parse(&vis);
         let sound_sample = sound_sample(json.logic.as_ref());
         let credits = credits(json.logic.as_ref());
+        let action = action(json.logic.as_ref());
         let particle_systems = particles::particle_systems(json.logic.as_ref());
         let model = json.logic.as_ref().and_then(|l| l.get("model"));
         let dims = model.and_then(|m| m.get("dimensions"));
@@ -220,6 +234,7 @@ impl FurniModel {
             sizes,
             sound_sample,
             credits,
+            action,
             particle_systems,
         })
     }
@@ -329,6 +344,17 @@ mod tests {
 
     fn model(json: &str) -> FurniModel {
         FurniModel::from_json(serde_json::from_str(json).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn link_furni_carry_their_link_and_first_state() {
+        let linked = model(
+            r#"{"logicType":"furniture_internal_link","visualizationType":"furniture_animated",
+                "logic":{"action":{"link":"navigator/goto/7","startState":1}}}"#,
+        );
+        assert_eq!(linked.action, Some(LinkAction { link: "navigator/goto/7".into(), starts_shown: true }));
+        let plain = model(r#"{"logicType":"furniture_basic","visualizationType":"furniture_animated","logic":{}}"#);
+        assert_eq!(plain.action, None);
     }
 
     #[test]

@@ -1,0 +1,61 @@
+<ui-window theme="classic" id="video_viewer" class="absolute skin-3" params="input_event_processor mouse_dragging_target mouse_scaling_target">
+  <ui-background id="video_background" class="skin-100" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech 0x4000">
+    <label id="no_videos_label" class="skin-100 il-regular-white" params="relative_horizontal_scale_center relative_vertical_scale_center use_parent_graphic_context">${widget.furni.video_viewer.no_videos}</label>
+    <ui-display-object-wrapper id="video_wrapper" class="skin-3" params="relative_horizontal_scale_strech relative_vertical_scale_strech" hidden/>
+  </ui-background>
+  <ui-border id="video_id_editor" class="skin-3" params="relative_horizontal_scale_strech">
+    <label class="skin-3 u-bold label1" params="use_parent_graphic_context">Video id:</label>
+    <input id="video_id" class="skin-3" params="input_event_processor relative_horizontal_scale_strech" value="40036380" leading="0" restrict="0123456789" spacing="0"/>
+  </ui-border>
+</ui-window>
+
+<style>
+#video_viewer {
+  width: 451px;
+  height: 356px;
+  min-width: 400px;
+  min-height: 350px;
+  --color: #67a3bfff;
+}
+
+#video_background {
+  left: 7px;
+  top: 6px;
+  width: 431px;
+  height: 302px;
+  background-color: #000000ff;
+}
+
+#no_videos_label {
+  left: 122px;
+  top: 143px;
+  width: 187px;
+  height: 16px;
+}
+
+#video_wrapper {
+  width: 431px;
+  height: 302px;
+}
+
+#video_id_editor {
+  left: 12px;
+  top: 12px;
+  width: 421px;
+  height: 19px;
+}
+
+.label1 {
+  left: 1px;
+  top: 1px;
+  width: 52px;
+  height: 17px;
+}
+
+#video_id {
+  left: 53px;
+  top: 1px;
+  width: 366px;
+  height: 17px;
+}
+</style>

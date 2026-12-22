@@ -1,5 +1,8 @@
+use assets::furni::FurniModel;
+
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Placement, State};
+use crate::modules::game_furni::links;
 use crate::modules::game_furni::widget::{DEFAULT_STATE, FurniWidget};
 use crate::modules::game_pet::PetRequest;
 
@@ -9,6 +12,8 @@ const DEGREES_PER_DIRECTION: i32 = 45;
 const MODERATOR: i32 = 5;
 const ROOM_CONTROLLER: i32 = 1;
 
+const FRIEND_FURNI_UNLOCKED: i32 = 0;
+const FRIEND_FURNI_LOCKED: i32 = 1;
 const BACKGROUND_COLOR_LOGIC: &str = "furniture_background_color";
 const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
 pub const STICKIE_LOGIC: &str = "furniture_stickie";
@@ -20,10 +25,13 @@ pub const CLOTHING_LOGIC: &str = "furniture_purchasable_clothing";
 pub const PLANT_SEED_LOGIC: &str = "furniture_monsterplant_seed";
 const PET_PRODUCT_LOGIC: &str = "furniture_pet_customization";
 
-pub fn logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
+pub fn model_of(state: &State, id: i32) -> Option<&FurniModel> {
     let f = state.furni.floor.get(&id)?;
-    let model = state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()?;
-    Some(&model.logic_type)
+    state.assets.peek(assets::gamedata::base_class(&f.class))?.library.furni.as_ref()
+}
+
+pub fn logic_of(state: &State, id: i32) -> Option<&str> {
+    model_of(state, id).map(|model| &*model.logic_type)
 }
 
 fn wall_logic_of(state: &crate::host::State, id: i32) -> Option<&str> {
@@ -37,6 +45,18 @@ pub fn is_owner(state: &State, furni_id: i32) -> bool {
     state.me.as_ref().is_some_and(|me| me.id > 0 && Some(me.id) == owner_id)
 }
 
+fn is_in_state(state: &State, furni_id: i32, wanted: i32) -> bool {
+    state.furni.floor.get(&furni_id).is_some_and(|furni| furni.object.data.state_number() == wanted)
+}
+
+pub fn is_locked(state: &State, furni_id: i32) -> bool {
+    is_in_state(state, furni_id, FRIEND_FURNI_LOCKED)
+}
+
+pub fn is_unlocked(state: &State, furni_id: i32) -> bool {
+    is_in_state(state, furni_id, FRIEND_FURNI_UNLOCKED)
+}
+
 pub fn controls_room(state: &State) -> bool {
     let owner = state.room.as_ref().is_some_and(|room| room.rights.owner);
     let staff = state.me.as_ref().is_some_and(|me| me.security_level >= MODERATOR);
@@ -44,6 +64,9 @@ pub fn controls_room(state: &State) -> bool {
 }
 
 pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) {
+    if let Target::Furni(id) = target {
+        links::calm(ctx.state, id);
+    }
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => {
             if tag.is_switch() {
@@ -88,6 +111,7 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
     };
     if let Some((id, Some(logic))) = object
         && let Some(widget) = FurniWidget::of_logic(logic)
+        && (widget != FurniWidget::Engraving || is_locked(ctx.state, id))
     {
         ctx.emit(Event::FurniWidget { furni_id: id, widget });
         if !widget.also_uses_the_furni() {

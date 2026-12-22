@@ -1,7 +1,7 @@
 mod frames;
 mod player;
 
-pub use frames::{frame, frame_from_sequence, has_animation, is_immediate_change, size_data, size_value, start_frame};
+pub use frames::{frame, frame_from_sequence, has_animation, is_immediate_change, size_data, size_value, start_frame, state_animation};
 pub use player::{Change, Playback, advance_frames, change_animation, set_sub_animation, update_frames};
 
 use assets::furni::{TRANSITION_FROM, TRANSITION_TO};

@@ -1,0 +1,150 @@
+<ui-window theme="classic" class="absolute skin-3 frame1" params="mouse_dragging_trigger expand_to_accommodate_children mouse_dragging_target" title="${rentablespace.widget.title}" margin_bottom="0" margin_left="1" margin_right="5" margin_top="30">
+  <ui-itemlist-vertical id="rent_view" class="skin-3" params="use_parent_graphic_context expand_to_accommodate_children reflect_vertical_resize_to_parent" spacing="10">
+    <span id="rent_instructions" class="skin-3 overflow-visible wrap" params="use_parent_graphic_context reflect_vertical_resize_to_parent" auto_size="left" leading="0" margin_left="5" margin_right="5" margin_top="5" mouse_wheel_enabled="false" multiline="true" spacing="0">${rentablespace.widget.instructions}</span>
+    <ui-container-button id="rent_button" class="skin-3" params="relative_horizontal_scale_center resize_to_accommodate_children input_event_processor use_parent_graphic_context">
+      <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="resize_to_accommodate_children use_parent_graphic_context" spacing="5">
+        <label id="price_label" class="skin-3 u-headline-medium" params="use_parent_graphic_context" margin_left="10">100 x</label>
+        <ui-icon class="skin-10 icon1" params="use_parent_graphic_context"/>
+        <label id="rent_label" class="skin-3 u-headline-medium" params="use_parent_graphic_context" margin_right="10">${rentablespace.widget.rent}</label>
+      </ui-itemlist-horizontal>
+    </ui-container-button>
+    <span id="cant_rent_error" class="skin-3 u-bold wrap" params="resize_to_accommodate_children use_parent_graphic_context" leading="0" margin_left="5" mouse_wheel_enabled="false" multiline="true" spacing="0">Only HabboClub members can rent spaces.</span>
+    <ui-icon id="icon_habboclub" class="skin-15" params="use_parent_graphic_context"/>
+  </ui-itemlist-vertical>
+  <ui-itemlist-vertical id="rented_view" class="skin-3" params="resize_to_accommodate_children use_parent_graphic_context reflect_vertical_resize_to_parent" hidden spacing="5">
+    <label id="rented_to_label" class="skin-3 u-headline-small" params="use_parent_graphic_context" margin_left="10" margin_top="10">${rentablespace.widget.rented_to_label}</label>
+    <label id="renter_name" class="skin-3 u-italic" params="use_parent_graphic_context" margin_left="10" margin_right="5">User</label>
+    <label id="time_label" class="skin-3 u-headline-small" params="use_parent_graphic_context" margin_left="10">${rentablespace.widget.expires_label}</label>
+    <label id="time_remaining_label" class="skin-3 u-italic" params="use_parent_graphic_context" margin_left="10">5 days and 2 hours</label>
+    <button id="cancel_rent_button" class="skin-3" params="relative_horizontal_scale_center input_event_processor use_parent_graphic_context expand_to_accommodate_children" hidden>${rentablespace.widget.cancel_rent}</button>
+  </ui-itemlist-vertical>
+  <ui-itemlist-vertical id="error_view" class="skin-3" params="use_parent_graphic_context expand_to_accommodate_children" hidden>
+    <span id="error_message" class="skin-3 wrap" params="use_parent_graphic_context" leading="0" margin_left="5" margin_top="10" mouse_wheel_enabled="false" multiline="true" spacing="0">Somebody else already rented this space.</span>
+    <button id="error_button_close" class="skin-3" params="resize_to_accommodate_children input_event_processor use_parent_graphic_context">${rentablespace.widget.close}</button>
+  </ui-itemlist-vertical>
+</ui-window>
+
+<style>
+.frame1 {
+  left: 17px;
+  top: 13px;
+  width: 256px;
+  height: 224px;
+  --color: #67a3bfff;
+}
+
+#rent_view {
+  left: 2px;
+  top: 4px;
+  width: 243px;
+  height: 216px;
+}
+
+#rent_instructions {
+  left: 1px;
+  width: 241px;
+  height: 22px;
+}
+
+#rent_button {
+  top: 32px;
+  width: 270px;
+  height: 44px;
+}
+
+.itemlist-horizontal1 {
+  width: 270px;
+  height: 44px;
+}
+
+#price_label {
+  top: 11px;
+  width: 56px;
+  height: 21px;
+}
+
+.icon1 {
+  left: 61px;
+  top: 10px;
+  width: 28px;
+  height: 24px;
+}
+
+#rent_label {
+  left: 94px;
+  top: 11px;
+  width: 176px;
+  height: 21px;
+}
+
+#cant_rent_error {
+  left: 1px;
+  top: 126px;
+  width: 245px;
+  height: 40px;
+  --color: #ff000000;
+  color: #ff0000;
+}
+
+#icon_habboclub {
+  left: 209px;
+  top: 112px;
+  width: 37px;
+  height: 40px;
+}
+
+#rented_view {
+  left: 2px;
+  top: 4px;
+  width: 245px;
+  height: 97px;
+}
+
+#rented_to_label {
+  width: 268px;
+  height: 29px;
+}
+
+#renter_name {
+  top: 34px;
+  width: 37px;
+  height: 17px;
+}
+
+#time_label {
+  top: 56px;
+  width: 249px;
+  height: 19px;
+}
+
+#time_remaining_label {
+  top: 80px;
+  width: 113px;
+  height: 17px;
+}
+
+#cancel_rent_button {
+  left: 20px;
+  top: 102px;
+  width: 204px;
+  height: 30px;
+}
+
+#error_view {
+  width: 253px;
+  height: 182px;
+}
+
+#error_message {
+  width: 252px;
+  height: 119px;
+  color: #ff0000;
+}
+
+#error_button_close {
+  left: 42px;
+  top: 119px;
+  width: 169px;
+  height: 22px;
+}
+</style>

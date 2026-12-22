@@ -3,6 +3,7 @@ use ui::window::{Frame, Window};
 use crate::host::{Event, State};
 pub use crate::windows::dialog::fit_to_content;
 
+
 pub struct Dialog {
     pub window: Window,
     grab: Option<(i32, i32)>,
@@ -24,6 +25,11 @@ impl Dialog {
     pub fn centered(mut window: Window, state: &mut State) -> Self {
         window.center(state.screen.size());
         Self::open(window, state)
+    }
+
+    pub fn from_view(state: &mut State, view: &str) -> Option<Self> {
+        let window = Window::new(state.instantiate(view)?);
+        Some(Self::centered(window, state))
     }
 
     pub fn fit(&mut self, state: &mut State) {
@@ -61,7 +67,8 @@ impl Dialog {
             }
             Event::Click { x, y } => {
                 let (x, y) = (x as i32, y as i32);
-                self.window.accepts(frame, x, y).then(|| self.window.hit(x, y)).flatten()
+                let reached = self.window.accepts(frame, x, y) && !self.window.is_disabled_at(x, y);
+                reached.then(|| self.window.hit(x, y)).flatten()
             }
             _ => None,
         }

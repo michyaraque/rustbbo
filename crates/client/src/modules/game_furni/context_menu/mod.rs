@@ -28,6 +28,7 @@ const NAME: &str = "game_furni_context_menu";
 const SOUTH_EAST: u8 = 2;
 const MYSTERY_BOX_LOGIC: &str = "furniture_mysterybox";
 const GUILD_LOGIC: &str = "furniture_guild_customized";
+const RANDOM_TELEPORT_LOGIC: &str = "furniture_random_teleport";
 const GUILD_ID_STUFF_INDEX: usize = 1;
 const FORUM_LINK: &str = "groupforum";
 
@@ -92,6 +93,8 @@ impl FurniContextMenu {
             Some(CLOTHING_LOGIC) => {}
             Some(MYSTERY_BOX_LOGIC) => return self.open_mystery_box_menu(ctx, id),
             Some(GUILD_LOGIC) => return request_guild_info(ctx, id),
+            Some(RANDOM_TELEPORT_LOGIC) => return self.open_random_teleport_menu(ctx, id),
+            Some(logic) if FurniWidget::of_logic(logic) == Some(FurniWidget::Engraving) => return self.open_friend_furni_menu(ctx, id),
             _ => return,
         }
         let now = ctx.time() * 1000.0;
@@ -99,6 +102,30 @@ impl FurniContextMenu {
         let ui = &boot.content.ui;
         let name = boot.gamedata.texts.get(menu::NAME_KEY);
         let mut built = UsableMenu::new(&ui.usable_menu.root, &ui.minimized_menu.root, id, name, now);
+        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        self.menu = Some(built);
+    }
+
+    fn open_random_teleport_menu(&mut self, ctx: &mut Ctx, id: i32) {
+        let now = ctx.time() * 1000.0;
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(template) = ctx.state.instantiate(menu::RANDOM_TELEPORT_VIEW) else { return };
+        let ui = &boot.content.ui;
+        let name = boot.gamedata.texts.get(menu::RANDOM_TELEPORT_KEY).unwrap_or_default();
+        let mut built = UsableMenu::new(&template, &ui.minimized_menu.root, id, Some(name), now);
+        crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
+        self.menu = Some(built);
+    }
+
+    fn open_friend_furni_menu(&mut self, ctx: &mut Ctx, id: i32) {
+        if !actions::is_unlocked(ctx.state, id) {
+            return;
+        }
+        let now = ctx.time() * 1000.0;
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let Some(template) = ctx.state.instantiate(menu::FRIEND_FURNI_VIEW) else { return };
+        let ui = &boot.content.ui;
+        let mut built = UsableMenu::friend_furni(&template, &ui.minimized_menu.root, id, now);
         crate::windows::autosize(&mut built.window, ui, &mut ctx.state.text);
         self.menu = Some(built);
     }
@@ -209,9 +236,14 @@ impl FurniContextMenu {
         let click = menu::classify(&path, minimized);
         match click {
             Click::Use => {
-                let id = menu.furni_id;
+                let (id, kind) = (menu.furni_id, menu.kind);
                 self.menu = None;
-                actions::use_object(ctx, Target::Furni(id));
+                match kind {
+                    Kind::FriendFurni => ctx.send("UseFurniture", |w| {
+                        w.int(id).int(0);
+                    }),
+                    Kind::Usable | Kind::Guild(_) => actions::use_object(ctx, Target::Furni(id)),
+                }
             }
             Click::Join | Click::HomeRoom | Click::OpenForum | Click::Profile => {
                 let kind = menu.kind;

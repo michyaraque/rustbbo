@@ -1,0 +1,76 @@
+<div theme="classic" class="absolute skin-100 container1" params="input_event_processor">
+  ${lovelock.engraving.caption}
+  <img id="background" src="${image.library.url}furniextras/loveLock_engraving.png" class="skin-100" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+  <span id="header" class="skin-100 u-bold text" params="use_parent_graphic_context" auto_size="center" etching_color="0xffffffff" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">${lovelock.engraving.caption}</span>
+  <canvas id="avatar_left" class="skin-100" params="use_parent_graphic_context" stretched_x="false" stretched_y="false"/>
+  <canvas id="avatar_right" class="skin-100" params="use_parent_graphic_context"/>
+  <span id="name_left" class="skin-100 u-bold text" params="use_parent_graphic_context" auto_size="right" etching_color="0xffffffff" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">${lovelock.engraving.left}</span>
+  <span id="name_right" class="skin-100 u-bold text" params="use_parent_graphic_context" auto_size="left" etching_color="0xffffffff" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0">${lovelock.engraving.right}</span>
+  <span id="date" class="skin-100 u-bold text" params="use_parent_graphic_context" auto_size="center" etching_color="0xffffffff" etching_position="bottom" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+  <ui-region id="header_button_close" class="skin-100" params="input_event_processor use_parent_graphic_context"/>
+</div>
+
+<style>
+.text {
+  color: #59224a;
+}
+
+.container1 {
+  width: 375px;
+  height: 210px;
+}
+
+#background {
+  width: 375px;
+  height: 210px;
+}
+
+#header {
+  left: 82px;
+  top: 126px;
+  width: 217px;
+  height: 17px;
+}
+
+#avatar_left {
+  left: 115px;
+  top: 7px;
+  width: 70px;
+  height: 115px;
+}
+
+#avatar_right {
+  left: 186px;
+  top: 7px;
+  width: 70px;
+  height: 115px;
+}
+
+#name_left {
+  left: 19px;
+  top: 175px;
+  width: 150px;
+  height: 17px;
+}
+
+#name_right {
+  left: 199px;
+  top: 175px;
+  width: 87px;
+  height: 17px;
+}
+
+#date {
+  left: 143px;
+  top: 151px;
+  width: 97px;
+  height: 4px;
+}
+
+#header_button_close {
+  left: 330px;
+  top: 33px;
+  width: 21px;
+  height: 17px;
+}
+</style>

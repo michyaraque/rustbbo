@@ -4,6 +4,7 @@ pub mod builders_club;
 pub mod club;
 pub mod hotel;
 pub mod notification;
+pub mod owned_furni;
 pub mod ownership;
 pub mod pending;
 pub mod social;
