@@ -7,6 +7,9 @@ const ITEM_LIST: &str = "_DROPLIST_ITEMLIST";
 const LIST_ITEMS: &str = "_ITEMLIST";
 const ITEM_MAX_LENGTH: usize = 200;
 const ELLIPSIS: &str = "...";
+const OVERFLOW: &str = "overflow_replace";
+const CLASSIC_STYLES: std::ops::RangeInclusive<i32> = 0..=3;
+const THICK_STYLE: i32 = 3;
 const PADDING: Rect = Rect::new(0, 0, 1, 3);
 const FRAME: i32 = 4;
 const DESKTOP_PADDING: i32 = 30;
@@ -98,14 +101,23 @@ pub fn fit_to_desktop(view: &mut Node, desktop: Rect) {
     }
 }
 
+fn arrow_width(style: i32) -> Option<i32> {
+    CLASSIC_STYLES.contains(&style).then_some(if style == THICK_STYLE { 24 } else { 21 })
+}
+
 fn close(menu: &mut Node) {
     let text = selection(menu).map_or_else(|| menu.caption.clone(), |i| menu.items[i].clone());
     let region = menu.find(REGION).map(|r| r.rect);
+    let arrow = arrow_width(menu.style).map(|arrow| menu.rect.w - arrow);
     let Some(title) = menu.find_mut(TITLE) else { return };
     title.visible = true;
     title.caption = text;
     if let Some(region) = region {
-        title.rect.w = (region.x + region.w - title.rect.x).max(0);
+        let end = region.x + region.w;
+        title.rect.w = (arrow.map_or(end, |arrow| end.min(arrow)) - title.rect.x).max(0);
+        if arrow.is_some() {
+            title.vars.insert(OVERFLOW.into(), ELLIPSIS.into());
+        }
         title.width_limits = (title.rect.w, title.rect.w);
     }
 }
@@ -127,7 +139,7 @@ mod tests {
         m.caption = "Pick".into();
         populate(&mut m, vec!["All".into(), "Floor".into()]);
         let title = m.find(TITLE).unwrap();
-        assert_eq!((title.visible, title.caption.as_str(), title.rect.w), (true, "Pick", 86));
+        assert_eq!((title.visible, title.caption.as_str(), title.rect.w), (true, "Pick", 71));
         assert!(select(&mut m, 1));
         assert_eq!(m.find(TITLE).unwrap().caption, "Floor");
         assert_eq!(selection(&m), Some(1));
