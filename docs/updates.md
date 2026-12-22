@@ -6,7 +6,7 @@ change every decision in Settings, Updates. The browser build has none of this.
 ## What the owner has to do once
 
 Until these steps are done the client only looks for releases and links to their web page, and the release workflow
-stops at its first job.
+stops when it signs the packages.
 
 1. Install [minisign](https://jedisct1.github.io/minisign/) on your own computer.
 2. Create an Ed25519 key pair with a password: `minisign -G -E -p update.pub -s update.key` (with minisign 0.12 or
