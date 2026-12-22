@@ -1,3 +1,4 @@
+mod camera;
 pub mod click;
 pub mod color;
 pub mod doorbell;
@@ -17,12 +18,15 @@ use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
 use crate::engine::pick::Target;
-use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL, Placement, State};
+use crate::host::{Client, Ctx, Event, Frame, NORMAL_ROOM_LEVEL, Placement, State, ToolbarIcon};
+use crate::modules::game_avatar::own_unit;
 use crate::modules::game_furni::actions;
+use camera::{Camera, Following};
 use click::{ClickInput, ObjectHit, Operation, RoomAction, Surface};
 pub use planes::PlanePainter;
 pub use state::RoomView;
 
+const ALWAYS_CENTER: &str = "room.dragging.always_center";
 const CURSOR: &str = "TileCursor";
 const CURSOR_HEIGHT_STATE: i32 = 6;
 const CURSOR_ENABLED_STATE: i32 = 0;
@@ -37,8 +41,9 @@ struct TileCursor {
 
 #[derive(Default)]
 pub struct Room {
+    camera: Camera,
+    dragging: Dragging,
     manual: bool,
-    directed: bool,
     layers: Vec<room::materials::PlaneLayer>,
     hover: Option<(i32, i32)>,
     tile_cursor: Option<TileCursor>,
@@ -68,7 +73,48 @@ impl ModuleDef<Client> for Room {
         .layer(0);
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+enum Dragging {
+    #[default]
+    No,
+    Held,
+    Moved,
+}
+
 impl Room {
+    fn move_camera(&mut self, ctx: &mut Ctx, dt: f32) {
+        let state = &mut *ctx.state;
+        let Some(view) = state.room.as_ref().filter(|view| view.is_ready()) else { return };
+        if state.cinematic.controls_camera() {
+            return;
+        }
+        let own = own_unit(state).and_then(|index| state.units.get(index)).map(|unit| unit.motion.position());
+        let scene = own.and_then(|target| view.camera_scene(target, state.screen.size()));
+        let Some(scene) = scene else {
+            if !self.manual {
+                let screen = &mut state.screen;
+                let middle = view.framing((screen.width as f32 / screen.room_scale, screen.height as f32 / screen.room_scale));
+                screen.pan = [-middle[0], -middle[1]];
+            }
+            return;
+        };
+        if self.dragging != Dragging::No || state.screen.room_scale != 1.0 {
+            return;
+        }
+        let following = if state.preferences.camera_follow_disabled { Following::Off } else { Following::On };
+        state.screen.pan = self.camera.follow(&scene, state.screen.pan, following, f64::from(dt) * 1000.0);
+    }
+
+    fn release(&mut self, ctx: &Ctx) {
+        if std::mem::take(&mut self.dragging) != Dragging::Moved {
+            return;
+        }
+        self.camera.released(ctx.state.screen.pan, ctx.state.screen.room_scale);
+        if ctx.state.boot.as_ref().is_some_and(|boot| boot.gamedata.variables.boolean(ALWAYS_CENTER)) {
+            self.camera.reset();
+        }
+    }
+
     fn zoom_to(&mut self, ctx: &mut Ctx, level: i32) {
         self.zoom.stop();
         ctx.state.screen.set_room_level(level);
@@ -86,6 +132,7 @@ impl Room {
                 let pivot = step.pivot.unwrap_or([(screen.width / 2) as f32, (screen.height / 2) as f32]);
                 let shift = zoom::pan_shift(center, pivot, current, step.scale);
                 screen.pan = [screen.pan[0] + shift[0], screen.pan[1] + shift[1]];
+                self.camera.place(screen.pan, step.scale);
                 self.manual |= step.pivot.is_some();
             }
             screen.set_room_scale(step.scale);
@@ -203,6 +250,8 @@ impl Room {
             self.zoom_to(ctx, NORMAL_ROOM_LEVEL);
             ctx.state.screen.pan = [0.0, 0.0];
             self.manual = false;
+            self.camera = Camera::default();
+            self.dragging = Dragging::No;
             ctx.emit(Event::RoomEntered { room_id: m.room_id });
             return Ok(());
         }
@@ -338,19 +387,8 @@ impl Module<Client> for Room {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
         ctx.state.hover_tile = self.hover;
         self.animate_zoom(ctx, dt);
-        let directed = ctx.state.cinematic.controls_camera();
-        if std::mem::replace(&mut self.directed, directed) && !directed {
-            self.manual = ctx.state.preferences.camera_follow_disabled;
-        }
-        if let Some(view) = ctx.state.room.as_ref().filter(|v| v.is_ready()) {
-            let screen = &mut ctx.state.screen;
-            if !self.manual && !directed {
-                let visible = (screen.width as f32 / screen.room_scale, screen.height as f32 / screen.room_scale);
-                let c = view.framing(visible);
-                screen.pan = [-c[0], -c[1]];
-            }
-            screen.place_camera([0.0, 0.0]);
-        }
+        self.move_camera(ctx, dt);
+        ctx.state.screen.place_camera([0.0, 0.0]);
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
@@ -362,7 +400,10 @@ impl Module<Client> for Room {
                 let pan = &mut ctx.state.screen.pan;
                 *pan = [pan[0] + dx, pan[1] + dy];
                 self.manual = true;
+                self.dragging = Dragging::Moved;
             }
+            Event::Release { .. } => self.release(ctx),
+            Event::Toolbar(ToolbarIcon::MeMenu) => self.camera.reset(),
             Event::Wheel { x, y, .. } if ctx.state.over_ui(x, y) => {}
             Event::Wheel { .. } | Event::Zoom { .. } if !ctx.state.cinematic.allows_zoom() => {}
             Event::Wheel { steps, x, y } if ctx.state.modifiers.only_ctrl() => {
@@ -404,6 +445,9 @@ impl Module<Client> for Room {
                 if let Some(tile) = self.hover {
                     ctx.state.area_selection.mouse_down(tile, shift);
                 }
+            }
+            Event::Press { x, y } if !ctx.state.over_ui(x, y) && ctx.state.modifiers.none() && !ctx.state.pointer_captured => {
+                self.dragging = Dragging::Held;
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) && ctx.state.area_selection.finish() => {}
             Event::Click { x, y } => self.click(ctx, x, y),

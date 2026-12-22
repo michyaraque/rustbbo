@@ -246,7 +246,7 @@ fn roller_slide(units: &mut Units, view: &RoomView, m: &proto::messages::SlideOb
     set_move_posture(u, kind);
 }
 
-fn own_unit(state: &crate::host::State) -> Option<i32> {
+pub fn own_unit(state: &crate::host::State) -> Option<i32> {
     let me = state.me.as_ref()?.id;
     state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == UnitKind::User).map(|(&i, _)| i)
 }

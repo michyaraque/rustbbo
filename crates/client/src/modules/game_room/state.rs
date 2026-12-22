@@ -1,4 +1,5 @@
 use glam::{DVec2, DVec3};
+use super::camera::Scene;
 use proto::messages::{AreaHide, HeightMap};
 use room::geometry::RoomGeometry;
 use room::heightmap::{Door, FloorMap, thickness};
@@ -315,6 +316,11 @@ impl RoomView {
         let x = frame_axis(target.map(|t| t[0]), (left, right), unit * CAMERA_MARGIN_X, visible.0);
         let y = frame_axis(target.map(|t| t[1]), (top, bottom), unit * CAMERA_MARGIN_Y, visible.1);
         [x, y]
+    }
+
+    pub fn camera_scene(&self, target: DVec3, screen: (i32, i32)) -> Option<Scene<'_>> {
+        let tiles = self.whole()?.bounds();
+        (self.bounds[0] <= self.bounds[2]).then_some(Scene { geometry: &self.geometry, tiles, bounds: self.bounds, screen, target })
     }
 
     pub fn center_offset(&self) -> [f32; 2] {
