@@ -15,6 +15,7 @@ pub struct FloorMap {
     pub tiles: Vec<i32>,
     pub small: bool,
     pub fixed_walls_height: i32,
+    wall_height: Option<f64>,
 }
 
 impl FloorMap {
@@ -34,7 +35,11 @@ impl FloorMap {
                 };
             }
         }
-        Self { width, height, tiles, small, fixed_walls_height }
+        Self { width, height, tiles, small, fixed_walls_height, wall_height: None }
+    }
+
+    pub fn with_wall_height(self, height: f64) -> Self {
+        Self { wall_height: Some(height), ..self }
     }
 
     pub fn get(&self, x: i32, y: i32) -> i32 {
@@ -82,6 +87,9 @@ impl FloorMap {
             }
         }
         planes.set_holes(holes);
+        if let Some(height) = self.wall_height {
+            planes.set_wall_height(height);
+        }
         planes.build(self.fixed_walls_height);
         planes
     }
@@ -97,6 +105,13 @@ mod tests {
     use crate::planes::PlaneKind;
 
     const MODEL: &str = "xxxxx\rx000x\r0000x\rx000x\rxxxxx\r";
+
+    #[test]
+    fn walls_can_have_a_height_of_their_own() {
+        let map = FloorMap::parse(MODEL, false, -1);
+        assert_eq!(map.planes(1.0, 1.0).wall_height(), 3.6);
+        assert_eq!(map.with_wall_height(6.0).planes(1.0, 1.0).wall_height(), 6.0);
+    }
 
     #[test]
     fn parses_and_finds_door() {

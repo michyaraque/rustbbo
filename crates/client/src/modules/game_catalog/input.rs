@@ -242,6 +242,7 @@ impl Catalog {
             Some(Click::Colour(i)) if self.recolor.is_some() => self.pick_colour(i),
             Some(Click::Colour(i)) if self.shelf.groups_colours() => self.pick_group_colour(ctx, i),
             Some(Click::Colour(i)) => self.trophy_step(ctx, TrophyStep::Grade(i)),
+            Some(Click::Surface(group)) => self.show_surface(ctx, group),
             Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
             Some(Click::ClearSearch) => {
                 ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, ""));

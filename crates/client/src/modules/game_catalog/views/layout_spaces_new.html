@@ -1,0 +1,113 @@
+<div theme="classic" id="ctlg_spaces_new" class="absolute" params="use_parent_graphic_context relative_vertical_scale_strech">
+  <div id="productViewWidget" tags="NO_ROOM_CANVAS" params="use_parent_graphic_context"/>
+  <div id="roomPreviewWidget" params="use_parent_graphic_context">
+    <canvas id="catalog_floor_preview_example" params="use_parent_graphic_context"/>
+    <canvas id="catalog_wall_preview_b_right" params="use_parent_graphic_context"/>
+    <canvas id="catalog_space_preview_window" params="use_parent_graphic_context"/>
+  </div>
+  <div id="activityPointDisplayWidget" params=""/>
+  <div id="spacesNewWidget" tags="EMBEDDED,FIXED" params="use_parent_graphic_context relative_vertical_scale_strech">
+    <ui-selector id="groups" class="skin-100" params="input_event_processor use_parent_graphic_context">
+      <ui-button-group-left name="group.walls" class="skin-100 button-group-left1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.spaces.tab.walls}</ui-button-group-left>
+      <ui-button-group-center name="group.floors" class="skin-100 button-group-center1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.spaces.tab.floors}</ui-button-group-center>
+      <ui-button-group-right name="group.views" class="skin-100 button-group-right1" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${catalog.spaces.tab.views}</ui-button-group-right>
+    </ui-selector>
+    <ui-border class="skin-6 border1" params="use_parent_graphic_context relative_vertical_scale_strech"/>
+    <ui-scrollable-itemgrid-vertical id="itemGrid" class="skin-3" params="use_parent_graphic_context relative_vertical_scale_strech" scale_to_fit_items="true" spacing="2"/>
+  </div>
+  <div id="purchaseWidget" params="use_parent_graphic_context relative_vertical_scale_move"/>
+</div>
+
+<style>
+#ctlg_spaces_new {
+  width: 360px;
+  height: 460px;
+}
+
+#productViewWidget {
+  width: 360px;
+  height: 240px;
+}
+
+#roomPreviewWidget {
+  width: 360px;
+  height: 240px;
+}
+
+#catalog_floor_preview_example {
+  width: 360px;
+  height: 240px;
+}
+
+#catalog_wall_preview_b_right {
+  left: 29px;
+  top: 21px;
+  width: 288px;
+  height: 147px;
+}
+
+#catalog_space_preview_window {
+  left: 123px;
+  top: 51px;
+  width: 120px;
+  height: 118px;
+}
+
+#activityPointDisplayWidget {
+  left: 180px;
+  top: 205px;
+  width: 175px;
+  height: 28px;
+}
+
+#spacesNewWidget {
+  top: 245px;
+  width: 360px;
+  height: 180px;
+}
+
+#groups {
+  width: 360px;
+  height: 22px;
+}
+
+.button-group-left1 {
+  width: 147px;
+  height: 21px;
+  min-width: 50px;
+}
+
+.button-group-center1 {
+  left: 50px;
+  width: 152px;
+  height: 21px;
+  min-width: 50px;
+}
+
+.button-group-right1 {
+  left: 100px;
+  width: 150px;
+  height: 21px;
+  min-width: 50px;
+}
+
+.border1 {
+  top: 25px;
+  width: 360px;
+  height: 155px;
+  opacity: 0.5;
+}
+
+#itemGrid {
+  left: 2px;
+  top: 27px;
+  width: 356px;
+  height: 151px;
+}
+
+#purchaseWidget {
+  top: 430px;
+  width: 360px;
+  height: 30px;
+}
+</style>

@@ -18,6 +18,7 @@ use ui::window::Window;
 
 use super::price::Price;
 use super::product::Addon;
+use super::spaces::GROUPS;
 use super::tree::{Row, RowStyle};
 use crate::session::activity_points::CurrencyIcons;
 use crate::content::CatalogLayouts;
@@ -58,6 +59,7 @@ pub enum Click {
     Redeem,
     Quantity,
     Colour(usize),
+    Surface(usize),
     Model(bool),
     Inscription,
     StartGuildPurchase,
@@ -116,6 +118,9 @@ pub fn classify(path: &[String]) -> Option<Click> {
     }
     if let Some(next) = path.iter().find_map(|p| MODEL_BUTTONS.iter().position(|b| b == p)) {
         return Some(Click::Model(next == 1));
+    }
+    if let Some(group) = path.iter().find_map(|p| GROUPS.iter().position(|g| g == p)) {
+        return Some(Click::Surface(group));
     }
     if let Some(left) = path.iter().find_map(|p| ROTATE.iter().position(|r| r == p)) {
         return Some(Click::Rotate(left == 0));
@@ -393,6 +398,12 @@ impl CatalogView {
             }
         }
         self.window.arrange();
+    }
+
+    pub fn select_surface(&mut self, open: usize) {
+        for (group, name) in GROUPS.iter().enumerate() {
+            self.window.select(name, group == open);
+        }
     }
 
     pub fn set_loading(&mut self, loading: bool) {

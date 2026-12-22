@@ -182,6 +182,8 @@ impl Catalog {
             view.set_inscription("", false);
             let selected = picker.selected();
             self.select(ctx, selected);
+        } else if let Some(group) = self.shelf.open_surface() {
+            self.show_surface(ctx, group);
         } else if page.offer_id > -1 {
             let index = page.offers.iter().position(|o| o.id == page.offer_id);
             self.select(ctx, index);
@@ -297,6 +299,16 @@ impl Catalog {
         self.show_colour_group();
         self.refresh_bundle(ctx);
         self.refresh_builder_widget(ctx);
+    }
+
+    pub(super) fn show_surface(&mut self, ctx: &mut Ctx, group: usize) {
+        let picked = self.shelf.show_surface(group);
+        if let Some(view) = self.view.as_mut() {
+            view.select_surface(group);
+        }
+        self.fill_shelf(ctx);
+        self.select(ctx, picked);
+        self.dirty = true;
     }
 
     fn show_colour_group(&mut self) {

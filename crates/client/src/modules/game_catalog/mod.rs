@@ -19,6 +19,7 @@ mod recolor;
 mod room_ad;
 mod search;
 mod shelf;
+mod spaces;
 mod suggestions;
 mod tree;
 mod trophy;
@@ -95,7 +96,9 @@ pub struct Catalog {
     confirmation: Option<Confirmation>,
     images: FurniImages,
     shelf: Shelf,
+    spaces: spaces::SpacesPreview,
     confirmation_drawing: Drawings,
+    spaces_image: Vec<Quad>,
     drawings: Drawings,
     preview: Option<Preview>,
     room: RoomPreview,
@@ -174,6 +177,17 @@ impl Catalog {
         let (Some(page), Some(view)) = (self.page.as_ref(), self.view.as_ref()) else { return };
         self.drawings.draw(&boot, ctx.state, &view.window);
         self.canvas.clear();
+        self.spaces_image.clear();
+        if let Some([wall, floor, _]) = self.shelf.surface_picks()
+            && let Some(rect) = view.window.rect_of(spaces::CANVAS)
+        {
+            let pattern = |offer: usize| page.offers.get(offer).and_then(main_product).map(|p| p.extra.as_str());
+            if let (Some(floor), Some(wall)) = (pattern(floor), pattern(wall)) {
+                let surfaces = spaces::Surfaces { floor, wall };
+                let white = ctx.state.screen.white;
+                self.spaces.paint(&boot, &mut ctx.state.assets, white, surfaces, (rect.w, rect.h), &mut self.spaces_image);
+            }
+        }
         let selected = self.selected.and_then(|i| page.offers.get(i));
         let white = ctx.state.screen.white;
         if self.preview == Some(Preview::Surface)
@@ -293,6 +307,7 @@ impl Catalog {
             let mut slots: Vec<(&str, &[Quad])> = self.drawings.slots().collect();
             slots.push((CANVAS, &self.canvas));
             slots.push((TEASER, &self.trophy_image));
+            slots.push((spaces::CANVAS, &self.spaces_image));
             slots.extend(self.market.slots());
             let club = &mut self.club;
             let texts: &[Quad] = if self.mode == CatalogType::Normal { club.html.quads(&view.window, &mut state.text) } else { &[] };

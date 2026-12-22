@@ -163,11 +163,28 @@ impl Shelf {
         }
     }
 
+    pub fn show_surface(&mut self, group: usize) -> Option<usize> {
+        let Arrangement::Surfaces(groups) = &mut self.arrangement else { return None };
+        groups.open = group;
+        self.cells.clone_from(groups.offers.get(group)?);
+        self.surface_pick(group)
+    }
+
     pub fn remember_surface(&mut self, offer: usize) {
         let Some(cell) = self.cell_of(offer) else { return };
         if let Arrangement::Surfaces(groups) = &mut self.arrangement {
             groups.picks[groups.open] = cell;
         }
+    }
+
+    fn surface_pick(&self, group: usize) -> Option<usize> {
+        let Arrangement::Surfaces(groups) = &self.arrangement else { return None };
+        groups.offers.get(group)?.get(groups.picks[group]).copied()
+    }
+
+    pub fn surface_picks(&self) -> Option<[usize; SURFACES.len()]> {
+        let [wall, floor, landscape] = std::array::from_fn(|group| self.surface_pick(group));
+        Some([wall?, floor?, landscape?])
     }
 }
 
@@ -228,5 +245,17 @@ mod tests {
         assert_eq!(shelf.pick_colour(1, 7), None);
         assert_eq!((shelf.cells(), shelf.cell_of(1)), ([1, 2, 4].as_slice(), Some(0)));
         assert_eq!(Shelf::new("default_3x3", &offers, &gamedata()).cells(), [0, 1, 2, 3, 4]);
+    }
+
+    #[test]
+    fn surfaces_are_split_by_kind_and_remember_their_pick() {
+        let offers = offers(&[("i", 12), ("i", 11), ("i", 11), ("s", 1), ("i", 13)]);
+        let mut shelf = Shelf::new(SPACES, &offers, &gamedata());
+        assert_eq!((shelf.cells(), shelf.open_surface()), ([1, 2].as_slice(), Some(0)));
+        shelf.remember_surface(2);
+        assert_eq!(shelf.surface_picks(), Some([2, 0, 4]));
+        assert_eq!((shelf.show_surface(1), shelf.cells()), (Some(0), [0].as_slice()));
+        assert_eq!(shelf.show_surface(0), Some(2));
+        assert_eq!(Shelf::new(SPACES, &offers[..2], &gamedata()).surface_picks(), None);
     }
 }

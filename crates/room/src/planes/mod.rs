@@ -121,6 +121,10 @@ impl RoomPlanes {
         if self.fixed_wall_height != -1 { self.fixed_wall_height as f64 } else { self.floor_height }
     }
 
+    pub fn set_wall_height(&mut self, height: f64) {
+        self.wall_height_value = height.max(0.0);
+    }
+
     pub fn wall_height(&self) -> f64 {
         if self.fixed_wall_height != -1 { self.fixed_wall_height as f64 + 3.6 } else { self.wall_height_value }
     }

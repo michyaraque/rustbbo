@@ -13,6 +13,7 @@ use crate::scene::painter::Painter;
 use proto::messages::StuffValues;
 
 const MODEL: &str = "xxxxxxxxx\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rx0000000x\rxxxxxxxxx";
+const FREE_WALLS: i32 = -1;
 const FLOOR: &str = "110";
 const WALL: &str = "99999";
 const SCALE: u16 = 64;
@@ -46,10 +47,16 @@ pub struct RoomPreview {
 
 impl Default for RoomPreview {
     fn default() -> Self {
+        Self::with_floor(FloorMap::parse(MODEL, false, FREE_WALLS))
+    }
+}
+
+impl RoomPreview {
+    pub fn with_floor(floor: FloorMap) -> Self {
         let mut view = RoomView::new(0, String::new());
         view.floor_type = FLOOR.into();
         view.wall_type = WALL.into();
-        view.set_floor(FloorMap::parse(MODEL, false, -1));
+        view.set_floor(floor);
         Self {
             view,
             painter: Painter::default(),
