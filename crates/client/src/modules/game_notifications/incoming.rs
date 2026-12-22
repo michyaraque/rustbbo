@@ -11,7 +11,7 @@ use crate::session::badges::badge_name;
 use crate::modules::game_inventory::badges_view::badge_url;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
 
-pub const PACKETS: [&str; 24] = [
+pub const PACKETS: [&str; 25] = [
     "MOTDNotification",
     "Broadcast",
     "NotificationDialog",
@@ -36,6 +36,7 @@ pub const PACKETS: [&str; 24] = [
     "OpenConnection",
     "WiredTransactionSuccess",
     "WiredTransactionFail",
+    "WiredTradeTransactionNotification",
 ];
 
 pub const ROOM_ENTRY: [&str; 2] = ["RoomEntryInfo", "OpenConnection"];
@@ -212,6 +213,13 @@ impl Incoming<'_> {
                     Notification::new(text, NotificationStyle::Info).icon(NotificationIcon::Asset("chests_icon_rejected".into())),
                 )
             }),
+            "WiredTradeTransactionNotification" => r.int().ok().map(|id| {
+                let error = self.text(&format!("wired_transactions.notification.trade_error.{id}"));
+                let text = self.with("wired_transactions.notification.trade_error", &[("error", &error)]);
+                Outcome::Notify(
+                    Notification::new(text, NotificationStyle::Info).icon(NotificationIcon::Asset("chests_icon_trading_error".into())),
+                )
+            }),
             _ => None,
         };
         outcome.into_iter().collect()
@@ -297,7 +305,7 @@ mod tests {
             resources: Default::default(),
             pets: Default::default(),
         };
-        g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled");
+        g.texts.extend("notifications.text.petbought=A gift pet\nnotifications.text.petreceived=A pet\nnotification.new.badge=You got %badge_name%!\nbadge_name_TST1=Tester\nnotifications.text.respect.2=Now %count%\nopening.hours.closed=Open at %h%:%m%\nwired_transactions.notification.success.1=Done\nwired_transactions.notification.success.2=Reward\nwired_transactions.notification.success.2.click_to_popup=Click\nwired_transactions.notification.fail=Failed: %reason%\nwired_transactions.notification.fail.3=Cancelled\nwired_transactions.notification.trade_error=Trade error: %error%\nwired_transactions.notification.trade_error.2=Full chest");
         g.variables.extend("notification.items.enabled=true\nnotification.demo.toast={\"display\":\"BUBBLE\"}");
         g
     }
@@ -378,6 +386,15 @@ mod tests {
             Outcome::Notify(n)
                 if n.text == "Failed: Cancelled"
                     && matches!(&n.icon, NotificationIcon::Asset(icon) if icon == "chests_icon_rejected")
+        ));
+        let trade = handle("WiredTradeTransactionNotification", |w| {
+            w.int(2);
+        });
+        assert!(matches!(
+            &trade[0],
+            Outcome::Notify(n)
+                if n.text == "Trade error: Full chest"
+                    && matches!(&n.icon, NotificationIcon::Asset(icon) if icon == "chests_icon_trading_error")
         ));
     }
 
