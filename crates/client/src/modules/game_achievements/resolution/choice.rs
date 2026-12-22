@@ -5,7 +5,7 @@ use ui::layout::Node;
 use super::sheet::{Sheet, Tone};
 use crate::host::State;
 use crate::modules::game_achievements::view::badge_image;
-use crate::session::badges::{badge_description, badge_name};
+use crate::session::badges::{PointLimits, badge_description, badge_name};
 use crate::windows::panel::{has, is_close};
 
 const VIEW: &str = "achievements_resolutions";
@@ -83,7 +83,7 @@ impl Choice {
             grid.children = self.offer.achievements.iter().enumerate().map(|(i, a)| item(&self.template, i, a)).collect();
         }
         if let Some(boot) = state.boot.as_ref() {
-            self.select(&boot.gamedata.texts, 0);
+            self.select(&boot.gamedata.texts, &state.badge_limits, 0);
         }
     }
 
@@ -101,14 +101,14 @@ impl Choice {
         }
     }
 
-    pub fn select(&mut self, texts: &Variables, index: usize) {
+    pub fn select(&mut self, texts: &Variables, limits: &PointLimits, index: usize) {
         let Some(achievement) = self.offer.achievements.get(index).cloned() else { return };
         self.mark(self.selected, false);
         self.selected = index;
         self.mark(index, true);
         let sheet = &mut self.sheet;
         sheet.caption("achievement.name", badge_name(|key| texts.get(key), &achievement.badge_id));
-        sheet.caption("achievement.description", badge_description(|key| texts.get(key), &achievement.badge_id));
+        sheet.caption("achievement.description", badge_description(|key| texts.get(key), limits, &achievement.badge_id));
         sheet.caption("achievement.level", achievement.level.to_string());
         sheet.badge(&achievement.badge_id, tone(&achievement));
         let selectable = achievement.is_selectable();

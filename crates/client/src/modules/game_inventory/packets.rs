@@ -1,6 +1,6 @@
 use proto::messages::{
     Badge, BotAdded, PetAdded, PetInventoryFragment, PetRequestResult, PostItPlaced, RequestSpamWallPostIt, parse_achievement_level_up,
-    parse_badges, parse_bot_inventory, parse_furni_list, parse_furni_list_removed, parse_guest_room_result, parse_inventory_items,
+    parse_badge_point_limits, parse_badges, parse_bot_inventory, parse_furni_list, parse_furni_list_removed, parse_guest_room_result, parse_inventory_items,
     parse_user_badges,
 };
 use proto::wire::Reader;
@@ -77,6 +77,12 @@ impl Inventory {
                     .and_then(|i| ctx.state.boot.as_ref()?.gamedata.furnidata.wall(i.type_id).map(|k| k.classname.to_string()));
                 let object_type = wall_type.filter(|t| t.contains(POST_IT_TYPE_PREFIX)).unwrap_or_else(|| POST_IT_TYPE.to_string());
                 ctx.emit(Event::SpamWallPostItRequested { item_id: request.item_id, location: request.location, object_type });
+            }
+            "BadgePointLimits" => {
+                if let Ok(limits) = parse_badge_point_limits(r) {
+                    ctx.state.badge_limits.learn(limits);
+                    self.refresh_badges(ctx);
+                }
             }
             "Badges" => {
                 if let Ok(fragment) = parse_badges(r) {

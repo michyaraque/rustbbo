@@ -104,7 +104,7 @@ impl Inventory {
             view.populate(Menu::BadgeRarity, labels, badges.filter.chosen());
             view.enable_menu(Menu::BadgeRarity, badges.filter.is_choosable());
         }
-        if badges.refilter(uncommon, |code| [badge_name(texts, code), badge_description(texts, code)]) {
+        if badges.refilter(uncommon, |code| [badge_name(texts, code), badge_description(texts, &ctx.state.badge_limits, code)]) {
             view.scroll_to_top(Category::Badges, GRID);
         }
         view.set_pages(Category::Badges, badges.filter.pages, hovered);
@@ -119,7 +119,7 @@ impl Inventory {
             BadgeDetails {
                 code: code.clone(),
                 name: badge_name(texts, code),
-                description: badge_description(texts, code),
+                description: badge_description(texts, &ctx.state.badge_limits, code),
                 rarity: texts(RARITY_BADGE).unwrap_or_default().fill_param("rarity", &label),
                 rarity_color: rarity_tag_color(*rarity, uncommon),
                 owners: shows_owner_count(*owner_count)

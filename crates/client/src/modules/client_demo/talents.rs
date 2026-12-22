@@ -70,7 +70,7 @@ pub fn handle(out: &mut impl Sink, name: &str, r: &mut Reader) -> Sent {
             })
         }
         "GetBadgePointLimits" => out.send("BadgePointLimits", |w| {
-            w.int(2).str("RoomEntry").int(1).int(1).int(5).str("RespectGiven").int(1).int(1).int(2);
+            w.int(3).str("RoomEntry").int(1).int(1).int(5).str("RespectGiven").int(1).int(1).int(2).str("Login").int(1).int(5).int(50);
         }),
         "GetEmailStatus" => out.send("EmailStatusResult", |w| {
             w.str("demo@mail.example").bool(false).bool(true);

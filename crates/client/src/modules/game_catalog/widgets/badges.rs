@@ -92,7 +92,7 @@ impl BadgeSelector {
         let codes = owned.codes.iter().filter(|code| !excluded.split(',').any(|other| other == code.as_str()));
         self.entries = codes
             .map(|code| Entry {
-                text: format!("{code} {} {}", badge_name(texts, code), badge_description(texts, code)).to_lowercase(),
+                text: format!("{code} {} {}", badge_name(texts, code), badge_description(texts, &ctx.state.badge_limits, code)).to_lowercase(),
                 code: code.clone(),
             })
             .collect();

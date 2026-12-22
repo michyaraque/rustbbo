@@ -4,6 +4,7 @@ use proto::messages::BadgeInfo;
 use super::card::{Card, Engraving, Metal};
 use crate::content::localization::fill;
 use crate::session::badges::{
+    PointLimits,
     OWNER_COUNT, RARITY_BADGE, badge_description, badge_name, display_color, format_owner_count, is_standalone_tier, rarity_label_key,
     shows_owner_count,
 };
@@ -34,11 +35,11 @@ impl Source {
     }
 }
 
-pub fn engraving(texts: &Variables, source: Source, values: &[String]) -> Option<(String, Engraving)> {
+pub fn engraving(texts: &Variables, limits: &PointLimits, source: Source, values: &[String]) -> Option<(String, Engraving)> {
     let value = |index: usize| values.get(index).cloned().unwrap_or_default();
     let code = values.get(1)?.clone();
     let name = badge_name(|key| texts.get(key), &code);
-    let description = format!("\r\n{}", badge_description(|key| texts.get(key), &code));
+    let description = format!("\r\n{}", badge_description(|key| texts.get(key), limits, &code));
     let text = texts.get(source.text_key()).unwrap_or_else(|| "%badgename%".into());
     let message = fill(&fill(&text, "badgename", &name), "badgedesc", &description);
     Some((code, Engraving { name: value(2), date: value(3), message }))
@@ -112,15 +113,15 @@ mod tests {
 
     #[test]
     fn badge_displays_are_engraved_with_the_badge_and_its_owner() {
-        let (code, engraving) = engraving(&texts(), Source::BadgeDisplay, &values()).unwrap();
+        let (code, engraving) = engraving(&texts(), &PointLimits::default(), Source::BadgeDisplay, &values()).unwrap();
         assert_eq!((code.as_str(), engraving.name.as_str(), engraving.date.as_str()), ("ABC", "Alma", "1-2-2026"));
         assert_eq!(engraving.message, "Explorer\r\nFound it");
-        assert_eq!(super::engraving(&texts(), Source::Resolution, &[]), None);
+        assert_eq!(super::engraving(&texts(), &PointLimits::default(), Source::Resolution, &[]), None);
     }
 
     #[test]
     fn rarer_badges_tint_the_silver_card_and_unique_ones_are_gold() {
-        let (_, engraving) = engraving(&texts(), Source::BadgeDisplay, &values()).unwrap();
+        let (_, engraving) = engraving(&texts(), &PointLimits::default(), Source::BadgeDisplay, &values()).unwrap();
         let info = |rarity, owner_count| BadgeInfo { id: 1, code: "ABC".into(), owner_count, rarity };
         let rare = display_card(&texts(), engraving.clone(), &info(RARE, 12), false);
         assert_eq!(rare.engraving.message, "Explorer\r\nFound it\n\n\nRare badge - Owned by 12 users");

@@ -139,7 +139,7 @@ pub fn stretch(root: &mut Node, width: i32) {
 
 #[cfg(test)]
 mod tests {
-    use ahash::AHashMap;
+    use crate::session::badges::PointLimits;
     use assets::gamedata::Variables;
     use proto::messages::TalentRewards;
     use ui::skin::Rect;
@@ -175,7 +175,7 @@ mod tests {
     #[test]
     fn levels_follow_the_beginning_of_their_track() {
         let texts = Variables::parse("talent.track.helper.level.4.title=Fourth\nbadge_name_ACH_Test=Tester\n");
-        let limits = AHashMap::new();
+        let limits = PointLimits::default();
         let mut root = window();
         write(&mut root, &track(4), false, &Texts { texts: &texts, limits: &limits });
         let shown = |name: &str| root.find(name).is_some_and(|pane| pane.visible);
@@ -191,7 +191,7 @@ mod tests {
     fn nothing_of_the_templates_is_left_on_screen() {
         let texts = Variables::parse("");
         let mut root = window();
-        write(&mut root, &track(1), false, &Texts { texts: &texts, limits: &AHashMap::new() });
+        write(&mut root, &track(1), false, &Texts { texts: &texts, limits: &PointLimits::default() });
         assert!(root.find(LEVEL_PANE).is_none());
         let pane = root.find(&pane_name(0)).unwrap();
         assert!(pane.find("task_achieved").is_none() && pane.find("task_locked").is_none());

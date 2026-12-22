@@ -74,6 +74,7 @@ impl Engine {
             screen: Screen::default(),
             boot: None,
             views: Default::default(),
+            badge_limits: Default::default(),
             item_overlays: None,
             local_server: None,
             room: None,

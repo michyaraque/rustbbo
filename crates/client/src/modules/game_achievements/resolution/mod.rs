@@ -107,7 +107,7 @@ impl Resolutions {
             }
             Click::Achievement(index) => {
                 if let Some(boot) = ctx.state.boot.as_ref() {
-                    choice.select(&boot.gamedata.texts, index);
+                    choice.select(&boot.gamedata.texts, &ctx.state.badge_limits, index);
                 }
             }
         }

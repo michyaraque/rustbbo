@@ -62,6 +62,7 @@ pub struct State {
     pub purchase_ghost: Option<crate::scene::placement::PurchaseGhost>,
     pub menus_minimized: bool,
     pub social: crate::session::social::Social,
+    pub badge_limits: crate::session::badges::PointLimits,
     pub hud: HudLayout,
     pub focus: Option<Focus>,
     pub loading: Loading,

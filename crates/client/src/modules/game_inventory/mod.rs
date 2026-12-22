@@ -144,6 +144,7 @@ impl ModuleDef<Client> for Inventory {
             "PostItPlaced",
             "RequestSpamWallPostIt",
             "Badges",
+            "BadgePointLimits",
             "UserBadges",
             "BadgeReceived",
             "AchievementNotification",

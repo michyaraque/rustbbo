@@ -9,7 +9,7 @@ use super::controller::Controller;
 use crate::session::activity_points::icon_style;
 use super::progress::{ProgressBar, attach};
 use crate::content::AchievementLayouts;
-use crate::session::badges::{badge_description, badge_name, split_level};
+use crate::session::badges::{PointLimits, badge_description, badge_name, split_level};
 use crate::modules::game_inventory::badges_view::badge_url;
 
 pub const ACHIEVEMENT_COLUMNS: usize = 6;
@@ -73,6 +73,7 @@ pub fn hovered_category(path: &[String]) -> Option<usize> {
 pub struct Texts<'a> {
     pub texts: &'a Variables,
     pub vars: &'a Variables,
+    pub limits: &'a PointLimits,
     pub score: Option<i32>,
 }
 
@@ -342,7 +343,7 @@ impl AchievementsView {
         let Some(details) = self.window.node_mut("achievement_cont") else { return };
         details.visible = true;
         caption(details, "achievement_name_txt", badge_name(lookup, &badge));
-        caption(details, "achievement_desc_txt", badge_description(lookup, &badge));
+        caption(details, "achievement_desc_txt", badge_description(lookup, texts.limits, &badge));
         caption(details, "level_txt", level);
         for name in REWARD_ROW {
             show(details, name, reward);

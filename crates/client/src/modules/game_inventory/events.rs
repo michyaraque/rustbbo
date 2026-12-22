@@ -1,3 +1,5 @@
+use proto::messages::GetBadgePointLimits;
+
 use super::view::{Click, InventoryView, classify};
 use super::{Inventory, NAME};
 use crate::host::{ConfirmAction, Ctx, Event, ToolbarIcon};
@@ -9,6 +11,7 @@ impl Inventory {
     pub(super) fn event_received(&mut self, ctx: &mut Ctx, event: &Event) {
         self.trading.scam.event(ctx, event);
         match event {
+            Event::Authenticated { .. } => ctx.post(&GetBadgePointLimits),
             Event::ClientLink(link) => self.link(ctx, link),
             Event::Recycler(event) => self.recycler_event(ctx, event),
             Event::BadgeGranted(badge) => {

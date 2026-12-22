@@ -4,12 +4,11 @@ mod task;
 mod texts;
 mod views;
 
-use ahash::AHashMap;
 use avatar::compose::{Composer, Portrait, Scale};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    ChangeEmail, EmailStatus, GetBadgePointLimits, GetEmailStatus, GetGroupDetails, GroupDetails, GuideAdvertisementRead, GuideTicket,
-    TALENT_CITIZENSHIP, TalentState, TalentTrack, parse_badge_point_limits,
+    ChangeEmail, EmailStatus, GetEmailStatus, GetGroupDetails, GroupDetails, GuideAdvertisementRead, GuideTicket,
+    TALENT_CITIZENSHIP, TalentState, TalentTrack,
 };
 use proto::wire::Reader;
 use render::Quad;
@@ -154,7 +153,6 @@ impl Open {
 pub struct Track {
     open: Option<Open>,
     dialog: Option<TaskDialog>,
-    limits: AHashMap<String, i32>,
     guide_group: Option<i32>,
     composer: Composer,
 }
@@ -165,7 +163,7 @@ impl ModuleDef<Client> for Track {
         .describe("Talent track window with its tasks")
         .deps(&["game_talent"])
         .autoload(41)
-        .packets(&["TalentTrack", "GroupDetails", "EmailStatusResult", "ChangeEmailResult", "BadgePointLimits"])
+        .packets(&["TalentTrack", "GroupDetails", "EmailStatusResult", "ChangeEmailResult"])
         .layer(212);
 }
 
@@ -196,7 +194,7 @@ impl Track {
         }
         let root = &mut panel.window.root;
         badge::build(root);
-        panes::write(root, &talent, citizenship, &Texts { texts: &boot.gamedata.texts, limits: &self.limits });
+        panes::write(root, &talent, citizenship, &Texts { texts: &boot.gamedata.texts, limits: &ctx.state.badge_limits });
         let progress = Progress { total: talent.progress(), per_level: talent.progress_per_level(), levels: talent.levels.len() };
         meter::prepare(root, progress);
         let portrait = |head_only: bool| Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only };
@@ -222,7 +220,7 @@ impl Track {
             return;
         }
         let Some(panel) = Panel::open(ctx, task::VIEW, Layer::Modal) else { return };
-        let texts = Texts { texts: &boot.gamedata.texts, limits: &self.limits };
+        let texts = Texts { texts: &boot.gamedata.texts, limits: &ctx.state.badge_limits };
         let dialog = TaskDialog::task(panel, task, &texts, flag(ctx.state, EMAIL_CHANGE));
         if dialog.asks_for_email() {
             ctx.post(&GetEmailStatus);
@@ -352,11 +350,6 @@ impl Module<Client> for Track {
                     dialog.show_email_result(Some(result), error);
                 }
             }
-            "BadgePointLimits" => {
-                if let Ok(limits) = parse_badge_point_limits(r) {
-                    self.limits.extend(limits.into_iter().map(|limit| (limit.code, limit.limit)));
-                }
-            }
             _ => {
                 if self.guide_group.is_some()
                     && let Ok(group) = GroupDetails::parse(r)
@@ -372,11 +365,6 @@ impl Module<Client> for Track {
     }
 
     fn event(&mut self, ctx: &mut Ctx, event: &Event) {
-        if let Event::Authenticated { .. } = event
-            && talents::enabled(ctx.state)
-        {
-            ctx.post(&GetBadgePointLimits);
-        }
         if self.dialog.is_some() {
             self.event_in_dialog(ctx, event);
         } else {

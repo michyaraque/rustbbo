@@ -1,5 +1,8 @@
-use crate::content::localization::Params;
+use ahash::AHashMap;
+use proto::messages::BadgePointLimit;
 use ui::window::Window;
+
+use crate::content::localization::Params;
 
 const ROMAN: [&str; 10] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 const UNCOMMON: i32 = 1;
@@ -17,6 +20,19 @@ pub const UNCOMMON_ENABLED: &str = "badge_rarity.uncommon";
 const UNCOMMON_GLOW_COLOR: u32 = 11759111;
 pub const RARITY_BADGE: &str = "badge.rarity.badge";
 pub const OWNER_COUNT: &str = "badge.owner_count";
+
+#[derive(Debug, Clone, Default)]
+pub struct PointLimits(AHashMap<String, i32>);
+
+impl PointLimits {
+    pub fn learn(&mut self, limits: Vec<BadgePointLimit>) {
+        self.0.extend(limits.into_iter().map(|limit| (limit.code, limit.limit)));
+    }
+
+    pub fn of(&self, code: &str) -> i32 {
+        self.0.get(code).copied().unwrap_or(0)
+    }
+}
 
 pub fn split_level(code: &str) -> (&str, u32) {
     let digits = code.len() - code.trim_end_matches(|c: char| c.is_ascii_digit()).len();
@@ -44,11 +60,11 @@ pub fn badge_name(texts: impl Fn(&str) -> Option<String>, code: &str) -> String 
     }
 }
 
-pub fn badge_description(texts: impl Fn(&str) -> Option<String>, code: &str) -> String {
+pub fn badge_description(texts: impl Fn(&str) -> Option<String>, limits: &PointLimits, code: &str) -> String {
     let (base, level) = split_level(code);
     texts(&format!("badge_desc_{code}"))
         .or_else(|| texts(&format!("badge_desc_{base}")))
-        .map(|d| fix_localization(&d).fill_param("roman", roman(level)).fill_param("limit", "0"))
+        .map(|d| fix_localization(&d).fill_param("roman", roman(level)).fill_param("limit", &limits.of(code).to_string()))
         .unwrap_or_default()
 }
 
@@ -178,12 +194,17 @@ mod tests {
         let texts = |k: &str| match k {
             "badge_name_ACH_Login" => Some("Login %roman%".to_string()),
             "badge_desc_ADM" => Some("Staff {x}".to_string()),
+            "badge_desc_ACH_Online" => Some("Stay for %limit% minutes".to_string()),
             _ => None,
         };
         assert_eq!(badge_name(texts, "ACH_Login3"), "Login III");
         assert_eq!(badge_name(texts, "XYZ"), "badge_name_XYZ");
-        assert_eq!(badge_description(texts, "ADM"), "Staff $x$");
-        assert_eq!(badge_description(texts, "XYZ"), "");
+        let mut limits = PointLimits::default();
+        limits.learn(vec![BadgePointLimit { code: "ACH_Online9".into(), limit: 720 }]);
+        assert_eq!(badge_description(texts, &limits, "ADM"), "Staff $x$");
+        assert_eq!(badge_description(texts, &limits, "XYZ"), "");
+        assert_eq!(badge_description(texts, &limits, "ACH_Online9"), "Stay for 720 minutes");
+        assert_eq!(badge_description(texts, &limits, "ACH_Online2"), "Stay for 0 minutes");
     }
 
     #[test]

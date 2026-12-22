@@ -393,7 +393,7 @@ impl Profile {
         let rarity = texts.get(rarity_label_key(badge.rarity, uncommon));
         let details = Details {
             name: badge_name(lookup, &badge.code),
-            description: badge_description(lookup, &badge.code),
+            description: badge_description(lookup, &ctx.state.badge_limits, &badge.code),
             rarity: Some(Rarity { label: texts.with(crate::session::badges::RARITY_BADGE, &[("rarity", &rarity)]), color: rarity_tag_color(badge.rarity, uncommon) }),
             owners: shows_owner_count(badge.owner_count)
                 .then(|| texts.with(crate::session::badges::OWNER_COUNT, &[("count", &format_owner_count(badge.owner_count))])),

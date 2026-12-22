@@ -91,7 +91,7 @@ impl Trophies {
 
     fn engraved(state: &State, furni_id: i32, source: Source) -> Option<(String, Engraving)> {
         let boot = state.boot.as_ref()?;
-        badge::engraving(&boot.gamedata.texts, source, state.furni.floor.get(&furni_id)?.object.data.values.strings())
+        badge::engraving(&boot.gamedata.texts, &state.badge_limits, source, state.furni.floor.get(&furni_id)?.object.data.values.strings())
     }
 
     fn request_badge_display(&mut self, ctx: &mut Ctx, furni_id: i32) {

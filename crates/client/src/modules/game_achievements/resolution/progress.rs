@@ -52,7 +52,7 @@ impl ProgressSheet {
         self.sheet.caption(PROGRESS_TEXT, text);
         self.sheet.badge(&message.badge_code, Tone::Color);
         self.sheet.caption("achievement.name", badge_name(|key| texts.get(key), &message.badge_code));
-        self.sheet.caption("achievement.desc", badge_description(|key| texts.get(key), &message.badge_code));
+        self.sheet.caption("achievement.desc", badge_description(|key| texts.get(key), &state.badge_limits, &message.badge_code));
         self.sheet.count_down(COUNTDOWN, message.seconds_left, now);
         self.sheet.window.visible = true;
     }

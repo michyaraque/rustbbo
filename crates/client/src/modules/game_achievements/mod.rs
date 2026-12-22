@@ -169,7 +169,7 @@ impl Module<Client> for Achievements {
             self.dirty = true;
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let texts = Texts { texts: &boot.gamedata.texts, vars: &boot.gamedata.variables, score: self.score };
+        let texts = Texts { texts: &boot.gamedata.texts, vars: &boot.gamedata.variables, limits: &ctx.state.badge_limits, score: self.score };
         if let Some(view) = self.view.as_mut() {
             view.animate(&texts, dt * 1000.0);
         }
@@ -188,7 +188,7 @@ impl Module<Client> for Achievements {
         }
         let Some(view) = self.view.as_mut() else { return };
         if std::mem::take(&mut self.dirty) {
-            let texts = Texts { texts: &boot.gamedata.texts, vars: &boot.gamedata.variables, score: self.score };
+            let texts = Texts { texts: &boot.gamedata.texts, vars: &boot.gamedata.variables, limits: &ctx.state.badge_limits, score: self.score };
             view.refresh(&self.model, &texts);
         }
         crate::windows::autosize(&mut view.window, ui, &mut ctx.state.text);

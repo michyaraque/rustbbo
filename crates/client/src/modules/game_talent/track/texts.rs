@@ -1,12 +1,11 @@
-use ahash::AHashMap;
 use assets::gamedata::Variables;
 
 use crate::content::localization::fill;
-use crate::session::badges::{roman, split_level};
+use crate::session::badges::{PointLimits, roman, split_level};
 
 pub struct Texts<'a> {
     pub texts: &'a Variables,
-    pub limits: &'a AHashMap<String, i32>,
+    pub limits: &'a PointLimits,
 }
 
 impl Texts<'_> {
@@ -23,7 +22,7 @@ impl Texts<'_> {
     }
 
     pub fn instruction(&self, code: &str) -> String {
-        let limit = self.limits.get(code).copied().unwrap_or(0);
+        let limit = self.limits.of(code);
         fill(&self.get(&format!("badge_instruction_{}", split_level(code).0)), "limit", &limit.to_string())
     }
 }
@@ -37,7 +36,8 @@ mod tests {
         let texts = Variables::parse(
             "badge_name_al_ACH_Test=Tester %roman%\nbadge_name_ACH_Other2=Second\nbadge_instruction_ACH_Test=Do it %limit% times\n",
         );
-        let limits = [("ACH_Test3".to_owned(), 25)].into_iter().collect();
+        let mut limits = PointLimits::default();
+        limits.learn(vec![proto::messages::BadgePointLimit { code: "ACH_Test3".into(), limit: 25 }]);
         let texts = Texts { texts: &texts, limits: &limits };
         assert_eq!(texts.achievement_name("ACH_Test3"), "Tester III");
         assert_eq!(texts.achievement_name("ACH_Other2"), "Second");

@@ -418,7 +418,7 @@ impl UserStand {
                 let owner_text = lookup(crate::session::badges::OWNER_COUNT).unwrap_or_default();
                 crate::session::badges::Details {
                     name: crate::session::badges::badge_name(lookup, code),
-                    description: crate::session::badges::badge_description(lookup, code),
+                    description: crate::session::badges::badge_description(lookup, &ctx.state.badge_limits, code),
                     rarity: Some(crate::session::badges::Rarity {
                         label: fill(&lookup(crate::session::badges::RARITY_BADGE).unwrap_or_default(), "rarity", &label),
                         color: crate::session::badges::rarity_tag_color(rarity, uncommon),
