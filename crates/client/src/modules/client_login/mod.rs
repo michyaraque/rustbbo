@@ -9,7 +9,7 @@ use platform::notice::{Failure, failed};
 use platform::socket::Endpoint;
 use proto::session::Credentials;
 
-use crate::host::{Boot, Client, Ctx, Event, NetCommand};
+use crate::host::{Boot, Client, Ctx, Event, NetCommand, Settings};
 
 const CLIENT_URL: &str = "flash.client.url";
 const INIT_STEPS: usize = 4;
@@ -28,6 +28,10 @@ impl ModuleDef<Client> for Login {
         .autoload(10)
         .fixed()
         .later(&["game_navigator", "game_room", "game_chat"]);
+}
+
+fn plays_on_the_hotel(settings: &Settings, ticket: &str) -> bool {
+    !settings.demo && !ticket.is_empty()
 }
 
 impl Login {
@@ -51,7 +55,7 @@ impl Login {
             return;
         };
         let local = ctx.state.local_server.clone();
-        if self.ticket.is_empty() && local.is_none() {
+        if local.is_none() && !plays_on_the_hotel(&ctx.state.settings, &self.ticket) {
             return;
         }
         let identity = crate::modules::client_login::identity::load(ctx.state.settings.cache_dir.as_deref());
@@ -137,5 +141,18 @@ impl Module<Client> for Login {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_demo_never_reaches_the_hotel_even_with_a_ticket() {
+        let demo = Settings { demo: true, ask_ticket: true, ..Settings::default() };
+        assert!(!plays_on_the_hotel(&demo, "00000000-1111-2222-3333-444444444444-1.V4"));
+        assert!(!plays_on_the_hotel(&Settings::default(), ""));
+        assert!(plays_on_the_hotel(&Settings::default(), "00000000-1111-2222-3333-444444444444-1.V4"));
     }
 }
