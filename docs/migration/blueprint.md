@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 576 | 636 | 90.6 |
 | protocol (overall) | 1176 | 1289 | 91.2 |
 | interfaces (window layouts the reference uses, ported as views) | 558 | 646 | 86.4 |
-| roadmap items checked (only what has been planned so far) | 236 | 250 | 94.4 |
+| roadmap items checked (only what has been planned so far) | 238 | 251 | 94.8 |
 | mapping rows (section 2) | 33 done, 19 partial, 0 missing | 52 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -186,8 +186,8 @@ Phase C, interface
 - [x] landing view: bonus rare promo (product data name, progress bar, the credits button opens the web shop, as the purse's credits button does)
 - [x] landing view: `customtimer` element with the countdown clock and `GetSecondsUntil`, credits, promoted room, go to room, competition room and request badge buttons
 - [x] landing view widgets: community goal (levels, vs mode, voting), hall of fame, prizes, catalog promo and small, expiring catalog page, daily quest, next limited rare countdown, promo articles, moderation, talents, way and safety quiz promos, room hopper network (demo `--var demo.hotel.view=true --var landing.view.dynamic.slot.2.widget=<name>`)
-- [ ] safety quiz promo, to be decided by the user (not an approved deviation yet): its button opens the booklet, while in the reference the listener seems to sit on a border that receives no clicks
-- [ ] talent track placeholders kept as in the reference (a "Level title" pane and "TASK NAME" boxes it never removes, 1000 px wide frame): hiding them needs the user's approval
+- [x] the button of the safety quiz promo opens the booklet (approved deviation: in the reference its listener seems to sit on a border that receives no clicks)
+- [ ] talent track: hide the placeholders the reference never removes ("Level title" pane, "TASK NAME" boxes), load the level illustration and keep the frame inside the screen (approved deviation)
 - [x] landing view generic elements: communitygoaltimer, communitygoalscore, image, home room button, submit competition room, concurrent users meter and info, daily quest; rewardbadge throws in the reference and stays hidden
 - [x] opening web pages (`HabboWebTools.openWebPage`) from the link elements
 - [x] landing view: navigator placer (opens the new navigator), other layouts (landing.view.layoutxml; an unknown one falls back to the default, or the loading screen would never close), right pane dimmer, new identity (NoobnessLevel or new.identity); the toolbar extra margin is never enabled by the reference
@@ -207,7 +207,7 @@ Phase D, the rest of the hotel
 - [x] word quiz (game_room::word_quiz: Question, QuestionAnswered, QuestionFinished, votes over the avatars)
 - [x] room queue (game_room::queue: RoomQueueStatus; the change queue button is hidden in the reference layout, so ChangeQueue is never sent)
 - [x] UI help bubbles (game_room::help_bubble, widgets::spotlight: helpBubble/add and helpBubble/remove links, NewUserExperienceScriptProceed)
-- [ ] help bubbles, to be decided by the user (not an approved deviation yet): they point at the named friend bar, me menu, purse, room tools and chat elements, while in the reference BottomBarLeft.geIcon resolves every name that is not a toolbar icon to an unnamed hidden image
+- [x] help bubbles point at the named friend bar, me menu, purse, room tools and chat elements (approved deviation: in the reference BottomBarLeft.geIcon resolves every name that is not a toolbar icon to an unnamed hidden image)
 - [x] instant friend requests over avatars (game_friend::room_request)
 
 Phase E, consolidation
@@ -231,7 +231,8 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] user profiles (extended profile)
 - [x] furniture dialogs, first half: dimmer, background toner, stacking height, mannequin, trophies, mystery trophy, recolor and missing requirements (demo `--var demo.furni_dialogs=true`)
 - [x] furniture dialogs, second half: friendship furni, rentable spaces, effect boxes, room and internal links, teleport relinking, video windows, placeholder and crafting (demo `--var demo.furni_activities=1`)
-- [ ] JPEG thumbnails of YouTube furni and external images: needs a decoder dependency, to be decided by the user
+- [ ] JPEG thumbnails of YouTube furni and external images, with a decoder dependency (approved by the user)
+- [ ] behaviours of the reference copied as they were that give a bad experience: replace them (rule 23 of CLAUDE.md, approved in advance)
 - [x] achievement resolution windows (demo `:resolution`, `:resolved`)
 - [x] seasonal quest calendar, campaign calendar and room competition bar
 - [x] quest details: navigator tag search link
