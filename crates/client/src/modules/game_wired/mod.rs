@@ -3,6 +3,7 @@ mod area;
 pub mod chests;
 pub mod cinematics;
 pub mod contracts;
+mod client_env;
 mod controls;
 mod editor;
 pub mod effects;
@@ -25,6 +26,7 @@ pub mod link;
 mod level_up;
 mod neighborhood;
 mod message_editor;
+mod paint;
 mod palette;
 mod pickers;
 mod requests;
@@ -34,6 +36,7 @@ mod session;
 mod source_sections;
 pub mod sources;
 pub mod style;
+mod surfaces;
 mod trax;
 pub mod dialogs;
 mod value;
@@ -45,109 +48,28 @@ mod views;
 
 use std::collections::HashMap;
 
-use assets::gamedata::Variables;
-use avatar::compose::{Composer, Portrait, Scale};
-use avatar::figure::parse_figure;
+use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{WiredKind, WiredUpdate, parse_object_remove, parse_wired_validation_error};
 use proto::wire::Reader;
-use render::Quad;
-use ui::layout::Node;
 use ui::window::Window;
 
+use self::client_env::ClientEnv;
 use self::editor::Editor;
-use self::form::{Control, ControlId};
-use self::hit::Hit;
-use self::layout::{Env, Layouter};
+use self::form::ControlId;
 use self::frame_menu::{FrameMenu, Permissions};
-use self::style::WiredStyle;
-use crate::content::UiContent;
-use crate::engine::assets::AssetStore;
+use self::surfaces::{Placement, Surface, scroll_by, scroll_offset, set_scroll_offset};
 use crate::engine::pick::Target;
-use crate::engine::text::TextCache;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame};
 use crate::session::notification::{Notification, NotificationStyle};
-use crate::imaging::portrait::Faces;
-use crate::windows::WindowPainter;
 
 const NAME: &str = "game_wired";
-const AVATAR_DEFAULT_FIGURE: &str = "hd-180-1.ch-210-66.lg-270-82.sh-290-81";
-const AVATAR_PORTRAIT: Portrait = Portrait { scale: Scale::Large, dir: 3, head_only: false };
 const FIELD: &str = "field";
 const ERROR_TITLE: &str = "wiredfurni.error.title";
 const ERROR_TITLE_FALLBACK: &str = "Update failed";
 const PRODUCT_DONATED: i32 = 6;
-const SCROLL_HEIGHT_DIVISOR: f32 = 1.8;
 const WHEEL_STEP: i32 = 20;
-
-fn scroll_list(window: &Window) -> Option<&Node> {
-    window.root.find(layout::SCROLL_VIEW).and_then(|v| v.find_tag(layout::ITEMLIST))
-}
-
-fn scroll_by(window: &mut Window, x: i32, y: i32, delta: i32) {
-    if !window.rect_of(layout::SCROLL_VIEW).is_some_and(|r| r.contains(x, y)) {
-        return;
-    }
-    let current = scroll_offset(window);
-    set_scroll_offset(window, current + delta);
-}
-
-pub(super) fn scroll_offset(window: &Window) -> i32 {
-    scroll_list(window).map_or(0, |l| l.scroll)
-}
-
-pub(super) fn set_scroll_offset(window: &mut Window, scroll: i32) {
-    let Some(view) = window.root.find_mut(layout::SCROLL_VIEW) else { return };
-    if let Some(list) = view.find_tag_mut(layout::ITEMLIST) {
-        list.scroll = scroll.clamp(0, (list.extent - list.rect.h).max(0));
-    }
-    layout::arrange_subtree(view);
-}
 const BADGE_DONATED: i32 = 7;
-
-struct ClientEnv<'a> {
-    ui: &'a UiContent,
-    text: &'a mut TextCache,
-    assets: &'a mut AssetStore,
-    texts: &'a Variables,
-    views: &'a mut crate::views::Views,
-    pending: bool,
-}
-
-impl Env for ClientEnv<'_> {
-    fn fit(&mut self, node: &mut Node) {
-        let mut window = Window::new(std::mem::take(node));
-        crate::windows::autosize(&mut window, self.ui, self.text);
-        *node = window.root;
-    }
-
-    fn has_asset(&self, name: &str) -> bool {
-        self.ui.url(name).is_some()
-    }
-
-    fn image_size(&mut self, name: &str) -> Option<(i32, i32)> {
-        let ui = self.ui;
-        match self.assets.image(name, || ui.url(name)) {
-            Some(tex) => Some((tex.w as i32, tex.h as i32)),
-            None => {
-                self.pending |= !self.assets.is_failed(name);
-                None
-            }
-        }
-    }
-
-    fn text(&self, key: &str) -> Option<String> {
-        self.texts.get(key)
-    }
-
-    fn font_size(&self, node: &Node) -> i32 {
-        ui::spec::text_spec(node, &self.ui.theme.text).size as i32
-    }
-
-    fn view(&mut self, name: &str) -> Option<Node> {
-        self.views.root(name, self.ui, self.texts, self.text, &[])
-    }
-}
 
 struct ModeMenu {
     control: ControlId,
@@ -158,24 +80,6 @@ struct ConfirmDialog {
     window: Window,
     placed: bool,
     undo: Option<(ControlId, i32)>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Placement {
-    origin: (i32, i32),
-    scroll: i32,
-}
-
-impl Placement {
-    fn of(window: &Window) -> Self {
-        Self { origin: window.origin, scroll: scroll_offset(window) }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Surface {
-    Main,
-    Detached(usize),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -294,188 +198,6 @@ impl Wired {
             editor.set_save_disabled(false);
             self.dirty = true;
         }
-    }
-
-    fn paint(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
-        let Some(editor) = self.editor.as_ref() else { return };
-        let Some(boot) = ctx.state.boot.clone() else { return };
-        let permissions = self.permissions(ctx);
-        let ui = &boot.content.ui;
-        let state = &mut *ctx.state;
-        let screen = state.screen.size();
-        let screen_resolution = state.screen.resolution();
-        let rebuild = self.dirty || self.window.is_none();
-        let avatars: Vec<(ControlId, String)> = editor
-            .form
-            .controls
-            .iter()
-            .enumerate()
-            .filter_map(|(i, control)| match control {
-                Control::Avatar(avatar) => Some((ControlId(i), avatar.figure.clone())),
-                _ => None,
-            })
-            .collect();
-        let mut env = ClientEnv {
-            ui,
-            text: &mut state.text,
-            assets: &mut state.assets,
-            texts: &boot.gamedata.texts,
-            views: &mut state.views,
-            pending: false,
-        };
-        let mut extras = None;
-        if rebuild {
-            let kind = editor.form.style;
-            let style = WiredStyle::new(kind, kind.template(&ui.wired_styles))
-                .with_value_icons(&ui.wired_value_icons.root)
-                .with_scroll_list(&ui.wired_scroll_list.root)
-                .with_hierarchy(&ui.hierarchical_dropdown.root);
-            let mut layouter = Layouter::new(style, &mut env, &editor.form, self.focused);
-            let scroll = editor.scrolling().then(|| layout::Scroll::up_to((screen_resolution.1 as f32 / SCROLL_HEIGHT_DIVISOR) as i32));
-            let root = layouter.frame(&editor.form.blocks, editor.width_modifier(), scroll);
-            let origin = match (self.window.as_ref(), self.saved_position) {
-                (Some(w), _) => w.origin,
-                (None, Some(saved)) => saved,
-                (None, None) => ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2),
-            };
-            let scrolled = self.window.as_ref().map_or(0, scroll_offset);
-            let mut window = Window::new(root);
-            window.origin = origin;
-            if scrolled > 0 {
-                set_scroll_offset(&mut window, scrolled);
-            }
-            self.window = Some(window);
-            let count = editor.form.detached.len();
-            self.detached.resize_with(count, || None);
-            self.placements.resize(count, None);
-            for (i, d) in editor.form.detached.iter().enumerate() {
-                if !d.visible {
-                    if let Some(w) = self.detached[i].take() {
-                        self.placements[i] = Some(Placement::of(&w));
-                    }
-                    continue;
-                }
-                let root = layouter.detached(d);
-                let centre = Placement { origin: ((screen.0 - root.rect.w) / 2, (screen.1 - root.rect.h) / 2), scroll: 0 };
-                let placement = self.detached[i].as_ref().map(Placement::of).or(self.placements[i].filter(|_| !d.recentered)).unwrap_or(centre);
-                let mut window = Window::new(root);
-                window.origin = placement.origin;
-                if placement.scroll > 0 {
-                    set_scroll_offset(&mut window, placement.scroll);
-                }
-                self.detached[i] = Some(window);
-            }
-            extras = Some((std::mem::take(&mut layouter.glows), std::mem::take(&mut layouter.headers)));
-        }
-        if self.menu_open && (rebuild || self.menu_window.is_none()) {
-            let anchor = self.window.as_ref().and_then(|w| w.rect_of(&Hit::Menu.name()));
-            let mut window = Window::new(self.menu.build(&WiredStyle::new(editor.form.style, editor.form.style.template(&ui.wired_styles)), &mut env, permissions));
-            if let Some(a) = anchor {
-                window.origin = (a.x, a.y + a.h);
-            }
-            self.menu_window = Some(window);
-        }
-        let pending = env.pending;
-        self.dirty = pending;
-        if let Some((glows, headers)) = extras {
-            self.glows = glows;
-            let texts = |k: &str| boot.gamedata.texts.get(k).unwrap_or_default();
-            if let Some(editor) = self.editor.as_mut() {
-                for (i, control) in editor.form.controls.iter_mut().enumerate() {
-                    if let form::Control::Value(v) = control {
-                        v.picker.set_header(headers.iter().find(|(id, _)| id.0 == i).map(|(_, n)| n.clone()));
-                        if v.picker.is_expanded() {
-                            v.picker.rebuild_popup(&texts);
-                        }
-                    }
-                }
-            }
-        }
-        let mut bitmaps = glow::bitmaps(&self.glows, ui, &mut state.assets, &mut state.compositions);
-        bitmaps.extend(self.message_preview.bitmap(&boot, state));
-        if !avatars.is_empty() {
-            let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-            for (id, figure) in avatars {
-                let empty = figure.is_empty();
-                let parsed = parse_figure(if empty { AVATAR_DEFAULT_FIGURE } else { &figure });
-                let mut quads = Vec::new();
-                if let Some(tex) =
-                    faces.avatar_image(&mut self.composer, &mut state.compositions, &parsed, AVATAR_PORTRAIT, false, None)
-                {
-                    let quad = Quad::sprite(tex, 0.0, 0.0, false);
-                    quads.push(if empty { quad.greyscale() } else { quad });
-                }
-                bitmaps.push((id.avatar_slot(), quads));
-            }
-        }
-        let mut floor_bitmap = std::mem::take(&mut self.floor_bitmap);
-        if let Some(editor) = self.editor.as_ref() {
-            self.pack_icons.bitmaps(&editor.form, &self.detached, ui, &boot.gamedata, &mut state.assets, &mut bitmaps);
-            let previews = editor.form.controls.iter().enumerate().filter(|(_, c)| matches!(c, Control::FxPreview(_)));
-            bitmaps.extend(previews.map(|(i, _)| (fx_preview::slot(ControlId(i)), self.fx_player.quads())));
-            floor_bitmap.refresh(&editor.form, ui, &mut state.assets, state.screen.white);
-        }
-        let named: Vec<(&str, &[Quad])> =
-            bitmaps.iter().map(|(n, q)| (n.as_str(), q.as_slice())).chain(floor_bitmap.named()).collect();
-        let mut painter = WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).with_bitmaps(&named);
-        let detached = self.detached.iter_mut().flatten();
-        for window in [self.window.as_mut()]
-            .into_iter()
-            .flatten()
-            .chain(detached)
-            .chain(
-                [self.menu_window.as_mut(), self.mode_menu.as_mut().map(|m| &mut m.window), self.hierarchy_popup.as_mut().map(|(_, w)| w)]
-                    .into_iter()
-                    .flatten(),
-            )
-        {
-            painter.window(window, &mut state.ui);
-        }
-        if let Some(popup) = self.popup_picker().and_then(|p| p.popup.as_mut()) {
-            painter.window(popup, &mut state.ui);
-        }
-        if let Some(c) = self.confirm.as_mut() {
-            if !c.placed {
-                crate::windows::autosize(&mut c.window, ui, painter.text);
-                c.window.center(screen);
-                c.placed = true;
-            }
-            painter.window(&mut c.window, &mut state.ui);
-        }
-        self.floor_bitmap = floor_bitmap;
-    }
-}
-
-impl Wired {
-    fn surface(&self, surface: Surface) -> Option<&Window> {
-        match surface {
-            Surface::Main => self.window.as_ref(),
-            Surface::Detached(i) => self.detached.get(i)?.as_ref(),
-        }
-    }
-
-    fn surface_mut(&mut self, surface: Surface) -> Option<&mut Window> {
-        match surface {
-            Surface::Main => self.window.as_mut(),
-            Surface::Detached(i) => self.detached.get_mut(i)?.as_mut(),
-        }
-    }
-
-    fn surfaces(&self) -> impl Iterator<Item = Surface> + '_ {
-        let detached = (0..self.detached.len()).rev().filter(|i| self.detached[*i].is_some()).map(Surface::Detached);
-        detached.chain(self.window.is_some().then_some(Surface::Main))
-    }
-
-    fn surface_at(&self, frame: &ui::window::Frame, x: i32, y: i32) -> Option<Surface> {
-        self.surfaces().find(|s| self.surface(*s).is_some_and(|w| w.accepts(frame, x, y)))
-    }
-
-    fn surface_under(&self, x: i32, y: i32) -> Option<Surface> {
-        self.surfaces().find(|s| self.surface(*s).is_some_and(|w| w.contains(x, y)))
-    }
-
-    fn window_with(&self, name: &str) -> Option<&Window> {
-        self.surfaces().filter_map(|s| self.surface(s)).find(|w| w.rect_of(name).is_some())
     }
 
     fn play_fx_preview(&mut self, ctx: &mut Ctx) {

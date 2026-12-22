@@ -6,15 +6,19 @@ macro_rules! menu_env {
 
 mod bubbles;
 mod chests;
+mod delivery;
+mod env;
 mod holder;
 mod inspection;
 mod link;
 mod logs;
 mod monitor;
+mod navigation;
 mod overview;
 mod owners;
 mod paged;
 mod picker;
+mod preferences;
 mod preview;
 mod secondary;
 mod secondary_draw;
@@ -26,126 +30,24 @@ mod views;
 
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
-    MENU_ERROR_OBJECT_NOT_FOUND, MENU_ERROR_RATE_LIMITED, WiredObjectInspection, WiredPreferences, WiredRoomSettings, WiredRoomStats,
+    MENU_ERROR_OBJECT_NOT_FOUND, MENU_ERROR_RATE_LIMITED, WiredObjectInspection, WiredRoomSettings, WiredRoomStats,
     WiredTransactionDetails, WiredTransactionLogList, WiredVariablesDiffs, parse_all_variable_holders, parse_wired_error_logs,
 };
-use proto::wire::{Reader, Writer};
-use ui::layout::Node;
+use proto::wire::Reader;
 
-pub use self::link::MenuLink;
-pub use self::transactions::PAGE_SIZE as TRANSACTION_PAGE_SIZE;
-use self::link::TabId;
-use crate::modules::game_wired::variables::{Answer, Listener, SyncRequest};
+use self::env::notify;
 use self::view::View;
+use super::variables::SyncRequest;
 use crate::engine::pick::Target;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Frame, ToolbarIcon};
-use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
+
+pub use self::env::{Env, disable, set_caption, set_visible};
+pub use self::link::MenuLink;
+pub use self::transactions::PAGE_SIZE as TRANSACTION_PAGE_SIZE;
 
 const NAME: &str = "game_wired_menu";
-const UI_PICKER_ENABLED: &str = "wired.ui_picker_enabled";
 const NOTIFICATION_ICON: &str = "icon_wired_notification_png";
 const ERROR_ICON: &str = "icon_wired_error_png";
-
-pub struct Env<'a, 'b> {
-    ctx: &'a mut Ctx<'b>,
-    pub now: f64,
-    pub epoch_ms: i64,
-    pub zone: jiff::tz::TimeZone,
-    pub read: bool,
-    pub write: bool,
-    pub owner_or_staff: bool,
-    pub preferences: WiredPreferences,
-}
-
-impl<'a, 'b> Env<'a, 'b> {
-    fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone) -> Self {
-        let now = ctx.time() * 1000.0;
-        let epoch_ms = platform::clock::unix_millis();
-        let owner_or_staff = owner_or_staff(ctx);
-        let (read, write) = (ctx.state.wired_read(), ctx.state.wired_write());
-        let preferences = ctx.state.preferences.wired.clone();
-        Self { ctx, now, epoch_ms, zone, read, write, owner_or_staff, preferences }
-    }
-
-    pub fn history(&mut self) -> &mut crate::modules::game_wired::varpick::History {
-        &mut self.ctx.state.wired_variable_history
-    }
-
-    pub fn room_id(&self) -> i32 {
-        self.ctx.state.room.as_ref().map_or(0, |r| r.room_id)
-    }
-
-    pub fn screen(&self) -> (i32, i32) {
-        self.ctx.state.screen.size()
-    }
-
-    pub fn send(&mut self, name: &'static str, body: impl FnOnce(&mut Writer)) {
-        self.ctx.send(name, body);
-    }
-
-    fn text(&self, key: &str) -> Option<String> {
-        self.ctx.state.boot.as_ref().and_then(|b| b.gamedata.texts.get(key))
-    }
-
-    pub fn loc(&self, key: &str) -> String {
-        self.text(key).unwrap_or_default()
-    }
-
-    pub fn loc_or(&self, key: &str, default: &str) -> String {
-        self.text(key).unwrap_or_else(|| default.to_string())
-    }
-
-    pub fn loc_with(&self, key: &str, params: &[(&str, &str)]) -> String {
-        self.loc_with_default(key, "", params)
-    }
-
-    pub fn loc_with_default(&self, key: &str, default: &str, params: &[(&str, &str)]) -> String {
-        params.iter().fold(self.loc_or(key, default), |text, (name, value)| crate::content::localization::fill(&text, name, value))
-    }
-
-    pub fn variable(&self, key: &str) -> Option<String> {
-        self.ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key))
-    }
-
-    pub fn flag(&self, key: &str) -> bool {
-        self.variable(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"))
-    }
-
-    fn emit(&mut self, event: Event) {
-        self.ctx.emit(event);
-    }
-}
-
-fn owner_or_staff(ctx: &Ctx) -> bool {
-    let owner = ctx.state.room.as_ref().is_some_and(|r| r.rights.owner);
-    owner || ctx.state.me.as_ref().is_some_and(|m| m.is_employee())
-}
-
-pub fn set_caption(node: &mut Node, name: &str, text: impl Into<String>) {
-    if let Some(n) = node.find_mut(name) {
-        n.set_caption(&text.into());
-    }
-}
-
-pub fn set_visible(node: &mut Node, name: &str, visible: bool) {
-    if let Some(n) = node.find_mut(name) {
-        n.visible = visible;
-    }
-}
-
-pub fn disable(node: &mut Node, name: &str, disabled: bool) {
-    if let Some(n) = node.find_mut(name) {
-        crate::windows::disable_section(n, disabled);
-    }
-}
-
-fn notify(env: &mut Env, text: String, icon: &str, link: Option<&str>) {
-    let mut n = Notification::new(text, NotificationStyle::Info).icon(NotificationIcon::Asset(icon.into()));
-    if let Some(link) = link {
-        n = n.link(link);
-    }
-    env.emit(Event::Notify(n));
-}
 
 pub struct WiredMenu {
     view: Option<View>,
@@ -194,8 +96,13 @@ impl Default for WiredMenu {
 }
 
 impl ModuleDef<Client> for WiredMenu {
-    const MANIFEST: Manifest =
-        Manifest::new(NAME).views(views::VIEWS).describe("Wired creator tools window").deps(&["game_wired"]).autoload(46).layer(151).packets(&[
+    const MANIFEST: Manifest = Manifest::new(NAME)
+        .views(views::VIEWS)
+        .describe("Wired creator tools window")
+        .deps(&["game_wired"])
+        .autoload(46)
+        .layer(151)
+        .packets(&[
             "WiredPermissions",
             "AccountPreferences",
             "YouAreController",
@@ -219,169 +126,6 @@ impl ModuleDef<Client> for WiredMenu {
 impl WiredMenu {
     fn enabled(env: &Env) -> bool {
         env.flag("wired.menu.enabled")
-    }
-
-    fn show(&mut self, ctx: &mut Ctx) {
-        let mut env = menu_env!(self, ctx);
-        if !Self::enabled(&env) || !env.read {
-            return;
-        }
-        if self.view.is_none() {
-            let Some(boot) = env.ctx.state.boot.clone() else { return };
-            let layouts = &boot.content.ui.wired_menu;
-            self.view = View::new(&layouts.view.root, &boot.content.ui.table.root, &layouts.picker.root, &mut env);
-        }
-        let Some(view) = self.view.as_mut() else { return };
-        view.show(&mut env);
-        let listeners = view.take_variable_requests();
-        drop(env);
-        self.request_variables(ctx, listeners);
-    }
-
-    fn toggle(&mut self, ctx: &mut Ctx) {
-        match self.view.as_ref().is_some_and(View::is_showing) {
-            true => self.hide(ctx),
-            false => self.show(ctx),
-        }
-    }
-
-    fn hide(&mut self, ctx: &mut Ctx) {
-        let mut env = menu_env!(self, ctx);
-        if let Some(v) = self.view.as_mut() {
-            v.hide(&mut env);
-        }
-    }
-
-    fn link(&mut self, ctx: &mut Ctx, link: &MenuLink) {
-        if *link == MenuLink::SwitchPlayTest {
-            let mut p = ctx.state.preferences.wired.clone();
-            p.play_test = !self.play_test;
-            self.apply_preferences(ctx, p);
-            let mut env = menu_env!(self, ctx);
-            if let Some(view) = self.view.as_mut() {
-                view.preferences_updated(&mut env);
-            }
-            return;
-        }
-        {
-            let env = menu_env!(self, ctx);
-            if !Self::enabled(&env) || !env.read {
-                let alert = Alert {
-                    kind: AlertKind::Alert,
-                    title: "${wiredmenu.invalid_room.title}".into(),
-                    summary: "${wiredmenu.invalid_room.desc}".into(),
-                };
-                ctx.emit(Event::Alert(alert));
-                return;
-            }
-        }
-        match link {
-            MenuLink::Toggle => self.toggle(ctx),
-            MenuLink::SwitchPlayTest => {}
-            MenuLink::Open { tab, route } => {
-                self.show(ctx);
-                let Some(tab) = tab else { return };
-                let mut env = menu_env!(self, ctx);
-                let Some(view) = self.view.as_mut() else { return };
-                let wanted = view.select_tab_key(&mut env, tab);
-                if let Some(route) = route.as_ref().filter(|_| wanted.is_some()) {
-                    view.route(&mut env, route);
-                }
-                let listeners = view.take_variable_requests();
-                drop(env);
-                self.request_variables(ctx, listeners);
-            }
-            MenuLink::Logs => {
-                let showing = self.view.as_ref().is_some_and(View::is_showing);
-                if !showing {
-                    self.show(ctx);
-                    let mut env = menu_env!(self, ctx);
-                    if let Some(view) = self.view.as_mut() {
-                        view.select_tab(&mut env, TabId::Monitor);
-                    }
-                }
-                if self.logs.view.as_ref().is_some_and(|v| v.is_showing()) {
-                    return;
-                }
-                self.request_room_logs(ctx);
-            }
-        }
-    }
-
-    fn request_variables(&mut self, ctx: &mut Ctx, requests: Vec<(Listener, bool)>) {
-        let now = ctx.time() * 1000.0;
-        for (listener, refresh) in requests {
-            match ctx.state.wired_variables.get_all(listener, refresh, 0, now) {
-                Answer::Now(list) => {
-                    let list = list.to_vec();
-                    self.deliver(ctx, &[listener], &list);
-                }
-                Answer::Later(Some(request)) => crate::modules::game_wired::variables::send(ctx, request),
-                Answer::Later(None) => {}
-            }
-        }
-    }
-
-    fn deliver(&mut self, ctx: &mut Ctx, listeners: &[Listener], list: &[proto::messages::WiredVariable]) {
-        if listeners.contains(&Listener::Editor) {
-            ctx.emit(Event::WiredVariablesReady);
-        }
-        for l in listeners.iter().filter(|l| matches!(l, Listener::Owners | Listener::Holder | Listener::HolderBubble)) {
-            self.deliver_secondary(ctx, *l, list);
-        }
-        let mut env = menu_env!(self, ctx);
-        let Some(view) = self.view.as_mut() else { return };
-        for l in listeners {
-            view.variables(&mut env, *l, list);
-        }
-        let more = view.take_variable_requests();
-        drop(env);
-        self.request_variables(ctx, more);
-    }
-
-    fn sync_highlights(&mut self, ctx: &mut Ctx) {
-        let (highlights, values) = match self.view.as_ref() {
-            Some(view) => view.highlights(),
-            None => Default::default(),
-        };
-        if ctx.state.holder_highlights != highlights {
-            ctx.state.holder_highlights = highlights;
-        }
-        if let Some(boot) = ctx.state.boot.clone() {
-            self.bubbles.sync(&boot.content.ui.wired_menu.bubble.root, &values);
-        }
-    }
-
-    fn set_ui_style(&mut self, ctx: &mut Ctx, ui_style: &str) {
-        let picker = ctx.state.boot.as_ref().is_some_and(|b| crate::session::activity_points::flag(&b.gamedata.variables, UI_PICKER_ENABLED));
-        self.style.set(ui_style, picker);
-        ctx.state.wired_style = self.style.preferred;
-    }
-
-    fn apply_preferences(&mut self, ctx: &mut Ctx, p: WiredPreferences) {
-        self.set_ui_style(ctx, &p.ui_style);
-        ctx.state.preferences.wired = p.clone();
-        ctx.emit(Event::WiredMenuButtonChanged);
-        ctx.send("WiredSetPreferences", |w| p.write(w));
-        if p.play_test != self.play_test {
-            self.play_test = p.play_test;
-            let mut env = menu_env!(self, ctx);
-            let state = if p.play_test { "enabled" } else { "disabled" };
-            let text = env.loc(&format!("wiredmenu.settings.preferences.notification.playtest.{state}"));
-            notify(&mut env, text, NOTIFICATION_ICON, Some("wiredmenu/open/settings"));
-        }
-    }
-
-    fn permissions(&mut self, ctx: &mut Ctx, can_read: bool) {
-        let mut env = menu_env!(self, ctx);
-        let Some(view) = self.view.as_mut() else { return };
-        match can_read {
-            true => view.permissions_updated(&mut env),
-            false => {
-                view.hide(&mut env);
-                self.view = None;
-            }
-        }
     }
 }
 
