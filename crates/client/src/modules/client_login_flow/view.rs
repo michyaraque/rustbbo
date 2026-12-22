@@ -3,15 +3,15 @@ use render::{Clip, DrawList, Quad, TexRect};
 use super::button::{self, Button};
 use super::card;
 use super::localization::Localization;
-use super::prelude::{GREEN, INPUT_FIELD, LOGO};
+use super::prelude::{GREEN, INPUT_FIELD, LOGO, RED};
 use crate::windows::slices::NineSplit;
 use super::token;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::{Antialias, FontFace, Style, TextCache};
 
 const CARD_WIDTH: f32 = 420.0;
-const PADDING: f32 = 32.0;
-const SCREEN_MARGIN: f32 = 16.0;
+pub const PADDING: f32 = 32.0;
+pub const SCREEN_MARGIN: f32 = 16.0;
 const LOGO_GAP: f32 = 16.0;
 const TITLE_GAP: f32 = 20.0;
 const CAPTION_GAP: f32 = 8.0;
@@ -19,11 +19,12 @@ const INPUT_HEIGHT: f32 = 31.0;
 const INPUT_INSET: f32 = 16.0;
 const INPUT_MARGIN: f32 = 30.0;
 const BUTTON_GAP: f32 = 24.0;
+const BETWEEN_BUTTONS: f32 = 20.0;
 const LINK_GAP: f32 = 14.0;
 const BOTTOM: f32 = 22.0;
 const FOCUS_RING: f32 = 2.0;
 const GUTTER: f32 = 2.0;
-const THICK: Antialias = Antialias::Advanced { sharpness: 0, thickness: 50 };
+pub const THICK: Antialias = Antialias::Advanced { sharpness: 0, thickness: 50 };
 const INPUT_SLICES: NineSplit = NineSplit { widths: [10, 310, 10], heights: [5, 21, 5] };
 const PASSWORD: char = '*';
 
@@ -31,9 +32,10 @@ const TITLE: &str = "connection.login.title";
 const PROMPT: &str = "connection.login.code.prompt";
 const CAPTION: &str = "connection.login.useTicket";
 const PLAY: &str = "connection.login.play";
+const CANCEL: &str = "generic.cancel";
 const CLOSE: &str = "generic.close";
 
-const TITLE_STYLE: Style = Style::new(FontFace::Ubuntu, 32, 0xFFFFFF).with_antialias(THICK);
+pub const TITLE_STYLE: Style = Style::new(FontFace::Ubuntu, 32, 0xFFFFFF).with_antialias(THICK);
 const CAPTION_STYLE: Style = Style::new(FontFace::Ubuntu, 16, 8309486).with_antialias(THICK);
 const FIELD_STYLE: Style = Style::new(FontFace::UbuntuBold, 18, 6710886);
 const LINK_STYLE: Style = Style::new(FontFace::UbuntuBold, 14, 0x8FA9C2);
@@ -44,6 +46,7 @@ const PROMPT_ALPHA: u8 = 204;
 
 pub enum Action {
     Play,
+    Cancel,
     Close,
 }
 
@@ -63,15 +66,15 @@ struct Layout {
 }
 
 pub struct SsoTokenView {
-    localization: Localization,
     text: String,
     play: Button,
+    cancel: Button,
     link_hover: bool,
     link_pressed: bool,
     layout: Layout,
 }
 
-fn snap(x: f32) -> f32 {
+pub fn snap(x: f32) -> f32 {
     (x + 0.5).floor()
 }
 
@@ -80,23 +83,23 @@ fn inner_width() -> f32 {
 }
 
 impl SsoTokenView {
-    pub fn new(localization: Localization) -> Self {
-        let play = Button::new(PADDING, inner_width());
-        Self { localization, text: String::new(), play, link_hover: false, link_pressed: false, layout: Layout::default() }
+    pub fn new() -> Self {
+        let cancel = Button::enabled(PADDING);
+        Self { text: String::new(), play: Button::default(), cancel, link_hover: false, link_pressed: false, layout: Layout::default() }
     }
 
     pub fn text(&self) -> &str {
         &self.text
     }
 
-    pub fn set_text(&mut self, text: String) {
+    pub fn set_text(&mut self, text: String, localization: &mut Localization) {
         if text == self.text {
             return;
         }
         self.text = text;
         match token::validate(&self.text) {
             Some(token) => {
-                self.localization.load(&token.environment);
+                localization.load(&token.environment);
                 self.play.active = true;
             }
             None => self.play.active = false,
@@ -133,21 +136,26 @@ impl SsoTokenView {
     pub fn hover(&mut self, point: (f32, f32)) {
         let p = self.local(point);
         self.play.hover(p, self.layout.play);
+        self.cancel.hover(p, self.layout.play);
         self.link_hover = self.link_contains(point);
     }
 
     pub fn press(&mut self, point: (f32, f32)) {
         let p = self.local(point);
         self.play.press(p, self.layout.play);
+        self.cancel.press(p, self.layout.play);
         self.link_pressed = self.link_contains(point);
     }
 
     pub fn release(&mut self, point: (f32, f32)) -> Option<Action> {
         let p = self.local(point);
         let play = self.play.release(p, self.layout.play);
+        let cancel = self.cancel.release(p, self.layout.play);
         let close = std::mem::take(&mut self.link_pressed) && self.link_contains(point);
         if play {
             Some(Action::Play)
+        } else if cancel {
+            Some(Action::Cancel)
         } else if close {
             Some(Action::Close)
         } else {
@@ -155,9 +163,9 @@ impl SsoTokenView {
         }
     }
 
-    fn arrange(&mut self, text: &mut TextCache, logo: Option<TexRect>, (w, h): (u32, u32)) {
+    fn arrange(&mut self, text: &mut TextCache, localization: &Localization, logo: Option<TexRect>, (w, h): (u32, u32)) {
         let logo_h = logo.map_or(0.0, |t| t.h as f32);
-        let link = self.localization.text(CLOSE);
+        let link = localization.text(CLOSE);
         let mut l = Layout { logo: PADDING, ..Layout::default() };
         l.title = l.logo + logo_h + LOGO_GAP;
         l.caption = l.title + text.line_height(TITLE_STYLE) + TITLE_GAP;
@@ -170,6 +178,9 @@ impl SsoTokenView {
         l.x = snap(((w as f32 - CARD_WIDTH) / 2.0).max(SCREEN_MARGIN));
         l.y = snap(((h as f32 - l.height) / 2.0).max(SCREEN_MARGIN));
         self.layout = l;
+        self.cancel.w = button::natural_width(text, &localization.text(CANCEL)).min((inner_width() - BETWEEN_BUTTONS) / 2.0);
+        self.play.x = PADDING + self.cancel.w + BETWEEN_BUTTONS;
+        self.play.w = inner_width() - self.cancel.w - BETWEEN_BUTTONS;
     }
 
     fn centred(&self, text: &mut TextCache, out: &mut DrawList, style: Style, y: f32, caption: &str) {
@@ -177,29 +188,27 @@ impl SsoTokenView {
         text.draw(out, style, x, y, caption);
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn draw(
         &mut self,
         out: &mut DrawList,
-        text: &mut TextCache,
-        assets: &AssetStore,
-        white: TexRect,
+        (text, assets, white): (&mut TextCache, &AssetStore, TexRect),
         screen: (u32, u32),
+        localization: &Localization,
         focused: bool,
     ) {
         if !text.is_ready(FontFace::Ubuntu) || !text.is_ready(FontFace::UbuntuBold) {
             return;
         }
         let logo = assets.peek_image(LOGO.key);
-        self.arrange(text, logo, screen);
+        self.arrange(text, localization, logo, screen);
         let l = self.layout;
         card::draw(out, white, (l.x, l.y, CARD_WIDTH, l.height));
         if let Some(tex) = logo {
             out.push(Quad::sprite(tex, snap(l.x + (CARD_WIDTH - tex.w as f32) / 2.0), l.y + l.logo, false));
         }
-        self.centred(text, out, TITLE_STYLE, l.y + l.title, &self.localization.text(TITLE));
+        self.centred(text, out, TITLE_STYLE, l.y + l.title, &localization.text(TITLE));
         let left = l.x + PADDING;
-        text.draw(out, CAPTION_STYLE, left, l.y + l.caption, &self.localization.text(CAPTION));
+        text.draw(out, CAPTION_STYLE, left, l.y + l.caption, &localization.text(CAPTION));
         let input_y = l.y + l.input;
         if focused {
             let ring = (left - FOCUS_RING, input_y - FOCUS_RING, inner_width() + FOCUS_RING * 2.0, INPUT_HEIGHT + FOCUS_RING * 2.0);
@@ -208,31 +217,22 @@ impl SsoTokenView {
         if let Some(tex) = assets.peek_image(INPUT_FIELD.key) {
             INPUT_SLICES.draw(out, tex, left, input_y, inner_width(), INPUT_HEIGHT);
         }
-        self.draw_field(out, text, (left + INPUT_INSET, input_y), focused);
-        self.draw_play(out, text, assets);
-        let link = Style { color: if self.link_hover { LINK_HOVER } else { LINK_STYLE.color }, ..LINK_STYLE };
-        text.draw(out, link, l.x + self.link_x(), l.y + l.link, &self.localization.text(CLOSE));
-    }
-
-    fn draw_play(&self, out: &mut DrawList, text: &mut TextCache, assets: &AssetStore) {
-        let (x, top) = (self.layout.x + self.play.x, self.layout.y + self.layout.play);
-        if let Some(tex) = assets.peek_image(self.play.skin(&GREEN)) {
-            button::GRID.draw(out, tex, x, top, self.play.w, button::HEIGHT);
+        self.draw_field(out, text, (left + INPUT_INSET, input_y), &localization.text(PROMPT), focused);
+        for (button, skins, caption) in [(&self.cancel, &RED, CANCEL), (&self.play, &GREEN, PLAY)] {
+            button.draw(out, (text, assets), skins, (l.x, l.y + l.play), &localization.text(caption));
         }
-        let style = Style::new(FontFace::UbuntuBold, button::TEXT_SIZE, self.play.text_colour());
-        let caption = self.localization.text(PLAY);
-        let (tw, th) = (text.width(style, &caption), text.line_height(style));
-        text.draw(out, style, snap(x + (self.play.w - tw) / 2.0), snap(top + (button::HEIGHT - th) / 2.0), &caption);
+        let link = Style { color: if self.link_hover { LINK_HOVER } else { LINK_STYLE.color }, ..LINK_STYLE };
+        text.draw(out, link, l.x + self.link_x(), l.y + l.link, &localization.text(CLOSE));
     }
 
-    fn draw_field(&self, out: &mut DrawList, text: &mut TextCache, (x, frame_y): (f32, f32), focused: bool) {
+    fn draw_field(&self, out: &mut DrawList, text: &mut TextCache, (x, frame_y): (f32, f32), prompt: &str, focused: bool) {
         let th = text.line_height(FIELD_STYLE);
         let field_h = th + 2.0 * GUTTER;
         let y = frame_y + ((INPUT_HEIGHT - field_h) / 2.0).trunc();
         let width = inner_width() - INPUT_MARGIN;
         if self.text.is_empty() {
-            let prompt = Style { alpha: PROMPT_ALPHA, ..FIELD_STYLE };
-            text.draw(out, prompt, x + GUTTER, y + GUTTER, &self.localization.text(PROMPT));
+            let style = Style { alpha: PROMPT_ALPHA, ..FIELD_STYLE };
+            text.draw(out, style, x + GUTTER, y + GUTTER, prompt);
         }
         let shown: String = std::iter::repeat_n(PASSWORD, self.text.chars().count()).collect();
         let clip = Clip::Rect { x, y, w: width, h: field_h };

@@ -1,3 +1,5 @@
+use super::environment::normalized;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Token {
     pub environment: String,
@@ -11,8 +13,7 @@ pub fn validate(text: &str) -> Option<Token> {
     if environment.is_empty() || id.is_empty() || version.is_empty() {
         return None;
     }
-    let environment = environment.replacen("hh", "", 1).replacen("br", "pt", 1).replacen("us", "en", 1);
-    Some(Token { environment, ticket: format!("{id}.{version}") })
+    Some(Token { environment: normalized(environment), ticket: format!("{id}.{version}") })
 }
 
 fn percent_decoded(text: &str) -> String {

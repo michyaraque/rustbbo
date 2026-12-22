@@ -1,4 +1,5 @@
 use crate::widgets::context_menu::anchor as anchor;
+mod blocked;
 mod bot;
 mod friends;
 mod info;
@@ -23,6 +24,7 @@ use proto::messages::{
 use proto::wire::Reader;
 use ui::window::{Context, Window};
 
+use self::blocked::DisplayName;
 use self::anchor::{AVATAR_OFFSET, Anchor};
 use self::info::{AvatarInfo, Peer, ROOM_CONTROLLER, RoomContext};
 use self::peer::{Action, Flags};
@@ -123,7 +125,7 @@ impl AvatarMenu {
             target_level: unit.flat_control,
             is_friend,
             is_ignored: social.is_ignored(id),
-            is_blocked: false,
+            is_blocked: social.is_blocked(id),
             can_be_asked_as_friend: social.can_ask_for_friend(id, is_friend),
             can_be_invited: info::may_invite(own_role, unit.info.room_group_role),
             respect_left: me.map_or(0, |m| m.respect_left),
@@ -313,8 +315,8 @@ impl AvatarMenu {
         let pet_buttons = self.pet_buttons(ctx).filter(|_| matches!(self.kind, Kind::Pet | Kind::OwnPet));
         let Some(window) = self.window.as_mut() else { return };
         let unit = self.unit.and_then(|i| ctx.state.units.get(i));
-        let name = unit.map(|u| u.info.name.clone()).unwrap_or_default();
-        window.caption("name", name);
+        let name = unit.map_or(DisplayName::plain(""), |u| DisplayName::of(ctx.state, &u.info));
+        name.write(window, "name");
         let shown = match self.kind {
             Kind::User => peer::buttons(self.peer_mode, &self.info, flags),
             Kind::Bot => Vec::new(),

@@ -134,7 +134,7 @@ fn show<'a>(node: &'a mut Node, name: &str, visible: bool) -> Option<&'a mut Nod
     visible.then_some(child)
 }
 
-fn prepare_bitmap(node: &mut Node, asset: &str) {
+pub(super) fn prepare_bitmap(node: &mut Node, asset: &str) {
     let target = if matches!(&*node.kind, "bitmap" | "static_bitmap") { Some(node) } else { node.find_tag_mut("bitmap") };
     let Some(bitmap) = target else { return };
     bitmap.vars.insert("asset_uri".into(), format!("{asset}_png").into());

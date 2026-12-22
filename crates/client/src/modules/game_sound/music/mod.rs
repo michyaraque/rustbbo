@@ -16,7 +16,7 @@ use sound::trax::TraxData;
 use super::song_card::SongCard;
 use super::status::{MusicEvent, SongPriority, SongRequest};
 
-pub use playlist::RoomPlaylist;
+pub use playlist::RoomPlaylists;
 use samples::{Processed, TraxSamples};
 use sequencer::Sequencer;
 
@@ -69,7 +69,7 @@ pub struct Music {
     entries: AHashMap<i32, SongEntry>,
     samples_requested: AHashMap<i32, bool>,
     pending_info: Vec<i32>,
-    pub playlist: Option<RoomPlaylist>,
+    pub playlists: RoomPlaylists,
     requests: [Option<StartRequest>; PRIORITY_COUNT],
     request_counts: [i32; PRIORITY_COUNT],
     playing_priority: i32,
@@ -100,7 +100,7 @@ impl Default for Music {
             entries: AHashMap::new(),
             samples_requested: AHashMap::new(),
             pending_info: Vec::new(),
-            playlist: None,
+            playlists: RoomPlaylists::default(),
             requests: [None; PRIORITY_COUNT],
             request_counts: [0; PRIORITY_COUNT],
             playing_priority: -1,
@@ -581,7 +581,7 @@ impl Music {
     }
 
     pub fn dispose(&mut self, audio: &mut Output) {
-        self.dispose_room_playlist(audio);
+        self.dispose_room_playlists(audio);
         let ids: Vec<SeqId> = self.sequencers.keys().copied().collect();
         for id in ids {
             self.dispose_sequencer(id, audio);

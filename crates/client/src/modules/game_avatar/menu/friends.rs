@@ -1,6 +1,7 @@
 use proto::messages::{RoomUnit, UnitKind};
 use ui::animation::Fading;
 
+use super::blocked::DisplayName;
 use super::{name, tag};
 use crate::host::{Frame, State};
 
@@ -12,12 +13,15 @@ pub struct FriendNames {
 impl FriendNames {
     pub fn arrived(&mut self, state: &mut State, units: &[RoomUnit], now_ms: f64) {
         for unit in units {
-            if !state.friends.values().any(|f| f.name == unit.name) || self.tags.iter().any(|(n, _)| *n == unit.name) {
+            if state.social.is_blocked(unit.web_id)
+                || !state.friends.values().any(|f| f.name == unit.name)
+                || self.tags.iter().any(|(n, _)| *n == unit.name)
+            {
                 continue;
             }
             let relationship = tag::relationship(state, UnitKind::User, unit.web_id);
             let shown =
-                name::Shown { index: unit.index, user_id: unit.web_id, name: &unit.name, kind: UnitKind::User, fading: Fading::Fades, relationship };
+                name::Shown { index: unit.index, user_id: unit.web_id, name: DisplayName::plain(&unit.name), kind: UnitKind::User, fading: Fading::Fades, relationship };
             if let Some(shown) = tag::build(state, shown, now_ms) {
                 self.tags.push((unit.name.clone(), shown.friend()));
             }
@@ -56,7 +60,7 @@ mod tests {
     use ui::layout::Node;
 
     fn tag(index: i32, user_id: i32) -> name::NameTag {
-        let shown = name::Shown { index, user_id, name: "", kind: UnitKind::User, fading: Fading::Fades, relationship: 0 };
+        let shown = name::Shown { index, user_id, name: DisplayName::plain(""), kind: UnitKind::User, fading: Fading::Fades, relationship: 0 };
         name::NameTag::new(&Node::default(), shown, 0.0).friend()
     }
 

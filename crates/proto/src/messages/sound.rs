@@ -128,19 +128,24 @@ impl PlayListEntry {
 pub struct PlayList {
     pub sync_count: i32,
     pub entries: Vec<PlayListEntry>,
+    pub furni_id: Option<i32>,
 }
 
 impl PlayList {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
         let sync_count = r.int()?;
         let entries = (0..r.int()?.max(0)).map(|_| PlayListEntry::parse(r)).collect::<WireResult<_>>()?;
-        Ok(Self { sync_count, entries })
+        let furni_id = if r.remaining() >= 4 { Some(r.int()?).filter(|&id| id != -1) } else { None };
+        Ok(Self { sync_count, entries, furni_id })
     }
 
     pub fn write(&self, w: &mut Writer) {
         w.int(self.sync_count).int(self.entries.len() as i32);
         for e in &self.entries {
             e.write(w);
+        }
+        if let Some(id) = self.furni_id {
+            w.int(id);
         }
     }
 }
@@ -303,10 +308,14 @@ mod tests {
 
     #[test]
     fn playlist_and_now_playing_round_trip() {
-        let list = PlayList {
+        let mut list = PlayList {
+            furni_id: None,
             sync_count: 1500,
             entries: vec![PlayListEntry { id: 7, length: 30000, name: "Tide".into(), creator: "maker".into() }],
         };
+        let b = body(|w| list.write(w));
+        assert_eq!(PlayList::parse(&mut Reader::new(&b)).unwrap(), list);
+        list.furni_id = Some(12);
         let b = body(|w| list.write(w));
         assert_eq!(PlayList::parse(&mut Reader::new(&b)).unwrap(), list);
         let now = NowPlaying { current_song_id: 7, current_position: 0, next_song_id: -1, next_position: -1, sync_count: 250 };

@@ -2,6 +2,7 @@ use proto::messages::UnitKind;
 use ui::layout::Node;
 use ui::window::{Context, Window};
 
+use super::blocked::DisplayName;
 use super::anchor::{AVATAR_OFFSET, Anchor};
 use crate::widgets::context_menu::fade::context_fade;
 use ui::animation::{DelayedFade, Fading};
@@ -25,7 +26,7 @@ pub struct NameTag {
 pub struct Shown<'a> {
     pub index: i32,
     pub user_id: i32,
-    pub name: &'a str,
+    pub name: DisplayName<'a>,
     pub kind: UnitKind,
     pub fading: Fading,
     pub relationship: i32,
@@ -34,7 +35,7 @@ pub struct Shown<'a> {
 impl NameTag {
     pub fn new(template: &Node, shown: Shown, now_ms: f64) -> Self {
         let mut window = Window::new(template.clone()).in_context(Context::Widgets);
-        window.caption(NAME, shown.name);
+        shown.name.write(&mut window, NAME);
         window.show("change_name_container", false);
         resize_height(&mut window, HEIGHT);
         super::view::relationship_icon(&mut window, shown.relationship);
@@ -69,7 +70,7 @@ mod tests {
 
     #[test]
     fn fading_names_leave_after_the_delay() {
-        let shown = |fading| Shown { index: 1, user_id: 7, name: "Ana", kind: UnitKind::User, fading, relationship: 0 };
+        let shown = |fading| Shown { index: 1, user_id: 7, name: DisplayName::plain("Ana"), kind: UnitKind::User, fading, relationship: 0 };
         let other = NameTag::new(&Node::default(), shown(Fading::Fades), 1000.0);
         assert_eq!(other.blend(3000.0), 1.0);
         assert_eq!(other.blend(4250.0), 0.5);
@@ -80,7 +81,7 @@ mod tests {
 
     #[test]
     fn friend_names_are_green_and_stay_longer() {
-        let shown = Shown { index: 3, user_id: 9, name: "Leo", kind: UnitKind::User, fading: Fading::Fades, relationship: 0 };
+        let shown = Shown { index: 3, user_id: 9, name: DisplayName::plain("Leo"), kind: UnitKind::User, fading: Fading::Fades, relationship: 0 };
         let tag = NameTag::new(&Node::default(), shown, 0.0).friend();
         assert_eq!(tag.window.root.color, Some(FRIEND_COLOR));
         assert_eq!(tag.blend(7000.0), 1.0);
@@ -89,7 +90,7 @@ mod tests {
 
     #[test]
     fn pets_rest_closer_to_their_head() {
-        let pet = NameTag::new(&Node::default(), Shown { index: 2, user_id: 8, name: "Rex", kind: UnitKind::Pet, fading: Fading::Fades, relationship: 0 }, 0.0);
+        let pet = NameTag::new(&Node::default(), Shown { index: 2, user_id: 8, name: DisplayName::plain("Rex"), kind: UnitKind::Pet, fading: Fading::Fades, relationship: 0 }, 0.0);
         assert_eq!(pet.clearance, PET_OFFSET);
     }
 }

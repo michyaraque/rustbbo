@@ -7,6 +7,7 @@ pub const VIEWS: &[View] = framework::views![
     "friend_requests_footer",
     "friends_footer",
     "main_window",
+    "opened_to_web_popup",
     "pagelink",
     "relationship_chooser",
     "room_invite_confirm",

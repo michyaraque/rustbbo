@@ -88,6 +88,7 @@ impl Module<Client> for Infostand {
                 self.pet.close();
                 self.furni.open(ctx, *t);
             }
+            Event::Selected(Some(Target::Unit(index))) if user::is_blocked(ctx.state, *index) => {}
             Event::Selected(Some(Target::Unit(index))) => {
                 self.furni.close();
                 match pet_request::pet_id(ctx, *index) {

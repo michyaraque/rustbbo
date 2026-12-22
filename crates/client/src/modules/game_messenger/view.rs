@@ -12,6 +12,8 @@ const NOTIFICATION_ICON_WIDTH: i32 = 55;
 const PENDING_TEXT: u32 = 9079434;
 const CONFIRMED_TEXT: u32 = 0;
 const HABBICON_SIZE: i32 = 80;
+const HABBICON_BITMAP: &str = "habbicon_bitmap";
+const PENDING_BLEND: f32 = 0.45;
 const ITEMLIST: &str = "_ITEMLIST";
 pub const SEPARATOR: &str = "separator_canvas";
 
@@ -19,8 +21,37 @@ pub fn head_slot(id: i32) -> String {
     format!("head_{id}")
 }
 
+pub fn group_slot(id: i32) -> String {
+    format!("group_{id}")
+}
+
+fn habbicon_slot(item: usize, message: usize) -> String {
+    format!("habbicon_{item}_{message}")
+}
+
+fn side_of(bubble: &Bubble) -> Side {
+    if bubble.own { Side::Left } else { Side::Right }
+}
+
+fn habbicon_slots(index: usize, item: &Item) -> impl Iterator<Item = HabbiconSlot> {
+    let bubble = if let Item::Bubble(bubble) = item { Some(bubble) } else { None };
+    bubble.into_iter().flat_map(move |bubble| {
+        bubble.messages.iter().enumerate().filter_map(move |(k, (message, _))| match message {
+            MessageContent::Habbicon(id) => Some(HabbiconSlot { name: habbicon_slot(index, k), id: *id, side: side_of(bubble) }),
+            MessageContent::Text(_) => None,
+        })
+    })
+}
+
 pub fn bubble_slot(index: usize) -> String {
     format!("bubble_{index}")
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HabbiconSlot {
+    pub name: String,
+    pub id: i32,
+    pub side: Side,
 }
 
 struct Templates {
@@ -37,6 +68,7 @@ pub struct MessengerView {
     pub window: Window,
     templates: Templates,
     pub overflow: bool,
+    pub habbicons: Vec<HabbiconSlot>,
 }
 
 pub struct Content<'a> {
@@ -108,6 +140,7 @@ impl MessengerView {
             window,
             templates: Templates { avatar, normal, notification, invitation, info, bubble, timestamp },
             overflow: false,
+            habbicons: Vec::new(),
         }
     }
 
@@ -119,6 +152,8 @@ impl MessengerView {
         let width = self.item_width();
         let avatars = self.avatars(content);
         let items: Vec<Node> = content.items.iter().enumerate().map(|(i, item)| self.item(i, item, width, texts)).collect();
+        self.habbicons.clear();
+        self.habbicons.extend(content.items.iter().enumerate().flat_map(|(i, item)| habbicon_slots(i, item)));
         let root = &mut self.window.root;
         if let Some(frame) = root.find_mut("frame") {
             frame.set_caption(&content.title);
@@ -175,6 +210,7 @@ impl MessengerView {
                     image.visible = a.id > 0;
                 }
                 if let Some(badge) = node.find_mut("group_badge_image") {
+                    widget_to_bitmap(badge, group_slot(a.id));
                     badge.visible = a.id < 0;
                 }
                 if let Some(indicator) = node.find_mut("chat_indicator") {
@@ -257,10 +293,15 @@ impl MessengerView {
         let root = self.templates.bubble.build(chat_bubble::Bubble {
             slot: bubble_slot(index),
             name: &bubble.name,
-            side: if bubble.own { Side::Left } else { Side::Right },
+            side: side_of(bubble),
             width,
             offline: bubble.offline,
-            messages: bubble.messages.iter().map(|(message, awaiting)| self.message(message, *awaiting, width)).collect(),
+            messages: bubble
+                .messages
+                .iter()
+                .enumerate()
+                .map(|(k, (message, awaiting))| self.message(message, *awaiting, width, || habbicon_slot(index, k)))
+                .collect(),
             stamp,
         });
         let mut widget = self.templates.normal.clone();
@@ -269,7 +310,7 @@ impl MessengerView {
         widget
     }
 
-    fn message(&self, message: &MessageContent, awaiting: i32, width: i32) -> Node {
+    fn message(&self, message: &MessageContent, awaiting: i32, width: i32, slot: impl FnOnce() -> String) -> Node {
         match message {
             MessageContent::Text(text) => {
                 let mut node = self.templates.bubble.text(text, width);
@@ -281,6 +322,12 @@ impl MessengerView {
                 let mut node = self.templates.bubble.habbicon.clone();
                 node.rect.w = HABBICON_SIZE;
                 node.rect.h = HABBICON_SIZE;
+                let blend = if awaiting > 0 { PENDING_BLEND } else { 1.0 };
+                node.blend = blend;
+                if let Some(bitmap) = node.find_mut(HABBICON_BITMAP) {
+                    bitmap.name = slot().into();
+                    bitmap.blend = blend;
+                }
                 node
             }
         }
@@ -370,5 +417,22 @@ mod tests {
         assert_eq!(classify(&path(&["", "frame", "button_strip", "follow_button"])), Some(Click::Follow));
         assert_eq!(classify(&path(&["", "frame", "input_widget", "", "submit"])), Some(Click::Submit));
         assert_eq!(classify(&path(&["", "frame", "conversation"])), None);
+    }
+
+    #[test]
+    fn every_habbicon_of_a_bubble_gets_its_own_slot() {
+        let bubble = Bubble {
+            own: true,
+            sender_id: 1,
+            name: String::new(),
+            figure: String::new(),
+            messages: vec![(MessageContent::Habbicon(4), 0), (MessageContent::Text("a".into()), 0), (MessageContent::Habbicon(5), 2)],
+            timestamp: 0,
+            offline: false,
+        };
+        let slots: Vec<HabbiconSlot> = habbicon_slots(3, &Item::Bubble(bubble)).collect();
+        assert_eq!(slots.iter().map(|s| (s.name.as_str(), s.id)).collect::<Vec<_>>(), vec![("habbicon_3_0", 4), ("habbicon_3_2", 5)]);
+        assert!(slots.iter().all(|s| s.side == Side::Left));
+        assert_eq!(habbicon_slots(0, &Item::Info(String::new())).count(), 0);
     }
 }

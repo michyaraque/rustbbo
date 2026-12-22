@@ -5,6 +5,7 @@ const CATALOG_BUNDLE: &str = "catalog-com";
 const NOTIFICATIONS_BUNDLE: &str = "notifications-com";
 const TOOLBAR_BUNDLE: &str = "toolbar-com";
 const FRIEND_BAR_BUNDLE: &str = "friend-bar-com";
+const FRIEND_LIST_BUNDLE: &str = "friend-list-com";
 const WINDOW_BUNDLE: &str = "window-manager-com";
 const ROOM_BUNDLE: &str = "room-ui-com";
 
@@ -33,6 +34,7 @@ pub const DEFERRED: &[Deferred] = &[
             "ros_badword_xml",
         ],
     },
+    Deferred { bundle: FRIEND_LIST_BUNDLE, layouts: &["opened_to_web_popup_xml"] },
     Deferred {
         bundle: FRIEND_BAR_BUNDLE,
         layouts: &[

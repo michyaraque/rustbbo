@@ -3,7 +3,7 @@ use ui::layout::Node;
 use ui::window::Window;
 
 use super::entry;
-use super::locale::Locale;
+use super::locale::{Locale, search_tag_key};
 use super::nodes;
 use crate::windows::panel;
 use crate::content::QuestLayouts;
@@ -166,7 +166,7 @@ impl QuestDetails {
 
 fn links(q: &QuestData, locale: &Locale) -> Option<Link> {
     let catalog = QUEST_TYPES_WITH_CATALOG_LINK.contains(&q.kind.as_str());
-    let navigator = locale.has(&format!("{}.searchtag", q.campaign_key()));
+    let navigator = locale.has(&search_tag_key(&q.campaign_key()));
     let room = locale.is_seasonal(q) && locale.has(&format!("quests.{}.roomids", locale.seasonal_prefix()));
     if catalog {
         Some(Link::Catalog)

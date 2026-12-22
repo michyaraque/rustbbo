@@ -26,7 +26,7 @@ use furni::FurniSamples;
 use generic::Generic;
 use loader::{Fetched, Job, Loader};
 use logic::{RoomLogic, RoomSound};
-use music::{Music, Query, RoomPlaylist};
+use music::{Music, Query};
 use trax_samples::{ANY_ROOM, Play, TraxSamples};
 pub use song_card::SongCard;
 pub use status::{Cue, MusicEvent, Playing, PlaylistStatus, Song, SongPriority, SongRequest, SoundRequest, SoundStatus, Volumes};
@@ -334,15 +334,15 @@ impl SoundManager {
                 RoomSound::SampleDisposed { object } => self.furni.disposed(object, audio),
                 RoomSound::PlaySample { object } => self.furni.play_sample(object, audio),
                 RoomSound::PlayAtPitch { cue, pitch } => self.generic.play_at_pitch(cue, pitch, loader, audio),
-                RoomSound::JukeboxInit => self.music.on_jukebox_init(audio),
-                RoomSound::MachineInit => self.music.on_machine_init(audio),
-                RoomSound::JukeboxDispose => {
-                    self.music.dispose_room_playlist(audio);
+                RoomSound::JukeboxInit { object } => self.music.on_jukebox_init(object),
+                RoomSound::MachineInit { object } => self.music.on_machine_init(object),
+                RoomSound::JukeboxDispose { object } => {
+                    self.music.on_jukebox_dispose(object, audio);
                     self.music.events.push(MusicEvent::JukeboxRemoved);
                 }
-                RoomSound::MachineDispose => self.music.dispose_room_playlist(audio),
-                RoomSound::MachineStart => self.music.on_machine_switched(true, audio),
-                RoomSound::MachineStop => self.music.on_machine_switched(false, audio),
+                RoomSound::MachineDispose { object } => self.music.on_machine_dispose(object, audio),
+                RoomSound::MachineStart { object } => self.music.on_machine_start(object, audio),
+                RoomSound::MachineStop { object } => self.music.on_machine_stop(object, audio),
                 RoomSound::JukeboxStart | RoomSound::JukeboxStop => {}
             }
             self.playlist_dirty = true;
@@ -404,16 +404,15 @@ impl SoundManager {
     fn publish(&mut self, status: &mut SoundStatus) {
         status.volumes = self.volumes;
         status.playing = self.music.playing().map(|(priority, song_id)| Playing { priority, song_id });
-        status.room_playlist = self.music.playlist.as_ref().map(RoomPlaylist::status);
+        status.room_playlist = self.music.playlists.status();
         status.songs.extend(self.music.fresh_songs.drain(..));
         if !self.playlist_dirty {
             return;
         }
         self.playlist_dirty = false;
         status.playlist.clear();
-        if let Some(list) = &self.music.playlist {
-            status.playlist.extend(list.entries().iter().map(|e| Song { id: e.id, card: e.card.clone(), disk_id: e.disk_id }));
-        }
+        let entries = self.music.playlists.entries().iter();
+        status.playlist.extend(entries.map(|e| Song { id: e.id, card: e.card.clone(), disk_id: e.disk_id }));
         status.disks.clear();
         status.disks.extend_from_slice(self.music.disks());
     }

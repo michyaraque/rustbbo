@@ -14,14 +14,14 @@ pub enum RoomSound {
     SampleDisposed { object: i32 },
     PlaySample { object: i32 },
     PlayAtPitch { cue: Cue, pitch: f64 },
-    JukeboxInit,
+    JukeboxInit { object: i32 },
     JukeboxStart,
     JukeboxStop,
-    JukeboxDispose,
-    MachineInit,
-    MachineStart,
-    MachineStop,
-    MachineDispose,
+    JukeboxDispose { object: i32 },
+    MachineInit { object: i32 },
+    MachineStart { object: i32 },
+    MachineStop { object: i32 },
+    MachineDispose { object: i32 },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -126,7 +126,7 @@ impl RoomLogic {
     }
 }
 
-fn location(_id: i32, logic: &mut Logic, z: Option<f64>, out: &mut Vec<RoomSound>) {
+fn location(id: i32, logic: &mut Logic, z: Option<f64>, out: &mut Vec<RoomSound>) {
     match logic {
         Logic::CuckooClock { last_z, .. } => {
             if let Some(z) = z {
@@ -138,8 +138,8 @@ fn location(_id: i32, logic: &mut Logic, z: Option<f64>, out: &mut Vec<RoomSound
                 *dispose_allowed = true;
                 *initialized = true;
                 out.push(match kind {
-                    Machine::Jukebox => RoomSound::JukeboxInit,
-                    Machine::SoundMachine => RoomSound::MachineInit,
+                    Machine::Jukebox => RoomSound::JukeboxInit { object: id },
+                    Machine::SoundMachine => RoomSound::MachineInit { object: id },
                 });
             }
         }
@@ -177,8 +177,8 @@ fn data(id: i32, logic: &mut Logic, z: f64, new_state: i32, out: &mut Vec<RoomSo
                 let sound = match (kind, new_state) {
                     (Machine::Jukebox, 1) => RoomSound::JukeboxStart,
                     (Machine::Jukebox, 0) => RoomSound::JukeboxStop,
-                    (Machine::SoundMachine, 1) => RoomSound::MachineStart,
-                    (Machine::SoundMachine, 0) => RoomSound::MachineStop,
+                    (Machine::SoundMachine, 1) => RoomSound::MachineStart { object: id },
+                    (Machine::SoundMachine, 0) => RoomSound::MachineStop { object: id },
                     _ => return,
                 };
                 out.push(sound);
@@ -192,8 +192,8 @@ fn dispose(id: i32, logic: &Logic, out: &mut Vec<RoomSound>) {
     match logic {
         Logic::SoundBlock { state, .. } if *state != UNINITIALIZED => out.push(RoomSound::SampleDisposed { object: id }),
         Logic::Machine { kind, dispose_allowed: true, .. } => out.push(match kind {
-            Machine::Jukebox => RoomSound::JukeboxDispose,
-            Machine::SoundMachine => RoomSound::MachineDispose,
+            Machine::Jukebox => RoomSound::JukeboxDispose { object: id },
+            Machine::SoundMachine => RoomSound::MachineDispose { object: id },
         }),
         _ => {}
     }
@@ -257,7 +257,8 @@ mod tests {
         logic.data_changed(3, 1);
         logic.data_changed(3, 0);
         logic.clear();
-        assert_eq!(logic.out, vec![RoomSound::JukeboxInit, RoomSound::JukeboxStart, RoomSound::JukeboxStop, RoomSound::JukeboxDispose]);
+        let (init, dispose) = (RoomSound::JukeboxInit { object: 3 }, RoomSound::JukeboxDispose { object: 3 });
+        assert_eq!(logic.out, vec![init, RoomSound::JukeboxStart, RoomSound::JukeboxStop, dispose]);
     }
 
     #[test]

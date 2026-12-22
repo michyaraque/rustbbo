@@ -32,6 +32,7 @@ use crate::session::welcome::{Anchor, Side, WelcomePrompt};
 use crate::windows::panel::{self, Drag};
 use crate::windows::{self, WindowPainter};
 
+const HOTEL_VIEW: &str = "hotel_view";
 const CLUB_PAGE: &str = "hc_membership";
 const SHOW_DETAILS_FOR_NEXT_QUEST: &str = "questing.showDetailsForNextQuest";
 const REMINDER: WelcomePrompt =
@@ -261,7 +262,10 @@ impl Quests {
             match (link, self.details.quest.clone()) {
                 (Link::Catalog, Some(q)) => Self::open_catalog(ctx, &q),
                 (Link::Room, _) => rooms::visit_any(ctx),
-                (other, _) => log::info!("quests: {other:?} link is not ported yet"),
+                (Link::Navigator, Some(q)) => {
+                    ctx.emit(Event::NavigatorSearchFilter { code: HOTEL_VIEW, filter: format!("tag:{}", locale.search_tag(&q)) });
+                }
+                (Link::Catalog | Link::Navigator, None) => {}
             }
             return;
         }

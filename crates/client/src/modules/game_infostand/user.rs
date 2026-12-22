@@ -113,6 +113,10 @@ pub fn rarities(badges: &UserBadges) -> [(i32, i32); BADGE_SLOTS] {
     out
 }
 
+pub fn is_blocked(state: &State, index: i32) -> bool {
+    state.units.get(index).is_some_and(|unit| unit.info.kind == UnitKind::User && state.social.is_blocked(unit.info.web_id))
+}
+
 impl UserStand {
     pub fn is_open(&self) -> bool {
         self.window.is_some()

@@ -100,6 +100,8 @@ pub struct Avatar {
 pub enum Outgoing {
     History { chat: i32, before: String },
     Message { chat: i32, text: String, confirmation: i32 },
+    Habbicon { chat: i32, id: i32, confirmation: i32 },
+    SentSound,
 }
 
 #[derive(Debug, Default)]
@@ -281,21 +283,50 @@ impl Conversations {
         if text.is_empty() {
             return;
         }
+        let (chat, confirmation) = (self.current, self.next_confirmation());
+        self.outgoing.push(Outgoing::Message { chat, text: text.to_string(), confirmation });
+        self.record_own(cx, MessageContent::Text(escape_external_keys(text)), confirmation);
+    }
+
+    pub fn send_habbicon(&mut self, cx: &Context, id: i32) -> bool {
+        if self.current == NO_CONVERSATION || id <= 0 {
+            return false;
+        }
+        let (chat, confirmation) = (self.current, self.next_confirmation());
+        self.outgoing.push(Outgoing::Habbicon { chat, id, confirmation });
+        self.record_own(cx, MessageContent::Habbicon(id), confirmation);
+        true
+    }
+
+    fn next_confirmation(&mut self) -> i32 {
         let confirmation = self.next_confirmation;
         self.next_confirmation += 1;
-        self.outgoing.push(Outgoing::Message { chat: self.current, text: text.to_string(), confirmation });
+        confirmation
+    }
+
+    fn is_first_message(&self) -> bool {
+        match self.entries.get(&self.current).map(Vec::as_slice) {
+            None | Some([]) => true,
+            Some([only]) => only.kind == EntryKind::Notification,
+            Some(_) => false,
+        }
+    }
+
+    fn record_own(&mut self, cx: &Context, message: MessageContent, awaiting: i32) {
+        if self.is_first_message() {
+            self.outgoing.push(Outgoing::SentSound);
+        }
         let entry = ChatEntry {
             kind: EntryKind::Own,
-            message: MessageContent::Text(escape_external_keys(text)),
+            message,
             sent_at: cx.now,
             sender_id: cx.me.id,
             sender_name: cx.me.name.clone(),
             sender_figure: cx.me.figure.clone(),
             message_id: String::new(),
-            awaiting: confirmation,
+            awaiting,
         };
-        let current = self.current;
-        self.record(cx, current, entry, false);
+        self.record(cx, self.current, entry, false);
     }
 
     pub fn notice(&mut self, cx: &Context, id: i32, kind: EntryKind, text: String, indicate: bool) {
@@ -535,7 +566,7 @@ mod tests {
         c.start(&cx, 2, true, None);
         c.outgoing.clear();
         c.send(&cx, "${x}");
-        assert_eq!(c.outgoing, vec![Outgoing::Message { chat: 2, text: "${x}".into(), confirmation: 1 }]);
+        assert_eq!(c.outgoing, vec![Outgoing::Message { chat: 2, text: "${x}".into(), confirmation: 1 }, Outgoing::SentSound]);
         let Item::Bubble(b) = &c.items[1] else { panic!("bubble") };
         assert_eq!(b.messages[0], (MessageContent::Text(" ${x}".into()), 1));
         c.console_message(&cx, message(2, "ok", "m9", 1));
@@ -557,5 +588,39 @@ mod tests {
         assert!(!c.has_unread());
         c.hide(&cx, 2);
         assert_eq!((c.current, c.visible_count()), (3, 1));
+    }
+
+    #[test]
+    fn habbicons_are_sent_to_the_open_conversation_only() {
+        let (me, now, friends) = (me(), 1_000_000, peers());
+        let cx = Context { friends: &friends, me: &me, now };
+        let mut c = Conversations::new();
+        assert!(!c.send_habbicon(&cx, 4));
+        c.start(&cx, 2, true, None);
+        c.send(&cx, "hi");
+        c.outgoing.clear();
+        assert!(!c.send_habbicon(&cx, 0));
+        assert!(c.send_habbicon(&cx, 4));
+        assert_eq!(c.outgoing, vec![Outgoing::Habbicon { chat: 2, id: 4, confirmation: 2 }]);
+        let Item::Bubble(b) = &c.items[1] else { panic!("bubble") };
+        assert_eq!(b.messages[1], (MessageContent::Habbicon(4), 2));
+    }
+
+    #[test]
+    fn group_conversations_open_from_the_friend_list_and_split_senders() {
+        let (me, now) = (me(), 1_000_000);
+        let group = Friend { id: -7, name: "Builders".into(), figure: "b01".into(), online: true, ..Friend::default() };
+        let friends = AHashMap::from_iter([(group.id, group)]);
+        let cx = Context { friends: &friends, me: &me, now };
+        let mut c = Conversations::new();
+        c.console_message(&cx, message(-7, "early", "m0", 0));
+        assert_eq!(c.visible_count(), 0);
+        c.start(&cx, -7, true, None);
+        for (sender, id) in [(2, "m1"), (3, "m2"), (3, "m3")] {
+            c.console_message(&cx, ConsoleMessage { sender_id: sender, ..message(-7, "x", id, 0) });
+        }
+        let bubbles: Vec<usize> = c.items.iter().filter_map(|i| if let Item::Bubble(b) = i { Some(b.messages.len()) } else { None }).collect();
+        assert_eq!(bubbles, vec![1, 2]);
+        assert_eq!(c.avatars[0].figure, "b01");
     }
 }

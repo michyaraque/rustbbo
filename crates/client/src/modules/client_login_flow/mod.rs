@@ -1,6 +1,8 @@
 mod background;
 mod button;
 mod card;
+mod environment;
+mod environment_view;
 mod intercept;
 mod localization;
 mod prelude;
@@ -11,6 +13,9 @@ use crossbeam_channel::Receiver;
 use framework::{Manifest, Module, ModuleDef, Request};
 use platform::notice::{Failure, failed};
 
+use self::environment::Environments;
+use self::environment_view::EnvironmentView;
+use self::localization::Localization;
 use crate::engine::assets::Decoded;
 use crate::host::{Client, Ctx, Event, Exit, Focus, Frame};
 use crate::modules::client_login::deeplink::Interceptor;
@@ -26,9 +31,40 @@ pub struct LoginFlow {
     intercept: intercept::InterceptBox,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Shown {
+    Token,
+    Environments,
+}
+
 struct Screen {
     background: background::Background,
+    localization: Localization,
+    environments: Environments,
+    flags: Vec<(&'static str, String)>,
+    shown: Shown,
     view: view::SsoTokenView,
+    environment_view: EnvironmentView,
+}
+
+impl Screen {
+    fn new(loaded: prelude::Loaded, current: &str) -> Self {
+        let mut localization = Localization::new(loaded.localizations);
+        localization.load(current);
+        Self {
+            background: background::Background::new(&loaded.configuration),
+            environments: Environments::new(&loaded.configuration, current),
+            localization,
+            flags: loaded.flags,
+            shown: Shown::Token,
+            view: view::SsoTokenView::new(),
+            environment_view: EnvironmentView::default(),
+        }
+    }
+
+    fn set_token(&mut self, token: String) {
+        self.view.set_text(token, &mut self.localization);
+    }
 }
 
 impl ModuleDef<Client> for LoginFlow {
@@ -44,29 +80,56 @@ impl LoginFlow {
     fn login(&mut self, ctx: &mut Ctx) {
         let Some(screen) = self.screen.as_mut() else { return };
         match token::validate(screen.view.text()) {
-            Some(token) => Self::enter(ctx, token),
+            Some(token) => self.enter(ctx, token),
             None => screen.view.deactivate(),
         }
     }
 
-    fn enter(ctx: &mut Ctx, token: token::Token) {
+    fn enter(&self, ctx: &mut Ctx, token: token::Token) {
+        if let Some(screen) = self.screen.as_ref() {
+            screen.environments.remember(ctx.state.settings.cache_dir.as_deref(), &token.environment);
+        }
         ctx.state.focus = None;
         ctx.emit(Event::TicketEntered { environment: token.environment, ticket: token.ticket });
         ctx.request(Request::Unload(NAME));
     }
 
-    fn adopt(&mut self, ctx: &mut Ctx, loaded: prelude::Loaded) {
-        for (face, font) in loaded.fonts {
+    fn adopt(&mut self, ctx: &mut Ctx, mut loaded: prelude::Loaded) {
+        for (face, font) in std::mem::take(&mut loaded.fonts) {
             ctx.state.text.add_font(face, font);
         }
-        for (key, image) in loaded.images {
+        for (key, image) in std::mem::take(&mut loaded.images) {
             ctx.state.assets.adopt(key, Decoded::Image(image));
         }
-        let localization = localization::Localization::new(loaded.localizations);
-        self.screen = Some(Screen {
-            background: background::Background::new(&loaded.configuration),
-            view: view::SsoTokenView::new(localization),
-        });
+        let current = environment::remembered(ctx.state.settings.cache_dir.as_deref());
+        self.screen = Some(Screen::new(loaded, &current));
+    }
+
+    fn release_token(&mut self, ctx: &mut Ctx, point: (f32, f32)) {
+        let Some(screen) = self.screen.as_mut() else { return };
+        match screen.view.release(point) {
+            Some(view::Action::Play) => self.login(ctx),
+            Some(view::Action::Cancel) => {
+                ctx.state.focus = None;
+                screen.shown = Shown::Environments;
+            }
+            Some(view::Action::Close) => ctx.state.exit = Some(Exit::Quit),
+            None => {}
+        }
+    }
+
+    fn release_environment(&mut self, ctx: &mut Ctx, point: (f32, f32)) {
+        let Some(screen) = self.screen.as_mut() else { return };
+        let Some(action) = screen.environment_view.release(point) else { return };
+        if let environment_view::Action::Choose(index) = action {
+            screen.environments.select(index);
+        }
+        let id = screen.environments.selected().map(|environment| environment.id.clone()).unwrap_or_default();
+        screen.localization.load(&id);
+        if action == environment_view::Action::UseTicket {
+            screen.environments.remember(ctx.state.settings.cache_dir.as_deref(), &id);
+            screen.shown = Shown::Token;
+        }
     }
 }
 
@@ -87,13 +150,13 @@ impl Module<Client> for LoginFlow {
             self.interceptor = None;
             ctx.state.raise_window = true;
             if let Some(screen) = self.screen.as_mut() {
-                screen.view.set_text(code);
+                screen.set_token(code);
             }
-            return Self::enter(ctx, token);
+            return self.enter(ctx, token);
         }
         let typed = Self::focused(ctx).map(|f| f.text.clone());
         if let (Some(screen), Some(text)) = (self.screen.as_mut(), typed) {
-            screen.view.set_text(text);
+            screen.set_token(text);
         }
     }
 
@@ -109,11 +172,17 @@ impl Module<Client> for LoginFlow {
         let Some(screen) = self.screen.as_mut() else { return };
         match event {
             Event::Hover { x, y } => {
-                screen.view.hover((*x, *y));
+                match screen.shown {
+                    Shown::Token => screen.view.hover((*x, *y)),
+                    Shown::Environments => screen.environment_view.hover((*x, *y)),
+                }
                 self.intercept.hover((*x, *y));
             }
             Event::Press { x, y } => {
-                screen.view.press((*x, *y));
+                match screen.shown {
+                    Shown::Token => screen.view.press((*x, *y)),
+                    Shown::Environments => screen.environment_view.press((*x, *y)),
+                }
                 self.intercept.press((*x, *y));
             }
             Event::Release { x, y } => {
@@ -122,22 +191,21 @@ impl Module<Client> for LoginFlow {
                 {
                     interceptor.toggle();
                 }
-                match screen.view.release((*x, *y)) {
-                    Some(view::Action::Play) => self.login(ctx),
-                    Some(view::Action::Close) => ctx.state.exit = Some(Exit::Quit),
-                    None => {}
+                match screen.shown {
+                    Shown::Token => self.release_token(ctx, (*x, *y)),
+                    Shown::Environments => self.release_environment(ctx, (*x, *y)),
                 }
             }
-            Event::Click { x, y } if screen.view.input_contains((*x, *y)) => {
+            Event::Click { x, y } if screen.shown == Shown::Token && screen.view.input_contains((*x, *y)) => {
                 ctx.state.focus = Some(Focus::new(NAME, FIELD, screen.view.text()));
             }
             Event::Submit { focus } if focus.is(NAME, FIELD) => {
-                screen.view.set_text(focus.text.clone());
+                screen.set_token(focus.text.clone());
                 if screen.view.can_play() {
                     self.login(ctx);
                 }
             }
-            Event::Cancel { focus } if focus.is(NAME, FIELD) => screen.view.set_text(focus.text.clone()),
+            Event::Cancel { focus } if focus.is(NAME, FIELD) => screen.set_token(focus.text.clone()),
             _ => {}
         }
     }
@@ -150,7 +218,19 @@ impl Module<Client> for LoginFlow {
         let (w, h) = (state.screen.width, state.screen.height);
         let white = state.screen.white;
         screen.background.draw(&mut frame.overlay, &mut state.assets, white, (w as f32, h as f32), now);
-        screen.view.draw(&mut frame.overlay, &mut state.text, &state.assets, white, (w, h), focused);
+        match screen.shown {
+            Shown::Token => {
+                let tools = (&mut state.text, &state.assets, white);
+                screen.view.draw(&mut frame.overlay, tools, (w, h), &screen.localization, focused);
+            }
+            Shown::Environments => {
+                for (key, url) in &screen.flags {
+                    state.assets.request_half_image(key, || Some(url.clone()));
+                }
+                let tools = (&mut state.text, &state.assets, white);
+                screen.environment_view.draw(&mut frame.overlay, tools, (w, h), &screen.localization, &screen.environments);
+            }
+        }
         if let Some(interceptor) = self.interceptor.as_ref() {
             self.intercept.draw(&mut frame.overlay, &mut state.text, white, w as f32, interceptor.state());
         }

@@ -1,8 +1,10 @@
 mod chooser;
 mod dialogs;
+mod links;
 mod model;
 mod view;
 mod views;
+mod web_popup;
 
 use ahash::AHashMap;
 use avatar::compose::Composer;
@@ -18,9 +20,11 @@ use ui::layout::{Node, localize};
 use ui::window::Window;
 
 use self::chooser::RelationshipChooser;
+use self::links::Link;
 use self::dialogs::{Answer, Dialog, DialogKind};
 use self::model::{DEFAULT_WINDOW_HEIGHT, DEFAULT_WINDOW_WIDTH, Friends, RequestState, Requests, Search, TabId, Tabs};
 use self::view::{Built, Click, Face, Field, Input, Measure, Options, Portrait};
+use self::web_popup::{WebPage, WebPopup};
 use crate::content::UiContent;
 use crate::engine::assets::AssetStore;
 use crate::engine::text::TextCache;
@@ -32,6 +36,7 @@ use crate::session::notification::{Notification, NotificationIcon, NotificationS
 use crate::windows::WindowPainter;
 
 const NO_RELATIONSHIP: i16 = 0;
+const EMBEDDED_MINIMAIL: &str = "client.minimail.embed.enabled";
 const ONLINE_NOTICES: &str = "friend_online_indicator.enabled";
 const ONLINE_TEXT: &str = "notifications.friend_online";
 const NAME: &str = "game_friend_list";
@@ -75,6 +80,7 @@ pub struct FriendList {
     hovered_row: Option<String>,
     chooser: Option<RelationshipChooser>,
     prepared: bool,
+    web_popup: WebPopup,
 }
 
 impl ModuleDef<Client> for FriendList {
@@ -163,7 +169,7 @@ impl FriendList {
             relationships: variable(ctx, "relationship.status.enabled"),
             persisted_messages: variable(ctx, "friend_list.persistent_message_status.enabled"),
             category_management: variable(ctx, "friendship.category.management.enabled") && spaweb != Some(1),
-            embedded_minimail: variable(ctx, "client.minimail.embed.enabled"),
+            embedded_minimail: variable(ctx, EMBEDDED_MINIMAIL),
         }
     }
 
@@ -225,6 +231,18 @@ impl FriendList {
         }
     }
 
+    fn follow_link(&mut self, ctx: &mut Ctx, link: &str) {
+        let own_id = ctx.state.me.as_ref().map_or(0, |me| me.id);
+        let Some(link) = links::parse(link, own_id) else { return };
+        self.open_with(TabId::Friends);
+        if let Some(id) = self.window.as_ref().map(Window::id) {
+            ctx.state.ui.activate(id);
+        }
+        if let Link::Chat(id) = link {
+            ctx.emit(Event::Messenger(MessengerAction::Start(id)));
+        }
+    }
+
     fn handle(&mut self, ctx: &mut Ctx, click: Click) {
         match click {
             Click::Relationship(id) => return self.open_chooser(ctx, id),
@@ -276,7 +294,19 @@ impl FriendList {
             Click::Profile(id) => ctx.send("GetExtendedProfile", |w| {
                 w.int(id).bool(true);
             }),
-            Click::Minimail | Click::Home | Click::EditCategories => log::info!("friend list: web pages are not ported"),
+            Click::Minimail => {
+                let recipients: Vec<i32> = self.friends.selected().iter().map(|f| f.friend.id).collect();
+                if !recipients.is_empty() && !variable(ctx, EMBEDDED_MINIMAIL) {
+                    self.web_popup.open(ctx, &WebPage::Compose { recipients });
+                }
+            }
+            Click::Home => {
+                let home = self.friends.selected().first().map(|f| WebPage::Home { id: f.friend.id, name: f.friend.name.clone() });
+                if let Some(home) = home {
+                    self.web_popup.open(ctx, &home);
+                }
+            }
+            Click::EditCategories => self.web_popup.open(ctx, &WebPage::Preferences),
             Click::Invite => self.invite(ctx),
             Click::OpenFilter => {
                 self.filter_field = Some(Field { text: String::new(), focused: true });
@@ -797,6 +827,7 @@ impl Module<Client> for FriendList {
         match event {
             Event::Authenticated { .. } => ctx.send("MessengerInit", |_| {}),
             Event::FriendList(action) => self.toggle(ctx, *action),
+            Event::ClientLink(link) if self.initialized => self.follow_link(ctx, link),
             Event::AskForFriend { id, name } if self.initialized => {
                 self.ask_for_a_friend(ctx, *id, name);
             }
@@ -824,6 +855,7 @@ impl Module<Client> for FriendList {
         ctx.state.social.friend_requests = self.requests.open_count();
         ctx.state.social.friend_list_full = (self.friends.count(false) as i32) >= self.limit(ctx);
         self.clock += dt;
+        self.web_popup.update(dt);
         if self.initialized && self.clock >= self.next_update {
             self.next_update = self.clock + UPDATE_INTERVAL;
             ctx.send("FriendListUpdate", |_| {});
@@ -870,5 +902,6 @@ impl Module<Client> for FriendList {
             }
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay).window(&mut dialog.window, &mut state.ui);
         }
+        self.web_popup.draw(ctx, frame);
     }
 }

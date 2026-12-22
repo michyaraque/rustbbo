@@ -1,11 +1,25 @@
+use render::DrawList;
+
 use super::prelude::Art;
+use super::view::snap;
+use crate::engine::assets::AssetStore;
+use crate::engine::text::{FontFace, Style, TextCache};
 use crate::windows::slices::Scale9;
 
-pub const GRID: Scale9 = Scale9 { left: 8, top: 10, width: 6, height: 4 };
+const GRID: Scale9 = Scale9 { left: 8, top: 10, width: 6, height: 4 };
 pub const HEIGHT: f32 = 40.0;
-pub const TEXT_SIZE: u16 = 18;
-pub const TEXT: u32 = 0xFFFFFF;
-pub const TEXT_INACTIVE: u32 = 10066329;
+const PADDING: f32 = 64.0;
+const TEXT_SIZE: u16 = 18;
+const TEXT: u32 = 0xFFFFFF;
+const TEXT_INACTIVE: u32 = 10066329;
+
+fn style(color: u32) -> Style {
+    Style::new(FontFace::UbuntuBold, TEXT_SIZE, color)
+}
+
+pub fn natural_width(text: &mut TextCache, caption: &str) -> f32 {
+    text.width(style(TEXT), caption).ceil() + PADDING
+}
 
 #[derive(Default)]
 pub struct Button {
@@ -17,8 +31,8 @@ pub struct Button {
 }
 
 impl Button {
-    pub fn new(x: f32, w: f32) -> Self {
-        Self { x, w, ..Self::default() }
+    pub fn enabled(x: f32) -> Self {
+        Self { active: true, x, ..Self::default() }
     }
 
     fn contains(&self, (x, y): (f32, f32), top: f32) -> bool {
@@ -53,6 +67,16 @@ impl Button {
 
     pub fn text_colour(&self) -> u32 {
         if self.active { TEXT } else { TEXT_INACTIVE }
+    }
+
+    pub fn draw(&self, out: &mut DrawList, (text, assets): (&mut TextCache, &AssetStore), skins: &[Art; 4], (left, top): (f32, f32), caption: &str) {
+        let x = left + self.x;
+        if let Some(tex) = assets.peek_image(self.skin(skins)) {
+            GRID.draw(out, tex, x, top, self.w, HEIGHT);
+        }
+        let style = style(self.text_colour());
+        let (tw, th) = (text.width(style, caption), text.line_height(style));
+        text.draw(out, style, snap(x + (self.w - tw) / 2.0), snap(top + (HEIGHT - th) / 2.0), caption);
     }
 }
 

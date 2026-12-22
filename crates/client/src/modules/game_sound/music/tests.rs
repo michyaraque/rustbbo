@@ -6,9 +6,12 @@ use sound::output::Output;
 use sound::trax::SAMPLES_PER_BAR;
 
 use super::*;
-use crate::modules::game_sound::status::SongPriority;
+use crate::modules::game_sound::status::{PlaylistStatus, SongPriority};
 
 const PREVIEW: i32 = 3;
+const JUKEBOX: i32 = 900;
+const MACHINE: i32 = 901;
+const OTHER_MACHINE: i32 = 902;
 
 fn request(song_id: i32, priority: SongPriority, fade_out: f64) -> SongRequest {
     SongRequest { song_id, priority, start: 0.0, play_length: 0.0, fade_in: 0.0, fade_out }
@@ -42,6 +45,11 @@ fn ready_song(music: &mut Music, audio: &mut Output, id: i32, data: &str) {
     music.add_song_info_request(id);
     music.on_song_info(vec![info(id, data)], audio);
     deliver_samples(music, audio);
+}
+
+fn play_list(furni_id: Option<i32>, sync_count: i32, songs: &[i32]) -> PlayList {
+    let entry = |&id: &i32| PlayListEntry { id, length: 2000, name: String::new(), creator: String::new() };
+    PlayList { sync_count, entries: songs.iter().map(entry).collect(), furni_id }
 }
 
 #[test]
@@ -100,7 +108,7 @@ fn stopping_with_a_fade_out_completes_after_the_fade() {
 #[test]
 fn jukebox_follows_now_playing() {
     let (mut music, mut audio) = (Music::default(), Output::headless());
-    music.on_jukebox_init(&mut audio);
+    music.on_jukebox_init(JUKEBOX);
     assert_eq!(music.outgoing, vec![Query::NowPlaying]);
     ready_song(&mut music, &mut audio, 5, "1:7,8");
     music.on_now_playing(
@@ -108,14 +116,12 @@ fn jukebox_follows_now_playing() {
         &mut audio,
     );
     assert_eq!(music.playing(), Some((0, 5)));
-    let Some(RoomPlaylist::Jukebox(j)) = &music.playlist else { panic!("jukebox") };
-    assert!(j.is_playing && j.now_playing == 5 && j.play_position == 2);
+    assert_eq!(music.playlists.status(), Some(PlaylistStatus { playing: true, song_id: 5, position: 2 }));
     music.on_now_playing(
         NowPlaying { current_song_id: -1, current_position: -1, next_song_id: -1, next_position: -1, sync_count: 0 },
         &mut audio,
     );
-    let Some(RoomPlaylist::Jukebox(j)) = &music.playlist else { panic!("jukebox") };
-    assert!(!j.is_playing && j.now_playing == -1);
+    assert_eq!(music.playlists.status(), Some(PlaylistStatus { playing: false, song_id: -1, position: -1 }));
 }
 
 #[test]
@@ -123,15 +129,14 @@ fn sound_machine_requests_its_playlist_then_cycles_songs() {
     let (mut music, mut audio) = (Music::default(), Output::headless());
     ready_song(&mut music, &mut audio, 10, "1:7,1");
     ready_song(&mut music, &mut audio, 11, "1:7,1");
-    music.on_machine_init(&mut audio);
-    music.on_machine_switched(true, &mut audio);
+    music.on_machine_init(MACHINE);
+    music.on_machine_start(MACHINE, &mut audio);
     assert_eq!(music.outgoing.last(), Some(&Query::SoundMachinePlayList));
-    let entry = |id| PlayListEntry { id, length: 2000, name: String::new(), creator: String::new() };
-    music.on_play_list(PlayList { sync_count: 2500, entries: vec![entry(10), entry(11)] }, &mut audio);
+    music.on_play_list(play_list(None, 2500, &[10, 11]), &mut audio);
     assert_eq!(music.playing(), Some((0, 11)));
     tick(&mut music, &mut audio, 2.5);
     assert_eq!(music.playing(), Some((0, 10)));
-    music.on_machine_switched(false, &mut audio);
+    music.on_machine_stop(MACHINE, &mut audio);
     assert_eq!(music.playing(), None);
 }
 
@@ -149,7 +154,7 @@ fn disk_inventory_requests_unknown_songs_without_samples() {
 #[test]
 fn the_jukebox_announces_its_playlist_once_every_song_is_known() {
     let (mut music, mut audio) = (Music::default(), Output::headless());
-    music.on_jukebox_init(&mut audio);
+    music.on_jukebox_init(JUKEBOX);
     let disks = vec![SongDisk { disk_id: 1, song_id: 30 }, SongDisk { disk_id: 2, song_id: 31 }];
     music.on_jukebox_song_disks(JukeboxSongDisks { max_length: 8, disks });
     assert!(music.events.is_empty());
@@ -157,8 +162,7 @@ fn the_jukebox_announces_its_playlist_once_every_song_is_known() {
     assert_eq!(music.events, [MusicEvent::SongInfoReceived { song_id: 30 }]);
     music.on_song_info(vec![info(31, "1:7,1")], &mut audio);
     assert_eq!(music.events[1..], [MusicEvent::SongInfoReceived { song_id: 31 }, MusicEvent::PlaylistUpdated]);
-    let Some(playlist) = &music.playlist else { panic!("jukebox") };
-    assert_eq!(playlist.entries().iter().map(|song| song.card.name.as_str()).collect::<Vec<_>>(), ["song 30", "song 31"]);
+    assert_eq!(music.playlists.entries().iter().map(|song| song.card.name.as_str()).collect::<Vec<_>>(), ["song 30", "song 31"]);
 }
 
 #[test]
@@ -184,4 +188,43 @@ fn only_songs_the_user_asked_for_report_when_they_start_and_stop() {
     music.play_song(request(4, SongPriority::SongPlay, 0.0), &mut audio);
     music.stop(SongPriority::SongPlay.level(), &mut audio);
     assert_eq!(music.events, [MusicEvent::SongStarted { song_id: 4 }, MusicEvent::SongStopped { song_id: 4 }]);
+}
+
+#[test]
+fn the_jukebox_list_goes_before_the_sound_machine_until_its_last_furni_leaves() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.on_machine_init(MACHINE);
+    music.on_machine_start(MACHINE, &mut audio);
+    music.on_play_list(play_list(None, 0, &[10]), &mut audio);
+    assert_eq!(music.playlists.entries().len(), 1);
+    music.on_jukebox_init(JUKEBOX);
+    music.on_jukebox_init(JUKEBOX + 100);
+    assert!(music.playlists.entries().is_empty());
+    music.outgoing.clear();
+    music.request_play_list();
+    assert_eq!(music.outgoing, [Query::JukeboxPlayList]);
+    music.on_jukebox_dispose(JUKEBOX, &mut audio);
+    assert!(music.playlists.entries().is_empty());
+    music.on_jukebox_dispose(JUKEBOX + 100, &mut audio);
+    assert_eq!(music.playlists.status(), Some(PlaylistStatus { playing: true, song_id: 10, position: -1 }));
+    music.on_machine_dispose(MACHINE, &mut audio);
+    assert_eq!(music.playlists.status(), None);
+}
+
+#[test]
+fn a_sound_machine_ignores_the_lists_of_others() {
+    let (mut music, mut audio) = (Music::default(), Output::headless());
+    music.on_machine_init(MACHINE);
+    music.on_machine_init(OTHER_MACHINE);
+    music.on_machine_start(MACHINE, &mut audio);
+    music.on_play_list(play_list(Some(OTHER_MACHINE), 0, &[10]), &mut audio);
+    assert!(music.playlists.entries().is_empty());
+    music.on_play_list(play_list(Some(MACHINE), 0, &[10]), &mut audio);
+    assert_eq!(music.playlists.entries().len(), 1);
+    music.on_machine_start(OTHER_MACHINE, &mut audio);
+    assert!(music.playlists.entries().is_empty());
+    music.on_machine_stop(MACHINE, &mut audio);
+    assert_eq!(music.playlists.status().map(|status| status.playing), Some(true));
+    music.on_machine_stop(OTHER_MACHINE, &mut audio);
+    assert_eq!(music.playlists.status().map(|status| status.playing), Some(false));
 }

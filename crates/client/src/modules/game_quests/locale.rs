@@ -151,6 +151,10 @@ impl<'a> Locale<'a> {
         self.key(&format!("{}.hint", q.quest_key()))
     }
 
+    pub fn search_tag(&self, q: &QuestData) -> String {
+        search_tag(q, |key| self.get(key, ""))
+    }
+
     pub fn campaign_name(&self, q: &QuestData) -> String {
         self.key(&format!("{}.name", q.campaign_key()))
     }
@@ -233,12 +237,23 @@ fn round_div(value: i64, unit: i64) -> i64 {
     (value as f64 / unit as f64).round() as i64
 }
 
+fn search_tag(q: &QuestData, text: impl Fn(&str) -> String) -> String {
+    let own = text(&search_tag_key(&q.quest_key()));
+    if own.is_empty() { text(&search_tag_key(&q.campaign_key())) } else { own }
+}
+
+pub fn search_tag_key(prefix: &str) -> String {
+    format!("{prefix}.searchtag")
+}
+
 pub fn has_prompts(q: &QuestData) -> bool {
     QUESTS_WITH_PROMPTS.contains(&q.localization_code.as_str())
 }
 
 #[cfg(test)]
 mod tests {
+    use assets::gamedata::Variables;
+
     use super::*;
 
     #[test]
@@ -249,5 +264,14 @@ mod tests {
         assert_eq!(fill(plural, &[("amount", "0")]), "0 months");
         assert_eq!(fill(plural, &[("amount", "1")]), "1 month");
         assert_eq!(fill(plural, &[("amount", "7")]), "7 months");
+    }
+
+    #[test]
+    fn search_tags_prefer_the_quest_over_its_campaign() {
+        let texts = Variables::localization("quests.games.searchtag=play\nquests.games.ICE.searchtag=ice");
+        let tag = |q: QuestData| search_tag(&q, |key| texts.get(key).unwrap_or_default());
+        let quest = |code: &str| QuestData { campaign_code: "games".into(), localization_code: code.into(), ..QuestData::default() };
+        assert_eq!(tag(quest("ICE")), "ice");
+        assert_eq!(tag(quest("BALL")), "play");
     }
 }

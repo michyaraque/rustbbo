@@ -1,38 +1,36 @@
+mod images;
 mod model;
+mod picker;
 pub(crate) mod time;
 mod view;
 mod views;
 
-use ahash::AHashMap;
-use avatar::compose::{Composer, Portrait, Scale};
-use avatar::figure::parse_figure;
 use framework::{Manifest, Module, ModuleDef};
-use proto::messages::{ConsoleMessage, InstantMessageError, MessageHistory, RoomInvite};
+use proto::messages::{ConsoleMessage, GetGroupDetails, GroupDetails, InstantMessageError, MessageHistory, RoomInvite};
 use proto::wire::Reader;
-use render::Quad;
 use ui::layout::localize;
 
 use self::model::{Context, Conversations, EntryKind, Item, Me, NO_CONVERSATION, Outgoing};
-use self::view::{Click, Content, MessengerView, SEPARATOR, Texts, bubble_slot, head_slot};
+use self::images::Images;
+use self::picker::{MessengerPicker, SEARCH_FIELD, UnseenMarks};
+use self::view::{Click, Content, MessengerView, Texts};
 use crate::session::activity_points::flag;
 use crate::host::{Client, Ctx, Event, Focus, Frame, MessengerAction};
 use crate::content::localization::Params;
 use crate::session::notification::HelpRequest;
-use crate::imaging::portrait::Faces;
+use crate::modules::game_sound::{Cue, SoundRequest};
 use crate::windows::WindowPainter;
 
 const LINK: &str = "messenger/";
 const NAME: &str = "game_messenger";
 const MINI_MAIL_ENABLED: &str = "client.minimail.embed.enabled";
 const INPUT_FIELD: &str = "input";
+const INPUT_WIDGET: &str = "input_widget";
+const HABBICON_BUTTON: &str = "habbicon_button";
 const MAX_CHARS: usize = 120;
 const WHEEL_STEP: i32 = 20;
 const SCROLL_TRIGGER_HEIGHT: i32 = 150;
 const TIMESTAMP_INTERVAL: f32 = 6e4 / 1e3;
-const SOUTH_EAST: u8 = 2;
-const SOUTH_WEST: u8 = 4;
-const SEPARATOR_IMAGE: &str = "illumina_light_separator_png";
-const SEPARATOR_REGION: (u16, u16, u16, u16) = (3, 0, 3, 2);
 
 #[derive(Default)]
 pub struct Messenger {
@@ -42,10 +40,9 @@ pub struct Messenger {
     focused: bool,
     dirty: bool,
     drag: Option<(i32, i32)>,
-    composer: Composer,
-    heads: AHashMap<i32, Vec<Quad>>,
-    bubbles: Vec<Vec<Quad>>,
-    separator: Vec<Quad>,
+    images: Images,
+    picker: MessengerPicker,
+    following_to_group_room: bool,
     since_refresh: f32,
     reported: Option<(usize, bool)>,
 }
@@ -56,7 +53,7 @@ impl ModuleDef<Client> for Messenger {
         .deps(&["game_friend_list"])
         .autoload(37)
         .layer(113)
-        .packets(&["MessengerInit", "NewConsole", "ConsoleMessageHistory", "InstantMessageError", "RoomInvite", "MiniMailNew", "MiniMailUnreadCount"]);
+        .packets(&["MessengerInit", "NewConsole", "ConsoleMessageHistory", "InstantMessageError", "RoomInvite", "MiniMailNew", "MiniMailUnreadCount", "GroupDetails"]);
 }
 
 fn now_ms() -> i64 {
@@ -132,6 +129,10 @@ impl Messenger {
                 Outgoing::Message { chat, text, confirmation } => ctx.send("SendMsg", |w| {
                     w.int(chat).str(&text).int(confirmation);
                 }),
+                Outgoing::Habbicon { chat, id, confirmation } => ctx.send("SendHabbicon", |w| {
+                    w.int(chat).int(id).int(confirmation);
+                }),
+                Outgoing::SentSound => ctx.emit(Event::Sound(SoundRequest::Play(Cue::MessageSent))),
             }
         }
         let report = (conversations.visible_count(), conversations.has_unread() && unread_allowed);
@@ -170,11 +171,20 @@ impl Messenger {
     }
 
     fn click(&mut self, ctx: &mut Ctx, x: i32, y: i32) {
-        let Some(view) = self.view.as_ref().filter(|v| v.window.visible) else { return };
-        if !view.window.accepts(&ctx.state.ui, x, y) {
+        if self.picker.contains(x, y) {
+            if let Some(id) = self.picker.click(ctx, x, y) {
+                self.send_habbicon(ctx, id);
+            }
             return;
         }
-        let Some(click) = view.window.hit(x, y).and_then(|p| view::classify(&p)) else { return };
+        let click = self.view.as_ref().filter(|v| v.window.visible && v.window.accepts(&ctx.state.ui, x, y)).and_then(|v| {
+            let path = v.window.hit(x, y)?;
+            view::classify(&path)
+        });
+        if click != Some(Click::Habbicon) {
+            self.picker.hide(ctx, UnseenMarks::Reset);
+        }
+        let Some(click) = click else { return };
         let current = self.conversations.as_ref().map_or(NO_CONVERSATION, |c| c.current);
         match click {
             Click::Avatar(id) => {
@@ -205,10 +215,15 @@ impl Messenger {
             Click::Profile if current > 0 => ctx.send("GetExtendedProfile", |w| {
                 w.int(current).bool(true);
             }),
-            Click::Follow | Click::Profile => log::info!("messenger: group conversations are not ported"),
+            Click::Follow if current < 0 => {
+                self.following_to_group_room = true;
+                ctx.post(&GetGroupDetails { group_id: -current, open: false });
+            }
+            Click::Profile if current < 0 => ctx.post(&GetGroupDetails { group_id: -current, open: true }),
+            Click::Follow | Click::Profile => {}
             Click::Report if current > 0 => ctx.emit(Event::Help(HelpRequest::ReportInstantMessages { user_id: current })),
             Click::Report => {}
-            Click::Habbicon => log::info!("messenger: the habbicon picker is not ported"),
+            Click::Habbicon => self.picker.toggle(ctx),
             Click::Close => {
                 if let Some(c) = self.conversations.as_mut() {
                     c.open = false;
@@ -244,7 +259,23 @@ impl Messenger {
         self.flush(ctx, true);
     }
 
+    fn send_habbicon(&mut self, ctx: &mut Ctx, id: i32) {
+        if self.with(ctx, |c, cx| c.send_habbicon(cx, id)) == Some(true) {
+            self.flush(ctx, true);
+            ctx.state.habbicons.store.note_used(id);
+        }
+    }
+
+    fn announce(&self, ctx: &mut Ctx) {
+        if self.conversations.as_ref().is_some_and(|c| !c.open) {
+            ctx.emit(Event::Sound(SoundRequest::Play(Cue::MessageReceived)));
+        }
+    }
+
     fn wheel(&mut self, ctx: &mut Ctx, x: i32, y: i32, steps: i32) {
+        if self.picker.wheel(x, y, steps) {
+            return;
+        }
         let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
         if !view.window.scroll_at(x, y, -steps * WHEEL_STEP) {
             return;
@@ -294,6 +325,7 @@ impl Messenger {
         };
         view.refresh(&content, &texts);
         view.window.visible = conversations.open;
+        self.images.rebuild(&conversations.avatars, &conversations.items, &view.habbicons, &me(ctx));
         let state = &mut *ctx.state;
         crate::windows::autosize(&mut view.window, ui, &mut state.text);
         view.fit_bubbles();
@@ -321,67 +353,6 @@ impl Messenger {
             self.dirty = true;
         }
     }
-
-    fn draw_images(&mut self, ctx: &mut Ctx) {
-        let (Some(view), Some(conversations), Some(boot)) = (self.view.as_ref(), self.conversations.as_ref(), ctx.state.boot.clone())
-        else {
-            return;
-        };
-        let me = me(ctx);
-        let state = &mut *ctx.state;
-        let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-        self.heads.retain(|id, _| conversations.avatars.iter().any(|a| a.id == *id));
-        for avatar in conversations.avatars.iter().filter(|a| a.id > 0) {
-            if view.window.root.find(&head_slot(avatar.id)).is_none_or(|n| !n.visible) {
-                continue;
-            }
-            let quads = self.heads.entry(avatar.id).or_default();
-            quads.clear();
-            let portrait = Portrait { scale: Scale::Large, dir: SOUTH_EAST, head_only: true };
-            let figure = parse_figure(&avatar.figure);
-            if let Some(tex) = faces.avatar_image(&mut self.composer, &mut state.compositions, &figure, portrait, true, None) {
-                quads.push(Quad::sprite(tex, 0.0, 0.0, false));
-            }
-        }
-        self.bubbles.resize_with(conversations.items.len(), Vec::new);
-        for (index, item) in conversations.items.iter().enumerate() {
-            let Item::Bubble(bubble) = item else {
-                self.bubbles[index].clear();
-                continue;
-            };
-            let visible = view.window.rect_of(&bubble_slot(index)).zip(view.window.rect_of("conversation")).is_some_and(|(a, b)| {
-                let i = a.intersect(b);
-                i.w > 0 && i.h > 0
-            });
-            if !visible {
-                continue;
-            }
-            let figure = if bubble.own { me.figure.clone() } else { bubble.figure.clone() };
-            let dir = if bubble.own { SOUTH_EAST } else { SOUTH_WEST };
-            faces.canvas(
-                &mut self.composer,
-                &parse_figure(&figure),
-                Portrait { scale: Scale::Large, dir, head_only: false },
-                &mut self.bubbles[index],
-            );
-        }
-        self.separator.clear();
-        let ui = &boot.content.ui;
-        let Some(sheet) = state.assets.image(SEPARATOR_IMAGE, || ui.url(SEPARATOR_IMAGE)) else { return };
-        let (x, y, w, h) = SEPARATOR_REGION;
-        let (Some(tex), Some(canvas)) = (sheet.sub(x, y, w, h), view.window.root.find(SEPARATOR)) else { return };
-        let holes: Vec<(i32, i32)> =
-            view.window.root.find("separator_label").filter(|l| l.visible).map(|l| (l.rect.x, l.rect.x + l.rect.w)).into_iter().collect();
-        let line_y = canvas.rect.h / 2 - 1;
-        let mut px = 0;
-        while px < canvas.rect.w {
-            let end = (px + w as i32).min(canvas.rect.w);
-            if !holes.iter().any(|&(a, b)| px < b && end > a) {
-                self.separator.push(Quad::sprite(tex, px as f32, line_y as f32, false));
-            }
-            px += w as i32;
-        }
-    }
 }
 
 impl Module<Client> for Messenger {
@@ -395,6 +366,18 @@ impl Module<Client> for Messenger {
             "MiniMailNew" => {
                 let count = ctx.state.pending.mini_mail() + 1;
                 ctx.state.pending.set_mini_mail(count);
+                ctx.emit(Event::Sound(SoundRequest::Play(Cue::MessageReceived)));
+            }
+            "GroupDetails" => {
+                if !std::mem::take(&mut self.following_to_group_room) {
+                    return;
+                }
+                let Ok(group) = GroupDetails::parse(r) else { return };
+                ctx.emit(Event::RoomSessionStarted { room_id: group.room_id });
+                ctx.send("OpenFlatConnection", |w| {
+                    w.int(group.room_id).str("").int(-1);
+                });
+                return;
             }
             "MiniMailUnreadCount" => {
                 if let Ok(count) = r.int() {
@@ -404,6 +387,7 @@ impl Module<Client> for Messenger {
             "NewConsole" => {
                 let Ok(message) = ConsoleMessage::parse(r) else { return };
                 self.with(ctx, |c, cx| c.console_message(cx, message));
+                self.announce(ctx);
             }
             "ConsoleMessageHistory" => {
                 let Ok(history) = MessageHistory::parse(r) else { return };
@@ -423,6 +407,7 @@ impl Module<Client> for Messenger {
                 let Ok(invite) = RoomInvite::parse(r) else { return };
                 let notice = format!("{} {}", text(ctx, "messenger.invitation"), invite.text);
                 self.with(ctx, |c, cx| c.notice(cx, invite.sender_id, EntryKind::Invitation, notice, true));
+                self.announce(ctx);
             }
             _ => return,
         }
@@ -445,14 +430,18 @@ impl Module<Client> for Messenger {
             Event::Click { x, y } => self.click(ctx, *x as i32, *y as i32),
             Event::Press { x, y } => {
                 let (x, y) = (*x as i32, *y as i32);
-                if let Some(view) = self.view.as_ref().filter(|v| v.window.visible && v.window.accepts(&ctx.state.ui, x, y))
-                    && view.window.drag_handle(x, y)
-                {
+                if self.picker.contains(x, y) {
+                    return;
+                }
+                let Some(view) = self.view.as_ref().filter(|v| v.window.visible && v.window.accepts(&ctx.state.ui, x, y)) else { return };
+                self.picker.raise();
+                if view.window.drag_handle(x, y) {
                     self.drag = Some((x - view.window.origin.0, y - view.window.origin.1));
                 }
             }
             Event::Release { .. } => self.drag = None,
             Event::Hover { x, y } => {
+                self.picker.hover(*x as i32, *y as i32);
                 let Some(view) = self.view.as_mut().filter(|v| v.window.visible) else { return };
                 if let Some((dx, dy)) = self.drag {
                     view.window.origin = (*x as i32 - dx, *y as i32 - dy);
@@ -460,6 +449,7 @@ impl Module<Client> for Messenger {
                 view.window.hover(*x as i32, *y as i32, false);
             }
             Event::Wheel { steps, x, y } => self.wheel(ctx, *x as i32, *y as i32, *steps),
+            Event::Cancel { focus } if focus.is(NAME, SEARCH_FIELD) => self.picker.cancel(ctx),
             Event::Submit { focus } if focus.is(NAME, INPUT_FIELD) => {
                 let text = focus.text.clone();
                 self.submit(ctx, &text);
@@ -482,19 +472,17 @@ impl Module<Client> for Messenger {
             if let Some(view) = self.view.as_mut() {
                 view.window.visible = false;
             }
+            self.picker.hide(ctx, UnseenMarks::Reset);
             return;
         }
         if self.dirty || self.view.is_none() {
             self.rebuild(ctx);
         }
-        self.draw_images(ctx);
+        let Some(view) = self.view.as_mut() else { return };
+        self.images.refresh(ctx, view);
         let Some(boot) = ctx.state.boot.clone() else { return };
         let state = &mut *ctx.state;
-        let Some(view) = self.view.as_mut() else { return };
-        let heads: Vec<(String, &[Quad])> = self.heads.iter().map(|(id, q)| (head_slot(*id), q.as_slice())).collect();
-        let bubbles: Vec<(String, &[Quad])> = self.bubbles.iter().enumerate().map(|(i, q)| (bubble_slot(i), q.as_slice())).collect();
-        let mut slots: Vec<(&str, &[Quad])> = heads.iter().chain(&bubbles).map(|(n, q)| (n.as_str(), *q)).collect();
-        slots.push((SEPARATOR, self.separator.as_slice()));
+        let slots = self.images.slots();
         WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&mut view.window, &mut state.ui);
@@ -502,5 +490,7 @@ impl Module<Client> for Messenger {
             view.follow_frame();
             self.dirty = true;
         }
+        let (button, input) = (view.window.rect_of(HABBICON_BUTTON), view.window.rect_of(INPUT_WIDGET));
+        self.picker.draw(ctx, frame, button, input);
     }
 }

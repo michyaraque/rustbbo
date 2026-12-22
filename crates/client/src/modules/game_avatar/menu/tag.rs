@@ -1,6 +1,7 @@
 use proto::messages::UnitKind;
 use ui::animation::Fading;
 
+use super::blocked::DisplayName;
 use super::{AvatarMenu, name};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Frame, State};
@@ -78,9 +79,10 @@ impl AvatarMenu {
         let Some(unit) = state.units.get(index) else { return };
         let (user_id, kind) = (unit.info.web_id, unit.info.kind);
         let own = kind == UnitKind::User && state.me.as_ref().is_some_and(|m| m.id == user_id);
-        let name = unit.info.name.clone();
+        let info = unit.info.clone();
+        let name = DisplayName::of(state, &info);
         let fading = if own { Fading::Stays } else { fading };
-        let shown = name::Shown { index, user_id, name: &name, kind, fading, relationship: relationship(state, kind, user_id) };
+        let shown = name::Shown { index, user_id, name, kind, fading, relationship: relationship(state, kind, user_id) };
         self.name_tag = build(state, shown, now);
     }
 

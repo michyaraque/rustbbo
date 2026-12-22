@@ -73,6 +73,8 @@ const PEOPLE: [Person; 4] = [
     },
 ];
 
+const BLOCK_COMMAND: &str = ":block ";
+
 #[derive(Default)]
 pub struct DemoProfiles {
     favourite: Option<i32>,
@@ -80,6 +82,13 @@ pub struct DemoProfiles {
 }
 
 impl DemoProfiles {
+    pub fn command(&mut self, out: &mut impl Sink, text: &str) -> Result<bool, String> {
+        let Some(id) = text.strip_prefix(BLOCK_COMMAND).and_then(|id| id.trim().parse().ok()) else { return Ok(false) };
+        self.blocked.insert(id);
+        out.send("BlockUserUpdate", |w| BlockUpdate::Blocked(id).write(w))?;
+        Ok(true)
+    }
+
     fn favourite(&self) -> i32 {
         self.favourite.unwrap_or(OWN_FAVOURITE)
     }
