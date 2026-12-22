@@ -2,7 +2,7 @@ use crate::content::localization::Params;
 use assets::gamedata::Variables;
 use proto::messages::{Achievement, DISPLAY_NEVER_SHOW_PROGRESS};
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Print, Window};
 
 use super::categories::Category;
 use super::controller::Controller;
@@ -140,6 +140,7 @@ pub struct AchievementsView {
     pub level_bar: ProgressBar,
     pub total_bar: ProgressBar,
     hovered: Option<usize>,
+    settled: Option<Print>,
 }
 
 impl AchievementsView {
@@ -166,6 +167,7 @@ impl AchievementsView {
             level_bar: ProgressBar::new(LEVEL_BAR_WIDTH, true),
             total_bar: ProgressBar::new(TOTAL_BAR_WIDTH, true),
             hovered: None,
+            settled: None,
         }
     }
 
@@ -175,6 +177,7 @@ impl AchievementsView {
 
     pub fn refresh(&mut self, model: &Controller, texts: &Texts) {
         self.hovered = None;
+        self.settled = None;
         self.refresh_categories(model, texts);
         self.refresh_footer(model, texts);
         self.refresh_header(model, texts);
@@ -364,6 +367,7 @@ impl AchievementsView {
         if !updating {
             return;
         }
+        self.settled = None;
         let (level, total) = (self.level_bar, self.total_bar);
         let (level_key, total_key) = (texts.or_key(LEVEL_PROGRESS_KEY), texts.or_key(TOTAL_PROGRESS_KEY));
         if let Some(details) = self.window.node_mut("achievement_cont") {
@@ -375,6 +379,15 @@ impl AchievementsView {
     }
 
     pub fn finish(&mut self) {
+        let before = self.window.root.print();
+        if self.settled == Some(before) {
+            return;
+        }
+        self.place();
+        self.settled = (self.window.root.print() == before).then_some(before);
+    }
+
+    fn place(&mut self) {
         let (level, total) = (self.level_bar, self.total_bar);
         if let Some(details) = self.window.node_mut("achievement_cont") {
             level.center_text(details);

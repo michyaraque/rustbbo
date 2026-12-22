@@ -1,4 +1,5 @@
 mod active;
+mod cycle;
 mod drawing;
 mod parts;
 mod sprites;
@@ -22,6 +23,7 @@ use crate::memory::Memories;
 pub use crate::pose::{Carry, EffectPose, Expression, GameAction, Gesture, Pose, Posture};
 
 pub use self::sprites::EffectSprite;
+pub(crate) use self::cycle::{Cycle, timeless};
 
 pub const SCALE: i32 = 64;
 
@@ -91,6 +93,12 @@ pub struct Composed {
     pub tint: Option<AvatarTint>,
     pub lift: i32,
     pub period: usize,
+}
+
+impl Composed {
+    pub fn bytes(&self) -> usize {
+        size_of::<Self>() + self.parts.capacity() * size_of::<Placed>() + self.sprites.capacity() * size_of::<EffectSprite>()
+    }
 }
 
 pub struct Inputs<'a> {

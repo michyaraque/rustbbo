@@ -218,7 +218,7 @@ impl Market {
     }
 
     pub fn mark_loading(&self, window: &mut Window) {
-        window.amend(&[public::LIST], |list| list.set_loading(self.awaiting));
+        window.set_loading(public::LIST, self.awaiting);
     }
 
     fn request_own(&mut self, ctx: &mut Ctx, category: i32) {

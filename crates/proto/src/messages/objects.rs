@@ -10,7 +10,7 @@ pub struct StuffData {
     pub values: StuffValues,
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub enum StuffValues {
     #[default]
     Legacy,
@@ -25,14 +25,14 @@ pub enum StuffValues {
     HighScore(HighScore),
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct HighScore {
     pub score_type: i32,
     pub clear_type: i32,
     pub entries: Vec<HighScoreEntry>,
 }
 
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
 pub struct HighScoreEntry {
     pub score: i32,
     pub users: Vec<String>,

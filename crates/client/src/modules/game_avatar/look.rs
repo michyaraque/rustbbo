@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use avatar::compose::{Composed, Composer, Expression, Pose, Scale};
 use avatar::figure::{FigureEntry, SetGender};
+use avatar::memory::MemoryKey;
 use render::TexRect;
 
 use super::render::Painting;
@@ -47,7 +50,7 @@ enum Readiness {
 
 #[derive(Debug, Default)]
 pub struct Look {
-    pub composed: Composed,
+    pub composed: Arc<Composed>,
     pub parts: Vec<PartImage>,
     pub effects: Vec<EffectImage>,
     pub is_veiled: bool,
@@ -55,7 +58,7 @@ pub struct Look {
     pose: Pose,
     scale: Scale,
     progress: Progress,
-    previous: Composed,
+    previous: Arc<Composed>,
     repeats: usize,
 }
 
@@ -98,7 +101,7 @@ impl Look {
     }
 
     fn count_repeats(&mut self, pose: Pose) {
-        let resting = at_rest(self.pose) == at_rest(pose) && self.composed == self.previous;
+        let resting = at_rest(self.pose) == at_rest(pose) && (Arc::ptr_eq(&self.composed, &self.previous) || self.composed == self.previous);
         if resting && pose.counter == self.pose.counter + 1 {
             self.repeats += 1;
         } else if !resting || !self.is_still() {
@@ -127,32 +130,51 @@ impl Look {
         if self.is_current(pose, scale, painting) {
             return;
         }
-        let (ready, shown, moves): (Readiness, &[FigureEntry], Pose) = match wearer {
-            Wearer::Blocked => (Readiness::Ready, painting.placeholder, blocked_pose(pose)),
-            Wearer::Dressed { figure, gender } => {
-                if self.worn.is_empty() {
-                    self.worn.extend_from_slice(figure);
-                    painting.content.figure.complete(&mut self.worn, SetGender::parse(gender));
-                }
-                match request(composer, painting, &self.worn, Pose::default()) {
-                    Readiness::Loading => (Readiness::Loading, painting.placeholder, placeholder_pose(pose)),
-                    Readiness::Ready => (Readiness::Ready, &self.worn, pose),
-                }
-            }
+        if let Wearer::Dressed { figure, gender } = wearer
+            && self.worn.is_empty()
+        {
+            self.worn.extend_from_slice(figure);
+            painting.content.figure.complete(&mut self.worn, SetGender::parse(gender));
+        }
+        let epoch = painting.assets.epoch();
+        let inputs = painting.content.inputs_with(painting.effects);
+        let (figure, moves) = match wearer {
+            Wearer::Blocked => (painting.placeholder, blocked_pose(pose)),
+            Wearer::Dressed { .. } => (self.worn.as_slice(), pose),
         };
-        self.is_veiled = ready == Readiness::Loading || matches!(wearer, Wearer::Blocked);
-        let dressed = request(composer, painting, shown, moves);
+        let moment = composer.moment(&inputs, figure, (moves, scale));
         std::mem::swap(&mut self.composed, &mut self.previous);
-        let (inputs, source) = (painting.content.inputs_with(painting.effects), StoreSource(painting.assets));
-        match scale {
-            Scale::Large => composer.compose_into(&inputs, &source, shown, moves, scale, &mut self.composed),
-            Scale::Small => composer.compose_halved_into(&inputs, &source, shown, moves, &mut self.composed),
+        let is_pinned = self.progress == Progress::Settled { epoch } || request(composer, painting, figure, moves) == Readiness::Ready;
+        if is_pinned && let Some(composed) = composer.recall_in_room(moment, painting.assets.evictions()) {
+            self.composed = composed;
+            self.is_veiled = matches!(wearer, Wearer::Blocked);
+            self.progress = Progress::Settled { epoch };
+        } else {
+            self.compose(composer, painting, wearer, (moves, scale), moment);
         }
         self.count_repeats(pose);
         (self.pose, self.scale) = (pose, scale);
         self.collect_images(painting);
+    }
+
+    fn compose(&mut self, composer: &mut Composer, painting: &mut Painting, wearer: Wearer, (pose, scale): (Pose, Scale), moment: MemoryKey) {
+        let (ready, shown, moves): (Readiness, &[FigureEntry], Pose) = match wearer {
+            Wearer::Blocked => (Readiness::Ready, painting.placeholder, pose),
+            Wearer::Dressed { .. } => match request(composer, painting, &self.worn, Pose::default()) {
+                Readiness::Loading => (Readiness::Loading, painting.placeholder, placeholder_pose(pose)),
+                Readiness::Ready => (Readiness::Ready, &self.worn, pose),
+            },
+        };
+        self.is_veiled = ready == Readiness::Loading || matches!(wearer, Wearer::Blocked);
+        let dressed = request(composer, painting, shown, moves);
+        let inputs = painting.content.inputs_with(painting.effects);
+        let mut composed = Composed::default();
+        composer.compose_in_room(&inputs, &StoreSource(painting.assets), shown, (moves, scale), &mut composed);
+        self.composed = Arc::new(composed);
         self.progress = if ready == Readiness::Ready && dressed == Readiness::Ready {
-            Progress::Settled { epoch: painting.assets.epoch() }
+            let epoch = painting.assets.epoch();
+            composer.remember_in_room(moment, painting.assets.evictions(), self.composed.clone());
+            Progress::Settled { epoch }
         } else {
             Progress::Waiting { arrivals: painting.assets.arrivals() }
         };
@@ -229,7 +251,7 @@ mod tests {
 
     #[test]
     fn a_look_rests_once_a_whole_period_repeats() {
-        let composed = Composed { period: 3, ..Composed::default() };
+        let composed = Arc::new(Composed { period: 3, ..Composed::default() });
         let mut look = Look { composed: composed.clone(), previous: composed, ..Look::default() };
         let tick = |look: &mut Look, counter| {
             let pose = Pose { counter, ..Pose::default() };
@@ -238,9 +260,9 @@ mod tests {
             look.is_still()
         };
         assert_eq!([1, 2, 3, 4, 9].map(|counter| tick(&mut look, counter)), [false, false, true, true, true]);
-        look.previous.lift = 1;
+        Arc::make_mut(&mut look.previous).lift = 1;
         assert!(!tick(&mut look, 10));
-        look.previous.lift = 0;
+        Arc::make_mut(&mut look.previous).lift = 0;
         assert_eq!([11, 13, 14].map(|counter| tick(&mut look, counter)), [false; 3]);
     }
 }

@@ -1,7 +1,7 @@
 use proto::messages::{ResultBlock, SearchResults};
 use ui::layout::Node;
 use ui::param::H_STRETCH;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::results::{Rendering, ResultTemplates, is_open};
 use super::thumbnails::Tiles;
@@ -260,12 +260,16 @@ impl NavigatorView {
     }
 
     pub fn set_search_text(&mut self, text: &str, focused: bool) {
-        let placeholder = text.is_empty() && !focused;
-        self.window.amend(&["search_input"], |input| {
-            input.caption = if placeholder { input.var("placeholder").unwrap_or_default().to_string() } else { text.to_string() };
-            input.vars.insert("text_color".into(), if placeholder { PLACEHOLDER_COLOR } else { TEXT_COLOR }.into());
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        });
+        let vacant = text.is_empty() && !focused;
+        self.window.set_var(&["search_input"], "text_color", if vacant { PLACEHOLDER_COLOR } else { TEXT_COLOR });
+        if vacant {
+            self.window.amend(&["search_input"], |input| {
+                input.vars.get("placeholder").map_or("", |text| text).clone_into(&mut input.caption);
+                input.write_var("caret", "false");
+            });
+        } else {
+            self.window.write(&["search_input"], text, Caret::when(focused));
+        }
         self.window.show("refreshButtonContainer", !text.is_empty());
     }
 

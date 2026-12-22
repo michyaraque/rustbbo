@@ -207,30 +207,31 @@ impl Inventory {
 
     pub(super) fn sync_filter_inputs(&mut self, ctx: &Ctx) {
         let focus = ctx.state.focus.as_ref().filter(|f| f.owner == NAME);
-        let typed = |field: &str, stored: &str| match focus.filter(|f| f.field == field) {
-            Some(f) => (f.text.clone(), true),
-            None => (stored.to_string(), false),
-        };
-        let (furni, furni_focused) = typed(furni_ui::FILTER_FIELD, &self.furni_text);
-        let (pets, pets_focused) = typed(pets_ui::FILTER_FIELD, &self.pets.text);
-        if furni_focused && self.furni_text != furni {
-            self.furni_text.clone_from(&furni);
+        let typed = |field: &str| focus.filter(|f| f.field == field).map(|f| f.text.as_str());
+        let furni = typed(furni_ui::FILTER_FIELD);
+        if let Some(text) = furni.filter(|text| *text != self.furni_text) {
+            text.clone_into(&mut self.furni_text);
             self.apply_furni_filter(ctx);
         }
-        if pets_focused && self.pets.text != pets {
-            self.pets.text.clone_from(&pets);
+        let pets = typed(pets_ui::FILTER_FIELD);
+        if let Some(text) = pets.filter(|text| *text != self.pets.text) {
+            text.clone_into(&mut self.pets.text);
             self.refresh_pets(ctx);
         }
-        let (tokens, tokens_focused) = typed(collectibles::FILTER_FIELD, self.tokens.typed());
-        let (count, count_focused) = typed(collectibles::COUNT_FIELD, self.tokens.count());
-        self.type_token_filter(&tokens);
-        self.type_token_count(&count);
+        let tokens = typed(collectibles::FILTER_FIELD);
+        if let Some(text) = tokens {
+            self.type_token_filter(text);
+        }
+        let count = typed(collectibles::COUNT_FIELD);
+        if let Some(text) = count {
+            self.type_token_count(text);
+        }
         self.sync_room_filter(ctx);
         self.sync_badge_filter(ctx);
         let Some(view) = self.view.as_mut() else { return };
-        view.set_filter_text(Category::Collectibles, &tokens, tokens_focused);
-        view.set_token_count(&count, count_focused);
-        view.set_filter_text(Category::Furni, &furni, furni_focused);
-        view.set_filter_text(Category::Pets, &pets, pets_focused);
+        view.set_filter_text(Category::Collectibles, self.tokens.typed(), tokens.is_some());
+        view.set_token_count(self.tokens.count(), count.is_some());
+        view.set_filter_text(Category::Furni, &self.furni_text, furni.is_some());
+        view.set_filter_text(Category::Pets, &self.pets.text, pets.is_some());
     }
 }

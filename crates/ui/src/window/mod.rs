@@ -14,10 +14,13 @@ use scale::ScaleDrag;
 
 mod lift;
 mod press;
+mod routes;
 mod scale;
 mod tree;
+mod typing;
 
 pub use tree::{Print, Tree};
+pub use typing::Caret;
 
 const CLOSE_BUTTON: &str = "header_button_close";
 const CLOSE_TAG: &str = "close";
@@ -219,7 +222,7 @@ impl Window {
     }
 
     pub fn amend<R>(&mut self, path: &[&str], change: impl FnOnce(&mut Node) -> R) -> Option<R> {
-        self.root.amend(|root| path.iter().try_fold(root, |node, name| node.find_mut(name)), change)
+        self.root.amend(path, change)
     }
 
     pub fn resize(&mut self, width: i32, height: i32) {
@@ -241,11 +244,7 @@ impl Window {
     }
 
     pub fn show(&mut self, name: &str, visible: bool) {
-        if self.differs(name, |n| n.visible != visible)
-            && let Some(n) = self.root.find_mut(name)
-        {
-            n.visible = visible;
-        }
+        self.show_at(&[name], visible);
     }
 
     pub fn caption(&mut self, name: &str, text: impl Into<String>) {
@@ -266,22 +265,20 @@ impl Window {
     }
 
     pub fn rect_of(&self, name: &str) -> Option<Rect> {
-        fn walk(node: &Node, origin: (i32, i32), name: &str) -> Option<Rect> {
-            let r = Rect::new(origin.0 + node.rect.x, origin.1 + node.rect.y, node.rect.w, node.rect.h);
-            if &*node.name == name {
-                return Some(r);
-            }
-            node.children.iter().find_map(|c| walk(c, (r.x, r.y), name))
-        }
-        walk(&self.root, self.origin, name)
+        self.placed(&[name])
+    }
+
+    fn placed(&self, path: &[&str]) -> Option<Rect> {
+        let area = self.root.rect_at(path)?;
+        Some(Rect::new(self.origin.0 + area.x, self.origin.1 + area.y, area.w, area.h))
     }
 
     pub fn node_at(&self, path: &[&str]) -> Option<&Node> {
-        path.iter().try_fold(&*self.root, |node, name| node.find(name))
+        self.root.node_at(path)
     }
 
     pub fn node_at_mut(&mut self, path: &[&str]) -> Option<&mut Node> {
-        path.iter().try_fold(&mut *self.root, |node, name| node.find_mut(name))
+        self.root.node_at_mut(path)
     }
 
     pub fn rect_at(&self, path: &[&str]) -> Option<Rect> {
@@ -296,7 +293,7 @@ impl Window {
         if path.is_empty() {
             return None;
         }
-        walk(&self.root, self.origin, path)
+        self.placed(path).or_else(|| walk(&self.root, self.origin, path))
     }
 
     pub fn autosize(&mut self, styles: &TextStyles, fonts: u64, measure: &mut impl FnMut(&str, &TextSpec, Option<i32>) -> (i32, i32)) {

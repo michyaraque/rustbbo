@@ -83,7 +83,10 @@ impl People {
         units.map.retain(|id, _| stage.human(*id).is_some());
         let own = playing.own_human();
         for human in stage.humans() {
-            let unit = units.map.entry(human.id).or_insert_with(|| unit(human, now_ms));
+            if !units.map.contains_key(&human.id) {
+                units.insert(human.id, unit(human, now_ms));
+            }
+            let Some(unit) = units.map.get_mut(&human.id) else { continue };
             unit.motion.set_location(location(human));
             unit.body = human.direction.degrees();
             unit.head = unit.body;

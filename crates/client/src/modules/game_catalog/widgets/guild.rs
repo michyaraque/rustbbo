@@ -4,7 +4,7 @@ use ui::skin::Rect;
 
 use super::attach;
 use crate::host::{Boot, Ctx, Event, Frame, State};
-use crate::imaging::group_badge;
+use crate::imaging::group_badge::{self, BadgeAsset};
 use crate::modules::game_catalog::Catalog;
 use crate::windows::dropdown::DropPopup;
 use crate::windows::{WindowPainter, droplist};
@@ -191,16 +191,16 @@ impl Catalog {
 
     pub(super) fn prepare_guild(&mut self, ctx: &mut Ctx) {
         let Some(guild) = self.widgets.guild.as_mut() else { return };
-        let Some(code) = guild.badge().map(str::to_owned) else { return };
-        group_badge::ensure(ctx, &code);
-        let asset = ctx.state.social.group_badge_assets.get(&code).cloned();
-        if guild.shown_badge != asset
+        let Some(code) = guild.badge() else { return };
+        group_badge::ensure(ctx, code);
+        let asset = ctx.state.social.group_badge_assets.get(code).map(BadgeAsset::key);
+        if guild.shown_badge.as_deref() != asset
             && let Some(badge) =
                 self.view.as_mut().and_then(|view| view.window.node_mut(BADGE)).and_then(|holder| holder.find_mut(BADGE_IMAGE))
         {
             badge.kind = "static_bitmap".into();
-            badge.vars.insert("asset_uri".into(), asset.as_deref().unwrap_or_default().into());
-            guild.shown_badge = asset;
+            badge.vars.insert("asset_uri".into(), asset.unwrap_or_default().into());
+            guild.shown_badge = asset.map(str::to_owned);
         }
     }
 }

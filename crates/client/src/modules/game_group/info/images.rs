@@ -1,4 +1,6 @@
-use ahash::{AHashMap, AHashSet};
+use std::hash::{Hash, Hasher};
+
+use ahash::{AHashMap, AHashSet, AHasher};
 use assets::fetch::Fetcher;
 use assets::image::{Rgba, decode_png};
 use bytes::Bytes;
@@ -90,6 +92,7 @@ pub struct BadgeImages {
     fallback: AHashSet<String>,
     editor: Option<Editor>,
     template: Option<String>,
+    kept: Option<u64>,
 }
 
 impl BadgeImages {
@@ -124,6 +127,20 @@ impl BadgeImages {
             }
             _ => Some(source.url),
         }
+    }
+
+    pub fn keep<'a>(&mut self, ctx: &Ctx, codes: impl Iterator<Item = &'a str> + Clone) {
+        let mut seen = AHasher::default();
+        ctx.state.assets.evictions().hash(&mut seen);
+        codes.clone().for_each(|code| code.hash(&mut seen));
+        let seen = seen.finish();
+        if self.kept == Some(seen) {
+            return;
+        }
+        for code in codes {
+            self.asset(ctx, code);
+        }
+        self.kept = self.template.is_some().then_some(seen);
     }
 
     pub fn request_editor_data(&mut self, ctx: &mut Ctx) {

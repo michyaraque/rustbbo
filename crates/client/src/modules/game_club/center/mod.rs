@@ -4,7 +4,7 @@ mod view;
 mod views;
 
 use avatar::compose::{Composer, Portrait, Scale};
-use avatar::figure::parse_figure;
+use avatar::figure::{FigureEntry, parse_figure};
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{ClubGiftInfo, ClubOfferSource, GetClubGift, GetClubOffers, KickbackInfo, ScrGetKickbackInfo, parse_badges};
 use proto::wire::Reader;
@@ -39,6 +39,7 @@ pub struct ClubCenter {
     updated_at: Option<f64>,
     composer: Composer,
     avatar: Vec<Quad>,
+    figure: (String, Vec<FigureEntry>),
     swallow_click: bool,
 }
 
@@ -147,9 +148,11 @@ impl ClubCenter {
     fn draw_avatar(&mut self, ctx: &mut Ctx) {
         let state = &mut *ctx.state;
         let (Some(boot), Some(me)) = (state.boot.as_ref(), state.me.as_ref()) else { return };
-        let figure = parse_figure(&me.figure);
+        if self.figure.0 != me.figure {
+            self.figure = (me.figure.clone(), parse_figure(&me.figure));
+        }
         let mut faces = Faces { avatar: &boot.content.avatar, gamedata: &boot.gamedata, assets: &mut state.assets };
-        faces.at_origin(&mut self.composer, &figure, PORTRAIT, &mut self.avatar);
+        faces.at_origin(&mut self.composer, &self.figure.1, PORTRAIT, &mut self.avatar);
         place(&mut self.avatar, 0.0, 0.0, AVATAR_SCALE);
     }
 }

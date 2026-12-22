@@ -134,7 +134,7 @@ impl Avatars {
             scale,
             time_ms,
         };
-        let Units { map, moving } = &mut state.units;
+        let Units { map, moving, .. } = &mut state.units;
         for unit in map.values_mut() {
             let Some(spot) = stage.unit(unit) else { continue };
             let index = unit.info.index;

@@ -56,16 +56,15 @@ impl BadgeGlows {
                     }
                 }
             }
-            let Some(node) = window.node_mut(name) else { continue };
-            if !self.quads[slot].is_empty() {
-                node.vars.remove(ASSET);
+            let glowing = !self.quads[slot].is_empty();
+            let Some(node) = window.root.find(name) else { continue };
+            if node.var(ASSET).is_some() != glowing {
                 continue;
             }
-            if node.var(ASSET).is_some() {
-                continue;
-            }
-            if let Some(url) = finished.or_else(|| self.slots[slot].as_ref().map(|g| g.url.clone())) {
-                node.vars.insert(ASSET.into(), url.into());
+            if glowing {
+                window.amend(&[name], |node| node.vars.remove(ASSET));
+            } else if let Some(url) = finished.or_else(|| self.slots[slot].as_ref().map(|g| g.url.clone())) {
+                window.amend(&[name], |node| node.vars.insert(ASSET.into(), url.into()));
             }
         }
     }

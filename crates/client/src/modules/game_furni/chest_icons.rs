@@ -8,7 +8,7 @@ use room::furni::floating::{FloatingIcons, FloatingItem};
 
 use crate::engine::assets::AssetStore;
 use crate::engine::compose::{Compositions, ImageKey};
-use crate::imaging::furni_image::{FurniImages, item_class};
+use crate::imaging::furni_image::{FurniImages, item_class_name};
 use crate::scene::painter::Painter;
 
 const VISUALS: &str = "visuals";
@@ -63,19 +63,19 @@ impl ChestIcons {
     }
 
     fn icon(&mut self, item: &FloatingItem, gamedata: &Gamedata, assets: &mut AssetStore, compositions: &mut Compositions) -> Option<(TexRect, (i32, i32))> {
-        let class = item_class(&gamedata.furnidata, item.wall, item.type_id, &item.extra)?;
-        if !self.baked.contains_key(&class) {
+        let class = item_class_name(&gamedata.furnidata, item.wall, item.type_id, &item.extra)?;
+        if !self.baked.contains_key(&*class) {
             let mut quads = Vec::new();
             self.images.icon(assets, gamedata, &class, color_index(&class), ICON_CENTER, &mut quads);
             let size = self.images.preview_size().filter(|_| !quads.is_empty())?;
             let (left, top) = quads.iter().fold((f32::MAX, f32::MAX), |(x, y), q| (x.min(q.origin[0]).min(q.origin[0] + q.axis_x[0]), y.min(q.origin[1])));
             let shift = PADDING as f32;
             let quads = quads.into_iter().map(|q| q.translated(shift - left, shift - top)).collect();
-            self.baked.insert(class.clone(), Baked { quads, size });
+            self.baked.insert(class.clone().into_owned(), Baked { quads, size });
         }
-        let baked = self.baked.get(&class)?;
+        let baked = self.baked.get(&*class)?;
         let mut h = AHasher::default();
-        (VISUALS, class.as_str()).hash(&mut h);
+        (VISUALS, &*class).hash(&mut h);
         let size = ((baked.size.0 + 2 * PADDING) as u32, (baked.size.1 + 2 * PADDING) as u32);
         let kind = ComposeKind::Filters([Some(OUTLINE), None]);
         Some((compositions.request_image(ImageKey(h.finish()), size, kind, &baked.quads), baked.size))

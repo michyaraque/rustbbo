@@ -10,7 +10,7 @@ use std::sync::Arc;
 use proto::messages::StuffData;
 use ui::layout::Node;
 use ui::skin::{Rect, State};
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::pages::PAGES;
 use crate::imaging::item_overlay::{Mark, Overlays, Shine};
@@ -124,6 +124,10 @@ impl InventoryView {
         self.window.amend(&[CONTENT, category.name(), name], change);
     }
 
+    pub fn write(&mut self, category: Category, name: &str, text: &str, caret: Caret) {
+        self.window.write(&[CONTENT, category.name(), name], text, caret);
+    }
+
     pub fn tab_node_mut(&mut self, category: Category, name: &str) -> Option<&mut Node> {
         self.window.node_at_mut(&[CONTENT, category.name(), name])
     }
@@ -133,7 +137,7 @@ impl InventoryView {
     }
 
     pub fn show_in(&mut self, category: Category, name: &str, visible: bool) {
-        self.amend(category, name, |node| node.visible = visible);
+        self.window.show_at(&[CONTENT, category.name(), name], visible);
     }
 
     pub fn show_category(&mut self, category: Category) {
@@ -190,10 +194,7 @@ impl InventoryView {
     }
 
     pub fn set_filter_text(&mut self, category: Category, text: &str, focused: bool) {
-        self.amend(category, FILTER_INPUT, |input| {
-            input.caption = text.to_string();
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        });
+        self.write(category, FILTER_INPUT, text, Caret::when(focused));
         self.show_in(category, CLEAR_FILTER, !text.is_empty());
     }
 
@@ -222,9 +223,9 @@ impl InventoryView {
         self.window.node_at_mut(&[CONTENT, category.name()])?.find_mut(PAGES)
     }
 
-    pub fn set_preview(&mut self, name: String, description: String, subject: PreviewSubject) {
+    pub fn set_preview(&mut self, name: &str, description: &str, subject: PreviewSubject) {
         let shown = |node: &str, text: &str| self.window.root.find(node).is_some_and(|node| node.caption == text);
-        if self.subject == Some(subject) && shown("furni_name", &name) && shown("furni_description", &description) {
+        if self.subject == Some(subject) && shown("furni_name", name) && shown("furni_description", description) {
             return;
         }
         self.subject = Some(subject);

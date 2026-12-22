@@ -77,7 +77,7 @@ pub fn sync(state: &mut State) {
         Some(Placement::MoveUnit(index)) => Some(index),
         _ => None,
     };
-    let Units { map, moving } = &mut state.units;
+    let Units { map, moving, .. } = &mut state.units;
     if moving.map(|m| m.index) != wanted {
         if let Some(m) = moving.take()
             && let Some(unit) = map.get_mut(&m.index)

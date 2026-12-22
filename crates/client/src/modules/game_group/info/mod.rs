@@ -38,6 +38,7 @@ use self::profile::Profile;
 use self::room_info::RoomGroupInfo;
 use self::tracking::{MANAGER_TRACKING_CATEGORY, event_log};
 use self::view::Texts;
+use crate::imaging::group_badge::BadgeAsset;
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Focus, Frame, tab_next};
 use crate::windows::WindowPainter;
 
@@ -259,7 +260,7 @@ impl Module<Client> for Groups {
             }
             Event::GroupBadgeImage { code } => {
                 if let Some(asset) = self.images.asset(ctx, code) {
-                    ctx.state.social.group_badge_assets.insert(code.clone(), asset);
+                    ctx.state.social.group_badge_assets.insert(code.clone(), BadgeAsset::new(asset));
                 }
             }
             Event::Confirmed(action) => self.profile.on_confirmed(ctx, *action),

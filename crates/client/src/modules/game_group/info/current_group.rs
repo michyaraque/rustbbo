@@ -29,17 +29,11 @@ impl Groups {
     }
 
     pub(super) fn keep_badges(&mut self, ctx: &Ctx) {
-        if self.profile.visible() {
-            for code in self.profile.badge_codes() {
-                self.images.asset(ctx, &code);
-            }
-        }
-        let shown = self.shown.as_ref().filter(|_| self.details.visible()).map(|g| g.badge_code.clone());
-        let room = self.room.group.as_ref().filter(|_| self.room.visible()).map(|g| g.badge_code.clone());
-        let members = self.search.data.as_ref().filter(|_| self.members.visible()).map(|d| d.badge_code.clone());
-        for code in [shown, room, members].into_iter().flatten() {
-            self.images.asset(ctx, &code);
-        }
+        let profile = self.profile.visible().then(|| self.profile.badge_codes()).into_iter().flatten();
+        let shown = self.shown.as_ref().filter(|_| self.details.visible()).map(|g| g.badge_code.as_str());
+        let room = self.room.group.as_ref().filter(|_| self.room.visible()).map(|g| g.badge_code.as_str());
+        let members = self.search.data.as_ref().filter(|_| self.members.visible()).map(|d| d.badge_code.as_str());
+        self.images.keep(ctx, profile.chain(shown).chain(room).chain(members));
     }
 
     pub(super) fn on_details(&mut self, ctx: &mut Ctx, group: GroupDetails) {

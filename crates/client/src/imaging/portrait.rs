@@ -121,14 +121,11 @@ impl Faces<'_> {
     fn recall<'c>(&mut self, composer: &'c mut Composer, figure: &[FigureEntry], subject: Subject) -> &'c mut Memory {
         let key = MemoryKey::new(figure.iter(), subject);
         let stamp = Stamp { epoch: self.assets.epoch(), arrivals: self.assets.arrivals() };
-        let index = match composer.recall(key, stamp) {
-            Some(index) => index,
-            None => {
-                let libraries = self.request(composer, figure, subject.pose);
-                composer.remember(&self.avatar.inputs(), &StoreSource(self.assets), figure, subject, (key, stamp, libraries))
-            }
-        };
-        composer.memory(index)
+        if !composer.recalls(key, stamp) {
+            let libraries = self.request(composer, figure, subject.pose);
+            composer.remember(&self.avatar.inputs(), &StoreSource(self.assets), figure, subject, (key, stamp, libraries));
+        }
+        composer.memory(key)
     }
 
     fn request(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose) -> Libraries {

@@ -27,12 +27,12 @@ impl FontFace {
     ];
 
     pub fn of(family: &str, bold: bool, italic: bool) -> FontFace {
-        let family = family.to_ascii_lowercase();
-        if family.contains("thick") {
+        let names = |word: &str| family.as_bytes().windows(word.len()).any(|part| part.eq_ignore_ascii_case(word.as_bytes()));
+        if names("thick") {
             return FontFace::UbuntuThick;
         }
-        let bold = bold || family.contains("bold");
-        match (family.contains("volter"), bold, italic) {
+        let bold = bold || names("bold");
+        match (names("volter"), bold, italic) {
             (true, false, _) => FontFace::Volter,
             (true, true, _) => FontFace::VolterBold,
             (false, false, false) => FontFace::Ubuntu,

@@ -40,7 +40,7 @@ impl Catalog {
             && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
             && let image = match self.confirmation_drawing.slots().next() {
                 Some((_, quads)) => quads.to_vec(),
-                None => std::mem::take(&mut self.product_image),
+                None => self.product_image.take(),
             }
             && !image.is_empty()
         {

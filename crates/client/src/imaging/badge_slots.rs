@@ -1,6 +1,7 @@
 use ui::layout::Node;
+use ui::window::Tree;
 
-use super::group_badge;
+use super::group_badge::{self, BadgeAsset};
 use crate::host::Ctx;
 
 const STATIC_BITMAP: &str = "static_bitmap";
@@ -46,7 +47,7 @@ impl BadgeSlots {
         self.0.push(Slot { node, code: code.to_owned(), key: None, changed: true });
     }
 
-    pub fn load(&mut self, ctx: &mut Ctx, root: &mut Node) {
+    pub fn load(&mut self, ctx: &mut Ctx, root: &mut Tree) {
         for slot in &mut self.0 {
             if std::mem::take(&mut slot.changed)
                 && let Some(node) = root.find_mut(&slot.node)
@@ -58,11 +59,11 @@ impl BadgeSlots {
                 continue;
             }
             group_badge::ensure(ctx, &slot.code);
-            let key = ctx.state.social.group_badge_assets.get(&slot.code);
-            if slot.key.as_ref() == key {
+            let key = ctx.state.social.group_badge_assets.get(&slot.code).map(BadgeAsset::key);
+            if slot.key.as_deref() == key {
                 continue;
             }
-            slot.key = key.cloned();
+            slot.key = key.map(str::to_owned);
             if let (Some(node), Some(key)) = (root.find_mut(&slot.node), key) {
                 show_image(node, key);
             }

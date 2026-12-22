@@ -5,8 +5,9 @@ use room::furni::{FurniState, Layer, StillExtras, Visualizer, gift};
 use room::heightmap::FloorMap;
 
 use crate::engine::assets::AssetStore;
-use crate::engine::compose::Compositions;
-use crate::imaging::furni_image::FurniLook;
+use crate::engine::compose::{Compositions, PENDING_PAGE};
+use crate::imaging::furni_image::{FurniLook, is_loaded};
+use crate::imaging::still::Outcome;
 use crate::host::Boot;
 use crate::modules::game_room::openings::{Openings, Sources, Window};
 use crate::modules::game_room::{PlaneCache, PlanePainter, RoomView};
@@ -154,8 +155,8 @@ impl RoomPreview {
         canvas: (i32, i32),
         subject: Subject,
         out: &mut Vec<Quad>,
-    ) {
-        self.paint_badged(boot, assets, white, canvas, BadgedSubject { subject, badge: None }, out);
+    ) -> Outcome {
+        self.paint_badged(boot, assets, white, canvas, BadgedSubject { subject, badge: None }, out)
     }
 
     pub fn paint_badged(
@@ -166,12 +167,12 @@ impl RoomPreview {
         canvas: (i32, i32),
         subject: BadgedSubject,
         out: &mut Vec<Quad>,
-    ) {
-        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(subject), out);
+    ) -> Outcome {
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, Some(subject), out)
     }
 
-    pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) {
-        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, None, out);
+    pub fn paint_room(&mut self, boot: &Boot, assets: &mut AssetStore, white: TexRect, canvas: (i32, i32), out: &mut Vec<Quad>) -> Outcome {
+        self.render(boot, RenderImages { assets, compositions: None }, white, canvas, None, out)
     }
 
     pub fn paint_landscape(
@@ -182,9 +183,13 @@ impl RoomPreview {
         canvas: (i32, i32),
         window: Option<Subject>,
         out: &mut Vec<Quad>,
-    ) {
+    ) -> Outcome {
         let subject = window.map(|subject| BadgedSubject { subject, badge: None });
-        self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, subject, out);
+        self.render(boot, RenderImages { assets: images.assets, compositions: Some(images.compositions) }, white, canvas, subject, out)
+    }
+
+    pub fn keeps_landscape(&mut self, compositions: &mut Compositions) -> bool {
+        self.openings.is_baked(compositions)
     }
 
     fn render(
@@ -195,7 +200,7 @@ impl RoomPreview {
         canvas: (i32, i32),
         subject: Option<BadgedSubject>,
         out: &mut Vec<Quad>,
-    ) {
+    ) -> Outcome {
         let (content, gamedata) = (&boot.content, &boot.gamedata);
         self.painter.clear();
         let RenderImages { assets, compositions } = images;
@@ -206,6 +211,8 @@ impl RoomPreview {
         }
         let openings = through_window.then_some(&self.openings);
         PlanePainter { view: &self.view, openings, content, assets, painter: &mut self.painter, white, center: [0.0, 0.0] }.paint(&mut self.planes);
+        let furnished = subject.is_none_or(|badged| is_loaded(assets, badged.subject.look.class));
+        let opened = !(through_window && self.openings.is_loading());
         let mut bounds = [-1, -1, 1, 1];
         if let Some(BadgedSubject { subject, badge }) = subject {
             let FurniLook { class, state, color } = subject.look;
@@ -242,7 +249,9 @@ impl RoomPreview {
         let origin = ((canvas.0 >> 1) + dx, (canvas.1 >> 1) + dy);
         self.list.clear();
         self.painter.finish(&mut self.list, [0.0, 0.0], 1.0, None);
+        let composing = self.list.quads.iter().any(|quad| quad.tex.page == PENDING_PAGE);
         out.extend(self.list.quads.drain(..).map(|q| q.translated(origin.0 as f32, origin.1 as f32)));
+        if composing { Outcome::Composing } else { Outcome::when_loaded(furnished && opened && self.planes.is_loaded()) }
     }
 }
 

@@ -1,4 +1,5 @@
-use client::host::{Event, State, ToolbarIcon};
+use client::engine::pick::Target;
+use client::host::{Event, FriendListAction, State, ToolbarIcon};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ready {
@@ -21,13 +22,25 @@ impl Ready {
 pub enum Open {
     Icon(ToolbarIcon),
     Link(&'static str),
+    Offer(&'static str),
+    Unit(i32),
+    ChatHistory,
+    Friends,
 }
 
 impl Open {
-    pub fn event(self) -> Event {
+    pub fn event(self, state: &State) -> Event {
         match self {
             Open::Icon(icon) => Event::Toolbar(icon),
             Open::Link(link) => Event::ClientLink(link.into()),
+            Open::Offer(class) => {
+                let furnidata = state.boot.as_ref().map(|boot| &boot.gamedata.furnidata);
+                let kind = furnidata.and_then(|furnidata| furnidata.find_floor(class));
+                Event::OpenCatalogOffer { offer_id: kind.map_or(0, |kind| kind.offer_id) }
+            }
+            Open::Unit(index) => Event::Selected(Some(Target::Unit(index))),
+            Open::ChatHistory => Event::ToggleChatHistory,
+            Open::Friends => Event::FriendList(FriendListAction::Toggle),
         }
     }
 }
@@ -51,13 +64,15 @@ const fn room(name: &'static str, variables: &'static [&'static str], opened: &'
     Scene { name, variables, opened, ready: Ready::Room }
 }
 
-pub const SCENES: [Scene; 12] = [
+pub const SCENES: [Scene; 14] = [
     room("room", &[], &[]),
     room("furni", &[FURNI], &[]),
     room("avatars", &[AVATARS], &[]),
     room("crowded", &[AVATARS, FURNI], &[]),
     room("inventory", &[STOCK], &[INVENTORY]),
     room("catalog", &[], &[CATALOG]),
+    room("offer", &[], &[Open::Offer("couch_norja")]),
+    room("social", &[], &[Open::Friends, Open::ChatHistory, Open::Unit(0)]),
     room("navigator", &[], &[NAVIGATOR]),
     room("windows", &[AVATARS, FURNI, STOCK], &[INVENTORY, CATALOG, NAVIGATOR]),
     room("wired", &["demo.overlays=true", "demo.stack.layers=3"], &[Open::Icon(ToolbarIcon::WiredMenu)]),

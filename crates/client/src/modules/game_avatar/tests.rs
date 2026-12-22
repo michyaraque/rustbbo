@@ -1,3 +1,4 @@
+use proto::messages::UnitKind;
 use proto::wire::{Reader, Writer};
 
 use super::Units;
@@ -56,4 +57,28 @@ fn a_user_blocked_before_joining_shows_nothing_until_unblocked() {
     assert!(units.map[&5].blocked && units.map[&5].info.name.is_empty() && units.map[&5].info.figure.is_empty());
     units.unblock(77);
     assert_eq!((units.map[&5].blocked, units.map[&5].info.name.as_str()), (false, "Rex"));
+}
+
+#[test]
+fn a_user_is_found_when_they_enter_leave_or_return_with_another_index() {
+    let enter = |units: &mut Units, index: i32, id: i32| {
+        feed(units, "Users", 0.0, |w| {
+            w.int(1).int(id).str("Rex").str("").str("0 2 ffffff").int(index).int(3).int(4).str("0.0").int(2).int(2);
+            w.int(0).int(9).str("Owner").int(0).bool(false).bool(true).bool(false).bool(false).bool(false).bool(false).int(3).str("");
+        });
+        units.map.get_mut(&index).unwrap().info.kind = UnitKind::User;
+    };
+    let mut units = Units::default();
+    assert_eq!(units.index_of_user(7), None);
+    enter(&mut units, 1, 9);
+    enter(&mut units, 2, 7);
+    assert_eq!((units.index_of_user(7), units.index_of_user(9), units.index_of_user(7)), (Some(2), Some(1), Some(2)));
+    units.map.remove(&2);
+    assert_eq!(units.index_of_user(7), None);
+    enter(&mut units, 5, 7);
+    assert_eq!(units.index_of_user(7), Some(5));
+    enter(&mut units, 5, 9);
+    assert_eq!(units.index_of_user(7), None);
+    units.map.clear();
+    assert_eq!(units.index_of_user(9), None);
 }

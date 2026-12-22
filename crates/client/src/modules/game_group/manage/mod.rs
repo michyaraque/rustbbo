@@ -20,6 +20,7 @@ use self::dialogs::{Dialog, DialogClick};
 use self::input::Click;
 use self::window::{Manage, texts};
 use crate::windows::dropdown::DropPopup;
+use crate::imaging::group_badge::BadgeAsset;
 use crate::host::{Alert, AlertKind, Client, ConfirmAction, Ctx, Event, Focus, Frame, tab_next};
 use crate::windows::WindowPainter;
 
@@ -363,7 +364,7 @@ impl Module<Client> for GroupManage {
         let screen = ctx.state.screen.size();
         if self.manage.visible() {
             if let Some(data) = self.manage.data.as_ref() {
-                let asset = ctx.state.social.group_badge_assets.get(&data.badge_code).map(String::as_str);
+                let asset = ctx.state.social.group_badge_assets.get(&data.badge_code).map(BadgeAsset::key);
                 if let Some(w) = self.manage.window.as_mut() {
                     view::badge_image(w, data, asset);
                 }

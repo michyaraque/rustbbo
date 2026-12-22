@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 use proto::messages::LimitedEdition;
 use ui::layout::Node;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::price::Price;
 use super::product::Addon;
@@ -192,7 +192,7 @@ pub enum CellWidth {
     Wide,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Preview {
     Item,
     Surface,
@@ -393,20 +393,12 @@ impl CatalogView {
 
     pub fn set_search(&mut self, text: &str, focused: bool) {
         self.window.show("search.helper", text.is_empty() && !focused);
-        self.window.amend(&["search.input"], |input| {
-            input.caption = text.to_string();
-            set_var(input, "caret", if focused { "true" } else { "false" });
-        });
-        self.window.amend(&["search.clear.icon"], |icon| {
-            set_var(icon, "asset_uri", if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
-        });
+        self.window.write(&["search.input"], text, Caret::when(focused));
+        self.window.set_var(&["search.clear.icon"], "asset_uri", if text.is_empty() { SEARCH_ICON } else { CLEAR_ICON });
     }
 
     pub fn set_voucher(&mut self, text: &str, focused: bool) {
-        self.window.amend(&["voucher_code"], |input| {
-            input.caption = text.to_string();
-            set_var(input, "caret", if focused { "true" } else { "false" });
-        });
+        self.window.write(&["voucher_code"], text, Caret::when(focused));
     }
 
     pub fn set_header(&mut self, header: Header) {
@@ -430,11 +422,7 @@ impl CatalogView {
     }
 
     pub fn set_loading(&mut self, loading: bool) {
-        if let Some(container) = self.window.node_mut("layoutContainer")
-            && container.is_loading() != loading
-        {
-            container.set_loading(loading);
-        }
+        self.window.set_loading("layoutContainer", loading);
     }
 
     pub fn show_room_ad_price(&mut self, price: &Price) {

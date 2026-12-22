@@ -2,8 +2,10 @@ use glam::DVec3;
 use render::{Clip, Quad, TexRect};
 use room::heightmap::FloorMap;
 
+use crate::engine::compose::Compositions;
 use crate::host::Boot;
-use crate::imaging::furni_image::{FurniImages, FurniLook};
+use crate::imaging::furni_image::{FurniImages, FurniLook, is_loaded};
+use crate::imaging::still::Outcome;
 use crate::imaging::image_box::extent;
 use crate::scene::preview::{LandscapeImages, Placement, RoomPreview, Subject, WALL_SPOT};
 
@@ -32,7 +34,7 @@ impl Default for SpacesPreview {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, Hash)]
 pub struct Surfaces<'a> {
     pub floor: &'a str,
     pub wall: &'a str,
@@ -75,13 +77,13 @@ impl SpacesPreview {
         surfaces: Surfaces,
         canvas: (i32, i32),
         out: &mut Vec<Quad>,
-    ) {
+    ) -> Outcome {
         let clip = Clip::Rect { x: 0.0, y: 0.0, w: canvas.0 as f32, h: canvas.1 as f32 };
         self.room.set_surfaces(Some(surfaces.floor), Some(surfaces.wall));
         self.room.set_landscape(Some(surfaces.landscape));
         self.room.open_wall(WINDOW, WINDOW_SPOT);
         let LandscapeImages { assets, compositions } = images;
-        self.room.paint_landscape(boot, LandscapeImages { assets: &mut *assets, compositions }, white, canvas, None, out);
+        let room = self.room.paint_landscape(boot, LandscapeImages { assets: &mut *assets, compositions }, white, canvas, None, out);
         if let Some(area) = room_extent(out) {
             let size = ((area[2] - area[0]).round() as i32, (area[3] - area[1]).round() as i32);
             place(out, area, room_corner(canvas, size), clip);
@@ -93,6 +95,11 @@ impl SpacesPreview {
             place(&mut self.window, area, window_corner(canvas, (area[3] - area[1]) as i32), clip);
             out.append(&mut self.window);
         }
+        room.and(Outcome::when_loaded(is_loaded(assets, WINDOW)))
+    }
+
+    pub fn keeps_landscape(&mut self, compositions: &mut Compositions) -> bool {
+        self.room.keeps_landscape(compositions)
     }
 }
 
@@ -103,11 +110,11 @@ pub fn paint_view(
     white: TexRect,
     canvas: (i32, i32),
     out: &mut Vec<Quad>,
-) {
+) -> Outcome {
     let look = FurniLook { class: WINDOW, state: 0, color: 0 };
     let window = Subject { look, values: None, direction: VIEW_DIRECTION, placement: Placement::Wall, extra: 0 };
     room.open_wall(WINDOW, WALL_SPOT);
-    room.paint_landscape(boot, images, white, canvas, Some(window), out);
+    room.paint_landscape(boot, images, white, canvas, Some(window), out)
 }
 
 #[cfg(test)]

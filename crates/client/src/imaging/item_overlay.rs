@@ -207,7 +207,7 @@ impl Shine {
         let step = shown(0);
         if step != self.shown {
             self.shown = step;
-            if let Some(root) = root {
+            if let Some(root) = root.filter(|root| root.find(LIMITED_PLAQUE).is_some()) {
                 slide(root, &shown);
             }
         }

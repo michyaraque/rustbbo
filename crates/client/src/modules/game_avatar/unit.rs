@@ -1,3 +1,5 @@
+use std::cell::Cell;
+
 use ahash::AHashMap;
 use avatar::figure::{FigureEntry, parse_figure};
 use glam::DVec3;
@@ -62,21 +64,51 @@ impl Unit {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Sought {
+    user_id: i32,
+    arrivals: u64,
+    index: Option<i32>,
+}
+
 #[derive(Default)]
 pub struct Units {
     pub map: AHashMap<i32, Unit>,
     pub moving: Option<moving::UnitMove>,
+    arrivals: u64,
+    sought: Cell<Option<Sought>>,
+}
+
+fn is_user(unit: &Unit, user_id: i32) -> bool {
+    unit.info.web_id == user_id && unit.info.kind == UnitKind::User
 }
 
 impl Units {
+    pub fn insert(&mut self, index: i32, unit: Unit) {
+        self.arrivals += 1;
+        self.map.insert(index, unit);
+    }
+
+    pub fn index_of_user(&self, user_id: i32) -> Option<i32> {
+        let holds = |index: i32| self.get(index).is_some_and(|unit| is_user(unit, user_id));
+        if let Some(sought) = self.sought.get()
+            && (sought.user_id, sought.arrivals) == (user_id, self.arrivals)
+            && sought.index.is_none_or(holds)
+        {
+            return sought.index;
+        }
+        let index = self.map.iter().find(|(_, unit)| is_user(unit, user_id)).map(|(&index, _)| index);
+        self.sought.set(Some(Sought { user_id, arrivals: self.arrivals, index }));
+        index
+    }
+
     pub fn get(&self, index: i32) -> Option<&Unit> {
         self.map.get(&index)
     }
 }
 
 pub fn own_unit(state: &State) -> Option<i32> {
-    let me = state.me.as_ref()?.id;
-    state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == UnitKind::User).map(|(&i, _)| i)
+    state.units.index_of_user(state.me.as_ref()?.id)
 }
 
 pub(super) fn tile_of(unit: &Unit) -> (i32, i32) {

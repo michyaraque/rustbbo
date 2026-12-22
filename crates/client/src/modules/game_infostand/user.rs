@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use avatar::compose::{Composer, Portrait, Scale};
 use avatar::figure::{FigureEntry, parse_figure};
 use proto::messages::{
@@ -13,7 +15,9 @@ use super::worn_collectibles::WornCards;
 use super::user_view::{self, AVATAR_SLOT, BADGE_SLOTS, CLOSE, Content, MOTTO_EDITED_COLOR, MOTTO_UNCHANGED_COLOR};
 use crate::host::{Ctx, Event, Focus, Frame, State};
 use crate::content::localization::{Params, fill};
+use crate::imaging::group_badge::BadgeAsset;
 use crate::imaging::portrait::Faces;
+use crate::imaging::still::subject;
 use crate::modules::game_avatar::moving;
 use crate::windows::WindowPainter;
 
@@ -70,6 +74,7 @@ pub struct UserStand {
     pending_motto: Option<String>,
     last_motto_change: Option<f64>,
     shown: Option<Content>,
+    shown_subject: Option<u64>,
     requested_badge: Option<String>,
     composer: Composer,
     figure: Vec<FigureEntry>,
@@ -85,6 +90,10 @@ pub struct UserStand {
 
 fn flag(ctx: &Ctx, key: &str) -> bool {
     ctx.state.boot.as_ref().and_then(|b| b.gamedata.variables.get(key)).is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
+}
+
+fn typed_motto(state: &State) -> Option<&str> {
+    state.focus.as_ref().filter(|focus| focus.is(OWNER, MOTTO_FIELD)).map(|focus| focus.text.as_str())
 }
 
 fn text(ctx: &Ctx, key: &str) -> Option<String> {
@@ -284,6 +293,26 @@ impl UserStand {
         })
     }
 
+    fn limit_typed_motto(&self, ctx: &mut Ctx) {
+        let typed = ctx.state.focus.as_mut().filter(|f| self.kind == Kind::User && f.is(OWNER, MOTTO_FIELD));
+        if let Some(focus) = typed.filter(|focus| focus.text.chars().count() > MAX_MOTTO_CHARS) {
+            focus.text = focus.text.chars().take(MAX_MOTTO_CHARS).collect();
+        }
+    }
+
+    fn subject(&self, state: &State) -> Option<u64> {
+        let info = &state.units.get(self.index).filter(|_| self.kind == Kind::User)?.info;
+        let carried = state.units.get(self.index)?.carry.map(|carry| carry.item);
+        let boot = state.boot.as_ref().map(|boot| Arc::as_ptr(&boot.gamedata) as usize);
+        let code = state.social.group_badges.get(&info.group_id);
+        let badge = code.and_then(|code| state.social.group_badge_assets.get(code)).map(BadgeAsset::key);
+        Some(subject((
+            (boot, self.index, self.own, &info.name, &info.figure, info.achievement_score, carried),
+            (&info.motto, &self.pending_motto, typed_motto(state)),
+            (&self.badges, self.badges_loaded, code, badge),
+        )))
+    }
+
     fn content(&mut self, ctx: &mut Ctx) -> Option<Content> {
         let figure = &ctx.state.units.get(self.index)?.info.figure;
         if self.figure_source != *figure {
@@ -295,14 +324,8 @@ impl UserStand {
         }
         let unit = ctx.state.units.get(self.index)?;
         let placeholder = text(ctx, "infostand.motto.change").unwrap_or_default();
-        let editing = ctx.state.focus.as_mut().filter(|f| f.is(OWNER, MOTTO_FIELD));
-        let motto = match editing {
-            Some(focus) => {
-                if focus.text.chars().count() > MAX_MOTTO_CHARS {
-                    focus.text = focus.text.chars().take(MAX_MOTTO_CHARS).collect();
-                }
-                (focus.text.clone(), MOTTO_EDITED_COLOR, true)
-            }
+        let motto = match typed_motto(ctx.state) {
+            Some(typed) => (typed.to_owned(), MOTTO_EDITED_COLOR, true),
             None => {
                 let current = self.pending_motto.clone().filter(|m| *m != unit.info.motto).unwrap_or_else(|| unit.info.motto.clone());
                 match current.is_empty() && self.own {
@@ -317,7 +340,7 @@ impl UserStand {
             text(ctx, "infostand.text.handitem").unwrap_or_default().fill_param("item", &name)
         });
         let code = ctx.state.social.group_badges.get(&unit.info.group_id).filter(|c| !c.is_empty()).cloned();
-        let group_badge = code.as_ref().and_then(|c| ctx.state.social.group_badge_assets.get(c)).cloned();
+        let group_badge = code.as_ref().and_then(|c| ctx.state.social.group_badge_assets.get(c)).map(|asset| asset.key().to_owned());
         let wanted = code.filter(|c| group_badge.is_none() && self.requested_badge.as_ref() != Some(c));
         let content = Content {
             name: unit.info.name.clone(),
@@ -461,16 +484,21 @@ impl UserStand {
         if self.window.is_none() {
             return;
         }
-        let Some(content) = self.content(ctx) else {
+        if ctx.state.units.get(self.index).is_none() {
             self.close(ctx);
             return;
-        };
+        }
+        self.limit_typed_motto(ctx);
+        let subject = self.subject(ctx.state);
+        let is_current = self.shown.is_some() && subject.is_some() && self.shown_subject == subject;
+        let content = if is_current { None } else { self.content(ctx) };
+        self.shown_subject = subject;
         self.follow_worn(ctx.state);
         let now_ms = ctx.time() * 1000.0;
         let state = &mut *ctx.state;
         let Some(boot) = state.boot.clone() else { return };
         let Some(window) = self.window.as_mut() else { return };
-        if self.shown.as_ref() != Some(&content) {
+        if let Some(content) = content.filter(|content| self.shown.as_ref() != Some(content)) {
             match self.kind {
                 Kind::Rentable => {
                     bot_view::apply_rentable(window, &content, &boot.content.ui, &mut state.text);

@@ -155,7 +155,11 @@ impl Openings {
         self.built = (!self.loading).then_some(fingerprint);
     }
 
-    fn is_baked(&mut self, compositions: &mut Compositions) -> bool {
+    pub fn is_loading(&self) -> bool {
+        self.loading
+    }
+
+    pub fn is_baked(&mut self, compositions: &mut Compositions) -> bool {
         self.patches.iter_mut().all(|patch| {
             let shown = compositions.shown(patch.image, patch.version);
             shown.map(|tex| patch.tex = tex).is_some()

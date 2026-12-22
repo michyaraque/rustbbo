@@ -90,9 +90,9 @@ impl Catalog {
         let ui = &boot.content.ui;
         self.position = Some(view.window.origin);
         let mut slots: Vec<(&str, &[Quad])> = self.drawings.slots().collect();
-        slots.push((CANVAS, &self.canvas));
-        slots.push((TEASER, &self.trophy_image));
-        slots.push((spaces::CANVAS, &self.spaces_image));
+        slots.push((CANVAS, self.canvas.quads()));
+        slots.push((TEASER, self.trophy_image.quads()));
+        slots.push((spaces::CANVAS, self.spaces_image.quads()));
         slots.extend(self.market.slots());
         if self.mode == CatalogType::Normal {
             self.special.slots(&mut slots);
@@ -125,7 +125,7 @@ impl Catalog {
         if let Some(confirmation) = self.confirmation.as_mut() {
             confirmation.animate_raffle(now);
             autosize(&mut confirmation.window, ui, &mut state.text);
-            let drawn = self.confirmation_drawing.slots().next().map_or(self.product_image.as_slice(), |(_, quads)| quads);
+            let drawn = self.confirmation_drawing.slots().next().map_or(self.product_image.quads(), |(_, quads)| quads);
             WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
                 .with_bitmaps(&[(IMAGE_SLOT, drawn)])
                 .window(&mut confirmation.window, &mut state.ui);

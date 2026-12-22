@@ -75,7 +75,7 @@ impl Variables {
     }
 
     pub fn boolean(&self, key: &str) -> bool {
-        self.raw(key).is_some_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true"))
+        self.raw(key).is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
     }
 
     pub fn expand(&self, value: &str) -> String {

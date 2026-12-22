@@ -1,7 +1,10 @@
+use std::borrow::Cow;
+
 use ahash::AHashMap;
-use assets::gamedata::FurniType;
+use assets::gamedata::{FurniType, Furnidata};
 use proto::messages::{InventoryItem, StuffData, StuffValues};
 
+use crate::imaging::furni_image::item_class_name;
 use crate::imaging::item_overlay::Mark;
 
 const POSTIT: i32 = 5;
@@ -50,6 +53,13 @@ pub struct GroupKey {
     wall: bool,
     poster_state: Option<String>,
     guild: Option<StuffValues>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Description<'a> {
+    pub name: &'a str,
+    pub text: &'a str,
+    pub class: Cow<'a, str>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -117,6 +127,13 @@ impl Group {
             FURNI_CHEST | COINS_CHEST => blank_chest(self.first()) && blank_chest(item),
             _ => true,
         }
+    }
+
+    pub fn describe<'a>(&'a self, furnidata: &'a Furnidata) -> Option<Description<'a>> {
+        let kind = if self.wall { furnidata.wall(self.type_id) } else { furnidata.floor(self.type_id) }?;
+        let (name, text) = if self.names_itself() { (&*self.name, &*self.description) } else { (&*kind.name, &*kind.description) };
+        let class = item_class_name(furnidata, self.wall, self.type_id, &self.peek().data.state)?;
+        Some(Description { name, text, class })
     }
 
     pub fn overlay(&self) -> Option<Overlay> {

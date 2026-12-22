@@ -39,19 +39,20 @@ use badges::Badges;
 use bots::Bots;
 use filter::FurniFilter;
 use framework::{Manifest, Module, ModuleDef};
-use icons::IconKey;
+use icons::IconSlot;
 use model::{Group, GroupKey};
 use pets::Pets;
 use proto::messages::{InventoryItem, PetRoom};
 use proto::wire::Reader;
 use render::Quad;
-use ui::window::Window;
+use ui::window::{Print, Window};
 use view::{Category, InventoryView, Menu, PREVIEW_SLOT};
 
 use crate::engine::pick::Target;
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::furni_image::FurniImages;
 use crate::imaging::photos::thumbnails::Thumbnails;
+use crate::imaging::still::{Settled, StillImage};
 use crate::scene::placement::PlacementSession;
 use crate::scene::preview::RoomPreview;
 use crate::windows::WindowPainter;
@@ -93,8 +94,10 @@ pub struct Inventory {
     images: FurniImages,
     room: RoomPreview,
     icons: icons::ItemIcons,
-    slot_names: Vec<String>,
-    preview: Vec<Quad>,
+    slots: Vec<IconSlot>,
+    icons_settled: Option<(Print, Settled)>,
+    photo_text: Option<(i32, String)>,
+    preview: StillImage,
     drag: Option<(i32, i32)>,
     pressed: Option<usize>,
     mover: Vec<Quad>,
@@ -257,20 +260,7 @@ impl Module<Client> for Inventory {
         }
         self.sync_sell_button(ctx);
         self.sync_rent_buttons(ctx);
-        if let Some((name, description, class, _)) = self.describe(ctx)
-            && let photo = self.photo_caption(&class)
-            && let present = self.stored_present(ctx, &class).is_some()
-            && let Some(view) = self.view.as_mut()
-        {
-            let several = self.groups.get(self.selected).is_some_and(|group| group.items.len() > 1);
-            let subject = match (&photo, present) {
-                (Some(_), _) => view::PreviewSubject::Photo,
-                (None, true) if several => view::PreviewSubject::Presents,
-                (None, true) => view::PreviewSubject::Present,
-                (None, false) => view::PreviewSubject::Furni,
-            };
-            view.set_preview(name, photo.unwrap_or(description), subject);
-        }
+        self.sync_preview_texts(ctx, &boot.gamedata.furnidata);
         self.sync_furni_info(ctx);
         self.refresh_room_rows();
         let shown = self.current();
@@ -297,15 +287,13 @@ impl Module<Client> for Inventory {
         self.trading.draw_progress(&view.window, &mut state.text);
         let mut slots: Vec<(&str, &[Quad])> = match category {
             Category::Furni => {
-                let mut slots: Vec<(&str, &[Quad])> = self
-                    .visible_thumbs
-                    .iter()
-                    .filter_map(|&i| {
-                        let quads = self.icons.get(&IconKey::of(self.groups.get(i)?.first()))?;
-                        Some((self.slot_names[i].as_str(), quads))
-                    })
-                    .collect();
-                slots.push((PREVIEW_SLOT, self.preview.as_slice()));
+                let icons = self.visible_thumbs.iter().filter_map(|&i| {
+                    let slot = self.slots.get(i)?;
+                    Some((slot.name.as_str(), self.icons.get(&slot.key)?))
+                });
+                let mut slots = Vec::with_capacity(self.visible_thumbs.len() + 1);
+                slots.extend(icons);
+                slots.push((PREVIEW_SLOT, self.preview.quads()));
                 slots
             }
             Category::Collectibles => self.tokens.bitmaps(),

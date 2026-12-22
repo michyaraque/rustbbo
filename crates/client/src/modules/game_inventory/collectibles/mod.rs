@@ -6,6 +6,7 @@ use proto::wire::Reader;
 use render::Quad;
 use ui::layout::Node;
 use ui::skin::State;
+use ui::window::Caret;
 
 use self::model::{KINDS, TokenFilter, TokenStock};
 use self::thumb::{TokenFace, TokenThumb};
@@ -124,12 +125,7 @@ impl InventoryView {
     }
 
     pub fn set_token_count(&mut self, text: &str, focused: bool) {
-        self.amend(Category::Collectibles, COUNT_INPUT, |input| {
-            if input.caption != text {
-                input.caption = text.to_string();
-            }
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        });
+        self.write(Category::Collectibles, COUNT_INPUT, text, Caret::when(focused));
     }
 }
 

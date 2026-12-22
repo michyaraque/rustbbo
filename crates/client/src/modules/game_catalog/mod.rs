@@ -62,6 +62,7 @@ use self::trophy::TrophyPicker;
 use self::view::{CatalogView, Preview};
 use crate::host::{Client, Ctx, Event, Frame};
 use crate::imaging::furni_image::FurniImages;
+use crate::imaging::still::StillImage;
 use crate::scene::preview::RoomPreview;
 
 const NAME: &str = "game_catalog";
@@ -102,14 +103,14 @@ pub struct Catalog {
     shelf: Shelf,
     spaces: spaces::SpacesPreview,
     confirmation_drawing: Drawings,
-    spaces_image: Vec<Quad>,
+    spaces_image: StillImage,
     drawings: Drawings,
     preview: Option<Preview>,
     room: RoomPreview,
-    canvas: Vec<Quad>,
+    canvas: StillImage,
     direction: i32,
     rotatable: Option<bool>,
-    product_image: Vec<Quad>,
+    product_image: StillImage,
     drag: Option<(i32, i32)>,
     dirty: bool,
     requested_page: Option<Requested>,
@@ -127,7 +128,7 @@ pub struct Catalog {
     trophies: Option<TrophyPicker>,
     recolor: Option<recolor::Recolor>,
     songs: Option<song_preview::SongPreview>,
-    trophy_image: Vec<Quad>,
+    trophy_image: StillImage,
     market: market::Market,
     room_ads: room_ad::RoomAds,
     club: club::ClubPages,

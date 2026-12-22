@@ -10,6 +10,11 @@ pub struct Frame {
     pub apd: Option<Box<str>>,
 }
 
+fn cycle<T: PartialEq>(list: &[T]) -> usize {
+    let repeats = |length: &usize| list.len().is_multiple_of(*length) && list.iter().zip(&list[*length..]).all(|(a, b)| a == b);
+    (1..list.len()).find(repeats).unwrap_or(list.len().max(1))
+}
+
 #[derive(Debug, Default)]
 struct Action {
     parts: AHashMap<PartKind, Vec<Frame>>,
@@ -126,6 +131,12 @@ impl Animations {
         self.actions.get(action).map_or(1, Action::period)
     }
 
+    pub fn cycles(&self, action: &str, holds: impl Fn(PartKind) -> bool) -> impl Iterator<Item = usize> {
+        let action = self.actions.get(action);
+        let parts = action.into_iter().flat_map(|a| &a.parts).filter(move |(kind, _)| holds(**kind)).map(|(_, frames)| cycle(frames));
+        parts.chain(action.map(|a| cycle(&a.frame_indexes)))
+    }
+
     pub fn frame_count(&self, action: &str) -> usize {
         self.actions.get(action).map_or(0, |a| a.frame_count)
     }
@@ -146,6 +157,11 @@ impl Animations {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_list_repeats_after_its_shortest_cycle() {
+        assert_eq!((cycle(&[7, 7, 7, 7]), cycle(&[1, 2, 1, 2]), cycle(&[1, 2, 1]), cycle::<u8>(&[])), (1, 2, 3, 1));
+    }
 
     #[test]
     fn parses_frames_with_repeats() {

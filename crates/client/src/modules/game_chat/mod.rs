@@ -114,8 +114,7 @@ impl ModuleDef<Client> for Chat {
 }
 
 fn own_unit(state: &crate::host::State) -> Option<i32> {
-    let me = state.me.as_ref()?.id;
-    state.units.map.iter().find(|(_, u)| u.info.web_id == me && u.info.kind == proto::messages::UnitKind::User).map(|(&i, _)| i)
+    state.units.index_of_user(state.me.as_ref()?.id)
 }
 
 impl Module<Client> for Chat {

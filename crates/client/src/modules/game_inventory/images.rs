@@ -1,15 +1,17 @@
+use assets::gamedata::{Furnidata, Gamedata, color_index};
 use proto::messages::{InventoryItem, StuffData};
 use render::TexRect;
-use room::furni::GuildData;
 
-use super::icons::{IconKey, Progress};
+use super::icons::Progress;
 use super::model::Group;
-use super::view::{Category, PREVIEW_SLOT};
+use super::view::{Category, PREVIEW_SLOT, PreviewSubject};
 use super::{FLOOR_ITEM, GRID, Inventory, LANDSCAPE, PHOTO_CLASS, WALL_PAPER};
-use crate::host::{Ctx, Event};
+use crate::host::{Boot, Ctx, Event};
 use crate::imaging::badge_display::shown_badge;
-use crate::imaging::furni_image::FurniLook;
+use crate::imaging::furni_image::{FurniLook, item_class_name};
+use crate::imaging::group_badge;
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
+use crate::imaging::still::{Outcome, Settled, subject};
 use crate::modules::game_furni::present::has_card;
 use crate::modules::game_furni::widget::FurniWidget;
 use crate::scene::preview::{BadgedSubject, Placement as PreviewPlacement, Subject};
@@ -21,9 +23,24 @@ const DEFAULT_SURFACE: &str = "101";
 const PREVIEW_DIRECTION: i32 = 90;
 
 impl Inventory {
-    pub(super) fn photo_caption(&self, class: &str) -> Option<String> {
-        let item = self.shown_item().filter(|item| item.wall && class.contains(PHOTO_CLASS))?;
-        Some(PhotoData::parse(&item.data.state).map(|photo| photo.text("m", None)).unwrap_or_default())
+    pub(super) fn sync_preview_texts(&mut self, ctx: &Ctx, furnidata: &Furnidata) {
+        let Some(group) = self.groups.get(self.selected) else { return };
+        let Some(shown) = group.describe(furnidata) else { return };
+        let present = match (self.stored_present(ctx, &shown.class), group.items.len()) {
+            (None, _) => PreviewSubject::Furni,
+            (Some(_), 1) => PreviewSubject::Present,
+            (Some(_), _) => PreviewSubject::Presents,
+        };
+        let photo = self.shown_item().filter(|item| item.wall && shown.class.contains(PHOTO_CLASS));
+        if photo.map(|item| item.id) != self.photo_text.as_ref().map(|(id, _)| *id) {
+            let caption = |state: &str| PhotoData::parse(state).map(|photo| photo.text("m", None)).unwrap_or_default();
+            self.photo_text = photo.map(|item| (item.id, caption(&item.data.state)));
+        }
+        let Some(view) = self.view.as_mut() else { return };
+        match &self.photo_text {
+            Some((_, caption)) => view.set_preview(shown.name, caption, PreviewSubject::Photo),
+            None => view.set_preview(shown.name, shown.text, present),
+        }
     }
 
     fn photo_thumbnail(&mut self, ctx: &mut Ctx, class: &str) -> Option<TexRect> {
@@ -56,8 +73,9 @@ impl Inventory {
     }
 
     pub(super) fn view_item(&self, ctx: &mut Ctx) {
-        let class = self.describe(ctx).map(|(_, _, class, _)| class);
-        if let Some(card) = class.and_then(|class| self.stored_present(ctx, &class).cloned()) {
+        let furnidata = ctx.state.boot.as_ref().map(|boot| &boot.gamedata.furnidata);
+        let shown = self.groups.get(self.selected).zip(furnidata).and_then(|(group, furnidata)| group.describe(furnidata));
+        if let Some(card) = shown.and_then(|shown| self.stored_present(ctx, &shown.class).cloned()) {
             return ctx.emit(Event::OpenInventoryPresent(Box::new(card)));
         }
         if let Some(item) = self.shown_item() {
@@ -66,62 +84,84 @@ impl Inventory {
     }
 
     pub(super) fn draw_images(&mut self, ctx: &mut Ctx) {
-        let selected_guild = self.groups.get(self.selected).map(|group| GuildData::from_values(&group.first().data.values));
-        if let Some(guild) = selected_guild.as_ref() {
-            crate::imaging::group_badge::ensure(ctx, &guild.badge);
+        if let Some(slot) = self.slots.get(self.selected) {
+            group_badge::ensure(ctx, &slot.key.guild().badge);
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let gamedata = &boot.gamedata;
-        let mut visible = std::mem::take(&mut self.visible_thumbs);
-        if let Some(view) = self.view.as_ref() {
-            view.visible_thumbs(Category::Furni, GRID, &mut visible);
+        self.load_icons(ctx, &boot.gamedata);
+        if self.draw_preview(ctx, &boot).is_none() {
+            self.preview.clear();
         }
+    }
+
+    fn load_icons(&mut self, ctx: &mut Ctx, gamedata: &Gamedata) {
+        let Some(view) = self.view.as_ref() else { return };
+        let print = view.window.root.print();
+        if self.icons_settled.is_some_and(|(shown, settled)| shown == print && settled.holds(&ctx.state.assets)) {
+            return;
+        }
+        view.visible_thumbs(Category::Furni, GRID, &mut self.visible_thumbs);
         let mut budget = ICONS_PER_FRAME;
-        for &i in &visible {
-            let Some(group) = self.groups.get(i) else { continue };
-            if self.icons.load(ctx, gamedata, &mut self.images, &IconKey::of(group.first())) == Progress::Drawn {
+        let mut outcome = Outcome::Complete;
+        for slot in self.visible_thumbs.iter().filter_map(|&i| self.slots.get(i)) {
+            let progress = self.icons.load(ctx, gamedata, &mut self.images, &slot.key);
+            outcome = outcome.and(match progress {
+                Progress::Kept => Outcome::Complete,
+                Progress::Pending => Outcome::Loading,
+                Progress::Drawn => Outcome::Composing,
+            });
+            if progress == Progress::Drawn {
                 budget -= 1;
             }
             if budget == 0 {
                 break;
             }
         }
-        self.visible_thumbs = visible;
-        self.preview.clear();
-        let Some((_, _, class, color)) = self.describe(ctx) else { return };
-        let photo = self.photo_thumbnail(ctx, &class);
-        let Some(rect) = self.view.as_ref().and_then(|v| v.window.rect_of(PREVIEW_SLOT)) else { return };
-        let Some(group) = self.groups.get(self.selected) else { return };
-        let state = group.first().data.state.parse().unwrap_or(0);
+        self.icons_settled = Settled::after(outcome, &ctx.state.assets).map(|settled| (print, settled));
+    }
+
+    fn draw_preview(&mut self, ctx: &mut Ctx, boot: &Boot) -> Option<()> {
+        let furnidata = &boot.gamedata.furnidata;
+        let group = self.groups.get(self.selected)?;
+        let wall = group.wall;
+        let class = item_class_name(furnidata, wall, group.type_id, &group.peek().data.state)?;
+        let class = &*class;
+        let photo = self.photo_thumbnail(ctx, class);
+        let rect = self.view.as_ref()?.window.rect_of(PREVIEW_SLOT)?;
+        let group = self.groups.get(self.selected)?;
+        let item = group.first();
+        let state = &mut *ctx.state;
         let special = matches!(group.category, WALL_PAPER | FLOOR_ITEM | LANDSCAPE);
-        self.room.set_walls_hidden(!group.wall && !special);
-        let white = ctx.state.screen.white;
-        if special {
-            let (floor, wall) = match ctx.state.room.as_ref() {
-                Some(room) => (room.floor_type.clone(), room.wall_type.clone()),
-                None => (DEFAULT_SURFACE.to_string(), DEFAULT_SURFACE.to_string()),
-            };
-            let state_text = &group.first().data.state;
-            match group.category {
-                WALL_PAPER => self.room.set_surfaces(Some(&floor), Some(state_text)),
-                FLOOR_ITEM => self.room.set_surfaces(Some(state_text), Some(&wall)),
-                _ => self.room.set_surfaces(Some(&floor), Some(&wall)),
-            }
-            self.room.paint_room(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), &mut self.preview);
-        } else {
-            self.room.set_surfaces(None, None);
-            let placement = if group.wall { PreviewPlacement::Wall } else { PreviewPlacement::Floor };
-            let look = FurniLook { class: &class, state, color };
-            let values = (!group.wall).then_some(&group.first().data.values);
-            let subject = Subject { look, values, direction: PREVIEW_DIRECTION, placement, extra: self.chosen_item(group).extra };
-            let badge = shown_badge(&mut ctx.state.assets, &boot.content.ui, &class, &group.first().data.values);
-            let guild = selected_guild.as_ref();
-            let badge = badge.or(photo).or_else(|| {
-                guild.and_then(|guild| crate::imaging::group_badge::image_for(&ctx.state.assets, &ctx.state.social, &guild.badge, false))
-            });
-            let subject = BadgedSubject { subject, badge };
-            self.room.paint_badged(&boot, &mut ctx.state.assets, white, (rect.w, rect.h), subject, &mut self.preview);
+        let guild = self.slots.get(self.selected).map(|slot| &*slot.key.guild().badge);
+        let badge = shown_badge(&mut state.assets, &boot.content.ui, class, &item.data.values).or(photo);
+        let badge = badge.or_else(|| guild.and_then(|code| group_badge::image_for(&state.assets, &state.social, code, false)));
+        let extra = self.chosen_item(group).extra;
+        let room = state.room.as_ref().map(|room| (room.floor_type.as_str(), room.wall_type.as_str()));
+        let surfaces = special.then(|| room.unwrap_or((DEFAULT_SURFACE, DEFAULT_SURFACE)));
+        let values = (!wall).then_some(&item.data.values);
+        let subject = subject(((class, wall, group.category, extra), (&item.data.state, values, badge), (surfaces, rect.w, rect.h)));
+        if self.preview.shows(subject, &state.assets) {
+            return Some(());
         }
+        self.room.set_walls_hidden(!wall && !special);
+        match (surfaces, group.category) {
+            (Some((_, wall)), FLOOR_ITEM) => self.room.set_surfaces(Some(&item.data.state), Some(wall)),
+            (Some((floor, _)), WALL_PAPER) => self.room.set_surfaces(Some(floor), Some(&item.data.state)),
+            (Some((floor, wall)), _) => self.room.set_surfaces(Some(floor), Some(wall)),
+            (None, _) => self.room.set_surfaces(None, None),
+        }
+        let (white, canvas) = (state.screen.white, (rect.w, rect.h));
+        let quads = self.preview.begin();
+        let outcome = if special {
+            self.room.paint_room(boot, &mut state.assets, white, canvas, quads)
+        } else {
+            let placement = if wall { PreviewPlacement::Wall } else { PreviewPlacement::Floor };
+            let look = FurniLook { class, state: item.data.state.parse().unwrap_or(0), color: color_index(class) };
+            let shown = Subject { look, values, direction: PREVIEW_DIRECTION, placement, extra };
+            self.room.paint_badged(boot, &mut state.assets, white, canvas, BadgedSubject { subject: shown, badge }, quads)
+        };
+        self.preview.finish(subject, outcome, &state.assets);
+        Some(())
     }
 
     pub(super) fn refresh_image_caches(&mut self, ctx: &Ctx) {

@@ -131,7 +131,7 @@ impl Units {
             "Users" => {
                 for info in parse_units(r)? {
                     let index = info.index;
-                    self.map.insert(index, Unit::new(info, now_ms));
+                    self.insert(index, Unit::new(info, now_ms));
                     effects.restore(EffectTarget::Unit(index), now_ms as i32);
                 }
             }

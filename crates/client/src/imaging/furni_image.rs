@@ -1,6 +1,8 @@
+use std::borrow::Cow;
+
 use assets::furni::{Ink, Visualization};
 use assets::library::Library;
-use assets::gamedata::{Furnidata, Gamedata};
+use assets::gamedata::{Furnidata, Gamedata, base_class};
 use proto::messages::StuffValues;
 use render::{Blend, Quad, TexRect};
 use room::furni::{FurniState, GuildData, Layer, StillExtras, Visualizer};
@@ -23,9 +25,13 @@ const POST_IT: &str = "post.it";
 const POST_IT_VD: &str = "post.it.vd";
 
 pub fn item_class(furnidata: &Furnidata, wall: bool, type_id: i32, poster: &str) -> Option<String> {
+    item_class_name(furnidata, wall, type_id, poster).map(Cow::into_owned)
+}
+
+pub fn item_class_name<'a>(furnidata: &'a Furnidata, wall: bool, type_id: i32, poster: &str) -> Option<Cow<'a, str>> {
     let kind = if wall { furnidata.wall(type_id) } else { furnidata.floor(type_id) }?;
     Some(match &*kind.classname {
-        POSTER_CLASS => format!("{POSTER_CLASS}{poster}"),
+        POSTER_CLASS => format!("{POSTER_CLASS}{poster}").into(),
         POST_IT if wall => "post_it".into(),
         POST_IT_VD if wall => "post_it_vd".into(),
         class => class.into(),
@@ -53,6 +59,10 @@ pub struct IconLook<'a> {
     pub color: u16,
     pub guild: Option<&'a GuildData>,
     pub wrapping: Option<(i32, i32)>,
+}
+
+pub fn is_loaded(assets: &AssetStore, class: &str) -> bool {
+    assets.peek(base_class(class)).is_some_and(|content| content.sheet.is_some())
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -7,7 +7,7 @@ use room::furni::{GuildData, gift};
 use super::ICON_CENTER;
 use super::model::POSTER;
 use crate::host::Ctx;
-use crate::imaging::furni_image::{FurniImages, IconLook, IconSource, item_class};
+use crate::imaging::furni_image::{FurniImages, IconLook, IconSource, item_class_name};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct IconKey {
@@ -23,6 +23,10 @@ fn poster(category: i32, data: &StuffData) -> Box<str> {
 }
 
 impl IconKey {
+    pub fn guild(&self) -> &GuildData {
+        &self.guild
+    }
+
     pub fn plain(type_id: i32, wall: bool) -> Self {
         Self { type_id, wall, guild: GuildData::default(), extra: 0, poster: Box::default() }
     }
@@ -46,6 +50,12 @@ impl IconKey {
             poster: poster(item.category, &item.data),
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct IconSlot {
+    pub name: String,
+    pub key: IconKey,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,7 +91,7 @@ impl ItemIcons {
     }
 
     pub fn load(&mut self, ctx: &mut Ctx, gamedata: &Gamedata, images: &mut FurniImages, key: &IconKey) -> Progress {
-        let Some(class) = item_class(&gamedata.furnidata, key.wall, key.type_id, &key.poster) else { return Progress::Pending };
+        let Some(class) = item_class_name(&gamedata.furnidata, key.wall, key.type_id, &key.poster) else { return Progress::Pending };
         let library = base_class(&class);
         if let Some(icon) = self.0.get(key) {
             if sheet_of(ctx, &icon.source, library) == Some(icon.sheet) {

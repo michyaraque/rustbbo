@@ -60,7 +60,46 @@ fn normalize(dir: i32) -> u8 {
     dir.rem_euclid(8) as u8
 }
 
+#[derive(Default)]
+pub(super) struct Assigned {
+    pub(super) main: Option<ActionId>,
+    turning: Option<(EffectRef, Active)>,
+}
+
 impl Composer {
+    pub(super) fn assign_actions(&mut self, inputs: &Inputs) -> Assigned {
+        self.assigned = [None; 11];
+        let mut assigned = Assigned::default();
+        self.period = 1;
+        for i in 0..self.actions.len() {
+            let def = inputs.actions.def(self.actions[i].action);
+            self.period = self.period.max(inputs.animations.period(&def.id));
+            if def.apd.is_empty() {
+                continue;
+            }
+            if def.main {
+                assigned.main = Some(self.actions[i].action);
+            }
+            let parts = self.active_body_parts(inputs, i);
+            for (slot, on) in self.assigned.iter_mut().zip(parts) {
+                if on {
+                    *slot = Some(i as u8);
+                }
+            }
+            if let Some(found) = self.actions[i].animation {
+                let anim = inputs.effects.at(found);
+                self.period = self.period.max(anim.period());
+                if anim.has_direction() {
+                    assigned.turning = Some((found, self.actions[i]));
+                }
+                if anim.avatar.is_some() {
+                    self.tint = anim.avatar;
+                }
+            }
+        }
+        assigned
+    }
+
     pub(super) fn compose_parts(&mut self, inputs: &Inputs, source: &impl AssetSource, request: Request, out: &mut Vec<Placed>) {
         let Request { figure, pose, scale, set } = request;
         out.clear();
@@ -74,37 +113,8 @@ impl Composer {
         self.request_actions(inputs, pose);
         self.sort_actions(inputs);
         let default = inputs.actions.default_action();
-        self.assigned = [None; 11];
-        let mut main: Option<ActionId> = default;
-        let mut turning: Option<(EffectRef, Active)> = None;
-        self.period = 1;
-        for i in 0..self.actions.len() {
-            let def = inputs.actions.def(self.actions[i].action);
-            self.period = self.period.max(inputs.animations.period(&def.id));
-            if def.apd.is_empty() {
-                continue;
-            }
-            if def.main {
-                main = Some(self.actions[i].action);
-            }
-            let parts = self.active_body_parts(inputs, i);
-            for (slot, on) in self.assigned.iter_mut().zip(parts) {
-                if on {
-                    *slot = Some(i as u8);
-                }
-            }
-            if let Some(found) = self.actions[i].animation {
-                let anim = inputs.effects.at(found);
-                self.period = self.period.max(anim.period());
-                if anim.has_direction() {
-                    turning = Some((found, self.actions[i]));
-                }
-                if anim.avatar.is_some() {
-                    self.tint = anim.avatar;
-                }
-            }
-        }
-        let Some(main) = main else { return };
+        let Assigned { main, turning } = self.assign_actions(inputs);
+        let Some(main) = main.or(default) else { return };
         let main_def = inputs.actions.def(main);
         let geometry = main_def.geometry;
         self.geometry = geometry;

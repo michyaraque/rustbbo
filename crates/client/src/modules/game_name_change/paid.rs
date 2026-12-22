@@ -3,6 +3,8 @@ use proto::messages::{
     PurchaseNameChange, PurchaseNameChangeResult, ReleaseNameReservation,
 };
 
+use ui::window::Caret;
+
 use super::paid_view::{Click, Form, INPUT, Measure, PaidView, Prices, classify};
 use super::requirements::Requirements;
 use super::texts::Texts;
@@ -485,11 +487,11 @@ impl Paid {
 
     pub fn update(&mut self, ctx: &mut Ctx) {
         let Some(t) = texts(ctx) else { return };
-        let max = max_length(&t).max(0) as usize;
         let Some(focus) = ctx.state.focus.as_mut().filter(|f| f.is(NAME, NAME_FIELD)) else {
             self.sync_input(false);
             return;
         };
+        let max = max_length(&t).max(0) as usize;
         if focus.text.chars().count() > max {
             focus.text = focus.text.chars().take(max).collect();
         }
@@ -509,12 +511,7 @@ impl Paid {
 
     fn sync_input(&mut self, focused: bool) {
         let Some(view) = self.view.as_mut() else { return };
-        if let Some(input) = view.window.node_mut(INPUT) {
-            if input.caption != self.input {
-                input.caption = self.input.clone();
-            }
-            input.vars.insert("caret".into(), if focused { "true" } else { "false" }.into());
-        }
+        view.window.write(&[INPUT], &self.input, Caret::when(focused));
     }
 }
 

@@ -2,10 +2,9 @@ use ahash::AHashSet;
 use avatar::figure::parse_figure;
 use proto::messages::GroupMembers;
 use render::Quad;
-use ui::window::Window;
+use ui::window::{Caret, Window};
 
 use super::members::{AVATAR_PREFIX, PAGE_RATE_LIMIT, SEARCH_DELAY};
-use super::view::Texts;
 use super::{FILTER_FIELD, Groups, LEVEL_ALL, NAME, PAGE_FIELD, members, profile_view, texts};
 use crate::host::Ctx;
 use crate::imaging::portrait::Faces;
@@ -15,6 +14,8 @@ const MEMBERS_ENABLED: &str = "groupMembers.enabled";
 const BLOCKING_ENABLED: &str = "group.blocking.enabled";
 const PLACEHOLDER_COLOR: &str = "0x9f9f9f";
 const INPUT_COLOR: &str = "0x000000";
+const FILTER_INPUT: &str = "filter_members_input";
+const SEARCH_HINT: &str = "group.members.searchinfo";
 
 #[derive(Default)]
 pub(super) struct MemberSearch {
@@ -217,20 +218,16 @@ impl Groups {
 
     pub(super) fn sync_inputs(&mut self, ctx: &Ctx) {
         let Some(window) = self.members.window.as_mut() else { return };
-        let Some(texts) = ctx.state.boot.as_ref().map(|b| Texts(b.gamedata.clone())) else { return };
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
         let focus = ctx.state.focus.as_ref();
         let filter_focused = focus.is_some_and(|f| f.is(NAME, FILTER_FIELD));
         let placeholder = !filter_focused && self.search.filter.is_empty();
-        if let Some(input) = window.node_mut("filter_members_input") {
-            input.caption = if placeholder { texts.get("group.members.searchinfo") } else { self.search.filter.clone() };
-            input.vars.insert("text_color".into(), if placeholder { PLACEHOLDER_COLOR } else { INPUT_COLOR }.into());
-            input.vars.insert("caret".into(), if filter_focused { "true" } else { "false" }.into());
-        }
+        window.set_var(&[FILTER_INPUT], "text_color", if placeholder { PLACEHOLDER_COLOR } else { INPUT_COLOR });
+        let hint = if placeholder { boot.gamedata.texts.get(SEARCH_HINT) } else { None };
+        let shown = if placeholder { hint.as_deref().unwrap_or(SEARCH_HINT) } else { &self.search.filter };
+        window.write(&[FILTER_INPUT], shown, Caret::when(filter_focused));
         let page_focused = focus.is_some_and(|f| f.is(NAME, PAGE_FIELD));
-        if let Some(input) = window.node_mut("pagina_number_input") {
-            input.caption = self.search.page_text.clone();
-            input.vars.insert("caret".into(), if page_focused { "true" } else { "false" }.into());
-        }
+        window.write(&["pagina_number_input"], &self.search.page_text, Caret::when(page_focused));
     }
 
     pub(super) fn follow_search(&mut self, ctx: &mut Ctx) {

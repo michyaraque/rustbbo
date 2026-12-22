@@ -133,7 +133,8 @@ fn measure(scene: &Scene, options: &Options) -> Result<String, String> {
     let started = begun.elapsed();
     stage.settle();
     for opened in scene.opened {
-        stage.engine.emit(opened.event());
+        let event = opened.event(&stage.engine.state);
+        stage.engine.emit(event);
         stage.frame();
     }
     stage.wait(scene.ready)?;

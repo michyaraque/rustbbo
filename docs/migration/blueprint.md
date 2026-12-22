@@ -9,8 +9,8 @@ Dropped: rustdoc prose and narrative reports (conflict with the no-comments rule
 
 | | Legacy JS (`reference/html5/src/code`) | Rust (`crates/`) |
 |---|---|---|
-| files | 6411 | 2135 |
-| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 305 274 |
+| files | 6411 | 2139 |
+| non-blank lines | 457 841 (57 724 of them PixiJS, replaced by wgpu) | 306 197 |
 | largest file | | 732 lines; 1 files over the 600 hard limit, see phase E |
 | unsafe | n/a | forbidden in every crate |
 
@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 577 | 636 | 90.7 |
 | protocol (overall) | 1177 | 1289 | 91.3 |
 | interfaces (window layouts the reference uses, ported as views) | 561 | 647 | 86.7 |
-| roadmap items checked (only what has been planned so far) | 264 | 281 | 94.0 |
+| roadmap items checked (only what has been planned so far) | 268 | 281 | 95.4 |
 | mapping rows (section 2) | 50 done, 3 partial, 0 missing | 53 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -217,8 +217,8 @@ Phase E, consolidation
 - [x] split by concern, every new file under 260 lines: game_catalog (packets, purchase_replies, publication, events, page_images, window), game_avatar (unit, unit_effect, incoming, movements, events, stage, drawing), game_room (viewport, pointing, click_outcome, tile_cursor, incoming, events)
 - [x] split host.rs into host/, one file per concern, re-exported by name
 - [ ] texts still cut in some languages: club center benefits list against its link (es, de, fr), games lobby club link (de, fr), collectibles highest XP (fr), group window forum card (fr), reward track title broken inside a word (de)
-- [ ] redraw the catalog page images only when the page, the selection or an animation frame changes
-- [ ] keep the own unit index in Units instead of searching it every frame
+- [x] redraw the catalog page images only when the page, the selection or an animation frame changes
+- [x] keep the own unit index in Units instead of searching it every frame
 - [x] split by concern, all under 400 lines: game_group (info, forums), game_habbicons::hub, game_help (window, guide), game_snowwar::session, snowwar::stage, game_camera, game_messenger::model, client_demo::snowstorm, proto marketplace, render lib, avatar::compose, windows::table
 - [x] group the arguments of Visualizer::layers_with_guild, FurniImages::oriented_guild and FurniImages::icon_with (clippy too_many_arguments)
 - [x] LARGE_TO_SMALL avatars for zoom level 0: not used by the reference while zoom.enabled is on, which halves the canvas as we do
@@ -274,9 +274,9 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] code of release 147 compared with 145: pet menus wait for WiredClickUserResponse in rooms with the user clicks user wired, leaving the room with the wired safety reminder open pauses it for 60 s and the opt out dialog stays open; the focus messages did not change; the title of the group homeroom panel is sized and centred like the reference
 - [x] clicks follow MouseEventProcessor: a click needs the press and the release on the same element (ui::desktop::Frame::completes_click), dragging a window is not a click, a furni dragged out of the inventory or the shop stays on the cursor until the room is clicked, and only a press that pans the room swallows its click, so decorating and selecting an area end where the mouse is released
 - [x] performance pass of 2026-12-22: headless bench (`bench` bin of client, `docs/migration/benchmarks.md`), window trees fingerprinted and sized only after a change, sprites off screen left out, partial quad uploads, additive sprites batched with the normal ones, parallel loading
-- [ ] performance: compose the avatars of a crowded room across frames or from a cache of poses (about 1 ms per server tick with 100)
 - [x] performance: variable effects are drawn from strips cached by content, so a step uploads only what was never shown
-- [ ] performance: remember the composed avatars by figure, pose and animation frame, so a walking crowd is not composed again every 82 ms
+- [x] performance: room avatars reuse compositions (`avatar::memory`, 4 MiB) keyed by figure, pose, scale and phase of the animation (`compose::cycle`)
+- [x] performance: no work per frame in the shop, the inventory, the navigator, the infostand and the friend bar while nothing changes: named nodes are found through remembered routes (`ui::window::routes`), `Window::{write, set_var, show_at}` leave the window untouched when nothing changes and still pictures use `imaging::still`
 - [ ] performance: draw the colour of the chat bubbles without two draw calls per bubble
 - [x] recover from a lost graphics device (seen in real use on 2026-12-22: nvlddmkm event 153, "graphics device lost" in stalls.log): `render::Renderer::{is_lost, on_loss, inherit, refill}` keep the atlas places on the new device, `AssetStore::refill_all` brings the pixels back from their origin and `shell/reopening.rs` opens the device off the window thread, 3 s apart; the session, the room and the windows stay, and the journal notes the loss and the recovery; a surface the new device does not accept is renewed instead of asked for an image, wgpu errors go to the journal instead of closing the client, and software rendering is refused for the first 30 s so that the card has time to come back
 - [ ] check the recovery with a real driver reset and after sleep, and the WebGL context loss in the browser

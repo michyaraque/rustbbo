@@ -118,10 +118,9 @@ impl Profile {
         self.group.as_ref()
     }
 
-    pub fn badge_codes(&self) -> Vec<String> {
-        let mut codes: Vec<String> = self.data.iter().flat_map(|d| d.groups.iter().map(|g| g.badge_code.clone())).collect();
-        codes.extend(self.group.iter().map(|g| g.badge_code.clone()));
-        codes
+    pub fn badge_codes(&self) -> impl Iterator<Item = &str> + Clone {
+        let groups = self.data.iter().flat_map(|d| &d.groups).map(|g| g.badge_code.as_str());
+        groups.chain(self.group.iter().map(|g| g.badge_code.as_str()))
     }
 
     fn own(&self, ctx: &Ctx) -> bool {

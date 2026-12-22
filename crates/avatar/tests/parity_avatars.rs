@@ -1,11 +1,12 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::io::Read;
+use std::sync::Arc;
 
 use assets::library::AssetFrame;
 use avatar::actions::Actions;
 use avatar::animation::Animations;
-use avatar::compose::{AssetSource, Carry, Composer, EffectPose, Expression, Gesture, Inputs, Placed, Pose, Posture};
+use avatar::compose::{AssetSource, Carry, Composed, Composer, EffectPose, Expression, Gesture, Inputs, Placed, Pose, Posture};
 use avatar::data::Scale;
 use avatar::effects::{EffectAnimation, EffectMap, Effects};
 use avatar::figure::{FigureData, FigureMap, parse_figure};
@@ -244,12 +245,16 @@ fn difference(want: &[String], got: &[String]) -> Option<&'static str> {
     })
 }
 
-#[test]
-fn avatars_match_the_reference_composer() {
+fn golden() -> Value {
     let bytes = std::env::var("AVATAR_GOLDEN").map_or_else(|_| GOLDEN.to_vec(), |path| std::fs::read(path).unwrap());
     let mut json = String::new();
     flate2::read::GzDecoder::new(bytes.as_slice()).read_to_string(&mut json).unwrap();
-    let golden: Value = serde_json::from_str(&json).unwrap();
+    serde_json::from_str(&json).unwrap()
+}
+
+#[test]
+fn avatars_match_the_reference_composer() {
+    let golden = golden();
     let (library, reference) = (Library::parse(&golden), Reference::parse(&golden));
     let (mut composer, mut parts) = (Composer::default(), Vec::new());
     let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
@@ -278,4 +283,39 @@ fn avatars_match_the_reference_composer() {
         }
     }
     assert!(report.is_empty(), "{kinds:?} of {} cases\n{report}", cases.len());
+}
+
+#[test]
+fn a_remembered_avatar_equals_the_one_composed_at_its_moment() {
+    let golden = golden();
+    let library = Library::parse(&golden);
+    let reference = Reference::parse(&golden);
+    let inputs = reference.inputs();
+    let (mut seen, mut recalled) = (HashSet::new(), 0);
+    let (mut remembering, mut fresh) = (Composer::default(), Composer::default());
+    for case in array(&golden["cases"]) {
+        let resting = Pose { counter: 0, ..pose(case) };
+        let name = case["figure"].as_str().unwrap();
+        if !seen.insert((name, resting)) {
+            continue;
+        }
+        let figure = parse_figure(golden["figures"][name].as_str().unwrap());
+        for (counter, since, start) in (0..45).map(|step| (1000 + step * 7, 1000 - step % 11, 990 + step % 9)) {
+            let effect = resting.effect.map(|effect| EffectPose { start, ..effect });
+            let pose = Pose { counter, since, effect, ..resting };
+            for scale in [Scale::Large, Scale::Small] {
+                let mut expected = Composed::default();
+                fresh.compose_in_room(&inputs, &library, &figure, (pose, scale), &mut expected);
+                let moment = remembering.moment(&inputs, &figure, (pose, scale));
+                match remembering.recall_in_room(moment, 1) {
+                    Some(remembered) => {
+                        recalled += 1;
+                        assert_eq!(*remembered, expected, "{pose:?} at {scale:?}");
+                    }
+                    None => remembering.remember_in_room(moment, 1, Arc::new(expected)),
+                }
+            }
+        }
+    }
+    assert!(recalled > seen.len(), "{recalled} moments of {} poses came back", seen.len());
 }

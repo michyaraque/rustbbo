@@ -1,12 +1,11 @@
 use ahash::AHashSet;
 use proto::messages::InventoryItem;
 
-use super::icons::IconKey;
+use super::icons::{IconKey, IconSlot};
 use super::model::{Group, group};
 use super::view::{Category, Phase, icon_slot, thumb_name};
 use super::{GRID, Inventory, model, owned, view};
 use crate::host::Ctx;
-use crate::imaging::furni_image::item_class;
 
 impl Inventory {
     pub(super) fn remove_furni(&mut self, ctx: &mut Ctx, ids: &[i32]) {
@@ -29,8 +28,10 @@ impl Inventory {
             }
             self.unnamed_songs = self.groups.iter().any(Group::is_song);
         }
-        self.slot_names = (0..self.groups.len()).map(icon_slot).collect();
-        let kinds: AHashSet<IconKey> = self.groups.iter().map(|g| IconKey::of(g.first())).collect();
+        self.slots = self.groups.iter().enumerate().map(|(i, g)| IconSlot { name: icon_slot(i), key: IconKey::of(g.first()) }).collect();
+        self.icons_settled = None;
+        self.photo_text = None;
+        let kinds: AHashSet<&IconKey> = self.slots.iter().map(|slot| &slot.key).collect();
         self.icons.retain(|key| kinds.contains(key));
         let kept = self.selected_key.as_ref().and_then(|key| self.groups.iter().position(|g| g.key() == *key));
         match kept {
@@ -92,19 +93,6 @@ impl Inventory {
         }
         view.set_pages(Category::Furni, self.pages, self.hovered_page);
         view.set_grid(Category::Furni, GRID, &thumbs);
-    }
-
-    pub(super) fn describe(&self, ctx: &Ctx) -> Option<(String, String, String, u16)> {
-        let group = self.groups.get(self.selected)?;
-        let gamedata = &ctx.state.boot.as_ref()?.gamedata;
-        let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) }?;
-        let (name, description) = match group.names_itself() {
-            true => (group.name.as_str(), group.description.as_str()),
-            false => (&*kind.name, &*kind.description),
-        };
-        let class = item_class(&gamedata.furnidata, group.wall, group.type_id, &group.peek().data.state)?;
-        let color = assets::gamedata::color_index(&class);
-        Some((name.to_string(), description.to_string(), class, color))
     }
 
     pub(super) fn shown_item(&self) -> Option<&InventoryItem> {

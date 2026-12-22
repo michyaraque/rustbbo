@@ -65,6 +65,10 @@ fn fingerprint(view: &RoomView) -> u64 {
 }
 
 impl PlaneCache {
+    pub fn is_loaded(&self) -> bool {
+        self.shown.iter().all(Option::is_some)
+    }
+
     fn rebuild(&mut self, view: &RoomView, content: &ClientContent) {
         let fingerprint = fingerprint(view);
         if self.built.replace(fingerprint) == Some(fingerprint) {

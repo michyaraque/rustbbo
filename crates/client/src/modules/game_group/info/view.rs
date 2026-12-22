@@ -24,7 +24,7 @@ impl Texts {
     }
 
     pub fn flag(&self, key: &str) -> bool {
-        self.0.variables.get(key).is_some_and(|v| v.eq_ignore_ascii_case("true") || v == "1")
+        self.0.variables.boolean(key)
     }
 }
 

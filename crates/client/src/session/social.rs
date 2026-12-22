@@ -1,5 +1,7 @@
 use ahash::{AHashMap, AHashSet};
 
+use crate::imaging::group_badge::BadgeAsset;
+
 #[derive(Debug, Default)]
 pub struct Social {
     pub ignored: Vec<i32>,
@@ -8,7 +10,7 @@ pub struct Social {
     pub friend_requests: usize,
     pub friend_requests_sent: AHashSet<i32>,
     pub group_badges: AHashMap<i32, String>,
-    pub group_badge_assets: AHashMap<String, String>,
+    pub group_badge_assets: AHashMap<String, BadgeAsset>,
     pub blocked: AHashSet<i32>,
 }
 

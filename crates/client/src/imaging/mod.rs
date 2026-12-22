@@ -18,4 +18,5 @@ pub mod portrait;
 pub mod product_icon;
 pub mod recolor_palette;
 pub mod room_thumbnail;
+pub mod still;
 pub mod turning;

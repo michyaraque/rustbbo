@@ -15,6 +15,7 @@ use self::activity::{Activities, News, is_on_game};
 use self::strip::{BarFriend, FriendBar, MessengerIcon, Tab, Templates};
 use crate::host::{Alert, AlertKind, Client, Ctx, Event, Frame, FriendListAction, MessengerAction};
 use crate::imaging::portrait::{FaceIcon, Faces, ICON_SIZE};
+use crate::imaging::still::{Outcome, Settled};
 use crate::widgets::counter;
 use crate::widgets::spotlight::Source;
 use crate::windows::WindowPainter;
@@ -30,14 +31,21 @@ const BLINK_INTERVAL: f32 = 0.5;
 const ACTIONS: [&str; 5] = ["btn_visit", "btn_chat", "button_profile", "region_profile", "button"];
 
 #[derive(Default)]
+struct Face {
+    friend: Option<i32>,
+    slot: String,
+    quads: Vec<Quad>,
+}
+
+#[derive(Default)]
 pub struct FriendBarModule {
     friends: Vec<BarFriend>,
     bar: Option<FriendBar>,
     width: i32,
     dirty: bool,
     composer: Composer,
-    faces: Vec<(String, Vec<Quad>)>,
-    faces_ready: Option<u64>,
+    faces: Vec<Face>,
+    faces_ready: Option<Settled>,
     requests: Option<usize>,
     messenger: MessengerIcon,
     blink_clock: f32,
@@ -259,15 +267,17 @@ impl FriendBarModule {
         let tabs = self.bar.as_ref().map_or(&[][..], |b| b.tabs.as_slice());
         self.faces.resize_with(tabs.len(), Default::default);
         let mut ready = true;
-        for (slot, tab) in self.faces.iter_mut().zip(tabs) {
+        for (face, tab) in self.faces.iter_mut().zip(tabs) {
             let Tab::Friend(id) = *tab else {
-                slot.1.clear();
+                face.quads.clear();
                 continue;
             };
             let Some(friend) = self.friends.iter().find(|f| f.id == id) else { continue };
-            slot.0 = Tab::face_slot(id);
-            ready &= faces.icon(&mut self.composer, &friend.figure, FaceIcon::FriendBar, &mut slot.1);
-            for q in &mut slot.1 {
+            if face.friend.replace(id) != Some(id) {
+                face.slot = Tab::face_slot(id);
+            }
+            ready &= faces.icon(&mut self.composer, &friend.figure, FaceIcon::FriendBar, &mut face.quads);
+            for q in &mut face.quads {
                 *q = q.translated(offset, offset);
             }
         }
@@ -386,13 +396,13 @@ impl Module<Client> for FriendBarModule {
         }
         bar.place(screen_w, screen_h);
         ctx.state.hud.friend_bar = bar.reserved();
-        let epoch = ctx.state.assets.epoch();
-        if self.faces_ready != Some(epoch) {
-            self.faces_ready = self.refresh_faces(ctx).then_some(epoch);
+        if !self.faces_ready.is_some_and(|settled| settled.holds(&ctx.state.assets)) {
+            let outcome = Outcome::when_loaded(self.refresh_faces(ctx));
+            self.faces_ready = Settled::after(outcome, &ctx.state.assets);
         }
         let state = &mut *ctx.state;
         let Some(bar) = self.bar.as_mut() else { return };
-        let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|(n, q)| (n.as_str(), q.as_slice())).collect();
+        let slots: Vec<(&str, &[Quad])> = self.faces.iter().map(|face| (face.slot.as_str(), face.quads.as_slice())).collect();
         WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&slots)
             .window(&mut bar.window, &mut state.ui);
