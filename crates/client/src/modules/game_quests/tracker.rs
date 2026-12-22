@@ -5,6 +5,7 @@ use ui::window::Window;
 use super::locale::{Locale, has_prompts};
 use super::nodes;
 use super::progress::ProgressBar;
+use super::tracker_title::TrackerTitle;
 use crate::content::QuestLayouts;
 
 const NUDGE_OFFSETS: [i32; 12] = [-2, -3, -2, 0, 2, 3, 2, 0, 2, 1, 0, 1];
@@ -48,6 +49,7 @@ pub struct QuestTracker {
     pub id: u32,
     pub window: Option<Window>,
     pub x: i32,
+    pub title: TrackerTitle,
     status: Status,
     quest: Option<QuestData>,
     progress: ProgressBar,
@@ -70,6 +72,7 @@ impl QuestTracker {
             id,
             window: None,
             x: 0,
+            title: TrackerTitle::default(),
             status: Status::Idle,
             quest: None,
             progress: ProgressBar::new(PROGRESS_BAR_WIDTH, PROGRESS_KEY, false),
@@ -164,7 +167,7 @@ impl QuestTracker {
         let Some(q) = self.quest.clone() else { return };
         let Some(root) = self.window.as_mut().map(|w| &mut w.root) else { return };
         let name = locale.quest_name(&q);
-        nodes::caption(root, "quest_header_txt", &locale.with("quests.tracker.caption", "", &[("quest_name", &name)]));
+        self.title.tell(locale.with("quests.tracker.caption", "", &[("quest_name", &name)]), name);
         nodes::caption(root, "desc_txt", &locale.quest_desc(&q));
         for n in MORE_INFO {
             nodes::show(root, n, in_room);

@@ -12,6 +12,7 @@ pub mod room_competition;
 mod rooms;
 pub mod seasonal_calendar;
 mod tracker;
+mod tracker_title;
 mod views;
 
 use std::sync::Arc;
@@ -381,6 +382,7 @@ impl Quests {
                 state.extensions.detach(id);
                 continue;
             };
+            t.title.fit(&mut w.root, state.text.epoch(), |header| windows::fitting_width(ui, &mut state.text, header));
             windows::autosize(w, ui, &mut state.text);
             t.place_progress_text();
             let Some(w) = t.window.as_mut() else { continue };

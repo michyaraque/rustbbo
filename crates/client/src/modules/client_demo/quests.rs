@@ -4,7 +4,7 @@ use super::room::Sink;
 
 type DemoQuest = (&'static str, &'static str, i32);
 
-const CAMPAIGNS: [(&str, &[DemoQuest]); 2] = [
+const CAMPAIGNS: [(&str, &[DemoQuest]); 3] = [
     (
         "room_builder",
         &[
@@ -15,6 +15,7 @@ const CAMPAIGNS: [(&str, &[DemoQuest]); 2] = [
         ],
     ),
     ("identity", &[("CHANGEMOTTO", "CHANGE_MOTTO", 1), ("WEARBADGE", "WEAR_BADGE", 1)]),
+    ("dec26_games", &[("1795686837869", "PLAY_GAME", 8)]),
 ];
 const DUCKETS: i32 = 0;
 const REWARD: i32 = 10;
@@ -153,7 +154,7 @@ mod tests {
         let mut out = Capture::default();
         demo.send_list(&mut out).unwrap();
         let list = parse_quests(&mut Reader::new(&out.0[0].1)).unwrap();
-        assert_eq!(list.quests.len(), 2);
+        assert_eq!(list.quests.len(), CAMPAIGNS.len());
         let first = list.quests[0].id;
         demo.accept(&mut out, first).unwrap();
         assert_eq!(out.0[1].0, "Quest");
