@@ -20,7 +20,9 @@ stops at its first job.
 5. Copy the second line of `update.pub` (it starts with `RW`) into `UPDATE_PUBLIC_KEY` in
    `crates/client/src/modules/client_update/source.rs` and commit it.
 6. Publish a release as always. The workflow signs every package, checks each signature against
-   `UPDATE_PUBLIC_KEY` and publishes the `.minisig` files beside the packages.
+   `UPDATE_PUBLIC_KEY` and publishes the `.minisig` files beside the packages. Windows and Linux go out as soon as
+   they are built; the macOS packages are added to the same release when GitHub has a machine for them (if it had none,
+   run the failed jobs again).
 
 The first signed release still has to be downloaded by hand: older clients do not have the key. From that one on,
 clients can install the next ones.
