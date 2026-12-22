@@ -4,7 +4,7 @@ mod offers;
 
 use std::sync::Arc;
 
-use assets::gamedata::{Gamedata, color_index};
+use assets::gamedata::Gamedata;
 use proto::messages::{ClubGiftInfo, ClubOffer, ClubOffers, GetClubGift, GetClubOffers, SelectClubGift};
 use proto::wire::Reader;
 use render::Quad;
@@ -18,7 +18,7 @@ use crate::content::UiContent;
 use crate::engine::browser;
 use crate::engine::text::TextCache;
 use crate::host::{Ctx, Event, Frame};
-use crate::imaging::furni_image::FurniImages;
+use crate::imaging::furni_image::thumbnail;
 use crate::session::activity_points::CurrencyIcons;
 use crate::windows::WindowPainter;
 use crate::windows::dialog::Dialog;
@@ -76,7 +76,6 @@ pub struct ClubPages {
     selecting: Option<SelectDialog>,
     pub html: HtmlTexts,
     pub icons: GiftIcons,
-    images: FurniImages,
 }
 
 impl ClubPages {
@@ -244,8 +243,7 @@ impl ClubPages {
             selecting.image.clear();
             if let (Some(kind), Some(area)) = (furni_of(&boot.gamedata, &selecting.offer), selecting.dialog.window.rect_of(GIFT_IMAGE)) {
                 let center = [(area.w / 2) as f32, (area.h / 2) as f32];
-                let color = color_index(&kind.classname);
-                self.images.icon(&mut state.assets, &boot.gamedata, &kind.classname, color, center, &mut selecting.image);
+                thumbnail(&mut state.assets, &boot.gamedata, &kind.classname, center, &mut selecting.image);
             }
             let slots: [(&str, &[Quad]); 1] = [(GIFT_IMAGE, &selecting.image)];
             WindowPainter::new(&boot.content.ui, &mut state.assets, &mut state.text, &mut frame.overlay)

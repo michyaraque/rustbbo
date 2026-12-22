@@ -1,5 +1,7 @@
-use assets::gamedata::{FurniType, Gamedata, color_index};
+use assets::gamedata::{FurniType, Gamedata};
 use proto::messages::{MarketplaceOffer, OFFER_FLOOR, OFFER_WALL, OfferItem, OwnOffer, PrivateOffer};
+
+use crate::imaging::furni_image::item_class;
 
 const POSTER: &str = "poster";
 
@@ -103,9 +105,9 @@ impl MarketOffer {
         self.furni(gamedata).map(|f| f.description.to_string()).unwrap_or_default()
     }
 
-    pub fn icon(&self, gamedata: &Gamedata) -> Option<(String, u16)> {
-        let furni = self.furni(gamedata)?;
-        Some((furni.classname.to_string(), color_index(&furni.classname)))
+    pub fn class(&self, gamedata: &Gamedata) -> Option<String> {
+        self.furni(gamedata)?;
+        item_class(&gamedata.furnidata, self.item.furni_type() == OFFER_WALL, self.furni_id, self.item.extra())
     }
 
     pub fn stats_category(&self) -> i32 {

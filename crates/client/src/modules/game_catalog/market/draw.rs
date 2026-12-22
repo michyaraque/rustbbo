@@ -5,6 +5,7 @@ use super::confirm::IMAGE_SLOT;
 use super::offer::MarketOffer;
 use super::{Market, Widget, own, public};
 use crate::host::{Ctx, Frame};
+use crate::imaging::furni_image::thumbnail;
 use crate::windows::WindowPainter;
 
 impl Market {
@@ -42,18 +43,18 @@ impl Market {
             slot.1.clear();
             let size = window.rect_of(&name).map_or([40.0, 40.0], |r| [r.w as f32, r.h as f32]);
             slot.0 = name;
-            if let Some((class, color)) = offer.icon(gamedata) {
-                self.images.icon(&mut ctx.state.assets, gamedata, &class, color, [size[0] / 2.0, size[1] / 2.0], &mut slot.1);
+            if let Some(class) = offer.class(gamedata) {
+                thumbnail(&mut ctx.state.assets, gamedata, &class, [size[0] / 2.0, size[1] / 2.0], &mut slot.1);
             }
         }
         self.chart.refresh(&ctx.state.assets);
         self.confirm_image.clear();
         if let Some(c) = self.confirm.as_ref()
             && let Some(rect) = c.window.rect_of(IMAGE_SLOT)
-            && let Some((class, color)) = c.offer.icon(gamedata)
+            && let Some(class) = c.offer.class(gamedata)
         {
             let center = [(rect.w / 2) as f32, (rect.h / 2) as f32];
-            self.images.icon(&mut ctx.state.assets, gamedata, &class, color, center, &mut self.confirm_image);
+            thumbnail(&mut ctx.state.assets, gamedata, &class, center, &mut self.confirm_image);
         }
     }
 
