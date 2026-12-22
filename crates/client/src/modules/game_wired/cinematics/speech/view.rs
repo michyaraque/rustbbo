@@ -9,7 +9,7 @@ use ui::param::INPUT_PROCESSOR;
 use ui::window::{Context, Window};
 
 use super::place::Area;
-use crate::chat::markup::{self, Piece};
+use crate::chat::markup::{self, Markup, Piece};
 use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::host::{Boot, State};
@@ -81,6 +81,7 @@ fn piece_letters(piece: &Piece) -> usize {
     match piece {
         Piece::Text(text, _) => text.encode_utf16().count(),
         Piece::Break => 1,
+        Piece::Tab => 0,
     }
 }
 
@@ -93,6 +94,7 @@ fn html(pieces: &[Piece], letters: usize) -> String {
         }
         match piece {
             Piece::Break => out.push_str("<br>"),
+            Piece::Tab => {}
             Piece::Text(text, look) => {
                 let mut room = left;
                 let shown = text.chars().take_while(|c| {
@@ -109,8 +111,8 @@ fn html(pieces: &[Piece], letters: usize) -> String {
                         c => inner.push(c),
                     }
                 }
-                if look.bold {
-                    inner = format!("<b>{inner}</b>");
+                for (tag, _) in [("u", look.underline), ("i", look.italic), ("b", look.bold)].iter().filter(|(_, on)| *on) {
+                    inner = format!("<{tag}>{inner}</{tag}>");
                 }
                 match look.color {
                     Some(color) => {
@@ -171,7 +173,7 @@ impl SpeechView {
         window.visible = false;
         window.caption(NAME, speaker.name.clone());
         window.show(NEXT, false);
-        let pieces = markup::parse(&order.text, true, INK);
+        let pieces = markup::parse(&order.text, Markup::Tags, INK);
         Self {
             window,
             letters: pieces.iter().map(piece_letters).sum(),
@@ -398,18 +400,20 @@ mod tests {
 
     #[test]
     fn markup_is_written_letter_by_letter() {
-        let pieces = markup::parse("Hi [b]a<b[/b]\n[red]end[/red]", true, INK);
+        let pieces = markup::parse("Hi [b]a<b[/b]\n[red]end[/red]", Markup::Tags, INK);
         let letters: usize = pieces.iter().map(piece_letters).sum();
         assert_eq!(letters, 10);
         assert_eq!(html(&pieces, 5), "Hi <b>a&lt;</b>");
         assert_eq!(html(&pieces, 7), "Hi <b>a&lt;b</b><br>");
         assert_eq!(html(&pieces, letters), "Hi <b>a&lt;b</b><br><font color=\"#8B1919\">end</font>");
         assert_eq!(html(&pieces, 0), "");
+        let styled = markup::parse("[i]a[u]b[/u][/i]", Markup::Tags, INK);
+        assert_eq!(html(&styled, 2), "<i>a</i><i><u>b</u></i>");
     }
 
     #[test]
     fn a_letter_outside_the_basic_plane_is_never_cut() {
-        let pieces = markup::parse("a\u{1F600}b", true, INK);
+        let pieces = markup::parse("a\u{1F600}b", Markup::Tags, INK);
         assert_eq!(pieces.iter().map(piece_letters).sum::<usize>(), 4);
         assert_eq!((html(&pieces, 2), html(&pieces, 3)), ("a".into(), "a\u{1F600}".into()));
     }
