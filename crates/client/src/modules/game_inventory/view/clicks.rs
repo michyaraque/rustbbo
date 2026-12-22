@@ -6,7 +6,7 @@ use super::{
 use crate::modules::game_inventory::badges_view::BADGE_PREFIX;
 use crate::modules::game_inventory::by_room;
 use crate::modules::game_inventory::collectibles::{COUNT_INPUT, OFFER_BUTTON};
-use crate::modules::game_inventory::pages::PAGE_PREFIX;
+use crate::modules::game_inventory::pages::PageClick;
 use crate::session::rent::RentRequest;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,15 +23,15 @@ pub enum Click {
     Rent(RentRequest),
     GoToItem,
     Select(usize),
-    Page(usize),
+    Page(PageClick),
     Room(by_room::RoomClick),
     Token(usize),
-    TokenPage(usize),
+    TokenPage(PageClick),
     OfferTokens,
     TokenCount,
     Preview,
     Badge(String),
-    BadgePage(usize),
+    BadgePage(PageClick),
     WearBadge,
     Pet(i32),
     PetPlace,
@@ -105,7 +105,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, VIEW_ITEM) {
                 return Some(Click::ViewItem);
             }
-            if let Some(page) = path.iter().find_map(|p| p.strip_prefix(PAGE_PREFIX)?.parse().ok()) {
+            if let Some(page) = PageClick::find(path) {
                 return Some(Click::Page(page));
             }
             path.iter().find_map(|p| p.strip_prefix("thumb_").and_then(|i| i.parse().ok())).map(Click::Select)
@@ -118,7 +118,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, COUNT_INPUT) {
                 return Some(Click::TokenCount);
             }
-            if let Some(page) = path.iter().find_map(|p| p.strip_prefix(PAGE_PREFIX)?.parse().ok()) {
+            if let Some(page) = PageClick::find(path) {
                 return Some(Click::TokenPage(page));
             }
             path.iter().find_map(|p| p.strip_prefix(TOKEN_PREFIX)?.parse().ok()).map(Click::Token)
@@ -148,7 +148,7 @@ pub fn classify(path: &[String]) -> Option<Click> {
             if has(path, "wearBadge_button") {
                 return Some(Click::WearBadge);
             }
-            if let Some(page) = path.iter().find_map(|p| p.strip_prefix(PAGE_PREFIX)?.parse().ok()) {
+            if let Some(page) = PageClick::find(path) {
                 return Some(Click::BadgePage(page));
             }
             path.iter()

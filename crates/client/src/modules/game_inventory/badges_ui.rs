@@ -4,6 +4,7 @@ use ui::layout::localize;
 use super::badge_filter::{BadgeKind, RarityFilter};
 use super::badges::OwnedBadge;
 use super::badges_view::{BadgeDetails, BadgeThumb};
+use super::pages::PageClick;
 use super::view::{Category, Menu};
 use super::{Inventory, NAME};
 use crate::content::localization::Params;
@@ -79,8 +80,8 @@ impl Inventory {
         }
     }
 
-    pub(super) fn show_badge_page(&mut self, ctx: &Ctx, page: usize) {
-        if self.badges.filter.pages.show(page) {
+    pub(super) fn show_badge_page(&mut self, ctx: &Ctx, page: PageClick) {
+        if self.badges.filter.pages.turn(page) {
             if let Some(view) = self.view.as_mut() {
                 view.scroll_to_top(Category::Badges, GRID);
             }

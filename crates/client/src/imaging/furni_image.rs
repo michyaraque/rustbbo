@@ -1,4 +1,5 @@
-use assets::furni::Ink;
+use assets::furni::{Ink, Visualization};
+use assets::library::Library;
 use assets::gamedata::{Furnidata, Gamedata};
 use proto::messages::StuffValues;
 use render::{Blend, Quad, TexRect};
@@ -7,6 +8,7 @@ use room::furni::{FurniState, GuildData, Layer, StillExtras, Visualizer};
 use crate::engine::assets::AssetStore;
 
 const PREVIEW_SIZE: u16 = 64;
+const SMALL_SIZE: u16 = 32;
 const PREVIEW_DIRECTION: i32 = 90;
 
 #[derive(Debug, Clone, Copy)]
@@ -50,6 +52,11 @@ pub struct IconLook<'a> {
     pub class: &'a str,
     pub color: u16,
     pub guild: Option<&'a GuildData>,
+    pub wrapping: Option<(i32, i32)>,
+}
+
+fn is_gift(library: &Library) -> bool {
+    library.furni.as_ref().is_some_and(|furni| matches!(furni.visualization, Visualization::GiftWrapped | Visualization::GiftWrappedFireworks))
 }
 
 struct Dressed<'a> {
@@ -141,34 +148,38 @@ impl FurniImages {
         self.render_dressed(assets, gamedata, Dressed { class, state, values: None, badge: None }, center, out);
     }
 
+    fn still(&mut self, kind: &str, library: &Library, size: u16, state: &FurniState, extras: StillExtras) {
+        self.layers.clear();
+        self.visualizer.layers_with(kind, library, size, state, extras, &mut self.layers);
+        self.layers.retain(|l| !l.shadow);
+        self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
+    }
+
     fn render_dressed(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: Dressed, center: [f32; 2], out: &mut Vec<Quad>) {
         let Dressed { class, state, values, badge } = furni;
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
-        self.layers.clear();
-        self.visualizer.layers_with(
-            content.kind,
-            &content.loaded.library,
-            PREVIEW_SIZE,
-            state,
-            StillExtras { values, image: badge.map(|image| (image.w as u32, image.h as u32)) },
-            &mut self.layers,
-        );
-        self.layers.retain(|l| !l.shadow);
-        self.layers.sort_by(|a, b| b.relative_depth.total_cmp(&a.relative_depth));
+        let extras = StillExtras { values, image: badge.map(|image| (image.w as u32, image.h as u32)) };
+        self.still(content.kind, &content.loaded.library, PREVIEW_SIZE, state, extras);
         let Some(origin) = self.centered(center) else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, badge, l, origin)));
     }
 
     pub fn icon(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, class: &str, color: u16, center: [f32; 2], out: &mut Vec<Quad>) {
-        self.icon_of(assets, gamedata, IconLook { class, color, guild: None }, center, out);
+        self.icon_of(assets, gamedata, IconLook { class, color, guild: None, wrapping: None }, center, out);
     }
 
     pub fn icon_of(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, furni: IconLook, center: [f32; 2], out: &mut Vec<Quad>) {
-        let IconLook { class, color, guild } = furni;
+        let IconLook { class, color, guild, wrapping } = furni;
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
-        self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers);
+        match wrapping.filter(|_| is_gift(&content.loaded.library)) {
+            Some(frames) => {
+                let state = FurniState { wrapping: Some(frames), ..FurniState::new(PREVIEW_DIRECTION, 0, color) };
+                self.still(content.kind, &content.loaded.library, SMALL_SIZE, &state, StillExtras { values: None, image: None });
+            }
+            None => self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers),
+        }
         let Some(origin) = self.centered(center) else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, None, l, origin)));
     }

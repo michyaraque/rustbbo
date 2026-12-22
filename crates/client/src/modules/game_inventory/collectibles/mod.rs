@@ -9,7 +9,7 @@ use ui::skin::State;
 
 use self::model::{KINDS, TokenFilter, TokenStock};
 use self::thumb::{TokenFace, TokenThumb};
-use super::pages::Pages;
+use super::pages::{PageClick, Pages};
 use super::view::{Category, InventoryView, Menu, Phase, TOKEN_PREFIX};
 use super::{Inventory, NAME, variable};
 use crate::collectibles::names;
@@ -227,8 +227,8 @@ impl Inventory {
         }
     }
 
-    pub(super) fn show_token_page(&mut self, ctx: &mut Ctx, page: usize) {
-        if self.tokens.stock.pages.show(page) {
+    pub(super) fn show_token_page(&mut self, ctx: &mut Ctx, page: PageClick) {
+        if self.tokens.stock.pages.turn(page) {
             if let Some(view) = self.view.as_mut() {
                 view.scroll_to_top(Category::Collectibles, GRID);
             }

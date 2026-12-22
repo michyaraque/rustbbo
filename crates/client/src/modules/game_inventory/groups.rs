@@ -1,7 +1,7 @@
 use ahash::AHashSet;
 use proto::messages::InventoryItem;
-use room::furni::GuildData;
 
+use super::icons::IconKey;
 use super::model::{Group, group};
 use super::view::{Category, Phase, icon_slot, thumb_name};
 use super::{GRID, Inventory, model, owned, view};
@@ -29,9 +29,8 @@ impl Inventory {
             self.unnamed_songs = self.groups.iter().any(Group::is_song);
         }
         self.slot_names = (0..self.groups.len()).map(icon_slot).collect();
-        let kinds: AHashSet<(i32, bool, GuildData)> =
-            self.groups.iter().map(|g| (g.type_id, g.wall, GuildData::from_values(&g.first().data.values))).collect();
-        self.icons.retain(|k, _| kinds.contains(k));
+        let kinds: AHashSet<IconKey> = self.groups.iter().map(|g| IconKey::of(g.first())).collect();
+        self.icons.retain(|key| kinds.contains(key));
         let kept = self.selected_key.as_ref().and_then(|key| self.groups.iter().position(|g| g.key() == *key));
         match kept {
             Some(index) => self.selected = index,

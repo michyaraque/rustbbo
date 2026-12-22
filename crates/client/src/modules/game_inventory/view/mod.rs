@@ -84,7 +84,7 @@ pub struct InventoryView {
 }
 
 impl InventoryView {
-    pub fn new(root: Node, mut thumb: Node, chest: Node, overlays: Arc<Overlays>, bots: bool) -> Self {
+    pub fn new(root: Node, mut thumb: Node, page: Node, chest: Node, overlays: Arc<Overlays>, bots: bool) -> Self {
         for name in THUMB_HIDDEN {
             if let Some(n) = thumb.find_mut(name) {
                 n.visible = false;
@@ -103,14 +103,15 @@ impl InventoryView {
             window.show(name, true);
         }
         window.show(Category::Bots.name(), bots);
-        for category in [Category::Furni, Category::Collectibles, Category::Pets, Category::Bots] {
-            if let Some(list) = window.node_at_mut(&[CONTENT, category.name(), PAGES]) {
+        let row_height = page.rect.h;
+        let mut view = Self { window, thumb, page, chest, overlays, shine: Shine::default(), subject: None };
+        for category in [Category::Furni, Category::Collectibles, Category::Badges] {
+            if let Some(list) = view.pages_mut(category) {
                 list.visible = false;
+                list.rect.y -= row_height - list.rect.h;
+                list.resize(list.rect.w, row_height);
             }
         }
-        let mut view = Self { window, thumb, page: Node::default(), chest, overlays, shine: Shine::default(), subject: None };
-        let list = view.pages_mut(Category::Furni).filter(|list| !list.children.is_empty());
-        view.page = list.map(|list| list.children.remove(0)).unwrap_or_default();
         view.show_category(Category::Furni);
         view.prepare_badges();
         view.set_phase(Phase::Loading);

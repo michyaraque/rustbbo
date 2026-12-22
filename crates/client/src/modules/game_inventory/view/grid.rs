@@ -4,11 +4,15 @@ use ui::skin::Rect;
 use super::category::Category;
 use super::{InventoryView, THUMB_NORMAL, THUMB_PREFIX, THUMB_UNSEEN};
 use crate::imaging::item_overlay::{self, Mark};
+use crate::modules::game_inventory::GRID;
+use crate::modules::game_inventory::badges_ui::GRID as BADGE_GRID;
 use crate::modules::game_inventory::furni_info::RentPeriod;
 use crate::modules::game_inventory::model::Overlay;
-use crate::modules::game_inventory::pages::Pages;
+use crate::modules::game_inventory::pages::{PageClick, Pages};
 
 const THUMB_BLEND_NOT_AVAILABLE: f32 = 0.2;
+const PAGES_GAP: i32 = 3;
+const PAGES_MARGIN: i32 = 10;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Phase {
@@ -105,15 +109,21 @@ impl InventoryView {
         }
     }
 
-    pub fn set_pages(&mut self, category: Category, pages: Pages, hovered: Option<usize>) {
+    pub fn set_pages(&mut self, category: Category, pages: Pages, hovered: Option<PageClick>) {
         let template = std::mem::take(&mut self.page);
-        if let Some(list) = self.pages_mut(category) {
+        let row = self.pages_mut(category).map(|list| {
             pages.fill(list, &template, hovered);
-        }
+            (list.rect, list.visible)
+        });
         self.page = template;
+        let grid = if category == Category::Badges { BADGE_GRID } else { GRID };
+        if let (Some((row, paged)), Some(grid)) = (row, self.tab_node_mut(category, grid)) {
+            let bottom = if paged { row.y - PAGES_GAP } else { row.y + row.h - PAGES_MARGIN };
+            grid.resize(grid.rect.w, bottom - grid.rect.y);
+        }
     }
 
-    pub fn mark_pages(&mut self, category: Category, pages: Pages, hovered: Option<usize>) {
+    pub fn mark_pages(&mut self, category: Category, pages: Pages, hovered: Option<PageClick>) {
         if let Some(list) = self.pages_mut(category) {
             pages.mark(list, hovered);
         }

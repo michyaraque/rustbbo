@@ -59,8 +59,8 @@ impl Inventory {
         self.apply_furni_filter(ctx);
     }
 
-    pub(super) fn show_page(&mut self, page: usize) {
-        if !self.pages.show(page) {
+    pub(super) fn show_page(&mut self, page: super::pages::PageClick) {
+        if !self.pages.turn(page) {
             return;
         }
         if let Some(view) = self.view.as_mut() {

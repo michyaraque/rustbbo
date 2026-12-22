@@ -14,6 +14,7 @@ pub const VIEWS: &[View] = framework::views![
     "item_popup",
     "make_marketplace_offer",
     "make_nft_marketplace_offer",
+    "page_button",
     "pet_holiday_confirm",
     "rarity_item_overlay_griditem",
     "unique_item_overlay_griditem",

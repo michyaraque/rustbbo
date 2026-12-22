@@ -7,13 +7,12 @@ mod session;
 pub(super) mod tokens;
 pub(super) mod view;
 
-use ahash::{AHashMap, AHashSet};
+use ahash::AHashSet;
 use proto::messages::{
     AcceptTrading, AddItemToTrade, AddItemsToTrade, AddNftToTrade, CloseTrading, ConfirmAcceptTrading, ConfirmDeclineTrading,
     RemoveItemFromTrade, RemoveNftFromTrade, SilverFee, UnacceptTrading,
 };
 use render::Quad;
-use room::furni::GuildData;
 use ui::layout::Node;
 use ui::window::Window;
 
@@ -21,10 +20,10 @@ use crate::content::UiContent;
 use crate::engine::text::TextCache;
 use crate::windows::html_labels::HtmlLabels;
 use super::collectibles::thumb::TokenThumb;
+use super::icons::{IconKey, ItemIcons};
 use self::model::{Offered, Output, Request, TradeAlert, TradingModel};
 use self::view::{Cells, CoinThumb, Side, Texts};
 use crate::host::{Alert, AlertKind, Ctx, Event};
-use crate::imaging::furni_image::IconLook;
 use crate::imaging::product_icon::{Catalogue, ProductIcons};
 use crate::session::activity_points::SILVER;
 use crate::session::notification::{Notification, NotificationIcon, NotificationStyle};
@@ -63,8 +62,8 @@ pub struct Trading {
     was_visible: bool,
     pub count: String,
     locked: AHashSet<i32>,
-    icons: AHashMap<(i32, bool, GuildData), Vec<Quad>>,
-    slots: Vec<(String, (i32, bool, GuildData))>,
+    icons: ItemIcons,
+    slots: Vec<(String, IconKey)>,
     thumbs: Option<(CoinThumb, TokenThumb)>,
     token_icons: ProductIcons,
     progress: HtmlLabels,
@@ -97,7 +96,7 @@ impl Trading {
     }
 
     pub fn slot_bitmaps(&self) -> impl Iterator<Item = (&str, &[Quad])> {
-        let furni = self.slots.iter().filter_map(|(name, key)| self.icons.get(key).map(|q| (name.as_str(), q.as_slice())));
+        let furni = self.slots.iter().filter_map(|(name, key)| self.icons.get(key).map(|quads| (name.as_str(), quads)));
         furni.chain(self.token_icons.bitmaps()).chain(self.progress.bitmaps())
     }
 
@@ -105,25 +104,25 @@ impl Trading {
         self.icons.clear();
     }
 
-    pub(super) fn add_slots(&mut self, slots: &[(String, (i32, bool, GuildData))]) {
+    pub(super) fn add_slots(&mut self, slots: &[(String, IconKey)]) {
         self.slots.extend(slots.iter().cloned());
     }
 
     pub(super) fn show_parties(&mut self, own: &model::Party, other: &model::Party) {
         self.slots = furni_slots(own, other);
         let slots = &self.slots;
-        self.icons.retain(|k, _| slots.iter().any(|(_, s)| s == k));
+        self.icons.retain(|key| slots.iter().any(|(_, slot)| slot == key));
         self.locked.clear();
         self.locked.extend(own.groups.iter().flat_map(|g| g.items.iter().map(|i| i.ref_id)));
     }
 }
 
-fn furni_slots(own: &model::Party, other: &model::Party) -> Vec<(String, (i32, bool, GuildData))> {
+fn furni_slots(own: &model::Party, other: &model::Party) -> Vec<(String, IconKey)> {
     let cells = |side: Side, party: &model::Party| {
         let slots = party.cells().enumerate().filter_map(|(index, offered)| {
             let Offered::Furni(group) = offered else { return None };
-            let guild = group.items.first().map_or_else(GuildData::default, |item| GuildData::from_values(&item.data.values));
-            Some((side.slot(index), (group.type_id, group.wall, guild)))
+            let key = group.items.first().map_or_else(|| IconKey::plain(group.type_id, group.wall), IconKey::offered);
+            Some((side.slot(index), key))
         });
         slots.collect::<Vec<_>>()
     };
@@ -296,7 +295,7 @@ impl super::Inventory {
         self.trading.full = Some(full);
         self.trading.slots = furni_slots(&self.trading.model.own, &self.trading.model.other);
         let slots = &self.trading.slots;
-        self.trading.icons.retain(|k, _| slots.iter().any(|(_, s)| s == k));
+        self.trading.icons.retain(|key| slots.iter().any(|(_, slot)| slot == key));
         self.trading.update_locks();
         if self.trading.sub_view
             && let Some(node) = self.trade_sub_node()
@@ -357,26 +356,8 @@ impl super::Inventory {
 
     fn draw_trade_icons(&mut self, ctx: &mut Ctx) {
         let Some(boot) = ctx.state.boot.clone() else { return };
-        let gamedata = &boot.gamedata;
-        for &(_, (type_id, wall, ref guild)) in &self.trading.slots {
-            let kind = if wall { gamedata.furnidata.wall(type_id) } else { gamedata.furnidata.floor(type_id) };
-            let key = (type_id, wall, guild.clone());
-            if self.trading.icons.contains_key(&key) {
-                let loaded = kind.is_some_and(|kind| ctx.state.assets.pin(assets::gamedata::base_class(&kind.classname)));
-                if loaded {
-                    continue;
-                }
-                self.trading.icons.remove(&key);
-            }
-            let Some(kind) = kind else { continue };
-            crate::imaging::group_badge::ensure(ctx, &guild.badge);
-            let mut quads = Vec::new();
-            let color = assets::gamedata::color_index(&kind.classname);
-            let furni = IconLook { class: &kind.classname, color, guild: Some(guild) };
-            self.images.icon_of(&mut ctx.state.assets, gamedata, furni, super::ICON_CENTER, &mut quads);
-            if !quads.is_empty() {
-                self.trading.icons.insert(key, quads);
-            }
+        for (_, key) in &self.trading.slots {
+            self.trading.icons.load(ctx, &boot.gamedata, &mut self.images, key);
         }
     }
 

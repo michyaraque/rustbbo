@@ -5,12 +5,12 @@ mod view;
 use proto::messages::{WiredTradeInitiate, WiredTradeItemsUpdate, write_trade_add_delete_items};
 use proto::wire::Reader;
 use render::{DrawList, Quad};
-use room::furni::GuildData;
 use ui::layout::Node;
 use ui::window::Window;
 
 use self::model::{Candidate, Output, WiredTradingModel};
 use self::view::Texts;
+use super::icons::IconKey;
 use super::trading::view::{Side, TradeClick};
 use super::{Group, Inventory};
 use crate::host::{Alert, AlertKind, Ctx, Event};
@@ -38,7 +38,7 @@ pub struct WiredTrading {
     shown_seconds: Option<i32>,
     bubble_visible: bool,
     html: Vec<(&'static str, RichText)>,
-    icon_slots: Vec<(String, (i32, bool, GuildData))>,
+    icon_slots: Vec<(String, IconKey)>,
     text: DrawList,
     highlight: Option<f32>,
 }
@@ -198,7 +198,7 @@ impl Inventory {
             highlight.blend = self.wired.highlight.map_or(0.0, |ms| ease_in_out_cubic(ms / HIGHLIGHT_STEP_MS, HIGHLIGHT_MS / HIGHLIGHT_STEP_MS));
         }
         self.wired.html = built.html;
-        self.wired.icon_slots = built.icons.into_iter().map(|i| (i.slot, (i.type_id, i.wall, GuildData::default()))).collect();
+        self.wired.icon_slots = built.icons.into_iter().map(|i| (i.slot, IconKey::plain(i.type_id, i.wall))).collect();
         if self.wired.sub_view {
             self.trading.show_parties(&self.wired.model.own, &self.wired.model.wired);
             self.trading.add_slots(&self.wired.icon_slots);

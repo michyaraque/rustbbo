@@ -13,7 +13,12 @@ const LIMITED_SERIAL: (i32, i32) = (12, 100);
 const RARE: &str = "chair_norja*2";
 const RARITY: &str = "4";
 const RENTED: [(&str, i32, bool); 3] = [("divider_nor1", 604_800, false), ("divider_nor2", 432_000, true), ("divider_nor3", 7_200, true)];
-const STOCK: [(&str, usize); 12] = [
+const GIFT: &str = "present_wrap*";
+const WRAPPINGS: [i32; 6] = [1010, 5003, 8010, 3007, 2, 6001];
+const STOCK: [(&str, usize); 15] = [
+    ("present_wrap*1", 2),
+    ("present_wrap*5", 2),
+    ("present_wrap*9", 2),
     ("divider_nor1", 1),
     ("divider_nor2", 1),
     ("divider_nor3", 1),
@@ -118,12 +123,16 @@ fn item(id: i32, f: &FurniType, wall: bool, guild: bool) -> InventoryItem {
         data,
         recyclable: RECYCLABLE.contains(&&*f.classname),
         tradeable: !NOT_TRADEABLE.contains(&&*f.classname),
-        groupable: *f.classname != *super::music::SONG_DISK,
+        groupable: *f.classname != *super::music::SONG_DISK && !f.classname.starts_with(GIFT),
         sellable: true,
         expires_in,
         rent_started,
         flat_id: -1,
-        extra: if *f.classname == *super::music::SONG_DISK { super::music::song_of(id) } else { 0 },
+        extra: match &*f.classname {
+            super::music::SONG_DISK => super::music::song_of(id),
+            class if class.starts_with(GIFT) => WRAPPINGS[id as usize % WRAPPINGS.len()],
+            _ => 0,
+        },
     }
 }
 

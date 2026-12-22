@@ -1,10 +1,11 @@
 use render::TexRect;
 use room::furni::GuildData;
 
+use super::icons::{IconKey, Progress};
 use super::view::{Category, PREVIEW_SLOT};
-use super::{FLOOR_ITEM, GRID, ICON_CENTER, Inventory, LANDSCAPE, PHOTO_CLASS, WALL_PAPER};
+use super::{FLOOR_ITEM, GRID, Inventory, LANDSCAPE, PHOTO_CLASS, WALL_PAPER};
 use crate::host::{Ctx, Event};
-use crate::imaging::furni_image::{FurniLook, IconLook};
+use crate::imaging::furni_image::FurniLook;
 use crate::imaging::photos::data::{PhotoData, PhotoSource};
 use crate::scene::preview::{BadgedSubject, Placement as PreviewPlacement, Subject};
 
@@ -54,28 +55,11 @@ impl Inventory {
         let mut budget = ICONS_PER_FRAME;
         for &i in &visible {
             let Some(group) = self.groups.get(i) else { continue };
-            let guild = GuildData::from_values(&group.first().data.values);
-            crate::imaging::group_badge::ensure(ctx, &guild.badge);
-            let key = (group.type_id, group.wall, guild.clone());
-            let kind = if group.wall { gamedata.furnidata.wall(group.type_id) } else { gamedata.furnidata.floor(group.type_id) };
-            if self.icons.contains_key(&key) {
-                let loaded = kind.is_some_and(|kind| ctx.state.assets.pin(assets::gamedata::base_class(&kind.classname)));
-                if loaded {
-                    continue;
-                }
-                self.icons.remove(&key);
+            if self.icons.load(ctx, gamedata, &mut self.images, &IconKey::of(group.first())) == Progress::Drawn {
+                budget -= 1;
             }
             if budget == 0 {
                 break;
-            }
-            let Some(kind) = kind else { continue };
-            budget -= 1;
-            let mut quads = Vec::new();
-            let color = assets::gamedata::color_index(&kind.classname);
-            let furni = IconLook { class: &kind.classname, color, guild: Some(&guild) };
-            self.images.icon_of(&mut ctx.state.assets, gamedata, furni, ICON_CENTER, &mut quads);
-            if !quads.is_empty() {
-                self.icons.insert(key, quads);
             }
         }
         self.visible_thumbs = visible;

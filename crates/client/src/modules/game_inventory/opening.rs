@@ -4,6 +4,7 @@ use crate::host::Ctx;
 
 const LINK_ID: &str = "inventory";
 const LINK_OPEN: &str = "open";
+const PAGE_BUTTON: &str = "page_button";
 const START: (i32, i32) = (120, 150);
 
 impl Inventory {
@@ -112,9 +113,12 @@ impl Inventory {
         }
         let (Some(boot), Some(overlays)) = (ctx.state.boot.clone(), ctx.state.overlays()) else { return };
         let ui = &boot.content.ui;
+        let state = &mut *ctx.state;
+        let page = state.views.root(PAGE_BUTTON, ui, &boot.gamedata.texts, &mut state.text, &[]).unwrap_or_default();
         let mut view = InventoryView::new(
             ui.inventory.root.clone(),
             ui.inventory_thumb.root.clone(),
+            page,
             ui.chests.overlay.root.clone(),
             overlays,
             Self::bots_enabled(ctx),

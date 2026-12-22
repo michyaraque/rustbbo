@@ -12,6 +12,7 @@ mod furni_info;
 mod furni_ui;
 mod groups;
 mod holiday;
+mod icons;
 mod images;
 mod input;
 mod model;
@@ -38,12 +39,12 @@ use badges::Badges;
 use bots::Bots;
 use filter::FurniFilter;
 use framework::{Manifest, Module, ModuleDef};
+use icons::IconKey;
 use model::{Group, GroupKey};
 use pets::Pets;
 use proto::messages::{InventoryItem, PetRoom};
 use proto::wire::Reader;
 use render::Quad;
-use room::furni::GuildData;
 use ui::window::Window;
 use view::{Category, InventoryView, Menu, PREVIEW_SLOT};
 
@@ -79,7 +80,7 @@ pub struct Inventory {
     groups: Vec<Group>,
     shown: Vec<usize>,
     pages: pages::Pages,
-    hovered_page: Option<usize>,
+    hovered_page: Option<pages::PageClick>,
     selected: usize,
     selected_key: Option<GroupKey>,
     item_index: Option<usize>,
@@ -91,7 +92,7 @@ pub struct Inventory {
     furni_text: String,
     images: FurniImages,
     room: RoomPreview,
-    icons: AHashMap<(i32, bool, GuildData), Vec<Quad>>,
+    icons: icons::ItemIcons,
     slot_names: Vec<String>,
     preview: Vec<Quad>,
     drag: Option<(i32, i32)>,
@@ -290,9 +291,8 @@ impl Module<Client> for Inventory {
                     .visible_thumbs
                     .iter()
                     .filter_map(|&i| {
-                        let g = self.groups.get(i)?;
-                        let guild = GuildData::from_values(&g.first().data.values);
-                        self.icons.get(&(g.type_id, g.wall, guild)).map(|q| (self.slot_names[i].as_str(), q.as_slice()))
+                        let quads = self.icons.get(&IconKey::of(self.groups.get(i)?.first()))?;
+                        Some((self.slot_names[i].as_str(), quads))
                     })
                     .collect();
                 slots.push((PREVIEW_SLOT, self.preview.as_slice()));

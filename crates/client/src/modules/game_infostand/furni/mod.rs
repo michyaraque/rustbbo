@@ -245,7 +245,7 @@ impl FurniStand {
             let oversized = self.images.preview_size().is_some_and(|(w, h)| w > MAX_IMAGE_WIDTH || h > MAX_IMAGE_HEIGHT);
             if self.quads.is_empty() || oversized || photo {
                 self.quads.clear();
-                let furni = IconLook { class: look.class, color: look.color, guild: guild.as_ref() };
+                let furni = IconLook { class: look.class, color: look.color, guild: guild.as_ref(), wrapping: gift };
                 self.images.icon_of(&mut state.assets, &boot.gamedata, furni, [0.0, 0.0], &mut self.quads);
             }
             let height =

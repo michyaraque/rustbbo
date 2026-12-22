@@ -6,6 +6,7 @@ use super::furni_labels::LabelLogic;
 use super::{FurniLayer, SHOW_HIGH_SCORE_IN_STATE, branding, chest_icons, composed, halved, step_on};
 use crate::engine::pick::Target;
 use crate::host::{Ctx, Event, Frame, Placement};
+use crate::imaging::furni_image::IconLook;
 use crate::imaging::mannequin_image;
 use crate::scene::painter::PlaneFill;
 use crate::scene::placement::PurchaseSpot;
@@ -196,7 +197,8 @@ impl FurniLayer {
             && let Some(f) = state.furni.floor.get(&m.id)
         {
             let mouse = [state.ui.mouse.0 as f32, state.ui.mouse.1 as f32];
-            self.images.icon(&mut state.assets, &boot.gamedata, &f.class, color_index(&f.class), mouse, &mut self.mover);
+            let look = IconLook { class: &f.class, color: color_index(&f.class), guild: None, wrapping: f.visual.gift_wrapping() };
+            self.images.icon_of(&mut state.assets, &boot.gamedata, look, mouse, &mut self.mover);
             let start = frame.overlay.quads.len();
             frame.overlay.quads.extend_from_slice(&self.mover);
             state.ui.float(start..frame.overlay.quads.len());
