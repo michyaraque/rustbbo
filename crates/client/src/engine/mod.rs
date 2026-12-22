@@ -15,6 +15,7 @@ const CONNECTING: &str = "Connecting to game";
 use ::assets::cache::ResponseCache;
 use ::assets::fetch::Http;
 use platform::clock::Instant;
+use platform::notice::{Failure, failed};
 use platform::socket::{NetEvent, Transport};
 use proto::crypto::OsRandom;
 use proto::session::{Incoming, Notice, Session};
@@ -388,6 +389,9 @@ impl Engine {
                 }
                 Pumped::Closed(reason) => {
                     log::warn!("disconnected: {reason}");
+                    if self.state.net.link != Link::Online {
+                        failed(Failure::Connection, &reason);
+                    }
                     self.connection = None;
                     self.state.net.link = Link::Offline;
                     self.emit(Event::Disconnected { reason });

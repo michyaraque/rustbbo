@@ -59,6 +59,7 @@ pub enum NetEvent {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Failure {
+    Connection,
     Graphics,
     Loading,
 }

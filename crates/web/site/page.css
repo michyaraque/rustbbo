@@ -1,0 +1,41 @@
+html,
+body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font: 14px/1.5 sans-serif;
+}
+
+#screen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    image-rendering: pixelated;
+    touch-action: none;
+}
+
+section {
+    display: none;
+    position: fixed;
+    top: 25%;
+    left: 50%;
+    width: 80%;
+    max-width: 460px;
+    transform: translateX(-50%);
+}
+
+body:not([data-state="running"]) #screen {
+    visibility: hidden;
+}
+
+body[data-state="starting"] section[data-for="starting"],
+body[data-state="not-loaded"] section[data-for="not-loaded"],
+body[data-state="not-connected"] section[data-for="not-connected"],
+body[data-state="no-graphics"] section[data-for="no-graphics"],
+body[data-state="crashed"] section[data-for="crashed"] {
+    display: block;
+}

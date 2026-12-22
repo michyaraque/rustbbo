@@ -4,6 +4,7 @@ const STATE: &str = "state";
 
 fn state(failure: Failure) -> &'static str {
     match failure {
+        Failure::Connection => "not-connected",
         Failure::Graphics => "no-graphics",
         Failure::Loading => "not-loaded",
     }
