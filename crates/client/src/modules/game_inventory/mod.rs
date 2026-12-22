@@ -20,7 +20,7 @@ use avatar::compose::Composer;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{
     Badge, BotAdded, InventoryItem, PetAdded, PetInventoryFragment, PetRoom, PostItPlaced, RequestSpamWallPostIt, parse_achievement_level_up, parse_badges, parse_bot_inventory,
-    parse_furni_list, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
+    parse_furni_list, parse_furni_list_removed, parse_guest_room_result, parse_inventory_items, parse_user_badges, write_activated_badges,
 };
 use proto::wire::Reader;
 use render::{Quad, TexRect};
@@ -127,6 +127,7 @@ impl ModuleDef<Client> for Inventory {
             "FurniList",
             "FurniListAddOrUpdate",
             "FurniListRemove",
+            "FurniListRemoveMultiple",
             "FurniListInvalidate",
             "PostItPlaced",
             "RequestSpamWallPostIt",
@@ -244,6 +245,14 @@ impl Inventory {
 
     fn room_id(ctx: &Ctx) -> Option<i32> {
         ctx.state.room.as_ref().map(|r| r.room_id)
+    }
+
+    fn remove_furni(&mut self, ctx: &Ctx, ids: &[i32]) {
+        let before = self.items.len();
+        self.items.retain(|i| !ids.contains(&i.id));
+        if self.items.len() != before {
+            self.refresh(ctx);
+        }
     }
 
     fn refresh(&mut self, ctx: &Ctx) {
@@ -924,10 +933,13 @@ impl Module<Client> for Inventory {
             }
             "FurniListRemove" => {
                 if let Ok(id) = r.int() {
-                    self.items.retain(|i| i.id != id);
-                    self.refresh(ctx);
+                    self.remove_furni(ctx, &[id]);
                 }
             }
+            "FurniListRemoveMultiple" => match parse_furni_list_removed(r) {
+                Ok(ids) => self.remove_furni(ctx, &ids),
+                Err(e) => log::warn!("removed furni: {e}"),
+            },
             "PostItPlaced" => {
                 let Ok(placed) = PostItPlaced::parse(r) else { return };
                 let Some(index) = self.items.iter().position(|i| i.id == placed.id) else { return };
@@ -1178,5 +1190,17 @@ mod tests {
         assert_eq!(linked_category("inventory/open/pets/12"), Some(Category::Pets));
         assert_eq!(linked_category("inventory/close/badges"), None);
         assert_eq!(linked_category("catalog/open/badges"), None);
+    }
+
+    #[test]
+    fn several_furni_can_leave_the_inventory_at_once() {
+        let mut engine = crate::engine::Engine::new(crate::host::Settings::default(), |_| {});
+        let item = |id: i32| InventoryItem { id, type_id: id, ..InventoryItem::default() };
+        let mut inventory = Inventory { items: vec![item(1), item(2), item(3)], loaded: true, ..Inventory::default() };
+        let mut bus = framework::Bus::default();
+        let ctx = Ctx { state: &mut engine.state, bus: &mut bus, module: NAME };
+        inventory.remove_furni(&ctx, &[1, 3, 9]);
+        assert_eq!(inventory.items.iter().map(|i| i.id).collect::<Vec<_>>(), [2]);
+        assert_eq!(inventory.groups.len(), 1);
     }
 }

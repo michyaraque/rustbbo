@@ -4,7 +4,7 @@ use super::StuffData;
 
 const FLOOR: &str = "S";
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct InventoryItem {
     pub id: i32,
     pub wall: bool,
@@ -78,6 +78,10 @@ pub struct FurniListFragment {
 pub fn parse_furni_list(r: &mut Reader) -> WireResult<FurniListFragment> {
     let (total, index) = (r.int()?, r.int()?);
     Ok(FurniListFragment { total, index, items: parse_inventory_items(r)? })
+}
+
+pub fn parse_furni_list_removed(r: &mut Reader) -> WireResult<Vec<i32>> {
+    (0..r.int()?.max(0)).map(|_| r.int()).collect()
 }
 
 pub fn parse_inventory_items(r: &mut Reader) -> WireResult<Vec<InventoryItem>> {
