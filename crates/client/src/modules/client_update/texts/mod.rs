@@ -18,9 +18,7 @@ pub struct Texts {
     pub later: &'static str,
     pub see: &'static str,
     pub details: &'static str,
-    pub versions: &'static str,
     pub size: &'static str,
-    pub source: &'static str,
     pub notes: &'static str,
     pub no_notes: &'static str,
     pub not_now: &'static str,
@@ -87,17 +85,17 @@ mod tests {
             let texts = for_hotel(Some(hotel));
             assert!(HOTELS[..index].iter().all(|other| for_hotel(Some(other)) != texts), "{hotel} repeats another language");
             for (text, keys) in [
-                (texts.available_detail, &["%new%", "%current%"][..]),
-                (texts.versions, &["%new%", "%current%"]),
-                (texts.size, &["%size%"]),
-                (texts.source, &["%host%"]),
+                (texts.available, &["%new%"][..]),
+                (texts.available_detail, &["%current%"]),
+                (texts.size, &["%size%", "%host%"]),
                 (texts.install, &["%new%"]),
                 (texts.install_what, &["%file%", "%new%"]),
                 (texts.install_kept, &["%previous%"]),
                 (texts.install_trial, &["%previous%"]),
                 (texts.not_restored, &["%file%"]),
                 (texts.back, &["%old%"]),
-                (texts.back_detail, &["%file%", "%old%", "%new%"]),
+                (texts.back_detail, &["%new%"]),
+                (texts.bad_start, &["%new%"]),
                 (texts.bad_start_detail, &["%old%"]),
             ] {
                 assert!(keys.iter().all(|key| text.contains(key)), "{hotel}: {text}");

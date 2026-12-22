@@ -59,6 +59,10 @@ fn is_gift(library: &Library) -> bool {
     library.furni.as_ref().is_some_and(|furni| matches!(furni.visualization, Visualization::GiftWrapped | Visualization::GiftWrappedFireworks))
 }
 
+fn is_blank(layer: &Layer) -> bool {
+    layer.frame.w <= 1 && layer.frame.h <= 1
+}
+
 struct Dressed<'a> {
     class: &'a str,
     state: &'a FurniState,
@@ -100,6 +104,12 @@ impl FurniImages {
     fn centered(&self, center: [f32; 2]) -> Option<[f32; 2]> {
         let (x0, y0, x1, y1) = self.bounds()?;
         Some([(center[0] - ((x0 + x1) / 2) as f32).round(), (center[1] - ((y0 + y1) / 2) as f32).round()])
+    }
+
+    fn box_centered(&mut self, center: [f32; 2]) -> Option<[f32; 2]> {
+        self.layers.retain(|layer| !is_blank(layer));
+        let [_, y] = self.centered(center)?;
+        Some([center[0].round(), y])
     }
 
     pub fn preview(&mut self, assets: &mut AssetStore, gamedata: &Gamedata, look: FurniLook, center: [f32; 2], out: &mut Vec<Quad>) {
@@ -173,14 +183,18 @@ impl FurniImages {
         let IconLook { class, color, guild, wrapping } = furni;
         let Some(content) = assets.furni(class, gamedata) else { return };
         let Some(sheet) = content.loaded.sheet else { return };
-        match wrapping.filter(|_| is_gift(&content.loaded.library)) {
+        let origin = match wrapping.filter(|_| is_gift(&content.loaded.library)) {
             Some(frames) => {
                 let state = FurniState { wrapping: Some(frames), ..FurniState::new(PREVIEW_DIRECTION, 0, color) };
                 self.still(content.kind, &content.loaded.library, SMALL_SIZE, &state, StillExtras { values: None, image: None });
+                self.box_centered(center)
             }
-            None => self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers),
-        }
-        let Some(origin) = self.centered(center) else { return };
+            None => {
+                self.visualizer.icon_layers_with(content.kind, &content.loaded.library, color, guild, &mut self.layers);
+                self.centered(center)
+            }
+        };
+        let Some(origin) = origin else { return };
         out.extend(self.layers.iter().filter_map(|l| layer_quad(sheet, None, l, origin)));
     }
 }

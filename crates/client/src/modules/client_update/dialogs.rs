@@ -81,12 +81,13 @@ impl Writer<'_> {
         match prompt {
             Prompt::Available(release) => {
                 let detail = self.named(texts.available_detail, release.version);
-                self.dialog(NOTICE, texts.available.into(), detail, &[("no", texts.later), ("yes", texts.see)])
+                self.dialog(NOTICE, self.named(texts.available, release.version), detail, &[("no", texts.later), ("yes", texts.see)])
             }
             Prompt::Details(release) => self.details(release),
             Prompt::Progress(version) => {
-                let detail = texts.source.fill_param("host", self.shop.source.host());
-                self.dialog(PROGRESS, self.named(texts.downloading, *version), detail, &[("no", texts.cancel)])
+                let headline = self.named(texts.downloading, *version);
+                let captions = vec![("update_frame", texts.title.into()), ("headline", headline), ("no", texts.cancel.into())];
+                Dialog { view: PROGRESS, captions }
             }
             Prompt::Ready(version) => {
                 let buttons = [("no", texts.later), ("yes", texts.choose_install)];
@@ -105,10 +106,7 @@ impl Writer<'_> {
     fn details(&self, release: &Release) -> Dialog {
         let texts = self.texts;
         let detail = match &release.archive {
-            Ok(archive) => {
-                let size = texts.size.fill_param("size", &megabytes(archive.size));
-                format!("{size} · {}", texts.source.fill_param("host", self.shop.source.host()))
-            }
+            Ok(archive) => texts.size.fill_param("size", &megabytes(archive.size)).fill_param("host", self.shop.source.host()),
             Err(Obstacle::NotSigned) => texts.unsigned.into(),
             Err(Obstacle::NoPackage) => texts.no_package.into(),
         };
@@ -116,7 +114,7 @@ impl Writer<'_> {
         let buttons = [("no", texts.not_now), ("other", texts.skip), ("yes", yes)];
         let mut dialog = self.dialog(DETAILS, self.named(texts.details, release.version), detail, &buttons);
         let notes = if release.notes.is_empty() { texts.no_notes.into() } else { release.notes.clone() };
-        let versions = self.named(texts.versions, release.version);
+        let versions = self.named(texts.available_detail, release.version);
         dialog.captions.extend([("versions", versions), ("notes_title", texts.notes.into()), ("notes", notes)]);
         dialog
     }
@@ -133,10 +131,7 @@ impl Writer<'_> {
     }
 
     fn back(&self, record: &Record, headline: &str, detail: &str) -> Dialog {
-        let (file, _) = self.files();
-        let fill = |text: &str| {
-            text.fill_param("old", &record.previous.to_string()).fill_param("new", &record.version.to_string()).fill_param("file", &file)
-        };
+        let fill = |text: &str| text.fill_param("old", &record.previous.to_string()).fill_param("new", &record.version.to_string());
         self.dialog(QUESTION, fill(headline), fill(detail), &[("no", self.texts.stay), ("yes", self.texts.go_back)])
     }
 

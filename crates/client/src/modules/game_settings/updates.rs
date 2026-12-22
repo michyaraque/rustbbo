@@ -46,7 +46,7 @@ fn news(texts: &UpdateTexts, status: Status) -> Option<(String, Control)> {
 }
 
 pub fn lines(texts: &UpdateTexts, updates: &Updates, state: UpdateState) -> Vec<Line> {
-    let mut lines = vec![Line::Section(texts.page.name), line(texts.installed, env!("CARGO_PKG_VERSION"), Control::None, Access::Open)];
+    let mut lines = vec![line(texts.installed, env!("CARGO_PKG_VERSION"), Control::None, Access::Open)];
     if let Some((detail, control)) = news(texts, state.status) {
         lines.push(line(texts.news, detail, control, Access::Open));
     }
@@ -60,7 +60,7 @@ pub fn lines(texts: &UpdateTexts, updates: &Updates, state: UpdateState) -> Vec<
     let look = LookTime::CHOICES.iter().position(|&look| look == updates.look).unwrap_or_default();
     let download = usize::from(updates.download == DownloadConsent::Automatic);
     lines.extend([
-        Line::Section(texts.permissions),
+        Line::Section(texts.options),
         setting(texts.look, menu(Choice::UpdateLook, &texts.look_choices, look)),
         setting(texts.download, menu(Choice::UpdateDownload, &texts.download_choices, download)),
         setting(texts.install, Control::None),
@@ -68,8 +68,8 @@ pub fn lines(texts: &UpdateTexts, updates: &Updates, state: UpdateState) -> Vec<
         setting(texts.keep, Control::Switch { switch: Switch::KeepPrevious, on: updates.keep_previous }),
     ]);
     if let Some(version) = state.kept {
-        let title = texts.go_back.title.fill_param("version", &version.to_string());
-        lines.push(line(title, texts.go_back.detail, button(Button::GoBack, texts.go_back_button), Access::Open));
+        let title = texts.go_back.fill_param("version", &version.to_string());
+        lines.push(line(title, "", button(Button::GoBack, texts.go_back_button), Access::Open));
     }
     lines
 }
