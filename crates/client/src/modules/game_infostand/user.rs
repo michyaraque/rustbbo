@@ -217,7 +217,7 @@ impl UserStand {
 
     fn bot_content(&self, ctx: &Ctx) -> Option<Content> {
         let unit = ctx.state.units.get(self.index)?;
-        let hand_item = unit.carry.map(|(item, _)| item).filter(|i| *i > 0 && *i < MAX_HAND_ITEM).map(|item| {
+        let hand_item = unit.carry.map(|c| c.item).filter(|i| *i < MAX_HAND_ITEM).map(|item| {
             let name = text(ctx, &format!("handitem{item}")).unwrap_or_else(|| format!("handitem{item}"));
             text(ctx, "infostand.text.handitem").unwrap_or_default().replace("%item%", &name)
         });
@@ -274,7 +274,7 @@ impl UserStand {
             }
         };
         let score = flag(ctx, "activity.point.display.enabled").then(|| unit.info.achievement_score.to_string());
-        let hand_item = unit.carry.map(|(item, _)| item).filter(|i| *i > 0 && *i < MAX_HAND_ITEM).map(|item| {
+        let hand_item = unit.carry.map(|c| c.item).filter(|i| *i < MAX_HAND_ITEM).map(|item| {
             let name = text(ctx, &format!("handitem{item}")).unwrap_or_else(|| format!("handitem{item}"));
             text(ctx, "infostand.text.handitem").unwrap_or_default().replace("%item%", &name)
         });

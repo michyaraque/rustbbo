@@ -90,7 +90,7 @@ pub fn pose(unit: &Unit, time_ms: f64) -> Pose {
         gesture: unit.actions.gesture(),
         dance: unit.dance,
         sign: unit.actions.sign(),
-        carry: unit.carry.map(|(item, until)| Carry { item, using: until.is_some_and(|t| time_ms < t) }),
+        carry: unit.carry.map(|c| Carry { item: c.item, using: c.in_use(time_ms) }),
         talk: unit.actions.talking,
         sleep: unit.actions.eyes_closed(),
         expression: unit.actions.expression(),
@@ -155,6 +155,7 @@ impl AvatarPainter<'_> {
         self.image.clear();
         self.glow.clear();
         for (i, p) in parts.iter().enumerate() {
+            let Some(p) = p.clipped(canvas) else { continue };
             let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
             let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
             let quad = Quad::sprite(tex, at[0] + p.x as f32, at[1] + p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), p.alpha);

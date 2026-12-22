@@ -1,4 +1,5 @@
 pub mod avatar_effects;
+mod carry;
 mod actions;
 mod additions;
 pub mod editor;
@@ -38,7 +39,6 @@ use pet::{PetPainter, PetUnit};
 use room::motion::{Move, MovingObject};
 use room::wired_effect::Look as WiredLook;
 
-const USE_MS: f64 = 1500.0;
 const SMALL_SCALE_LIMIT: i32 = 48;
 const POSTURE_DEFAULT: &str = "std";
 const MUTED_BUBBLES: &str = "avatar.ignored.bubble.enabled";
@@ -55,7 +55,7 @@ pub struct Unit {
     pub actions: actions::UnitActions,
     pub additions: additions::Additions,
     pub dance: Option<u8>,
-    pub carry: Option<(u32, Option<f64>)>,
+    pub carry: Option<carry::CarriedItem>,
     pub flat_control: i32,
     pub bounds: Option<SpriteBounds>,
     pub pet: Option<Box<PetUnit>>,
@@ -328,13 +328,13 @@ impl Units {
             "CarryObject" => {
                 let (index, item) = (r.int()?, r.int()?);
                 if let Some(u) = self.map.get_mut(&index) {
-                    u.carry = (item > 0).then_some((item as u32, None));
+                    u.carry = carry::CarriedItem::received(item, now_ms);
                 }
             }
             "UseObject" => {
                 let (index, item) = (r.int()?, r.int()?);
-                if let Some(u) = self.map.get_mut(&index) {
-                    u.carry = (item > 0).then_some((item as u32, Some(now_ms + USE_MS)));
+                if let Some(carried) = self.map.get_mut(&index).and_then(|u| u.carry.as_mut()) {
+                    carried.set_used(item);
                 }
             }
             "Dance" => {
@@ -560,6 +560,7 @@ impl Module<Client> for Avatars {
         for u in ctx.state.units.map.values_mut() {
             u.motion.update(now_ms as i64);
             u.effect.tick(now_ms);
+            u.carry.take_if(|c| c.is_over(now_ms));
             u.habbicon.tick(now_ms);
             if let Some(pet) = &mut u.pet {
                 pet.object.update(now_ms);

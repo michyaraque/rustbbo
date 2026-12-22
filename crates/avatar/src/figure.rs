@@ -264,7 +264,7 @@ impl FigureData {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct LibraryId(u16);
 
 #[derive(Debug, Default)]

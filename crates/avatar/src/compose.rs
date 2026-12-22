@@ -173,6 +173,26 @@ pub struct Placed {
     pub picture: (i32, i32),
 }
 
+impl Placed {
+    pub fn clipped(&self, canvas: CanvasRect) -> Option<Self> {
+        let (w, h) = (i32::from(self.frame.w), i32::from(self.frame.h));
+        let (left, top) = (self.x.max(canvas.x), self.y.max(canvas.y));
+        let (right, bottom) = ((self.x + w).min(canvas.x + canvas.width), (self.y + h).min(canvas.y + canvas.height));
+        if left >= right || top >= bottom {
+            return None;
+        }
+        let skipped = if self.mirrored { self.x + w - right } else { left - self.x };
+        let frame = AssetFrame {
+            x: self.frame.x + skipped as u16,
+            y: self.frame.y + (top - self.y) as u16,
+            w: (right - left) as u16,
+            h: (bottom - top) as u16,
+            ..self.frame
+        };
+        Some(Self { frame, x: left, y: top, ..*self })
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EffectSprite {
     pub library: LibraryId,

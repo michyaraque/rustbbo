@@ -52,7 +52,7 @@ impl Wired {
                         .values()
                         .find(|u| Some(u.info.web_id) == me && u.info.kind == UnitKind::User)
                         .and_then(|u| u.carry)
-                        .map_or(0, |(item, _)| item as i32);
+                        .map_or(0, |c| c.item as i32);
                     self.capture(Captured::HandItem(carry));
                 }
                 Request::CaptureFigure => {

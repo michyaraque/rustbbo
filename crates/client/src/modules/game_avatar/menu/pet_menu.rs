@@ -66,7 +66,7 @@ impl AvatarMenu {
         let own_carry = me
             .and_then(|m| ctx.state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User))
             .and_then(|u| u.carry)
-            .is_some_and(|(item, _)| item > 0 && item < MAX_HAND_ITEM);
+            .is_some_and(|c| c.item < MAX_HAND_ITEM);
         let room_owner = room.is_some_and(|r| r.rights.owner);
         pet::Viewer {
             can_pick_up: room_owner

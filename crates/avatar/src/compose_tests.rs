@@ -251,3 +251,24 @@ fn a_walking_avatar_keeps_its_dance() {
     composer.compose(&world.inputs(), &Fake(BODY_ASSETS), &figure, pose, &mut out);
     assert!(composer.actions.iter().any(|a| world.actions.def(a.action).state.as_ref() == "dance"));
 }
+
+#[test]
+fn parts_are_cut_at_the_edges_of_the_avatar_canvas() {
+    let canvas = CanvasRect { x: -45, y: -114, width: 90, height: 130 };
+    let part = |x: i32, y: i32, mirrored: bool| Placed {
+        library: LibraryId::default(),
+        frame: AssetFrame { x: 100, y: 200, w: 20, h: 30, reg_x: 0, reg_y: 0, flip_h: false, flip_v: false, uses_palette: false },
+        x,
+        y,
+        mirrored,
+        tint: None,
+        alpha: 255,
+        picture: (0, 0),
+    };
+    let cut = |p: Placed| p.clipped(canvas).map(|c| (c.x, c.y, c.frame.x, c.frame.y, c.frame.w, c.frame.h));
+    assert_eq!(cut(part(-10, -50, false)), Some((-10, -50, 100, 200, 20, 30)));
+    assert_eq!(cut(part(-50, -120, false)), Some((-45, -114, 105, 206, 15, 24)));
+    assert_eq!(cut(part(-50, -50, true)), Some((-45, -50, 100, 200, 15, 30)));
+    assert_eq!(cut(part(40, 0, true)), Some((40, 0, 115, 200, 5, 16)));
+    assert_eq!(cut(part(110, -50, false)), None);
+}

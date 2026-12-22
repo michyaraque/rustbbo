@@ -83,7 +83,7 @@ pub struct Context {
     pub guides: Guides,
 }
 
-fn model_key(u: &Unit, model: &Model, avatar: Avatar, spin: i32) -> u64 {
+fn model_key(u: &Unit, model: &Model, avatar: Avatar, spin: i32, now: f64) -> u64 {
     let mut h = std::hash::DefaultHasher::new();
     u.posture.hash(&mut h);
     u.head.hash(&mut h);
@@ -91,7 +91,7 @@ fn model_key(u: &Unit, model: &Model, avatar: Avatar, spin: i32) -> u64 {
     u.base_y.to_bits().hash(&mut h);
     u.dance.hash(&mut h);
     u.effect.id.hash(&mut h);
-    u.carry.map(|(item, until)| (item, until.map(f64::to_bits))).hash(&mut h);
+    u.carry.map(|c| (c.item, c.in_use(now))).hash(&mut h);
     u.flat_control.hash(&mut h);
     u.info.figure.hash(&mut h);
     u.habbicon.current.map(|c| (c.id, c.start_ms.to_bits())).hash(&mut h);
@@ -118,7 +118,7 @@ pub fn frame(units: &mut Units, context: &Context, is_muted: impl Fn(i32) -> boo
         };
         let spin = u.habbicon.spin_offset(now);
         let avatar = Avatar { posture: Posture::of(u.posture.as_deref()), angle: body_angle(u.body + spin), scale: context.scale };
-        let key = model_key(u, &model, avatar, spin);
+        let key = model_key(u, &model, avatar, spin, now);
         u.additions.frame(model, key, avatar, now);
     }
 }

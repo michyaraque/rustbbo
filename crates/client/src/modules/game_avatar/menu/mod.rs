@@ -143,7 +143,7 @@ impl AvatarMenu {
         let own_carry = me
             .and_then(|m| ctx.state.units.map.values().find(|u| u.info.web_id == m.id && u.info.kind == UnitKind::User))
             .and_then(|u| u.carry)
-            .is_some_and(|(item, _)| item > 0 && item < MAX_HAND_ITEM);
+            .is_some_and(|c| c.item < MAX_HAND_ITEM);
         Flags {
             report: flag(ctx, "infostand.report.show"),
             account_safety_locked: me.is_some_and(|m| m.account_safety_locked),
@@ -172,7 +172,7 @@ impl AvatarMenu {
             name_change: me.is_some_and(|m| m.name_change_allowed),
             controller: room.map_or(0, |r| r.rights.controller),
             owner: room.is_some_and(|r| r.rights.owner),
-            carry: unit.and_then(|u| u.carry).map_or(0, |(item, _)| item),
+            carry: unit.and_then(|u| u.carry).map_or(0, |c| c.item),
             wired_inspect: ctx.state.wired_inspect_button(),
             settings: own::Settings {
                 expressions_menu: flag(ctx, "avatar.expressions_menu.enabled"),
