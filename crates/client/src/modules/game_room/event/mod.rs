@@ -78,12 +78,14 @@ impl RoomEvent {
         if !Self::enabled(ctx) {
             return;
         }
-        let Some(room) = ctx.state.room.as_ref() else { return };
+        if ctx.state.room.is_none() {
+            return;
+        }
         let moderator = ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR);
         let inputs = Inputs {
             has_event: self.event.is_some(),
             owner: self.owner,
-            modifier: self.owner || moderator || room.rights.controller == ROOM_CONTROLLER,
+            modifier: self.owner || moderator || ctx.state.controller_level() == ROOM_CONTROLLER,
             expanded: self.expanded,
             can_extend: self.can_extend(ctx),
         };

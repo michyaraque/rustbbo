@@ -168,10 +168,10 @@ impl FurniData {
             owner_id,
             owner_name,
             is_owner: me.is_some_and(|m| m.id == owner_id),
-            label_settings: !wall && ctx.state.furni_labels.label(id).is_some() && ctx.state.wired_write(),
+            label_settings: !wall && !ctx.state.is_play_testing() && ctx.state.furni_labels.label(id).is_some() && ctx.state.wired_write(),
             rights: Rights {
                 room_owner: room.is_some_and(|r| r.rights.owner),
-                level: room.map_or(0, |r| r.rights.controller),
+                level: ctx.state.controller_level(),
                 any_controller: me.is_some_and(|m| m.security_level >= MODERATOR),
             },
         })
@@ -308,11 +308,12 @@ impl FurniStand {
         }
         let rights = data.rights;
         let controller = rights.level >= ROOM_CONTROLLER;
-        let can_move = controller || data.is_owner || rights.room_owner || rights.any_controller;
+        let (testing, free) = (ctx.state.is_play_testing(), ctx.state.has_free_furni_movements());
+        let can_move = free || (!testing && (controller || data.is_owner || rights.room_owner || rights.any_controller));
         let can_rotate = can_move && !data.wall;
         let can_use = hits.is_some() || boot.gamedata.variables.get(USE_BUTTON).is_some_and(|v| matches!(v.as_str(), "1" | "true"))
-            && (data.usage_policy == POLICY_EVERYBODY || (data.usage_policy == POLICY_CONTROLLER && controller));
-        let pickup = if data.stickie {
+            && (free || data.usage_policy == POLICY_EVERYBODY || (data.usage_policy == POLICY_CONTROLLER && controller));
+        let pickup = if testing || data.stickie {
             Pickup::None
         } else if data.is_owner || rights.any_controller {
             Pickup::Full
@@ -321,7 +322,7 @@ impl FurniStand {
         } else {
             Pickup::None
         };
-        let wired_inspect = !ctx.state.preferences.wired.play_test && ctx.state.wired_inspect_button();
+        let wired_inspect = !testing && ctx.state.wired_inspect_button();
         for button in BUTTONS {
             let visible = match button {
                 "move" => can_move,

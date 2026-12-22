@@ -85,6 +85,98 @@ fn updates_never_bring_back_furni_that_left_the_room() {
     assert!(engine.state.furni.wall.is_empty());
 }
 
+mod play_test {
+    use proto::messages::{FloorObject, StuffData};
+    use proto::wire::Writer;
+
+    use super::super::{FurniLayer, actions};
+    use crate::engine::Engine;
+    use crate::engine::pick::Target;
+    use crate::host::{Ctx, Settings};
+    use crate::modules::game_room::{Room, RoomView};
+
+    const OWNER_LEVEL: i32 = 4;
+    const CONTROLLERS_USE: i32 = 1;
+    const EVERYBODY_USES: i32 = 2;
+    const LOCKED: Target = Target::Furni(7);
+    const PUBLIC: Target = Target::Furni(8);
+
+    fn testing_room() -> Engine {
+        let mut engine = Engine::new(Settings::default(), |m| {
+            m.register::<Room>().register::<FurniLayer>();
+        });
+        engine.modules.load(&mut engine.state, "game_furni").unwrap();
+        let mut room = RoomView::new(1, "model_test".into());
+        room.rights.granted_level = OWNER_LEVEL;
+        engine.state.room = Some(room);
+        for (id, usage_policy) in [(7, CONTROLLERS_USE), (8, EVERYBODY_USES)] {
+            let object = FloorObject {
+                id,
+                type_id: 1,
+                x: 3,
+                y: 4,
+                direction: 0,
+                z: 0.0,
+                size_z: 0.0,
+                extra: 0,
+                data: StuffData::default(),
+                expiry: -1,
+                usage_policy,
+                owner_id: 1,
+                owner_name: String::new(),
+                static_class: None,
+            };
+            let mut ctx = Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: "game_furni" };
+            FurniLayer::add(&mut ctx, object);
+        }
+        engine.state.preferences.wired.play_test = true;
+        engine
+    }
+
+    fn sent(engine: &mut Engine, act: impl FnOnce(&mut Ctx)) -> Vec<&'static str> {
+        act(&mut Ctx { state: &mut engine.state, bus: &mut engine.modules.bus, module: "game_furni" });
+        let mut names = Vec::new();
+        engine.modules.bus.outbox.drain(|name, _| names.push(name));
+        names
+    }
+
+    #[test]
+    fn nothing_is_moved_or_picked_up_while_play_testing() {
+        let mut engine = testing_room();
+        assert_eq!(engine.state.controller_level(), 0);
+        assert!(!actions::can_manipulate(&engine.state, LOCKED));
+        assert!(sent(&mut engine, |ctx| actions::pickup(ctx, LOCKED)).is_empty());
+        sent(&mut engine, |ctx| actions::start_move(ctx, LOCKED));
+        assert!(engine.state.placing.is_none());
+        engine.state.preferences.wired.play_test = false;
+        assert_eq!(engine.state.controller_level(), OWNER_LEVEL);
+        assert!(actions::can_manipulate(&engine.state, LOCKED));
+        assert_eq!(sent(&mut engine, |ctx| actions::pickup(ctx, LOCKED)), ["PickupObject"]);
+    }
+
+    #[test]
+    fn only_furni_everybody_may_use_change_while_play_testing() {
+        let mut engine = testing_room();
+        assert!(sent(&mut engine, |ctx| actions::use_object(ctx, LOCKED)).is_empty());
+        assert_eq!(sent(&mut engine, |ctx| actions::use_object(ctx, PUBLIC)), ["UseFurniture"]);
+    }
+
+    #[test]
+    fn rooms_with_free_movements_ignore_the_play_test() {
+        let mut engine = testing_room();
+        let mut out = Vec::new();
+        let mut w = Writer::begin(&mut out, 0);
+        w.bool(false).bool(false).bool(true);
+        w.finish();
+        engine.modules.load(&mut engine.state, "game_room").unwrap();
+        engine.modules.packet(&mut engine.state, "ConfigurationItemStates", &out[6..]);
+        assert_eq!(engine.state.controller_level(), 0);
+        assert!(actions::can_manipulate(&engine.state, LOCKED));
+        assert_eq!(sent(&mut engine, |ctx| actions::pickup(ctx, LOCKED)), ["PickupObject"]);
+        assert_eq!(sent(&mut engine, |ctx| actions::use_object(ctx, LOCKED)), ["UseFurniture"]);
+    }
+}
+
 mod moves {
     use assets::furni::{FurniModel, Visualization};
     use glam::DVec3;

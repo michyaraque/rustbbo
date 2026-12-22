@@ -229,9 +229,12 @@ impl UserStand {
             let room = ctx.state.room.as_ref();
             bot_view::rentable_buttons(
                 r.owner_id,
-                room.is_some_and(|v| v.rights.owner),
-                ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
-                room.is_some_and(|v| v.rights.controller >= ROOM_CONTROLLER),
+                bot_view::Viewer {
+                    room_owner: room.is_some_and(|v| v.rights.owner),
+                    any_controller: ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR),
+                    controller: ctx.state.controller_level() >= ROOM_CONTROLLER,
+                    play_testing: ctx.state.is_play_testing(),
+                },
             )
         });
         Some(Content {

@@ -394,7 +394,7 @@ impl Module<Client> for Chat {
                 }
                 Some(commands::Command::PlayTest) => ctx.emit(Event::WiredMenu(crate::modules::game_wired::menu::MenuLink::SwitchPlayTest)),
                 Some(commands::Command::FloorPlanEditor) => {
-                    if ctx.state.room.as_ref().is_some_and(|r| r.rights.controller >= GUILD_ADMIN) {
+                    if ctx.state.controller_level() >= GUILD_ADMIN {
                         ctx.emit(Event::OpenFloorPlanEditor);
                     }
                 }

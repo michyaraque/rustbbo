@@ -6,6 +6,7 @@ const FLOOR: i32 = 2;
 const WALL: i32 = 1;
 const DEGREES_PER_DIRECTION: i32 = 45;
 const MODERATOR: i32 = 5;
+const ROOM_CONTROLLER: i32 = 1;
 
 const AREA_HIDE_LOGIC: &str = "furniture_area_hide";
 pub const STICKIE_LOGIC: &str = "furniture_stickie";
@@ -36,9 +37,7 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => {
             if tag.is_switch() {
-                ctx.send("UseFurniture", |w| {
-                    w.int(id).int(0);
-                });
+                change_state(ctx, target);
             } else {
                 ctx.emit(Event::AreaHideRequested { furni_id: id });
             }
@@ -46,9 +45,13 @@ pub fn double_click(ctx: &mut Ctx, target: Target, tag: room::furni::SpriteTag) 
         Target::Furni(id) if logic_of(ctx.state, id) == Some(ONE_WAY_DOOR_LOGIC) => ctx.send("EnterOneWayDoor", |w| {
             w.int(id);
         }),
-        Target::Furni(id) if logic_of(ctx.state, id) == Some(RANDOM_STATE_LOGIC) => ctx.send("SetRandomState", |w| {
-            w.int(id).int(0);
-        }),
+        Target::Furni(id) if logic_of(ctx.state, id) == Some(RANDOM_STATE_LOGIC) => {
+            if ctx.state.may_change_state(target) {
+                ctx.send("SetRandomState", |w| {
+                    w.int(id).int(0);
+                });
+            }
+        }
         Target::WallItem(id) if wall_logic_of(ctx.state, id) == Some(STICKIE_LOGIC) => ctx.send("GetItemData", |w| {
             w.int(id);
         }),
@@ -75,6 +78,15 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
     match target {
         Target::Furni(id) if logic_of(ctx.state, id) == Some(AREA_HIDE_LOGIC) => ctx.emit(Event::AreaHideRequested { furni_id: id }),
         Target::Furni(id) if logic_of(ctx.state, id) == Some(CLOTHING_LOGIC) => ctx.emit(Event::ClothingFurniUsed { furni_id: id }),
+        _ => change_state(ctx, target),
+    }
+}
+
+fn change_state(ctx: &mut Ctx, target: Target) {
+    if !ctx.state.may_change_state(target) {
+        return;
+    }
+    match target {
         Target::Furni(id) => ctx.send("UseFurniture", |w| {
             w.int(id).int(0);
         }),
@@ -86,7 +98,7 @@ pub fn use_object(ctx: &mut Ctx, target: Target) {
 }
 
 pub fn can_manipulate(state: &State, target: Target) -> bool {
-    let controller = state.room.as_ref().is_some_and(|r| r.rights.can_control());
+    let controller = state.controller_level() >= ROOM_CONTROLLER;
     let staff = state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR);
     let owner_id = match target {
         Target::Furni(id) => state.furni.floor.get(&id).map(|f| f.object.owner_id),
@@ -94,11 +106,14 @@ pub fn can_manipulate(state: &State, target: Target) -> bool {
         Target::Unit(_) => None,
     };
     let owner = owner_id.is_some_and(|o| state.me.as_ref().is_some_and(|m| m.id == o));
-    controller || staff || owner
+    controller || staff || owner || state.has_free_furni_movements()
 }
 
 pub fn rotate(ctx: &mut Ctx, id: i32) {
     let state = &*ctx.state;
+    if !state.may_modify_objects() {
+        return;
+    }
     let (Some(f), Some(view)) = (state.furni.floor.get(&id), state.room.as_ref()) else { return };
     let Some(model) = state.assets.peek(assets::gamedata::base_class(&f.class)).and_then(|l| l.library.furni.as_ref()) else { return };
     let location = glam::DVec3::new(f.object.x as f64, f.object.y as f64, f.object.z);
@@ -113,6 +128,9 @@ pub fn rotate(ctx: &mut Ctx, id: i32) {
 }
 
 pub fn pickup(ctx: &mut Ctx, target: Target) {
+    if !ctx.state.may_modify_objects() {
+        return;
+    }
     let (kind, id) = match target {
         Target::Furni(id) => (FLOOR, id),
         Target::WallItem(id) => (WALL, id),
@@ -124,6 +142,9 @@ pub fn pickup(ctx: &mut Ctx, target: Target) {
 }
 
 pub fn start_move(ctx: &mut Ctx, target: Target) {
+    if !ctx.state.may_modify_objects() {
+        return;
+    }
     ctx.state.placing = match target {
         Target::Furni(id) => Some(Placement::Move(id)),
         Target::WallItem(id) => Some(Placement::MoveWall(id)),
@@ -132,6 +153,9 @@ pub fn start_move(ctx: &mut Ctx, target: Target) {
 }
 
 pub fn confirm_move(ctx: &mut Ctx) {
+    if !ctx.state.may_modify_objects() {
+        return;
+    }
     ctx.state.placing = None;
     let Some(m) = ctx.state.furni.moving.take() else { return };
     let Some(f) = ctx.state.furni.floor.get_mut(&m.id) else { return };

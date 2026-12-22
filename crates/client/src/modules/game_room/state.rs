@@ -45,13 +45,7 @@ fn decode_height(raw: i16) -> f64 {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct RoomRights {
     pub owner: bool,
-    pub controller: i32,
-}
-
-impl RoomRights {
-    pub fn can_control(self) -> bool {
-        self.owner || self.controller > 0
-    }
+    pub granted_level: i32,
 }
 
 fn frame_axis(target: Option<f32>, (low, high): (f32, f32), margin: f32, visible: f32) -> f32 {
@@ -75,6 +69,7 @@ fn bounds(shapes: &[PlaneShape]) -> [f32; 4] {
 pub struct RoomView {
     pub room_id: i32,
     pub rights: RoomRights,
+    pub free_furni_movements: bool,
     pub model: String,
     pub geometry: RoomGeometry,
     pub door: Option<Door>,
@@ -104,6 +99,7 @@ impl RoomView {
         Self {
             room_id,
             rights: RoomRights::default(),
+            free_furni_movements: false,
             model,
             geometry: RoomGeometry::new(RoomGeometry::ZOOMED_IN),
             door: None,

@@ -112,7 +112,7 @@ impl AvatarMenu {
         RoomContext {
             room_id,
             am_i_owner: room.is_some_and(|r| r.rights.owner),
-            my_level: room.map_or(0, |r| r.rights.controller),
+            my_level: ctx.state.controller_level(),
             guild_room: settings.is_some_and(|s| s.guild_room),
             trade_mode: settings.map_or(info::NO_TRADING, |s| s.trade_mode),
             moderation: settings.map(|s| s.moderation),
@@ -170,7 +170,7 @@ impl AvatarMenu {
             can_stand_up: unit.is_some_and(|u| u.can_stand_up),
             dancing: unit.is_some_and(|u| u.dance.is_some()),
             name_change: me.is_some_and(|m| m.name_change_allowed),
-            controller: room.map_or(0, |r| r.rights.controller),
+            controller: ctx.state.controller_level(),
             owner: room.is_some_and(|r| r.rights.owner),
             carry: unit.and_then(|u| u.carry).map_or(0, |c| c.item),
             wired_inspect: ctx.state.wired_inspect_button(),

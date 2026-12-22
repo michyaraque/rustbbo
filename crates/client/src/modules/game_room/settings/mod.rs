@@ -70,8 +70,6 @@ impl ModuleDef<Client> for RoomSettings {
             "RoomEntryInfo",
             "GetGuestRoomResult",
             "RoomInfoUpdated",
-            "YouAreController",
-            "YouAreNotController",
             "RoomRating",
             "Favourites",
             "FavouriteChanged",
@@ -149,12 +147,6 @@ impl Module<Client> for RoomSettings {
                     });
                 }
             }
-            "YouAreController" => {
-                if let (Ok(_), Ok(level)) = (r.int(), r.int()) {
-                    self.nav.controller_level = level;
-                }
-            }
-            "YouAreNotController" => self.nav.controller_level = 0,
             "RoomRating" => {
                 if let (Ok(rating), Ok(can_rate)) = (r.int(), r.bool()) {
                     (self.nav.rating, self.nav.can_rate) = (rating, can_rate);

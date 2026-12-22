@@ -29,7 +29,7 @@ and update this section at every milestone.
 | outgoing messages sent | 374 | 636 | 58.8 |
 | protocol (overall) | 773 | 1289 | 60.0 |
 | interfaces (window layouts the reference uses, ported as views) | 307 | 624 | 49.2 |
-| roadmap items checked (only what has been planned so far) | 145 | 186 | 78.0 |
+| roadmap items checked (only what has been planned so far) | 146 | 187 | 78.1 |
 | mapping rows (section 2) | 20 done, 23 partial, 3 missing | 46 | |
 
 Interfaces per asset bundle (`python tools/progress.py --missing` lists the layouts still to port):
@@ -286,6 +286,7 @@ Phase F, reported on the live hotel (2026-12-17)
 - [x] hotel status (client::session::hotel): AvailabilityStatus blocks trading while the hotel shuts down, NoobnessLevel gates the newcomer rooms and collapses the room tools, whose open state is kept in the UI flags (`UiFlagsEnum.ROOM_TOOLS_OPEN`); IsFirstLoginOfDay is kept for the seasonal calendar, not ported; TargetedOfferNotFound asks a script of the hotel's website for its offer, which does not exist outside that page
 - [x] searches forgive typos (client::search, approved deviation, the reference only looks for the exact text): accents, case, word order and spaces do not matter and a word may be misspelt (one letter from four letters on, two from eight), misspelt matches only shown when nothing matches better; used by the inventory (furni and pets, filtering while typing without any request), the shop, the Builders Club warehouse and the own and private marketplace offers; the public marketplace is searched by the server, so its text is corrected against the furni and poster names before the single request goes out and the box shows what was searched
 - [x] wired scene window: rests above the chat input when the bar moves up in narrow windows, while the reference covers it (approved deviation)
+- [x] play test mode (`RoomSession.playTestMode`): the controller level counts as 0 everywhere it is read (`State::controller_level`), nothing is moved, rotated or picked up from the buttons or the Ctrl, Shift and Alt clicks (`modifyRoomObject`), only furni everybody may use change state (`changeRoomObjectState`), and the furni, pet and rentable bot infostands hide their buttons; a room with free furni movements (ConfigurationItemStates) lifts the block
 - [x] browser version: `crates/platform` holds what differs per platform (HTTP, cache, files, tasks, clock), client::shell the native and browser entry points and `crates/web` the page; `python tools/web.py build` and `serve` make and serve it and the `pages` workflow, started by hand, deploys it; the page needs a gamedata copy other sites may read, none is set yet; no chat translation there
 - [x] the demo with `--login` no longer contacts the game servers
 - [x] drop menus: the chosen text ends with an ellipsis before the arrow, while the reference lets it run under it (approved deviation)

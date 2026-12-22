@@ -71,7 +71,7 @@ impl AvatarMenu {
         pet::Viewer {
             can_pick_up: room_owner
                 || me.is_some_and(|m| m.security_level >= MODERATOR)
-                || room.is_some_and(|r| r.rights.controller >= ROOM_CONTROLLER),
+                || ctx.state.controller_level() >= ROOM_CONTROLLER,
             shared_riding: flag(ctx, "sharedhorseriding.enabled"),
             pass_hand_item: flag(ctx, "handitem.give.pet.enabled") && own_carry,
             wired_inspect: ctx.state.wired_inspect_button(),

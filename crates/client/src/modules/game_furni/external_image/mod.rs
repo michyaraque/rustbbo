@@ -58,7 +58,7 @@ fn source(ctx: &Ctx) -> PhotoSource {
 }
 
 fn can_remove(ctx: &Ctx) -> bool {
-    ctx.state.room.as_ref().is_some_and(|room| room.rights.owner || room.rights.controller >= ROOM_OWNER)
+    ctx.state.room.as_ref().is_some_and(|room| room.rights.owner) || ctx.state.controller_level() >= ROOM_OWNER
 }
 
 fn date(taken_ms: i64) -> String {

@@ -13,7 +13,7 @@ mod zoom;
 
 use framework::{Manifest, Module, ModuleDef};
 use glam::{DVec2, DVec3};
-use proto::messages::{AreaHide, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
+use proto::messages::{AreaHide, ConfigurationItemStates, FloorHeightMap, HeightMap, RoomEntryTile, RoomProperty, RoomReady, RoomVisualizationSettings};
 use proto::wire::{Reader, WireResult};
 use room::heightmap::FloorMap;
 
@@ -68,6 +68,7 @@ impl ModuleDef<Client> for Room {
             "YouAreOwner",
             "YouAreController",
             "YouAreNotController",
+            "ConfigurationItemStates",
             "CloseConnection",
         ])
         .layer(0);
@@ -297,9 +298,10 @@ impl Room {
             "YouAreOwner" => view.rights.owner = true,
             "YouAreController" => {
                 r.int()?;
-                view.rights.controller = r.int()?;
+                view.rights.granted_level = r.int()?;
             }
-            "YouAreNotController" => view.rights.controller = 0,
+            "YouAreNotController" => view.rights.granted_level = 0,
+            "ConfigurationItemStates" => view.free_furni_movements = ConfigurationItemStates::parse(r)?.free_furni_movements,
             _ => {}
         }
         Ok(())

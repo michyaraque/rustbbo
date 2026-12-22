@@ -147,7 +147,8 @@ impl PetStand {
 
     fn can_remove(&self, ctx: &Ctx, own: bool) -> bool {
         let room = ctx.state.room.as_ref();
-        own || room.is_some_and(|r| r.rights.owner || r.rights.controller >= ROOM_CONTROLLER)
+        own || room.is_some_and(|r| r.rights.owner)
+            || ctx.state.controller_level() >= ROOM_CONTROLLER
             || ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR)
     }
 
@@ -159,8 +160,8 @@ impl PetStand {
         let own = ctx.state.me.as_ref().is_some_and(|m| m.id == info.owner_id);
         let can_remove = self.can_remove(ctx, own);
         let any_controller = ctx.state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR);
-        let controller = ctx.state.room.as_ref().is_some_and(|r| r.rights.controller >= ROOM_CONTROLLER);
-        let manipulate = controller || own || any_controller;
+        let controller = ctx.state.controller_level() >= ROOM_CONTROLLER;
+        let manipulate = !ctx.state.is_play_testing() && (controller || own || any_controller);
         let mut buttons = Vec::new();
         let mut show = |name: &'static str, visible: bool| {
             if visible {

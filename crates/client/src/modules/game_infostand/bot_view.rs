@@ -55,10 +55,19 @@ pub fn apply_rentable(window: &mut Window, content: &Content, ui: &UiContent, te
     pet_view::arrange_buttons(window, &content.buttons, true);
 }
 
-pub fn rentable_buttons(owner_id: i32, room_owner: bool, any_controller: bool, controller: bool) -> Vec<&'static str> {
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Viewer {
+    pub room_owner: bool,
+    pub any_controller: bool,
+    pub controller: bool,
+    pub play_testing: bool,
+}
+
+pub fn rentable_buttons(owner_id: i32, viewer: Viewer) -> Vec<&'static str> {
+    let Viewer { room_owner, any_controller, controller, play_testing } = viewer;
     let owned = owner_id > -1;
     let mut shown = Vec::new();
-    if owned && (controller || room_owner || any_controller) {
+    if owned && !play_testing && (controller || room_owner || any_controller) {
         shown.extend(["move", "rotate"]);
     }
     if owned && (room_owner || any_controller) {
@@ -73,8 +82,10 @@ mod tests {
 
     #[test]
     fn rentable_bot_buttons_follow_the_room_rights() {
-        assert_eq!(rentable_buttons(4, true, false, false), vec!["move", "rotate", "pick"]);
-        assert_eq!(rentable_buttons(4, false, false, true), vec!["move", "rotate"]);
-        assert_eq!(rentable_buttons(-1, true, true, true), Vec::<&str>::new());
+        let owner = Viewer { room_owner: true, ..Viewer::default() };
+        assert_eq!(rentable_buttons(4, owner), vec!["move", "rotate", "pick"]);
+        assert_eq!(rentable_buttons(4, Viewer { play_testing: true, ..owner }), vec!["pick"]);
+        assert_eq!(rentable_buttons(4, Viewer { controller: true, ..Viewer::default() }), vec!["move", "rotate"]);
+        assert_eq!(rentable_buttons(-1, Viewer { any_controller: true, controller: true, ..owner }), Vec::<&str>::new());
     }
 }

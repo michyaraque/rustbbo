@@ -179,7 +179,7 @@ pub fn room_facts(state: &State) -> RoomFacts {
         in_room: true,
         owner: room.rights.owner,
         guild_room: state.builders_club.guild_room.is_some_and(|(id, guild)| id == room.room_id && guild),
-        level: room.rights.controller,
+        level: state.controller_level(),
         visitors,
         group_rooms_allowed: flag(state, GROUP_ROOM_PLACEMENT),
     }

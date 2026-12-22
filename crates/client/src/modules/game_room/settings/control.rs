@@ -50,6 +50,7 @@ impl RoomSettings {
         }
         let Some(boot) = ctx.state.boot.clone() else { return };
         let ui = &boot.content.ui;
+        self.nav.controller_level = ctx.state.controller_level();
         let security = ctx.state.me.as_ref().map_or(0, |m| m.security_level);
         let flags = Flags {
             can_edit: self.nav.can_edit(security),

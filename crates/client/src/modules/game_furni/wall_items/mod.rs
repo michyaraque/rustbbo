@@ -186,7 +186,7 @@ impl Module<Client> for WallItems {
             }
             Event::Click { x, y } if !ctx.state.over_ui(x, y) => {
                 let Some(Placement::MoveWall(id)) = ctx.state.placing else { return };
-                if ctx.state.pointer_captured {
+                if ctx.state.pointer_captured || !ctx.state.may_modify_objects() {
                     return;
                 }
                 ctx.state.placing = None;

@@ -24,7 +24,7 @@ impl ModuleDef<Client> for AreaHide {
 fn has_rights(state: &State) -> bool {
     let rights = state.room.as_ref().map(|r| r.rights).unwrap_or_default();
     let staff = state.me.as_ref().is_some_and(|m| m.security_level >= MODERATOR);
-    rights.owner || staff || rights.controller >= ROOM_CONTROLLER
+    rights.owner || staff || state.controller_level() >= ROOM_CONTROLLER
 }
 
 fn furni_data(state: &State, id: i32) -> Option<AreaHideData> {
