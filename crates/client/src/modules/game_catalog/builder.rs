@@ -7,7 +7,7 @@ use crate::modules::game_messenger::time::friendly_key;
 use super::Catalog;
 use super::mode::CatalogType;
 use super::price::Price;
-use super::product::{bundle_or_multi, is_badge};
+use super::product::{CLUB, EFFECT, FLOOR, Pricing, WALL, main_product, pricing};
 use super::search::SEARCH_PAGE;
 use super::view::{BuilderError, BuilderWidget, ListEntry, SubscriptionButtons, SubscriptionClick};
 
@@ -16,10 +16,6 @@ const TRY_PAGE: &str = "builders_club.try_page";
 const SUBSCRIPTION_PAGE: &str = "web.shop.subscription.relativeUrl";
 const BUY_MEMBERSHIP_PAGE: &str = "builders_club.buy_membership_page";
 const SOLD_LIMITED: &str = "sold_ltd_items";
-const FLOOR: &str = "s";
-const WALL: &str = "i";
-const EFFECT: &str = "e";
-const CLUB: &str = "h";
 const HIGHLIGHT_OPEN: &str = "<font color=\"#ff8d00\"><b>";
 const HIGHLIGHT_CLOSE: &str = "</b></font>";
 const FRIENDLY_THRESHOLD: f64 = 3.0;
@@ -172,13 +168,13 @@ impl Catalog {
         let Some(boot) = ctx.state.boot.as_ref() else { return false };
         let enabled = boot.gamedata.variables.get(DRAG_AND_DROP).is_some_and(|v| matches!(v.as_str(), "1" | "true"));
         let Some(offer) = self.selected_offer() else { return false };
-        let product = offer.products.iter().find(|p| !is_badge(p));
+        let product = main_product(offer);
         enabled
             && ctx.state.room.is_some()
             && self.page.as_ref().is_some_and(|p| p.layout != SOLD_LIMITED)
             && self.mode == CatalogType::Builder
             && self.offer_status(ctx) == PlaceableStatus::Okay
-            && !bundle_or_multi(offer)
+            && !matches!(pricing(offer), Pricing::Bundle | Pricing::Multi)
             && product.is_some_and(|p| p.kind != EFFECT && p.kind != CLUB)
     }
 
@@ -187,7 +183,7 @@ impl Catalog {
             return;
         }
         let Some(offer) = self.selected_offer() else { return };
-        let Some(product) = offer.products.iter().find(|p| !is_badge(p)) else { return };
+        let Some(product) = main_product(offer) else { return };
         let wall = match product.kind.as_str() {
             FLOOR => false,
             WALL => true,

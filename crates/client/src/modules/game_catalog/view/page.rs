@@ -1,8 +1,12 @@
 use ui::layout::Node;
 
-use super::{CANVAS, CatalogView, Featured, OfferCard, PREVIEW, Product, ROTATE, bundle_slot, offer_slot, set_var};
+use super::{
+    CANVAS, CatalogView, CellWidth, Counter, Featured, OfferCard, PREVIEW, Preview, Product, ROTATE, bundle_slot, number_slot, offer_slot, set_var,
+};
 use crate::content::CatalogLayouts;
+use crate::imaging::item_overlay;
 use crate::modules::game_catalog::price::{Price, fill_price};
+use crate::modules::game_catalog::product::Addon;
 
 const SELECTED_OUTLINE: u32 = 0x63C5E9;
 const PRODUCT_TEXT: &str = "0x000000";
@@ -21,6 +25,23 @@ const VIP_ICON: i32 = 12;
 const CLUB_ICON_SHIFT: i32 = 3;
 pub const TROPHY_WIDGET: &str = "trophyWidget";
 const PALETTE: &str = "palette";
+const GRID_LAYOUTS: [&str; 10] = [
+    "default_3x3",
+    "default_3x3_extrainfo",
+    "default_3x3_color_grouping",
+    "bots",
+    "pixeleffects",
+    "sold_ltd_items",
+    "badge_display",
+    "guild_custom_furni",
+    "petcustomization",
+    "soundmachine",
+];
+const ALIASED_LAYOUTS: [(&str, &str); 1] = [("niko", "monkey")];
+const DEAL_BACKGROUND: &str = "ctlg_dyndeal_background";
+const GROUPED_GRID_HEIGHT: i32 = 61;
+const GROUPED_GAP: i32 = 3;
+const GROUPED_COLOURS: (i32, i32) = (360, 91);
 const HIDDEN_PAGE_PARTS: [&str; 8] = [
     "activityPointDisplayWidget",
     "specialInfoWidget",
@@ -136,15 +157,101 @@ fn badge_color(price: &Price) -> u32 {
     }
 }
 
+fn show_picture(cell: &mut Node, slot: String, picture: Option<&str>) {
+    let Some(image) = cell.find_mut("image") else { return };
+    image.name = slot.into();
+    if let Some(asset) = picture {
+        set_var(image, "asset_uri", asset);
+    }
+}
+
+fn layout_name(code: &str) -> &str {
+    ALIASED_LAYOUTS.iter().find(|(alias, _)| *alias == code).map_or(code, |(_, layout)| layout)
+}
+
+fn widen(cell: &mut Node) {
+    if cell.find("image_wide").is_none() {
+        return;
+    }
+    let (width, height) = (cell.width_limits.1, cell.rect.h);
+    cell.resize(width, height);
+    for (container, visible) in [("wide_container", true), ("small_container", false)] {
+        if let Some(n) = cell.find_mut(container) {
+            n.visible = visible;
+        }
+    }
+    if let Some(n) = cell.find_mut("image") {
+        n.name = "image_narrow".into();
+    }
+    if let Some(n) = cell.find_mut("image_wide") {
+        n.name = "image".into();
+    }
+}
+
+fn show_copies(cell: &mut Node, copies: i32) {
+    if let Some(n) = cell.find_mut("multiContainer") {
+        n.visible = true;
+    }
+    if let Some(n) = cell.find_mut("multiCounter") {
+        n.caption = format!("x{copies}");
+    }
+}
+
+fn show_addon(cell: &mut Node, addon: Addon) {
+    let Some(n) = cell.find_mut("badge_add_on") else { return };
+    let (asset, (width, height)) = match addon {
+        Addon::Badge => ("catalog_icon_badge_included", (10, 10)),
+        Addon::NinjaEffect => ("catalog_icon_ninja_effect_included", (11, 14)),
+    };
+    n.visible = true;
+    n.resize(width, height);
+    set_var(n, "asset_uri", asset);
+}
+
+fn group_colours(page: &mut Node) {
+    let Some(grid) = page.find_mut("itemGridWidget") else { return };
+    let (x, y, width) = (grid.rect.x, grid.rect.y, grid.rect.w);
+    grid.resize(width, GROUPED_GRID_HEIGHT);
+    let Some(colours) = page.find_mut("colourGridWidget") else { return };
+    colours.visible = true;
+    (colours.rect.x, colours.rect.y) = (x, y + GROUPED_GRID_HEIGHT + GROUPED_GAP);
+    colours.resize(GROUPED_COLOURS.0, GROUPED_COLOURS.1);
+    if let Some(first) = colours.children.first_mut() {
+        first.resize(GROUPED_COLOURS.0, GROUPED_COLOURS.1);
+    }
+    if let Some(cells) = colours.find_mut("colourGrid") {
+        cells.resize(GROUPED_COLOURS.0 - COLOUR_GRID_INSET, GROUPED_COLOURS.1 - COLOUR_GRID_INSET);
+    }
+}
+
 impl CatalogView {
-    pub fn show_page(&mut self, code: &str, offers: &[OfferCard], teaser: Option<String>, description: &str) {
-        let mut page =
-            self.templates.pages.iter().find(|(c, _)| *c == code).map_or_else(|| self.templates.page.clone(), |(_, n)| n.clone());
-        let items: Vec<Node> = offers.iter().enumerate().map(|(i, card)| self.grid_item(i, card)).collect();
-        if let Some(grid) = page.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
+    fn page_template(&self, code: &str) -> Node {
+        let code = layout_name(code);
+        if let Some((_, page)) = self.templates.pages.iter().find(|(known, _)| *known == code) {
+            return page.clone();
+        }
+        let mut page = self.templates.page.clone();
+        if !GRID_LAYOUTS.contains(&code) {
+            page.children.clear();
+        }
+        page
+    }
+    pub fn group_colours(&mut self) {
+        if let Some(page) = self.window.node_mut("layoutContainer") {
+            group_colours(page);
+        }
+    }
+    pub fn set_cards(&mut self, cards: &[OfferCard]) {
+        let items: Vec<Node> = cards.iter().enumerate().map(|(i, card)| self.grid_item(i, card)).collect();
+        if let Some(grid) = self.window.root.find_mut("itemGrid").and_then(|g| g.find_tag_mut("_ITEMGRID")) {
             grid.children = items;
         }
+        self.window.arrange();
+    }
+    pub fn show_page(&mut self, code: &str, offers: &[OfferCard], teaser: Option<String>, description: &str) {
+        let page = self.page_template(code);
         self.place_page(page);
+        self.set_cards(offers);
         self.teaser = teaser;
         self.page_description = description.to_string();
         self.set_product(None);
@@ -216,8 +323,24 @@ impl CatalogView {
         if let Some(outline) = node.find_mut("border_outline") {
             outline.color = Some(SELECTED_OUTLINE);
         }
-        if let Some(image) = node.find_mut("image") {
-            image.name = offer_slot(index).into();
+        if card.width == CellWidth::Wide {
+            widen(&mut node);
+        }
+        show_picture(&mut node, offer_slot(index), card.picture.as_deref());
+        match card.counter {
+            Counter::Hidden => {}
+            Counter::Copies(copies) => show_copies(&mut node, copies),
+            Counter::Bundle(number) => {
+                if let Some(n) = node.find_mut("bundleCounter") {
+                    n.caption = number.to_string();
+                }
+            }
+        }
+        if let Some(addon) = card.addon {
+            show_addon(&mut node, addon);
+        }
+        if let Some(limited) = &card.limited {
+            self.show_limited(&mut node, index, limited.items_left);
         }
         let both = price.credits > 0 && price.points > 0;
         let credits_field = if both { "amount_text_left" } else { "amount_text_right" };
@@ -235,6 +358,17 @@ impl CatalogView {
             }
         }
         node
+    }
+    fn show_limited(&self, cell: &mut Node, index: usize, items_left: i32) {
+        if let Some(n) = cell.find_mut("unique_item_background_bitmap") {
+            n.visible = true;
+        }
+        if let Some(n) = cell.find_mut("unique_item_overlay_container") {
+            item_overlay::limited(n, &self.templates.limited, &number_slot(index));
+        }
+        if let Some(n) = cell.find_mut("unique_item_sold_out_bitmap") {
+            n.visible = items_left == 0;
+        }
     }
     pub fn set_product(&mut self, product: Option<&Product>) {
         self.set_product_view(product);
@@ -275,20 +409,29 @@ impl CatalogView {
     fn set_product_view(&mut self, product: Option<&Product>) {
         let badge = product.filter(|p| p.price_on_product && !self.builder).map(|p| self.price_badge(&p.price));
         let Some(view) = self.window.root.find_mut("productViewWidget") else { return };
-        let teaser = self.teaser.clone();
+        let image = match product.map(|p| &p.preview) {
+            None => self.teaser.as_deref(),
+            Some(Preview::Image(image)) => image.as_deref(),
+            Some(Preview::Bundle) => Some(DEAL_BACKGROUND),
+            Some(Preview::Item | Preview::Surface) => None,
+        };
         if let Some(preview) = view.find_mut(PREVIEW) {
-            match (&teaser, product) {
-                (Some(url), None) => set_var(preview, "asset_uri", url),
-                _ => {
+            match image {
+                Some(asset) => set_var(preview, "asset_uri", asset),
+                None => {
                     preview.vars.remove("asset_uri");
                 }
             }
+        }
+        if let Some(grid) = view.find_mut("bundleGrid") {
+            grid.visible = product.is_some_and(|p| p.preview == Preview::Bundle);
         }
         let (name, description) = match product {
             Some(p) => (p.name.clone(), p.description.clone()),
             None => (String::new(), self.page_description.clone()),
         };
-        let in_room = product.is_some_and(|p| p.in_room);
+        let in_room = product.is_some_and(|p| matches!(p.preview, Preview::Item | Preview::Surface));
+        let rotates = product.is_some_and(|p| p.preview == Preview::Item);
         let color = if in_room { PRODUCT_TEXT_ON_ROOM } else { PRODUCT_TEXT };
         for (field, text) in [("ctlg_product_name", name), ("ctlg_description", description)] {
             if let Some(n) = view.find_mut(field) {
@@ -296,9 +439,9 @@ impl CatalogView {
                 set_var(n, "text_color", color);
             }
         }
-        for name in std::iter::once("room_canvas_container").chain(ROTATE) {
+        for (name, shown) in std::iter::once(("room_canvas_container", in_room)).chain(ROTATE.map(|name| (name, rotates))) {
             if let Some(n) = view.find_mut(name) {
-                n.visible = in_room;
+                n.visible = shown;
             }
         }
         if let Some(main) = view.children.first_mut() {
@@ -314,11 +457,11 @@ impl CatalogView {
             badge.rect.y = canvas.y + canvas.h - (badge.rect.h + BADGE_MARGIN);
         }
     }
-    pub fn set_bundle_products(&mut self, counts: &[i32]) {
-        let items: Vec<Node> = counts
+    pub fn set_bundle_products(&mut self, products: &[(i32, Option<String>)]) {
+        let items: Vec<Node> = products
             .iter()
             .enumerate()
-            .map(|(i, &count)| {
+            .map(|(i, (count, picture))| {
                 let mut node = self.templates.grid_plain.clone();
                 node.name = format!("bundle_item_{i}").into();
                 for name in GRID_HIDDEN {
@@ -329,16 +472,9 @@ impl CatalogView {
                 if let Some(hilight) = node.find_tag_mut("ITEM_HILIGHT") {
                     hilight.visible = false;
                 }
-                if let Some(image) = node.find_mut("image") {
-                    image.name = bundle_slot(i).into();
-                }
-                if count > 1 {
-                    if let Some(n) = node.find_mut("multiContainer") {
-                        n.visible = true;
-                    }
-                    if let Some(n) = node.find_mut("multiCounter") {
-                        n.caption = format!("x{count}");
-                    }
+                show_picture(&mut node, bundle_slot(i), picture.as_deref());
+                if *count > 1 {
+                    show_copies(&mut node, *count);
                 }
                 node
             })
@@ -358,5 +494,41 @@ impl CatalogView {
         for name in ROTATE {
             self.window.enable(name, rotatable);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn named(name: &str, children: Vec<Node>) -> Node {
+        Node { name: name.into(), children, ..Node::default() }
+    }
+
+    #[test]
+    fn aliased_layouts_take_the_page_of_their_original() {
+        assert_eq!(layout_name("niko"), "monkey");
+        assert_eq!(layout_name("pets2"), "pets2");
+        assert!(GRID_LAYOUTS.contains(&"sold_ltd_items") && !GRID_LAYOUTS.contains(&"pets"));
+    }
+
+    #[test]
+    fn chat_styles_use_the_wide_half_of_the_cell() {
+        let containers = vec![named("small_container", vec![named("image", Vec::new())]), named("wide_container", vec![named("image_wide", Vec::new())])];
+        let mut cell = Node { width_limits: (53, 73), ..named("", containers) };
+        cell.resize(53, 60);
+        widen(&mut cell);
+        show_picture(&mut cell, offer_slot(0), Some("style"));
+        assert_eq!((cell.rect.w, cell.children[0].visible, cell.children[1].visible), (73, false, true));
+        assert_eq!(cell.children[1].children[0].var("asset_uri"), Some("style"));
+    }
+
+    #[test]
+    fn the_picture_and_the_copies_fill_their_places() {
+        let mut cell = named("", vec![named("image", Vec::new()), named("multiContainer", vec![named("multiCounter", Vec::new())])]);
+        show_picture(&mut cell, offer_slot(3), None);
+        show_copies(&mut cell, 5);
+        assert_eq!((&*cell.children[0].name, cell.children[0].var("asset_uri")), ("offer_icon_3", None));
+        assert_eq!(cell.children[1].children[0].caption, "x5");
     }
 }

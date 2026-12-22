@@ -1,18 +1,48 @@
-use proto::messages::FrontPageTarget;
+use proto::messages::{CatalogOffer, FrontPageTarget};
 use ui::layout::localize;
 
 use super::price::Price;
-use super::product::{catalogue_url, furni_of, is_badge, is_wall, product_name};
+use super::pictures::{Drawing, Drawings, Picture, Pictures, Stance};
+use super::product::{Pricing, WALL, addon, catalogue_url, furni_of, is_badge, is_chat_style, is_wall, main_product, offer_name, pricing, product_furni};
+use super::product_images::product_image;
 use super::search::{SEARCH_PAGE, results_page, search};
+use super::shelf::Shelf;
 use super::trophy::{COLOURS, TrophyPicker};
 use super::view::{
-    Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Product, RowView, TROPHY_WIDGET, image_field, text_field,
+    BUNDLE_SLOT, CellWidth, Counter, Featured, HEADER_DESCRIPTION, HEADER_IMAGE, Header, OfferCard, Preview, Product, RowView, TEASER, TROPHY_WIDGET,
+    bundle_slot, image_field, number_slot, offer_slot, text_field,
 };
-use super::{Catalog, FRONT_LAYOUTS, IMAGE_LIBRARY, PREVIEW_DIRECTION, SEARCH_HEADER, WALL_MIRRORED};
+use super::{
+    BUNDLE_SCROLL, Catalog, FLOOR_PATTERN, FRONT_LAYOUTS, IMAGE_LIBRARY, LANDSCAPE, PREVIEW_DIRECTION, SEARCH_HEADER, WALLPAPER, WALL_MIRRORED,
+};
 use crate::host::Ctx;
 use crate::scene::preview::RoomPreview;
 
+const SURFACES: [i32; 3] = [WALLPAPER, FLOOR_PATTERN, LANDSCAPE];
 const BUILDER_ICON: &str = "icon_193.png";
+
+fn preview_of(shelf: &Shelf, drawings: &mut Drawings, pictures: &Pictures, base: &str, offer: &CatalogOffer) -> Preview {
+    if let Some(name) = product_image(&offer.localization) {
+        return Preview::Image(Some(format!("{base}{name}.gif")));
+    }
+    let product = match pricing(offer) {
+        Pricing::Bundle => return Preview::Bundle,
+        Pricing::Unknown => None,
+        Pricing::Single | Pricing::Multi => main_product(offer),
+    };
+    let Some(product) = product else { return Preview::Image(None) };
+    match product_furni(pictures.furnidata(), product) {
+        Some(_) if shelf.open_surface().is_some() => Preview::Image(None),
+        Some(furni) if product.kind == WALL && SURFACES.contains(&furni.special_type) => Preview::Surface,
+        Some(_) => Preview::Item,
+        None => {
+            let picture = pictures.preview(offer, Stance::Smiling);
+            let asset = picture.asset().map(str::to_string);
+            drawings.show(TEASER.to_string(), picture);
+            Preview::Image(asset)
+        }
+    }
+}
 
 impl Catalog {
     pub(super) fn load_page(&mut self, ctx: &mut Ctx, page_id: i32, offer_id: i32) {
@@ -130,13 +160,18 @@ impl Catalog {
                 .collect();
             view.show_front_page(&items, &text(1));
         } else {
-            let cards: Vec<OfferCard> = page.offers.iter().map(|o| OfferCard { price: Price::of(o), club_level: o.club_level, selected: false }).collect();
-            view.show_page(code, &cards, image(1), &text(1));
+            self.shelf = Shelf::new(code, &page.offers, &boot.gamedata);
+            view.show_page(code, &[], image(1), &text(1));
+            if self.shelf.groups_colours() {
+                view.group_colours();
+            }
             view.localize(code, &page.texts, &page.images, |name| format!("{base}{name}.gif"));
         }
         self.selected = None;
         self.extra.clear();
-        let single_bundle = view.has(super::BUNDLE_GRID) && page.offers.len() == 1;
+        self.fill_shelf(ctx);
+        let (Some(page), Some(view)) = (self.page.as_ref(), self.view.as_mut()) else { return };
+        let single_bundle = view.has(BUNDLE_SCROLL) && page.offers.len() == 1;
         self.trophies = view.has(TROPHY_WIDGET).then(|| TrophyPicker::new(page.offers.iter().map(|o| o.localization.as_str())));
         self.recolor = view.has(super::recolor::WIDGET).then(super::recolor::Recolor::default);
         if self.recolor.is_some() && !page.offers.is_empty() {
@@ -166,28 +201,81 @@ impl Catalog {
         self.market.changed = false;
         self.dirty = true;
     }
+    fn card(&mut self, pictures: &Pictures, cell: usize, bundles: &mut usize) -> Option<OfferCard> {
+        let page = self.page.as_ref()?;
+        let offer = page.offers.get(self.shelf.offer_at(cell)?)?;
+        let picture = if page.page_id == SEARCH_PAGE { pictures.search_result(offer) } else { pictures.offer(offer) };
+        let counter = match pricing(offer) {
+            Pricing::Multi => Counter::Copies(main_product(offer).map_or(1, |p| p.count)),
+            Pricing::Bundle => {
+                *bundles += 1;
+                Counter::Bundle(*bundles)
+            }
+            Pricing::Single | Pricing::Unknown => Counter::Hidden,
+        };
+        let limited = main_product(offer).filter(|_| matches!(counter, Counter::Hidden | Counter::Copies(_))).and_then(|p| p.limited.clone());
+        if let Some(limited) = &limited {
+            self.drawings.show(number_slot(cell), Picture::Drawn(Drawing::Number(limited.series_size)));
+        }
+        let card = OfferCard {
+            price: Price::of(offer),
+            club_level: offer.club_level,
+            selected: false,
+            picture: picture.asset().map(str::to_string),
+            counter,
+            addon: addon(offer),
+            limited,
+            width: if is_chat_style(offer) { CellWidth::Wide } else { CellWidth::Narrow },
+        };
+        self.drawings.show(offer_slot(cell), picture);
+        Some(card)
+    }
+
+    fn fill_shelf(&mut self, ctx: &mut Ctx) {
+        self.drawings.clear();
+        let Some(boot) = ctx.state.boot.clone() else { return };
+        let pictures = Pictures::new(&boot, &ctx.state.assets.aliases);
+        let mut bundles = 0;
+        let cards: Vec<OfferCard> = (0..self.shelf.cells().len()).filter_map(|cell| self.card(&pictures, cell, &mut bundles)).collect();
+        for picture in cards.iter().filter_map(|card| card.picture.as_deref()) {
+            ctx.state.assets.retry(picture);
+        }
+        if let Some(view) = self.view.as_mut() {
+            view.set_cards(&cards);
+        }
+    }
+
     pub(super) fn select(&mut self, ctx: &Ctx, index: Option<usize>) {
-        let (Some(page), Some(view), Some(boot)) = (self.page.as_ref(), self.view.as_mut(), ctx.state.boot.as_ref()) else { return };
+        let Some(boot) = ctx.state.boot.as_ref() else { return };
+        let Some(page) = self.page.as_ref() else { return };
         let offer = index.and_then(|i| page.offers.get(i));
-        self.selected = offer.and(index);
+        self.selected = index.filter(|_| offer.is_some());
+        if let Some(index) = self.selected {
+            self.shelf.remember_surface(index);
+        }
+        let pictures = Pictures::new(boot, &ctx.state.assets.aliases);
+        self.drawings.remove(TEASER);
+        self.drawings.remove(BUNDLE_SLOT);
+        self.preview = offer.map(|o| preview_of(&self.shelf, &mut self.drawings, &pictures, &catalogue_url(&boot.gamedata), o));
+        let Some(view) = self.view.as_mut() else { return };
         let multiple = super::amount::flag(&boot.gamedata, super::MULTIPLE_PURCHASE) && self.mode != super::mode::CatalogType::Builder;
         self.bundle = multiple && offer.is_some_and(|o| o.bundle_allowed) && view.window.root.find("totalPriceWidget").is_some();
         self.quantity.reset(self.ruleset.as_ref());
-        view.select_offer(self.selected);
+        view.select_offer(self.selected.and_then(|i| self.shelf.cell_of(i)));
         self.direction = PREVIEW_DIRECTION;
         self.rotatable = None;
-        let product = offer.map(|o| {
-            let furni = furni_of(&boot.gamedata, o);
-            if is_wall(o) {
-                self.extra = o.products[0].extra.clone();
-            }
+        if let Some(product) = offer.filter(|o| is_wall(o)).and_then(main_product) {
+            self.extra = product.extra.clone();
+        }
+        let product = offer.zip(self.preview.clone()).map(|(o, preview)| {
+            let furni = furni_of(&boot.gamedata, o).filter(|_| pricing(o) != Pricing::Bundle);
             Product {
-                name: product_name(furni, o),
+                name: offer_name(&boot.gamedata, &boot.content.products, o),
                 description: furni.map(|f| f.description.to_string()).unwrap_or_default(),
                 price: Price::of(o),
                 giftable: o.giftable,
                 rent: o.rent,
-                in_room: furni.is_some(),
+                preview,
                 price_on_product: !self.bundle,
             }
         });
@@ -195,13 +283,33 @@ impl Catalog {
             view.clear_teaser();
         }
         view.set_product(product.as_ref());
-        if view.has(super::BUNDLE_GRID) {
-            let counts: Vec<i32> = offer.iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)).map(|p| p.count)).collect();
-            view.set_bundle_products(&counts);
+        if view.has(BUNDLE_SCROLL) || self.preview == Some(Preview::Bundle) {
+            let bundled = offer.into_iter().flat_map(|o| o.products.iter().filter(|p| !is_badge(p)));
+            let cells: Vec<(i32, Picture)> = bundled.map(|p| (p.count, pictures.product(p))).collect();
+            let products: Vec<(i32, Option<String>)> =
+                cells.iter().map(|(count, picture)| (*count, picture.asset().map(str::to_string))).collect();
+            view.set_bundle_products(&products);
+            for (i, (_, picture)) in cells.into_iter().enumerate() {
+                self.drawings.show(bundle_slot(i), picture);
+            }
         }
         self.recolor_offer(ctx);
+        self.show_colour_group();
         self.refresh_bundle(ctx);
         self.refresh_builder_widget(ctx);
+    }
+
+    fn show_colour_group(&mut self) {
+        let (Some(palette), Some(view)) = (self.shelf.palette(self.selected), self.view.as_mut()) else { return };
+        let cells = super::view::Cells { assets: super::recolor::CELL_ASSETS, size: Some(super::recolor::CELL_SIZE) };
+        view.set_colour_cells(&palette.colours, Some(palette.chosen), cells);
+    }
+
+    pub(super) fn pick_group_colour(&mut self, ctx: &mut Ctx, colour: usize) {
+        let Some(picked) = self.selected.and_then(|offer| self.shelf.pick_colour(offer, colour)) else { return };
+        self.fill_shelf(ctx);
+        self.select(ctx, Some(picked));
+        self.dirty = true;
     }
 
     fn recolor_offer(&mut self, ctx: &Ctx) {
@@ -233,8 +341,8 @@ impl Catalog {
         view.set_colour_cells(&recolor.colours, recolor.chosen(), cells);
     }
 
-    pub(super) fn press_offer(&mut self, ctx: &mut Ctx, index: usize) {
-        let Some(page) = self.page.as_ref() else { return };
+    pub(super) fn press_offer(&mut self, ctx: &mut Ctx, cell: usize) {
+        let (Some(page), Some(index)) = (self.page.as_ref(), self.shelf.offer_at(cell)) else { return };
         let Some(offer_id) = page.offers.get(index).map(|o| o.id) else { return };
         if page.page_id != SEARCH_PAGE || self.search.is_resolved(offer_id) {
             self.select(ctx, Some(index));
@@ -242,7 +350,7 @@ impl Catalog {
         }
         self.selected = Some(index);
         if let Some(view) = self.view.as_mut() {
-            view.select_offer(self.selected);
+            view.select_offer(Some(cell));
         }
         if self.search.request(offer_id) {
             ctx.send("GetProductOffer", |w| {

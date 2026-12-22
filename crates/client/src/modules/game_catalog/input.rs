@@ -4,15 +4,17 @@ use proto::messages::ClubOffer;
 use ui::skin::State;
 
 use super::amount::TrophyStep;
-use super::confirm::{self, Answer, Confirmation, Purchase};
+use super::confirm::{self, Answer, Confirmation, IMAGE_SLOT, Purchase};
 use super::{gift, gifting};
 use super::price::Price;
-use super::product::alert;
-use super::product::{furni_of, product_name};
+use super::pictures::{Picture, Pictures, Stance};
+use super::product::{WALL, alert, catalogue_url, furni_of, main_product, offer_name};
+use super::product_images::product_image;
 use super::view::{Click, classify};
 use super::{Catalog, NAME, SEARCH_FIELD, VOUCHER_FIELD};
 use super::club::Request;
 use super::mode::CatalogType;
+use crate::imaging::furni_image::item_class;
 use crate::session::activity_points::CurrencyIcons;
 use crate::session::club::open_center;
 
@@ -40,8 +42,17 @@ impl Catalog {
             return;
         }
         let furni = furni_of(&boot.gamedata, offer);
-        let name = product_name(furni, offer);
-        let class = furni.map(|f| f.classname.to_string()).unwrap_or_default();
+        let name = offer_name(&boot.gamedata, &boot.content.products, offer);
+        let class = main_product(offer)
+            .filter(|_| furni.is_some())
+            .and_then(|p| item_class(&boot.gamedata.furnidata, p.kind == WALL, p.class_id, &p.extra))
+            .unwrap_or_default();
+        let pictures = Pictures::new(&boot, &ctx.state.assets.aliases);
+        let picture = match product_image(&offer.localization) {
+            Some(image) => Picture::Asset(format!("{}{image}.gif", catalogue_url(&boot.gamedata))),
+            None if furni.is_some() => Picture::Empty,
+            None => pictures.preview(offer, Stance::Waving),
+        };
         let purchase = Purchase {
             page_id: page.page_id,
             offer_id: offer.id,
@@ -61,6 +72,11 @@ impl Catalog {
             &CurrencyIcons::new(boot.gamedata.clone()),
             screen,
         );
+        if let Some(asset) = picture.asset() {
+            confirmation.show_picture(asset);
+        }
+        self.confirmation_drawing.clear();
+        self.confirmation_drawing.show(IMAGE_SLOT.to_string(), picture);
         if gift {
             turn_into_gifting(&boot.gamedata, &mut confirmation);
         }
@@ -224,6 +240,7 @@ impl Catalog {
             Some(Click::Inscription) => self.focus_inscription(ctx),
             Some(Click::Model(next)) => self.trophy_step(ctx, TrophyStep::Model(next)),
             Some(Click::Colour(i)) if self.recolor.is_some() => self.pick_colour(i),
+            Some(Click::Colour(i)) if self.shelf.groups_colours() => self.pick_group_colour(ctx, i),
             Some(Click::Colour(i)) => self.trophy_step(ctx, TrophyStep::Grade(i)),
             Some(Click::SearchField) => ctx.state.focus = Some(Focus::new(NAME, SEARCH_FIELD, self.search.query.clone())),
             Some(Click::ClearSearch) => {

@@ -276,6 +276,12 @@ impl AssetStore {
         self.slots.contains_key(key)
     }
 
+    pub fn retry(&mut self, key: &str) {
+        if self.is_failed(key) {
+            self.slots.remove(key);
+        }
+    }
+
     pub fn is_failed(&self, key: &str) -> bool {
         matches!(self.slots.get(key), Some(Slot::Failed))
     }

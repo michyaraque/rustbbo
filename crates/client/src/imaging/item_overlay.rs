@@ -7,6 +7,7 @@ use crate::engine::assets::AssetStore;
 const GLYPHS: &str = "unique_item_label_number_glyphs";
 const GLYPH_HEIGHT: u16 = 5;
 const REGIONS: [(u16, u16); 10] = [(1, 5), (6, 3), (9, 5), (14, 5), (19, 5), (24, 5), (29, 5), (34, 5), (39, 5), (44, 5)];
+pub const GRID_NUMBER_WIDTH: i32 = 24;
 const MAX_NUMBER: i32 = 999_999;
 const CHEST_NUMBER: &str = "chest_plaque_number_bitmap";
 const CHEST_PLAQUE: &str = "chest_plaque_bitmap";

@@ -144,6 +144,24 @@ impl Faces<'_> {
         (area.w, area.h)
     }
 
+    pub fn posed(&mut self, composer: &mut Composer, figure: &[FigureEntry], pose: Pose, out: &mut Vec<Quad>) {
+        out.clear();
+        let inputs = self.avatar.inputs();
+        let (map, gamedata) = (&self.avatar.map, self.gamedata);
+        let assets = &mut *self.assets;
+        composer.libraries(&inputs, figure, pose, |lib| {
+            let (name, rev) = (map.name(lib), map.revision(lib));
+            let _ = assets.library(name, || gamedata.figure_url(name, rev));
+        });
+        let mut parts: Vec<Placed> = Vec::new();
+        composer.compose(&inputs, &StoreSource(self.assets), figure, pose, &mut parts);
+        for p in &parts {
+            let Some(sheet) = self.assets.peek(map.name(p.library)).and_then(|l| l.sheet) else { continue };
+            let Some(tex) = sheet.sub(p.frame.x, p.frame.y, p.frame.w, p.frame.h) else { continue };
+            out.push(Quad::sprite(tex, p.x as f32, p.y as f32, p.mirrored).tint(p.tint.unwrap_or(0xFFFFFF), p.alpha));
+        }
+    }
+
     pub fn head_image(&mut self, composer: &mut Composer, figure: &[FigureEntry], portrait: Portrait) -> Option<HeadImage> {
         let area = bounds(&self.compose_parts(composer, figure, portrait))?;
         let bare: Vec<FigureEntry> = figure.iter().filter(|e| e.kind == HEAD_SET).cloned().collect();
