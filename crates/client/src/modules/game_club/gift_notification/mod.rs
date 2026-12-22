@@ -1,5 +1,6 @@
 mod views;
 
+use assets::aliases::ObjectAliases;
 use assets::gamedata::Gamedata;
 use framework::{Manifest, Module, ModuleDef};
 use proto::messages::{CatalogProduct, ClubGiftSelected};
@@ -36,7 +37,7 @@ impl ModuleDef<Client> for GiftNotification {
         .packets(&["ClubGiftNotification", "ClubGiftSelected"]);
 }
 
-fn product_icon(gamedata: &Gamedata, product: &CatalogProduct) -> Option<String> {
+fn product_icon(gamedata: &Gamedata, aliases: &ObjectAliases, product: &CatalogProduct) -> Option<String> {
     let furnidata = &gamedata.furnidata;
     let kind = match product.kind.as_str() {
         "s" => furnidata.floor(product.class_id)?,
@@ -44,7 +45,7 @@ fn product_icon(gamedata: &Gamedata, product: &CatalogProduct) -> Option<String>
         "e" => return Some(format!("fx_icon_{}_png", product.class_id)),
         _ => return None,
     };
-    gamedata.furni_icon_url(kind)
+    gamedata.furni_icon_url(&kind.classname, aliases)
 }
 
 impl GiftNotification {
@@ -71,7 +72,7 @@ impl GiftNotification {
     fn gift_selected(ctx: &mut Ctx, selected: &ClubGiftSelected) {
         let (Some(product), Some(boot)) = (selected.products.first(), ctx.state.boot.as_ref()) else { return };
         let text = boot.gamedata.texts.get(RECEIVED).unwrap_or_default();
-        let icon = product_icon(&boot.gamedata, product).map_or(NotificationIcon::Style, NotificationIcon::Asset);
+        let icon = product_icon(&boot.gamedata, &ctx.state.assets.aliases, product).map_or(NotificationIcon::Style, NotificationIcon::Asset);
         ctx.emit(Event::Notify(Notification::new(text, NotificationStyle::Info).icon(icon)));
     }
 }
